@@ -63,7 +63,7 @@ from . import baserow_identity as _bid
 from .tenant_context import tenant_app_id, hidden_table_ids   # T723 S0
 from . import audit, automation_formula_check as _afc, automation_integration_guard as _aig   # _afc: T2205; _aig: T2438
 from . import automation_url_guard as _aug, automation_table_guard as _atg   # T2407; T2459
-from . import automation_step_guard as _asg, automation_test_run as _atr, automation_row_refs as _arr   # T1057; _arr: T2489
+from . import automation_step_guard as _asg, automation_test_run as _atr, automation_row_refs as _arr, automation_history as _ahi   # T1057; _arr: T2489; _ahi: T2497
 from .automation_table_guard import guard_service_table as _guard_service_table
 from .scoped_cache import ScopedTTLCache   # T2407
 
@@ -207,7 +207,8 @@ def _load_table_name(tid: int) -> Optional[str]:
 def _assert_wf_in_tenant(wf_id: int, app_id: int) -> dict:
     """Fetch a workflow and verify it belongs to THIS tenant's automation app.
     Returns the workflow dict, or raises 404 (no cross-tenant id-guessing)."""
-    wf = _br_j(f"/api/automation/workflows/{wf_id}/")
+    # T2498: deleted meanwhile, or in another workspace -- the same answer as below, not a 502.
+    wf = _br_j(f"/api/automation/workflows/{wf_id}/", not_found="Automation not found", denied_is_not_found=True)
     if not isinstance(wf, dict) or int(wf.get("automation_id") or 0) != int(app_id):
         raise HTTPException(status_code=404, detail="Automation not found")
     return wf
@@ -362,7 +363,7 @@ def get_automation(wf_id: int, current=Depends(get_current_user)):
     except Exception as e:
         print(f"[T206] bot integration resolve failed wf={wf_id}: {e}")
     return {"workflow": wf,
-            "nodes": nodes if isinstance(nodes, list) else [],
+            "nodes": _arr.with_option_text(nodes, lambda: nodes) if isinstance(nodes, list) else [],   # T2495
             "integrationId": integ_id,
             # T1760: whether the "AI prompt" step has anything behind it. Rides
             # on the editor's own GET rather than a second endpoint -- the editor
@@ -561,7 +562,7 @@ def update_node(wf_id: int, node_id: int, req: UpdateNodeReq,
     if req.label is not None:
         body["label"] = req.label
     if req.service is not None:
-        req.service = _arr.upgrade_service(req.service, wf, lambda: _br_j(f"/api/automation/workflow/{wf_id}/nodes/"))   # T2489
+        req.service = _arr.repair_service(req.service, wf, lambda: _br_j(f"/api/automation/workflow/{wf_id}/nodes/"))   # T2489, T2495
         _guard_service_table(req.service, tenant)   # isolation: table must be ours
         _atg.refuse_machine_target(req.service, tenant, wf_id, node_id)   # T2459: no writes to the registry
         _afc.refuse_unknown_functions(req.service)  # T2205: else a bare Baserow 500
@@ -633,7 +634,7 @@ def automation_history(wf_id: int, current=Depends(get_current_user)):
     _require_workspace(current)
     res = _resolve(current["tenant_id"])
     _assert_wf_in_tenant(wf_id, res["app_id"])
-    return _br_j(f"/api/automation/workflows/{wf_id}/history/")
+    return _ahi.history(_br_j, wf_id)   # T2497
 
 
 # ================================================================
@@ -666,7 +667,7 @@ from .pg import pg_connect                                             # noqa: E
 _NL_DEFAULT_MODEL = MODEL_SONNET   # override via AUTOMATION_NL_MODEL
 # T1753 S7 -- prompt version; bump it when the prompt text changes.
 # Why, and what pins it: backend/scripts/test_ai_evals.py, section 1.
-AUTOMATION_PROMPT_VERSION = 4
+AUTOMATION_PROMPT_VERSION = 5
 
 _NL_MAX_PROMPT = 2000
 _NL_MAX_TABLES = 40      # catalog caps -- keep the prompt bounded on big tenants
@@ -800,8 +801,8 @@ def _nl_stable_prompt(catalog_text: str) -> str:
         "- \"the row that fired the trigger\" as an update/delete target -> "
         "\"rowId\": {\"text\":\"get('previous_node.{{trigger}}.0.id')\",\"formula\":true}.\n"
         "- A branch \"formula\" is a raw formula STRING (no V wrapper), e.g. "
-        "get('previous_node.{{trigger}}.0.field_123') = 'Done'. Compare single/multi-select values against their "
-        "option labels as quoted strings. String literals use single quotes; escape an interior quote by doubling it ('').\n"
+        "get('previous_node.{{trigger}}.0.field_123.value') = 'Done'. A single select is read with .value at the end; a multi-select and a link with .*.value (names joined with commas), "
+        "tested with contains(concat(',', get('previous_node.{{trigger}}.0.field_123.*.value'), ','), ',Urgent,'). Option labels are quoted strings: single quotes, an interior quote doubled ('').\n"
         "- Formulas may use Baserow functions (today(), now(), concat(), upper(), ...). Airtable functions do NOT exist.\n"
         "- The engine sees only the row's NEW values -- there is no previous/old value. If the user asks "
         "\"when X changes to Y\", the closest expressible model is \"when a row is updated\" + a branch condition "

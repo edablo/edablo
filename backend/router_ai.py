@@ -30,7 +30,7 @@ from .ai_gate import require_ai               # T1753 S4: the one permission gat
 from .deps import get_current_user
 from .pg import pg_connect
 from .row_access import require_row_access, visible_ids   # T2371
-from .automation_row_refs import first_row_refs   # T2489
+from .automation_row_refs import SUFFIX_BY_UIDT, first_row_refs, option_text   # T2489, T2495
 from .permissions import blocked_cols_for_request   # T2412
 from .table_reach import require_table_reachable
 from .tenant_context import require_table_in_tenant
@@ -59,7 +59,7 @@ from .ai_common import _fetch_schema, _canon_option, _schema_cache, visible_fiel
 _FORMULA_DEFAULT_MODEL = ai_settings.MODEL_SONNET  # override via AI_FORMULA_MODEL (T2120: quality over cost)
 # T1753 S7 -- prompt version; bump it when the prompt text changes.
 # Why, and what pins it: backend/scripts/test_ai_evals.py, section 1.
-FORMULA_PROMPT_VERSION = 3
+FORMULA_PROMPT_VERSION = 4
 
 _FORMULA_MAX_DESC = 600
 
@@ -205,7 +205,7 @@ def _automation_var_catalog(node_id, fields, is_list=True):
     lines = ["- Row ID  ->  get('previous_node." + node + ".id')"]
     for f in fields:
         line = ("- " + f["title"] + "  [" + f["uidt"] + "]  ->  get('previous_node."
-                + node + ".field_" + str(f["fid"]) + "')")
+                + node + ".field_" + str(f["fid"]) + SUFFIX_BY_UIDT.get(f["uidt"], "") + "')")   # T2495
         if f["options"]:
             line += "  options: " + ", ".join(f["options"][:40])
         lines.append(line)
@@ -235,7 +235,10 @@ def _automation_formula_prompt(table_name, node_id, fields, target, current_form
         "- There is NO field('...') here. The row is read through its NODE, with get('previous_node...') "
         "exactly as listed below. Copy those tokens verbatim, including the row number when there is one "
         "(.0 = the first row).\n"
-        "- get(...) returns TEXT. Coerce it with concat(x, '') before comparing with text, and with "
+        "- A select or a link is read WITH its ending, .value (one option) or .*.value (a list, joined with commas). "
+        "Without it the value is an object and never equals an option name. To test ONE option of a list use "
+        "contains(concat(',', get('....*.value'), ','), ',Option,').\n"
+        "- Coerce a value with concat(x, '') before comparing with text, and with "
         "add(x, 0) before comparing with a number — totext() and tonumber() DO NOT EXIST here and a "
         "formula that uses them cannot be saved at all.\n"
         "- Return the formula exactly as it should be saved — no surrounding quotes, no leading '='.\n\n"
@@ -285,6 +288,8 @@ def automation_formula_assist(req: AutomationFormulaReq, current=Depends(get_cur
     out = _parse_assist_json(text)
     if req.rowIsList:                                            # T2489
         out["formula"] = first_row_refs(out["formula"], req.triggerNodeId)
+    suffixes = {str(f["fid"]): SUFFIX_BY_UIDT.get(f["uidt"], "") for f in fields}     # T2495
+    out["formula"] = option_text(out["formula"], lambda path, _alone: suffixes.get(path.rsplit("field_", 1)[-1], ""))
     return out
 
 

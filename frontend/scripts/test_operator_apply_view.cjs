@@ -57,7 +57,12 @@ const src = fs.readFileSync(path.join(SRC, 'components/table/OperatorButton.jsx'
 
 // T1833: the REAL helper, loaded from source -- the filter state takes the
 // envelope {logicalOperator, conditions}, never the bare list.
-const { operatorViewFilters } = loadModule(path.join(SRC, 'utils/operatorView.js'));
+const { operatorViewFilters, operatorValueText } = loadModule(path.join(SRC, 'utils/operatorView.js'));
+// T2494: a pill of the proposed view reads "To is on or before 2026-12-24", not "exact_date::2026-12-24".
+check('an exact date reads as the date', operatorValueText('exact_date::2026-12-24') === '2026-12-24');
+check('a counted token reads as words', operatorValueText('days_ago::3') === '3 days ago');
+check('a plain token reads as words', operatorValueText('this_month') === 'this month');
+check('other values stay as they are', operatorValueText('Out') === 'Out' && operatorValueText(12) === '12' && operatorValueText(null) === '' && operatorValueText('a::b') === 'a::b');
 
 function applyView(view) {
   if (!view) return;

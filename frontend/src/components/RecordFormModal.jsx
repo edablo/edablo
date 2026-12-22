@@ -738,7 +738,7 @@ export default function RecordFormModal({ tableId, form: formProp = null, formId
               : t('recordForm.formDeleted')}
           </p>
         ) : !hasContent ? (
-          <p className='text-xs text-fg-faint italic px-1 py-6 text-center'>{t('recordForm.formEmpty')}</p>
+          <p className='text-xs text-fg-faint italic px-1 py-6 text-center'>{t(form ? 'recordForm.formEmpty' : formsErr ? 'recordForm.loadFailed' : 'recordForm.loadingForm')}</p>
         ) : isSections ? (
           <WholeFormContext.Provider value><SectionedCanvas key={wizard ? 'step' + step : 'all'} view={stepView} editMode={false} renderWidget={renderWidget} bareWidgets collapsible={!wizard} /></WholeFormContext.Provider>
         ) : (

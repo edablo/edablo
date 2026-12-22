@@ -23,6 +23,7 @@ import { ROWS_STALE_EVENT } from '../state/rowRefresh';
 import { ensureFresh as ensureAiProvenance, markHuman as markAiHuman } from '../state/aiProvenance';   // T1175; T1963: fresh on every mount   // T983: rows whose derived fields a link write invalidated
 import { DEFAULT_TIMEOUT_MS } from '../api/client';   // silent formula-button (fire URL in background) + T1028 stuck-load threshold
 import { computeColumnModel } from '../utils/buildColumns';   // T1479
+import { fetchKey, sameRows } from '../utils/sameRows.js';
 
 // T195 S9: stable empty ghost-id list (fresh [] as a state default would hand
 // TableGrid a new identity on every mount-path and churn its colHidden memo).
@@ -328,7 +329,7 @@ export function useTableData({
   // really sent lets that effect re-run on the colsReady flip and catch up --
   // and stay quiet when nothing drifted, so the first load is not fetched twice.
   const lastFetchedKeyRef = useRef(null);
-  const _fetchKey = (where, rowIds) => String(where ?? '') + '\u0000' + String(rowIds ?? '');
+  const rowsOfRef = useRef(null);   // T2494: table + source the rows on screen belong to
   const { flashed: flashCells, flash: markFlashed } = useFlashCells();
   useEffect(() => { brRowsRef.current = brRows; }, [brRows]);
   useEffect(() => { colsReadyRef.current = colsReady; }, [colsReady]);
@@ -786,7 +787,7 @@ export function useTableData({
       // Snapshotted ONCE here so the first window, the background row fill and the
       // phase-2 column stream of THIS load all speak about the same filter.
       const _where = effectiveFiltersRef.current;
-      lastFetchedKeyRef.current = _fetchKey(_where, rowIdsParam);
+      lastFetchedKeyRef.current = fetchKey(_where, rowIdsParam);
       loadPhaseRef.current = 'fetch';   // T1028
       // T1351: `phase:'fetch'` says the await never returned, NOT which of the three
       // legs was missing -- Promise.all is silent about the ones that did land, and
@@ -884,8 +885,8 @@ export function useTableData({
     if (abortRef.current) abortRef.current.abort();
     if (fetchTimerRef.current) clearTimeout(fetchTimerRef.current);
     // Reset stale state before loading new table
-    setBrRows(null); setBrColDefs(null); setColsReady(false);
-    setTotal(null);   // T108
+    if (!sameRows(rowsOfRef, [tableId, widgetColConfigRef.current?.sourceTableId], lastFetchedKeyRef.current, fetchKey(effectiveFiltersRef.current, rowIdsParam))) { setBrRows(null); setTotal(null); }   // T108
+    setBrColDefs(null); setColsReady(false);
     setFieldTypes({}); setFieldOptions({});
     fetchTimerRef.current = setTimeout(() => {
       abortRef.current = new AbortController();
@@ -1150,7 +1151,7 @@ export function useTableData({
     // first paint would pay for a second, identical fetch. Deliberately NOT stamped
     // by the scope-change effect above: leaving its key stale keeps the pre-existing
     // double fetch on a scope flip (deduped there by abort) exactly as it was.
-    if (lastFetchedKeyRef.current === _fetchKey(effectiveFilters, rowIdsParam)) return;
+    if (lastFetchedKeyRef.current === fetchKey(effectiveFilters, rowIdsParam)) return;
     // T108 S6: two-phase on filter change too. The old single fetch at fetchLimit
     // re-parsed the WHOLE table (raw: limit=0) on every filter tweak = the same
     // main-thread hang the initial load was cured of. Windowed -> fast first
@@ -1178,7 +1179,7 @@ export function useTableData({
       : { phase1: colOrder2, phase2: [] };
     const fieldsParam2 = _p1f.length ? ['Id', ..._p1f].join(',') : '';
     const _limit = _windowed ? PAGE_SIZE : fetchLimit;
-    lastFetchedKeyRef.current = _fetchKey(effectiveFilters, rowIdsParam);
+    lastFetchedKeyRef.current = fetchKey(effectiveFilters, rowIdsParam);
     (_scopeEmpty ? Promise.resolve({ list: [] }) : getBrTableData(brSourceId, _limit, fieldsParam2, effectiveFilters, pageId, widgetId, rowIdsParam, 0, _windowed, _sig))
       .then(res => {
         if (gen !== fetchGenRef.current) return;

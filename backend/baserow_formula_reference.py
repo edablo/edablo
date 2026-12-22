@@ -67,6 +67,8 @@ AUTOMATION_FORMULA_SYNTAX = (
     "get('previous_node.<node>.field_<id>'), for the trigger row "
     "get('previous_node.<node>.0.field_<id>') (a trigger hands over a list, 0 = its first row), or inside a loop "
     "get('current_iteration.<iter>.item.<Field title>') - by TITLE there, not by id.\n"
+    "- A single select is an object: read its text with .value at the end (get('...field_<id>.value')). A multiple "
+    "select, a link and a lookup are lists: .*.value gives their texts, and concat() joins them with commas.\n"
     "- Comparisons: the operators = > >= < <= work. There is NO <> - write not_equal(a, b). "
     "Equality is also available as equal(a, b), and the ordering ones as greater_than, "
     "greater_than_or_equal, less_than, less_than_or_equal.\n"
@@ -106,7 +108,8 @@ AUTOMATION_FORMULA_FUNCTIONS = [
     {"name": "get", "signature": "get('previous_node.<node>.field_<id>')", "group": "reference",
      "note": "Read a value produced by an earlier step. For the trigger row add the row number: "
              "get('previous_node.<node>.0.field_<id>'), 0 = the first row. Inside a loop the current item is "
-             "get('current_iteration.<iter>.item.<Field title>') -- by TITLE, not by id."},
+             "get('current_iteration.<iter>.item.<Field title>') -- by TITLE, not by id. The text of a "
+             "single select is one step deeper: .value at the end; of a multiple select or a link: .*.value."},
 
     # ---- logic ----
     {"name": "equal", "signature": "equal(a, b)", "group": "logic",

@@ -136,7 +136,7 @@ Everybody who can edit automations can read the keys in the headers.
 
 - The installation must be able to send mail: [E-mail](../administration/integrations.md#e-mail). The sender is the address set there.
 - A workspace can send 60 mail steps per hour.
-- An empty address, subject or body stops the run. Check with a condition that the customer has an e-mail.
+- With a wrong or empty address, an empty subject or an empty body the mail is not sent. The [run history](runs.md#run-history) shows the run as failed, with the reason. The steps after the mail still run. Check with a condition that the customer has an e-mail.
 
 ![A mail to a customer](../../../screenshots/auto-action-email.png)
 
@@ -202,7 +202,7 @@ Runs the steps inside it once for each item of a list.
 2. Add "Iterate on items" and choose that list.
 3. Inside the loop add "Send email (edablo)". Take the address from the current item.
 
-Remember the limit of mails. The run stops at the first item that fails.
+Remember the limit of mails. The run stops at the first item that fails. A refused mail does not stop it: the other mails go out.
 
 ## Router
 
@@ -210,7 +210,7 @@ A Router splits the way. Each branch has a name (**Branch name**) and a **Condit
 
 | Control | What it does |
 |---|---|
-| **Builder** | **Build the condition** with fields, operators and values, like a [filter](../designer/filters.md). Not possible if the formula was written by hand. |
+| **Builder** | **Build the condition** with fields, operators and values, like a [filter](../designer/filters.md). On choice fields and links also **has any of** and **has none of**; links are compared by name. Not possible if the formula was written by hand. |
 | **Formula** | Write the condition as a [formula](formulas.md), for example `equal(a, b)` |
 | Reads | Which step's row the condition looks at. Shown when there are several. A change clears the condition. |
 

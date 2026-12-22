@@ -8,7 +8,8 @@
 // status + result/message) plus the event_payload that triggered it. Nothing runs
 // here — Baserow owns execution; the panel only reads. Escape + click-outside close.
 //
-// Payload shape (confirmed on the live engine 2026-06-21, OpenAPI components):
+// Payload shape (Baserow's list + node_histories and event_payload added by
+// backend/automation_history.py, which also turns a refused mail into a failed run, T2497):
 //   PaginationSerializerAutomationWorkflowHistory{success_count,fail_count,count,results[]}
 //   AutomationWorkflowHistory{id,started_on,completed_on,message,status,is_test_run,event_payload,node_histories[]}
 //   AutomationNodeHistory{id,started_on,completed_on,message,status,node,node_type,node_label,parent_node_id,iteration,result}
@@ -57,7 +58,9 @@ function fullTime(iso) {
 function NodeStep({ n }) {
   const label = n?.node_label || prettify(n?.node_type);
   const dur = duration(n);
-  const detail = n?.result || n?.message;
+  // T2497: the reason of a failure first; the data of a step stays short (the graph shows more)
+  const data = String(n?.result || '');
+  const detail = n?.message || (data.length > 300 ? data.slice(0, 300) + ' …' : data);
   return (
     <div className="flex gap-2 py-1.5 border-b border-line last:border-b-0">
       <div className="pt-0.5"><StatusIcon status={n?.status} size={14} /></div>
@@ -84,7 +87,7 @@ function RunCard({ run, open, onToggle }) {
   const steps = Array.isArray(run?.node_histories) ? run.node_histories : [];
   let payloadStr = '';
   if (run?.event_payload != null) {
-    try { payloadStr = JSON.stringify(run.event_payload, null, 2); }
+    try { payloadStr = typeof run.event_payload === 'string' ? run.event_payload : JSON.stringify(run.event_payload, null, 2); }
     catch { payloadStr = String(run.event_payload); }
   }
   return (

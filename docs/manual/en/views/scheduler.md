@@ -69,6 +69,7 @@ The capacity is for the whole period on screen. If people often switch between w
 ## Good to know
 - If a record links to several resources, its block is drawn in each of their rows.
 - Blocks of one resource that overlap are drawn under each other, and the row gets taller. So you see a double booking at once.
+- The board is as high as its rows, so the whole team is in view. If the page is long, the page scrolls.
 - Dragging works with a mouse. On a phone or tablet, a tap opens the block.
 - New blocks cannot be drawn on the board. Use a [button](../designer/buttons.md) or a table next to it.
 - If the resource field has no values, the board shows only the row for records without a resource. When that row is switched off, the board is empty.

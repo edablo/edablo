@@ -54,14 +54,14 @@ export default function useCanvasResize({
         // T80 S5: list/gallery default to Auto (fit content) when unset, matching
         // their renderer's defaultAuto; miniatures/table/kanban default to Fixed.
         // T959: record_detail also defaults to Auto (RecordDetailView defaultAuto).
-        const autoH = tc.autoHeight ?? (tc.widgetSize === 'XL' || tc.maxHeight === 'XL' || vType === 'list' || vType === 'gallery' || vType === 'record_detail');
+        const autoH = tc.autoHeight ?? (tc.widgetSize === 'XL' || tc.maxHeight === 'XL' || vType === 'list' || vType === 'gallery' || vType === 'record_detail' || vType === 'scheduler');
         // T80 S5: all list-like views (table/kanban/list/gallery/miniatures) now
         // report their content height + honor heightCap -> south handle in Fixed,
         // none in Auto. calendar/timeline/master_detail size themselves -> no
         // handle, so there is no dead grab.
         // T959: record_detail joins -- it reports via the same useHeightCap, so a
         // Fixed record detail is dragged shorter/taller exactly like a list.
-        if (['table', 'kanban', 'list', 'gallery', 'miniatures', 'record_detail'].includes(vType)) tableHandles = autoH ? [] : ['s'];
+        if (['table', 'kanban', 'list', 'gallery', 'miniatures', 'record_detail', 'scheduler'].includes(vType)) tableHandles = autoH ? [] : ['s'];
         else tableHandles = vType === 'route' ? ['s', 'e', 'w'] : [];   // T2025: the map is flex-1 in the tile -> grid h IS its height (onResizeStop persists it)
         // Gallery is a card grid, not column-driven like Table/List (whose
         // width is governed by column widths + horizontal scroll, so a locked

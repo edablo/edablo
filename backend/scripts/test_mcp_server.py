@@ -22,6 +22,7 @@ client calls the tools. Every refusal has a control that passes.
      earlier ones; an unanswered write undoes nothing; an option in use is not removed.
 """
 import asyncio
+import base64
 import json
 import os
 import subprocess
@@ -312,6 +313,13 @@ async def live():
     check("a path outside the configured folder is refused", err and "no file" in t, t)
     err, t = await call(fixed, "", "edablo_file_put", dict(args, path="ok.txt"))
     check("CONTROL a file inside it gives a preview", not err and '"op": "file_put"' in t, t)
+    # T2501: mcp 1.30 refuses a request over 4 MiB unless told otherwise; the tool promises 50 MB
+    big = base64.b64encode(b"x" * (6 * 1024 * 1024)).decode()
+    try:
+        err, t = await call(fixed, "", "edablo_file_put", dict(args, path="", content_base64=big))
+    except Exception as e:  # noqa: BLE001
+        err, t = True, repr(e)
+    check("a 6 MB file sent as base64 reaches the tool", not err and '"size": 6291456' in t, t)
 
     # 2. one configured token
     check("configured token: the bare /mcp does not exist", status(f"http://127.0.0.1:{P_FIXED}/mcp") == 404)

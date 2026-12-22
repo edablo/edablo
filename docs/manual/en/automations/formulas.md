@@ -1,5 +1,5 @@
 <!-- covers:  -->
-<!-- settings: components/automations/AutomationFormulaEditor.jsx, components/automations/VariablePicker.jsx -->
+<!-- settings: components/automations/AutomationFormulaEditor.jsx, components/automations/VariablePicker.jsx, components/automations/conditionTree.js -->
 # Formulas in automations
 
 A formula calculates a value while the automation runs. You use it to take values from earlier steps, to build texts and to write conditions. Switch a value from Text to Formula to write one. The owner and designers can do it.
@@ -28,6 +28,23 @@ A picked value looks like `get('previous_node.12.field_34')`, and a value of the
 
 If an older automation has the trigger values without the `0`, they come out empty. Open it in the editor and publish it again: the editor adds the `0` by itself.
 
+### Choice fields and links
+
+A picked value of a choice field has an ending. The ending makes it a text.
+
+| Field | How the picked value ends | What it gives |
+|---|---|---|
+| Single select | `.value` | The name of the option, for example `Returned` |
+| Multiple select, Link to table, Lookup | `.*.value` | All names, joined with commas, for example `Urgent,Paid` |
+
+A lookup that shows a choice field of another table is an exception: it keeps technical data. Use **contains** with the name of the option there.
+
+Without the ending you get technical data, and a comparison with the name of an option is never true. An empty field gives an empty text.
+
+To check for one option of a Multiple select, put commas around both sides: `contains(concat(',', get('… .*.value'), ','), ',Urgent,')`. The condition builder of a [Router](actions.md#router) does it for you with **has any of**.
+
+If an older automation has a condition on a choice field that never fits, open it in the editor and publish it again. The editor adds the ending by itself.
+
 ### Operators
 
 | Operator | What it does |
@@ -55,8 +72,8 @@ If AI is [switched on](../administration/ai.md), click **Ask AI**, describe what
 | You want | Formula |
 |---|---|
 | A subject line | `concat('Your booking ', get('…'), ' is ready')` |
-| A condition on a status | `equal(concat(get('…'), ''), 'Returned')` |
-| Two conditions | `and(equal(get('…'), 'Open'), greater_than(get('…'), 100))` |
+| A condition on a status (Single select) | `equal(get('… .value'), 'Returned')` |
+| Two conditions | `and(equal(get('… .value'), 'Open'), greater_than(get('…'), 100))` |
 | Today as text | `datetime_format(now(), 'DD.MM.YYYY')` |
 | A text for an empty field | `if(is_empty(get('…')), 'no phone', get('…'))` |
 
@@ -158,7 +175,7 @@ If AI is [switched on](../administration/ai.md), click **Ask AI**, describe what
 ## Rules and common mistakes
 
 - Text stands in single quotes: `'Returned'`.
-- Compare like with like. If one side may be a number or an option, turn both into text with `concat(x, '')`.
+- Compare like with like. If one side may be a number, turn both into text with `concat(x, '')`.
 - An empty number stops the run in a calculation. Check it first with a [Router](actions.md#router), because `if()` calculates both sides.
 - In a loop the fields of the current item are taken by their name. If you rename the field, repair the formula.
 - When you save, the panel checks the names of the functions. An unknown one is refused, and the message says which.

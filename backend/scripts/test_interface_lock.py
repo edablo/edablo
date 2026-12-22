@@ -103,6 +103,41 @@ check("live holds the full copy afterwards", len(os.listdir(dst)) == 30, os.list
 left = [n for n in os.listdir(os.path.dirname(dst)) if n.startswith(".page_configs.")]
 check("no staging / backup directory is left behind", not left, left)
 
+# 5b. T2494: somebody saves during the copy -- a listed file is gone when its turn comes
+import shutil  # noqa: E402
+hist = os.path.join(src, ".history", "p1")
+os.makedirs(hist)
+for i in range(3):
+    open(os.path.join(hist, f"{i}.json"), "w").write("{}")
+real = shutil.copy2
+def rotating(a, b, **kw):
+    if a.endswith(os.path.join("p1", "1.json")):
+        os.remove(a)
+    return real(a, b, **kw)
+shutil.copy2 = rotating
+try:
+    RIP._atomic_swap_dir(src, dst)
+    err = ""
+except Exception as e:  # noqa: BLE001
+    err = repr(e)
+check("a history file that vanished during the copy does not fail the Publish", not err, err)
+check("the rest is live", sorted(os.listdir(os.path.join(dst, ".history", "p1"))) == ["0.json", "2.json"]
+      and os.path.isfile(os.path.join(dst, "p29.json")))
+def broken(a, b, **kw):
+    if a.endswith("p7.json"):
+        raise PermissionError(a)
+    return real(a, b, **kw)
+shutil.copy2 = broken
+try:
+    RIP._atomic_swap_dir(src, dst)
+    err = ""
+except Exception as e:  # noqa: BLE001
+    err = repr(e)
+shutil.copy2 = real
+check("any other copy error still fails the Publish and live stays", "p7.json" in err and os.path.isfile(os.path.join(dst, "p7.json")), err)
+left = [n for n in os.listdir(os.path.dirname(dst)) if n.startswith(".page_configs.")]
+check("a failed copy leaves no staging directory", not left, left)
+
 # 6. staging names are unique even without the lock (same millisecond, same pid)
 import tempfile as _t
 names = {_t.mkdtemp(prefix=".page_configs.publishing.", dir=box) for _ in range(200)}

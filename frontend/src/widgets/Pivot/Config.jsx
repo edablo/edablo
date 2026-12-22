@@ -23,7 +23,7 @@ export default function PivotConfig({ c, ch }) {
       <F label="Table" children={<S v={c.tableId} o={v => ch({ tableId: v, rows: null, metrics: [], filters: null })} opts={tableOpts} />} />
       <p className="text-xs text-fg-faint leading-relaxed pt-1">
         Set the widget filter (applies to all metrics) in the <span className="font-medium text-fg-2">Filters</span> tab.
-        Configure rows, metrics and appearance in the <span className="font-medium text-fg-2">Display</span> tab.
+        Configure rows and metrics in the <span className="font-medium text-fg-2">Metrics</span> tab.
       </p>
     </>
   );

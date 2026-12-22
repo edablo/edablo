@@ -37,12 +37,21 @@ function nameOf(key, titles) {
   return (titles && titles[key]) || key;
 }
 
+// T2494: a deletion is logged with the whole database row, so it carries the row's own columns
+// (id, order, trashed, created_on) beside the fields. They are not something a person changed.
+const isField = (k) => /^field_/.test(k);
+const isEmpty = (v) => v == null || v === '' || (Array.isArray(v) && !v.length);
+const isMasked = (v) => !!(v && typeof v === 'object' && v.redacted);
+// JSON, not ===: link and select values are objects. A masked value is never called unchanged.
+const isSame = (d) => !!d && !isMasked(d) && 'old' in d && 'new' in d && JSON.stringify(d.old) === JSON.stringify(d.new);
+
 /**
  * Describe one audit entry for rendering.
  *
  * Returns {kind, detail, diffs, redactedCount}:
  *   kind          'update' | 'create' | 'delete' | 'restore'
  *   detail        'diff'   -> diffs carries field-level old/new pairs
+ *                 'same'   -> a save that left every value as it was; the list skips it
  *                 'row'    -> diffs carries the row's values as new-only
  *                 'none'   -> nothing survived retention; say so, show no diff
  *   diffs         [{key, name, diff}] where diff is {old,new} | {redacted:true}
@@ -57,20 +66,23 @@ export function describeEntry(entry, titles) {
 
   // create / delete / restore: the whole row sits under `row`.
   if (changes.row && typeof changes.row === 'object') {
-    const keys = Object.keys(changes.row);
+    const keys = Object.keys(changes.row).filter(k => isField(k) && !isEmpty(changes.row[k]));
     if (!keys.length) return { kind, detail: 'none', diffs: [], redactedCount: 0 };
     const diffs = keys.map(k => {
       const v = changes.row[k];
-      const redacted = !!(v && typeof v === 'object' && v.redacted);
+      const redacted = isMasked(v);
       return { key: k, name: nameOf(k, titles), diff: redacted ? { redacted: true } : { new: v } };
     });
     return { kind, detail: 'row', diffs, redactedCount: diffs.filter(d => d.diff.redacted).length };
   }
 
   // update: field keys at the top level, each {old, new} or {redacted:true}.
-  // `duplicated_from` is provenance, not a field -- it must not render as one.
-  const keys = Object.keys(changes).filter(k => k !== 'duplicated_from');
-  if (!keys.length) return { kind, detail: 'none', diffs: [], redactedCount: 0 };
+  // Provenance sits among them as plain values (`duplicated_from: 41`, a restore's `baserow_trash`)
+  // or under `__origin__`: not fields, they must not render as one -- and not be read as a pair.
+  const named = Object.keys(changes).filter(k => !k.startsWith('__') && changes[k] && typeof changes[k] === 'object');
+  if (!named.length) return { kind, detail: 'none', diffs: [], redactedCount: 0 };
+  const keys = named.filter(k => !isSame(changes[k]));
+  if (!keys.length) return { kind, detail: 'same', diffs: [], redactedCount: 0 };
   const diffs = keys.map(k => ({ key: k, name: nameOf(k, titles), diff: changes[k] }));
   return {
     kind,

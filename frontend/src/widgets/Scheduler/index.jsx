@@ -23,6 +23,7 @@
 
 import { Fragment, useState, useEffect, useMemo, useRef, useCallback, useContext } from 'react';
 import usePrintState from '../../hooks/usePrintState';   // T1401: the board is what this widget shows
+import { useHeightCap } from '../useHeightCap';
 import { Loader2, AlertTriangle } from 'lucide-react';   // T1472: the chevrons live in TimeNav now
 import TimeNav from '../../components/TimeNav';       // T1472: one earlier/today/later
 import { patchBrRecord } from '../../api/baserow';
@@ -89,7 +90,17 @@ const fmtRangeNarrow = (scale, win) => {
   return s.toLocaleDateString([], { day: 'numeric', month: 'short' }) + ' – ' + e.toLocaleDateString([], { day: 'numeric', month: 'short' });
 };
 
-export default function SchedulerWidget({ config = {}, widgetId = null, actionWidgetId = null, extraFilters = '', onTypeConfigChange = null, viewNav = null, scopeRowIds = null }) {
+// T2494: the board measured nothing, so a scheduler that began as a table kept the table's
+// 16 grid rows (four people) for good: no handle, and Auto / Fixed did nothing. As the Tree
+// (T1386): the shared hook, Auto by default. A canvas that does not listen keeps its own size.
+function useBoardHeight(config, onHeightChange, fullBleed, rows, ready) {
+  const root = useRef(null), scroll = useRef(null);
+  const { scrollCapPx, overflowY } = useHeightCap({
+    config, onHeightChange, rootRef: root, scrollRef: scroll, contentKey: rows, ready, defaultAuto: true, fullBleed });
+  return { root, scroll, style: onHeightChange ? { maxHeight: scrollCapPx, overflowY: overflowY === 'visible' ? 'auto' : overflowY } : undefined };
+}
+
+export default function SchedulerWidget({ config = {}, onHeightChange = null, fullBleed = false, widgetId = null, actionWidgetId = null, extraFilters = '', onTypeConfigChange = null, viewNav = null, scopeRowIds = null }) {
   const { t } = useTranslation('common');   // T1447
   const {
     tableId, resourceFieldId = '', startFieldId = '', endFieldId = '', labelFieldId = '', filters,
@@ -287,7 +298,7 @@ export default function SchedulerWidget({ config = {}, widgetId = null, actionWi
   const load = useWorkload({ board, win, hoursF, hoursUnit, capacityHours, capacityFieldId, isLink });   // T1539
   const [copying, setCopying] = useState(false);   // T1539
   const copyWeek = makeCopyWeek({ board, startF, endF, resF, labelF, isLink, unassignedKey: UNASSIGNED, tableId, pageId, wid, t, showToast, setCopying });   // T1539
-  const totalPx = board.reduce((a, r) => a + r.height, 0);
+  const totalPx = board.reduce((a, r) => a + r.height, 0), box = useBoardHeight(config, onHeightChange, fullBleed, board.length, rows != null);
   const hdrTicks = useMemo(() => ticks(scale, win), [scale, win]);
 
   // T1401: a scheduler block IS a table row, so this follows the data-widget half
@@ -410,7 +421,7 @@ export default function SchedulerWidget({ config = {}, widgetId = null, actionWi
   const actionButtons = widgetActionButtons(buttons);   // T1446
   const hasHeader = (titleMode !== 'off' && title) || (descriptionMode !== 'off' && description);
   return (
-    <div className="h-full flex flex-col overflow-hidden bg-surface" data-scheduler="1">
+    <div ref={box.root} className="h-full flex flex-col overflow-hidden bg-surface" data-scheduler="1">
       {/* T1446 (the maintainer, 2026-09-06): the same strip the table puts beside its
           title, on every widget that shows the table's ROWS. The header becomes
           a flex row so the buttons can stand next to the title -- and it now
@@ -455,7 +466,7 @@ export default function SchedulerWidget({ config = {}, widgetId = null, actionWi
       {(setupIssue || err) && (
         <SetupIssueStrip issue={setupIssue} error={err} icon={AlertTriangle} />
       )}
-      <div className="flex-1 min-h-0 overflow-auto">
+      <div ref={box.scroll} className="flex-1 min-h-0 overflow-auto" style={box.style}>
         <div className="min-w-[640px]">
           <div className="sticky top-0 z-20 flex bg-surface border-b border-line">
             {/* T1458: sticky sideways as well as down. The grid is 640px wide inside a

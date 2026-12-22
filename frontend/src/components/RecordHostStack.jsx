@@ -121,7 +121,7 @@ const baseToPageId = (basePath) =>
 
 export default function RecordHostStack({
   widgets = null,                 // active view layout (for cold stat reconstruction + live sync)
-  onPatchStatLinkedTable = null,  // (widgetId, listTable) => void
+  onPatchStatLinkedTable = null,  // (widgetId, listTable, ruleKey) => void
   onPatchChartLinkedTable = null, // (widgetId, viewId, listTable) => void
   onPatchStatConfig = null,       // (widgetId, patch) => void -- persist width/etc on the StatTile config
   onPatchChartConfig = null,      // (widgetId, viewId, patch) => void -- persist on the chart view typeConfig
@@ -595,7 +595,7 @@ export default function RecordHostStack({
           deepLinkable={!ruleDrill}
           onPatchConfig={(onPatchStatConfig && !ruleDrill) ? (patch) => onPatchStatConfig(e.widgetId, patch) : null}
           onPatchLinkedTable={onPatchStatLinkedTable ? (lt) => {
-            onPatchStatLinkedTable(e.widgetId, lt);
+            onPatchStatLinkedTable(ruleDrill ? ownerWid : e.widgetId, lt, e.detail.ruleKey ?? null);
             setStack(s => s.map(x => x.key === e.key
               ? { ...x, detail: { ...x.detail, config: { ...x.detail.config, listTable: lt } } }
               : x));

@@ -25,8 +25,8 @@ const SRC = path.join(__dirname, '..', 'src');
 
 const src = fs.readFileSync(path.join(SRC, 'components/automations/conditionTree.js'), 'utf8')
   .replace(/^export /gm, '');
-const { compileTree, parseTree, parseTreeAny, asSource, triggerVariables, nodeVariables, iterItemVariables, resultVariable, refsUsed, refExpr, refExprRowId, refExprItem, isVarValue, numericFields, firstRowRefs } =
-  new Function(src + '\n; return { compileTree, parseTree, parseTreeAny, asSource, triggerVariables, nodeVariables, iterItemVariables, resultVariable, refsUsed, refExpr, refExprRowId, refExprItem, isVarValue, numericFields, firstRowRefs };')();
+const { compileTree, parseTree, parseTreeAny, asSource, triggerVariables, nodeVariables, iterItemVariables, resultVariable, refsUsed, refExpr, refExprRowId, refExprItem, isVarValue, numericFields, firstRowRefs, linkValueVariables } =
+  new Function(src + '\n; return { compileTree, parseTree, parseTreeAny, asSource, triggerVariables, nodeVariables, iterItemVariables, resultVariable, refsUsed, refExpr, refExprRowId, refExprItem, isVarValue, numericFields, firstRowRefs, linkValueVariables };')();
 
 let pass = 0, fail = 0;
 const eq = (name, got, want) => {
@@ -160,7 +160,7 @@ const vars = triggerVariables(N, [
 ]);
 eq('variables', vars, [
   { name: 'Row ID', type: 'Number', expr: "get('previous_node.5.0.id')", group: 'Trigger' },
-  { name: 'Status', type: 'SingleSelect', expr: "get('previous_node.5.0.field_9')", group: 'Trigger' },
+  { name: 'Status', type: 'SingleSelect', expr: "get('previous_node.5.0.field_9.value')", group: 'Trigger', raw: "get('previous_node.5.0.field_9')" },
   { name: 'Amount', type: 'Number', expr: "get('previous_node.5.0.field_7')", group: 'Trigger' },
 ]);
 eq('no trigger -> no variables', triggerVariables(null, []), []);
@@ -307,6 +307,46 @@ eq('repair inside a service', firstRowRefs({ row_id: { formula: OLD, mode: 'simp
   { value: OLD, value_is_formula: false }, { value: OLD, value_is_formula: true }], body: { formula: OLD, mode: 'raw' }, table_id: 5, x: null }, 5),
 { row_id: { formula: NEW, mode: 'simple' }, edges: [{ condition: { formula: NEW } }], filters: [
   { value: OLD, value_is_formula: false }, { value: NEW, value_is_formula: true }], body: { formula: OLD, mode: 'raw' }, table_id: 5, x: null });
+
+// ── T2495: a select is an object, a multiple select / a link a list of objects ──
+const SF = [{ id: 'field_1', title: 'Status', uidt: 'SingleSelect' }, { id: 'field_2', title: 'Tags', uidt: 'MultiSelect' },
+  { id: 'field_3', title: 'Client', uidt: 'LinkToAnotherRecord' }, { id: 'field_4', title: 'Name', uidt: 'SingleLineText' }];
+const SU = Object.fromEntries(SF.map(x => [x.id, x.uidt]));
+const NS = { kind: 'node', id: 5, list: true, fields: SF }, LS = { kind: 'iter', id: 6, fields: SF };
+const one = (field, operator, value) => tree('and', [C(field, operator, value)]);
+const cf = (t, src) => compileTree(t, src, SU);
+const rowOf = (...labels) => JSON.stringify(labels.map(label => ({ id: 'name:' + label, label })));
+eq('select is', cf(one('field_1', 'equal', 'Done'), NS).formula, "equal(concat(get('previous_node.5.0.field_1.value'), ''), 'Done')");
+eq('select is, loop item', cf(one('field_1', 'equal', 'Done'), LS).formula, "equal(concat(get('current_iteration.6.item.Status.value'), ''), 'Done')");
+eq('multiple select contains', cf(one('field_2', 'contains', 'Urg'), NS).formula, "contains(concat(get('previous_node.5.0.field_2.*.value'), ''), 'Urg')");
+eq('a text field is not touched', cf(one('field_4', 'equal', 'Done'), NS).formula, "equal(concat(get('previous_node.5.0.field_4'), ''), 'Done')");
+eq('multiple select has any of', cf(one('field_2', 'multiple_select_has', 'Urgent,VIP'), NS).formula,
+  "or(contains(concat(',', get('previous_node.5.0.field_2.*.value'), ','), ',Urgent,'), contains(concat(',', get('previous_node.5.0.field_2.*.value'), ','), ',VIP,'))");
+eq('nothing picked = no condition', cf(one('field_2', 'multiple_select_has', ''), NS), { formula: '', unsupported: [] });
+const VAR1 = { kind: 'var', expr: "get('previous_node.5.0.field_1.value')" };
+for (const [label, src] of [['trigger', NS], ['loop', LS]]) {
+  for (const [field, op, value] of [
+    ['field_1', 'equal', 'Done'], ['field_1', 'not_equal', "it's"], ['field_1', 'empty', ''], ['field_1', 'not_empty', ''],
+    ['field_1', 'contains', 'on'], ['field_1', 'single_select_is_any_of', 'Open'], ['field_1', 'single_select_is_any_of', 'Open,Done,Third'],
+    ['field_1', 'single_select_is_none_of', 'Open'], ['field_1', 'single_select_is_none_of', 'Open,Done'],
+    ['field_2', 'multiple_select_has', 'Urgent'], ['field_2', 'multiple_select_has', 'Urgent,VIP,Paid'], ['field_2', 'multiple_select_has_not', 'Urgent,VIP'],
+    ['field_2', 'multiple_select_has', VAR1], ['field_2', 'contains_not', 'x'], ['field_2', 'empty', ''],
+    ['field_3', 'link_row_has', rowOf('Acme')], ['field_3', 'link_row_has', rowOf('Acme', "Smith, John's")], ['field_3', 'link_row_has_not', rowOf('Acme', 'Bolt')],
+    ['field_3', 'link_row_contains', 'Ac'], ['field_3', 'link_row_not_contains', 'Ac'], ['field_3', 'not_empty', ''],
+  ]) {
+    const a = one(field, op, value), b = tree('or', [C('field_4', 'equal', 'x'), C(field, op, value), { type: 'group', logicalOperator: 'and', conditions: [C('field_4', 'empty', ''), C(field, op, value)] }]);
+    const name = label + ': ' + op + ' ' + JSON.stringify(value);
+    ok(name + ' compiles', cf(a, src).unsupported.length === 0 && !!cf(a, src).formula, cf(a, src));
+    eq(name + ' opens again', bare(parseTree(cf(a, src).formula, src)), bare(a));
+    eq(name + ' opens again in a group', bare(parseTree(cf(b, src).formula, src)), bare(b));
+  }
+}
+eq('a condition saved before T2495 opens in the builder', bare(parseTree("equal(concat(get('previous_node.5.0.field_1'), ''), 'Done')", NS)), bare(one('field_1', 'equal', 'Done')));
+eq('variables read the text', nodeVariables(9, SF, 'Get row').map(v => v.expr), ["get('previous_node.9.id')", "get('previous_node.9.field_1.value')",
+  "get('previous_node.9.field_2.*.value')", "get('previous_node.9.field_3.*.value')", "get('previous_node.9.field_4')"]);
+eq('loop variables read the text', iterItemVariables(6, SF, 'L')[2].expr, "get('current_iteration.6.item.Status.value')");
+eq('into a link field the records are kept', linkValueVariables(nodeVariables(9, SF, 'g')).map(v => v.expr).slice(2, 4), ["get('previous_node.9.field_2.*.value')", "get('previous_node.9.field_3')"]);
+eq('the label under the box knows both forms', refsUsed("get('previous_node.9.field_3')", nodeVariables(9, SF, 'g')), ['g → Client']);
 
 console.log((fail ? 'FAIL' : 'PASS') + ' condition tree — ' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

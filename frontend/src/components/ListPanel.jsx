@@ -382,7 +382,7 @@ export default function ListPanel({ config, onClose, widgetId, onPatchLinkedTabl
     {configuringLinked && onPatchLinkedTable && portal(
       <Suspense fallback={null}><GuardedConfigPanel
         widgetId="__linked__"
-        zIndex={60}
+        zIndex={61 + depth * 2}   /* T2494: one above THIS panel; at an equal 60 the setup opened behind it */
         widgetType="table"
         config={{ ...DRILL_LIST_DEFAULTS, ...curListTable, tableId, _inheritedFilters: linkedFilters }}
         isEmbedded

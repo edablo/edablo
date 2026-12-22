@@ -214,9 +214,9 @@ export function getWidget(type) {
   return WIDGET_REGISTRY[type] ?? null;
 }
 
-/** Widget types not offered in the generic picker grid: data/table are Table
- *  aliases (the Data views cards cover them); master_detail has its OWN
- *  dedicated picker card with a replace-page confirm. */
-export const STUB_WIDGET_TYPES = new Set(['data', 'table', 'master_detail']);
+/** Widget types the picker does not list as widgets: data/table are aliases that
+ *  the view entries cover. master_detail is NOT here (T2494): since T1526 the one
+ *  list is its only entrance, and skipping it left no way to add the widget. */
+export const STUB_WIDGET_TYPES = new Set(['data', 'table']);
 
 /** All registered, available widget types as array (for picker UI) */

@@ -86,6 +86,8 @@ MIN_SECRET = 24
 HTTP_PATH = "/mcp/" + SECRET if (SECRET and not PASS_THROUGH) else "/mcp"
 
 MAX_FILE = 50 * 1024 * 1024
+# The SDK refuses a request over 4 MiB by default (mcp 1.30); a file arrives as base64 in JSON.
+MAX_REQUEST = MAX_FILE * 4 // 3 + 1024 * 1024
 MAX_DECODE_PIXELS = 60_000_000
 MAX_DOCX_XML = 20 * 1024 * 1024
 TEXT_MAX = 20000
@@ -214,7 +216,7 @@ except ImportError:
     pass
 mcp = FastMCP(NAME, instructions=INSTRUCTIONS, host=HOST, port=PORT,
               streamable_http_path=HTTP_PATH, stateless_http=True, json_response=True,
-              log_level="WARNING", **_kwargs)
+              log_level="WARNING", max_request_body_size=MAX_REQUEST, **_kwargs)
 _request_token = contextvars.ContextVar("edablo_request_token", default="")
 _request_hops = contextvars.ContextVar("edablo_request_hops", default="")
 

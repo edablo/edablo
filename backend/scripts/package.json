@@ -1,0 +1,4 @@
+{
+  "private": true,
+  "description": "Marks this folder as its own package scope: node reads the nearest package.json, so scripts here do not depend on a file in a folder above. No type, no dependencies (T2425)."
+}

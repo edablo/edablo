@@ -108,16 +108,18 @@ HELP_PROMPT = helper._system_prompt([{"path": "views/kanban.md", "title": "Kanba
 #        make someone acknowledge.
 #   automations v4 = T2489: the trigger's values are read with the row number (`.0`); the
 #        short form the prompt taught came out empty in every run.
+#   automations v5 = T2495: a select / link value is read with .value / .*.value; the bare
+#        form the prompt taught is an object and never equals an option name.
 #   help v3 = T2380: answers from sections of the manual (found by a word search, plus a
 #        search tool) instead of the whole help/ base pasted into the prompt.
 PINS = {
     "nl-filter": (nlf.NL_FILTER_PROMPT_VERSION, 2, _sha(NL_PROMPT)),
-    "automations": (autom.AUTOMATION_PROMPT_VERSION, 4, _sha(AUTOM_PROMPT)),
+    "automations": (autom.AUTOMATION_PROMPT_VERSION, 5, _sha(AUTOM_PROMPT)),
     "help": (helper.HELP_PROMPT_VERSION, 3, _sha(HELP_PROMPT)),
 }
 EXPECTED_HASH = {
     "nl-filter": "8c07389b0b1f446a",
-    "automations": "74a3131917c3e8c3",
+    "automations": "7d81c8b13204d236",
     "help": "3c6776f388487ae9",
 }
 for name, (got_v, want_v, got_hash) in PINS.items():

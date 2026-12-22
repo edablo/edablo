@@ -169,7 +169,7 @@ export default function AlertBoardWidget({ config = {}, widgetId = null, actionW
       // The board travels separately, as what AUTHORISES this list server-side.
       ownerWidgetId: wid || null,
       ruleKey: r.key,
-      config: { tableId: String(r.tableId), filters: r.filters ?? null, aggregation: r.aggregation || 'count_records', field: r.field || '', title: r.label || t('alertBoard.defaultTitle'), titleMode: 'visible' },
+      config: { tableId: String(r.tableId), filters: r.filters ?? null, aggregation: r.aggregation || 'count_records', field: r.field || '', title: r.label || t('alertBoard.defaultTitle'), titleMode: 'visible', listTable: r.listTable ?? undefined },
     } }));
   };
 

@@ -155,7 +155,7 @@ export default function StatTile({ config = EMPTY_OBJECT, widgetId, extraConditi
   const isDate = (format === 'date' && prefix == null && suffix == null);
   // T1357: one named rule for "what will this actually be formatted with", shared
   // with statValue.js so the config panel and the tile cannot drift apart again.
-  const { decimals: effDec, separator: effSep } = effNumberFormat(config, fieldMeta);
+  const { decimals: effDec, separator: effSep } = effNumberFormat(config, aggregation === 'count_records' && !multiAgg ? { ...fieldMeta, decimalPlaces: 0 } : fieldMeta);   // T2494: a count of records has no decimals
   const fmtVal = v => v == null ? '—' : (isDate ? String(v) : _fmtNum(v, effDec, effSep));
   const fmtWithUnits = v => v == null ? '—' : `${pre || ''}${fmtVal(v)}${suf || ''}`;
   const ITEMS  = { left:'items-start', center:'items-center', right:'items-end' };

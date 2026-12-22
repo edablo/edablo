@@ -23,12 +23,21 @@ RUN apt-get update \
  && apt-get install -y --no-install-recommends g++ pkg-config libicu-dev \
  && rm -rf /var/lib/apt/lists/*
 COPY requirements.lock /tmp/requirements.lock
-COPY mcp/requirements.txt /tmp/mcp-requirements.txt
+COPY mcp/requirements.lock /tmp/mcp-requirements.lock
+COPY selfhosted/requirements-pyicu.lock /tmp/requirements-pyicu.lock
+# --require-hashes: a package that was replaced on the index stops the build (T2496).
+# --only-binary: nothing is built from source, because pip fetches build tools unchecked.
+# mcp-requirements: the MCP server for AI assistants (mcp/server.py, `edablo mcp`).
+RUN pip install --no-cache-dir --require-hashes --only-binary=:all: --prefix=/install \
+      -r /tmp/requirements.lock -r /tmp/mcp-requirements.lock
 # PyICU is not in the lock (our hosts take it from apt); without it names sort by code
-# point, i.e. "Ł" after "Z" (backend/collation.py).
-# mcp-requirements: the MCP server for AI assistants (mcp/server.py, `edablo mcp`). One
-# resolve with the lock, so the panel's pins stay what they are.
-RUN pip install --no-cache-dir --prefix=/install -r /tmp/requirements.lock -r /tmp/mcp-requirements.txt PyICU==2.14
+# point, i.e. "Ł" after "Z" (backend/collation.py). It exists as source only: its build
+# tool comes from the same lock, and --no-build-isolation keeps pip from fetching another.
+RUN cd /tmp \
+ && awk '/^setuptools==/,!/\\$/' requirements-pyicu.lock > build.lock \
+ && awk '/^pyicu==/,!/\\$/' requirements-pyicu.lock > pyicu.lock \
+ && pip install --no-cache-dir --require-hashes --only-binary=:all: -r build.lock \
+ && pip install --no-cache-dir --require-hashes --no-build-isolation --prefix=/install -r pyicu.lock
 
 # ── 3. the image ─────────────────────────────────────────────────────────────
 FROM python:3.13.18-slim-trixie

@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Query OSV.dev for the versions this project actually installs (T1225).
 
-Points at requirements.lock (PyPI closure, T1225) and frontend/package-lock.json
-(npm), because those name REAL versions. Pointing a scanner at requirements.txt
+Points at requirements.lock (PyPI closure, T1225), mcp/requirements.lock (the MCP
+server of the self-hosted image, T2501) and frontend/package-lock.json (npm), because those name REAL versions. Pointing a scanner at requirements.txt
 instead is what produced the first external audit's five wrong findings: ranges
 resolve to whatever the scanner feels like, and it reported h11==0.9.0 as
 critical against a machine that had run the fixed 0.16.0 for months.
@@ -33,6 +33,8 @@ import urllib.request
 API = 'https://api.osv.dev/v1/querybatch'
 VULN = 'https://api.osv.dev/v1/vulns/'
 BASELINE_NAME = 'osv_baseline.txt'
+# The second one is installed into the image only, so nothing else shows its holes (T2501).
+PYPI_LOCKS = ('requirements.lock', 'mcp/requirements.lock')
 # The baseline is DEBT, NOT PERMISSION -- the same contract as
 # color_tokens_baseline.txt and the rest. It exists because this gate arrives
 # on a tree that already has advisories, and a gate that is red on day one is
@@ -180,17 +182,19 @@ def write_baseline(path, ids, notes=None, today=None):
 
 
 def pypi_pins(root):
-    out = []
-    path = os.path.join(root, 'requirements.lock')
-    if not os.path.exists(path):
-        return out
-    with open(path, encoding='utf-8') as fh:
-        for line in fh:
-            line = line.split('#')[0].strip()
-            if '==' in line:
-                name, _, ver = line.partition('==')
-                out.append(('PyPI', name.strip(), ver.strip()))
-    return out
+    out = {}    # keyed, because the two locks share packages: one question, one hit each
+    for lock in PYPI_LOCKS:
+        path = os.path.join(root, lock)
+        if not os.path.exists(path):
+            continue
+        with open(path, encoding='utf-8') as fh:
+            for line in fh:
+                # A backslash and --hash lines follow "name==1.2" (T2496)
+                line = line.split('#')[0].strip().rstrip('\\').strip()
+                if '==' in line and not line.startswith('--'):
+                    name, _, ver = line.partition('==')
+                    out[(norm(name.strip()), ver.strip())] = ('PyPI', name.strip(), ver.strip())
+    return list(out.values())
 
 
 def npm_pins(root):

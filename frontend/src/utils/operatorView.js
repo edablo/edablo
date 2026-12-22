@@ -11,9 +11,22 @@
 // array: GlitchTip EDABLO-FRONTEND-2U, the whole widget gone on one click.
 // Three hand-written copies of one shape, one of them wrong -- hence one helper.
 
+import { DATE_SUB_OPTIONS, parseSubValue } from '../components/FilterControl/utils';
+
 export function operatorViewFilters(view) {
   return {
     logicalOperator: view?.logicalOperator || 'and',
     conditions: Array.isArray(view?.conditions) ? view.conditions : [],
   };
+}
+
+/** A condition's value as the reader says it: "2026-12-24", "3 days ago", never the stored
+ *  token ("exact_date::2026-12-24"). Anything that is not a date token stays as it is. */
+export function operatorValueText(value) {
+  if (typeof value !== 'string' || !value) return String(value ?? '');
+  const [sub, extra] = parseSubValue(value);
+  const o = DATE_SUB_OPTIONS.find((x) => x.value === sub);
+  if (!o) return value;
+  if (o.isExact) return extra;
+  return o.needsN ? `${extra} ${o.label}` : o.label;
 }

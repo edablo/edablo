@@ -15,6 +15,7 @@
 # namespaced, so publish promotes the same way for everyone -- there is no
 # flat/no-op special case any more.
 
+import ctypes
 import os
 import shutil
 import tempfile
@@ -36,14 +37,61 @@ router = APIRouter(route_class=audited_routes(
 ))
 
 
+def _copy_if_there(src: str, dst: str):
+    """copy2 for a directory other people are saving into (T2494): a save turns the undo bin
+    (.history, the last 20) and swaps its temporary file in while we copy, so a name listed a
+    moment ago can be gone. That is not a failed publish -- it answered 500 and nothing went
+    live. Any other reason, or a file that is still there, stays an error."""
+    try:
+        return shutil.copy2(src, dst)
+    except FileNotFoundError:
+        if os.path.exists(src):
+            raise
+        return dst
+
+
+def _exchange_dirs(a: str, b: str) -> bool:
+    """Swap two existing directories in ONE step (Linux renameat2, RENAME_EXCHANGE), so a
+    reader always finds one of them under the name (T2498). False where the C library or
+    the file system cannot do it; the caller then uses two renames."""
+    try:
+        renameat2 = ctypes.CDLL(None, use_errno=True).renameat2
+    except (AttributeError, OSError):
+        return False
+    at_cwd, exchange = -100, 2
+    return renameat2(at_cwd, os.fsencode(a), at_cwd, os.fsencode(b), exchange) == 0
+
+
+def _swap_in_two_steps(staging: str, dst_dir: str, backup: str) -> None:
+    """live -> backup, staging -> live. A save that lands between the two makes a new live
+    folder with its file in it, and the second rename then refuses: that folder is moved
+    aside as well and the rename repeated, because what is being published wins."""
+    os.rename(dst_dir, backup)
+    try:
+        try:
+            os.rename(staging, dst_dir)
+        except OSError:
+            if not os.path.isdir(dst_dir):
+                raise
+            late = backup + ".late"
+            os.rename(dst_dir, late)
+            shutil.rmtree(late, ignore_errors=True)
+            os.rename(staging, dst_dir)
+    except Exception:
+        # Staging was not installed: the previous live goes back, whatever stands in its place.
+        if os.path.isdir(dst_dir):
+            shutil.rmtree(dst_dir, ignore_errors=True)
+        os.rename(backup, dst_dir)
+        raise
+
+
 def _atomic_swap_dir(src_dir: str, dst_dir: str, preserve: tuple = ()) -> None:
-    """Make dst_dir an exact copy of src_dir, as atomically as a POSIX
-    same-filesystem rename allows. Copy src -> a sibling staging dir, then swap:
-    move the old live aside, move staging into place, drop the old. The only
-    non-atomic window is two adjacent rename(2) calls; on failure we roll the
-    previous live back so a tenant is never left without a live dir. src/dst
-    share the tenant root (same filesystem), so the renames are atomic and O(1)
-    -- no partial-copy half-state can ever be observed as live.
+    """Make dst_dir an exact copy of src_dir. Copy src -> a sibling staging dir, then
+    exchange the two in one step and drop the old one (T2498: with two renames a page
+    opened in between answered 500 or "no such page"). Only where the disk has no
+    exchange: two adjacent rename(2) calls, and on failure the previous live comes
+    back, so a tenant is never left without a live dir. src/dst share the tenant root
+    (same filesystem) -- no partial-copy half-state can ever be observed as live.
 
     `preserve` names top-level entries of dst_dir that must SURVIVE the swap
     rather than be replaced by src_dir's copy of them (T1517). Publish passes
@@ -59,7 +107,11 @@ def _atomic_swap_dir(src_dir: str, dst_dir: str, preserve: tuple = ()) -> None:
     backup = os.path.join(parent, f".{base}.backup.{uuid.uuid4().hex}")
 
     # Build the full new live content out-of-place first.
-    shutil.copytree(src_dir, staging, dirs_exist_ok=True)
+    try:
+        shutil.copytree(src_dir, staging, dirs_exist_ok=True, copy_function=_copy_if_there)
+    except BaseException:
+        shutil.rmtree(staging, ignore_errors=True)   # T2494: a failed copy left its half beside live
+        raise
     for name in preserve:
         keep = os.path.join(dst_dir, name)
         if not os.path.isdir(keep):
@@ -69,19 +121,13 @@ def _atomic_swap_dir(src_dir: str, dst_dir: str, preserve: tuple = ()) -> None:
             shutil.rmtree(into, ignore_errors=True)
         shutil.copytree(keep, into)
 
-    had_live = os.path.exists(dst_dir)
     try:
-        if had_live:
-            os.rename(dst_dir, backup)   # live -> backup   (atomic)
-        os.rename(staging, dst_dir)      # staging -> live  (atomic)
-    except Exception:
-        # If live was moved aside but staging failed to install, restore the
-        # original so the tenant keeps a valid live dir.
-        if had_live and not os.path.exists(dst_dir) and os.path.exists(backup):
-            os.rename(backup, dst_dir)
-        shutil.rmtree(staging, ignore_errors=True)
-        raise
+        if not os.path.exists(dst_dir):
+            os.rename(staging, dst_dir)              # first publish: nothing to replace
+        elif not _exchange_dirs(staging, dst_dir):   # after it `staging` holds the old live
+            _swap_in_two_steps(staging, dst_dir, backup)
     finally:
+        shutil.rmtree(staging, ignore_errors=True)
         shutil.rmtree(backup, ignore_errors=True)
     # T2432: a page/menu/layout directory was replaced wholesale (Publish, a
     # version rollback) -- not through write_json_atomic -- so the cached "which

@@ -15,7 +15,7 @@ import FilterControl from '../FilterControl';
 import AutomationFormulaEditor from './AutomationFormulaEditor';
 import { DENSITY } from '../fieldDensity';
 import { Select } from '../FieldPrimitives';   // T1170: searchable past SEARCH_MIN
-import { compileTree, parseTree, parseTreeAny, numericFields, fieldNumId as dslFieldNumId } from './conditionTree';
+import { compileTree, linkValueVariables, parseTree, parseTreeAny, numericFields, fieldNumId as dslFieldNumId } from './conditionTree';
 import { EMAIL_URL_MARK } from './editorSerde';
 
 const HTTP_METHODS = ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'HEAD', 'OPTIONS'];
@@ -440,6 +440,7 @@ function RowActionCard({ draft, set, tables, fields, vars }) {
   const targetFields = Array.isArray(fields) ? fields : null;
   const writable = (targetFields || []).filter(isWritableField);
   const used = new Set((draft.mappings || []).map(m => Number(m.fieldId)).filter(Boolean));
+  const isLinkField = (id) => ['Links', 'LinkToAnotherRecord'].includes(writable.find(f => fieldNumId(f) === Number(id))?.uidt);
 
   const setMapping = (i, patch) => {
     const ms = [...(draft.mappings || [])];
@@ -499,7 +500,8 @@ function RowActionCard({ draft, set, tables, fields, vars }) {
                   </div>
                   <div>
                     <span className="text-2xs text-fg-faint block mb-1">Value</span>
-                    <FormulaInput field={m.value} placeholder="Plain text, or switch to Formula" vars={vars}
+                    <FormulaInput field={m.value} placeholder="Plain text, or switch to Formula"
+                      vars={isLinkField(m.fieldId) ? { ...vars, variables: linkValueVariables(vars?.variables) } : vars}
                       onChange={value => setMapping(i, { value })} />
                   </div>
                 </div>

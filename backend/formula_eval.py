@@ -192,7 +192,11 @@ class _Parser:
 
 # ── value coercion ──────────────────────────────────────────────────────────
 def _numstr(v: float) -> str:
-    return str(int(v)) if float(v).is_integer() else str(v)
+    v = float(v)
+    if not v.is_integer():
+        # T2494: 48.5 * 1.2 is 58.199999999999996 in binary; 15 digits are all a float keeps, and they say 58.2
+        v = float(f"{v:.15g}")
+    return str(int(v)) if v.is_integer() else str(v)
 
 
 def _is_blank(v):

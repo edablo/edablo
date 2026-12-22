@@ -27,6 +27,7 @@ on:
       - 'CHANGELOG.md'
       - 'VERSION'
       - 'requirements.lock'
+      - 'mcp/requirements.lock'
       - '.github/workflows/release-image.yml'
 
 permissions:

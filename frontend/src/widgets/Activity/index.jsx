@@ -90,7 +90,9 @@ export default function ActivityWidget({ config = {} }) {
     for (const e of entries) {
       if (!showRowEvents && e.action !== 'update') continue;
       if (actorFilter && e.actor !== actorFilter) continue;
-      out.push({ e, d: describeEntry(e, (titles || {})[String(e.table_id)]) });
+      const d = describeEntry(e, (titles || {})[String(e.table_id)]);
+      if (d.detail === 'same') continue;
+      out.push({ e, d });
       if (out.length >= limit) break;
     }
     return out;

@@ -31,7 +31,7 @@ function RuleEditor({ rule, tables, onChange, onRemove }) {
         <Select density="inline" value={rule.severity ?? 'red'} onChange={v => onChange({ severity: v })} options={SEVS} />
         <button type="button" onClick={onRemove} title="Remove rule" className="rounded-lg p-1 text-fg-faint hover:text-danger"><Trash2 size={14} /></button>
       </div>
-      <Select density="inline" className="w-full" value={rule.tableId ?? ''} onChange={v => onChange({ tableId: v, field: '', filters: null })} options={tables} />
+      <Select density="inline" className="w-full" value={rule.tableId ?? ''} onChange={v => onChange({ tableId: v, field: '', filters: null, listTable: undefined })} options={tables} />
       {rule.tableId && (<>
         <div className="flex items-center gap-1.5">
           <Select density="inline" value={rule.aggregation ?? 'count_records'} onChange={v => onChange({ aggregation: v })} options={AGGS} />

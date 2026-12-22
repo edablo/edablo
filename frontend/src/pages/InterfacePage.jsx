@@ -47,6 +47,7 @@ import useNarrowViewport from '../hooks/useNarrowViewport';
 import { pageChrome } from '../utils/pageChrome';   // T1670
 import { useTranslation } from 'react-i18next';
 import { useLayoutGuides } from '../state/layoutGuides';   // T2305
+import { withRuleList } from '../widgets/AlertBoard/alertModel';
 
 const pathToPageId = p => ((p || '').split(/\/(?:r|sp|cd)\//)[0] || '').replace(/^\//, '').replace(/\//g, '-') || 'home';
 
@@ -445,7 +446,7 @@ export default function InterfacePage() {
   // looked configured until it was closed, because RecordHostStack mirrors the
   // patch into its own stack state. A chart living as a view inside a linked
   // widget still carries an envelope and keeps the typeConfig path.
-  const patchDrillHostConfig = useCallback((wid, viewId, patch) => {
+  const patchDrillHostConfig = useCallback((wid, viewId, patch, ruleKey = null) => {
     const found = findWidgetSection(wid);
     if (!found) return;
     const views = Array.isArray(found.widget?.views) ? found.widget.views : null;
@@ -458,8 +459,8 @@ export default function InterfacePage() {
       onSectionUpdateWidgetViewTypeConfig(found.sectionId, wid, idx, patch);
       return;
     }
-    const newCfg = { ...(found.widget?.config ?? {}), ...patch };
-    onSectionUpdateWidgetConfig(found.sectionId, wid, newCfg);
+    const cfg = found.widget?.config ?? {};   // T2494: the list of an alert RULE is kept on that rule
+    onSectionUpdateWidgetConfig(found.sectionId, wid, ruleKey ? { ...cfg, rules: withRuleList(cfg.rules, ruleKey, patch.listTable) } : { ...cfg, ...patch });
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [findWidgetSection]);
   const allSectionWidgets = useMemo(() => {
@@ -773,7 +774,7 @@ export default function InterfacePage() {
       <AiExtractMount />
       <RecordHostStack
         widgets={allSectionWidgets}
-        onPatchStatLinkedTable={(wid, lt) => patchDrillHostConfig(wid, null, { listTable: lt })}
+        onPatchStatLinkedTable={(wid, lt, ruleKey) => patchDrillHostConfig(wid, null, { listTable: lt }, ruleKey)}
         onPatchChartLinkedTable={(wid, viewId, lt) => patchDrillHostConfig(wid, viewId, { listTable: lt })}
         onPatchStatConfig={(wid, patch) => patchDrillHostConfig(wid, null, patch)}
         onPatchChartConfig={(wid, viewId, patch) => patchDrillHostConfig(wid, viewId, patch)}

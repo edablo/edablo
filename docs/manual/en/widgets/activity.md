@@ -39,7 +39,8 @@ Activity is a feed of recent changes in your tables. It shows who changed what a
 ## On the page
 
 - The newest change is on top. Each entry shows the person, the kind of change, the time, and each changed field with its old and new value.
-- An entry for a created, deleted or restored record shows what the record contained. There is no old value to compare with.
+- An entry for a created, deleted or restored record shows the filled fields of the record. There is no old value to compare with.
+- A save that left every value as it was is not listed.
 - The list does not update by itself. Press **Refresh** to load new changes.
 
 ## Good to know

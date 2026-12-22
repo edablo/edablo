@@ -112,7 +112,7 @@ On the **Colours** tab, press **Add condition**. Choose a comparison (=, ≠, >,
 | **On click — open filtered list** | Shows the records behind the number. On the tile its icon reads **Show filtered list**. |
 | **On click — go to page** | Opens another page of the app. Its icon reads **Go to page**. |
 
-Each can be limited to roles. The icons are in the top right corner of the tile. More in [interactions](../designer/interactions.md). **Title & frame**, **Access** and **Visible** work as in other widgets: see [widgets](../designer/widgets.md).
+Each can be limited to roles. The icons are in the top right corner of the tile. The filtered list starts without columns: in the Designer, open it once, right-click it, choose **Settings** and pick the **Columns**. More in [interactions](../designer/interactions.md). **Title & frame**, **Access** and **Visible** work as in other widgets: see [widgets](../designer/widgets.md).
 
 ## Good to know
 

@@ -92,6 +92,11 @@ import { useKioskDirtyValue } from '../../hooks/useKioskDirty';   // T1693
 import { FIELD_SIZE, FIELD_LABEL_SIZE, GLYPH_SIZE, HEIGHT_SIZED_UIDTS, CHIP_WRAP_UIDTS, CHIP_SIZE_STEP_DOWN, FIELD_CONTROL_MIN_H, resolveFieldHeightMode } from '../../utils/textSizes';
 
 
+// T2494: an EMPTY schemaMap is a card whose fields are still loading, not a missing
+// field -- a designer opening a record used to read "Field not found" in every slot
+// of the header for as long as the load took.
+const fieldsOnTheirWay = (config, schemaMap) => !!config.fieldId && !Object.keys(schemaMap ?? {}).length;
+
 export default function FieldWidget({ config = {}, record, schemaMap, editing = false, onCommitField, onActivate, fieldError, flashed = false, lmb = null, onAutoHeight, tableId = null, rowId = null, allowLinkEdit = false, isDesigner = false, noScroll = false, pageId = null, layoutId = null, recordWidgetId = null, formId = null, nsDraft = 0 }) {
   const readCtx = useContext(RecordReadContext);   // T2405: host page/widget for silent buttons
   const field = schemaMap?.[config.fieldId] ?? null;
@@ -332,7 +337,7 @@ export default function FieldWidget({ config = {}, record, schemaMap, editing = 
   // but only for a viewer who can fix it (real owner or the layout designer); a
   // restricted viewer just sees blank space, never a hint that a field was here.
   const canDiagnose = isOwnerRole(user) || isDesigner;
-  if (restricted || (!field && !canDiagnose)) {
+  if (restricted || (!field && (!canDiagnose || fieldsOnTheirWay(config, schemaMap)))) {
     return <div className="h-full" aria-hidden="true" />;
   }
   if (!field) {

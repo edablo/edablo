@@ -63,11 +63,59 @@ got = rr.upgrade_service(flt, WF, nodes("local_baserow_rows_updated"))
 check("plain text and echoed schema stay", [got["filters"][0]["value"], got["filters"][1]["value"], got["body"]["formula"], got["schema"]["formula"]],
       [OLD, NEW, OLD, OLD])
 
+# ---- T2495: a select is an object, a multiple select / link a list of objects
+MODELS = {9: "singleselectfield", 8: "multipleselectfield", 7: "linkrowfield", 6: "textfield", 5: "lookupfield"}
+NAMES = {(70, "Status"): "singleselectfield", (70, "Tags"): "multipleselectfield", (70, "Name"): "textfield"}
+SEEN = []
+
+
+def models(ids, tables):
+    SEEN.append((sorted(ids), sorted(tables)))
+    return MODELS, NAMES
+
+
+NODES = [{"id": 1, "service": {"table_id": 70}}, {"id": 2, "service": {"source": {"formula": "get('previous_node.1')"}}}]
+G = "get('previous_node.1.0.field_%s')"
+for name, before, after in [
+    ("select compared", f"equal(concat({G % 9}, ''), 'Done')", "equal(concat(get('previous_node.1.0.field_9.value'), ''), 'Done')"),
+    ("multiple select", f"contains(concat({G % 8}, ''), 'A')", "contains(concat(get('previous_node.1.0.field_8.*.value'), ''), 'A')"),
+    ("link is empty", f"is_empty(concat({G % 7}, ''))", "is_empty(concat(get('previous_node.1.0.field_7.*.value'), ''))"),
+    ("lookup", f"concat('a', {G % 5})", "concat('a', get('previous_node.1.0.field_5.*.value'))"),
+    ("text field", f"equal(concat({G % 6}, ''), 'x')", None),
+    ("one-row step", "equal(get('previous_node.4.field_9'), 'x')", "equal(get('previous_node.4.field_9.value'), 'x')"),
+    ("written with =", f"{G % 9} = 'Done'", "get('previous_node.1.0.field_9.value') = 'Done'"),
+    ("= the other way, inside and", f"and('Done' = {G % 9}, true)", "and('Done' = get('previous_node.1.0.field_9.value'), true)"),
+    ("both sides", f"equal(concat({G % 9}, ''), concat({G % 9}, ''))",
+     "equal(concat(get('previous_node.1.0.field_9.value'), ''), concat(get('previous_node.1.0.field_9.value'), ''))"),
+    ("already right", "equal(concat(get('previous_node.1.0.field_9.value'), ''), 'Done')", None),
+    ("already right, list", "concat(get('previous_node.1.0.field_8.*.value'), '')", None),
+    ("whole object asked for", f"to_json({G % 9})", None),
+    ("property of the object", f"concat(get_property({G % 9}, 'value'), '')", None),
+    ("a workaround on the JSON", f"contains(concat({G % 9}, ''), '\"Done\"')", None),
+    ("quoted text", "concat('get(''previous_node.1.0.field_9'')', '')", None),
+    ("a loop source over a link", G % 7, None),
+    ("loop item", "equal(concat(get('current_iteration.2.item.Status'), ''), 'Done')", "equal(concat(get('current_iteration.2.item.Status.value'), ''), 'Done')"),
+    ("loop item, list", "contains(concat(get('current_iteration.2.item.Tags'), ''), 'A')", "contains(concat(get('current_iteration.2.item.Tags.*.value'), ''), 'A')"),
+    ("loop item, text", "equal(concat(get('current_iteration.2.item.Name'), ''), 'x')", None),
+    ("loop item of another loop", "equal(concat(get('current_iteration.3.item.Status'), ''), 'x')", None),
+]:
+    svc = {"edges": [{"condition": {"formula": before, "mode": "simple"}}]}
+    got = rr.with_option_text(svc, lambda: NODES, models)
+    check("T2495 " + name, got["edges"][0]["condition"]["formula"], after or before)
+    check("T2495 " + name + " (twice)", rr.with_option_text(got, lambda: NODES, models), got)
+mapped = {"field_mappings": [{"field_id": 1, "value": {"formula": G % n, "mode": "simple"}} for n in (9, 8, 7, 6)], "row_id": {"formula": G % 9, "mode": "raw"}}
+check("T2495 written into a field", [m["value"]["formula"] for m in rr.with_option_text(mapped, list, models)["field_mappings"]],
+      ["get('previous_node.1.0.field_9.value')", "get('previous_node.1.0.field_8.*.value')", G % 7, G % 6])
+SEEN.clear()
+check("T2495 no field read", rr.with_option_text({"row_id": {"formula": "get('previous_node.1.0.id')"}}, None, models)["row_id"]["formula"], "get('previous_node.1.0.id')")
+check("T2495 then no question to the database", SEEN, [])
+
 # AI: what the model is told
 FIELDS = [{"fid": 9, "title": "Status", "uidt": "SingleSelect", "options": []}]
 trig = rai._automation_formula_prompt("Orders", 5, FIELDS, "value")
 check("prompt, trigger row", ("previous_node.5.0.field_9" in trig, "previous_node.5.0.id" in trig, "previous_node.5.field_9" in trig),
       (True, True, False))
+check("prompt, a select is read by its name", "previous_node.5.0.field_9.value'" in trig, True)
 one = rai._automation_formula_prompt("Orders", 5, FIELDS, "value", is_list=False)
 check("prompt, one-row step", ("previous_node.5.field_9" in one, "previous_node.5.0." in one), (True, False))
 nl = ra._nl_stable_prompt("")

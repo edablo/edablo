@@ -88,7 +88,8 @@ export const HELP_MD_CSS = `
 .help-article h1{font-weight:600;font-size:1.15em;margin:4px 0 8px;color:var(--fg)}
 .help-article h2{font-weight:600;font-size:1.05em;margin:14px 0 6px;color:var(--fg)}
 .help-article h3{font-weight:600;font-size:1em;margin:10px 0 4px;color:var(--fg)}
-.help-article table{border-collapse:collapse;margin:6px 0 10px;font-size:.95em}
-.help-article th,.help-article td{border:1px solid var(--line);padding:3px 6px;text-align:left}
+.help-md table,.help-article table{border-collapse:collapse;margin:6px 0 10px;font-size:.95em}
+.help-md table{display:block;max-width:100%;overflow-x:auto}
+.help-md th,.help-md td,.help-article th,.help-article td{border:1px solid var(--line);padding:3px 6px;text-align:left}
 .help-md a,.help-article a{color:var(--accent);text-decoration:underline}
 `;

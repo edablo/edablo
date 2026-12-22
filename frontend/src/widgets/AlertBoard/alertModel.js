@@ -6,6 +6,8 @@ export const OPS = [
   { value: 'lt', label: 'is less than' }, { value: 'lte', label: 'is at most' },
   { value: 'eq', label: 'equals' }, { value: 'ne', label: 'is not' },
 ];
+/** T2494: the rules with the list settings (columns, sort, ...) of ONE rule replaced. */
+export const withRuleList = (rules, key, listTable) => (Array.isArray(rules) ? rules : []).map((r) => (r.key === key ? { ...r, listTable } : r));
 export function fires(value, op, threshold) {
   const v = Number(value), t = Number(threshold);
   if (!isFinite(v) || !isFinite(t)) return false;   // no number = no alarm (a missing value is not a breach)

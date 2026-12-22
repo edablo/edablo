@@ -53,7 +53,7 @@ import { Sparkles, ArrowUpDown, Group, Columns3, Info } from 'lucide-react';
 import { apiPost } from '../api/client';
 import ProposalReview, { actionBtn } from './ProposalReview';
 import { OPERATORS } from './FilterControl/utils';
-import { operatorViewFilters } from '../utils/operatorView';   // T1833: one shape for Show, save and Add to page
+import { operatorViewFilters, operatorValueText } from '../utils/operatorView';   // T1833: one shape for Show, save and Add to page
 
 // Pills read in the user's words, not in field ids -- the whole point of the
 // review is that somebody can CHECK the answer before trusting it, and
@@ -195,7 +195,7 @@ export default function OperatorPanel({
 
   const pills = view ? [
     ...view.conditions.map((c, i) => (
-      <Pill key={'c' + i}>{label(byId, c.field)} {opText(c.operator)} {String(c.value ?? '')}</Pill>)),
+      <Pill key={'c' + i}>{label(byId, c.field)} {opText(c.operator)} {operatorValueText(c.value)}</Pill>)),
     ...view.sort.map((s, i) => (
       <Pill key={'s' + i} icon={ArrowUpDown}>{label(byId, s.fieldId)}{s.desc ? ' ↓' : ' ↑'}</Pill>)),
     ...view.group.map((g, i) => (

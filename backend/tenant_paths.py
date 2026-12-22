@@ -112,7 +112,13 @@ def _ensure_dir(d, tenant_id):
         return d
     tid = _resolve_tenant(tenant_id)
     if os.path.isdir(os.path.join(_active_data_root(), tid)) or _is_registered(tid):
-        os.makedirs(d, exist_ok=True)
+        try:
+            os.makedirs(d, exist_ok=True)
+        except FileExistsError:
+            # T2498: makedirs asks "is it a folder?" after mkdir said "exists", and a Publish
+            # may swap the folder between the two. A second look settles it; a FILE in that
+            # place still raises.
+            os.makedirs(d, exist_ok=True)
     return d
 
 

@@ -242,6 +242,15 @@ def _humanize_br_error(raw: str) -> dict:
         {"code": "backend_generic", "params": {"message": message}}
 
 
+def _br_error_code(raw: str):
+    """The `error` code of a Baserow refusal, None when the body is not one."""
+    try:
+        body = json.loads(raw)
+    except ValueError:
+        return None
+    return body.get("error") if isinstance(body, dict) else None
+
+
 def _body_shape(body, depth: int = 0):
     """Key names of a request body, nested two levels, no values (T2205)."""
     if isinstance(body, dict):
@@ -254,14 +263,18 @@ def _body_shape(body, depth: int = 0):
 
 
 def _br_j(path: str, method: str = "GET", body: dict = None, raise_400_as_422: bool = False, timeout: int = 30,
-         not_found: str = None) -> dict:
+         not_found: str = None, denied_is_not_found: bool = False) -> dict:
     """Like _br() but authenticates with the admin JWT instead of the static Token.
     raise_400_as_422=True translates a Baserow 400 (validation) into HTTP 422
     with a human-readable detail string so the frontend can surface it inline
     (E12 S1 field editor); all other errors stay 502 as before.
     not_found="..." (T2481) turns Baserow's 404 into OUR 404 with that detail:
     for a route whose own guard passed an object Baserow no longer has (a table
-    in the trash), "gone" is an answer, not a 502 + error report."""
+    in the trash), "gone" is an answer, not a 502 + error report.
+    denied_is_not_found=True (T2498), with not_found: Baserow's PERMISSION_DENIED (the
+    object lives in a workspace the platform account is not in) gives the same 404. ONLY
+    for a check "is this object ours?"; any other 401, an expired login first of all,
+    stays a loud 502."""
     from .maintenance import guard_write   # T1993: 423 on admin/schema writes while maintenance is on
     guard_write(method)
     jwt  = _admin_jwt()
@@ -284,6 +297,8 @@ def _br_j(path: str, method: str = "GET", body: dict = None, raise_400_as_422: b
         if raise_400_as_422 and e.code == 400:
             raise HTTPException(422, _humanize_br_error(msg))
         if not_found and e.code == 404:
+            raise HTTPException(404, not_found)
+        if not_found and denied_is_not_found and e.code == 401 and _br_error_code(msg) == "PERMISSION_DENIED":
             raise HTTPException(404, not_found)
         if e.code == 409 and "ERROR_FAILED_TO_LOCK" in msg:
             # T2269 (GlitchTip #338): Baserow is still applying an earlier schema

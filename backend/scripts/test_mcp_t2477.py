@@ -282,6 +282,11 @@ check("the cache is bounded and holds no token", len(getattr(srv, "_TOKEN_SEEN",
       and not any("edpat_" in str(k) for k in getattr(srv, "_TOKEN_SEEN", ["edpat_"])))
 srv._api = real_api
 
+# ---- T2501: the request limit of the SDK fits the largest file, and there is one
+limit = srv.mcp.settings.max_request_body_size
+check("the request limit lets a file of MAX_FILE through as base64",
+      srv.MAX_FILE * 4 // 3 + 100_000 < limit < srv.MAX_FILE * 2, limit)
+
 # ---- 6. the start log
 def start_log(hosts):
     import uvicorn

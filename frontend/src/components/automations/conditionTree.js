@@ -65,14 +65,30 @@
 // Pure, no imports: covered by scripts/test_condition_tree.cjs.
 
 // Baserow FILTER operator names (FilterControl/utils OPERATORS) we can compile.
-// Anything else the picker can produce (contains_word, date_*, link_row_*,
-// select multi, is_even_and_whole, length_is_lower_than, …) is reported as
+// Anything else the picker can produce (contains_word, date_*, starts_with,
+// is_even_and_whole, length_is_lower_than, …) is reported as
 // unsupported rather than silently loosened.
 export const SUPPORTED_OPS = new Set([
   'equal', 'not_equal', 'contains', 'contains_not',
   'higher_than', 'higher_than_or_equal', 'lower_than', 'lower_than_or_equal',
   'empty', 'not_empty', 'boolean',
+  // T2495
+  'single_select_is_any_of', 'single_select_is_none_of', 'multiple_select_has', 'multiple_select_has_not',
+  'link_row_has', 'link_row_has_not', 'link_row_contains', 'link_row_not_contains',
 ]);
+// "one of these": any -> its opposite
+const ANY = { single_select_is_any_of: 'single_select_is_none_of', multiple_select_has: 'multiple_select_has_not',
+  link_row_has: 'link_row_has_not' };
+const NONE = Object.fromEntries(Object.entries(ANY).map(([a, b]) => [b, a]));
+const LINKS = new Set(['Links', 'LinkToAnotherRecord']);
+
+// T2495 — a Single select value is an OBJECT ({id, color, value}); a Multiple select, a
+// link and a lookup are LISTS of such objects. As text they are JSON, so `Status is Done`
+// was never true. The option's name is one step deeper; a list joins with commas and an
+// empty field gives ''. Saved formulas are repaired by backend/automation_row_refs.py.
+export const textSuffix = (uidt) => (uidt === 'SingleSelect' ? '.value'
+  : (uidt === 'MultiSelect' || uidt === 'Lookup' || LINKS.has(uidt)) ? '.*.value' : '');
+const deeper = (expr, uidt) => expr.replace(/'\)$/, textSuffix(uidt) + "')");
 
 const NUMERIC_UIDT = new Set(['Number', 'Decimal', 'Currency', 'Percent', 'Rating',
   'Duration', 'AutoNumber', 'Count', 'Rollup', 'FormulaNumber']);
@@ -125,7 +141,9 @@ export function asSource(src) {
   if (src == null) return null;
   if (typeof src === 'number' || typeof src === 'string') return { kind: 'node', id: src };
   const kind = src.kind === 'iter' ? 'iter' : 'node';
-  if (kind === 'node') return { kind, id: src.id, list: !!src.list };
+  const uidtById = {};
+  for (const f of (Array.isArray(src.fields) ? src.fields : [])) uidtById[String(fieldNumId(f))] = String(f?.base_uidt || f?.uidt || '');
+  if (kind === 'node') return { kind, id: src.id, list: !!src.list, uidtById };
   const titleById = {};
   const idByTitle = {};
   for (const f of (Array.isArray(src.fields) ? src.fields : [])) {
@@ -135,7 +153,7 @@ export function asSource(src) {
     titleById[String(id)] = t;
     idByTitle[t] = id;
   }
-  return { kind, id: src.id, titleById, idByTitle };
+  return { kind, id: src.id, titleById, idByTitle, uidtById };
 }
 
 // The left-hand side of one condition, or null when this source cannot address
@@ -149,6 +167,16 @@ function leftRef(source, fieldId) {
   return refExpr(source.id, fieldId, source.list);
 }
 
+// `raw` = the whole value, where it differs from the text: a link written into a link field
+// keeps its record ids that way (linkValueVariables).
+function fieldVariable(f, raw, group) {
+  const type = String(f.base_uidt || f.uidt || '');
+  const expr = deeper(raw, type);
+  return { name: f.title, type, expr, group, ...(expr !== raw ? { raw } : {}) };
+}
+export const linkValueVariables = (variables) =>
+  (variables || []).map(v => (v.raw && LINKS.has(v.type) ? { ...v, expr: v.raw } : v));
+
 // The variable catalogue for ONE producer node: its row read through
 // get('previous_node.<id>.…'). Same shape for a Get-single-row step and
 // Create/Update-row steps (the engine returns the upserted row); the trigger's
@@ -161,7 +189,7 @@ export function nodeVariables(nodeId, fields, group, isList) {
   for (const f of (Array.isArray(fields) ? fields : [])) {
     const id = fieldNumId(f);
     if (!id || !f?.title) continue;
-    out.push({ name: f.title, type: String(f.base_uidt || f.uidt || ''), expr: refExpr(nodeId, id, isList), group: g });
+    out.push(fieldVariable(f, refExpr(nodeId, id, isList), g));
   }
   return out;
 }
@@ -199,7 +227,7 @@ export function iterItemVariables(iterId, fields, group) {
   for (const f of (Array.isArray(fields) ? fields : [])) {
     const t = f?.title;
     if (!addressableTitle(t)) continue;
-    out.push({ name: t, type: String(f.base_uidt || f.uidt || ''), expr: base + 'item.' + t + "')", group: g });
+    out.push(fieldVariable(f, base + 'item.' + t + "')", g));
   }
   return out;
 }
@@ -226,7 +254,7 @@ export function refsUsed(formula, variables) {
   const f = String(formula ?? '');
   const out = [];
   for (const v of (Array.isArray(variables) ? variables : [])) {
-    if (v?.expr && f.includes(v.expr)) out.push(v.group ? v.group + ' → ' + v.name : v.name);
+    if (v?.expr && (f.includes(v.expr) || (v.raw && f.includes(v.raw)))) out.push(v.group ? v.group + ' → ' + v.name : v.name);
   }
   return out;
 }
@@ -249,6 +277,18 @@ function nestBinary(op, exprs) {
   return acc;
 }
 
+// The names behind "has any of": option names joined with commas (SelectPill), or the
+// records of the link picker, '[{"id":1,"label":"Acme"}]' -- matched by name.
+function pickedNames(v) {
+  const s = String(v ?? '').trim();
+  if (s.startsWith('[')) {
+    try { return JSON.parse(s).map(x => String(x?.label ?? '')).filter(Boolean); } catch { /* an option name */ }
+  }
+  return s.split(',').map(x => x.trim()).filter(Boolean);
+}
+const joinPicked = (op, names) => (op.startsWith('link_row')
+  ? JSON.stringify([...new Set(names)].map(label => ({ id: 'name:' + label, label }))) : [...new Set(names)].join(','));
+
 function compileCondition(c, source, uidtById, unsupported) {
   const fid = fieldNumId(c?.field);
   const op = String(c?.operator || '');
@@ -262,8 +302,8 @@ function compileCondition(c, source, uidtById, unsupported) {
     unsupported.push('a field the loop item cannot address by title');
     return null;
   }
-  const T = asText(L);
   const uidt = String(uidtById?.[String(c.field)] || c?.fieldUidt || '');
+  const T = asText(deeper(L, uidt));
   const numeric = NUMERIC_OPS.has(op) || (NUMERIC_UIDT.has(uidt) && (op === 'equal' || op === 'not_equal'));
 
   if (op === 'empty') return 'is_empty(' + T + ')';
@@ -275,12 +315,20 @@ function compileCondition(c, source, uidtById, unsupported) {
   }
 
   const v = c.value;
+  if (ANY[op] || NONE[op]) {
+    const has = (x) => 'contains(concat(\',\', ' + deeper(L, uidt) + ", ','), " + x + ')';
+    const any = isVarValue(v) ? has("concat(',', " + v.expr + ", ',')")
+      : nestBinary('or', pickedNames(v).map(n => has(q(',' + n + ','))));
+    if (!any || ANY[op]) return any;
+    // like the tables: "has none of" on a single select also asks for a value
+    return op === 'single_select_is_none_of' ? 'and(' + negate('is_empty(' + T + ')') + ', ' + negate(any) + ')' : negate(any);
+  }
   const rhs = numeric
     ? (isVarValue(v) ? asNum(v.expr) : (String(v ?? '').trim() === '' ? '0' : String(v).trim()))
     : (isVarValue(v) ? asText(v.expr) : q(v ?? ''));
 
-  if (op === 'contains') return 'contains(' + T + ', ' + rhs + ')';
-  if (op === 'contains_not') return negate('contains(' + T + ', ' + rhs + ')');
+  if (op === 'contains' || op === 'link_row_contains') return 'contains(' + T + ', ' + rhs + ')';
+  if (op === 'contains_not' || op === 'link_row_not_contains') return negate('contains(' + T + ', ' + rhs + ')');
   return CMP[op] + '(' + (numeric ? asNum(L) : T) + ', ' + rhs + ')';
 }
 
@@ -367,11 +415,13 @@ function unwrapCall(s, name) {
 // The LEFT reference, per source kind. Both variants expose exactly two capture
 // groups — (source id, field id | field title) — so one set of shape templates
 // covers them. A list source (the trigger) is recognised with and without the row
-// number, so a condition saved before T2489 still opens in the builder.
+// number, so a condition saved before T2489 still opens in the builder; every source with
+// and without the select ending (T2495).
 function refRe(source) {
+  const end = "(?:\\.value|\\.\\*\\.value)?'\\)";
   return source.kind === 'iter'
-    ? "get\\('current_iteration\\.(\\d+)\\.item\\.([^'.]+)'\\)"
-    : "get\\('previous_node\\.(\\d+)" + (source.list ? '(?:\\.0)?' : '') + "\\.field_(\\d+)'\\)";
+    ? "get\\('current_iteration\\.(\\d+)\\.item\\.([^'.]+)" + end
+    : "get\\('previous_node\\.(\\d+)" + (source.list ? '(?:\\.0)?' : '') + '\\.field_(\\d+)' + end;
 }
 
 // A right-hand-side VARIABLE may come from any node (T1056) — it is stored
@@ -399,6 +449,8 @@ function leafShapes(source) {
   const RHS_T = '(?:' + LIT_RE + '|concat\\(' + VAR_RE + ", ''\\))";
   const RHS_N = '(?:' + NUM_RE + '|add\\(' + VAR_RE + ', 0\\))';
   return [
+    { has: true, ni: 1, rhs: 3, re: new RegExp("^contains\\(concat\\(',', " + REF + ", ','\\), (?:" + LIT_RE
+      + "|concat\\(',', " + VAR_RE + ", ','\\))\\)$") },
     { op: 'empty', ni: 1, re: new RegExp('^is_empty\\(' + T + '\\)$') },
     { op: 'not_empty', ni: 1, re: new RegExp('^if\\(is_empty\\(' + T + '\\), false, true\\)$') },
     { op: 'boolean', val: 'true', ni: 1, re: new RegExp('^contains\\(lower\\(' + T + "\\), 'true'\\)$") },
@@ -412,6 +464,16 @@ function leafShapes(source) {
   ];
 }
 
+const LINK_BACK = { contains: 'link_row_contains', contains_not: 'link_row_not_contains' };
+const isLeaf = (n) => n?.type === 'condition';
+
+// "has any of a, b" is written as or(has a, has b): the rows of one field go back into one.
+function mergePicked(a, b) {
+  if (!isLeaf(a) || !isLeaf(b) || !ANY[a.operator] || a.operator !== b.operator || a.field !== b.field
+    || isVarValue(a.value) || isVarValue(b.value)) return null;
+  return { ...a, value: joinPicked(a.operator, [...pickedNames(a.value), ...pickedNames(b.value)]) };
+}
+
 function parseLeaf(s, source, shapes) {
   for (const shape of shapes) {
     const m = s.match(shape.re);
@@ -420,11 +482,17 @@ function parseLeaf(s, source, shapes) {
     const raw = m[shape.ni + 1];
     const fid = source.kind === 'iter' ? source.idByTitle?.[raw] : raw;
     if (!fid) return null;                                        // a title we don't know
-    const op = shape.cmp ? CMP_BACK[m[1]] : shape.op;
+    const link = LINKS.has(source.uidtById?.[String(fid)]);
+    const op = shape.has ? (link ? 'link_row_has' : s.includes(".*.value'") ? 'multiple_select_has' : 'single_select_is_any_of')
+      : shape.cmp ? CMP_BACK[m[1]] : link ? (LINK_BACK[shape.op] || shape.op) : shape.op;
     if (!op) return null;
     let value = '';
     if (shape.val != null) value = shape.val;
     else if (shape.rhs) value = rhsValue(m, shape.rhs);
+    if (shape.has && !isVarValue(value)) {
+      if (!/^,.+,$/.test(value)) return null;
+      value = joinPicked(op, [value.slice(1, -1)]);
+    }
     return { id: genId(), type: 'condition', field: 'field_' + fid, operator: op, value };
   }
   return null;
@@ -433,15 +501,24 @@ function parseLeaf(s, source, shapes) {
 function parseNode(s, source, shapes, depth) {
   const t = String(s || '').trim();
   if (!t || depth > 20) return null;
+  const cond = unwrapCall(t, 'if');
+  if (cond != null) {
+    const [c, no, yes, more] = splitArgs(cond);
+    const any = no === 'false' && yes === 'true' && more == null ? parseNode(c, source, shapes, depth + 1) : null;
+    if (isLeaf(any) && ANY[any.operator]) return { ...any, operator: ANY[any.operator] };
+  }
   for (const logical of ['and', 'or']) {
     const inner = unwrapCall(t, logical);
     if (inner == null) continue;
     const args = splitArgs(inner);
     if (args.length !== 2) return null;
     const kids = [];
-    for (const a of args) {
-      const child = parseNode(a, source, shapes, depth + 1);
-      if (!child) return null;
+    const both = args.map(a => parseNode(a, source, shapes, depth + 1));
+    if (!both[0] || !both[1]) return null;
+    const one = logical === 'or' ? mergePicked(both[0], both[1])
+      : (both[0].operator === 'not_empty' && both[1].operator === 'single_select_is_none_of' && both[0].field === both[1].field) ? both[1] : null;
+    if (one) return one;
+    for (const child of both) {
       // and(a, and(b, c)) came from nestBinary -> flatten back into one group
       if (child.type === 'group' && child.logicalOperator === logical) kids.push(...child.conditions);
       else kids.push(child);

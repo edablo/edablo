@@ -56,6 +56,16 @@ import WidgetActionButtons, { hasWidgetActionButtons } from '../../components/Wi
 import UserFilterBar from '../../components/UserFilterBar';          // T1094: tabs + dropdowns, one shared bar
 import { ViewState } from '../../components/WidgetStates';   // T1491: one empty/loading box, not twenty-two copies
 
+/** The sign in the empty middle of the widget: what is still to be chosen, or that there is nothing to show. */
+function Hint({ children }) {
+  return (
+    <div className="h-full flex flex-col items-center justify-center gap-1 text-xs text-fg-faint">
+      <Sigma size={20} strokeWidth={1.5} className="text-fg-muted" />
+      {children}
+    </div>
+  );
+}
+
 const EMPTY_DATA = { categories: [], metrics: [], totals: [], meta: {} };
 
 // T1086 verify: ONE flag, two causes. `meta.truncated` is raised both when the
@@ -176,14 +186,16 @@ export default function PivotWidget({ config = {}, viewNav, actionWidgetId = nul
   const _scopeEmpty = _scoped && scopeRowIds.length === 0;
   const rowsKey = JSON.stringify(rows || {});
   const metricsKey = JSON.stringify(metrics || []);
+  const _valueMissing = (Array.isArray(metrics) ? metrics : []).some((m) => m && m.agg && m.agg !== 'count' && !m.fieldId);
   const scopeKey = _scoped ? scopeRowIds.join(',') : '';
 
   const reload = useCallback(() => {
     if (!tableId) { setData(null); return; }
     if (_scopeEmpty) { setData(EMPTY_DATA); return; }
-    if (!Array.isArray(metrics) || metrics.length === 0) { setData(EMPTY_DATA); return; }
     const gen = ++fetchGenRef.current;
     setErr(null);
+    // T2494: a metric without its value field is not a question yet: asking the server only brought its raw 400 back.
+    if (!Array.isArray(metrics) || metrics.length === 0 || _valueMissing) { setData(EMPTY_DATA); return; }
 
     const run = async () => {
       let rowsFieldId = rows && rows.fieldId;
@@ -562,17 +574,13 @@ export default function PivotWidget({ config = {}, viewNav, actionWidgetId = nul
         {!tableId ? (
           <div className="h-full flex items-center justify-center bg-surface-2 rounded-xl text-xs text-fg-faint m-2">Select a data source.</div>
         ) : (!Array.isArray(metrics) || metrics.length === 0) ? (
-          <div className="h-full flex flex-col items-center justify-center gap-1 text-xs text-fg-faint">
-            <Sigma size={20} strokeWidth={1.5} className="text-fg-muted" />
-            Add metrics under Display → Metrics.
-          </div>
+          <Hint>Add a metric in the Metrics tab.</Hint>
+        ) : _valueMissing ? (
+          <Hint>Choose the value field of the metric.</Hint>
         ) : data == null ? (
           <ViewState>{t('viewState.loading')}</ViewState>
         ) : cats.length === 0 ? (
-          <div className="h-full flex flex-col items-center justify-center gap-1 text-xs text-fg-faint">
-            <Sigma size={20} strokeWidth={1.5} className="text-fg-muted" />
-            {err || t('viewState.noData')}
-          </div>
+          <Hint>{err || t('viewState.noData')}</Hint>
         ) : (
           <table className={'text-xs border-separate' + (anyW ? '' : ' min-w-full')}
             style={{ borderSpacing: 0, tableLayout: anyW ? 'fixed' : undefined }}>

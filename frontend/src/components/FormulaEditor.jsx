@@ -148,6 +148,11 @@ function glueAt(text, s, e, ins, funcList) {
   return separateFromTypedName(text.slice(0, s), ins, (funcList || []).map(fn => String(fn.name || '').toLowerCase()));
 }
 
+// T2494: is the open list still the one for this caret? React reports a select on the first mouse release
+// after the box got its focus, although the caret did not move. Over the list of "Insert variable" that
+// closed the list before the click, and nothing was inserted.
+function caretStands(dd, s, e) { return !!dd && dd.context === 'insert' && dd.start === s && dd.end === e; }
+
 export default function FormulaEditor({ value, onChange, tableId, fields, disabled, excludeFieldId,
                                         variables, placeholder, minHeight, insertApiRef }) {
   const varsMode = Array.isArray(variables);          // T141 — VARS dialect (Automations)
@@ -421,7 +426,7 @@ export default function FormulaEditor({ value, onChange, tableId, fields, disabl
   }
 
   function onSelectTa(e) {
-    if (pendingSelRef.current) return;                  // skip during programmatic restore
+    if (pendingSelRef.current || caretStands(dd, e.target.selectionStart, e.target.selectionEnd)) return;   // programmatic restore; T2494
     recompute(e.target.value, e.target.selectionStart);
   }
 

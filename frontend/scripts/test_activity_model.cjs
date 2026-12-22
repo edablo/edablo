@@ -79,11 +79,29 @@ console.log('\n=== retention leaves entries with nothing to show, and that is co
   ok('a missing changes object is detail:none', describeEntry({ action: 'update' }, TITLES).detail === 'none');
 }
 
+console.log('\n=== T2494: only what a person can recognise ===');
+{
+  const d = describeEntry({ action: 'delete', changes: { row: { id: 7, order: '258', trashed: false, created_on: 'x', field_1: 'Acme', field_2: null } } }, TITLES);
+  ok('the columns of the database row stay out, and empty fields too', d.diffs.map(x => x.key).join() === 'field_1', d.diffs);
+  const no = describeEntry({ action: 'delete', changes: { row: { field_1: false, field_2: 0 } } }, TITLES);
+  ok('an unticked box and a zero are values', no.diffs.length === 2, no);
+  ok('nothing left to show is detail:none', describeEntry({ action: 'delete', changes: { row: { id: 7, field_1: '' } } }, TITLES).detail === 'none');
+  ok('a save that changed nothing is detail:same', describeEntry({ action: 'update', changes: { field_2: { old: 4, new: 4 } } }, TITLES).detail === 'same');
+  const mix = describeEntry({ action: 'update', changes: { field_1: { old: 'a', new: 'a' }, field_2: { old: 4, new: 20 } } }, TITLES);
+  ok('...and beside a real change the unchanged field is left out', mix.detail === 'diff' && mix.diffs.length === 1 && mix.diffs[0].key === 'field_2', mix);
+  ok('a masked change is never called unchanged', describeEntry({ action: 'update', changes: { field_1: { redacted: true } } }, TITLES).detail === 'diff');
+}
+
 console.log('\n=== provenance is not a field ===');
 {
   const d = describeEntry({ action: 'create', changes: { duplicated_from: 41, field_1: { old: null, new: 'x' } } }, TITLES);
   ok('duplicated_from does not become a row', d.diffs.every(x => x.key !== 'duplicated_from'), d.diffs.map(x => x.key));
   ok('the real field still renders', d.diffs.some(x => x.key === 'field_1'));
+  // T2494: this one took the whole widget down ("Cannot use 'in' operator to search for 'old' in baserow_trash").
+  const restored = describeEntry({ action: 'restore', changes: { source: 'baserow_trash' } }, TITLES);
+  ok('a restore that only names its source is detail:none', restored.detail === 'none' && !restored.diffs.length, restored);
+  const mixed = describeEntry({ action: 'update', changes: { source: 'baserow_trash', __origin__: { via: 'x' }, field_1: { old: 'a', new: 'b' } } }, TITLES);
+  ok('provenance beside a field change leaves only the field', mixed.diffs.length === 1 && mixed.diffs[0].key === 'field_1', mixed);
   const only = describeEntry({ action: 'create', changes: { duplicated_from: 41 } }, TITLES);
   ok('an entry that is ONLY provenance shows no diff', only.detail === 'none', only);
 }
