@@ -511,7 +511,8 @@ async function signIn(page, go, get, atForm) {
     for (const v of spellings(u.name)) swaps.push([v, name]);
     realNames.push(...spellings(u.name).flatMap((v) => v.split(/\s+/)).filter((w) => w.length > 4));
   });
-  swaps.push([LOGIN, 'anna.lewis@northfield.example']);   // the technical login, seen as the author of edits
+  // the technical login, seen as the author of edits; on a throwaway installation of a film the login is an invented person already
+  if (!LOGIN.endsWith('@northfield.example')) swaps.push([LOGIN, 'anna.lewis@northfield.example']);
   swaps.push([`baserow.${DOMAIN}`, 'baserow.example.com']);
   swaps = swaps.sort((a, b) => b[0].length - a[0].length);
   log(`${users.length} users, ${swaps.length} strings replaced by invented ones`);

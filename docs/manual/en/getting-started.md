@@ -115,7 +115,7 @@ Choose English, German, Spanish, Italian or Polish. The language is yours only. 
 |---|---|
 | App version, Version, Build date | Which version you use. Give these when you report a problem. |
 | Commit | The exact build. The icon **Copy commit ID** copies it. |
-| Status | "Up to date" or "New version available". |
+| Status | "Up to date" or "New version available". On a self-hosted panel the owner also reads here that a newer release of edablo is out, and how to update. |
 | **Refresh now** | Appears when a newer version is ready, and loads it. Otherwise you get it the next time you open the panel. |
 | Source code, Licence (AGPL-3.0) | Links to the code of edablo and its licence. |
 | Installation | Only for the owner of a self-hosted panel: one company or many. See [Companies](administration/companies.md). |

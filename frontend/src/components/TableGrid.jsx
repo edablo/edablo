@@ -54,7 +54,7 @@ import { useCellSelection } from '../hooks/useCellSelection';
 import useTablePanels from '../hooks/useTablePanels';
 import useTableFilters from '../hooks/useTableFilters';
 import useTabCounts from '../hooks/useTabCounts'; import useTreeFamilyRows from '../hooks/useTreeFamilyRows';   // T2252; T2274: a hierarchy keeps the family of a viewer filter's hits
-import useWidgetUserFilters from '../hooks/useWidgetUserFilters';
+import useWidgetUserFilters from '../hooks/useWidgetUserFilters'; import { withToolbarFilters } from '../utils/filterSets';
 import { deriveFilterPrefill } from '../utils/filterPrefill';   // T863: create-form seed from active filters
 import { displayOrderIds } from '../utils/displayOrder';   // T1866
 import useRawAccess from '../hooks/useRawAccess';
@@ -268,7 +268,7 @@ export default function TableGrid({
     defaultDropValues,
     curatedTabWhere, dropFilterStr,
     activeTabFilters, dropdownConditions,   // T863: structured curated layers for the create-form prefill
-    saved,                                  // T1536/T1755: null unless the designer switched it on
+    saved: savedSets,                       // T1536/T1755: null unless the designer switched it on
   } = useWidgetUserFilters({ userTabs, userDropdowns, userTabsEnabled, userDropdownsEnabled, widgetKey: userFilterKey, defaultTabId, filterPersistence, allowSavedFilters });
 
   usePrintFilterLabel({ widgetId: actionWidgetId || widgetId, userTabs, activeTabId, userDropdowns, dropdownValues });   // T743
@@ -639,7 +639,7 @@ export default function TableGrid({
     effectiveData, activeGrouping,
     dataKeyRef, tableId,
     patchCell, bulkPatchCells, reloadBrData, moveRowNative,
-    tableInstRef, pageId, widgetId: actionWidgetId, allowBulkEdit,   // T1432 ctx
+    tableInstRef, pageId, widgetId: actionWidgetId,   // T1432 ctx
   });
 
   const [tableFeatures] = useState(() => ({   // held: `useTable` reads this as the table's SHAPE
@@ -992,7 +992,7 @@ export default function TableGrid({
     allTab,
     userTabsEnabled, tabCounts, showTabCounts, hideEmptyTabs,   // T2252
     onReorderUserTabs, widgetId: userFilterKey, onAddUserTab, canDesignFilters,   // T1755 S1b: the Operator keys its listener on widgetId
-    saved,                                        // T1755: read by the "My filters" strip and by OperatorButton
+    saved: withToolbarFilters(savedSets, userConditions, quickConditions),   // T2517 (the filter button too); T1755: read by the "My filters" strip and by OperatorButton
     onReorderUserDropdowns,
     dropdownValues,
     setDropdownValues,

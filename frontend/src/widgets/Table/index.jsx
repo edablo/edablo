@@ -22,6 +22,7 @@ import { ROW_HEIGHT, MARGIN } from '../../constants';
 import { boxBordersPx } from '../boxBorders';
 import { pdfFromWidget } from '../../utils/pdfConfig';        // T839
 import { canSeeByPerms } from '../../utils/roles';            // T824 predicate, reused
+import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../context/AuthContext';
 import { ROW_HEIGHT_DEFAULT } from '../../components/table/tableHelpers';   // T1389: unset means XS, in one place
 import { EMPTY_OBJECT } from '../../utils/stableEmpty';   // T1557 / KL-698: a literal default mints a new value per render
@@ -56,6 +57,7 @@ export default function TableWidget({ config = EMPTY_OBJECT, viewNav, actionWidg
     colWidths = {},
     allowUserResizeColumns = false,
     allowColReorder = false,
+    noTableAccess = false,   // T2517: set by the server for a role the table is closed to
   } = config;
   const brFilters = toWhereString(filters);
   // T302: adding is two independent actions -- Add row (blank) and Create record
@@ -65,6 +67,7 @@ export default function TableWidget({ config = EMPTY_OBJECT, viewNav, actionWidg
   // here -- /api/pdf/widget mirrors it against the real role, so hiding the button
   // is a courtesy, not the security. Resolved through the same reader family as
   // every other scope (pdfConfig), so the vocabulary stays single.
+  const { t } = useTranslation('table');
   const { user: pdfUser } = useAuth();
   const widgetPdfCfg = useMemo(() => {
     const cfg = pdfFromWidget(config);
@@ -254,8 +257,8 @@ export default function TableWidget({ config = EMPTY_OBJECT, viewNav, actionWidg
       )}
       <div className="flex-1 flex flex-col items-center justify-center gap-2 text-fg-faint">
         <ClipboardList size={32} strokeWidth={1.5} />
-        <p className="text-sm font-medium">No columns selected</p>
-        <p className="text-xs text-fg-faint">Enable columns in settings</p>
+        <p className="text-sm font-medium">{noTableAccess ? t('controls.noTableAccess') : 'No columns selected'}</p>
+        {!noTableAccess && <p className="text-xs text-fg-faint">Enable columns in settings</p>}
       </div>
     </div>
   );

@@ -66,7 +66,7 @@ function build(over) {
     manualSortSelected: false, sorting: [{ id: 'field_2', desc: false }], activeGrouping: null,
     effectiveData: over.loaded ?? rows, dataKeyRef: { current: { field_1: 'Ord' } }, tableId: 5,
     patchCell: () => {}, bulkPatchCells: async (t, items) => { spy.bulk.push(items); if (over.failBulk) throw Object.assign(new Error('x'), { reported: true }); },
-    reloadBrData: async () => { spy.reloads++; }, moveRowNative: () => {}, pageId: 'p', widgetId: 'w', allowBulkEdit: true,
+    reloadBrData: async () => { spy.reloads++; }, moveRowNative: () => {}, pageId: 'p', widgetId: 'w',
     tableInstRef: { current: { getRowModel: () => ({ rows: rows.map(r => ({ original: r })) }) } },
     ...over.props,
   });
@@ -129,8 +129,7 @@ const row = (Id, Ord) => ({ Id, Ord });
   const offered = (kind, props, extra = {}) => !!build({ kind, rows: [row(1, 1)], props, ...extra }).hook.onSortToManual;
   ok('offered under a field sort', offered('field', {}));
   ok('NOT when the role may not reorder (manualOrderEnabled arrives gated)', !offered('field', { manualOrderEnabled: false }));
-  ok('field: NOT without Bulk edit -- the server would refuse the write', !offered('field', { allowBulkEdit: false }));
-  ok('native: Bulk edit is not needed', offered('native', { allowBulkEdit: false }));
+  ok('native: offered too', offered('native', {}));
   ok('NOT while Manual order itself is the sort', !offered('field', { manualSortSelected: true, sorting: [{ id: '__manual__' }] }));
   ok('NOT without a sort', !offered('field', { sorting: [] }));
   ok('NOT in a grouped table', !offered('field', { activeGrouping: [{ id: 'g' }] }));

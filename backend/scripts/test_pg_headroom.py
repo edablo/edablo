@@ -6,7 +6,7 @@
     max_connections, does not repeat every reading, and re-arms after recovery;
   * a refused connection ("too many clients") alarms although no reading is possible;
   * the 503 of /api/health names the channel to a signed-in caller only;
-  * the Baserow socket follows new tables without reconnecting.
+  * the Baserow socket follows new tables without reconnecting, and at once when a page shows one (T2494).
 
 No database, no network.   python3 backend/scripts/test_pg_headroom.py
 """
@@ -144,6 +144,42 @@ async def _follow():
 
 sent = asyncio.run(_follow())
 check("a new table is subscribed once on the open socket", sent == [3], sent)
+
+
+
+async def _asked_for():
+    # T2494: the nine-minute round is far away; a page that shows table 3 brings it at once, once
+    rounds = []
+    def resolve():
+        rounds.append(1)
+        return [1, 2, 3]
+    baserow_ws._resolve_watched_tables = resolve
+    baserow_ws._RESYNC_S = 60
+    told = []
+    async def broadcast(t, **kw):
+        told.append(t)
+    keep, baserow_ws.sse_manager.broadcast = baserow_ws.sse_manager.broadcast, broadcast
+    ws = _Ws()
+    t = asyncio.create_task(baserow_ws._follow_new_tables(ws, {1, 2}))
+    await asyncio.sleep(0.05)
+    baserow_ws.want_tables(["1", "2"])
+    await asyncio.sleep(0.1)
+    idle = len(rounds)
+    for _ in range(3):
+        baserow_ws.want_tables(["3", "2", "__raw"])
+    await asyncio.sleep(0.2)
+    baserow_ws.want_tables(["99"])       # a table nobody may follow: one round, no loop
+    await asyncio.sleep(0.1)
+    baserow_ws.want_tables(["99"])
+    await asyncio.sleep(0.1)
+    t.cancel()
+    baserow_ws.sse_manager.broadcast = keep
+    return idle, ws.sent, told, len(rounds)
+
+idle, sent, told, rounds = asyncio.run(_asked_for())
+check("known tables ask for no extra round", idle == 0, idle)
+check("a page with a new table gets it followed at once, and is told", sent == [3] and told == ["3"], (sent, told))
+check("an unknown table costs one round, not one per tab", rounds == 2, rounds)
 
 print()
 if FAILS:

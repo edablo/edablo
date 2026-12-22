@@ -230,6 +230,7 @@
     "noResults": "Sin resultados",
     "noAccessTitle": "Tu rol no puede ver la tabla vinculada",
     "noAccess": "Sin acceso",
+    "noTableAccess": "No tienes acceso a esta tabla.",
     "searchPlaceholder": "Buscar...",
     "browse": "Explorar",
     "list": "Lista",

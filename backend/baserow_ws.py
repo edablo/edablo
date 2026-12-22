@@ -55,6 +55,21 @@ def _resolve_watched_tables() -> list[int]:
 _RESYNC_S = 540
 _MAX_LIFE_S = 3600
 
+# T2494: a table made a minute ago had NO live updates until the next round, up to nine
+# minutes later. A page that opens with a table this socket does not follow asks for a
+# round at once (sse.register -> want_tables), however the table was made.
+_watched: set = set()      # what the open socket follows
+_asked: set = set()        # asked for and not followed yet: one extra round per table, not one per tab
+_wake = None               # asyncio.Event, owned by the loop of _follow_new_tables
+
+
+def want_tables(table_ids) -> None:
+    """Called on the event loop when a client subscribes. Cheap when everything is known."""
+    new = {int(t) for t in table_ids if str(t).isdigit()} - _watched - _asked
+    if new and _wake is not None:
+        _asked.update(new)
+        _wake.set()
+
 
 def _get_jwt() -> str:
     """Fresh admin JWT for the WS loop. force_refresh=True bypasses the shared
@@ -98,14 +113,24 @@ async def _subscribe(ws, table_ids) -> None:
 async def _follow_new_tables(ws, watched: set) -> None:
     """Subscribe the open socket to tables created since it connected. A failed
     resolve returns [] and therefore adds nothing; the next round retries."""
+    global _watched, _wake
     loop = asyncio.get_running_loop()
+    _watched, _wake = watched, asyncio.Event()
+    _asked.clear()
     while True:
-        await asyncio.sleep(_RESYNC_S)
+        try:
+            await asyncio.wait_for(_wake.wait(), timeout=_RESYNC_S)
+        except asyncio.TimeoutError:   # silent-ok: nobody asked, this is the regular round
+            pass
+        _wake.clear()
         try:
             new = [t for t in await loop.run_in_executor(None, _resolve_watched_tables) if t not in watched]
             if new:
                 await _subscribe(ws, new)
                 watched.update(new)
+                for t in _asked.intersection(new):       # what changed while nobody listened
+                    await sse_manager.broadcast(str(t))
+                _asked.difference_update(new)
                 log.info(f'[BaserowWS] subscribed to {len(new)} new table(s), {len(watched)} in total')
         except Exception as e:                                   # noqa: BLE001
             log.warning(f'[BaserowWS] new-table check failed: {e}')   # a dead socket ends _read_frames, not this

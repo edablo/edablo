@@ -230,6 +230,7 @@
     "noResults": "No results",
     "noAccessTitle": "Your role cannot see the linked table",
     "noAccess": "No access",
+    "noTableAccess": "You have no access to this table.",
     "searchPlaceholder": "Search...",
     "browse": "Browse",
     "list": "List",

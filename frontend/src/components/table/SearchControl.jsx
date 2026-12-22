@@ -8,14 +8,18 @@
 // Fully CONTROLLED: the parent owns `open`/`setOpen`, the `inputRef`, and the
 // `value`/`onChange`. Closing the input always clears the value (parity with the
 // original table behaviour: there is never a "has value but hidden" state).
+import { useRef } from 'react';
 import { Search, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import useFindShortcut from '../../hooks/useFindShortcut';
 
 export default function SearchControl({ open, setOpen, inputRef, value, onChange, title, placeholder }) {
   const { t } = useTranslation(['table', 'common']);
   const v = value || '';
+  const boxRef = useRef(null);
+  useFindShortcut(boxRef, inputRef, open, setOpen);   // T2517: Ctrl+F
   return (
-    <div className="flex items-center gap-1">
+    <div ref={boxRef} className="flex items-center gap-1">
       {open && (
         <input ref={inputRef} value={v}
           onChange={(e) => onChange(e.target.value)}

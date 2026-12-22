@@ -89,6 +89,6 @@ A table can have several orders. On a record card, each linked list has its own 
 ## Good to know
 
 - Sorting by a field and a manual order do not work together. When a person sorts by a column, the dragged order waits until they return to it.
-- **Sort** > **Save as manual order** writes the current sort into the manual order. The same roles that may drag rows can use it. For an order with a name, a table on a page also needs **Bulk edit selected rows** switched on. With **Global (Baserow row order)**, it can move up to 200 rows at once.
+- **Sort** > **Save as manual order** writes the current sort into the manual order. The same roles that may drag rows can use it. With **Global (Baserow row order)**, it can move up to 200 rows at once.
 - The PDF and the export keep the groups and the order.
 - The calendar, the kanban board and the timeline have their own grouping on the **Display** tab.

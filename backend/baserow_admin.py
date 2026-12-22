@@ -20,6 +20,7 @@ import contextvars
 import urllib.error
 from .public_errors import error_kind, log_answer, upstream_error   # T2513
 from .baserow_client import br_host_headers   # T1347
+from .formula_now import refresh_before   # T2517
 import urllib.request
 from fastapi import HTTPException
 
@@ -264,6 +265,10 @@ def _body_shape(body, depth: int = 0):
     return type(body).__name__
 
 
+class BaserowBusy(HTTPException):
+    """Refused before anything was written: Baserow still applies an earlier change."""
+
+
 def _br_j(path: str, method: str = "GET", body: dict = None, raise_400_as_422: bool = False, timeout: int = 30,
          not_found: str = None, denied_is_not_found: bool = False) -> dict:
     """Like _br() but authenticates with the admin JWT instead of the static Token.
@@ -282,6 +287,7 @@ def _br_j(path: str, method: str = "GET", body: dict = None, raise_400_as_422: b
     jwt  = _admin_jwt()
     url  = f"{_br_internal_url()}{path}"
     data = json.dumps(body).encode() if body else None
+    refresh_before(method, path, body)   # T2517: today()/now() start with today
     _hdrs = br_host_headers(Authorization=f"JWT {jwt}", **{"Content-Type": "application/json"})
     # T136 S5: inside a schema-undo scope every admin-JWT call carries the
     # panel tab's ClientSessionId + the request's ActionGroupId, so Baserow
@@ -308,7 +314,7 @@ def _br_j(path: str, method: str = "GET", body: dict = None, raise_400_as_422: b
             # user retried after our timeout and got this). Nothing was written by
             # THIS call, and an automatic retry could duplicate the earlier one once
             # it lands -- so say what is going on, as a 409, and let the user reload.
-            raise HTTPException(409, "The table is still applying a previous change. "
+            raise BaserowBusy(409, "The table is still applying a previous change. "
                                      "Wait a moment and reload before trying again.")
         if e.code >= 500:
             # T2205 (GlitchTip EDABLO-BACKEND-6H): Baserow's 500 is a bare HTML page,

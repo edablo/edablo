@@ -61,7 +61,7 @@ export default function UserFilterBar({
   // `userTabs`: that array is the designer's configuration and `onReorderUserTabs`
   // WRITES IT BACK, so one personal entry mixed in would be saved into everyone's
   // config the first time somebody dragged a tab.
-  //   { myTabs, save(name, payload), currentFilters }  -- or null when the
+  //   { myTabs, save(name, payload), currentFilters, currentDropdowns }  -- or null when the
   // designer has not switched the feature on for this widget.
   saved = null,
   // T2252: row counts on the designer's tabs (null = not answered yet).
@@ -104,7 +104,7 @@ export default function UserFilterBar({
   // viewer is deciding a name for.
   const commitSave = () => {
     const name = String(naming ?? '').trim();
-    if (name) saved.save(name, { filters: saved.currentFilters || null });
+    if (name) saved.save(name, { filters: saved.currentFilters || null, dropdowns: saved.currentDropdowns });   // T2517
     setNaming(null);
   };
   const saveEl = !saved ? null : (naming === null ? (

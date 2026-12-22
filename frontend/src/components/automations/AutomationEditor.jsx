@@ -267,14 +267,17 @@ export default function AutomationEditor({ workflowId, onClose, onSaved }) {
       await reload(true);   // fresh drafts: the engine normalized the services
       setMsg({ kind: 'ok', text: 'Saved as draft' });
       onSaved?.();
-    } catch (e) { setMsg({ kind: 'err', text: e?.message || 'Save failed' }); }
+      return true;
+    } catch (e) { setMsg({ kind: 'err', text: e?.message || 'Save failed' }); return false; }
     finally { setBusy(false); }
   }
 
   async function publish() {
     setBusy(true); setMsg(null);
     try {
-      await save();
+      // T2494: a refused save used to be swallowed here: the OLD steps went live and the bar said "Published"
+      if (!(await save())) return;
+      setBusy(true);
       await apiPost(`/api/automations/${workflowId}/publish`, {});
       setMsg({ kind: 'ok', text: 'Published — running in Baserow' });
       onSaved?.();

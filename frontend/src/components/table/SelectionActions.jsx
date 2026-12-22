@@ -22,6 +22,9 @@ import { isButtonHidden } from '../../utils/buttonVisibility';
 export const selectionButtons = (buttons) =>
   (Array.isArray(buttons) ? buttons : []).filter(b => b && !isButtonHidden(b) && isSelectionAction(b.action));
 
+// The setup stores a button's id as `buttonId`; `id` is only the older name (T2494).
+const buttonKey = (b) => b.buttonId || b.id;
+
 export default function SelectionActions({ buttons, tableId, widgetId, rowIds, onDone }) {
   const pageId = useContext(PageIdContext);
   const { t } = useTranslation('common');
@@ -31,9 +34,9 @@ export default function SelectionActions({ buttons, tableId, widgetId, rowIds, o
   const run = async (b) => {
     const n = rowIds.length;
     if (!window.confirm(`${b.label || 'Set values'}: ${n} row${n === 1 ? '' : 's'}?`)) return;
-    setBusy(b.id);
+    setBusy(buttonKey(b));
     try {
-      const res = await apiPost('/api/actions/run', { pageId, widgetId, buttonId: b.id, draft: isReadDraft(),
+      const res = await apiPost('/api/actions/run', { pageId, widgetId, buttonId: buttonKey(b), draft: isReadDraft(),
         context: { tableId: String(tableId), rowIds } });
       const ids = { pageId: pageId ?? null, widgetId: widgetId ?? null, recordTableId: null };
       const items = [];
@@ -52,11 +55,11 @@ export default function SelectionActions({ buttons, tableId, widgetId, rowIds, o
     } finally { setBusy(null); }
   };
   return list.map(b => (
-    <button key={b.id} onClick={() => run(b)} disabled={!!busy} data-selection-action={b.id}
+    <button key={buttonKey(b)} onClick={() => run(b)} disabled={!!busy} data-selection-action={buttonKey(b)}
       className="text-xs text-fg-2 hover:bg-canvas disabled:opacity-50"
       style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '5px 10px', fontWeight: 500,
         border: '1px solid var(--line)', borderRadius: 'calc(8px * var(--radius-factor, 1))', background: 'transparent', cursor: 'pointer' }}>
-      {busy === b.id ? '…' : (b.label || 'Set values')}
+      {busy === buttonKey(b) ? '…' : (b.label || 'Set values')}
     </button>
   ));
 }

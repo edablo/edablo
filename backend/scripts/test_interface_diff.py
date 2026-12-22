@@ -201,6 +201,35 @@ ok("an unknown version id is None, so the endpoint can answer 404",
 ok("CONTROL: after the promotion the draft matches live again",
    IV.detail_draft_vs_live(TENANT) == [], IV.detail_draft_vs_live(TENANT))
 
+# ---------------------------------------------------------------- T2494 a logo is a change too
+def logo(name, data=None):
+    path = os.path.join(interface_dir(TENANT, "sidebar_config", NS_DRAFT), name)
+    if data is None:
+        os.remove(path)
+    else:
+        with open(path, "wb") as f:
+            f.write(data)
+    return (IV.diff_draft_vs_live(TENANT)["sidebar"],
+            [(i["kind"], i["lines"]) for i in IV.detail_draft_vs_live(TENANT)])
+
+
+got = logo("logo.svg", b"<svg/>")
+ok("a new logo alone can be published, and the dialog says so", got == (True, [("nav", ["Logo added"])]), got)
+got = logo("logo_dark.png", b"png")
+ok("the dark logo has its own line", got == (True, [("nav", ["Logo added", "Dark logo added"])]), got)
+shutil.copytree(interface_dir(TENANT, "sidebar_config", NS_DRAFT),
+                interface_dir(TENANT, "sidebar_config", NS_LIVE), dirs_exist_ok=True)
+third = IV.record_publish_version(TENANT, title="v3")
+hist = IV.detail_version_changes(TENANT, third["version_id"])
+ok("the version history names the logo", [i["lines"] for i in hist] == [["Logo added", "Dark logo added"]], hist)
+got = logo("logo.svg", b"<svg></svg>")
+ok("a replaced logo is a change", got == (True, [("nav", ["Logo changed"])]), got)
+logo("logo.svg", b"<svg/>")
+got = logo("logo_dark.png")
+ok("a removed logo is a change", got == (True, [("nav", ["Dark logo removed"])]), got)
+got = logo("logo_dark.png", b"png")
+ok("CONTROL: the same logos again leave nothing to publish", got == (False, []), got)
+
 # ---------------------------------------------------------------- T2179 sourceless widgets
 src_dir = tempfile.mkdtemp(prefix="ifsrc_", dir=_DIR)
 nosrc = widget("w9", "Empty", table="")

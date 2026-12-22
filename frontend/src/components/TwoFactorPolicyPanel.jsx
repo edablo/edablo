@@ -19,10 +19,13 @@ export default function TwoFactorPolicyPanel({ isDevTenant }) {
 
   useEffect(() => {
     let alive = true;
-    twofaPolicy()
+    const load = () => twofaPolicy()
       .then((d) => { if (alive) setView(d); })
       .catch((e) => { if (alive) setError(e?.message || 'Could not load'); });
-    return () => { alive = false; };
+    load();
+    // T2517: the settings window lies OVER this page, so your own 2FA can change under it
+    window.addEventListener('edablo:own-2fa', load);
+    return () => { alive = false; window.removeEventListener('edablo:own-2fa', load); };
   }, []);
 
   if (!view) return <p className="text-xs text-fg-faint">{error || 'Loading…'}</p>;

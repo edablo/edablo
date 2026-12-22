@@ -86,6 +86,34 @@ def _parse(raw):
         return None
 
 
+def is_logo(fn):
+    """The two logo files of a workspace (router_sidebar._logo_stem): published with the
+    menu like its JSON, but they are pictures."""
+    return os.path.splitext(fn)[0] in ("logo", "logo_dark")
+
+
+def published_file(fn):
+    """T2494: a file whose change is worth a Publish. The comparisons used to look at .json
+    only, so a new logo alone read as "no unpublished changes" and could not be published."""
+    return fn.endswith(".json") or is_logo(fn)
+
+
+def _logo_lines(old_dir, new_dir):
+    """What happened to the logos between two sidebar directories."""
+    def logos(d):
+        out = {}
+        for fn in (sorted(os.listdir(d)) if os.path.isdir(d) else ()):
+            if is_logo(fn):
+                with open(os.path.join(d, fn), "rb") as f:
+                    out[os.path.splitext(fn)[0]] = f.read()
+        return out
+    old, new, lines = logos(old_dir), logos(new_dir), []
+    for stem, name in (("logo", "Logo"), ("logo_dark", "Dark logo")):
+        if old.get(stem) != new.get(stem):
+            lines.append(f"{name} " + ("added" if stem not in old else "removed" if stem not in new else "changed"))
+    return lines
+
+
 def _json_files(dir_path):
     """{filename: bytes} for the .json files of one flat directory ({} if absent)."""
     out = {}
@@ -431,6 +459,7 @@ def describe_changes(old_dir_for, new_dir_for, label_of, locale=None):
             nav_lines = describe_nav(_parse(old_s.get(fn)) or {}, _parse(new_s.get(fn)) or {}) + nav_lines
         else:
             nav_lines.append(f"{fn[:-5]} changed")
+    nav_lines += _logo_lines(old_dir_for("sidebar_config"), new_dir_for("sidebar_config"))
     if nav_lines:
         items.append({"kind": "nav", "id": "sidebar", "label": None, "status": "changed",
                       "lines": _cap(nav_lines), "used_on": []})

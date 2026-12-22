@@ -53,6 +53,7 @@ from .tenant_manager import (
     _T_SUBDOMAIN, _T_MAX_DB,                                     # T83-S2: write reachable subdomain + base limit
 )
 from .baserow_admin import _br_j, _br_job
+from .baserow_wait import waiting   # T2517
 from .atomic_json import write_json_atomic
 from . import admin_audit, baserow_identity, invite_tokens
 from .presence import online_logins                               # T1974: Users-list Online = open tab now
@@ -117,6 +118,9 @@ class UserActiveRequest(BaseModel):
     active: bool
 
 
+_br_wait = waiting(lambda *a, **kw: _br_j(*a, **kw))   # T2517: asks again while Baserow is busy
+
+
 # -- write helpers (admin JWT REST). T1739: no master-workspace app creator -----
 def _delete_baserow_app(app_id) -> None:
     """Best-effort rollback of a created app. Never raises."""
@@ -132,7 +136,7 @@ def _create_tenant_workspace(name: str) -> int:
     """Create a DEDICATED Baserow workspace for a tenant (T53 workspace-per-tenant).
     Each tenant gets its own workspace so a per-user token scoped to that workspace
     can never reach another tenant or the control plane. Returns its id."""
-    resp = _br_j("/api/workspaces/", method="POST", body={"name": name})
+    resp = _br_wait("/api/workspaces/", method="POST", body={"name": name})
     wid = resp.get("id")
     if not isinstance(wid, int):
         raise HTTPException(502, "Baserow workspace create: no id in response")
@@ -141,8 +145,7 @@ def _create_tenant_workspace(name: str) -> int:
 
 def _create_baserow_app_in(workspace_id: int, name: str) -> int:
     """Create a Baserow database app inside a SPECIFIC workspace. Returns its id."""
-    resp = _br_j(f"/api/applications/workspace/{int(workspace_id)}/", method="POST",
-                 body={"name": name, "type": "database"})
+    resp = _br_wait(f"/api/applications/workspace/{int(workspace_id)}/", method="POST", body={"name": name, "type": "database"})
     app_id = resp.get("id")
     if not isinstance(app_id, int):
         raise HTTPException(502, "Baserow app create: no id in response")
@@ -161,8 +164,7 @@ def _delete_baserow_workspace(workspace_id) -> None:
 
 def _add_row(table: str, body: dict) -> int:
     """POST a row to a master-base table; return its row id."""
-    resp = _br_j(f"/api/database/rows/table/{table}/",
-                 method="POST", body=body)
+    resp = _br_wait(f"/api/database/rows/table/{table}/", method="POST", body=body)
     rid = resp.get("id")
     if not isinstance(rid, int):
         raise HTTPException(502, f"Master-base write: no row id ({table})")
@@ -194,7 +196,7 @@ def _find_user_row_id(email: str, table_id: int, fmap: dict, tenant_id: str = No
     if "tenant" in fmap and tenant_id:
         tq = urllib.parse.quote((tenant_id or "").strip().lower(), safe="")
         url += f"&filter__{fmap['tenant']}__equal={tq}&filter_type=AND"
-    resp = _br_j(url)
+    resp = _br_wait(url)
     results = resp.get("results") or []
     return results[0].get("id") if results else None
 
@@ -207,17 +209,16 @@ def _create_users_table(app_id: int):
     (scripts/t54_s2a_migrate_users.py); the canonical schema is the single source
     tenant_manager.USER_TABLE_FIELD_SPEC. Raises (502/422) on a Baserow error --
     the caller rolls back the whole app on failure."""
-    tbl = _br_j(f"/api/database/tables/database/{int(app_id)}/", "POST",
-                {"name": IDENTITY_TABLE_NAME}, raise_400_as_422=True)
+    tbl = _br_wait(f"/api/database/tables/database/{int(app_id)}/", "POST", {"name": IDENTITY_TABLE_NAME}, raise_400_as_422=True)
     new_tid = tbl["id"]
-    seed = _br_j(f"/api/database/fields/table/{new_tid}/")
+    seed = _br_wait(f"/api/database/fields/table/{new_tid}/")
     prim = next(f for f in seed if f.get("primary"))
-    _br_j(f"/api/database/fields/{prim['id']}/", "PATCH", {"name": "email"})
+    _br_wait(f"/api/database/fields/{prim['id']}/", "PATCH", {"name": "email"})
     for f in seed:                              # drop Baserow's other seed fields
         if f.get("primary"):
             continue
         try:
-            _br_j(f"/api/database/fields/{f['id']}/", "DELETE")
+            _br_wait(f"/api/database/fields/{f['id']}/", "DELETE")
         except Exception:
             pass
     field_map = {"email": f"field_{prim['id']}"}
@@ -225,14 +226,13 @@ def _create_users_table(app_id: int):
         if canon == "email":
             continue
         b = dict(body); b["name"] = canon
-        cf = _br_j(f"/api/database/fields/table/{new_tid}/", "POST",
-                   b, raise_400_as_422=True)
+        cf = _br_wait(f"/api/database/fields/table/{new_tid}/", "POST", b, raise_400_as_422=True)
         field_map[canon] = f"field_{cf['id']}"
     # clear Baserow's seed rows so the table starts empty
-    rows = _br_j(f"/api/database/rows/table/{new_tid}/?size=200")
+    rows = _br_wait(f"/api/database/rows/table/{new_tid}/?size=200")
     for row in rows.get("results", []):
         try:
-            _br_j(f"/api/database/rows/table/{new_tid}/{row['id']}/", "DELETE")
+            _br_wait(f"/api/database/rows/table/{new_tid}/{row['id']}/", "DELETE")
         except Exception:
             pass
     return new_tid, field_map

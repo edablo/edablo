@@ -461,7 +461,12 @@ def _config_item(op, facts, n, subject, legacy, icon):
 
 
 def _d_table_create(op, f, n):
-    return {"icon": "table", "text": "New table %s" % q((op.get("payload") or {}).get("name") or "(unnamed)")}
+    p = op.get("payload") or {}
+    text = "New table %s" % q(p.get("name") or "(unnamed)")
+    names = [str(x) for x in p.get("fields") or []] if isinstance(p.get("fields"), list) else []
+    if names:   # T2517: born with these text fields and no rows
+        text += " with the %s %s" % ("fields" if len(names) > 1 else "field", ", ".join(q(x) for x in names))
+    return {"icon": "table", "text": text}
 
 
 def _d_field_create(op, f, n):

@@ -509,7 +509,15 @@ def _field_create_reasons(ctx, o):
 
 
 def _table_create_reasons(ctx, o):
-    return [] if str(o.payload.get("name") or "").strip() else ["%s: payload.name is required" % o.where]
+    out = [] if str(o.payload.get("name") or "").strip() else ["%s: payload.name is required" % o.where]
+    if "fields" in o.payload:   # T2517: judged by the route's own rule, so an approval never ends in a 422
+        from fastapi import HTTPException
+        from .router_rawdata import _initial_field_names
+        try:
+            _initial_field_names(o.payload["fields"])
+        except HTTPException as e:
+            out.append("%s: payload.fields: %s" % (o.where, e.detail["params"]["message"]))
+    return out
 
 
 def _field_destructive_reasons(ctx, o):

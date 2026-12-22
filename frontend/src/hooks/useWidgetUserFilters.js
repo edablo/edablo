@@ -56,7 +56,7 @@
  * all five copies: activeTabFilters and dropdownConditions are rebuilt objects,
  * so an identity dependency would recompute every render.
  */
-import { useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 
 import useSavedFilterSets, { mineTabId, isMineTabId, setIdOfTab } from './useSavedFilterSets';
 import useUserFilters from './useUserFilters';
@@ -65,6 +65,7 @@ import { useVisibleUserTabs, useVisibleUserDropdowns } from './useVisibleUserFil
 import { conditionFieldIds } from '../utils/conditionEval';
 import { toWhereString } from '../components/FilterControl/utils';
 import { colorRuleFieldIds } from '../components/table/tableHelpers';
+import { dropdownSnapshot, dropdownsOfSet } from '../utils/filterSets';
 
 export default function useWidgetUserFilters({
   userTabs, userDropdowns, userTabsEnabled, userDropdownsEnabled,
@@ -106,6 +107,14 @@ export default function useWidgetUserFilters({
     const id = setIdOfTab(activeTabId);
     return (savedSets.sets || []).find((s) => s.id === id) || null;
   }, [activeTabId, savedSets.sets]);
+
+  // T2517: picking an own set also puts back the dropdown values it was saved with.
+  const pickTab = useCallback((id) => {
+    setActiveTabId(id);
+    const set = isMineTabId(id) ? (savedSets.sets || []).find((s) => s.id === setIdOfTab(id)) : null;
+    const values = dropdownsOfSet(set, visibleUserDropdowns, defaultDropValues);
+    if (values) setDropdownValues(values);
+  }, [setActiveTabId, setDropdownValues, savedSets.sets, visibleUserDropdowns, defaultDropValues]);
 
   const userFilterTree = useMemo(() => {
     // A personal set REPLACES the designer tab's conditions -- it is a different
@@ -169,7 +178,7 @@ export default function useWidgetUserFilters({
 
   return {
     visibleUserTabs, visibleUserDropdowns,
-    activeTabId, setActiveTabId, dropdownValues, setDropdownValues, defaultDropValues,
+    activeTabId, setActiveTabId: pickTab, dropdownValues, setDropdownValues, defaultDropValues,
     activeTabFilters, dropdownConditions,
     tabFilterStr, dropFilterStr, curatedTabWhere,
     onReorderTabs, onReorderDropdowns,
@@ -183,7 +192,8 @@ export default function useWidgetUserFilters({
     // control off in the bar -- one flag, one place.
     saved: allowSavedFilters
       ? { myTabs, save: savedSets.save,
-          currentFilters: activeSet ? activeSet.filters : activeTabFilters }
+          currentFilters: activeSet ? activeSet.filters : activeTabFilters,
+          currentDropdowns: userDropdownsEnabled === false ? undefined : dropdownSnapshot(visibleUserDropdowns, dropdownValues) }
       : null,
     myTabs, activeSet, savedSets,
   };

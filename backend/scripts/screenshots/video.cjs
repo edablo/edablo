@@ -73,7 +73,8 @@ function overlay() {
     document.documentElement.appendChild(r);
     const at = window.__demoAt || [-200, -200];
     p.style.transform = `translate(${at[0]}px,${at[1]}px)`;
-    window.addEventListener('mousemove', (e) => { window.__demoAt = [e.clientX, e.clientY]; p.style.transform = `translate(${e.clientX}px,${e.clientY}px)`; }, true);
+    // dragover: while the browser itself drags something (a table row), there is no mousemove
+    for (const t of ['mousemove', 'dragover']) window.addEventListener(t, (e) => { window.__demoAt = [e.clientX, e.clientY]; p.style.transform = `translate(${e.clientX}px,${e.clientY}px)`; }, true);
     window.addEventListener('mousedown', (e) => {
       r.style.left = e.clientX + 'px'; r.style.top = e.clientY + 'px';
       r.style.transition = 'none'; r.style.opacity = '1'; r.style.transform = 'scale(.4)';

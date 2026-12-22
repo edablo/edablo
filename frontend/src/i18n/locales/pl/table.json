@@ -264,6 +264,7 @@
     "noResults": "Brak wyników",
     "noAccessTitle": "Twoja rola nie widzi powiązanej tabeli",
     "noAccess": "Brak dostępu",
+    "noTableAccess": "Nie masz dostępu do tej tabeli.",
     "searchPlaceholder": "Szukaj...",
     "browse": "Przeglądaj",
     "list": "Lista",

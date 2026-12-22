@@ -32,7 +32,6 @@ export function useManualOrder({
   // refuses without it (KL-650); the single-row branch is ungated only for now.
   pageId = null, widgetId = null,
   tableInstRef,
-  allowBulkEdit = false,   // T2028: a number-field order is written as ONE bulk patch, which the server grants with this op only
 }) {
   // ---- T195 manual order plumbing --------------------------------------
   // manualBound: the view HAS a bound order (option appears in the sort panel).
@@ -152,12 +151,16 @@ export function useManualOrder({
     if (!title) return;
     const prevR = insertAt > 0 ? arr[insertAt - 1] : null;
     const nextR = insertAt < arr.length - 1 ? arr[insertAt + 1] : null;
-    const num = v => { const n = Number(v); return Number.isFinite(n) ? n : null; };
+    // An order made a moment ago has no positions yet, and Number(null) is 0: every
+    // empty neighbour read as "position 0" (T2494).
+    const num = v => { if (v == null || v === '') return null; const n = Number(v); return Number.isFinite(n) ? n : null; };
     const pv = prevR ? num(prevR[title]) : null;
     const nv = nextR ? num(nextR[title]) : null;
     let val = null;
     if (!prevR && !nextR) val = 1;
-    else if (!prevR) val = nv != null ? nv - 1 : null;
+    // Half of the first number, not one less: the field takes no negative numbers, so
+    // the second row dragged to the top was refused (T2494). No room left -> renumber.
+    else if (!prevR) val = nv != null && nv > 1e-9 ? nv / 2 : null;
     else if (!nextR) val = pv != null ? pv + 1 : null;
     else if (pv != null && nv != null && Math.abs(nv - pv) > 1e-9) val = (pv + nv) / 2;
     if (val != null) {
@@ -250,7 +253,7 @@ export function useManualOrder({
   // Offered under an active FIELD sort only; a grouped table shows another order than its sort.
   const canSaveSort = manualBound && !manualSelected && !(activeGrouping?.length)
     && (sorting || []).some(s => s.id !== MANUAL_SORT_ID)
-    && (manualOrderKind === 'native' || (manualOrderKind === 'list' ? !!onManualListSave : !!allowBulkEdit));
+    && (manualOrderKind !== 'list' || !!onManualListSave);
   const manualDragActive = manualSelected && !(activeGrouping?.length);
 
   return {

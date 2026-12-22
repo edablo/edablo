@@ -34,7 +34,7 @@ Sorting, groups and row height are remembered in this browser, for each table on
 
 ### Search in the table
 
-Click **Search** or press **Ctrl+F**, and type. The table shows only rows that contain the text in one of its columns. **Clear search** or **Esc** shows all rows again.
+Click **Search** or press **Ctrl+F**, and type. The table shows only rows that contain the text in one of its columns. With several tables on a page, **Ctrl+F** opens the search of the one you used last. Without the **Search** button on the page it opens the search of the browser. **Clear search** or **Esc** shows all rows again.
 
 To search in all tables at once, see [Search](search.md).
 

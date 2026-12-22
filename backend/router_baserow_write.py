@@ -36,7 +36,7 @@ from .channel_ctx import get_data_root_override, set_data_root_override, reset_d
 from .validate import validate_write
 from .write_fairshare import heavy_write_slot
 from .observability.swallow import swallow, swallowed   # T1125; swallowed: T1511
-
+from .manual_order_gate import grants as _orders_rows, require_move as _require_move   # T2517
 from .bulk_guard import bulk_guard as _bulk_guard, bulk_create_open as _bulk_create_open, is_token as _is_token, SESSION_DUP_MAX as _SESSION_DUP_MAX   # T2402
 from .row_copy import copy_rules as _copy_rules   # T2512
 from .row_body_keys import ROW_META_KEYS as _ROW_META_KEYS, refuse_unknown_keys as _refuse_unknown_keys, before_row_id as _before_row_id   # T2439 p.1
@@ -1119,7 +1119,7 @@ def bulk_patch_table_rows(
     if not isinstance(items, list) or not items:
         return JSONResponse({"items": []})
     _bulk_guard(current, body, len(items))   # T2315, T2402
-    _require_widget_op(current, pageId, widgetId, [('allowBulkEdit', None)], recordTableId=recordTableId, table_id=tid)   # T1267: once per REQUEST, not per row
+    _orders_rows(current, pageId, widgetId, tid, items, recordTableId) or _require_widget_op(current, pageId, widgetId, [('allowBulkEdit', None)], recordTableId=recordTableId, table_id=tid)   # T1267: once per REQUEST, not per row; T2517: the widget's own manual order needs no Bulk edit
     _require_rows_in_scope(current, tid, [it.get("id") for it in items if isinstance(it, dict)])   # T1757
     _t2c = _field_title_to_col(tid)
     norm = []   # [(row_id, {title: value})]
@@ -1351,7 +1351,7 @@ def move_table_row(
     require_table_in_tenant(tid, current["tenant_id"])
     _require_table_reach(current, tid)   # T2371: no way to this table for the role -> 403, before the row is addressed
     _require_widget_access(current, pageId, widgetId)
-    _require_widget_op(current, pageId, widgetId, recordTableId=recordTableId, table_id=tid, ops=[('manualOrderEnabled', None)])   # T1761: this endpoint had NO op gate at all -- only widget visibility -- while T1751 gated the handle on the CLIENT
+    _require_move(current, pageId, widgetId, tid, recordTableId)   # T1761, T2517: the widget's own switch and role list
     _require_rows_in_scope(current, tid, [row_id, (body or {}).get("beforeId")])   # T1757: BOTH ids -- positioning against a row you cannot see is a read of the hidden order
     before = (body or {}).get("beforeId")
     qs = ""

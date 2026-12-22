@@ -519,8 +519,14 @@ export default function CellEditor({ type, value, options = [], onChange, onComm
   // —— Simple input types ———————————————————
   // -- Multiple collaborators picker
   if (type === 'collaborators') {
-    const allUsers = options ?? [];
-    const selIds = new Set((Array.isArray(value) ? value : []).map(u => u.id));
+    // T2517: a person without an account is no longer offered, but one who stands in
+    // the cell stays in its list -- the new value is built from this list, so leaving
+    // them out would drop them the moment somebody else is added.
+    const current = Array.isArray(value) ? value : [];
+    const offered = options ?? [];
+    const allUsers = [...offered, ...current.filter(c => c?.id != null && !offered.some(u => u.id === c.id))
+      .map(c => ({ ...c, name: c.name || c.value || String(c.id) }))];
+    const selIds = new Set(current.map(u => u.id));
     const toggle = user => {
       const next = new Set(selIds);
       next.has(user.id) ? next.delete(user.id) : next.add(user.id);

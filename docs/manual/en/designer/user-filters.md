@@ -120,6 +120,8 @@ People can save their own set of filters under a name. You allow it with the swi
 2. Click the bookmark icon, **Save these filters as mine**, next to the tabs.
 3. Type a name and press **Enter**. **Esc** or a click outside cancels.
 
+The set holds everything that filters the rows at that moment: the tab, the values of the dropdowns and the conditions of the **Filter** button. The search text is not part of it. Choosing the set puts the dropdowns back to the saved values.
+
 The saved set appears as an extra tab next to yours. It is stored with the account, so it is there on every computer. Other people do not see it.
 
 ## What people see

@@ -13,7 +13,8 @@ import i18next from 'i18next';
 
 const BARE_STATUS = /^API \d+$/;
 const INTERNAL = /\bp_[0-9a-f]{6,}\b|applying is allowed only from|Traceback|psycopg|PgError|\bat 0x[0-9a-f]+/i;
-const BUDGET = /AI credits of its plan|used all of today|AI credits/i;
+// Only the plan: "used all of today's ..." is the DAILY limit, which resets by itself (T2494).
+const BUDGET = /AI credits/i;
 
 // Sentences live in the `assistant` i18n namespace (T2150, Ś-12) and are resolved AT
 // CALL TIME -- this is a plain module, so the language is not ready when it loads.

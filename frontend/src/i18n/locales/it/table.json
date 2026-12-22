@@ -230,6 +230,7 @@
     "noResults": "Nessun risultato",
     "noAccessTitle": "Il tuo ruolo non può vedere la tabella collegata",
     "noAccess": "Nessun accesso",
+    "noTableAccess": "Non hai accesso a questa tabella.",
     "searchPlaceholder": "Cerca...",
     "browse": "Sfoglia",
     "list": "Elenco",

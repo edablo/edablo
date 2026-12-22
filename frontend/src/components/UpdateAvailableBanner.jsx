@@ -7,39 +7,22 @@
 // rendered and nothing is even asked. Dismissing hides THAT version; the next
 // release shows again. A failed request shows nothing: this is a hint, never an
 // error.
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CircleArrowUp, X } from 'lucide-react';
-import { apiGet } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { readRaw, writeRaw } from '../utils/storage';
-import { isInstallationAdmin } from '../config/systemSections';
+import useLatestRelease from '../hooks/useLatestRelease';
 
 const DISMISSED_KEY = 'edablo_update_dismissed';
-const EVERY_MS = 6 * 60 * 60 * 1000;
 
 export default function UpdateAvailableBanner() {
   const { user } = useAuth();
   const { t } = useTranslation('common');
-  const [latest, setLatest] = useState(null);
+  const latest = useLatestRelease(user);
   const [dismissed, setDismissed] = useState(() => readRaw(DISMISSED_KEY));
-  // Owner or developer (the same two the server answers), not while previewing a role.
-  const audience = isInstallationAdmin(user)   // T2358: with many companies, the operator only
-    && (user?.real_role === 'owner' || !!user?.developer)
-    && !user?.view_as?.length;
 
-  useEffect(() => {
-    if (!audience) return undefined;
-    let alive = true;
-    const ask = () => apiGet('/api/version', { noOfflineReport: true })
-      .then((r) => { if (alive) setLatest(r?.update?.latest || null); })
-      .catch(() => {});
-    ask();
-    const timer = setInterval(ask, EVERY_MS);
-    return () => { alive = false; clearInterval(timer); };
-  }, [audience]);
-
-  if (!audience || !latest || latest === dismissed) return null;
+  if (!latest || latest === dismissed) return null;
 
   const dismiss = () => {
     writeRaw(DISMISSED_KEY, latest);

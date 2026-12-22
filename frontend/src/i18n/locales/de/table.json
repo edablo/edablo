@@ -230,6 +230,7 @@
     "noResults": "Keine Ergebnisse",
     "noAccessTitle": "Ihre Rolle kann die verknüpfte Tabelle nicht sehen",
     "noAccess": "Kein Zugriff",
+    "noTableAccess": "Sie haben keinen Zugriff auf diese Tabelle.",
     "searchPlaceholder": "Suchen...",
     "browse": "Ansicht",
     "list": "Liste",

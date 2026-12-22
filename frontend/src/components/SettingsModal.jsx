@@ -23,6 +23,7 @@ import { isInstallationAdmin } from '../config/systemSections';
 import { useTheme } from '../context/ThemeContext';
 import { useDbHealth } from '../context/DbHealthContext';
 import { useVersionStatus, versionStatus } from '../state/versionStatus';
+import useLatestRelease from '../hooks/useLatestRelease';
 import { SUPPORTED_LANGS, setLanguage, resolveLang } from '../i18n';
 import { onPageSurface } from './sidebarColors';
 
@@ -48,7 +49,7 @@ function fmtBuild(v) {
 
 export default function SettingsModal({ onClose, C, user, menu, initialTab }) {
   useEscapeKey(onClose);
-  const { t: tr } = useTranslation('settings');
+  const { t: tr } = useTranslation(['settings', 'common']);
   // T1775: an UNKNOWN `initialTab` falls back to the first tab. `edablo:open-settings`
   // carries a free-form string and nobody validates it, and the three renders below
   // are explicit `tab === ...` branches -- so a name that matches none of them lit
@@ -66,6 +67,7 @@ export default function SettingsModal({ onClose, C, user, menu, initialTab }) {
   const { theme } = useTheme();
   const { buildVersion, commit, appVersion } = useDbHealth();
   const { available } = useVersionStatus();
+  const latest = useLatestRelease(user);   // T2517: a newer release, not only a newer tab
   const [copied, setCopied] = useState(false);
   // T960: the ink here must match the SURFACE this modal sits on, not the
   // sidebar -- see onPageSurface(). The dark-theme branch below predates the
@@ -197,7 +199,12 @@ export default function SettingsModal({ onClose, C, user, menu, initialTab }) {
 
                 <div style={{ marginTop: 20, paddingTop: 16, borderTop: `1px solid ${P.border}` }}>
                   <SectionTitle P={P}>{tr('about.status')}</SectionTitle>
-                  {!available ? (
+                  {!available && latest ? (
+                    <div className="flex flex-col gap-1.5" data-testid="about-newer-release">
+                      <span className="text-xs font-medium" style={{ color: ACCENT }}>{tr('common:update.available', { version: latest })}</span>
+                      <p className="text-2xs opacity-60" style={{ color: P.text }}>{tr('common:update.how')}</p>
+                    </div>
+                  ) : !available ? (
                     <div className="flex items-center gap-2">
                       <div style={{ width: 7, height: 7, borderRadius: '50%', background: '#16a34a', flexShrink: 0 }} />
                       <span className="text-xs" style={{ color: '#16a34a' }}>{tr('about.upToDate')}</span>

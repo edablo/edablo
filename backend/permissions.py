@@ -33,6 +33,7 @@ from .permissions_common import (                                # noqa: F401
     gate_namespace, refuse_unreadable,                           # T2232 / T1422
     can_build, view_as_preview,                                  # T2416
 )
+from .table_access import hidden_tables   # T2517
 from .recordlayout_perms import (                                # noqa: F401
     _layouts_in_scope, _forms_in_scope, _record_layout_widget, record_layout_widgets,
     _record_layout_section_perms, is_record_widget_accessible,
@@ -802,6 +803,18 @@ def _strip_cols_from_widget(w, hidden):
                 _strip(v.get('typeConfig'))
 
 
+def _mark_no_access(w):
+    """T2517: `noTableAccess` on every container a table widget reads its config
+    from, so it can say why it is empty. Only on the copy sent to that role."""
+    cfg = w.get('config')
+    env = cfg.get('envelope') if isinstance(cfg, dict) else None
+    lists = [w.get('views'), env.get('views') if isinstance(env, dict) else None]
+    for cont in [cfg] + [v.get('typeConfig') for vl in lists if isinstance(vl, list)
+                         for v in vl if isinstance(v, dict)]:
+        if isinstance(cont, dict):
+            cont['noTableAccess'] = True
+
+
 def _widget_table_id(w):
     """The Baserow table a widget reads from, for the field-level role gate:
     envelope shared.tableId (data widgets), master_detail config.envelope
@@ -852,12 +865,15 @@ def strip_hidden_columns_for_role(cfg, roles, tenant_id=None):
         roleset = roles if isinstance(roles, set) else coerce_roles(roles)
         if not isinstance(cfg, dict) or 'owner' in roleset:
             return cfg
+        closed = hidden_tables(roleset, tenant_id) if tenant_id else set()
         for w in _iter_page_widgets(cfg):
             maps = _widget_column_maps(w)
             hidden = hidden_fields_for_role(roleset, maps) if maps else set()
             tid = _widget_table_id(w)  # E18-S3: global per-field role-access
             if tid:
                 # a link into a closed table stays, its value reads "No access" (T2139, as in /data)
+                if int(tid) in closed:
+                    _mark_no_access(w)   # T2517: say so, not "no columns selected"
                 hidden = hidden | (field_role_blocked_cols(tid, roleset, tenant_id)
                                    - masked_link_cols(tid, roleset, tenant_id))
             if hidden:

@@ -1175,7 +1175,7 @@
       "why": "A new table first, alone: its id is only known after it exists, so its fields come in the NEXT proposal (field.create with the new tableId). Ask which columns before you propose them.",
       "synthetic": true,
       "proposal": {
-        "summary": "New table 'Vehicles' (it starts with the default columns; the van fields follow in a second proposal).",
+        "summary": "New table 'Vehicles' (it starts with the field Number plate and no rows; the other van fields follow in a second proposal).",
         "risk": "low",
         "ops": [
           {
@@ -1186,7 +1186,10 @@
               "new": "Vehicles"
             },
             "payload": {
-              "name": "Vehicles"
+              "name": "Vehicles",
+              "fields": [
+                "Number plate"
+              ]
             }
           }
         ]

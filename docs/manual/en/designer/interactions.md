@@ -176,7 +176,7 @@ Lists, kanban boards, trees and galleries can have up to two quick actions on ea
 
 ## Manual order
 
-**Manual order** lets people drag the rows of a table and saves the result for everybody. It has a role button.
+**Manual order** lets people drag the rows of a table and saves the result for everybody. Everybody who may edit rows of the table may put them in order, with the mouse or with **Save as manual order**. **Bulk edit** is not needed for it. To allow fewer people, use the role button.
 
 Under **Order** you choose which order they change:
 

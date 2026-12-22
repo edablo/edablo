@@ -101,6 +101,17 @@ for (const t of ['scanner', 'calculator', 'alerts', 'wizard']) {
      `${t}'s own entry says something about buttons (found: ${/T1446/.test(entry) ? 'note, but not about buttons' : 'no note at all'})`);
 }
 
+// ── 5. the id a press sends (T2494): the chapter stores `buttonId`, and the selection bar
+// sent `b.id`, so a button made in the setup was refused with "buttonId is required".
+{
+  const tab = fs.readFileSync(path.join(SRC, 'components/widgetConfig/ButtonsTab.jsx'), 'utf8');
+  const bar = fs.readFileSync(path.join(SRC, 'components/table/SelectionActions.jsx'), 'utf8');
+  const key = (bar.match(/const buttonKey = (\(b\) => [^;\n]+);/) || [])[1];
+  ok(/buttonId: 'btn_'/.test(tab), 'the chapter names a new button in `buttonId`');
+  ok(!!key && (0, eval)(key)({ buttonId: 'btn_1' }) === 'btn_1' && (0, eval)(key)({ id: 'old' }) === 'old', 'the selection bar reads `buttonId`, then the older `id`');
+  ok(/buttonId: buttonKey\(b\)/.test(bar) && !/\bb\.id\b(?!;)/.test(bar), 'the selection bar sends that id and uses `b.id` nowhere else');
+}
+
 console.log(fails.length ? `FAIL ${fails.length}/${pass + fails.length}` : `PASS ${pass}/${pass}`);
 for (const f of fails) console.log('  ✗ ' + f);
 process.exit(fails.length ? 1 : 0);

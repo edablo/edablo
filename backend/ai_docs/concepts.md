@@ -76,7 +76,7 @@ A proposal is a list of operations on the same routes the panel uses when a pers
 
 | kind | endpoint | target | payload |
 |---|---|---|---|
-| `table.create` | `POST /api/raw/tables` | a short note, e.g. `{"new": "Vehicles"}` | `{"name": "Vehicles"}` |
+| `table.create` | `POST /api/raw/tables` | a short note, e.g. `{"new": "Vehicles"}` | `{"name": "Vehicles", "fields": ["Number plate"]}` - `fields` = names of the first text fields, the first one is the primary field. **Always send it**: the table then has exactly these fields and no rows. Without it Baserow adds example fields and two empty rows |
 | `field.create` | `POST /api/raw/tables/{table_id}/fields` | `{"tableId": 503}` | `{"name": "...", "type": "long_text"}` - Baserow type names: `text`, `long_text`, `number`, `boolean`, `date`, `single_select`, `multiple_select`, `link_row` (+ `link_row_table_id`)... |
 | `field.update` | `PATCH /api/raw/tables/{table_id}/fields/{field_id}` | `{"tableId": 503, "fieldId": 301}` | name, description, select options, or `formula` for a formula field (`{"formula": "field('Hours') * 2"}`) - **never `type` or `primary`** (refused: a type change is its own op below) |
 | `field.type_change` **HIGH RISK** | `PATCH /api/raw/tables/{table_id}/fields/{field_id}` | `{"tableId": 503, "fieldId": 301}` | `{"type": "single_select"}` (+ options of the new type) - rewrites every cell; values that do not fit the new type are LOST. For a `link_row`/`lookup` source EDABLO re-points the op at its value-preserving converter itself |
@@ -257,7 +257,7 @@ Propozycja to lista operacji na tych samych trasach, których panel używa, gdy 
 
 | kind | endpoint | target | payload |
 |---|---|---|---|
-| `table.create` | `POST /api/raw/tables` | krótka notka, np. `{"new": "Pojazdy"}` | `{"name": "Pojazdy"}` |
+| `table.create` | `POST /api/raw/tables` | krótka notka, np. `{"new": "Pojazdy"}` | `{"name": "Pojazdy", "fields": ["Numer rejestracyjny"]}` - `fields` = nazwy pierwszych pól tekstowych, pierwsze jest polem głównym. **Podawaj zawsze**: tabela ma wtedy dokładnie te pola i zero rekordów. Bez tego Baserow dokłada przykładowe pola i dwa puste rekordy |
 | `field.create` | `POST /api/raw/tables/{table_id}/fields` | `{"tableId": 503}` | `{"name": "...", "type": "long_text"}` - nazwy typów Baserow: `text`, `long_text`, `number`, `boolean`, `date`, `single_select`, `multiple_select`, `link_row` (+ `link_row_table_id`)... |
 | `field.update` | `PATCH /api/raw/tables/{table_id}/fields/{field_id}` | `{"tableId": 503, "fieldId": 301}` | nazwa, opis, opcje wyboru albo `formula` pola formuły (`{"formula": "field('Godziny') * 2"}`) - **nigdy `type` ani `primary`** (odrzucane: zmiana typu to osobna operacja niżej) |
 | `field.type_change` **WYSOKIE RYZYKO** | `PATCH /api/raw/tables/{table_id}/fields/{field_id}` | `{"tableId": 503, "fieldId": 301}` | `{"type": "single_select"}` (+ opcje nowego typu) - przepisuje każdą komórkę; wartości, które nie mieszczą się w nowym typie, PRZEPADAJĄ. Dla źródła `link_row`/`lookup` EDABLO samo kieruje op do konwertera zachowującego wartości |

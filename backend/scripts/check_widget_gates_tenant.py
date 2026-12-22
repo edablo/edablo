@@ -39,7 +39,7 @@ OWN = ("northwind", "sandbox")
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 ADD = [("allowAddRow", "allowAdd"), ("allowCreateRecord", "allowAdd")]
 OPS = {"add": ADD, "form": ADD, "delete": [("allowDelete", None)], "copy": [("allowCopy", None)],
-       "bulk-edit": [("allowBulkEdit", None)], "move": [("manualOrderEnabled", None)],
+       "bulk-edit": [("allowBulkEdit", None)], "move": [("manualOrder", None)],
        "link": [("allowLink", None)], "unlink": [("allowUnlink", None)]}
 _T = r"^/api/baserow/tables/(\d+)"
 # Settings that name a table the panel only READS (marked days) or whose writes go

@@ -30,7 +30,7 @@ from .table_reach import reachable_tables, hidden_for   # T2147 (S-17)
 from .permissions_common import refuse_unreadable        # T1422
 from .sse_row_scope import RowCut                         # T2391
 from .limits import LIVE_STREAMS, caller_key   # T2443
-from . import sse as sse_manager
+from . import baserow_ws, sse as sse_manager
 from . import presence
 
 router = APIRouter()
@@ -139,6 +139,7 @@ async def sse_stream(
     tenant_id = current.get("tenant_id")
     slot = LIVE_STREAMS.open(caller_key(current))   # T2443
     q = sse_manager.register(page_id, table_ids, tenant_id)
+    baserow_ws.want_tables(table_ids)   # T2494: a table made just now is followed from here on
     # T1974: every open stream is a presence signal for the Users list. Each
     # chunk -- an event or the 25 s ping -- refreshes last_seen; presence.touch
     # throttles it to one write a minute per login. (Until T1985 the app's

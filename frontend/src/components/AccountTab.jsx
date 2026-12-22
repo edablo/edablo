@@ -147,6 +147,7 @@ export function TwoFactorSection({ P, t, onChanged }) {
       const codes = d?.recovery_codes || [];
       setTfaCodes(codes);
       setTfa({ enabled: true, recovery_left: codes.length });
+      window.dispatchEvent(new Event('edablo:own-2fa'));   // T2517: Workspace > Users asks again
       setTfaCode('');
       setTfaView('recovery');
     } catch (e) {
@@ -168,6 +169,7 @@ export function TwoFactorSection({ P, t, onChanged }) {
     try {
       await twofaDisable(tfaCode);
       setTfa({ enabled: false, recovery_left: 0 });
+      window.dispatchEvent(new Event('edablo:own-2fa'));
       setTfaView('idle'); setTfaCode('');
       setTfaOk(t('account.twofaDisabled'));
       onChanged?.();

@@ -167,6 +167,25 @@ const R = (id, ord) => ({ Id: id, Ord: ord });
   ok('renumber: every entry names the table and the column',
      items.every(i => i.tableId === 55 && i.ft === 'Ord'), items);
 }
+// ── kind=field: to the very top, and an order nobody has used yet (T2494) ──
+{
+  const { hook, spy } = build({ kind: 'field', rows: [R(1, '1.0000000000'), R(2, 2), R(3, 3)] });
+  hook.handleManualDrop(3, 1, true);
+  ok('top: the value stays above zero (the field takes no negative number)',
+     spy.patch[0]?.payload?.Ord === 0.5 && spy.bulk.length === 0, { p: spy.patch, b: spy.bulk.length });
+}
+{
+  const { hook, spy } = build({ kind: 'field', rows: [R(1, 0), R(2, 2), R(3, 3)] });
+  hook.handleManualDrop(3, 1, true);
+  ok('top: no room above zero, so the list is renumbered',
+     spy.patch.length === 0 && J((spy.bulk[0]?.items || []).map(i => [i.id, i.Ord])) === J([[3, 1], [1, 2], [2, 3]]), { p: spy.patch, b: spy.bulk });
+}
+for (const [where, target, want] of [['the top', 1, [3, 1, 2]], ['the middle', 2, [1, 3, 2]]]) {
+  const { hook, spy } = build({ kind: 'field', rows: [R(1, null), R(2, null), R(3, null)] });
+  hook.handleManualDrop(3, target, true);
+  ok(`new order, first drag to ${where}: empty positions are not zeros, the list gets 1..N`,
+     spy.patch.length === 0 && J((spy.bulk[0]?.items || []).map(i => i.id)) === J(want), { p: spy.patch, b: spy.bulk });
+}
 {
   // A row dropped where it already is must not push a no-op onto the stack.
   const rows = [R(1, 1), R(2, 2), R(3, 3)];

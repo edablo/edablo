@@ -159,7 +159,7 @@ export default function AutomationsPage() {
 
       {/* editor */}
       {editorId != null && (
-        <AutomationEditor workflowId={editorId} onClose={() => setEditorId(null)} onSaved={load} />
+        <AutomationEditor workflowId={editorId} onClose={() => { setEditorId(null); load(); }} onSaved={load} />
       )}
 
       {/* NL -> automation generator (T21 S3): the accepted spec is materialized

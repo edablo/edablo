@@ -41,6 +41,7 @@ from .tenant_paths import (
     NS_LIVE,
 )
 from .atomic_json import write_json_atomic
+from .interface_diff import published_file
 from .observability.swallow import swallow
 
 _INDEX_NAME = "index.json"
@@ -357,14 +358,14 @@ def _page_label_map(version_dir):
 
 
 def _dir_sha_manifest(dir_path):
-    """sha1 per .json file in a single (flat) directory. Used for comparing a
+    """sha1 per published file (.json and the logos) in a single (flat) directory. Used for comparing a
     live namespace subdir against its draft counterpart without walking version
     snapshots."""
     man = {}
     if not os.path.isdir(dir_path):
         return man
     for fn in sorted(os.listdir(dir_path)):
-        if not fn.endswith(".json"):
+        if not published_file(fn):
             continue
         try:
             with open(os.path.join(dir_path, fn), "rb") as f:
@@ -504,7 +505,7 @@ def table_ids_in_details(details):
 
 
 def _version_manifest(version_dir):
-    """{'subdir/filename.json': sha1(bytes)} for every frozen JSON file in a
+    """{'subdir/filename.json': sha1(bytes)} for every frozen JSON file and logo in a
     version dir. Byte-level: a file counts as changed iff its bytes differ.
     Missing dir -> {}."""
     man = {}
@@ -515,7 +516,7 @@ def _version_manifest(version_dir):
         if not os.path.isdir(sdir):
             continue
         for fn in sorted(os.listdir(sdir)):
-            if not fn.endswith(".json"):
+            if not published_file(fn):
                 continue
             try:
                 with open(os.path.join(sdir, fn), "rb") as f:

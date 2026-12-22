@@ -120,11 +120,14 @@ With the data connector:
 With the designer connector:
 
 - "Make a table for tool inspections with a date, a result and a link to Equipment."
+- "Make a page where the yard sees what goes out today."
+- "We lend tools to our own people, and nobody knows who has what. Build a small app for it." Claude first shows a plan, then goes step by step: the tables, their links, the page. You say yes to each step.
+- "The office finds this page confusing: open ones first, overdue in red, one button to mark as returned."
 - "Build a page for the workshop: reports waiting for repair as a board, and next to it the hours worked this week."
 - "Add a tile with the number of overdue returns to the dashboard."
 - "Undo the last change you made to the pages."
 
-Say what you want to achieve and name the tables if you know them. Claude asks when something is unclear.
+You do not need to know the settings. Say who the page is for and what bothers them; name the tables if you know them. Claude asks when something is unclear. If the result is not quite right, say what is still missing: "Almost. Can every rental have its own button?"
 
 ## Stay safe
 

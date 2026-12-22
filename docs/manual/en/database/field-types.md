@@ -345,7 +345,7 @@ Holds files: photos, PDF files, drawings, tables. See [Files](../daily/files.md)
 
 ## Collaborators
 
-Holds people from your company, for example the driver of a delivery. People choose from the list of users.
+Holds people from your company, for example the driver of a delivery. People choose from the list of users. A person deleted in **Users** is no longer offered, but stays in the records where they already stand.
 
 ![Calculated and system fields on a record card](../../../screenshots/field-values-system.png)
 
