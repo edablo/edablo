@@ -146,7 +146,9 @@ export async function changesSinceImport(tableId, baseline, { createdTable = fal
     changed: now.rows_changed || 0,
     fields: createdTable ? (now.field_ids || []).filter(id => !(baseline.field_ids || []).includes(id)).length : 0,
     values: fieldIds.length ? (now.rows_with_new_values || 0) : 0,
-    unknown: fieldIds.length > 0 && now.rows_with_new_values == null,
+    // T2512: a field hidden from this role is not in field_ids -- "cannot check", never "nothing added".
+    unknown: (fieldIds.length > 0 && now.rows_with_new_values == null)
+      || (createdTable && !!now.hidden_fields && !baseline.hidden_fields),
   };
   const parts = [];
   if (createdTable && counts.added) parts.push(`${counts.added} row${counts.added === 1 ? ' was' : 's were'} added`);

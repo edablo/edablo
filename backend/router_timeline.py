@@ -220,7 +220,7 @@ def timeline_shift(table_id: str, body: dict, current=Depends(get_current_user))
     # normalises its payload in place, so it gets copies.
     writes = ([(root_id, dict(root_patch))] if root_patch else []) + [(st['rowId'], dict(st['patch'])) for st in plan]
     for rid, patch in writes:
-        verr = validate_write(tid, dict(patch), current["tenant_id"], rid, roles=_perm_gate_roles(current))
+        verr = validate_write(tid, dict(patch), current["tenant_id"], rid, roles=_perm_gate_roles(current), current=current)
         if verr:
             raise HTTPException(status_code=422, detail=f"Reschedule refused before any change (record {rid}): {verr}")
 

@@ -43,7 +43,7 @@ The group **Workspace** in the menu holds the administration. You cannot give th
 | **Databases** | Yes | Yes | No | Tables, fields and raw rows: [Databases](databases.md) |
 | **Snapshots** | Yes | Yes | No | Read-only copies of the data: [Snapshots](snapshots.md) |
 | **My copy** | Yes | No | No | Download everything as one encrypted file: [My copy](my-copy.md) |
-| **Recovery** (hosted service only) | Yes | No | No | Bring back data from a backup: [Recovery](snapshots.md#recovery) |
+| **Recovery** (only on an installation we host) | Yes | No | No | Bring back data from a backup: [Recovery](snapshots.md#recovery) |
 | **Automations** | Yes | Yes | No | [Automations](automations.md) |
 | **Webhooks** | Yes | Yes | No | Messages to other programs: [Webhooks](webhooks.md) |
 | **API access** | Yes | No | No | Tokens and keys: [API access](api-access.md) |

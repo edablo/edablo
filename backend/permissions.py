@@ -759,7 +759,7 @@ def hidden_cols_for_request(current, page_id, widget_id):
 # transitive closure is what makes the gate correct, and the regression guards
 # reach both by name.
 from .permissions_fields import (                                # noqa: F401
-    field_role_blocked_cols, _pg_reachable, _dependency_graph,
+    field_role_blocked_cols, masked_link_cols, _pg_reachable, _dependency_graph,
     blocked_cols_for_request, field_edit_blocked_cols,
     edit_blocked_cols_for_request, field_add_roles, can_add_on_field,
 )
@@ -857,7 +857,9 @@ def strip_hidden_columns_for_role(cfg, roles, tenant_id=None):
             hidden = hidden_fields_for_role(roleset, maps) if maps else set()
             tid = _widget_table_id(w)  # E18-S3: global per-field role-access
             if tid:
-                hidden = hidden | field_role_blocked_cols(tid, roleset, tenant_id)
+                # a link into a closed table stays, its value reads "No access" (T2139, as in /data)
+                hidden = hidden | (field_role_blocked_cols(tid, roleset, tenant_id)
+                                   - masked_link_cols(tid, roleset, tenant_id))
             if hidden:
                 _strip_cols_from_widget(w, hidden)
     except Exception:

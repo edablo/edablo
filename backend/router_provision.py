@@ -22,6 +22,7 @@ import urllib.parse
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from pydantic import BaseModel
 
+from .public_errors import upstream_error   # T2513
 from .deps import get_current_user
 from .tenant_auth import revoke_other_sessions, refresh_session_capabilities, refresh_session_roles   # T1787, T63, T1865
 from .twofa import purge as _totp_purge   # T2412 p2
@@ -438,7 +439,7 @@ def _do_provision_tenant(*, name, slug, subdomain="", owner_email,
         raise
     except Exception as e:
         _rollback()
-        raise HTTPException(500, f"Provisioning failed: {e}")
+        raise upstream_error(e, "Provisioning failed, nothing was created", "router_provision.provision_tenant", 500)
 
     invalidate_tenant_cache()
 
@@ -964,7 +965,7 @@ def set_user_avatar(email: str = Form(""), file: UploadFile = File(None),
             timeout=60,
         )
     except Exception as e:
-        raise HTTPException(502, f"Avatar upload failed: {e}")
+        raise upstream_error(e, "The picture could not be uploaded", "router_provision.avatar")
     if not up.ok:
         raise HTTPException(502, f"Baserow upload error {up.status_code}")
     fname = up.json().get("name")

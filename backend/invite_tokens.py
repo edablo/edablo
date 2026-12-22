@@ -5,11 +5,11 @@
 # holding it lets you set that user's password. Single use (cleared when the
 # password is set), expires after 72h.
 #
-# Storage: for a MIGRATED tenant the token lives in panel.user_secrets (PG meta
-# schema), NOT in the tenant's in-app users table -- so a Baserow token the tenant
-# might mint (e.g. for n8n) can never read a live reset token. The dormant legacy
-# shared panel_users (850) path keeps the token on the row column (app 257 is never
-# handed to a tenant as a token, so it is not exposed). panel.user_secrets is
+# Storage: the token lives in panel.user_secrets (PG meta schema), NOT in the
+# tenant's in-app users table -- so a Baserow token the tenant might mint (e.g. for
+# n8n) can never read a live reset token. A tenant without a users table of its own
+# has no links: the old path through the shared table 850 is gone (T2513).
+# panel.user_secrets is
 # shared between DEV and LIVE (one postgres), so a link minted anywhere resolves
 # everywhere -- the invite URL can point at LIVE while the owner works on DEV.
 
@@ -60,6 +60,11 @@ def _match_args(tkey, tok):
     return (tkey, int(time.time()), token_hash(tok), tok, tok)
 
 
+def _own_users_table(table_id, fmap):
+    """A 'tenant' column marks the old users table shared by several companies."""
+    return bool(table_id and fmap and "tenant" not in fmap)
+
+
 def _store_secret(tenant_id, row_id, token, exp):
     from .pg import pg_connect
     from .tenant_manager import _ensure_user_secrets_table
@@ -98,140 +103,76 @@ def consume(token: str, tenant_id: str, row_id: int, password_hash=None) -> bool
     `password_hash` is written by THAT SAME UPDATE (review finding: burning first
     and writing the password after left a person with no link and no password
     when the second write failed). Both live in the same panel.user_secrets row,
-    so either both happen or neither does. The dormant shared-850 path (no tenant
-    uses it today) is not atomic: it writes the password first and burns the link
-    after, so a failure there leaves the link usable rather than the person
-    stranded."""
+    so either both happen or neither does."""
     tok = (token or "").strip()
     tkey = (tenant_id or "").strip().lower()
     if not tok:
         return False
-    from .tenant_manager import tenant_users_table, clear_user_invite, set_user_password
-    tid, fmap = tenant_users_table(tkey)
-    if tid and fmap and "tenant" not in fmap:
-        from .pg import pg_connect
-        sets = "invite = NULL, invite_exp = NULL, invite_hash = NULL, updated_on = now()"
-        args = ()
-        if password_hash is not None:
-            sets = "password_hash = %s, " + sets
-            args = (password_hash,)
-        with closing(pg_connect(connect_timeout=5)) as conn:
-            with conn.cursor() as cur:
-                _ensure_hash_column(cur)
-                cur.execute(
-                    "UPDATE panel.user_secrets SET " + sets + " WHERE user_row_id = %s AND "
-                    + _MATCH + " RETURNING user_row_id",
-                    args + (int(row_id),) + _match_args(tkey, tok))
-                won = cur.fetchone() is not None
-            conn.commit()
-        return won
-    if password_hash is not None:                     # dormant shared-850 path
-        set_user_password(tkey, tid, fmap, int(row_id), password_hash)
-    clear_user_invite(tkey, tid, fmap, int(row_id))
-    return True
-
-
-def _scan_table_invite(table_sql, e_col, inv_col, exp_col, ten_col, tok, tkey):
-    """Column scan: find a token directly on a users-table row (legacy 850, or a
-    migrated table whose invite column is not yet dropped -- transition fallback).
-    Returns {row_id, email, tenant_id} if present + unexpired, else None."""
+    from .tenant_manager import tenant_users_table
+    if not _own_users_table(*tenant_users_table(tkey)):
+        return False
     from .pg import pg_connect
-    sel = f"id, {e_col}"
-    if exp_col:
-        sel += f", {exp_col}"
-    if ten_col:
-        sel += f", {ten_col}"
-    try:
-        with closing(pg_connect(connect_timeout=5)) as conn:
-            with conn.cursor() as cur:
-                cur.execute(
-                    f"SELECT {sel} FROM {table_sql} WHERE {inv_col} = %s AND NOT trashed LIMIT 1",
-                    (tok,))
-                r = cur.fetchone()
-    except Exception:
-        return None
-    if not r:
-        return None
-    row_id = int(r[0]); email = (r[1] or "").strip().lower()
-    idx = 2
-    exp = None
-    if exp_col:
-        exp = r[idx]; idx += 1
-    ten = r[idx] if ten_col else None
-    if exp is not None and float(exp) < time.time():
-        return None
-    resolved_tenant = (ten or "").strip().lower() if ten_col else tkey
-    return {"row_id": row_id, "email": email, "tenant_id": resolved_tenant}
+    sets = "invite = NULL, invite_exp = NULL, invite_hash = NULL, updated_on = now()"
+    args = ()
+    if password_hash is not None:
+        sets = "password_hash = %s, " + sets
+        args = (password_hash,)
+    with closing(pg_connect(connect_timeout=5)) as conn:
+        with conn.cursor() as cur:
+            _ensure_hash_column(cur)
+            cur.execute(
+                "UPDATE panel.user_secrets SET " + sets + " WHERE user_row_id = %s AND "
+                + _MATCH + " RETURNING user_row_id",
+                args + (int(row_id),) + _match_args(tkey, tok))
+            won = cur.fetchone() is not None
+        conn.commit()
+    return won
 
 
 def create_for_row(row_id: int, tenant_id: str = None, table_id: int = None,
                    fmap: dict = None) -> str:
-    """Mint a fresh one-time token and persist it (+ expiry). For a MIGRATED tenant
-    the token lands in panel.user_secrets (keyed by tenant_id + row_id), keeping it
-    out of reach of any Baserow token. The legacy shared panel_users (850) path
-    writes the row column. Any previous token for the user is overwritten (one
-    active invite per user). `table_id`/`fmap` come from tenant_users_table()."""
-    from .tenant_manager import _U_INVITE, _U_INVITE_EXP
+    """Mint a fresh one-time token for a user of `tenant_id` and store its hash in
+    panel.user_secrets (keyed by tenant + row), out of reach of any Baserow token. A
+    previous link of that user stops working. `table_id`/`fmap` come from
+    tenant_users_table() and must be the company's own users table."""
+    if not tenant_id or not _own_users_table(table_id, fmap):
+        raise ValueError("This workspace has no users table of its own")
     token = secrets.token_urlsafe(32)
-    exp = int(time.time() + _TTL)
-    migrated = bool(table_id and fmap and "tenant" not in fmap)
-    if migrated:
-        _store_secret(tenant_id, int(row_id), token, exp)   # T2399: hashed
-    else:
-        # legacy / no-tenant -> shared master panel_users (850) row column
-        from .baserow_admin import _br_j
-        inv_c = (fmap.get("invite") if fmap else None) or _U_INVITE
-        exp_c = (fmap.get("invite_exp") if fmap else None) or _U_INVITE_EXP
-        _br_j(f"/api/database/rows/table/850/{int(row_id)}/", "PATCH",
-              {inv_c: token, exp_c: exp})
+    _store_secret(tenant_id, int(row_id), token, int(time.time() + _TTL))
     return token
 
 
 def peek(token: str, tenant_id: str = None) -> dict | None:
     """Resolve a token to {row_id, email, tenant_id} if valid (present + not
-    expired), else None. Read-only. For a MIGRATED tenant the token is looked up in
-    panel.user_secrets first; a still-present in-table column is a transition
-    fallback. Unmigrated / tenant_id=None -> shared master panel_users (850), where
-    the tenant comes from the row's tenant column. The HOST decides the tenant."""
+    expired), else None. Read-only. The HOST decides the tenant, and the token is
+    looked up among that tenant's own rows only, by its hash (or, for a link an older
+    release minted, its plaintext). Expiry is part of the match."""
     tok = (token or "").strip()
-    if not tok:
+    tkey = (tenant_id or "").strip().lower()
+    if not tok or not tkey:
         return None
     from .pg import pg_connect
-    from .tenant_manager import (tenant_users_table,
-                                 _U_TBL, _U_EMAIL, _U_TENANT, _U_INVITE, _U_INVITE_EXP)
-    tkey = (tenant_id or "").strip().lower()
-
-    if tkey:
-        tid, fmap = tenant_users_table(tkey)
-        if tid and fmap and "tenant" not in fmap and fmap.get("email"):
-            # migrated tenant: token lives in the secret store, keyed (tenant, row);
-            # T2399: matched by its hash (or, for a link the previous release
-            # minted, its plaintext). Expiry is part of the match.
-            try:
-                row_id = _find_secret(tkey, tok)
-            except Exception:
-                from .observability.swallow import swallow
-                swallow("invite_tokens.peek", tenant=tkey)
-                return None
-            if row_id is not None:
-                try:
-                    with closing(pg_connect(connect_timeout=5)) as conn:
-                        with conn.cursor() as cur:
-                            cur.execute(
-                                f"SELECT {fmap['email']} FROM database_table_{tid} "
-                                f"WHERE id = %s AND NOT trashed LIMIT 1", (row_id,))
-                            r = cur.fetchone()
-                except Exception:
-                    return None
-                if not r:
-                    return None
-                return {"row_id": row_id, "email": (r[0] or "").strip().lower(),
-                        "tenant_id": tkey}
-            # T2399: the in-table invite column fallback (links minted before the
-            # T54 move to the secret store) is gone: those links expired long ago, and
-            # a path consume() cannot burn atomically must not open an account.
-            return None
-
-    # legacy / no tenant -> shared master panel_users (850), tenant from row column
-    return _scan_table_invite(_U_TBL, _U_EMAIL, _U_INVITE, _U_INVITE_EXP,
-                              _U_TENANT, tok, tkey)
+    from .tenant_manager import tenant_users_table
+    tid, fmap = tenant_users_table(tkey)
+    if not _own_users_table(tid, fmap) or not fmap.get("email"):
+        return None
+    try:
+        row_id = _find_secret(tkey, tok)
+    except Exception:
+        from .observability.swallow import swallow
+        swallow("invite_tokens.peek", tenant=tkey)
+        return None
+    if row_id is None:
+        return None
+    try:
+        with closing(pg_connect(connect_timeout=5)) as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    f"SELECT {fmap['email']} FROM database_table_{tid} "
+                    f"WHERE id = %s AND NOT trashed LIMIT 1", (row_id,))
+                r = cur.fetchone()
+    except Exception:
+        return None
+    if not r:
+        return None
+    return {"row_id": row_id, "email": (r[0] or "").strip().lower(), "tenant_id": tkey}

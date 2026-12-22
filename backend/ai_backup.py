@@ -52,6 +52,7 @@ import time
 
 from fastapi import HTTPException
 
+from .public_errors import public_text   # T2513
 from .observability.swallow import swallow
 from .proposal import HIGH_RISK_KINDS, _fid, _tid, high_risk_op
 
@@ -198,7 +199,7 @@ def _ensure_snapshot(tenant, actor, label):
         swallow("ai_backup.snapshot", tenant=tenant)
         raise HTTPException(409, "A data snapshot is required before this change and could not "
                                  "be made: %s. Create one under Settings > Snapshots and apply again."
-                                 % (str(e)[:200]))
+                                 % public_text(e, "the server could not save it")[:200])
     return {"id": s.get("id"), "label": s.get("label"), "created_at": str(s.get("created_at")),
             "reused": False}
 

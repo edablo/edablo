@@ -44,12 +44,13 @@ import json
 from fastapi import APIRouter, Depends, Header, HTTPException, Query
 from fastapi.responses import JSONResponse
 
-from . import snapshot_manager as sm
+from . import public_errors as _pe, snapshot_manager as sm
 from .row_access import require_row_access, visible_ids   # T1953 reach + T2371 row rule
 from .deps import get_current_user
 from .pg import pg_connect
 from . import sql_ident as _sid
 from .tenant_context import require_table_in_tenant
+from .tenant_ids import body_id, limit_view_id   # T2512
 from .permissions import blocked_cols_for_request, is_record_widget_accessible
 from .baserow_admin import _br_j, set_undo_session, br_schema_undo_redo, sanitize_session_id
 from .rawdata_common import (
@@ -368,7 +369,7 @@ def _do_convert(table_id: int, field_id: int, body: dict, current, undo_session:
                 "select" if _to_select else "text"),
             _actor(current))
     except Exception as e:
-        raise HTTPException(502, f"Safety snapshot failed -- conversion aborted, nothing was changed: {e}")
+        raise HTTPException(502, "Safety snapshot failed -- conversion aborted, nothing was changed: " + _pe.public_text(e, "the server could not make the snapshot", "router_rawdata_convert.snapshot"))
     snap_info = {"id": snap.get("id"), "schema": snap.get("schema_name"), "label": snap.get("label")}
 
     # S4 safety anchor #2: the full per-row capture goes into the schema audit,
@@ -634,8 +635,9 @@ def _do_select_to_link(table_id: int, field_id: int, body: dict, current, undo_s
     rtid = (body or {}).get("link_row_table_id")
     if not rtid:
         raise HTTPException(422, {"message": "link_row_table_id is required", "error": "no_target_table"})
-    rtid = int(rtid)
+    rtid = body_id(rtid, "link_row_table_id")
     require_table_in_tenant(rtid, current["tenant_id"])
+    _lv = limit_view_id(body, current["tenant_id"])   # T2512: checked before the snapshot and the audit row
 
     before = _br_j(f"/api/database/fields/{field_id}/")
     kind = _select_kind(before)
@@ -692,7 +694,7 @@ def _do_select_to_link(table_id: int, field_id: int, body: dict, current, undo_s
             'Auto: before converting "{}" to link'.format(before.get("name") or f"field {field_id}"),
             _actor(current))
     except Exception as e:
-        raise HTTPException(502, f"Safety snapshot failed -- conversion aborted, nothing was changed: {e}")
+        raise HTTPException(502, "Safety snapshot failed -- conversion aborted, nothing was changed: " + _pe.public_text(e, "the server could not make the snapshot", "router_rawdata_convert.snapshot"))
     snap_info = {"id": snap.get("id"), "schema": snap.get("schema_name"), "label": snap.get("label")}
 
     _schema_audit("convert_select_to_link", table_id, field_id, {
@@ -704,12 +706,9 @@ def _do_select_to_link(table_id: int, field_id: int, body: dict, current, undo_s
         "unmatched_values": sorted(unmatched_values),
     }, current)
 
-    patch_body = {"type": "link_row", "link_row_table_id": rtid}
+    patch_body = {"type": "link_row", "link_row_table_id": rtid, **({"link_row_limit_selection_view_id": _lv} if _lv else {})}
     if multi_rel is not None:
         patch_body["link_row_multiple_relationships"] = bool(multi_rel)
-    _lv = (body or {}).get("link_row_limit_selection_view_id")
-    if _lv:
-        patch_body["link_row_limit_selection_view_id"] = int(_lv)
     _nm = (body or {}).get("name")
     if isinstance(_nm, str) and _nm.strip():
         patch_body["name"] = _nm.strip()

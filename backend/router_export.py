@@ -50,6 +50,7 @@ from .pg import pg_connect, PgError
 # since 2026-07-30 -- five weeks of paler chips in every export.
 from .chip_colors import mix_white as _mix_white
 from .tenant_context import require_table_in_tenant
+from .tenant_ids import row_ids, MAX_SCOPE_ROWS   # T2513
 from .permissions import (is_widget_accessible as _perm_is_widget_accessible,
                           resolve_op_context as _perm_resolve_op_context,
                           widget_op_allowed as _perm_widget_op_allowed,
@@ -649,13 +650,8 @@ def _build_export(table_id, body, current, locale=None):
     # filtered rows, the standalone-table behaviour).
     _scope = body.get("scopeRowIds")
     _scoped = isinstance(_scope, list)
-    _scope_ids = []
-    if _scoped:
-        for _x in _scope:
-            try:
-                _scope_ids.append(int(_x))
-            except (TypeError, ValueError):
-                pass
+    _scope_ids = row_ids(_scope, MAX_SCOPE_ROWS, "scopeRowIds") if _scoped else []   # T2513: the footer's own cap
+    _scope_set = set(_scope_ids)
     if _scoped and not _scope_ids:
         rows = []                                   # scoped to nothing -> empty export
     else:
@@ -667,7 +663,7 @@ def _build_export(table_id, body, current, locale=None):
         rows = json.loads(resp.body).get("list", [])
 
     def _fam_fetch(base, want):   # T2274: ancestors a viewer layer dropped, under the base WHERE
-        want = [w for w in want if not _scoped or int(w) in _scope_ids]
+        want = [w for w in want if not _scoped or int(w) in _scope_set]
         return json.loads(get_table_data(table_id=str(tid), limit=0, fields=fields_param, filters=base, row_ids=",".join(want),
                                          pageId=page_id, widgetId=widget_id, current=current).body).get("list", []) if want else []
     if len(rows) > _MAX_EXPORT_ROWS:   # T2411 p.3: say so instead of building a workbook that never fits

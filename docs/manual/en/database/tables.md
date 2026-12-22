@@ -99,7 +99,7 @@ Widgets, links, lookups and formulas that used the table stop working. Check [De
 2. Find the table. You see how many fields it has and how much time is left.
 3. Click **Restore**. The table returns with its fields and records.
 
-Tables stay there for 3 days on the hosted service and for 30 days in a self-hosted installation, unless the person who runs your server set another time (`BASEROW_TRASH_HOURS`). After that only a snapshot or a backup has the data.
+Tables stay there for 3 days on an installation that we host and for 30 days in a self-hosted installation, unless the person who runs your server set another time (`BASEROW_TRASH_HOURS`). After that only a snapshot or a backup has the data.
 
 ## More than one database
 

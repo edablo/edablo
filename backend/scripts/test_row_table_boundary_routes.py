@@ -318,6 +318,7 @@ with open(os.path.join(_tmp, 'fm.json'), 'w') as f:
 RF._fm_path = lambda tid, tenant=None: os.path.join(_tmp, 'fm.json')
 RF.require_table_in_tenant = lambda tid, tenant: None
 P.blocked_cols_for_request = lambda cur, tid: {'field_2'} if int(tid) == 10 else {'field_1', 'field_2'}
+RF.require_table_reachable = _reach   # T2512
 got = json.loads(RF.get_field_meta('10', user=TECH).body)['fields']
 check('field-meta: the overlay of a field blocked for the role is not served', set(got) == {'field_1'}, got)
 got = json.loads(RF.get_field_meta('20', user=TECH).body)['fields']
@@ -327,7 +328,7 @@ check('field-meta: CONTROL the owner gets the whole overlay', set(got) == {'fiel
 shutil.rmtree(_tmp, ignore_errors=True)
 
 # ── 6. public upload honours "require login" ─────────────────────────────────
-U._load_link = lambda token: {'id': 1, 'table_id': 10, 'require_login': REQ[0], 'editable_fields': []}
+U._load_link = lambda token: {'id': 1, 'table_id': 10, 'tenant_id': 't', 'require_login': REQ[0], 'editable_fields': []}
 U._rate_limit = lambda request: None   # T2442: the upload door now paces per IP first
 U._guard_public = lambda link, request: None
 U._rate_ok = _reached                           # the first thing after the gates

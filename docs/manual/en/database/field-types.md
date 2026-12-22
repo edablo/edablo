@@ -285,6 +285,8 @@ By default the values stand in the order in which the linked table keeps its rec
 4. To settle ties, add another field, up to five. Drag the rows to change which one decides first. The bin, **Remove sort field**, takes one away.
 5. Save.
 
+![Join text with a comma, sorted by the start date](../../../screenshots/field-rollup-join.png)
+
 - The text follows the order by itself when somebody changes a value or a sort field.
 - Records with an empty sort field come last, in both directions.
 - A single select is sorted by the names of its options, from A to Z.

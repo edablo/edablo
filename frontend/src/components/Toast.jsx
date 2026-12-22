@@ -90,6 +90,7 @@ export default function Toast() {
               }}
               style={{
                 marginLeft: 4, padding: '2px 8px', fontWeight: 600,
+                flexShrink: 0, whiteSpace: 'nowrap',   // T2494: a two-line message squeezed "Review" into "Rev / iew"
                 borderRadius: 'calc(8px * var(--radius-factor, 1))',
                 background: 'rgba(255,255,255,0.22)', color: 'white',
                 border: 'none', cursor: 'pointer',

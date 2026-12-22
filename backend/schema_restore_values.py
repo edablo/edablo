@@ -10,6 +10,7 @@
 #                             changed and nobody edited since (restore_undo)
 from psycopg2 import sql
 
+from .public_errors import bulk_error_text   # T2513
 from . import sql_ident as _sid
 
 
@@ -131,7 +132,7 @@ def undo_patched_columns(cur, undo_schema, actions, only_ids):
             cur.execute("RELEASE SAVEPOINT t2417_col")
         except Exception as e:
             cur.execute("ROLLBACK TO SAVEPOINT t2417_col")
-            failed.append({"field_id": fid, "op": "values", "error": str(e)[:200]})
+            failed.append({"field_id": fid, "op": "values", "error": bulk_error_text(e, "schema_restore_values")[:200]})
     return written, failed
 
 

@@ -17,7 +17,7 @@ The screen **API access** has four sections. The last one, **Allowed image domai
 Which one do I need?
 
 - A program that must follow your roles: a personal token.
-- An assistant such as Claude: a personal token, see [Connect your AI (MCP)](../connect-your-ai.md) on your own server, or [Claude connectors](../claude-connectors.md) when we host edablo for you.
+- An assistant such as Claude: a personal token, see [Connect your AI (MCP)](../connect-your-ai.md) on your own server, or [Claude connectors](../claude-connectors.md) on an installation that we host.
 - A trusted program that needs every row of some tables: a data token.
 - A workflow that sends customers a form: an automation key.
 
@@ -88,7 +88,7 @@ You cannot make it on this screen. The token is made on the server, so that it i
 docker compose exec panel edablo api-token "Stock sync" stock@example.com
 ```
 
-The first word is the name of the token, the second the e-mail of the account. Without an e-mail it acts as the first owner. The token is printed once. Only its fingerprint is stored, so nobody can show it again. This command makes a token of the kind **data** without an expiry date. A token of the kind **designer** is made with `edablo designer-token create`; see [Designer token](../designer-token.md). On the hosted service ask support for a token.
+The first word is the name of the token, the second the e-mail of the account. Without an e-mail it acts as the first owner. The token is printed once. Only its fingerprint is stored, so nobody can show it again. This command makes a token of the kind **data** without an expiry date. A token of the kind **designer** is made with `edablo designer-token create`; see [Designer token](../designer-token.md). On an installation that we host, ask support for a token.
 
 | Kind | What it may do |
 |---|---|

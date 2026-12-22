@@ -49,6 +49,8 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { usePreview } from '../context/PreviewContext';
 import { apiGet } from '../api/client';
+import { AI_PROPOSAL_EVENT } from '../hooks/useAppSSE';
+import { ProposedFormsContext } from '../context/ProposedFormsContext';
 import { getProposal, getProposalImpact, getProposalBackup, getProposalUndoPlan, proposalOverlaps } from '../api/aiBuilder';
 import { isHighRisk } from '../state/proposalOps';
 import { applyStored, approveStored, undoStored, rejectStored, releaseStored, supersedeStored, canApplyAgain, canUndo } from '../state/aiProposalActions';
@@ -386,6 +388,10 @@ function ProposalDecision({
 function ProposalPreviews({ ops, description, status, tables, user, setPreviewMode }) {
   const pages = useMemo(() => previewablePages(ops), [ops]);
   const cards = useMemo(() => previewableCards(ops), [ops]);
+  // T2494: a page and its form can come in ONE proposal; until Apply the server has no such form to read.
+  const forms = useMemo(() => (status !== 'proposed' ? null : Object.fromEntries(ops
+    .filter(o => o?.kind === 'record_form.save' && Array.isArray(o.payload?.forms))
+    .map(o => [o.target?.tableId, o.payload.forms]))), [ops, status]);
   const asRoles = previewRoles(user);
   const marksOf = (pageId) => description?.find(it => it.pageId === pageId && it.marks)?.marks || null;
   // T2260: the page by its menu name, "an unlisted page" without one (never its view label).
@@ -397,7 +403,7 @@ function ProposalPreviews({ ops, description, status, tables, user, setPreviewMo
   const cardOf = (tableId) => description?.find(it => it.kind === 'record_layout.save' && String(it.tableId) === String(tableId)) || null;
   const tableName = (tableId) => tables?.find?.(t => String(t.id) === String(tableId))?.name;
   return (
-    <>
+    <ProposedFormsContext.Provider value={forms}>
       {pages.map(pg => (
         <Card key={pg.pageId}
               title={`${status === 'proposed' ? 'Before / after' : 'Preview'} — ${pageName(pg)}`}
@@ -423,7 +429,7 @@ function ProposalPreviews({ ops, description, status, tables, user, setPreviewMo
           <p className="mt-2 text-2xs text-fg-muted">A picture of the card on one real record. Nothing can be clicked and nothing is saved.</p>
         </Card>
       ))}
-    </>
+    </ProposedFormsContext.Provider>
   );
 }
 
@@ -458,6 +464,13 @@ export default function AiProposalPage() {
     }
   }, [id]);
   useEffect(() => { reload(); }, [reload]);
+  // T2494: the author's own Claude can apply or undo this proposal while it is open here; the page went on saying "Waiting for review".
+  useEffect(() => {
+    let live = true;
+    const follow = () => getProposal(id).then(r => { if (live) setRow(r); }, () => { /* the page keeps what it shows */ });
+    window.addEventListener(AI_PROPOSAL_EVENT, follow);
+    return () => { live = false; window.removeEventListener(AI_PROPOSAL_EVENT, follow); };
+  }, [id]);
 
   const ops = useMemo(() => row?.proposal?.ops || [], [row]);
 

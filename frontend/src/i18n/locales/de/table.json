@@ -59,6 +59,8 @@
     "linkedUsage_one": "Aktuell an {{count}} Stelle in der App verknüpft.",
     "linkedUsage_other": "Aktuell an {{count}} Stellen in der App verknüpft.",
     "linkedNoOther": "Keine weiteren Verknüpfungen für diese Datensätze gefunden.",
+    "linkedHidden": "Einige Verknüpfungen liegen an Stellen, die Ihre Rolle nicht sehen kann.",
+    "linkedUnknown": "Es konnte nicht geprüft werden, wo diese Datensätze verknüpft sind.",
     "linkedAck_one": "Mir ist bewusst, dass dies den Datensatz überall entfernt, wo er verknüpft ist.",
     "linkedAck_other": "Mir ist bewusst, dass dies die Datensätze überall entfernt, wo sie verknüpft sind."
   },

@@ -23,6 +23,8 @@ const TRIGGER_TYPES = [
   { type: 'manual', label: 'Manual trigger', desc: 'Runs when you press Run now, or when another automation starts it.', Icon: MousePointerClick, needsTable: false },
 ];
 const INTERVALS = ['MINUTE', 'HOUR', 'DAY', 'WEEK', 'MONTH'];
+const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];   // 0 = Monday, as the engine counts
+const MY_ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
 
 // The engine serves an HTTP trigger at /api/webhooks/<uid>/ on the BASEROW
 // host (verified against the live URL resolver). The host comes from the
@@ -106,7 +108,8 @@ function TriggerCard({ node, draft, setDraft, tables, fieldsByTable }) {
             )}
           </div>
         ) : isPeriodic && draft ? (
-          <div className="flex gap-2 items-end">
+          <div>
+          <div className="flex flex-wrap gap-2 items-end">
             <div style={{ width: 130 }}>
               <label className={labelCls}>Every</label>
               <div className="relative">
@@ -123,6 +126,21 @@ function TriggerCard({ node, draft, setDraft, tables, fieldsByTable }) {
                 missing, so every schedule silently ran on the hour. HOUR gets
                 the minute on its own: that is the offset within the hour the
                 audit asked for, and the same field answers both. */}
+            {draft.interval === 'WEEK' && (
+              <div style={{ width: 130 }}>
+                <label className={labelCls}>On</label>
+                <Select density="form" className="w-full" value={String(draft.dayOfWeek ?? 0)}
+                  onChange={v => setDraft({ ...draft, dayOfWeek: Number(v) })}
+                  options={WEEKDAYS.map((d, i) => ({ value: String(i), label: d }))} />
+              </div>
+            )}
+            {draft.interval === 'MONTH' && (
+              <div style={{ width: 90 }}>
+                <label className={labelCls}>On day</label>
+                <input type="number" min="1" max="31" className={controlCls} value={draft.dayOfMonth ?? 1}
+                  onChange={e => setDraft({ ...draft, dayOfMonth: e.target.value })} />
+              </div>
+            )}
             {(draft.interval === 'DAY' || draft.interval === 'WEEK' || draft.interval === 'MONTH') && (
               <div style={{ width: 90 }}>
                 <label className={labelCls}>At hour</label>
@@ -137,6 +155,15 @@ function TriggerCard({ node, draft, setDraft, tables, fieldsByTable }) {
                   onChange={e => setDraft({ ...draft, minute: e.target.value })} />
               </div>
             )}
+          </div>
+          {/* T2494: the hour counts in the zone stored with the step (UTC until somebody says otherwise) */}
+          <p className="text-2xs text-fg-faint mt-2">
+            Time zone: {draft.timezone || 'UTC'}
+            {MY_ZONE && MY_ZONE !== (draft.timezone || 'UTC') && (
+              <button type="button" className="ml-2 underline hover:no-underline text-fg-muted"
+                onClick={() => setDraft({ ...draft, timezone: MY_ZONE })}>Use {MY_ZONE}</button>
+            )}
+          </p>
           </div>
         ) : isHttp ? (
           <div className="space-y-1.5">
@@ -156,7 +183,8 @@ function TriggerCard({ node, draft, setDraft, tables, fieldsByTable }) {
               <p className="text-xs text-fg-faint">Save the draft once — Baserow then assigns this trigger its webhook URL.</p>
             )}
             <p className="text-2xs text-fg-faint">
-              POST to this URL starts the workflow. The request body is available to later steps as “Request data”.
+              POST to this URL starts the published automation. While a test run waits, add ?test=true to the
+              address. After the first call its data stands in Variables, by name.
             </p>
           </div>
         ) : node?.type === 'manual' ? (
@@ -171,5 +199,5 @@ function TriggerCard({ node, draft, setDraft, tables, fieldsByTable }) {
   );
 }
 
-export { TRIGGER_TYPES };
+export { TRIGGER_TYPES, WEEKDAYS };
 export default TriggerCard;

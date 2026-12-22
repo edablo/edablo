@@ -10,7 +10,7 @@ A connector lets Claude work in your edablo from a normal conversation: find a b
 
 Claude speaks to a connector through MCP, an open standard for giving an assistant tools.
 
-**Good to know.** The connector is a separate small program that runs next to edablo. This chapter describes the one we run when we host edablo for you. The self-hosted package has its own, with its own list of tools: see [Connect your AI (MCP)](connect-your-ai.md).
+**Good to know.** The connector is a separate small program that runs next to edablo. This chapter describes the one on an installation that we host. The self-hosted package has its own, with its own list of tools: see [Connect your AI (MCP)](connect-your-ai.md).
 
 ## What a connector may see and do
 
@@ -29,7 +29,7 @@ A personal token also opens only part of edablo. With a data token, a connector 
 
 ## Set up a connector
 
-### If we host edablo for you
+### On an installation we host
 
 We run the connector for you. Ask for one and say whose account it should use and which kind you need. You get a private address for each person.
 

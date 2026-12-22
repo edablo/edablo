@@ -84,8 +84,7 @@ CALLS = {
     "twofa._row": lambda: _unavailable_ok(lambda: twofa._row("t", 1)),
     "twofa.enabled_row_ids": lambda: twofa.enabled_row_ids("t"),
     "twofa.purge": lambda: twofa.purge("t", 1),
-    "invite_tokens._scan_table_invite":
-        lambda: invite_tokens._scan_table_invite("x", "e", "i", None, None, "tok", "t"),
+    "invite_tokens._find_secret": lambda: invite_tokens._find_secret("t", "tok"),
     "router_tokens._registry_rows": lambda: router_tokens._registry_rows("t"),
     "router_tokens._token_key": lambda: router_tokens._token_key(1),
     "baserow_ws._resolve_watched_tables": lambda: baserow_ws._resolve_watched_tables(),

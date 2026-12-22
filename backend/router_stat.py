@@ -9,6 +9,7 @@ from datetime import date as _date
 from concurrent.futures import ThreadPoolExecutor
 from fastapi import APIRouter, Depends, Query, HTTPException, Body as _Body
 from fastapi.responses import JSONResponse
+from .public_errors import log_answer, public_text, upstream_error   # T2513
 from .observability.swallow import swallow
 from .permissions_common import refuse_unreadable   # T2464
 from .table_reach import require_table_reachable   # T1953
@@ -22,6 +23,7 @@ from .permissions import (
     _source_row_values as _dyn_source_values,
 )
 from .tenant_context import require_table_in_tenant
+from .tenant_ids import request_int   # T2513
 from .pg import pg_connect, refuse_db   # T1565: a DB failure names its cause, not its SQL
 from .schema_lookup import (field_catalog, primary_field, link_meta_many, link_meta,   # T1347
                             select_options_many, field_type)   # T1486
@@ -85,11 +87,11 @@ def _br(path: str, method: str = "GET", body: dict = None) -> dict:
         raw = urllib.request.urlopen(req, timeout=30).read()
         return json.loads(raw) if raw else {}
     except urllib.error.HTTPError as e:
-        raise HTTPException(502, f"Baserow {e.code}: {e.read().decode(errors='replace')[:200]}")
+        log_answer("router_stat._br", e.code, e.read().decode(errors="replace")); raise HTTPException(502, f"Baserow answered {e.code}")
     except HTTPException:
         raise                              # T1423: keep the refusal's own status
     except Exception as e:
-        raise HTTPException(502, str(e))
+        raise upstream_error(e, "Baserow error", "router_stat._br")
 
 # ── Meta cache: table_id(int) -> {cols, ltar} ────────────────────
 _META: dict = {}  # table_id -> (timestamp, meta_dict)
@@ -898,7 +900,7 @@ def get_stat(
         if f"field_{_parse_field_id(linkField)}" in _perm_field_blocked(current, hostTable):
             return JSONResponse({"value": None})
         target_tid, scope_ids = _record_scope_ids(hostTable, hostRow, linkField)
-        if int(tableId) != target_tid:
+        if request_int(tableId, "tableId") != target_tid:
             raise HTTPException(400, "tableId does not match the linkField target table")
 
     # T1744: the boundary joins the SAME id-set vocabulary the record scope uses,
@@ -1087,7 +1089,7 @@ def get_stat_batch(body: dict = _Body(...), current=Depends(get_current_user)):
         except HTTPException as e:
             results.append({"error": str(e.detail), "status": e.status_code})
         except Exception as e:
-            results.append({"error": str(e)[:200], "status": 500})
+            results.append({"error": public_text(e, "This number could not be computed", "router_stat.get_stat_batch"), "status": 500})
     return JSONResponse({"results": results})
 
 
@@ -1214,8 +1216,8 @@ def get_stat_multi(body: dict = _Body(...), current=Depends(get_current_user)):
         if isinstance(result, float):
             result = int(result) if result == int(result) else round(result, 2)
     except Exception as e:
-        return JSONResponse({"value": None, "error": f"Formula error: {e}"})
+        return JSONResponse({"value": None, "error": "Formula error: " + ("division by zero" if isinstance(e, ZeroDivisionError) else public_text(e, "it could not be computed", "router_stat.get_stat_multi"))})
     partials = {}
     for k, v in ns.items():
-        partials[k] = int(v) if isinstance(v, float) and v == int(v) else round(v, 2) if isinstance(v, float) else v
+        partials[k] = int(v) if isinstance(v, float) and v == int(v) else round(v, 2) if isinstance(v, float) else v   # int-ok: computed
     return JSONResponse({"value": result, "partials": partials})

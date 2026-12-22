@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
-/* edablo landing page (T2383). No external fonts, no scripts, mobile first. */
+/* edablo landing page (T2383). No external fonts, one small script (reveal.js), mobile first. */
 
 /* Light only, also in a browser set to dark: the page matches the films (the maintainer 2026-12-22). */
 :root {
@@ -99,6 +99,9 @@ section { padding: 64px 0; }
   border-radius: 8px; border: 1px solid var(--line);
   aspect-ratio: 16 / 10; width: 100%; object-fit: cover; object-position: top left;
 }
+a.tile { display: block; color: var(--ink); text-decoration: none; }
+a.tile:hover { border-color: var(--orange); }
+.more { margin: 28px 0 0; }
 .tile-art {
   background: var(--band); padding: 16px; display: flex; flex-direction: column; justify-content: center; gap: 10px;
   font-size: .88rem;
@@ -199,6 +202,7 @@ a.widget:hover { border-color: var(--orange); }
 }
 @media (min-width: 1040px) {
   .tiles { gap: 28px; }
+  .tiles-3 { grid-template-columns: repeat(3, 1fr); gap: 22px; }
   h1 { max-width: 30ch; }   /* two lines, so the product picture starts higher */
   .widgets { grid-template-columns: repeat(4, 1fr); gap: 18px; }
   .tile { padding: 16px 16px 24px; }
@@ -220,4 +224,19 @@ a.widget:hover { border-color: var(--orange); }
 
 @media (prefers-reduced-motion: no-preference) {
   html { scroll-behavior: smooth; }
+}
+
+/* Reveal on scroll (the maintainer 2026-12-22): site/reveal.js sets html.reveal and gives an element
+   .shown once it is in the window. Not on the first screen, the comparison table or the install
+   commands: people read and copy those. With reduced motion it only fades, nothing moves. */
+@media screen {
+  .reveal section:not(.hero) h2, .reveal section:not(.hero) .section-lead,
+  .reveal .video, .reveal .tile, .reveal .also, .reveal .widgets li {
+    opacity: 0; transform: translateY(48px);
+    transition: opacity .7s ease-out, transform .7s cubic-bezier(.2, .7, .2, 1);
+  }
+  .reveal section .shown.shown.shown { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .reveal section * { transform: none !important; }
 }

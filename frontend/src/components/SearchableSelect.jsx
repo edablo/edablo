@@ -113,6 +113,8 @@ export default function SearchableSelect({ value, onChange, options = [], placeh
   // depending on how Tailwind happened to emit them.
   const hasWidth = /(^|\s)(w-|min-w-|max-w-|flex-1)/.test(className);
   const sizing = (hasWidth ? '' : 'w-full ') + className;
+  // T2494: `flex-1` sizes the wrapper only; its button sits in a plain block and shrank to its text.
+  const trigger = /(^|\s)flex-1/.test(className) && !/(^|\s)w-/.test(className) ? 'w-full ' + className : sizing;
   return (
     <div className={'relative ' + sizing} data-ss="1">
       <button
@@ -122,7 +124,7 @@ export default function SearchableSelect({ value, onChange, options = [], placeh
         title={title || (selected?.label ?? '')}
         onClick={() => { setMenuW(btnRef.current?.offsetWidth); setOpen(v => !v); }}
         {...rest}
-        className={inputCls(density, sizing + ' text-left flex items-center justify-between gap-2 cursor-pointer disabled:opacity-50'
+        className={inputCls(density, trigger + ' text-left flex items-center justify-between gap-2 cursor-pointer disabled:opacity-50'
           + (invalid ? ' border-red-400 text-red-600' : ''))}>
         <span className={(invalid ? 'text-red-600' : selected?.value ? 'text-fg' : 'text-fg-faint') + ' truncate flex items-center gap-1.5 min-w-0 flex-1'}>
           {selected?.icon && <span className="shrink-0 flex items-center">{selected.icon}</span>}

@@ -236,7 +236,7 @@ export function usePageEditor(pageId, editMode = false, user = null, initialView
       // anyone else still leaves us behind and is still caught.
       const rev = revRef.current[pageId];
       const body = rev == null ? updated : { ...updated, _rev: rev };
-      const res = await apiPost(`/api/page-config/${pageId}`, body);
+      const res = await apiPost(`/api/page-config/${encodeURIComponent(pageId)}`, body);
       if (res && typeof res._rev === 'number') revRef.current[pageId] = res._rev;
       registerPage?.(pageId, pageId, true);
       // Light the interface Publish badge on EVERY page/widget config save

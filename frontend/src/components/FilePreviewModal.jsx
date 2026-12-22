@@ -16,6 +16,7 @@ import useEscapeKey from '../hooks/useEscapeKey';
 import PdfViewer from './LazyPdfViewer.jsx';   // T1448: pdfjs loads when a PDF is opened, not on every page
 import LazyCadViewer from '../widgets/CadViewer/LazyCadViewer.jsx';
 import { useAttachmentThumb, officePreviewUrl } from '../utils/attachmentThumb.js';
+import { readTextHead, TEXT_HEAD_BYTES } from '../utils/readTextHead';
 import { attachPinch } from '../utils/pinchZoom.js';   // T1337
 
 const TEXT_EXTS = ['txt','log','md','csv','json','xml','yaml','yml','ini','env',
@@ -100,6 +101,7 @@ const openProxy = (file, inline = false) =>
 
 function TextPreview({ file }) {
   const [text, setText] = useState(null);
+  const [cut, setCut] = useState(false);
   const [error, setError] = useState(null);
   const [findOpen, setFindOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -111,21 +113,19 @@ function TextPreview({ file }) {
   const url = proxyUrl(file, true);
 
   useEffect(() => {
-    setText(null); setError(null); setQuery(''); setFindOpen(false);
-    fetch(url)
-      .then(r => {
-        if (!r.ok) throw new Error(`HTTP ${r.status}`);
-        return r.text();
-      })
-      .then(t => setText(t))
-      .catch(e => setError(e.message));
+    setText(null); setCut(false); setError(null); setQuery(''); setFindOpen(false);
+    const ctrl = new AbortController();   // T2514: a slow earlier file must not replace this one
+    readTextHead(url, { signal: ctrl.signal })
+      .then(r => { if (!ctrl.signal.aborted) { setText(r.text); setCut(r.cut); } })
+      .catch(e => { if (!ctrl.signal.aborted) setError(e.message); });
+    return () => ctrl.abort();
   }, [url]);
 
   const isJson = (file.mime_type === 'application/json') ||
     (file.visible_name || file.name || '').toLowerCase().endsWith('.json');
 
   let display = text;
-  if (text !== null && isJson) {
+  if (text !== null && isJson && !cut) {
     try { display = JSON.stringify(JSON.parse(text), null, 2); } catch {}
   }
 
@@ -252,6 +252,12 @@ function TextPreview({ file }) {
           <button style={fbtn} onClick={prevMatch} title="Previous match"><ArrowUp size={14} /></button>
           <button style={fbtn} onClick={nextMatch} title="Next match"><ArrowDown size={14} /></button>
           <button style={fbtn} onClick={() => { setFindOpen(false); setQuery(''); }} title="Close"><X size={14} /></button>
+        </div>
+      )}
+
+      {cut && (
+        <div role="status" className="text-xs" style={{ padding:'4px 20px', color:'#fbbf24', borderBottom:'1px solid #2b3240' }}>
+          Only the first {TEXT_HEAD_BYTES / 1048576} MB of this file is shown. Download it to see all of it.
         </div>
       )}
 

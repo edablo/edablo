@@ -44,6 +44,7 @@ else
 fi
 cd "$(dirname "$0")"
 . ./env-read.sh
+one_at_a_time
 
 NEW_DB=baserow_restore_new      # the backup, while it is being loaded
 OLD_DB=baserow_before_restore   # what the restore replaced
@@ -325,8 +326,29 @@ done
 work=$(mktemp -d)
 if [ -n "$ext" ]; then
   [ -n "$keyfile" ] || { say "This backup is encrypted: ./restore.sh --key <key file> $src"; exit 1; }
-  [ -f "$src/image" ] || { say "$src/image is missing."; exit 1; }
-  image=$(head -n 1 "$src/image")
+fi
+# T2514: which image opens an encrypted backup. The one installed here; a name that came with
+# the backup runs only on a server without an installation, and only after it was shown.
+image=
+if [ -f .env ]; then
+  image=$(env_get EDABLO_IMAGE .env) || image=
+  _v=$(env_get EDABLO_VERSION .env) || _v=
+  [ -n "$image" ] || [ -z "$ext" ] || { say "EDABLO_IMAGE is not in .env (see .env.example)."; exit 1; }
+  image="$image:${_v:-stable}"
+else
+  image=$(head -n 1 "$src/image" 2>/dev/null) || image=
+  case $image in
+    '') [ -z "$ext" ] || { say "$src/image is missing."; exit 1; } ;;
+    -*|*[!A-Za-z0-9._:/@-]*) say "$src/image does not hold the name of an image."; exit 1 ;;
+  esac
+  say "There is no installation here: the backup brings its own settings and program versions."
+  say "The edablo image it names, which will run on this server: ${image:-(see EDABLO_IMAGE in $src/env)}"
+  if [ "$yes" = 0 ]; then
+    printf 'Type "restore" to run it and put the backup %s here: ' "$src"
+    read -r answer
+    [ "$answer" = restore ] || exit 1
+    yes=1
+  fi
 fi
 open_part env > "$work/env" || { say "The backup cannot be opened: the key is for another backup, or Docker cannot run $image."; exit 1; }
 new_pw=$(pg_pass "$work/env")

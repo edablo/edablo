@@ -13,8 +13,10 @@ import urllib.error
 from fastapi import APIRouter, Query, HTTPException, Depends
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
+from .public_errors import log_answer, upstream_error   # T2513
 from .deps import get_current_user
 from .observability.swallow import swallow
+from .xlsx_fit import fit_spreadsheet_width   # T2513
 from .atomic_json import write_bytes_atomic   # T2404
 from . import file_tokens as _ft
 from . import cad_derivative as _cad
@@ -313,55 +315,9 @@ def _limit_child_memory():
     resource.setrlimit(resource.RLIMIT_AS, (_DXF_MAX_AS, _DXF_MAX_AS))
 
 
-# T2406: uncompressed size of the workbook parts above which width fitting is skipped.
-_XLSX_FIT_MAX_BYTES = 150 * 1024 * 1024
-
-
 def _fit_spreadsheet_width(data: bytes) -> bytes:
-    """If `data` is an xlsx/xlsm workbook, set every sheet to fit-to-one-page-wide so
-    the PDF preview doesn't spill columns onto extra pages (LibreOffice honours the
-    xlsx fit-to-page flags on export). Returns re-serialised bytes, or the ORIGINAL
-    bytes unchanged when it isn't a workbook, contains charts (openpyxl would drop
-    them on save), or anything else goes wrong. Never raises."""
-    import io
-    import zipfile
-    # T1967: every office file comes through here, and a .docx/.pptx is a valid OOXML
-    # zip without a workbook part -- openpyxl then raises "File contains no valid
-    # workbook part", which the handler below reported to GlitchTip on every Word or
-    # PowerPoint preview. "Not a workbook" is this function's documented no-op, not a
-    # fallback, so it returns before openpyxl and is not counted.
-    try:
-        with zipfile.ZipFile(io.BytesIO(data)) as zf:
-            if "xl/workbook.xml" not in zf.namelist():
-                return data
-            # T2406: openpyxl builds the whole workbook in memory, and a few MB of zip
-            # can unpack to gigabytes. Past this size the preview keeps its own page
-            # width (the original bytes), which is all fitting ever changed.
-            if sum(i.file_size for i in zf.infolist()) > _XLSX_FIT_MAX_BYTES:
-                return data
-    except zipfile.BadZipFile:
-        return data                          # .doc/.xls/.rtf/... -- not OOXML at all
-    try:
-        import openpyxl
-        from openpyxl.worksheet.properties import PageSetupProperties
-        wb = openpyxl.load_workbook(io.BytesIO(data))
-        if any(getattr(ws, "_charts", None) for ws in wb.worksheets):
-            return data                      # keep charts intact; skip re-scaling
-        for ws in wb.worksheets:
-            ws.page_setup.paperSize = 9      # A4
-            ws.page_setup.fitToWidth = 1     # all columns onto one page wide
-            ws.page_setup.fitToHeight = 0    # rows may still flow onto more pages
-            ws.sheet_properties.pageSetUpPr = PageSetupProperties(fitToPage=True)
-        buf = io.BytesIO()
-        wb.save(buf)
-        return buf.getvalue()
-    except Exception:
-        # T1300: openpyxl refuses odd workbooks in too many shapes to name
-        # (BadZipFile, InvalidFileException, KeyError, AttributeError...). The
-        # original bytes still render, only wider than the page -- which is
-        # indistinguishable from "no fit needed", so the fallback is counted.
-        swallow("router_thumbnail._fit_spreadsheet_width")
-        return data
+    """T2513: the shared one (xlsx_fit), with this process's own way of counting a fallback."""
+    return fit_spreadsheet_width(data, lambda _e: swallow("router_thumbnail._fit_spreadsheet_width"))
 
 
 def _ensure_office_pdf(name: str, data: bytes) -> str:
@@ -390,7 +346,7 @@ def _ensure_office_pdf(name: str, data: bytes) -> str:
         except subprocess.TimeoutExpired:
             raise HTTPException(504, "Office conversion timed out")
         if proc.returncode != 0:
-            raise HTTPException(500, f"Office conversion failed: {proc.stderr.decode(errors='replace')[:200]}")
+            log_answer("router_thumbnail.office", proc.returncode, proc.stderr.decode(errors="replace")); raise HTTPException(500, "Office conversion failed")
         pdf = proc.stdout
         if not pdf.startswith(b"%PDF"):
             raise HTTPException(500, "Office conversion produced no PDF")
@@ -550,7 +506,7 @@ def ensure_thumbnail(name: str, mime_type: str = "", label: str = "", render: bo
         # exactly as it does for a source Baserow no longer has (404 below).
         # A missing or crashing pdftoppm is a different error (FileNotFoundError,
         # OSError) and still answers 500 through the generic handler.
-        raise HTTPException(422, f"pdftoppm error: {e.stderr.decode()[:200]}")
+        log_answer("router_thumbnail.pdf", e.returncode, e.stderr.decode(errors="replace")); raise HTTPException(422, "This PDF could not be drawn")
     except HTTPException:
         raise
     except urllib.error.HTTPError as e:
@@ -561,7 +517,7 @@ def ensure_thumbnail(name: str, mime_type: str = "", label: str = "", render: bo
             raise HTTPException(404, "Thumbnail source not available")
         raise HTTPException(502, f"Thumbnail upstream error: {e.code}")
     except Exception as e:
-        raise HTTPException(500, f"Thumbnail error: {str(e)[:200]}")
+        raise upstream_error(e, "The thumbnail could not be made", "router_thumbnail.thumbnail", 500)
     return (dest, media, None)
 
 
@@ -692,7 +648,7 @@ def get_office_preview(
                 raise HTTPException(404, "Preview source not available")
             raise HTTPException(502, f"Preview upstream error: {e.code}")
         except Exception as e:
-            raise HTTPException(500, f"Preview error: {str(e)[:200]}")
+            raise upstream_error(e, "The preview could not be made", "router_thumbnail.preview", 500)
 
     return FileResponse(
         dest, media_type="application/pdf",

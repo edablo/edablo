@@ -103,6 +103,16 @@ chk("literal: plain", cr._str_literal("Amount"), "'Amount'")
 chk("literal: apostrophe -> double quotes", cr._str_literal("O'Brien"), '"O\'Brien"')
 chk("literal: double quote -> single quotes", cr._str_literal('say "hi"'), "'say \"hi\"'")
 
+# T2512 (R3-03-07): a backslash is an ordinary character of the text, never doubled;
+# before the closing quote it used to swallow the quote (checked on Baserow's parser).
+chk("literal: a backslash inside is left alone", cr._str_literal("C:\\dir"), "'C:\\dir'")
+chk("literal: a backslash at the end does not swallow the quote",
+    cr._str_literal("C:\\dir\\"), "left('C:\\dir\\ ', 7)")
+chk("literal: both quotes and a backslash inside: the backslash is not doubled",
+    cr._str_literal("a\\b'c\"d"), "'a\\b\\'c\"d'")
+chk("literal: both quotes and a backslash before the quote",
+    cr._str_literal("a\\'c\"d"), "concat(left('a\\ ', 2), \"'\", 'c\"d')")
+
 # ── rollup aggregations (no filter) ──────────────────────────────
 chk("rollup sum", f(R(agg="sum"))["formula"], "sum(lookup('Fees', 'Amount'))")
 chk("rollup avg", f(R(agg="avg"))["formula"], "avg(lookup('Fees', 'Amount'))")

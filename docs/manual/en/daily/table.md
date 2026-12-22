@@ -121,7 +121,7 @@ Right-click a row. On a touch screen, press it long. If several rows are selecte
 | Choice | What it does |
 |---|---|
 | **Insert row above**, **Insert row below** | Adds an empty row in this place. |
-| **Duplicate** | Makes a copy of the row or of the selected rows. A field that must be unique stops it, and the panel names the field. |
+| **Duplicate** | Makes a copy of the row or of the selected rows. A field that must be unique stops it, and the panel names the field. Fields that you may not see or may not edit stay empty in the copy, and their files are not copied. If such a field is required, the panel does not make the copy and tells you why. |
 | **Copy to clipboard** | Copies the rows, for example for Excel. |
 | **Copy to clipboard with header** | Copies the names of the columns too. |
 | **Edit cells** | Changes one field in the selected rows. |
@@ -145,7 +145,7 @@ If your filter or sorting would hide or move the new row, it stays where you mad
 
 You can bring the rows back with the Undo button at the top or with **Ctrl+Z**.
 
-If you delete from a list of linked records, the window warns you that the record disappears everywhere, not only from this list. It shows how many other records use it. You must check "I understand this removes the record everywhere it's linked." To remove only the link, choose **Unlink**.
+If you delete from a list of linked records, the window warns you that the record disappears everywhere, not only from this list. It shows how many other records use it. If some of the links are in places that your role cannot see, it says so, without a number. You must check "I understand this removes the record everywhere it's linked." To remove only the link, choose **Unlink**.
 
 ## Cells
 

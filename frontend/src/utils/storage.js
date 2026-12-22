@@ -21,6 +21,10 @@
 // reach it without an import cycle.
 export const LAYOUT_LOCK_KEY = 'edablo.layout.locked';
 
+// The open data snapshot of this tab: api/client.js reads it at start and sends it with
+// every request; leaving the session drops it (state/interfaceView.js). T2514
+export const SNAPSHOT_KEY = 'edablo_snapshot';
+
 /** Read a JSON-serialised value. Returns fallback on missing key or parse error. */
 export function readJSON(key, fallback = null) {
   try {
@@ -85,6 +89,9 @@ export function readClipboardWidgets() {
 export function writeClipboardWidgets(widgets) {
   writeJSON(_CLIP_KEY, { version: 2, widgets, ts: Date.now() });
 }
+
+/** Forget the copied widgets (sign-out: the next person must not paste them). T2514 */
+export function clearClipboardWidgets() { removeKey(_CLIP_KEY); }
 
 /* ── sessionStorage: same five shapes, same fail-silent contract ───────────
  * Separate named exports rather than a `store` argument: the call site names

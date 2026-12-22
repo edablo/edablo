@@ -21,6 +21,7 @@ from .permissions_fields import masked_link_cols_for_request as _perm_masked_lin
 from .baserow_client import _pg
 from .tenant_context import require_table_in_tenant
 from .tenant_ids import require_field_in_tenant   # T2462
+from .baserow_rows_common import _require_table_reach   # T2512
 from .tenant_manager import tenant_app_ids, is_internal_table_name  # T38: multi-base listing; identity-table picker exclusion; T977: internal fixture tables
 from .tenant_paths import conditional_rollups_dir, field_meta_dir  # T9: cr sidecar -> base_uidt icon; T310: lookup style inheritance
 from .baserow_admin import _br_j, set_undo_session  # admin-JWT REST helper; T136 S5: schema-undo session tagging
@@ -337,8 +338,9 @@ def _with_no_access(fields, masked):
 
 @router.get("/api/baserow/tables/{table_id}/fields")
 def list_fields(table_id: str, pageId: str = None, widgetId: str = None, current=Depends(get_current_user)):
-    tid = int(table_id)
-    require_table_in_tenant(tid, current["tenant_id"])
+    require_table_in_tenant(table_id, current["tenant_id"])   # 404 for an id that is not a number
+    tid = int(table_id)   # int-ok: the line above answered 404 for text
+    _require_table_reach(current, tid)   # T2512: names, types and options are a read of the table
     try:
         _hidden = _perm_hidden_cols(current, pageId, widgetId)  # E4 1b: cols the REAL role may not see
         # E18-S3: table-global field role-access -- blocked fields never appear in
@@ -838,7 +840,7 @@ def manage_select_options(field_id: int, body: dict = Body(...), current=Depends
     if len(raw) > OPTION_MAX_COUNT:
         raise HTTPException(status_code=400, detail=f"Too many options (max {OPTION_MAX_COUNT})")
     existing = [o for o in (field.get("select_options") or []) if o.get("id") is not None]
-    by_id = {int(o["id"]): o for o in existing}
+    by_id = {int(o["id"]): o for o in existing}   # int-ok: from Baserow
     existing_ids = set(by_id)
     out, seen = [], set()
     for o in raw:
@@ -873,7 +875,7 @@ def manage_select_options(field_id: int, body: dict = Body(...), current=Depends
     changed = any(i["value"] != str(by_id[i["id"]].get("value") or "")
                   or i["color"] != str(by_id[i["id"]].get("color") or "")
                   for i in out if "id" in i)
-    old_order = [int(o["id"]) for o in existing]
+    old_order = [int(o["id"]) for o in existing]   # int-ok: from Baserow
     new_order = [i["id"] for i in out if "id" in i]
     if (changed or new_order != old_order) and not _can_restructure_options(current):
         raise HTTPException(status_code=403,

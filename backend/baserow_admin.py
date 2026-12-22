@@ -18,6 +18,7 @@ import uuid
 import logging
 import contextvars
 import urllib.error
+from .public_errors import error_kind, log_answer, upstream_error   # T2513
 from .baserow_client import br_host_headers   # T1347
 import urllib.request
 from fastapi import HTTPException
@@ -100,9 +101,10 @@ def br_schema_undo_redo(direction: str, session_id: str, table_id: int) -> dict:
         raw  = resp.read()
         return json.loads(raw) if raw else {}
     except urllib.error.HTTPError as e:
-        raise HTTPException(502, f"Baserow {direction} failed: {e.read().decode('utf-8', 'replace')[:300]}")
+        log_answer(f"baserow_admin.{direction}", e.code, e.read().decode("utf-8", "replace"))
+        raise HTTPException(502, f"Baserow {direction} failed (HTTP {e.code})")
     except Exception as e:
-        raise HTTPException(502, f"Baserow {direction} failed: {e}")
+        raise upstream_error(e, f"Baserow {direction} failed", f"baserow_admin.{direction}")
 
 
 def _jwt_login_once() -> str:
@@ -125,12 +127,12 @@ def _jwt_login_once() -> str:
             raise BaserowJwtRejected(502, f"Baserow JWT auth rejected ({e.code})")
         if e.code in (500, 502, 503, 504):
             raise BaserowJwtUnavailable(502, f"Baserow JWT auth unavailable (HTTP {e.code})")
-        raise HTTPException(502, f"Baserow JWT auth failed: {e}")
+        raise upstream_error(e, "Baserow JWT auth failed", "baserow_admin.jwt")
     except (urllib.error.URLError, TimeoutError, OSError) as e:
         # Connection refused / reset / DNS / socket timeout: gunicorn is not up yet.
-        raise BaserowJwtUnavailable(502, f"Baserow JWT auth unavailable: {e}")
+        raise BaserowJwtUnavailable(502, f"Baserow JWT auth unavailable: {error_kind(e)}")
     except Exception as e:
-        raise HTTPException(502, f"Baserow JWT auth failed: {e}")
+        raise upstream_error(e, "Baserow JWT auth failed", "baserow_admin.jwt")
     token = result.get("token") or result.get("access_token")
     if not token:
         raise HTTPException(502, "Baserow JWT auth: no token in response")
@@ -329,9 +331,9 @@ def _br_j(path: str, method: str = "GET", body: dict = None, raise_400_as_422: b
         if method != "GET":
             raise HTTPException(502, f"Baserow did not answer within {timeout} s; the change "
                                      "may still be applied. Reload before trying again.")
-        raise HTTPException(502, f"Baserow error: {e}")
+        raise upstream_error(e, "Baserow error", "baserow_admin._br_j")
     except Exception as e:
-        raise HTTPException(502, f"Baserow error: {e}")
+        raise upstream_error(e, "Baserow error", "baserow_admin._br_j")
 
 
 def _br_job(job_id: int) -> dict:

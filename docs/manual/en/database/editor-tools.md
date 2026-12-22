@@ -139,7 +139,7 @@ Click **Dependencies** at the top of an open table.
 1. Click **Recently deleted fields** in the toolbar.
 2. Find the field and click **Restore**. It returns with its values.
 
-Fields stay there for 3 days on the hosted service and for 30 days in a self-hosted installation, unless the person who runs your server set another time (`BASEROW_TRASH_HOURS`). The panel shows the time that is left. Drag the corner **Drag to resize the panel** to make the list bigger.
+Fields stay there for 3 days on an installation that we host and for 30 days in a self-hosted installation, unless the person who runs your server set another time (`BASEROW_TRASH_HOURS`). The panel shows the time that is left. Drag the corner **Drag to resize the panel** to make the list bigger.
 
 Right after a delete, **Ctrl+Z** does the same.
 

@@ -132,6 +132,7 @@ def start_unit_detached(kind, instance):
                                 "%s@%s.service" % (unit, instance)],
                                capture_output=True, text=True, timeout=30)
         except (OSError, subprocess.TimeoutExpired) as e:
+            # raw-error-ok: only the platform operator deploys (can_develop)
             return "Could not start the %s unit: %s" % (kind, e)
         if r.returncode != 0:
             return "The %s unit was not started: %s" % (
@@ -140,6 +141,7 @@ def start_unit_detached(kind, instance):
     try:
         r = start_unit(kind, instance)
     except OSError as e:
+        # raw-error-ok: only the platform operator deploys (can_develop)
         return "Could not reach the broker that starts the %s unit: %s" % (kind, e)
     if r.returncode != 0:
         return "The %s unit was not started: %s" % (

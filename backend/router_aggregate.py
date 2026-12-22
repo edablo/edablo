@@ -3,6 +3,7 @@
 Footer aggregations - extracted from router_baserow.py.
 Endpoint: POST /api/baserow/tables/{table_id}/aggregate
 """
+import hashlib
 import json
 from fastapi import APIRouter, Depends, HTTPException, Body
 from fastapi.responses import JSONResponse
@@ -15,10 +16,9 @@ from .permissions import is_widget_accessible as _perm_is_widget_accessible, blo
 from .pg import pg_connect
 from .scoped_cache import ScopedTTLCache   # T2443
 from .tenant_context import require_table_in_tenant
-from .tenant_ids import row_ids   # T2404
+from .tenant_ids import MAX_SCOPE_ROWS, request_int, row_ids   # T2404
 # T2404, measured on LIVE 2026-12-17: the biggest table has 34,308 rows and 248 fields.
 # 200,000 row ids is 6x the rows; 1,000 aggregations is 4x the fields.
-MAX_SCOPE_ROWS = 200_000
 MAX_AGGREGATIONS = 1000
 from .row_scope import scoped_where   # T1744: client filter + row boundary (it calls filters_sql for us)
 from .filter_drops import panel_dropped   # T2301
@@ -61,7 +61,7 @@ def _agg_ser(v):
 def aggregate_table(table_id: str, body: dict = Body(...), current=Depends(get_current_user)):
     """Footer aggregations. Same WHERE as the grid (reuses _build_where_from_br_filters),
     keyed by fieldId (rename-safe). Body: {filters, aggregations:[{fieldId,aggType}], includeRowCount}."""
-    tid = int(table_id)
+    tid = request_int(table_id, "table id")
     require_table_in_tenant(tid, current["tenant_id"])
     if not _perm_is_widget_accessible(current, body.get("pageId"), body.get("widgetId")):
         raise HTTPException(status_code=403, detail="Your role is not allowed to access this widget")
@@ -296,6 +296,10 @@ _TAB_COUNT_CACHE_MAX = 2000
 _tab_count_cache = ScopedTTLCache('tab counts', _TAB_COUNT_TTL, _TAB_COUNT_CACHE_MAX)   # T2443: key -> (count, dropped)
 
 
+def _digest(text):
+    return hashlib.sha256(text.encode("utf-8", "surrogatepass")).digest()
+
+
 def _tab_count_reader_key(current):
     user = current.get("user") if isinstance(current.get("user"), dict) else {}
     sess = current.get("session") if isinstance(current.get("session"), dict) else {}
@@ -306,7 +310,7 @@ def _tab_count_reader_key(current):
 
 @router.post("/api/baserow/tables/{table_id}/tab-counts")
 def tab_counts(table_id: str, body: dict = Body(...), current=Depends(get_current_user)):
-    tid = int(table_id)
+    tid = request_int(table_id, "table id")
     page_id, widget_id = body.get("pageId"), body.get("widgetId")
     require_table_in_tenant(tid, current["tenant_id"])   # 404 outranks everything (as the footer above)
     if not _perm_is_widget_accessible(current, page_id, widget_id):
@@ -323,7 +327,8 @@ def tab_counts(table_id: str, body: dict = Body(...), current=Depends(get_curren
     _scoped = isinstance(_scope, list)
     _scope_ids = row_ids(_scope, MAX_SCOPE_ROWS) if _scoped else []   # T2404
     reader = _tab_count_reader_key(current)
-    scope_key = ",".join(map(str, _scope_ids)) if _scoped else None
+    # T2512: a digest, not the list -- 200 000 ids are over 1 MB of key, times 2000 entries.
+    scope_key = _digest(",".join(map(str, _scope_ids))) if _scoped else None
     # T2270: the table's write generation is part of the key, so a write (every
     # write broadcasts on SSE) makes THIS table's cached counts miss at once and
     # the client's SSE-driven recount gets fresh numbers; with no write a tab
@@ -335,7 +340,7 @@ def tab_counts(table_id: str, body: dict = Body(...), current=Depends(get_curren
     drops = []   # T2301: the conditions any tab's count had to skip (WIDER), cached with the count
     for key, where in wanted.items():
         where = where if isinstance(where, str) else ""
-        ck = (reader, tid, gen, str(page_id), str(widget_id), scope_key, where)
+        ck = (reader, tid, gen, str(page_id), str(widget_id), scope_key, _digest(where))
         hit = _tab_count_cache.get(ck)
         if hit:
             counts[str(key)] = hit[0]

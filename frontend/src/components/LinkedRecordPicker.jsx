@@ -17,6 +17,7 @@ import { cellBox, CELL_INSET_Y, isCursorOnlyClick } from "./table/tableHelpers";
 // one module, so N visible rows of a linked column no longer mean N identical
 // fetches. The picker just asks for its list.
 import { loadLinkIndex, peekLinkIndex, dropLinkIndexCache } from "../api/linkOptionsIndex";
+import { MAX_IDS } from "../api/baserow";
 import { isScrolling } from "../state/scrollActivity";
 import { fold } from "../utils/textFold";
 
@@ -149,7 +150,7 @@ function LinkedRecordPicker({ currentLinks = [], field, brTableId, brFieldId, mu
   const prefetchTimerRef = useRef(null);
 
   const currentIds   = new Set(currentLinks.map(l => l.id));
-  const keepKey      = currentLinks.map(l => l.id).filter(v => v != null).join(",");  // already-linked ids kept visible even outside the developer filter
+  const keepKey      = currentLinks.map(l => l.id).filter(v => v != null).slice(0, MAX_IDS).join(",");  // already-linked ids kept visible even outside the developer filter
   // T253: source-record context for a DYNAMIC picker filter when the host record
   // is still being COMPOSED (create form -- no row id yet, so `parentRowId` is
   // null and the server has no row to resolve the filter against). Same contract

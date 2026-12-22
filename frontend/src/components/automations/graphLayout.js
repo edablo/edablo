@@ -69,7 +69,8 @@ export function buildFlow(nodes, graph) {
   function placeSeq(ids, x, y, prevId, firstEdge, depth) {
     for (let j = 0; j < ids.length; j++) {
       const id = ids[j];
-      rfNodes.push({ id: String(id), position: { x, y } });
+      const at = { id: String(id), position: { x, y } };
+      rfNodes.push(at);
       if (prevId != null) {
         const f = j === 0 ? firstEdge : null;
         rfEdges.push(edge(prevId, id, f ? f.label : '', f ? f.isElse : false));
@@ -99,6 +100,7 @@ export function buildFlow(nodes, graph) {
           rfEdges.push({ ...edge(id, kids[0], 'for each', false), isIter: true });
           if (y === before) y = before + ROW_H;   // paranoia: never stall
         }
+        at.after = y;   // T2494: where the next step of this column goes: below the whole body
       }
     }
     return y;

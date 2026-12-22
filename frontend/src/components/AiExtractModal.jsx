@@ -33,6 +33,7 @@ import { getBrFields, getBrRecord } from '../api/baserow';
 import { aiFillFields, setAiProvenance } from '../api/builder';
 import { markAi as markAiComputed } from '../state/aiProvenance';   // T1175
 import { applyProposal, describeResult } from '../state/proposalApply';   // T1754
+import { notifyRowsStale } from '../state/rowRefresh';
 import { ProposalActions } from './ProposalReview';                      // T1754 S2
 import { showToast } from '../utils/toast';
 import useEscapeKey from '../hooks/useEscapeKey';
@@ -225,6 +226,9 @@ export default function AiExtractModal({ firstEvent = null }) {
         }],
       }, { label: 'AI fill' });
       if (!res.ok) throw new Error(describeResult(res));
+      // T2494: the live update of a table made minutes ago can be missing (the
+      // server watches a new table only from its next check), so ask for the row.
+      notifyRowsStale([{ tableId: job.tableId, rowId: job.rowId }]);
       setAiProvenance(job.tableId, job.rowId, fids, 'set').catch(() => {});
       // T1175: paint the markers in the same beat as the values. The store is
       // otherwise only filled on entering a table, so without this the cue the

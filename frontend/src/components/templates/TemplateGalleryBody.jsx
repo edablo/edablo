@@ -70,7 +70,7 @@ export default function TemplateGalleryBody({ onClose }) {
   const goToPage = (pageId) => {
     setInterfaceMode('design'); setPreviewMode?.(false);
     window.dispatchEvent(new CustomEvent('edablo:menu-changed'));
-    window.location.assign(`/panel/${pageId}`);
+    window.location.assign(`/panel/${encodeURIComponent(pageId)}`);
   };
   const onAppApplied = (res) => {
     showToast(t('done.app', { name: open?.label || '', tables: Object.keys(res.tables || {}).length,

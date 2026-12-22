@@ -476,11 +476,13 @@ for p in sys.argv[1:]:
     fs.writeFileSync(manifest, JSON.stringify({ ...old, keys: sorted(old.keys), files: sorted(old.files) }, null, 1) + '\n');
   }
   if (!PARTIAL) {
+    // pictures of another program (n8n) or of a test installation: this script cannot retake them, their lines stay
+    const byHand = fs.existsSync(manifest) ? Object.entries(JSON.parse(fs.readFileSync(manifest, 'utf8')).files).filter(([, t]) => t.startsWith('by hand:')) : [];
     fs.writeFileSync(manifest, JSON.stringify({
       about: 'T2350: key -> pictures. Written by backend/scripts/screenshots/capture.cjs, checked by frontend/scripts/test_screenshot_coverage.cjs.',
       tenant: 'demo-rental', today: DAY, viewport: WIDE, theme: 'light', language: 'en',
       keys: Object.fromEntries(Object.keys(keys).sort().map((k) => [k, keys[k]])),
-      files: Object.fromEntries(shots.map((s) => [s.file, s.title]).sort((a, b) => (a[0] < b[0] ? -1 : 1))),
+      files: Object.fromEntries([...byHand, ...shots.map((s) => [s.file, s.title])].sort((a, b) => (a[0] < b[0] ? -1 : 1))),
       impossible: IMPOSSIBLE }, null, 1) + '\n');
   }
   log(`${shots.length} pictures, ${Object.keys(keys).length} keys shown, ${Object.keys(IMPOSSIBLE).length} impossible`);

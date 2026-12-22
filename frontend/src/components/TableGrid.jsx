@@ -13,7 +13,7 @@ import useShellStickyHeader from '../hooks/useShellStickyHeader';   // T1108
 import StickyHScrollbar from './table/StickyHScrollbar';   // T2058
 import DeleteFieldsModal from './table/DeleteFieldsModal';
 import TableBody from './table/TableBody';
-import useEscapeKey from '../hooks/useEscapeKey';
+import useEscapeKey from '../hooks/useEscapeKey'; import useKeyedSaves from '../hooks/useKeyedSaves';   // T2514
 import { usePageSSE } from '../hooks/usePageSSE';
 import { PageIdContext } from '../context/PageIdContext';
 import { useAuth } from '../context/AuthContext';
@@ -195,7 +195,7 @@ export default function TableGrid({
   // SSE real-time refresh
   const pageId = useContext(PageIdContext);
   const { lastEvent } = usePageSSE(pageId, tableId ? [tableId] : [], { rowLevel: true });   // T1984: rows merged in useTableData
-  const multiSelectPatchTimerRef = useRef(null); // debounce timer for multiSelect PATCH
+  const multiSelectSaves = useKeyedSaves(400);   // T2514: delayed multiSelect PATCH, one timer per cell
 
   // T195: the view is manual-order BOUND when the toggle is on AND it has a
   // carrier -- a Baserow field (kind=field/list) or Baserow's own global row
@@ -1099,7 +1099,7 @@ export default function TableGrid({
     setEditingCell, commitCell, brRows, setBrRows, brSourceId, dataKeyRef, patchCell, onPatch,
     linkedFieldsRef, widgetColConfig, widgetColConfigRef, setErrorCell, errorCell, setHoveredExpandCell: quietHover(setHoveredExpandCell),   // T2239
     hoveredExpandCell, setAttachmentModal, setRtPreview, setExpandCell, durationFmtRef, colForceTzRef,
-    multiSelectPatchTimerRef, richTextCols, statusColors, getOptions, getCollaboratorOptions, getLinkText,
+    multiSelectSaves, richTextCols, statusColors, getOptions, getCollaboratorOptions, getLinkText,
     getLabel, colAlign, fieldTitlesRef, handleAddRow,
     groupStatsRow: activeGrouping && groupTree ? {
       // T891: every row belongs to exactly one group whether or not that

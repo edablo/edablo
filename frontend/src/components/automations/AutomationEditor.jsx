@@ -30,7 +30,7 @@ import { apiGet, apiPost, apiPatch, apiDelete } from '../../api/client';
 import { FORMULA_VERSION } from './formula';
 import { runToNodeStatus } from './runTrace';
 import { nodeKind, isRowTrigger, triggerRowFields, orderedIds, chainFrom, deriveTopology, serviceToDraft, draftToService } from './editorSerde';
-import { triggerVariables, nodeVariables, resultVariable, iterItemVariables, fileSources, firstRowRefs } from './conditionTree';
+import { triggerVariables, nodeVariables, resultVariable, iterItemVariables, listVariables, requestVariables, fileSources, firstRowRefs } from './conditionTree';
 import { controlCls, nodeAction, ConditionField, AddActionMenu } from './StepCards';
 import StepCardBody from './StepCardBody';
 import TestRun from './TestRun';
@@ -93,7 +93,7 @@ export default function AutomationEditor({ workflowId, onClose, onSaved }) {
       const root = raw.find(n => n.id === d?.workflow?.graph?.['0']);
       const ns = isRowTrigger(root?.type) ? raw.map(n => ({ ...n, service: firstRowRefs(n.service, root.id) })) : raw;
       setWf(d?.workflow || null);
-      setFlags({ aiAvailable: d?.aiAvailable });
+      setFlags({ aiAvailable: d?.aiAvailable, aiModels: d?.aiModels });
       setNodes(ns);
       if (fresh === true) nameEdited.current = false;   // just saved
       if (!nameEdited.current) setName((d?.workflow?.name) || '');
@@ -465,12 +465,10 @@ export default function AutomationEditor({ workflowId, onClose, onSaved }) {
       // T144 S8 — an HTTP trigger's payload: one opaque variable (the whole
       // request body). Baserow drills into it with sample data; without a
       // sample the keys are unknowable, so the owner appends `.key` by hand.
-      if (String(n.type) === 'http_trigger') {
-        return [{ name: 'Request data', type: 'JSON',
-          expr: "get('previous_node." + id + "')", group: 'Trigger' }];
-      }
+      if (String(n.type) === 'http_trigger') return requestVariables(id, runs);
       return [];
     }
+    if (kind === 'read' && d?.subtype === 'list') return listVariables(id, fieldsByTable[String(tid)] || [], stepLabel());
     if (kind === 'read' && d?.subtype === 'get') return nodeVariables(id, fieldsByTable[String(tid)] || [], stepLabel());
     if (kind === 'row' && (d?.subtype === 'create' || d?.subtype === 'update'))
       return nodeVariables(id, fieldsByTable[String(tid)] || [], stepLabel());
@@ -578,7 +576,7 @@ export default function AutomationEditor({ workflowId, onClose, onSaved }) {
     drafts, setDraft, busy,
     rootId, topActions, routerId, routerDraft, routerEdges, branchChains, elseChain, routerHasActions,
     iterLanes, addIterAction, listSourcesFor, fileSourcesFor, workflowId, renameNode, laneRouterId, routerOf,
-    formulaVars, triggerVars, varsFor, producerSources,
+    formulaVars, triggerVars, varsFor, producerSources, aiModels: flags.aiModels,
     addTrigger, addAction, addRouter, removeNode,
     setBranch, addBranch, removeBranch, setRouter, addBranchAction, addElseAction,
   };
@@ -603,7 +601,7 @@ export default function AutomationEditor({ workflowId, onClose, onSaved }) {
             className="text-fg-faint hover:text-danger disabled:opacity-30"><Trash2 size={14} /></button>
         </div>
         <div className="px-3 py-3">
-          <StepCardBody node={node} draft={draft} set={d => setDraft(id, d)} tables={tables}
+          <StepCardBody node={node} draft={draft} set={d => setDraft(id, d)} tables={tables} aiModels={flags.aiModels}
             fieldsByTable={fieldsByTable} vars={cardVars} workflowId={workflowId}
             listSources={listSourcesFor(id)} fileSources={fileSourcesFor(id)} />
           {kind === 'iter' && (

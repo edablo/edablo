@@ -25,6 +25,7 @@ import re
 
 from psycopg2 import sql
 
+from .public_errors import bulk_error_text   # T2513
 from .pg import pg_connect
 from . import sql_ident as _sid
 from . import snapshot_manager as sm
@@ -712,7 +713,7 @@ def restore_schema(tenant_id, snap_schema, ack_deletes, current, with_data=False
             # stopping halfway with no record: `actions` still describes exactly
             # what DID happen, so undo stays exact either way.
             failed.append({"field_id": row["field_id"], "name": row["name"],
-                           "status": row["status"], "error": str(e)[:200]})
+                           "status": row["status"], "error": bulk_error_text(e, "schema_restore")[:200]})
 
     # 2b. T2432: the undo entry, NOW and committed on its own. Step 2 already
     #     changed the structure through Baserow, outside any transaction of
@@ -878,7 +879,7 @@ def undo_schema_actions(actions, keep_options=None):
                     body["select_options"] = list(body["select_options"]) + list(extra)
                 _br_j("/api/database/fields/%d/" % fid, method="PATCH", body=body)
         except Exception as e:
-            failed.append({"field_id": fid, "op": op, "error": str(e)[:200]})
+            failed.append({"field_id": fid, "op": op, "error": bulk_error_text(e, "schema_restore")[:200]})
         else:
             try:
                 invalidate_schema_cache(int(a.get("table_id") or 0))

@@ -165,7 +165,7 @@ A formula often gives a text such as "Paid" or "Open". **Display as select** sho
 ![Options of Display as select in the field window](../../../screenshots/field-display-formula-select.png)
 
 1. Open the formula field and save it once, so that edablo knows the result is a text.
-2. Switch on **Display as select**.
+2. Go to the part **Display as select**. There is no switch: it works as soon as it has one option.
 3. Click **Add option**. Type the exact text of the result and choose a colour with **Option colour**.
 4. Repeat it for every result. **Remove option** deletes a line.
 5. Under **If the output matches no option**, choose what happens with other results:

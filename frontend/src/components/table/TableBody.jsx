@@ -198,7 +198,7 @@ export default function TableBody() {
     setExpandCell,
     durationFmtRef,
     colForceTzRef,
-    multiSelectPatchTimerRef,
+    multiSelectSaves,
     richTextCols,
     statusColors,
     getOptions,
@@ -672,7 +672,7 @@ export default function TableBody() {
           setSelAnchor={setSelAnchor} setSelFocus={setSelFocus} setFillDragging={setFillDragging} setFillFocusSt={setFillFocusSt}
           dataKeyRef={dataKeyRef} fieldTitlesRef={fieldTitlesRef} durationFmtRef={durationFmtRef}
           colForceTzRef={colForceTzRef} widgetColConfigRef={widgetColConfigRef} schemaMapRef={schemaMapRef}
-          multiSelectPatchTimerRef={multiSelectPatchTimerRef}
+          multiSelectSaves={multiSelectSaves}
           widgetColConfig={widgetColConfig} richTextCols={richTextCols} statusColors={statusColors}
           selBounds={selBounds} brRows={brRows} brSourceId={brSourceId}
           patchCell={patchCell} commitCell={commitCell} getLabel={getLabel} getOptions={getOptions}

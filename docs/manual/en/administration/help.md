@@ -68,7 +68,7 @@ On your own server, AI also needs a key. The person who runs the server writes i
 
 A question costs about one to two US cents with the standard model (measured in December 2026; Anthropic's prices can change). A question is one request to the AI, and one more for each time the AI searches the manual again. So a question in another language than English often counts as two requests in **Calls per day**.
 
-On your own server you pay Anthropic with your own key. On the hosted service the question uses the AI credits of your plan.
+On your own server you pay Anthropic with your own key. On an installation that we host, the question uses the AI credits set for your company.
 
 Help uses the same budgets as all other AI features. The owner sets them in [Workspace → AI](ai.md#daily-budgets). When a budget is used up, **Ask** says so, and the guide goes on working.
 

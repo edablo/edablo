@@ -165,5 +165,18 @@ except HTTPException as e:
     code = e.status_code
 check("E5 no AI integration -> 503, nothing sent", code == 503 and not SENT)
 
+# F. T2494: an AI step without provider and model gets the server's first ones
+AI["fail"] = False
+_br = br_ai
+ra._br_j = lambda path, *a, **k: ([{"id": 163, "generative_ai_models_enabled": {"openai": [], "anthropic": ["m1", "m2"]}}]
+                                  if path == "/api/workspaces/" else _br(path, *a, **k))
+filled = lambda: [SENT[-1][2]["service"].get("ai_generative_ai_" + k) for k in ("type", "model")]
+ai_step(ai_generative_ai_type=None, ai_generative_ai_model=None)
+check("F1 empty -> the first provider that has a model", filled() == ["anthropic", "m1"])
+ai_step(ai_generative_ai_type="anthropic", ai_generative_ai_model="m2")
+check("F2 a chosen model stays", filled() == ["anthropic", "m2"])
+check("F3 the editor gets the same list", ra._aim.editor_flags(ra._br_j, RES) == {"aiAvailable": True, "aiModels": {"anthropic": ["m1", "m2"]}})
+check("F4 not readable -> still offered", ra._aim.editor_flags(lambda p: 1 / 0, RES) == {"aiAvailable": True, "aiModels": {}})
+
 print(f"\n{'OK' if not FAILS else 'FAILED'}: {len(FAILS)} failure(s)")
 sys.exit(1 if FAILS else 0)

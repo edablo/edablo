@@ -3,7 +3,7 @@
 
 Your own AI assistant can work in your edablo: find a record, change a date, attach a file, prepare a new page. The self-hosted package contains a small program for this, the **MCP server**. MCP is an open standard for giving an assistant tools. Claude Desktop, claude.ai, Claude Code and many other programs speak it.
 
-This chapter is for an installation on your own server. If we host edablo for you, read [Claude connectors](claude-connectors.md).
+This chapter is for an installation on your own server. For an installation that we host, read [Claude connectors](claude-connectors.md).
 
 ## What the assistant may see and do
 
@@ -105,7 +105,7 @@ claude.ai connects to an address on the internet and cannot send a token with it
    docker compose logs mcp
    ```
 
-   The log says `one token, secret address /mcp/<secret>`. A warning that `EDABLO_MCP_ALLOWED_HOSTS` is not set is expected here.
+   The log says `one token, secret address /mcp/<secret>`. With `EDABLO_DOMAIN` set, the server answers only to that host name. If your programs reach it under another one (your own reverse proxy), put that name into `EDABLO_MCP_ALLOWED_HOSTS`; a wrong name is answered with 421. Without either, the log warns that the host name is not checked.
 
 3. The address of your connector is `https://<your address>/mcp/<the random text>`. With the `https` profile Caddy already passes `/mcp` on. With your own reverse proxy, send `/mcp` and everything under it to port 8090 of the server (`EDABLO_MCP_BIND`, `EDABLO_MCP_HOST_PORT`). In an installation for many companies `/mcp` answers only on the main address (`EDABLO_DOMAIN`), not on the addresses of the companies.
 
@@ -225,6 +225,7 @@ To stop the MCP server itself, take `mcp` out of `COMPOSE_PROFILES` and run `doc
 - Give each person their own token. Never use the owner's token for a colleague: the history would show one name for everybody.
 - Start with a role that sees only what the work needs. The assistant inherits it.
 - Treat the token and the address of way B like a password. If one may have leaked, revoke the token and make a new one.
+- In a table with more than 50 000 records the assistant does not change the options of a choice field. Do that in the panel.
 - Read the preview before you say yes. Text inside a record or a file can contain instructions meant for an assistant. Only your own words are a request.
 - Use the designer kind only when you build. For daily work the data kind is enough.
 - The assistant's provider receives what the tools return. Connect only an assistant you trust with that data.

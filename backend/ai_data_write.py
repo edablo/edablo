@@ -169,7 +169,7 @@ def _resolve_values(current, tid, title, fields, values, where, reasons):
 def _validate(current, tid, payload, row_id, where, reasons):
     from .permissions_common import gate_roles
     from .validate import validate_write
-    errs = validate_write(tid, payload, current.get("tenant_id"), row_id, roles=gate_roles(current))
+    errs = validate_write(tid, payload, current.get("tenant_id"), row_id, roles=gate_roles(current), current=current)
     for ftitle, e in sorted((errs or {}).items()):
         reasons.append("%s: %s: %s" % (where, "the table" if ftitle == "_table" else "field '%s'" % ftitle,
                                        _err_text(e)))

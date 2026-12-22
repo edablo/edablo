@@ -16,7 +16,7 @@ import AutomationFormulaEditor from './AutomationFormulaEditor';
 import { DENSITY } from '../fieldDensity';
 import { Select } from '../FieldPrimitives';   // T1170: searchable past SEARCH_MIN
 import { compileTree, linkValueVariables, parseTree, parseTreeAny, numericFields, fieldNumId as dslFieldNumId } from './conditionTree';
-import { EMAIL_URL_MARK } from './editorSerde';
+import { EMAIL_URL_MARK, MAX_LIST_LIMIT } from './editorSerde';
 
 const HTTP_METHODS = ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'HEAD', 'OPTIONS'];
 const BODY_TYPES = [
@@ -545,6 +545,8 @@ function ReadRowsCard({ draft, set, tables, fields, vars }) {
     const next = filters.map((f, j) => (j === i ? { ...f, ...patch } : f));
     set({ ...draft, filters: next });
   };
+  const isOption = (type) => type === 'single_select_equal';
+  const optionsOf = (fieldId) => (fields || []).find(ff => fieldNumId(ff) === Number(fieldId))?.options || [];
   return (
     <div className="space-y-2.5">
       <div>
@@ -591,15 +593,20 @@ function ReadRowsCard({ draft, set, tables, fields, vars }) {
                     </div>
                     <div className="relative" style={{ width: 130 }}>
                       <select className={controlCls + ' appearance-none pr-7'} value={f.type}
-                        onChange={e => setFilter(i, { type: e.target.value })}>
+                        onChange={e => setFilter(i, { type: e.target.value, ...(isOption(f.type) !== isOption(e.target.value) ? { value: { text: '', advanced: false } } : {}) })}>
                         {FILTER_TYPES.map(o => <option key={o.t} value={o.t}>{o.l}</option>)}
                       </select>
                       <ChevronDown size={14} className="absolute right-2 top-2.5 text-fg-faint pointer-events-none" />
                     </div>
                     {!noVal && (
                       <div style={{ minWidth: 140, flex: '2 1 140px' }}>
-                        <FormulaInput field={f.value} placeholder={f.type === 'boolean' ? 'true / false' : 'Value'}
-                          vars={vars} onChange={value => setFilter(i, { value })} />
+                        {isOption(f.type) && !f.value?.advanced ? (
+                          // T2494: the engine compares the option's ID and ignores a filter with a name: a list, not a text box
+                          <Select density="form" className="w-full" value={String(f.value?.text ?? '')}
+                            onChange={v => setFilter(i, { value: { text: String(v ?? ''), advanced: false } })}
+                            options={[{ value: '', label: 'Option…' }, ...optionsOf(f.fieldId).map(o => ({ value: String(o.id), label: o.title }))]} />
+                        ) : <FormulaInput field={f.value} placeholder={f.type === 'boolean' ? 'true / false' : 'Value'}
+                          vars={vars} onChange={value => setFilter(i, { value })} />}
                       </div>
                     )}
                     <button type="button" onClick={() => set({ ...draft, filters: filters.filter((_, j) => j !== i) })}
@@ -613,6 +620,11 @@ function ReadRowsCard({ draft, set, tables, fields, vars }) {
               className="mt-1.5 inline-flex items-center gap-1 text-2xs text-fg-muted hover:text-fg-2">
               <Plus size={12} /> Add filter
             </button>
+          </div>
+          <div style={{ width: 130 }}>
+            <label className={labelCls}>Rows at most</label>
+            <input type="number" min="1" max={MAX_LIST_LIMIT} className={controlCls} value={draft.limit ?? ''}
+              onChange={e => set({ ...draft, limit: e.target.value })} />
           </div>
           <div>
             <label className={labelCls}>Search (optional)</label>
@@ -780,55 +792,4 @@ function IteratorCard({ draft, set, vars, listSources }) {
   );
 }
 
-// T144 S9 — AI prompt (ai_agent). The prompt is a formula (variables from
-// earlier steps splice straight in); model type/model fall back to the
-// instance's configured generative AI when left blank. The step's answer is
-// the "Result" variable downstream.
-function AICard({ draft, set, vars }) {
-  return (
-    <div className="space-y-2.5">
-      <div>
-        <label className={labelCls}>Prompt</label>
-        <FormulaInput textarea field={draft.prompt} vars={vars}
-          placeholder="Summarize this order for the customer…"
-          onChange={prompt => set({ ...draft, prompt })} />
-      </div>
-      <div className="flex gap-2">
-        <div style={{ width: 130 }}>
-          <label className={labelCls}>Output</label>
-          <div className="relative">
-            <select className={controlCls + ' appearance-none pr-7'} value={draft.outputType || 'text'}
-              onChange={e => set({ ...draft, outputType: e.target.value })}>
-              <option value="text">text</option>
-              <option value="choice">choice</option>
-            </select>
-            <ChevronDown size={14} className="absolute right-2 top-2.5 text-fg-faint pointer-events-none" />
-          </div>
-        </div>
-        <div style={{ width: 120 }}>
-          <label className={labelCls}>Temperature</label>
-          <input className={controlCls} type="number" min="0" max="2" step="0.1"
-            value={draft.temperature ?? ''} placeholder="default"
-            onChange={e => set({ ...draft, temperature: e.target.value })} />
-        </div>
-      </div>
-      <div className="grid grid-cols-2 gap-2">
-        <div>
-          <label className={labelCls}>AI provider</label>
-          <input className={controlCls} value={draft.genType || ''} placeholder="instance default"
-            onChange={e => set({ ...draft, genType: e.target.value })} />
-        </div>
-        <div>
-          <label className={labelCls}>Model</label>
-          <input className={controlCls} value={draft.genModel || ''} placeholder="instance default"
-            onChange={e => set({ ...draft, genModel: e.target.value })} />
-        </div>
-      </div>
-      <p className="text-2xs text-fg-faint">
-        Runs on the generative AI configured in the Baserow instance settings; without one, the step fails at run time.
-      </p>
-    </div>
-  );
-}
-
-export { controlCls, labelCls, actionLabel, nodeAction, FormulaInput, ConditionField, AddActionMenu, HttpCard, RowActionCard, ReadRowsCard, AggregateCard, EmailCard, EdabloEmailCard, IteratorCard, AICard };
+export { controlCls, labelCls, actionLabel, nodeAction, FormulaInput, ConditionField, AddActionMenu, HttpCard, RowActionCard, ReadRowsCard, AggregateCard, EmailCard, EdabloEmailCard, IteratorCard };

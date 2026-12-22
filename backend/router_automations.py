@@ -64,7 +64,7 @@ from .router_incoming_webhook import trigger_address
 from .tenant_context import tenant_app_id, hidden_table_ids   # T723 S0
 from . import audit, automation_formula_check as _afc, automation_integration_guard as _aig   # _afc: T2205; _aig: T2438
 from . import automation_url_guard as _aug, automation_table_guard as _atg   # T2407; T2459
-from . import automation_step_guard as _asg, automation_test_run as _atr, automation_row_refs as _arr, automation_history as _ahi   # T1057; _arr: T2489; _ahi: T2497
+from . import automation_step_guard as _asg, automation_test_run as _atr, automation_row_refs as _arr, automation_history as _ahi, automation_ai_models as _aim   # T1057; _arr: T2489; _ahi: T2497
 from .automation_table_guard import guard_service_table as _guard_service_table
 from .scoped_cache import ScopedTTLCache   # T2407
 
@@ -367,7 +367,7 @@ def get_automation(wf_id: int, current=Depends(get_current_user)):
             # T1760: whether the "AI prompt" step has anything behind it. Rides
             # on the editor's own GET rather than a second endpoint -- the editor
             # is the only consumer and it already asks for this workflow.
-            "aiAvailable": ai_models_enabled(res)}
+            **_aim.editor_flags(_br_j, res)}
 
 
 @router.patch("/{wf_id}")
@@ -433,35 +433,6 @@ def delete_automation(wf_id: int, current=Depends(get_current_user)):
 # here, because it needs _br_j and _wf_bot_integration and moving it would make
 # the two modules import each other.
 from .router_automation_email import (EDABLO_EMAIL_TYPE, compose_email_body, _f)   # noqa: E402
-
-
-def ai_models_enabled(res) -> bool:
-    """Does this Baserow have ANY generative-AI provider configured? (T1760)
-
-    The "AI prompt" step was offered unconditionally with nothing behind it --
-    the shape smtp_email had before T1746. Measured in the container with nothing
-    set: every provider reports an empty model list.
-
-    Read from the WORKSPACE record (`generative_ai_models_enabled`), so the answer
-    is DYNAMIC: the day a key reaches the production .env and the container
-    restarts, the step un-greys itself with no panel deploy.
-
-    Fail-OPEN: a false "not configured" hides a step that works, which is worse
-    than offering one that might not.
-    """
-    try:
-        ws_id = int(res.get("workspace_id") or 0)
-        if not ws_id:
-            return True
-        for w in (_br_j("/api/workspaces/") or []):
-            if int(w.get("id") or 0) != ws_id:
-                continue
-            per_type = w.get("generative_ai_models_enabled") or {}
-            return any(bool(v) for v in per_type.values())
-        return True
-    except Exception as exc:
-        print(f"[T1760] ai availability unknown, offering the step: {exc}")
-        return True
 
 
 def _materialize_email_node(res, tenant_id, wf_id, node, current, wf_name=None):
@@ -571,6 +542,7 @@ def update_node(wf_id: int, node_id: int, req: UpdateNodeReq,
         # T206: every service write runs under THIS workflow's bot integration; T2438: a
         # failure refuses the write (503), the client's integration_id never reaches Baserow.
         body["service"]["integration_id"] = _aig.pin_step(_br_j, req.service, _wf_bot_integration, res, tenant, wf_id, wf.get("name"))   # T1760: AI step
+        _aim.fill_model(_br_j, res, body["service"])   # T2494: "server default" is a real provider and model
     if not body:
         raise HTTPException(status_code=400, detail="No fields to update")
     node = _br_j(f"/api/automation/node/{node_id}/", "PATCH", body,

@@ -29,6 +29,8 @@ from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import JSONResponse
 
+from .config_lock import config_write_lock   # T2512
+from .public_errors import upstream_error   # T2513
 from .atomic_json import write_json_atomic   # T2443
 from .deps import get_current_user
 from .schema_lookup import field_catalog, select_options_many   # T1347 / T1486
@@ -224,7 +226,7 @@ def _write_presets(tenant_id, table_id, presets):
     try:
         write_json_atomic(path, {"presets": presets}, indent=2, ensure_ascii=False)
     except OSError as exc:
-        raise HTTPException(502, f"Failed to save presets: {exc}")
+        raise upstream_error(exc, "Failed to save presets", "router_import_presets.write")
 
 
 @router.get("/api/import-presets/tables/{table_id}")
@@ -401,14 +403,15 @@ def create_preset(table_id: int, body: dict, _user=Depends(get_current_user)):
     except ValueError as exc:
         raise HTTPException(422, str(exc))
 
-    presets = _load_presets(_user["tenant_id"], table_id)
-    if len(presets) >= _MAX_PRESETS:
-        raise HTTPException(422, f"Too many presets for this table (max {_MAX_PRESETS})")
+    with config_write_lock(_presets_path(_user["tenant_id"], table_id)):   # T2513: two saves, two presets
+        presets = _load_presets(_user["tenant_id"], table_id)
+        if len(presets) >= _MAX_PRESETS:
+            raise HTTPException(422, f"Too many presets for this table (max {_MAX_PRESETS})")
 
-    cleaned["id"] = uuid.uuid4().hex[:12]
-    cleaned["created_at"] = datetime.now(timezone.utc).isoformat()
-    presets.append(cleaned)
-    _write_presets(_user["tenant_id"], table_id, presets)
+        cleaned["id"] = uuid.uuid4().hex[:12]
+        cleaned["created_at"] = datetime.now(timezone.utc).isoformat()
+        presets.append(cleaned)
+        _write_presets(_user["tenant_id"], table_id, presets)
     return JSONResponse(cleaned, status_code=201)
 
 
@@ -419,9 +422,10 @@ def delete_preset(table_id: int, preset_id: str, _user=Depends(get_current_user)
     without a second round-trip. Config class — NOT audited."""
     _require_design(_user)
     require_table_in_tenant(table_id, _user["tenant_id"])
-    presets = _load_presets(_user["tenant_id"], table_id)
-    remaining = [p for p in presets if p.get("id") != preset_id]
-    if len(remaining) == len(presets):
-        raise HTTPException(404, "Preset not found")
-    _write_presets(_user["tenant_id"], table_id, remaining)
+    with config_write_lock(_presets_path(_user["tenant_id"], table_id)):   # T2513
+        presets = _load_presets(_user["tenant_id"], table_id)
+        remaining = [p for p in presets if p.get("id") != preset_id]
+        if len(remaining) == len(presets):
+            raise HTTPException(404, "Preset not found")
+        _write_presets(_user["tenant_id"], table_id, remaining)
     return JSONResponse({"ok": True, "presets": remaining})

@@ -64,7 +64,7 @@ export function pageIdFromPath(pathname) {
  *  theatre. `fetcher` is passed in rather than imported to keep this module out of
  *  the api client's graph -- it runs from the entry, before anything else. */
 export function loadPageConfig(pageId, fetcher) {
-  const url = withDraft(`/api/page-config/${pageId}`);
+  const url = withDraft(`/api/page-config/${encodeURIComponent(pageId)}`);
   const pre = takePrefetchedPageConfig(url);
   return pre ? pre.then((d) => d ?? fetcher(url)) : fetcher(url);
 }

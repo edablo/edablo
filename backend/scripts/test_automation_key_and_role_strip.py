@@ -136,6 +136,28 @@ check('...including the scalar owner the old signature was built for',
 check('no roles at all -> the restricted column is hidden, not revealed',
       cols(strip_hidden_columns_for_role(cfg_with_secret(), set())) == {"field_2"})
 
+# T2494: a link column into a table closed to the role is blocked for readers that do not know
+# better, but the list keeps it and shows "No access" (T2139). The config used to drop it.
+import backend.permissions as _p                                                          # noqa: E402
+_real = _p.field_role_blocked_cols, _p.masked_link_cols
+try:
+    _p.field_role_blocked_cols = lambda t, r, tenant=None: {"field_2", "field_3"}
+    _p.masked_link_cols = lambda t, r, tenant=None: {"field_2"}
+
+    def _linked():
+        c = cfg_with_secret()
+        w = c["views"][0]["layout"][0]["config"]
+        w["tableId"] = 7
+        w["columns"].update({"field_2": {}, "field_3": {}})
+        return c
+    check('a masked link column stays in the config, a blocked one goes',
+          cols(strip_hidden_columns_for_role(_linked(), {"role2"})) == {"field_1", "field_2"},
+          cols(strip_hidden_columns_for_role(_linked(), {"role2"})))
+    check('...but a column the widget itself hides from the role goes, masked or not',
+          "field_1" not in cols(strip_hidden_columns_for_role(_linked(), {"role1"})))
+finally:
+    _p.field_role_blocked_cols, _p.masked_link_cols = _real
+
 pc = open(os.path.join(ROOT, 'backend', 'router_pageconfig.py'), encoding='utf-8').read()
 check('the config GET passes the SET, the same one /data judges by',
       '_perm_strip_cols(cfg, _perm_gate_roles(user)' in pc)   # T1857: gate_roles (View-As narrows)

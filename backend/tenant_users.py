@@ -164,7 +164,7 @@ def record_login(email: str, ip: str = "", tenant_id: str | None = None) -> None
         if not r:
             return
         from .baserow_admin import _br_j
-        _br_j(f"/api/database/rows/table/850/{r[0]}/", "PATCH",
+        _br_j(f"/api/database/rows/table/{_U_TBL_ID}/{r[0]}/", "PATCH",
               {_U_LAST_LOGIN: int(time.time()), _U_LAST_IP: (ip or "")[:64]})
     except Exception:
         pass

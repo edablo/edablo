@@ -73,11 +73,39 @@ check("comparison: Free is said of the self-hosted edablo only, and the server's
       ["Self-hosted, open source. The server you run it on costs money."])
 check("comparison: a date", bool(re.fullmatch(r"\d{4}-\d\d-\d\d", data["checked"])), True)
 
+# "Fields that do more" (T2383): real pictures, chapters that exist, and Baserow gets its due.
+block = page[page.index("<!-- fields:start"):page.index("<!-- fields:end")]
+check("fields: six to eight tiles", 6 <= len(build.FIELD_TILES) <= 8 and block.count('class="tile"') == len(build.FIELD_TILES), True)
+check("fields: every tile is cut from a picture of the product, and the cut-out is there",
+      [t[3] for t in build.FIELD_TILES if not os.path.isfile(os.path.join(ROOT, "docs/screenshots", t[3]))
+       or not os.path.isfile(os.path.join(ROOT, "site", build.field_thumb(t[3])))], [])
+
+
+def has_heading(chapter):
+    path, _, anchor = chapter.partition("#")
+    with open(os.path.join(ROOT, build.MANUAL, path), encoding="utf-8") as handle:
+        slugs = [re.sub(r"[\s-]+", "-", re.sub(r"[^\w\s-]", "", h.lower())).strip("-") for h in re.findall(r"^#+ (.+)$", handle.read(), re.M)]
+    return not anchor or anchor in slugs
+
+
+check("fields: every tile leads to a heading that exists", [t[2] for t in build.FIELD_TILES if not has_heading(t[2])], [])
+check("fields: the page names Baserow with thanks and never says what it cannot do",
+      ("thankful" in block, [w for w in ("Baserow cannot", "Baserow can't", "Baserow does not") if w in block]), (True, []))
+with open(os.path.join(ROOT, build.FIELD_CHAPTER), encoding="utf-8") as handle:
+    beyond = handle.read()
+marks, listed = set(re.findall(r"\[(\d+)\]", beyond)), set(re.findall(r"^(\d+)\. \[", beyond, re.M))
+check("fields: every source number of the Baserow chapter is listed, and every listed one used", marks, listed)
+
 # T2387: Server stats is a window of our own developers only -- not a page of the public documentation.
 manual = os.path.join(ROOT, "docs/manual/en")
 found = [os.path.relpath(os.path.join(d, f), ROOT) for d, _, names in os.walk(manual) for f in names
          if f == "server-stats.md" or (f.endswith(".md") and "server-stats" in open(os.path.join(d, f), encoding="utf-8").read())]
 check("no Server stats page or link in the public manual", found, [])
+
+# Hosting is something to ask about on this page, not an offer.
+check("the page sells no hosting", [s for s in ("for a fee", "hosted by us", "We host edablo", "or hosted<") if s in page], [])
+check("the offer of a commercial licence stays in the manual",
+      "commercial licence" in open(os.path.join(ROOT, "docs/manual/en/support.md"), encoding="utf-8").read(), True)
 
 # A shared link gets a title, a text and a picture (crawlers need absolute addresses).
 from struct import unpack  # noqa: E402

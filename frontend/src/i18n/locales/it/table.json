@@ -59,6 +59,8 @@
     "linkedUsage_one": "Attualmente collegato in {{count}} punto dell'app.",
     "linkedUsage_other": "Attualmente collegato in {{count}} punti dell'app.",
     "linkedNoOther": "Nessun altro collegamento trovato per questi record.",
+    "linkedHidden": "Alcuni collegamenti si trovano in punti che il tuo ruolo non può vedere.",
+    "linkedUnknown": "Impossibile verificare dove sono collegati questi record.",
     "linkedAck_one": "Capisco che questo rimuove il record ovunque sia collegato.",
     "linkedAck_other": "Capisco che questo rimuove i record ovunque siano collegati."
   },

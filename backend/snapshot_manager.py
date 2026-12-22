@@ -27,6 +27,7 @@ import threading
 
 from psycopg2 import sql
 
+from .public_errors import public_text   # T2513
 from .pg import pg_connect, PgError
 from . import sql_ident as _sid
 from .observability.swallow import swallow   # T1125: a fallback may be broad, never silent
@@ -576,6 +577,9 @@ def _run_snapshot_job(snap_id, tenant_id, app_ids, schema, data_root=None):
         # silent-ok: rolling back an already-failed connection is cleanup of a thing that is gone
         except Exception:
             pass
+        # T2513: the label is shown in Settings -- our own sentence, or a general one.
+        from .copy_package import CopyError   # lazy, as above: it imports this module's callers
+        why = public_text(e, "Snapshot failed", "snapshot_manager._run_snapshot_job", own=(CopyError,))[:120]
         # The schema and the row are cleaned in separate transactions: a failed
         # DROP must not also lose the row that tells the owner what happened.
         try:
@@ -595,7 +599,7 @@ def _run_snapshot_job(snap_id, tenant_id, app_ids, schema, data_root=None):
                     "UPDATE panel.snapshots SET status='failed', label = "
                     "CASE WHEN label = '' THEN %s ELSE label || ' — ' || %s END "
                     "WHERE id=%s",
-                    (str(e)[:120], str(e)[:120], snap_id),
+                    (why, why, snap_id),
                 )
         except Exception:
             # T1125: the worst of the five. The row stays at 'creating', which is

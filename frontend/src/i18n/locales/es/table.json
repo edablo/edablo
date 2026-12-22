@@ -59,6 +59,8 @@
     "linkedUsage_one": "Actualmente vinculado en {{count}} lugar de la aplicación.",
     "linkedUsage_other": "Actualmente vinculado en {{count}} lugares de la aplicación.",
     "linkedNoOther": "No se encontraron más vínculos para estos registros.",
+    "linkedHidden": "Algunos vínculos están en lugares que su rol no puede ver.",
+    "linkedUnknown": "No se pudo comprobar dónde están vinculados estos registros.",
     "linkedAck_one": "Entiendo que esto elimina el registro en todos los lugares donde está vinculado.",
     "linkedAck_other": "Entiendo que esto elimina los registros en todos los lugares donde están vinculados."
   },

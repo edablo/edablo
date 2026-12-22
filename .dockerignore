@@ -18,16 +18,26 @@
 !backend
 !mcp
 !frontend
-!selfhosted
 !docs/manual/en
 docs/manual/en/images
 
 **/__pycache__
 **/*.pyc
 **/.env*
+# selfhosted/ by name too: whoever installs from a clone keeps a backup key, backups and maps there.
 !selfhosted/.env.example
-selfhosted/backups
-selfhosted/osrm-data
+!selfhosted/Caddyfile
+!selfhosted/README.md
+!selfhosted/backup.sh
+!selfhosted/baserow-patch
+!selfhosted/db-setup.sh
+!selfhosted/docker-compose.yml
+!selfhosted/entrypoint.sh
+!selfhosted/env-read.sh
+!selfhosted/init-env.sh
+!selfhosted/requirements-pyicu.lock
+!selfhosted/restore.sh
+!selfhosted/routes.sh
 
 # backend/scripts is developer tooling (gates, tests, deploy, demo seeds). The application
 # needs exactly these files from it; backend/scripts/test_selfhosted_package.py fails

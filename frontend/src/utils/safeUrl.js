@@ -19,10 +19,12 @@ export function safeHttpUrl(u) {
 // spaces/tabs/newlines/control characters, written in capitals or spelled with
 // entities. A refused value is plain text: callers render no <a> for ''.
 const ENT = { colon: ':', tab: '\t', newline: '\n', lpar: '(', rpar: ')', sol: '/', amp: '&' };
+// T2514: fromCodePoint throws outside Unicode, and a throw here is a view that does not render.
+const codePoint = (n) => (n > 0 && n <= 0x10ffff ? String.fromCodePoint(n) : '\ufffd');
 function decodeEntities(v) {
   return v.replace(/&(?:#x([0-9a-f]+)|#(\d+)|([a-z]+));?/gi, (m, hx, dec, nm) => {
-    if (hx) return String.fromCodePoint(parseInt(hx, 16) || 63);
-    if (dec) return String.fromCodePoint(parseInt(dec, 10) || 63);
+    if (hx) return codePoint(parseInt(hx, 16));
+    if (dec) return codePoint(parseInt(dec, 10));
     const r = ENT[String(nm).toLowerCase()];
     return r === undefined ? m : r;
   });

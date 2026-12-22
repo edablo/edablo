@@ -25,6 +25,7 @@ import contextvars
 import json
 import os
 import re
+import sys
 import time
 
 # Kinds this server applies. Others (rows, templates, automations) are valid in a
@@ -70,7 +71,12 @@ def _fid(v):
 
 
 def _page(t):
-    return str(t.get("pageId") or t.get("page_id") or "")
+    """The page id of a target or an inverse. It goes into a URL path: letters, digits, - and _
+    only (what the panel accepts in a page id), so it needs no quoting. T2514"""
+    pid = str(t.get("pageId") or t.get("page_id") or "")
+    if not re.fullmatch(r"[A-Za-z0-9_-]{1,200}", pid):
+        raise SelectRefused("pageId is not the id of a page (letters, digits, - and _ only)")
+    return pid
 
 
 def _tid(t):
@@ -156,8 +162,8 @@ def _field_update(api, op, h):
     if isinstance(payload, dict) and "select_options" in payload and before.get("type") in SELECT_TYPES:
         # The field is read NOW (the proposal may have waited), its values are copied
         # before the write, and a change that would drop an option in use is refused.
-        snap = field_values(api, tid, before.get("name"))
         try:
+            snap = field_values(api, tid, before.get("name"), cap=MAX_VALUE_ROWS)
             payload, rep = select_plan(api, tid, fid, payload, values=snap)
         except SelectRefused as e:
             raise RuntimeError(str(e))
@@ -369,7 +375,7 @@ def run_inverse(api, inv, h):
                         raise Stranded(f'the options of "{name}" are back, but {len(errs)} values are not '
                                        f"({errs[0]})")
     elif k == "page.delete_orphan":
-        pid = inv["pageId"]
+        pid = _page(inv)
         cur = api("GET", f"/api/page-config/{pid}", params={"draft": 1}) or {}
         if cur.get("_missing") is True:
             return
@@ -381,7 +387,7 @@ def run_inverse(api, inv, h):
             raise Stranded(f'the page "{inv["pageId"]}" had no draft before the change: it stays')
         body = dict(inv.get("before") or {})
         body["_rev"] = inv.get("rev")
-        api("POST", f"/api/page-config/{inv['pageId']}", body=body, headers=h)
+        api("POST", f"/api/page-config/{_page(inv)}", body=body, headers=h)
     elif k == "sidebar.restore":
         if not inv.get("before"):
             raise Stranded("the menu had no saved configuration before the change: it stays as it is")
@@ -434,7 +440,7 @@ def check_inverse(api, inv):
     elif k in ("page.delete_orphan", "page.restore"):
         if k == "page.restore" and (not inv.get("before") or inv["before"].get("_missing") is True):
             raise Stranded(f'the page "{inv["pageId"]}" had no draft before the change')
-        cur = api("GET", f"/api/page-config/{inv['pageId']}", params={"draft": 1}) or {}
+        cur = api("GET", f"/api/page-config/{_page(inv)}", params={"draft": 1}) or {}
         if not (k == "page.delete_orphan" and cur.get("_missing") is True) \
                 and inv.get("rev") is not None and cur.get("_rev") != inv["rev"]:
             raise Stranded(f'the page "{inv["pageId"]}" was edited after it was applied')
@@ -544,6 +550,8 @@ SELECT_TYPES = ("single_select", "multiple_select")
 PALETTE = ("blue", "green", "orange", "red", "yellow", "dark-blue", "dark-green", "brown",
            "dark-orange", "light-blue", "light-green", "dark-red", "light-gray")
 BACKUP_DIR = None          # set by server.py; None = no copy on disk (tests)
+MAX_VALUE_ROWS = 50_000    # T2514: 100 records a request
+BACKUP_DAYS = 90           # T2514: older copies are removed when the next one is written
 ADD_OPTION = "field.select_option.add"
 # Per request, not per process: with several users on one http server a module global would
 # let parallel calls overwrite each other's proposal id. T2400
@@ -569,12 +577,17 @@ def _field_raw(api, tid, fid):
     return api("GET", f"/api/raw/tables/{int(tid)}/fields/{_fid(fid)}") or {}
 
 
-def field_values(api, tid, fname):
-    """{record id: value} of the field named `fname`, filled cells only."""
+def field_values(api, tid, fname, cap=0):
+    """{record id: value} of the field named `fname`, filled cells only. cap: SelectRefused for a
+    table with more records, before they are read (0 = no limit: putting values back). T2514"""
     out, off = {}, 0
     while True:
         r = api("GET", f"/api/baserow/tables/{int(tid)}/data",
                 params={"limit": 100, "offset": off, "count": 1}) or {}
+        if cap and max(int(r.get("total") or 0), off) > cap:
+            raise SelectRefused(f'field "{fname}": the table has more than {cap} records. This server copies the '
+                                "values before it changes the options, and does not do that for a table of this "
+                                "size: a person changes the options in the panel")
         page = r.get("list") or r.get("rows") or []
         for row in page:
             v = row.get(fname)
@@ -657,7 +670,7 @@ def select_plan(api, tid, fid, payload, values=None, undo=False):
         new.append(item)
     removed = [o for o in old if int(o["id"]) not in used]
     if removed:
-        vals = field_values(api, tid, name) if values is None else values
+        vals = field_values(api, tid, name, cap=MAX_VALUE_ROWS) if values is None else values
         cnt = {}
         for v in vals.values():
             for n in _names(v):
@@ -750,10 +763,22 @@ def _backup_path(prop_id, tid, fid):
     return os.path.join(BACKUP_DIR, f"{safe}_{int(tid)}_{int(_fid(fid))}.json")
 
 
+def _drop_old_backups():
+    """Copies of record values do not stay for ever: they are the customer's data."""
+    limit = time.time() - BACKUP_DAYS * 86400
+    for e in os.scandir(BACKUP_DIR):
+        try:
+            if e.name.endswith(".json") and e.is_file(follow_symlinks=False) and e.stat().st_mtime < limit:
+                os.unlink(e.path)
+        except OSError as err:   # another call removed it first, or no right to: the change goes on
+            print(f"[edablo-mcp] old copy {e.name} not removed: {type(err).__name__}", file=sys.stderr, flush=True)
+
+
 def _save_backup(prop_id, tid, fid, name, vals):
     p = _backup_path(prop_id, tid, fid)
     if not p:
         return None
+    _drop_old_backups()
     fd = os.open(p, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)   # no process-wide umask (threads)
     with os.fdopen(fd, "w", encoding="utf-8") as f:
         json.dump({"ts": time.time(), "proposal": prop_id, "tableId": int(tid), "fieldId": int(_fid(fid)),

@@ -38,6 +38,7 @@ import json
 import os
 
 from .atomic_json import write_json_atomic   # T2443
+from .config_lock import config_write_lock   # T2512
 from .observability.swallow import swallow, swallowed
 from .permissions_common import FieldMetaUnreadable, coerce_roles
 from .roles_pool import ROLE_POOL, pool_index
@@ -121,6 +122,18 @@ def load(tenant_id) -> dict:
     return rules
 
 
+def _load_for_write(tenant_id) -> dict:
+    """load() past the cache: two writes inside one tick of the file clock share an
+    mtime. A file that will not parse still answers with the last good read."""
+    hit = _CACHE.pop(tenant_id, None)
+    try:
+        return load(tenant_id)
+    except TableAccessUnreadable:
+        if hit is None:
+            raise
+        return hit[1]
+
+
 def hidden_tables(roles, tenant_id) -> set:
     """Table ids the role set may NOT see. Owner -> empty set."""
     roleset = roles if isinstance(roles, set) else coerce_roles(roles)
@@ -137,17 +150,18 @@ def set_table_roles(tenant_id, table_id, roles, actor=None) -> dict:
     clean = _clean_roles(roles)
     if isinstance(roles, list) and "owner" in roles and not clean:
         clean = ["owner"]   # "owner only" -- an explicit choice, not "everyone"
-    rules = dict(load(tenant_id))
-    before = list(rules.get(tid, []))
-    if clean:
-        rules[tid] = clean
-    else:
-        rules.pop(tid, None)
-    data = {"version": VERSION,
-            "tables": {str(t): r for t, r in sorted(rules.items()) if r}}
     path = path_for(tenant_id)
-    write_json_atomic(path, data, ensure_ascii=False, indent=2)
-    _CACHE.pop(tenant_id, None)
+    with config_write_lock(path):   # T2512: two saves at once must not drop one of them
+        rules = dict(_load_for_write(tenant_id))
+        before = list(rules.get(tid, []))
+        if clean:
+            rules[tid] = clean
+        else:
+            rules.pop(tid, None)
+        data = {"version": VERSION,
+                "tables": {str(t): r for t, r in sorted(rules.items()) if r}}
+        write_json_atomic(path, data, ensure_ascii=False, indent=2)
+        _CACHE.pop(tenant_id, None)
     from .table_reach import invalidate_access_caches   # noqa: PLC0415 -- T2432: revoke now, not in 30 s
     invalidate_access_caches()
     from .access_audit import table_access_changed   # noqa: PLC0415 -- T2256

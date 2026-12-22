@@ -5,7 +5,8 @@
 // router is not here: its branches are drawn by the two views themselves.
 import { Info } from 'lucide-react';
 import { HttpCard, RowActionCard, ReadRowsCard, AggregateCard, EmailCard,
-  EdabloEmailCard, IteratorCard, AICard } from './StepCards';
+  EdabloEmailCard, IteratorCard } from './StepCards';
+import AICard from './AiCard';
 import { BatchRowsCard, CsvCard, StartWorkflowCard } from './NewStepCards';
 
 // By the DRAFT's kind, not the node's: a mail step is an http_request underneath
@@ -16,7 +17,7 @@ const CARDS = {
   batch: BatchRowsCard, csv: CsvCard, start: StartWorkflowCard,
 };
 
-export default function StepCardBody({ node, draft, set, tables, fieldsByTable, vars, listSources, fileSources, workflowId }) {
+export default function StepCardBody({ node, draft, set, tables, fieldsByTable, vars, listSources, fileSources, workflowId, aiModels }) {
   const Card = draft ? CARDS[draft.kind] : null;
   if (!Card) {
     return (
@@ -29,6 +30,6 @@ export default function StepCardBody({ node, draft, set, tables, fieldsByTable, 
   return (
     <Card draft={draft} set={set} tables={tables} vars={vars}
       fields={fieldsByTable[String(draft.tableId)] || null}
-      listSources={listSources} fileSources={fileSources} workflowId={workflowId} />
+      listSources={listSources} fileSources={fileSources} workflowId={workflowId} {...(draft.kind === 'ai' ? { aiModels } : {})} />
   );
 }

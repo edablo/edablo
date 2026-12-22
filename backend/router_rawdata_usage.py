@@ -182,6 +182,8 @@ def _values_entered(cur, table_id, fids, field_rows, since, user):
 @router.get("/api/raw/tables/{table_id}/changes-since")
 def changes_since(table_id: int, since: str = None, fields: str = None, _user=Depends(get_current_user)):
     """Baseline (no `since`): {now, rows, field_ids}. With `since`: also
+    hidden_fields: the table also has fields hidden from this role (no ids, no
+    names), so "nothing else was added" cannot be read out of field_ids. Also
     rows_added, rows_changed (rows that existed then and were edited or
     deleted after), and rows_with_new_values: rows edited after `since` that
     hold a value in any of the named fields (counted once), None = cannot tell. Not role-scoped, for
@@ -189,23 +191,31 @@ def changes_since(table_id: int, since: str = None, fields: str = None, _user=De
     _require_schema_edit(_user)
     require_table_in_tenant(table_id, _user["tenant_id"])
     t0, wanted = _parse_since(since), _parse_ids(fields)
+    blocked = blocked_cols_for_request(_user, table_id)   # T2512: before the connection -- it takes its own
     conn = pg_connect()
     try:
         cur = conn.cursor()
-        field_rows = field_catalog(cur, table_id)
+        every = field_catalog(cur, table_id)
+        field_rows = [r for r in every if f"field_{int(r[0])}" not in blocked]
+        hidden_ids = {int(r[0]) for r in every} - {int(r[0]) for r in field_rows}
         live_ids = sorted(int(fid) for fid, _n, _m in field_rows)
         cur.execute("SELECT now()")
         now = cur.fetchone()[0]
         cur.execute(f"SELECT COUNT(*) FROM {_sid.tbl(table_id)} t WHERE NOT t.trashed")
-        out = {"table_id": table_id, "now": now.isoformat(), "rows": int(cur.fetchone()[0]), "field_ids": live_ids}
+        out = {"table_id": table_id, "now": now.isoformat(), "rows": int(cur.fetchone()[0]), "field_ids": live_ids,
+               "hidden_fields": bool(hidden_ids)}
         if t0 is not None:
             cur.execute(f"SELECT COUNT(*) FILTER (WHERE NOT t.trashed AND t.created_on > %s),"
                         f" COUNT(*) FILTER (WHERE t.created_on <= %s AND t.updated_on > %s)"
                         f" FROM {_sid.tbl(table_id)} t", [t0, t0, t0])
             added, changed = cur.fetchone()
             named = [fid for fid in wanted if fid in live_ids]
+            # T2512: a hidden field named here is "cannot tell" (None), never 0 -- the
+            # Undo that asks would delete a column somebody has filled in.
+            unknown = any(fid in hidden_ids for fid in wanted)
             out.update({"rows_added": int(added), "rows_changed": int(changed),
-                        "rows_with_new_values": _values_entered(cur, table_id, named, field_rows, t0, _user) if named else 0})
+                        "rows_with_new_values": None if unknown else
+                        _values_entered(cur, table_id, named, field_rows, t0, _user) if named else 0})
     finally:
         conn.close()
     return JSONResponse(out)

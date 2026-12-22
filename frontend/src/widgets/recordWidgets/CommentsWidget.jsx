@@ -305,7 +305,7 @@ export default function CommentsWidget({ tableId, rowId, config = {}, isDesigner
     let cancelled = false;
     function connect() {
       if (cancelled) return;
-      const es = new EventSource(`/api/comments/stream?table_id=${tableId}&row_id=${rowId}`);
+      const es = new EventSource(`/api/comments/stream?table_id=${encodeURIComponent(tableId)}&row_id=${encodeURIComponent(rowId)}`);
       es.addEventListener('comment', () => refresh());
       es.onerror = () => { es.close(); if (!cancelled) setTimeout(connect, 5000); };
       esRef.current = es;

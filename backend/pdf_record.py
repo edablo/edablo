@@ -446,7 +446,7 @@ def _render_record_field(w, ctx):
                 _dfo = ctx.date_opts().get(fid)
                 if _dfo and isinstance(raw, str):
                     from .date_display import format_value
-                    flat = format_value(raw, _dfo)
+                    flat = format_value(raw, _dfo, _PRINT_TZ.get())   # T2512: the reader's zone, as on the screen
                 elif model == 'durationfield' and fid in ctx.duration_formats():
                     from .compose_text import format_duration
                     flat = format_duration(flatv, ctx.duration_formats().get(fid))
@@ -578,7 +578,7 @@ def _compose_text_widget(w, ctx):
         if fid in nfmt:
             fmt_by_title[name] = (lambda x, sp=nfmt[fid]: _fmt_num(x, sp) if _as_number(x) is not None else str(x))
         elif fid in dopts:
-            fmt_by_title[name] = (lambda x, op=dopts[fid]: format_value(x, op))
+            fmt_by_title[name] = (lambda x, op=dopts[fid], tz=_PRINT_TZ.get(): format_value(x, op, tz))   # T2512
         elif model == 'durationfield' and fid in dur:
             fmt_by_title[name] = (lambda x, df=dur[fid]: format_duration(x, df))
     lookup = make_lookup(ctx.record, id_to_title, fmt_by_title)

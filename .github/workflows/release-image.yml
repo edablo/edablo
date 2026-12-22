@@ -38,25 +38,30 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  image:
+  # Builds and tries the image. No right to write anything: this job runs the whole build.
+  build:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
-    permissions:
-      contents: read
-      packages: write
+    outputs:
+      publish: ${{ steps.v.outputs.publish }}
+      version: ${{ steps.v.outputs.version }}
+      channel: ${{ steps.v.outputs.channel }}
+      image: ${{ steps.name.outputs.image }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           fetch-depth: 0
 
       # The name lives in one place: EDABLO_IMAGE in selfhosted/.env.example.
       - name: Image name
+        id: name
         shell: bash
         run: |
           set -euo pipefail
           image=$(sed -n 's/^EDABLO_IMAGE=//p' selfhosted/.env.example)
-          [[ "$image" == ghcr.io/*/* ]] || { echo "::error::EDABLO_IMAGE not found in selfhosted/.env.example"; exit 1; }
+          [[ "$image" =~ ^ghcr\.io/[a-z0-9._-]+/[a-z0-9._-]+$ ]] || { echo "::error::EDABLO_IMAGE not found in selfhosted/.env.example"; exit 1; }
           echo "IMAGE=$image" >> "$GITHUB_ENV"
+          echo "image=$image" >> "$GITHUB_OUTPUT"
 
       - name: Version and channel
         id: v
@@ -64,6 +69,9 @@ jobs:
         run: |
           set -euo pipefail
           version=$(cat VERSION)
+          # The value goes into commands below: three numbers, nothing else.
+          [[ "$version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] || {
+            echo "::error::VERSION is not a version number (MAJOR.MINOR.PATCH)"; exit 1; }
           if [ "$GITHUB_REF_TYPE" != tag ]; then
             echo "publish=false" >> "$GITHUB_OUTPUT"; echo "version=$version" >> "$GITHUB_OUTPUT"; exit 0
           fi
@@ -82,24 +90,30 @@ jobs:
 
       - name: Build
         shell: bash
+        env:
+          VERSION: ${{ steps.v.outputs.version }}
         run: |
           docker build --build-arg COMMIT_SHA="$GITHUB_SHA" \
             --label org.opencontainers.image.source="https://github.com/$GITHUB_REPOSITORY" \
-            --label org.opencontainers.image.version="${{ steps.v.outputs.version }}" \
+            --label org.opencontainers.image.version="$VERSION" \
             --label org.opencontainers.image.revision="$GITHUB_SHA" \
-            -t "$IMAGE:${{ steps.v.outputs.version }}" .
+            -t "$IMAGE:$VERSION" .
 
       - name: The package is consistent
         run: python3 backend/scripts/test_selfhosted_package.py
 
       - name: The third-party notices are in the image
-        run: python3 backend/scripts/test_selfhosted_package.py --image "$IMAGE:${{ steps.v.outputs.version }}"
+        env:
+          VERSION: ${{ steps.v.outputs.version }}
+        run: python3 backend/scripts/test_selfhosted_package.py --image "$IMAGE:$VERSION"
 
       # A first start, from the files a user gets. An image that cannot do this is never
       # published.
       - name: First start from an empty directory
         if: steps.v.outputs.publish == 'true'
         shell: bash
+        env:
+          VERSION: ${{ steps.v.outputs.version }}
         run: |
           set -euo pipefail
           cp -r selfhosted "$RUNNER_TEMP/install" && cd "$RUNNER_TEMP/install"
@@ -108,7 +122,7 @@ jobs:
           sed -i -e 's|^EDABLO_ADMIN_EMAIL=.*|EDABLO_ADMIN_EMAIL=admin@example.com|' \
                  -e "s|^EDABLO_ADMIN_PASSWORD=.*|EDABLO_ADMIN_PASSWORD=$pw|" \
                  -e 's|^COMPOSE_PROFILES=.*|COMPOSE_PROFILES=|' \
-                 -e "s|^EDABLO_VERSION=.*|EDABLO_VERSION=${{ steps.v.outputs.version }}|" .env
+                 -e "s|^EDABLO_VERSION=.*|EDABLO_VERSION=$VERSION|" .env
           docker compose up -d
           for _ in $(seq 80); do
             curl -fsS -o /dev/null http://127.0.0.1:8080/api/health 2>/dev/null && up=1 && break; sleep 15
@@ -119,6 +133,45 @@ jobs:
             --data-urlencode "password=$pw" http://127.0.0.1:8080/api/auth/login)
           echo "admin sign-in: $code"; [ "$code" = 200 ]
           docker compose down -v
+
+      - name: Keep the tested image for the next job
+        if: steps.v.outputs.publish == 'true'
+        shell: bash
+        env:
+          VERSION: ${{ steps.v.outputs.version }}
+        run: docker save "$IMAGE:$VERSION" | gzip -1 > "$RUNNER_TEMP/image.tar.gz"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: steps.v.outputs.publish == 'true'
+        with:
+          name: image
+          path: ${{ runner.temp }}/image.tar.gz
+          retention-days: 1
+          compression-level: 0
+
+  # Pushes exactly the image tested above. The only job that may write packages: it checks out
+  # nothing and builds nothing.
+  image:
+    needs: build
+    if: needs.build.outputs.publish == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      packages: write
+    env:
+      IMAGE: ${{ needs.build.outputs.image }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: image
+          path: ${{ runner.temp }}
+      - name: Version and channel
+        id: v
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+          CHANNEL: ${{ needs.build.outputs.channel }}
+        run: |
+          { echo "publish=true"; echo "version=$VERSION"; echo "channel=$CHANNEL"; } >> "$GITHUB_OUTPUT"
+          gunzip -c "$RUNNER_TEMP/image.tar.gz" | docker load
 
       - name: Publish
         if: steps.v.outputs.publish == 'true'

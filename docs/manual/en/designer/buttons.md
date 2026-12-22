@@ -81,13 +81,13 @@ Opens an address. Addresses of other websites open in a new tab. Addresses of yo
 
 ## Action: Run webhook (n8n)
 
-Calls a workflow in n8n, for example to create a contract or to send a message.
+Calls a workflow in n8n, for example to create a contract or to send a message. [Connect n8n](../administration/connect-n8n.md) shows one from start to finish.
 
 | Setting | What it does | Default |
 |---|---|---|
 | **Production webhook URL (fired on every real press)** | The address from the Webhook node in n8n. | Empty |
 | **Method** | **POST** sends the data in the body. **GET** sends it in the address. It must be the same as in n8n. | **POST** |
-| **Wait for result** | On: the panel waits up to 25 seconds and shows the answer or the error. Off: the panel says at once that the call was sent. Nobody sees an error. | On |
+| **Wait for result** | On: the panel waits up to 25 seconds and shows the answer or the error. If no answer came by then, it says that the call was sent; the workflow may still finish. Off: the panel says at once that the call was sent. Nobody sees an error. | On |
 | **Play test** | Sends test data to n8n, so that you can build the workflow. Only designers can use it. | |
 | Test URL override | The address for the test, if it differs. Leave it empty in most cases. | Made from the address above |
 

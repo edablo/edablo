@@ -461,6 +461,11 @@ check('formula-assist stays on the schema-edit bar',
       ai_gate.FEATURES["formula-assist"] is can_edit_schema)
 check('formula-explain stays on the schema-edit bar',
       ai_gate.FEATURES["formula-explain"] is can_edit_schema)
+from backend.router_ai import _no_bold      # noqa: E402
+check('an explanation loses its bold marks (T2494)',
+      _no_bold('Shows **"Ask"** when rate is **150** or more') == 'Shows "Ask" when rate is 150 or more')
+check('a multiplication sign in an explanation stays',
+      _no_bold('days * rate, 2 ** 3 and 4 ** 5') == 'days * rate, 2 ** 3 and 4 ** 5')
 # T1755: `operator` is open to every signed-in user ON PURPOSE -- it is the
 # first AI feature for end users, and it proposes a view of rows the caller can
 # already see. Pinned here so narrowing it to a builder role fails loudly.

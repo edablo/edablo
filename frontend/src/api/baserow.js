@@ -9,6 +9,9 @@ import { apiGet, apiPost, apiPatch, apiFetch, jsonOrThrowQuiet as _jsonOrThrow }
 import { incPendingLinkWrite, decPendingLinkWrite } from '../state/pendingLinkWrites';   // T292: guard the SSE replace-refetch
 import { notifyRowsStale } from '../state/rowRefresh';   // T983: refresh fields DERIVED from links (formula/lookup/rollup)
 
+/** Row ids one request may name in its address -- the server's limit (router_links._MAX_IDS, T2512). */
+export const MAX_IDS = 500;
+
 /** All Baserow tables accessible in EDABLO. */
 export const getBrTables = () => apiGet('/api/baserow/tables');
 
@@ -662,10 +665,24 @@ export const bulkCreateBrRows = (tableId, rows, pageId = null, widgetId = null,
 export const getBrRowOptions = (tableId, search = '', ids = null) => {
   const p = new URLSearchParams();
   if (search) p.set('q', search);
-  if (ids && ids.length) p.set('ids', ids.join(','));
+  if (ids && ids.length) p.set('ids', ids.slice(0, MAX_IDS).join(','));
   const qs = p.toString();
   return apiGet(`/api/baserow/tables/${tableId}/rows/options${qs ? `?${qs}` : ''}`);
 };
+
+/** Where these rows are linked, for the delete warning: { links, hidden }.
+ *  `hidden` = there are also links this person may not see (T2512, no number).
+ *  Asked in parts of MAX_IDS, so a big selection is counted whole. */
+export async function getLinkUsage(tableId, rowIds) {
+  const out = { links: 0, hidden: false };
+  for (let i = 0; i < rowIds.length; i += MAX_IDS) {
+    const part = encodeURIComponent(rowIds.slice(i, i + MAX_IDS).join(','));
+    const d = await apiGet(`/api/baserow/tables/${tableId}/link-usage?row_ids=${part}`);
+    out.links += d.links || 0;
+    out.hidden = out.hidden || !!d.hidden_links;
+  }
+  return out;
+}
 
 /** Link-row option search (for record pickers).
  *  T111-S3b: `ctx` carries the source-record context a DYNAMIC picker filter
@@ -679,7 +696,7 @@ export const getBrLinkOptions = (tableId, fieldId, search = '', ctx = {}) => {
   if (search) p.set('q', search);
   if (ctx.rowId != null) p.set('rowId', String(ctx.rowId));
   if (ctx.ctxValues && Object.keys(ctx.ctxValues).length) p.set('ctx', JSON.stringify(ctx.ctxValues));
-  if (Array.isArray(ctx.keep) && ctx.keep.length) p.set('keep', ctx.keep.join(','));   // T2053: ids kept past the picker filter (server `keep`)
+  if (Array.isArray(ctx.keep) && ctx.keep.length) p.set('keep', ctx.keep.slice(0, MAX_IDS).join(','));   // T2053: ids kept past the picker filter (server `keep`)
   const qs = p.toString();
   return apiGet(`/api/baserow/tables/${tableId}/links/${fieldId}/options${qs ? `?${qs}` : ''}`);
 };

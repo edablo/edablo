@@ -17,7 +17,7 @@
 // [{id}] shape create_table_row normalizes. Required/range are enforced server
 // side (validate_write); author-defined per-field constraints come later.
 
-import {useState, useEffect, useMemo, useCallback, useRef, Suspense } from 'react';
+import {useState, useEffect, useMemo, useCallback, useRef, useContext, Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
 import { showToast } from '../utils/toast';
 import { X } from 'lucide-react';
@@ -26,6 +26,7 @@ import useKioskDirty from '../hooks/useKioskDirty';   // T1534 S3
 import { missingRequired, submitErrorText } from '../utils/formRequired';   // T1534 S3: pure required-field rule
 import { getBrFields } from '../api/baserow';
 import { getRecordForms, putRecordForms, getFieldMeta } from '../api/builder';
+import { ProposedFormsContext } from '../context/ProposedFormsContext';
 import { submittableData, postRecordForm } from '../utils/recordFormSubmit';   // T2065: the submit request (T1639 target, T2064 timeout)
 import { applyFieldMeta } from '../utils/fieldMeta';
 import InterfaceCanvas from './InterfaceCanvas';
@@ -128,6 +129,7 @@ export default function RecordFormModal({ tableId, form: formProp = null, formId
   // T913 'deleted' = pinned form gone. T927 'none' = nothing was ever picked.
   // Both open nothing; the copy differs because they are different mistakes.
   const [formIssue, setFormIssue] = useState(null);
+  const proposedForms = useContext(ProposedFormsContext)?.[tableId] ?? null;   // T2494: the preview of an AI proposal
   // Designer-in-form state, declared here because the single fetch below feeds it
   // too. designMode: this modal becomes the embedded form designer (see below).
   // formsRef: the whole collection, needed to PUT the envelope back without
@@ -174,7 +176,7 @@ export default function RecordFormModal({ tableId, form: formProp = null, formId
     setFormsLoaded(false); setFormsErr(false);
     getRecordForms(tableId).then(r => {
       if (!alive) return;
-      const list = Array.isArray(r?.forms) ? r.forms : [];
+      const list = proposedForms || (Array.isArray(r?.forms) ? r.forms : []);
       formsRef.current = list;
       // T1025 S2: the revision this list was read at, sent back on every write so
       // a save built on it is refused rather than applied over someone else's.
@@ -193,7 +195,7 @@ export default function RecordFormModal({ tableId, form: formProp = null, formId
       setFormsLoaded(true);
     }).catch(() => { if (alive) setFormsErr(true); });
     return () => { alive = false; };
-  }, [tableId, formProp, formId, designMode]);
+  }, [tableId, formProp, formId, designMode, proposedForms]);
 
   // T286: when the table has NO designed form, synthesize a default create form
   // from the table's editable fields (primary first, one full-width row each) so

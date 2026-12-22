@@ -32,7 +32,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       # Some runners cannot reach the map mirror at all. That says nothing about our code.
       - name: Is the map mirror reachable
         id: mirror
@@ -76,7 +76,7 @@ jobs:
           ask 'route/v1/driving/13.40,52.52;13.45,52.50?overview=false' | tee /dev/stderr | grep '"code":"NoSegment"' >/dev/null
           ./routes.sh off
           grep -x 'OSRM_URL=' .env; grep -x 'COMPOSE_PROFILES=pdf' .env
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         if: steps.mirror.outputs.up == '1'
         with:
           name: tiny-map
@@ -93,7 +93,7 @@ jobs:
       matrix:
         area: ${{ fromJSON(inputs.areas || '["none"]') }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - name: Measure
         env:
           AREA: ${{ matrix.area }}

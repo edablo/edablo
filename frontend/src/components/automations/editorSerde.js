@@ -48,6 +48,10 @@ export function parseEmailBody(expr) {
   return { to: toF, subject: subjectF, body: bodyF, html: tail.startsWith('true') };
 }
 
+// How many rows "List multiple rows" may read: a new step, and at most (as the batch steps).
+export const NEW_LIST_LIMIT = 200;
+export const MAX_LIST_LIMIT = 1000;
+
 // Triggers whose payload is a list of rows of one table.
 function isRowTrigger(type) {
   return /rows_(created|updated|deleted)|fields_updated/.test(String(type || ''));
@@ -199,7 +203,8 @@ function serviceToDraft(node) {
   const kind = nodeKind(node?.type);
   if (kind === 'trigger') {
     if (node?.type === 'periodic') {
-      return { kind, interval: svc.interval || 'DAY', minute: svc.minute ?? 0, hour: svc.hour ?? 9 };
+      return { kind, interval: svc.interval || 'DAY', minute: svc.minute ?? 0, hour: svc.hour ?? 9,
+        dayOfWeek: svc.day_of_week ?? 0, dayOfMonth: svc.day_of_month ?? 1, timezone: svc.timezone || 'UTC' };
     }
     if (String(node?.type || '').includes('fields_updated')) {
       return { kind, tableId: svc.table_id ?? null, fieldIds: Array.isArray(svc.field_ids) ? svc.field_ids : [] };
@@ -289,6 +294,9 @@ function serviceToDraft(node) {
         value: readFormula(f.value),
       }));
       base.searchQuery = readFormula(svc.search_query);
+      // The engine reads 20 rows unless told otherwise and says nothing about the rest
+      // (T2494). A step without a table is new: it starts with a number people expect.
+      base.limit = svc.table_id == null ? NEW_LIST_LIMIT : (svc.default_result_count ?? 20);
     }
     return base;
   }
@@ -331,6 +339,7 @@ function serviceToDraft(node) {
       temperature: svc.ai_temperature ?? '',
       genType: svc.ai_generative_ai_type || '',
       genModel: svc.ai_generative_ai_model || '',
+      choices: (svc.ai_choices || []).join(', '),
     };
   }
   if (kind === 'router') {
@@ -356,7 +365,11 @@ function draftToService(node, draft) {
   const stype = node?.service?.type;
   if (draft.kind === 'trigger') {
     if (node?.type === 'periodic') {
-      return { type: stype, interval: draft.interval, minute: Number(draft.minute) || 0, hour: Number(draft.hour) || 0 };
+      return { type: stype, interval: draft.interval, minute: Number(draft.minute) || 0, hour: Number(draft.hour) || 0,
+        // left out when the draft has none (a generated spec): the engine then keeps its own
+        ...(draft.dayOfWeek != null ? { day_of_week: Number(draft.dayOfWeek) || 0 } : {}),
+        ...(draft.dayOfMonth != null ? { day_of_month: Number(draft.dayOfMonth) || 1 } : {}),
+        ...(draft.timezone ? { timezone: draft.timezone } : {}) };
     }
     if (node?.type === 'manual') return { type: stype };
     const table_id = draft.tableId ? Number(draft.tableId) : null;
@@ -436,10 +449,13 @@ function draftToService(node, draft) {
         .filter(f => f.fieldId && f.type)
         .map(f => ({
           field: Number(f.fieldId), type: f.type,
-          value: String(f.value?.text ?? ''),
+          // The engine parses this string as a formula also when the flag says it is none:
+          // a bare Overdue was refused with 422 (T2494), so a literal goes out quoted.
+          value: writeFormula(f.value).formula,
           value_is_formula: !!f.value?.advanced,
         })),
       search_query: writeFormula(draft.searchQuery),
+      default_result_count: Math.min(MAX_LIST_LIMIT, Math.max(1, Number(draft.limit) || NEW_LIST_LIMIT)),
     };
   }
   if (draft.kind === 'agg') {                         // T144 S4
@@ -477,6 +493,7 @@ function draftToService(node, draft) {
       ai_temperature: t === '' ? null : Number(t),
       ai_generative_ai_type: draft.genType || null,
       ai_generative_ai_model: draft.genModel || null,
+      ai_choices: String(draft.choices || '').split(',').map(c => c.trim()).filter(Boolean),
     };
   }
   if (draft.kind === 'router') {

@@ -23,6 +23,10 @@ there is a new small service, `print-gate`; your data and `.env` stay as they ar
   and memory has ceilings (`PANEL_MEMORY`, `PDF_MEMORY`).
 - `restore.sh` reads the file archives of a backup first and refuses names, links and special
   files that would leave the volume. The database password no longer appears on a command line.
+- `backup.sh` and `restore.sh` never run at the same time, and a restore no longer starts the image a
+  backup names before you agreed to it.
+- The MCP server answers only to the host name in `EDABLO_MCP_ALLOWED_HOSTS`, by default
+  `EDABLO_DOMAIN`. Your own proxy serves `/mcp` under another name? Put that name there.
 - The installer checks every answer before it writes `.env`, and leaves no copy of it behind.
 - `routes.sh` looks into an imported map before unpacking it, tests it without rights and within
   limits, downloads over https only, and never leaves a copy of `.env` behind.

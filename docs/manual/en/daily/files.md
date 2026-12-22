@@ -45,7 +45,7 @@ You can change the size of the window in its corner. **Ctrl+Z** brings back a de
 |---|---|
 | Pictures | Zoom from 100 % to 600 % and move the picture |
 | PDF | Turn pages, zoom, fit to the width or the page, rotate, search, print, use the full screen |
-| Word, Excel, PowerPoint, OpenDocument, RTF | Read it. edablo shows it as a PDF. Only on the hosted service: a self-hosted installation does not preview Office files, you download them. |
+| Word, Excel, PowerPoint, OpenDocument, RTF | Read it. edablo shows it as a PDF. Only on an installation that we host: a self-hosted installation does not preview Office files, you download them. |
 | Video and sound | Play it |
 | Text, CSV, JSON, XML, program code | Read it and search in it |
 | Drawing DXF | Read, measure, hide layers. See [2D drawings](#2d-drawings). |
@@ -139,7 +139,7 @@ The points attract the mouse. Switch each kind on or off under Snap: **Vertex** 
 
 ### Large STEP files
 
-**Hosted service only.** A self-hosted installation opens STEP files up to 20 MB in the browser and offers a download above that. It has no server preview.
+**Only on an installation that we host.** A self-hosted installation opens STEP files up to 20 MB in the browser and offers a download above that. It has no server preview.
 
 | Size of the STEP file | What happens |
 |---|---|

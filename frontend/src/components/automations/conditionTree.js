@@ -194,6 +194,38 @@ export function nodeVariables(nodeId, fields, group, isList) {
   return out;
 }
 
+const LIST_SKIP = new Set(['Lookup', 'Rollup', 'MultiSelect', 'Attachment', 'MultipleCollaborators', 'CreatedBy', 'LastModifiedBy']);
+// T2494 — the rows of a "List multiple rows" step outside a loop: each field gives the values of
+// ALL rows, one on each line (a mail that names every overdue invoice; a name may hold a comma). A choice field gives the
+// option names; a link or lookup is a list inside each row and would lose the row borders: not offered.
+export function listVariables(nodeId, fields, group) {
+  if (nodeId == null) return [];
+  return (Array.isArray(fields) ? fields : []).flatMap(f => {
+    const id = fieldNumId(f), type = String(f?.base_uidt || f?.uidt || '');
+    if (!id || !f?.title || LIST_SKIP.has(type) || LINKS.has(type)) return [];
+    const path = 'previous_node.' + nodeId + '.*.field_' + id + (type === 'SingleSelect' ? '.value' : '');
+    return [{ name: f.title + ' of all rows', type, expr: "join(get('" + path + "'), '\n')", group }];
+  });
+}
+
+// T2494 — an HTTP trigger: the names in the data of the last call, so nobody has to type a path.
+export function requestVariables(nodeId, runs) {
+  const base = 'previous_node.' + nodeId;
+  const out = [{ name: 'Request data', type: 'JSON', expr: "get('" + base + "')", group: 'Trigger' }];
+  for (const r of (Array.isArray(runs) ? runs : [])) {
+    let p = r?.event_payload;
+    try { if (typeof p === 'string') p = JSON.parse(p); } catch { continue; }
+    const body = p?.body;
+    if (!body || typeof body !== 'object' || Array.isArray(body)) continue;
+    for (const k of Object.keys(body).slice(0, 50)) {
+      if (!/^[A-Za-z0-9_ -]+$/.test(k) || (body[k] && typeof body[k] === 'object')) continue;
+      out.push({ name: k, type: typeof body[k] === 'number' ? 'Number' : 'Text', expr: "get('" + base + '.body.' + k + "')", group: 'Data of the last call' });
+    }
+    break;
+  }
+  return out;
+}
+
 // T1057 — the File fields of ONE producer, as the CSV step reads them: the first
 // file of the field (`.0`). A trigger hands over a LIST of rows, so its first row
 // needs an index too; a single-row step does not. backend/automation_step_guard.py

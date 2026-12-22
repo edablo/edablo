@@ -37,6 +37,7 @@ HARMLESS = {
 HARMLESS.update({k: why for k, why in {
     "backend/router_release.py:_LIVE_DIR": "deploy routes answer 404 in single",
     "backend/release_requests.py:DIR": "release requests live behind the platform-only Release routes (404 in single)",
+    "backend/router_docs_preview.py": "private preview of our docs, platform-only (404 in single)",
 }.items() if os.path.exists(os.path.join(ROOT, k.split(":")[0]))})
 
 
@@ -231,9 +232,14 @@ def main():
        and "VITE_SENTRY_DSN || \"\"" in read("frontend/src/observability/sentry.js"))
     ignore = read(".dockerignore")
     ok("the build context is an allow-list", "\n*\n" in ignore)
-    ok("the image carries the install files and the CHANGELOG, and no filled-in .env or backup",
-       all(x in ignore for x in ("\n!selfhosted\n", "\n!CHANGELOG.md\n", "\n**/.env*\n!selfhosted/.env.example\n",
-                                 "\nselfhosted/backups\n", "\nselfhosted/osrm-data\n")) and "COPY selfhosted ./selfhosted" in read("Dockerfile"))
+    # T2514: selfhosted/ file by file. An installation run from a clone keeps its .env, a backup key and backups there.
+    let_in = set(re.findall(r"^!selfhosted/?(\S*)$", ignore, re.M))
+    tracked = {f.split("/")[1] for f in subprocess.run(["git", "ls-files", "selfhosted"], cwd=ROOT, capture_output=True,
+                                                       text=True).stdout.split()}
+    ok("the image carries the install files and the CHANGELOG, and nothing else from selfhosted/",
+       "" not in let_in and (let_in == tracked or not tracked) and "\n!CHANGELOG.md\n" in ignore
+       and ignore.index("\n**/.env*\n") < ignore.index("\n!selfhosted/.env.example\n")
+       and "COPY selfhosted ./selfhosted" in read("Dockerfile"), sorted(let_in ^ tracked))
     # T2380: without the manual the Help button has nothing to answer from.
     ok("the image carries the user manual, without pictures",
        "\n!docs/manual/en\ndocs/manual/en/images\n" in ignore

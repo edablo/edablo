@@ -7,7 +7,6 @@
 1 answer auth.py::_locked  # the lock handle: the write then runs without the lock, no session is granted by it
 1 answer auth.py::_read_file  # None is "no answer", callers keep the sessions they hold; nobody is signed in by it
 1 answer auth.py::_stat_sig  # change detector: None differs from any signature, so the file is read again
-1 answer invite_tokens.py::_scan_table_invite  # None = no such invitation, the link is refused
 2 answer invite_tokens.py::peek  # None = no such invitation, the link is refused
 1 answer main.py::_snapshot_access  # None = no snapshot is opened for this request
 3 answer main.py::__call__  # channel root and provenance label only; host check is open BY DECISION, the session is still tied to its tenant in deps
@@ -128,7 +127,6 @@
 1 answer router_automations.py::_load_table_name  # a table name
 1 continue router_automations.py::_nl_catalog  # a table missing from the suggestions
 1 answer router_automations.py::_nodes_or_empty  # the list of steps on the overview
-1 answer router_automations.py::ai_models_enabled  # whether to offer the AI step; Baserow refuses it when it is off
 1 answer router_baserow.py::_logins_by_uid  # a person's name
 3 answer router_baserow.py::get_table_data  # cell values missing, or section show/hide; hidden fields are stripped after it
 3 default router_baserow_schema.py::_enrich_lookup_presentation  # how a lookup is drawn

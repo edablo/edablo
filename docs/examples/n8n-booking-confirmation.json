@@ -1,0 +1,356 @@
+{
+  "name": "Booking confirmation from edablo",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Booking confirmation from edablo\n\nA button on a booking starts this workflow. It reads the booking, mails a confirmation to the customer and writes the result back.\n\n### Fill in three things\n\n**1. The secret of the button**\n*Button pressed*: new **Header Auth** credential. Name: `X-EDABLO-Secret`. Value: the `N8N_WEBHOOK_SECRET` of your edablo server.\n\n**2. Your edablo**\n*Settings*: its address. *Read the booking* and *Save to the booking*: new **Bearer Auth** credential with a personal token.\n\n**3. Your mail**\n*Settings*: the sender. *Send the mail*: new **SMTP** credential.\n\nThen publish the workflow and paste the Production URL of *Button pressed* into the button.\n\nOther field names? Change them in *Write the confirmation*, *Mail sent* and *Mail not sent*.",
+        "height": 560,
+        "width": 400
+      },
+      "id": "b00c1f00-0000-4000-8000-000000000001",
+      "name": "How to set up",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -420,
+        -240
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "booking-confirmation",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "b00c1f00-0000-4000-8000-000000000002",
+      "name": "Button pressed",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        60,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a0",
+              "name": "edablo",
+              "value": "https://panel.example.com",
+              "type": "string"
+            },
+            {
+              "id": "a1",
+              "name": "sender",
+              "value": "Rentals <rentals@example.com>",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b00c1f00-0000-4000-8000-000000000003",
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        280,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $('Settings').first().json.edablo.replace(/\\/+$/, '') }}/api/baserow/tables/{{ $('Button pressed').first().json.body.tableId }}/data/{{ $('Button pressed').first().json.body.rowId }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "options": {
+          "timeout": 8000
+        }
+      },
+      "id": "b00c1f00-0000-4000-8000-000000000004",
+      "name": "Read the booking",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        500,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// The names of the fields in your table. Left: used below. Right: your field.\nconst FIELDS = {\n  number: 'Booking',\n  customer: 'Customer',\n  email: 'Customer e-mail',\n  machine: 'Machine',\n  from: 'From',\n  to: 'To',\n  address: 'Delivery address',\n};\n\nconst row = $input.first().json;\n\n// A link or a choice comes as an object or a list. This makes plain text of it.\nconst text = (v) => {\n  if (v === null || v === undefined) return '';\n  if (Array.isArray(v)) return v.map(text).filter(Boolean).join(', ');\n  if (typeof v === 'object') return text(v.value ?? v.name ?? '');\n  return String(v).trim();\n};\nconst day = (v) => {\n  const d = DateTime.fromISO(text(v));\n  return d.isValid ? d.setLocale('en-GB').toFormat('cccc, d LLLL yyyy') : text(v);\n};\nconst safe = (s) => s.replace(/[&<>\"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;' }[c]));\n\nconst b = Object.fromEntries(Object.entries(FIELDS).map(([key, name]) => [key, text(row[name])]));\nconst lines = [\n  ['Booking', b.number],\n  ['Machine', b.machine],\n  ['From', day(b.from)],\n  ['To', day(b.to)],\n  ['Delivery to', b.address],\n].filter(([, value]) => value);\n\nconst hello = `Hello ${b.customer || 'and good day'},`;\nconst intro = 'thank you for your booking. We have reserved this for you:';\nconst end = 'If something is wrong, just answer this mail.';\n\nreturn [{ json: {\n  to: /^[^\\s@,;]+@[^\\s@,;]+\\.[^\\s@,;]+$/.test(b.email) ? b.email : '',\n  problem: b.email ? `\"${b.email}\" is not one e-mail address` : 'the customer has no e-mail address',\n  subject: `Your booking ${b.number} is confirmed`,\n  text: [hello, '', intro, '', ...lines.map(([k, v]) => `${k}: ${v}`), '', end].join('\\n'),\n  html: `<div style=\"font-family:Arial,sans-serif;font-size:15px;color:#222;max-width:560px\">\n<p>${safe(hello)}</p><p>${intro}</p>\n<table style=\"border-collapse:collapse;width:100%\">${lines.map(([k, v]) =>\n    `<tr><td style=\"padding:8px 12px 8px 0;border-bottom:1px solid #ddd;color:#666\">${k}</td><td style=\"padding:8px 0;border-bottom:1px solid #ddd\"><b>${safe(v)}</b></td></tr>`).join('')}</table>\n<p>${end}</p></div>`,\n} }];\n"
+      },
+      "id": "b00c1f00-0000-4000-8000-000000000005",
+      "name": "Write the confirmation",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.to }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "b00c1f00-0000-4000-8000-000000000006",
+      "name": "Is there an address?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        940,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{ $('Settings').first().json.sender }}",
+        "toEmail": "={{ $('Write the confirmation').first().json.to }}",
+        "subject": "={{ $('Write the confirmation').first().json.subject }}",
+        "emailFormat": "both",
+        "text": "={{ $('Write the confirmation').first().json.text }}",
+        "html": "={{ $('Write the confirmation').first().json.html }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "b00c1f00-0000-4000-8000-000000000007",
+      "name": "Send the mail",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        1160,
+        -100
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a0",
+              "name": "booking",
+              "value": "={{ { 'Confirmation sent on': $now.toISO(), 'Confirmation note': 'Sent to ' + $('Write the confirmation').first().json.to } }}",
+              "type": "object"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b00c1f00-0000-4000-8000-000000000008",
+      "name": "Mail sent",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1400,
+        -200
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a0",
+              "name": "booking",
+              "value": "={{ { 'Confirmation note': 'NOT SENT on ' + $now.toFormat('yyyy-MM-dd HH:mm') + ': ' + ($json.error?.message ?? $json.error ?? $json.problem) } }}",
+              "type": "object"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b00c1f00-0000-4000-8000-000000000009",
+      "name": "Mail not sent",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1400,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "={{ $('Settings').first().json.edablo.replace(/\\/+$/, '') }}/api/baserow/tables/{{ $('Button pressed').first().json.body.tableId }}/data/{{ $('Button pressed').first().json.body.rowId }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.booking) }}",
+        "options": {
+          "timeout": 8000
+        }
+      },
+      "id": "b00c1f00-0000-4000-8000-000000000010",
+      "name": "Save to the booking",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1620,
+        -80
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ (() => {\n  const sent = $('Mail sent').isExecuted;\n  const saved = Boolean($json.id);\n  if (sent && saved) return { ok: true };\n  const note = $(sent ? 'Mail sent' : 'Mail not sent').first().json.booking['Confirmation note'];\n  return { ok: false, dialog: {\n    title: sent ? 'The mail was sent, but the booking was not updated' : 'The mail was not sent',\n    lines: [note, saved ? 'The reason is also in the booking.' : 'The booking could not be changed. Please write it down yourself.'],\n  } };\n})() }}",
+        "options": {}
+      },
+      "id": "b00c1f00-0000-4000-8000-000000000011",
+      "name": "Answer the button",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        1840,
+        -80
+      ]
+    }
+  ],
+  "connections": {
+    "Button pressed": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Read the booking",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read the booking": {
+      "main": [
+        [
+          {
+            "node": "Write the confirmation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write the confirmation": {
+      "main": [
+        [
+          {
+            "node": "Is there an address?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is there an address?": {
+      "main": [
+        [
+          {
+            "node": "Send the mail",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mail not sent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send the mail": {
+      "main": [
+        [
+          {
+            "node": "Mail sent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mail not sent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mail sent": {
+      "main": [
+        [
+          {
+            "node": "Save to the booking",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mail not sent": {
+      "main": [
+        [
+          {
+            "node": "Save to the booking",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save to the booking": {
+      "main": [
+        [
+          {
+            "node": "Answer the button",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

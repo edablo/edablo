@@ -33,6 +33,17 @@ const _DP_INLINE = {
   ALLOWED_ATTR: ['href', 'target', 'rel'],
 };
 
+// T1991: a link in a description leaves the panel -- new tab, no opener. T2514: set on
+// the NODE, inside the sanitiser. It used to be a text replace of `<a ` in the finished
+// HTML, and a browser that leaves `<` unescaped in an attribute (`href="x<a y"`) had its
+// attribute cut open by that replace. Own instance: the hook touches descriptions only.
+const _purify = DOMPurify(typeof window === 'undefined' ? undefined : window);
+_purify.addHook?.('afterSanitizeAttributes', (node) => {
+  if (node.tagName !== 'A') return;
+  node.setAttribute('target', '_blank');
+  node.setAttribute('rel', 'noopener noreferrer');
+});
+
 const _BLOCK = new Set(['div', 'p', 'li', 'ul', 'ol', 'blockquote', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'tr']);
 
 // Only the characters that can silently turn typed text into formatting on the
@@ -52,11 +63,7 @@ export function escapeInlineMd(s) {
 export function inlineMdToHtml(md) {
   if (!md) return '';
   const raw = _md.parseInline(String(md));
-  // T1991: a link in a description leaves the panel -- new tab, no opener.
-  // Added AFTER sanitising, to markup DOMPurify has already reduced to the
-  // allow-list, so `<a ` here can only be one of its own anchors.
-  return DOMPurify.sanitize(typeof raw === 'string' ? raw : String(md), _DP_INLINE)
-    .replace(/<a /g, '<a target="_blank" rel="noopener noreferrer" ');
+  return _purify.sanitize(typeof raw === 'string' ? raw : String(md), _DP_INLINE);   // the string is final: no edits after this
 }
 
 // Emphasis markers must hug the text: `** bold **` is NOT emphasis in

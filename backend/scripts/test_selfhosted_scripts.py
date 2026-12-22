@@ -545,6 +545,48 @@ p, log = run(new, ["./restore.sh", "--yes", "--key", key_file, safe])
 check("restore.sh: an encrypted backup on a new server without .env", p.returncode == 0 and read_at(new, ".env") == env_now,
       p.stdout + p.stderr)
 
+# ── 4c. T2514: whose image opens a backup, and one script at a time ──────────
+named = tempfile.mkdtemp(dir=box)
+for n in os.listdir(safe):
+    shutil.copy(os.path.join(safe, n), named)
+with open(os.path.join(named, "image"), "w") as f:
+    f.write("evil.example/x:1\n")
+subprocess.run("sha256sum db.dump.age baserow_data.tar.gz.age panel_data.tar.gz.age env.age image > SHA256SUMS", shell=True,
+               cwd=named, check=True)
+own = install("own-image")
+p, log = run(own, ["./restore.sh", "--key", key_file, named], stdin="no\n")
+check("restore.sh: the installed image opens the backup, never the one the backup names",
+      p.returncode != 0 and "edablo:stable" in log and "evil.example" not in log, p.stdout + p.stderr + log)
+bare = install("bare")
+os.remove(os.path.join(bare, ".env"))
+p, log = run(bare, ["./restore.sh", "--key", key_file, named], stdin="no\n")
+check("restore.sh on a new server: shows the backup's image and runs nothing before the answer",
+      p.returncode != 0 and "evil.example/x:1" in p.stdout and log == "" and not os.path.exists(os.path.join(bare, ".env")),
+      p.stdout + p.stderr + log)
+p, log = run(bare, ["./restore.sh", "--key", key_file, named], stdin="restore\n")
+check("restore.sh on a new server: one answer is enough", p.returncode == 0 and "Restored." in p.stdout
+      and "evil.example/x:1" in log, p.stdout + p.stderr)
+with open(os.path.join(named, "image"), "w") as f:
+    f.write("--privileged\n")
+subprocess.run("sha256sum db.dump.age baserow_data.tar.gz.age panel_data.tar.gz.age env.age image > SHA256SUMS", shell=True,
+               cwd=named, check=True)
+os.remove(os.path.join(bare, ".env"))
+p, log = run(bare, ["./restore.sh", "--yes", "--key", key_file, named])
+check("restore.sh: an image name that is an option of docker is refused", p.returncode != 0 and log == "", p.stdout + log)
+
+import fcntl
+busy = install("busy")
+held = os.open(busy, os.O_RDONLY)
+fcntl.flock(held, fcntl.LOCK_EX)
+for cmd in (["./backup.sh"], ["./restore.sh", "--yes", src], ["./restore.sh", "--undo"], ["./restore.sh", "--forget"]):
+    p, log = run(busy, cmd)
+    check(" ".join(cmd[:2])[:24] + ": refused while another backup or restore works, nothing is stopped",
+          p.returncode != 0 and "Another ./backup.sh or ./restore.sh" in p.stdout and log == ""
+          and not os.path.exists(os.path.join(busy, "backups")), p.stdout + p.stderr + log)
+os.close(held)
+p, log = run(busy, ["./backup.sh"])
+check("backup.sh: works again when the other one is done", p.returncode == 0, p.stdout + p.stderr)
+
 with open(os.path.join(fake_dir, "crontab"), "w") as f:
     f.write('#!/bin/sh\n[ "$1" = -l ] && { cat "$CRON" 2>/dev/null; exit; }\ncat > "$CRON"\n')
 os.chmod(os.path.join(fake_dir, "crontab"), 0o755)

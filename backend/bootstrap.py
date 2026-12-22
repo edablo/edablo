@@ -237,6 +237,7 @@ class _Baserow:
             except ValueError:
                 return e.code, raw[:300]
         except (OSError, ValueError) as e:
+            # raw-error-ok: an internal result; first-run setup prints it to the operator (T2513)
             return -1, str(e)[:200]
 
     def call(self, method, path, body=None):

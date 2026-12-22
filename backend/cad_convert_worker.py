@@ -269,7 +269,7 @@ def run_one(key: str):
             log(f"{key}: FAILED -- {e}")
         except Exception as e:   # anything unexpected still has to release the queue
             state.update(status="failed", stage=None, finished_at=time.time(),
-                         error=f"unexpected error: {str(e)[:160]}")
+                         error="unexpected error; the server log says what happened")
             cd.write_state(name, state)
             log(f"{key}: FAILED (unexpected) -- {e!r}")
     finally:

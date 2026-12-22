@@ -111,7 +111,7 @@ Usually another owner helps with **Reset two-factor auth** (see above). If there
 - **The switch** suspends the rule for everybody, in every company of the installation. It does not change the two-factor sign-in of people who already use it: they still enter a code. The saved choice stays, and this screen says that the rule is not in force.
 - Afterwards set up two-factor sign-in again, remove the line from `.env` (or write `on`) and run `docker compose up -d` again.
 
-In the hosted service these two tools do not exist. Contact support there.
+On an installation that we host these two tools do not exist. Contact support there.
 
 ## Good to know
 

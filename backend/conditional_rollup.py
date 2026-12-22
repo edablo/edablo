@@ -151,13 +151,23 @@ _MAX_DEPTH = 25  # filter-tree recursion guard
 def _str_literal(s):
     """A Baserow formula string literal. Baserow accepts both ' and " quoting,
     so pick the quote the value does NOT contain (avoids most escaping); if it
-    contains both, single-quote and backslash-escape."""
+    contains both, single-quote and escape the quote.
+
+    T2512, checked against Baserow's own parser (convert_string_literal_token_to_string):
+    a backslash means something ONLY in front of the literal's own quote. Inside
+    the text it is an ordinary character, so it is never doubled; at the END it
+    swallows the closing quote and the whole formula is a syntax error. No literal
+    can hold such a text, so it is written with one more character and cut back."""
     s = "" if s is None else str(s)
+    if s.endswith("\\"):
+        return "left(" + _str_literal(s + " ") + ", " + str(len(s)) + ")"
     if "'" not in s:
         return "'" + s + "'"
     if '"' not in s:
         return '"' + s + '"'
-    return "'" + s.replace("\\", "\\\\").replace("'", "\\'") + "'"
+    if "\\'" in s:   # both quotes AND a backslash before one: no single literal holds it
+        return "concat(" + """, "'", """.join(_str_literal(p) for p in s.split("'")) + ")"
+    return "'" + s.replace("'", "\\'") + "'"
 
 
 def _field_ref(name):

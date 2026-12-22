@@ -211,6 +211,8 @@ services:
       EDABLO_MCP_READ_ONLY: ${EDABLO_MCP_READ_ONLY:-0}
       EDABLO_MCP_CONFIRM: ${EDABLO_MCP_CONFIRM:-1}
       EDABLO_MCP_DATA_DIR: /data
+      # The host names programs may reach it by; other Host headers get 421 (DNS rebinding).
+      EDABLO_MCP_ALLOWED_HOSTS: ${EDABLO_MCP_ALLOWED_HOSTS:-${EDABLO_DOMAIN:-}}
     ports:
       - "${EDABLO_MCP_BIND:-127.0.0.1}:${EDABLO_MCP_HOST_PORT:-8090}:8090"
     healthcheck:

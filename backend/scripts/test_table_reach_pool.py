@@ -139,7 +139,7 @@ e = call_with(socket.timeout("timed out"))
 ok("write timeout -> 502 that says it may still be applied",
    e is not None and e.status_code == 502 and "may still be applied" in str(e.detail), e and e.detail)
 e = call_with(socket.timeout("timed out"), method="GET")
-ok("read timeout keeps the plain message", e is not None and "Baserow error: timed out" in str(e.detail), e and e.detail)
+ok("read timeout keeps the plain message", e is not None and "Baserow error (timed out)" in str(e.detail), e and e.detail)
 
 # 4 ── create_raw_field timeout
 src = open(os.path.join(ROOT, 'backend', 'router_rawdata_fields.py'), encoding='utf-8').read()

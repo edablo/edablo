@@ -265,6 +265,7 @@ def _pub(method, path, body=None, jwt=None, token=None):
     except _uerr.HTTPError as e:
         return e.code, e.read()[:300].decode("utf-8", "replace")
     except (OSError, ValueError) as e:  # T1300: URLError/socket/timeouts are OSError, a non-JSON body is ValueError
+        # raw-error-ok: an internal result; no route sends it out (T2513)
         return -1, str(e)[:160]
 
 

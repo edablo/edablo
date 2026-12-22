@@ -331,7 +331,14 @@ def _webhook_transport_detail(exc, what='Webhook'):
     so a connect timeout, a TLS failure and a refused connection all reached the
     designer looking the same. The class name is the one word that separates
     them, and it costs nothing to keep.
+
+    T2494: a READ timeout is not a failed delivery. The workflow has the call and may
+    still finish, so "could not be delivered" invited a second press (and a second mail).
     """
+    from requests.exceptions import ReadTimeout
+    if isinstance(exc, ReadTimeout):
+        return (f'{what} was sent, but no answer came within {_N8N_TIMEOUT} seconds. The workflow may still '
+                'finish: check the result before you press again.')
     name = type(exc).__name__
     text = str(exc).strip()
     return f'{what} could not be delivered ({name}){": " + text if text else ""}'
@@ -623,7 +630,7 @@ def run_action(body: dict, ctx=Depends(require_auth)):
         conn = pg_connect()
         try:
             cur = conn.cursor()
-            id_to_title = {int(fid): name for fid, name, _model in field_catalog(cur, int(table_id))}
+            id_to_title = {int(fid): name for fid, name, _model in field_catalog(cur, int(table_id))}   # int-ok: the stored record layout
         finally:
             conn.close()
         resolved, missing = {}, []

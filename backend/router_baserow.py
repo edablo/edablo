@@ -27,6 +27,7 @@ from .schema_lookup import field_catalog, link_meta_many, select_options as _sel
 from .permissions import is_widget_accessible as _perm_is_widget_accessible, hidden_cols_for_request as _perm_hidden_cols, blocked_cols_for_request as _perm_field_blocked
 from .permissions_fields import masked_link_cols_for_request as _perm_masked_links, mask_link_values as _mask_links   # T2139
 from .tenant_context import require_table_in_tenant
+from .tenant_ids import request_int   # T2513
 from .tenant_manager import tenant_app_ids   # T2428 p5
 from .scoped_cache import ScopedTTLCache
 from . import sql_ident as _sid
@@ -152,7 +153,7 @@ def get_table_data(
 ):
     if not _perm_is_widget_accessible(current, pageId, widgetId):
         raise HTTPException(status_code=403, detail="Your role is not allowed to access this widget")
-    tid = int(table_id)
+    tid = request_int(table_id, "table id")
     require_table_in_tenant(tid, current["tenant_id"])
     require_table_reachable(current, tid)   # T1953: no visible page/card leads here -> 403
     if not (0 <= int(offset or 0) <= 2**31 - 1 and 0 <= int(limit or 0) <= 2**31 - 1):   # T2147: was a PG "bigint out of range" = 500
@@ -506,7 +507,7 @@ def get_table_ancestors(
     current=Depends(get_current_user),
 ):
     from .export_tree import ancestor_closure
-    tid = int(table_id)
+    tid = request_int(table_id, "table id")
     require_table_in_tenant(tid, current["tenant_id"])
     require_table_reachable(current, tid)   # T2428 p5: before any field catalog is read
     if len(ids) > _MAX_ANCESTOR_IDS * 12 or len(row_ids) > _MAX_ROW_IDS * 12:   # cheap pre-check before split
@@ -542,7 +543,7 @@ def get_table_ancestors(
             got.extend(json.loads(resp.body).get("list", []))
         return got
 
-    seed_rows = [{"id": -(n + 1), title: [{"id": int(x)}]} for n, x in enumerate(seed)]
+    seed_rows = [{"id": -(n + 1), title: [{"id": int(x)}]} for n, x in enumerate(seed)]   # int-ok: checked where seed is built
     rows = ancestor_closure(seed_rows, title, lambda r: r.get("id"), fetch)
     return JSONResponse({"list": rows})
 

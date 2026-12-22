@@ -42,5 +42,8 @@
   "widget-setup-1": {"title": "Every setting of a table, from top to bottom, part 1", "chapter": "designer/widgets.md", "length": "", "youtube": ""},
   "widget-setup-2": {"title": "Every setting of a table, from top to bottom, part 2", "chapter": "designer/widgets.md", "length": "", "youtube": ""},
   "page-setup": {"title": "Settings of a page and its menu entry", "chapter": "designer/pages-and-menu.md", "length": "", "youtube": ""},
-  "field-setup": {"title": "Every setting of a field on a record card", "chapter": "record-card/field.md", "length": "", "youtube": ""}
+  "field-setup": {"title": "Every setting of a field on a record card", "chapter": "record-card/field.md", "length": "", "youtube": ""},
+  "connect-n8n": {"title": "Connect edablo to n8n: a confirmation mail with one button", "chapter": "administration/connect-n8n.md", "length": "", "youtube": ""},
+  "fields-more": {"title": "Fields that do more: smart sums, bars, a map and safe dates", "chapter": "database/beyond-baserow.md", "length": "", "youtube": ""},
+  "formula-ai": {"title": "Write a formula with suggestions, or just tell AI what you need", "chapter": "database/formulas.md", "length": "", "youtube": ""}
 }

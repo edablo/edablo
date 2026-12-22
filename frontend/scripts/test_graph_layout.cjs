@@ -275,6 +275,8 @@ ok('graph without root -> empty flow', (() => {
   ok('iter: empty loop -> ghost-iter slot, flagged', !!g && g.iterGhost === true);
   ok('iter: ghost indents from the LANE column', g.position.x === byId(r, 9).position.x + ITER_INDENT);
   ok('iter: ghost for-each edge', edge(r, '9->ghost-iter-9').label === 'for each');
+  // T2494: the "Add action" slot after the loop stands below the body, not on top of it
+  ok('iter: the next step goes below the body', byId(r, 9).after === g.position.y + ROW_H);
 }
 
 // --- defensive orphan column ---------------------------------------------------

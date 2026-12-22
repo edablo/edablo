@@ -59,6 +59,8 @@
     "linkedUsage_one": "Currently linked in {{count}} place across the app.",
     "linkedUsage_other": "Currently linked in {{count}} places across the app.",
     "linkedNoOther": "No links found for these records.",
+    "linkedHidden": "Some links are in places your role cannot see.",
+    "linkedUnknown": "Could not check where these records are linked.",
     "linkedAck_one": "I understand this removes the record everywhere it's linked.",
     "linkedAck_other": "I understand this removes the records everywhere they're linked."
   },

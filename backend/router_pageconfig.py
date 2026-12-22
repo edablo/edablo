@@ -33,11 +33,15 @@ router = APIRouter(route_class=audited_routes(
 
 
 def _path(page_id: str, tenant_id=None, namespace=NS_LIVE) -> str:
+    return os.path.join(page_configs_dir(tenant_id, namespace), f'{_safe_page_id(page_id)}.json')
+
+
+def _safe_page_id(page_id) -> str:
     # Sanitise: allow only alphanum, dash, underscore
-    safe = ''.join(c for c in page_id if c.isalnum() or c in '-_')
+    safe = ''.join(c for c in str(page_id or '') if c.isalnum() or c in '-_')
     if not safe:
         raise HTTPException(status_code=400, detail='Invalid page_id')
-    return os.path.join(page_configs_dir(tenant_id, namespace), f'{safe}.json')
+    return safe
 
 
 def _nav_page_blocked(page_id: str, user) -> bool:
@@ -211,7 +215,7 @@ def _backup_prev(path: str, page_id: str, actor=None) -> None:
     try:
         if not os.path.exists(path):
             return
-        hist_dir = os.path.join(os.path.dirname(path), '.history', page_id)
+        hist_dir = os.path.join(os.path.dirname(path), '.history', _safe_page_id(page_id))   # T2512: whoever the caller is
         os.makedirs(hist_dir, exist_ok=True)
         snap = reserve_snapshot(hist_dir)   # T2446: first free ms, never overwrites a sibling
         shutil.copy2(path, snap)

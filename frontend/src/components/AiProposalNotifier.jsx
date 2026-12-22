@@ -88,14 +88,17 @@ export default function AiProposalNotifier() {
       timer = setTimeout(tick, POLL_MS);
     };
     const onVisible = () => { if (document.visibilityState === 'visible') tick(); };
-    window.addEventListener(AI_PROPOSAL_EVENT, tick);
+    // T2494: a proposal applied or undone (here, in another tab, or by the connector) can change the draft menu.
+    // Nothing said so, and a page Claude had just added was missing from the menu until a reload.
+    const onProposal = () => { tick(); window.dispatchEvent(new CustomEvent('edablo:menu-changed')); };
+    window.addEventListener(AI_PROPOSAL_EVENT, onProposal);
     window.addEventListener(CONNECTION_RESTORED, tick);
     document.addEventListener('visibilitychange', onVisible);
     tick();
     return () => {
       stopped = true;
       if (timer) clearTimeout(timer);
-      window.removeEventListener(AI_PROPOSAL_EVENT, tick);
+      window.removeEventListener(AI_PROPOSAL_EVENT, onProposal);
       window.removeEventListener(CONNECTION_RESTORED, tick);
       document.removeEventListener('visibilitychange', onVisible);
     };

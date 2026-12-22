@@ -89,6 +89,11 @@ try:
     from . import cad_derivative as _cad
 except ImportError:
     import cad_derivative as _cad
+# T2513: same dual import, same rule (stdlib + a lazy openpyxl).
+try:
+    from .xlsx_fit import fit_spreadsheet_width
+except ImportError:
+    from xlsx_fit import fit_spreadsheet_width
 # T1010: the record of the last run that Server stats shows; pure stdlib, same rule.
 try:
     from . import prewarm_status as _status
@@ -429,31 +434,10 @@ def _office_pdf_dest(name: str) -> str:
 
 
 def _fit_spreadsheet_width(data: bytes) -> bytes:
-    """xlsx/xlsm only: force fit-to-one-page-wide so the PDF preview doesn't spill
-    columns onto extra pages (LibreOffice honours the xlsx fit-to-page flags on
-    export). Returns the ORIGINAL bytes unchanged for non-workbooks, workbooks with
-    charts (openpyxl would drop them on save), or any failure. Never raises. Mirrors
-    router_thumbnail._fit_spreadsheet_width."""
-    try:
-        import io
-        import openpyxl
-        from openpyxl.worksheet.properties import PageSetupProperties
-        wb = openpyxl.load_workbook(io.BytesIO(data))
-        if any(getattr(ws, "_charts", None) for ws in wb.worksheets):
-            return data
-        for ws in wb.worksheets:
-            ws.page_setup.paperSize = 9      # A4
-            ws.page_setup.fitToWidth = 1     # all columns onto one page wide
-            ws.page_setup.fitToHeight = 0    # rows may still flow onto more pages
-            ws.sheet_properties.pageSetUpPr = PageSetupProperties(fitToPage=True)
-        buf = io.BytesIO()
-        wb.save(buf)
-        return buf.getvalue()
-    except Exception as e:
-        # T1300: same reasoning as the router twin -- but this script never boots the
-        # app stack (T801), so it reports through its own journal line, not swallow().
-        print(f"[warn] fit-to-width fell back to the original workbook: {str(e)[:140]}")
-        return data
+    """T2513: the shared one (xlsx_fit: size cap, charts, T1967). This script never boots
+    the app stack (T801), so a fallback goes to its own journal line, not to swallow()."""
+    return fit_spreadsheet_width(data, lambda e: print(
+        f"[warn] fit-to-width fell back to the original workbook: {str(e)[:140]}"))
 
 
 def render_office(data: bytes, dest: str, name: str):

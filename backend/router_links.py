@@ -16,12 +16,12 @@ from fastapi import APIRouter, Body, Depends, HTTPException, Query, Request
 from fastapi.responses import JSONResponse
 from .deps import get_current_user
 from .collation import sort_key as _label_key, locale_from_headers   # T1994: picker order = reader's alphabet
-from .table_reach import require_table_reachable   # T1953
+from .table_reach import require_table_reachable, reachable_tables   # T1953
 from . import sql_ident as _sid   # T1347
 from .permissions import hidden_cols_for_request as _perm_hidden_cols, blocked_cols_for_request as _perm_field_blocked
 from .schema_lookup import primary_field, link_meta, field_catalog   # T1347 / T1486
 from .tenant_context import require_table_in_tenant
-from .tenant_ids import require_field_in_table   # T2443
+from .tenant_ids import field_number, request_int, require_field_in_table, row_ids as _row_ids   # T2443; T2512
 from .row_access import require_table_read   # T2443
 from .link_dim_filter import junction_cols, link_target_filter_sql   # T1157: link-relation mechanics live in ONE module
 from .filter_field_gate import blocked_token_hits, widget_config_filter_keys   # T1869
@@ -64,6 +64,7 @@ _LINK_LOCKS_GUARD = threading.Lock()
 # screen plus slack -- not a whole table. A caller with more parents than this
 # is not painting a tree, and the cap keeps a single junction scan bounded.
 _COUNT_MAX_PARENTS = 500
+_MAX_IDS = 500   # T2512: row ids one request may name in its address (row_ids, keep, ids)
 
 def _link_cell_lock(tid: int, row_id: int, fid: int) -> threading.Lock:
     key = (tid, row_id, fid)
@@ -164,7 +165,7 @@ def search_link_options(
     """
     require_table_in_tenant(table_id, current["tenant_id"])
     require_table_reachable(current, table_id)   # T1953: no visible page/card leads here -> 403
-    fid = int(field_id.replace("field_", ""))
+    fid = field_number(field_id)
     q = search_text(q)   # T2443
     conn = _pg()
     try:
@@ -177,12 +178,7 @@ def search_link_options(
         col = f'"field_{label_fid}"'  # quoted column
         tbl = f'"database_table_{related_tid}"'  # quoted table
         # Already-linked ids stay visible even if they no longer match the filter.
-        keep_ids = []
-        if keep:
-            try:
-                keep_ids = [int(x) for x in keep.split(",") if x.strip()]
-            except (ValueError, TypeError):
-                keep_ids = []
+        keep_ids = _csv_ids(keep, "keep")   # T2512
         q_sql = f' AND {col}::text ILIKE %s' if q else ''
         q_par = [contains(q)] if q else []
         inner = f'1=1{q_sql}{scope_sql}'
@@ -328,7 +324,7 @@ def search_row_options(
     label, not a bare number) and is unioned with the search hits. The primary
     field is role-gated exactly like the link picker's label column: a role
     blocked from it must not enumerate its values."""
-    tid = int(table_id)
+    tid = request_int(table_id, "table id")
     require_table_in_tenant(tid, current["tenant_id"])
     require_table_reachable(current, tid)   # T1953: no visible page/card leads here -> 403
     q = search_text(q)   # T2443
@@ -342,12 +338,7 @@ def search_row_options(
             raise HTTPException(status_code=403, detail="No access to this field")
         col = f'"field_{label_fid}"'
         tbl = f'"database_table_{tid}"'
-        keep_ids = []
-        if ids:
-            try:
-                keep_ids = [int(x) for x in ids.split(",") if x.strip()]
-            except (ValueError, TypeError):
-                keep_ids = []
+        keep_ids = _csv_ids(ids, "ids")   # T2512
         q_sql = f' AND {col}::text ILIKE %s' if q else ''
         q_par = [contains(q)] if q else []
         rs_sql, rs_par = row_scope_id_clause(cur, tid, current)   # T1744, outside the keep OR -- see search_link_options
@@ -367,6 +358,20 @@ def search_row_options(
         ], _reader_locale(request)))   # T1994
     finally:
         conn.close()
+
+def _csv(text, what):
+    """The parts of a comma list of row ids; 422 above _MAX_IDS (T2512)."""
+    parts = (text or "").split(",")
+    if len(parts) > _MAX_IDS:
+        raise HTTPException(422, "Too many %s in one request (at most %d, got %d)" % (what, _MAX_IDS, len(parts)))
+    return parts
+
+
+def _csv_ids(text, what):
+    """The ids in a comma list; a part that is not an id names no row and is left out."""
+    parts = (p.strip() for p in _csv(text, what))
+    return [int(p) for p in parts if p.isascii() and p.isdigit() and len(p) < 19]
+
 
 def _parent_scope(current, tid):
     """Row ids of `tid` the caller may see, or None for "not restricted".
@@ -402,7 +407,7 @@ def link_children(
     get_table_data -- single source, no duplicate row builder. Owner/role gating
     is inherited: descent link FIELD is role-checked here; target-table field
     visibility is enforced by get_table_data's own strip."""
-    parent_tid = int(table_id)
+    parent_tid = request_int(table_id, "table id")
     require_table_in_tenant(parent_tid, current["tenant_id"])
     require_table_reachable(current, parent_tid)   # T1953: no visible page/card leads here -> 403
     try:
@@ -501,7 +506,7 @@ def link_children_count(
     a missing key as zero (and a missing ANSWER -- the request still in flight --
     as unknown, which is not the same thing).
     """
-    parent_tid = int(table_id)
+    parent_tid = request_int(table_id, "table id")
     require_table_in_tenant(parent_tid, current["tenant_id"])
     require_table_reachable(current, parent_tid)   # T1953: no visible page/card leads here -> 403
     try:
@@ -563,7 +568,7 @@ def link_children_count(
             ' GROUP BY 1'
         ) % (pcol, jt, int(target_tid), ccol, pcol, frag)
         cur.execute(sql, [row_ids] + list(fparams))
-        counts = {str(r[0]): int(r[1]) for r in cur.fetchall()}
+        counts = {str(r[0]): int(r[1]) for r in cur.fetchall()}   # int-ok: a COUNT from the database
     finally:
         conn.close()
     return JSONResponse({"counts": counts})
@@ -624,7 +629,7 @@ def _link_write_gate(current, tid, fid, fname, row_id, ids_after, ids_before):
     from .validate import validate_write
     from .permissions import gate_roles as _gate_roles
     payload = {fname: list(ids_after)}
-    err = validate_write(tid, payload, current["tenant_id"], row_id, roles=_gate_roles(current))
+    err = validate_write(tid, payload, current["tenant_id"], row_id, roles=_gate_roles(current), current=current)
     if err:
         raise HTTPException(status_code=422, detail=err)
 
@@ -649,7 +654,7 @@ def add_link(
     fid  = require_field_in_table(field_id, tid)   # T2443
     if f"field_{fid}" in (_perm_hidden_cols(current, pageId, widgetId) | _perm_field_blocked(current, tid)):
         raise HTTPException(status_code=403, detail="No access to this field")
-    target_id  = int(body.get("targetId"))
+    target_id  = request_int(body.get("targetId"), "targetId")
     fname      = _field_name_from_id(fid)
     if not fname:
         raise HTTPException(404, "Field not found")
@@ -692,7 +697,7 @@ def remove_link(
     fid  = require_field_in_table(field_id, tid)   # T2443
     if f"field_{fid}" in (_perm_hidden_cols(current, pageId, widgetId) | _perm_field_blocked(current, tid)):
         raise HTTPException(status_code=403, detail="No access to this field")
-    target_id  = int(body.get("targetId"))
+    target_id  = request_int(body.get("targetId"), "targetId")
     fname      = _field_name_from_id(fid)
     if not fname:
         raise HTTPException(404, "Field not found")
@@ -792,6 +797,16 @@ def batch_links(
 
 
 # ── GET /api/baserow/tables/{table_id}/link-usage ──────────────────
+def _visible_relations(current, sides):
+    """Relations with at least one end the caller may see: a link field that is not
+    blocked, in a table the role has a way to. sides: {rel_id: [(field, table)]}."""
+    reach = reachable_tables(current)          # None = every table
+    owners = {t for ends in sides.values() for _f, t in ends}
+    blocked = {t: _perm_field_blocked(current, t) for t in owners if reach is None or t in reach}
+    return {rel for rel, ends in sides.items()
+            if any(t in blocked and f"field_{f}" not in blocked[t] for f, t in ends)}
+
+
 @router.get("/api/baserow/tables/{table_id}/link-usage")
 def link_usage(
     table_id: str, row_ids: str = Query(""), current=Depends(get_current_user)
@@ -801,21 +816,15 @@ def link_usage(
     -- i.e. junction rows in any database_relation_{rel} that reference these ids.
     Deleting a record severs ALL of these (it is removed from every linked field,
     everywhere it appears), so the count powers the cross-link delete warning.
-    Read-only, tenant-guarded; returns counts only, never field values."""
-    tid = int(table_id)
+    Read-only, tenant-guarded; returns counts only, never field values.
+    T2512: links the caller may not see are not in the counts; `hidden_links` says
+    that there are some, so the warning never promises "no links"."""
+    tid = request_int(table_id, "table id")
     require_table_in_tenant(tid, current["tenant_id"])
     require_table_reachable(current, tid)   # T2371: counts are a read of the table
-    ids = []
-    for x in (row_ids or "").split(","):
-        x = x.strip()
-        if not x:
-            continue
-        try:
-            ids.append(int(x))
-        except (TypeError, ValueError):
-            pass
+    ids = _row_ids([x for x in _csv(row_ids, "row_ids") if x.strip()], _MAX_IDS, "row_ids")   # T2512
     if not ids:
-        return JSONResponse({"records": 0, "links": 0, "fields": 0})
+        return JSONResponse({"records": 0, "links": 0, "fields": 0, "hidden_links": False})
     _require_rows_in_scope(current, tid, ids)   # T2371: 404 for a row outside the caller's boundary
     conn = _pg()
     try:
@@ -826,7 +835,7 @@ def link_usage(
         # its reverse -- they share one junction table.
         cur.execute(
             """
-            SELECT DISTINCT lf.link_row_relation_id
+            SELECT lf.link_row_relation_id, df.id, df.table_id
             FROM database_linkrowfield lf
             JOIN database_field df ON df.id = lf.field_ptr_id AND df.trashed = false
             WHERE lf.link_row_relation_id IS NOT NULL
@@ -834,10 +843,21 @@ def link_usage(
             """,
             (tid, tid),
         )
-        rel_ids = [r[0] for r in cur.fetchall()]
+        sides = {}
+        for rel_id, fid, owner in cur.fetchall():
+            sides.setdefault(rel_id, []).append((int(fid), int(owner)))
+    finally:
+        conn.close()
+    # T2512: which of them this caller may see -- asked with no connection held,
+    # the permission readers take their own (T2269).
+    visible = _visible_relations(current, sides)
+    conn = _pg()
+    try:
+        cur = conn.cursor()
         total = 0
         fields = 0
-        for rel_id in rel_ids:
+        hidden = False
+        for rel_id in sides:
             jt = _sid.rel(rel_id)   # T1347
             # Introspect the junction's columns: a normal relation has
             # table{tid}model_id; a self-referential one has from_/to_table{tid}.
@@ -864,9 +884,11 @@ def link_usage(
                 # (mirrors snapshot_manager's tolerant link handling).
                 conn.rollback()
                 n = 0
-            if n:
+            if n and rel_id not in visible:
+                hidden = True   # said without a number, a table or a field
+            elif n:
                 total += n
                 fields += 1
-        return JSONResponse({"records": len(ids), "links": total, "fields": fields})
+        return JSONResponse({"records": len(ids), "links": total, "fields": fields, "hidden_links": hidden})
     finally:
         conn.close()

@@ -22,7 +22,7 @@ Open **Workspace → AI**. Only the **owner** can open it. Changes of the switch
 
 ![AI settings](../../../screenshots/screen-ai.png)
 
-The first line shows the budget of the month: the credits of your plan, or in a self-hosted installation the estimated cost against the limit set on the server.
+The first line shows the budget of the month: the AI credits set for your company, or in a self-hosted installation the estimated cost against the limit set on the server.
 
 ### AI features
 

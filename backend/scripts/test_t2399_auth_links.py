@@ -116,24 +116,42 @@ ok("a truncated image is not a picture", router_auth._avatar_type(buf.getvalue()
 
 
 # ── invite tokens: the SQL, against a real PostgreSQL ────────────────────────
+def _stop_container(name):
+    try:
+        subprocess.run(["docker", "stop", name], capture_output=True, timeout=60)
+    except Exception as exc:      # noqa: BLE001
+        print("WARN  could not stop %s: %s" % (name, exc))
+
+
 def _pg_container():
     name = "t2399-pg-%s" % uuid.uuid4().hex[:8]
     try:
         subprocess.run(["docker", "run", "-d", "--rm", "--name", name, "-e", "POSTGRES_PASSWORD=t",
                         "postgres:15"], check=True, capture_output=True, timeout=60)
     except Exception as exc:      # noqa: BLE001
+        _stop_container(name)     # a timed-out `docker run` can still have started it
         return None, None, str(exc)
-    ip = subprocess.run(["docker", "inspect", "-f", "{{.NetworkSettings.IPAddress}}", name],
-                        capture_output=True, text=True).stdout.strip()
-    import psycopg2
-    for _ in range(60):
-        try:
-            psycopg2.connect(host=ip, user="postgres", password="t", dbname="postgres",
-                             connect_timeout=2).close()
-            return name, ip, ""
-        except Exception:         # noqa: BLE001
-            time.sleep(1)
-    return name, None, "postgres did not start"
+    usable = False
+    try:
+        # Docker 29 has no .NetworkSettings.IPAddress (T2515)
+        ip = subprocess.run(["docker", "inspect", "-f",
+                             "{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}", name],
+                            capture_output=True, text=True).stdout.strip()
+        if not ip:
+            return None, None, "no container address"
+        import psycopg2
+        for _ in range(60):
+            try:
+                psycopg2.connect(host=ip, user="postgres", password="t", dbname="postgres",
+                                 connect_timeout=2).close()
+                usable = True
+                return name, ip, ""
+            except Exception:     # noqa: BLE001
+                time.sleep(1)
+        return None, None, "postgres did not start"
+    finally:
+        if not usable:
+            _stop_container(name)
 
 
 name, ip, why = _pg_container()
@@ -254,7 +272,7 @@ else:
         it._WRITE_PLAINTEXT = shipped
         c.close()
     finally:
-        subprocess.run(["docker", "stop", name], capture_output=True, timeout=60)
+        _stop_container(name)
 
 print("%d passed, %d failed" % (PASS, FAIL))
 sys.exit(1 if FAIL else 0)

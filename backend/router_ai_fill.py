@@ -13,6 +13,7 @@ import datetime as _dt
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
+from .public_errors import upstream_error   # T2513
 from .ai_settings import MODEL_HAIKU, MODEL_OPUS, MODEL_SONNET
 from .anthropic_client import call_messages, cached_system, is_configured
 from . import ai_output, ai_fill_jobs as _jobs   # T1753 S2: the one output parser; T1963: what runs, for the screen
@@ -126,7 +127,7 @@ def _fill_fetch_file(name):
         with urlopen(req, timeout=30) as resp:
             data = resp.read(_FILL_MAX_FILE_BYTES + 1)
     except Exception as e:
-        raise HTTPException(status_code=502, detail="AI fill: could not fetch attachment (" + str(e)[:120] + ")")
+        raise upstream_error(e, "AI fill: could not fetch attachment", "router_ai_fill.fetch_file")
     if len(data) > _FILL_MAX_FILE_BYTES:
         raise HTTPException(status_code=422, detail="AI fill: attachment too large (>25 MB)")
     return data
@@ -578,7 +579,7 @@ def run_fill(req: FillFieldsReq, current):
     if values:
         title_of = {k: by_key[k]["title"] for k in values}
         from .permissions import effective_roles as _eff_roles   # local like its siblings (cycle). T1758: the default is "no role", which matches only '*' rules -- fail-closed but wrong unseen
-        verr = validate_write(req.tableId, {title_of[k]: v for k, v in values.items()}, current["tenant_id"], req.rowId, roles=_eff_roles(current))   # T1758: judged as the PERSON whose session this runs in
+        verr = validate_write(req.tableId, {title_of[k]: v for k, v in values.items()}, current["tenant_id"], req.rowId, roles=_eff_roles(current), current=current)   # T1758: judged as the PERSON whose session this runs in
         if verr:
             key_of_title = {t: k for k, t in title_of.items()}
             for title, msg in verr.items():

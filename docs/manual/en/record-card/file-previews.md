@@ -40,4 +40,5 @@ More about working with files: [files](../daily/files.md).
 - Office documents and large STEP files are converted on the server before you see them.
 - A very large file may show **File too large to preview**.
 - A self-hosted installation does not preview Office files or STEP files larger than 20 MB. Download the file instead. Smaller STEP files open as usual.
+- Of a text file larger than 2 MB, only the beginning is shown. **Download** gives you all of it.
 - For file types that cannot be shown, you see **No preview available** and can download the file.

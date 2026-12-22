@@ -12,6 +12,7 @@ import json, os, time, urllib.parse, urllib.request, urllib.error
 
 from fastapi import HTTPException
 
+from .public_errors import upstream_error   # T2513
 from .pg import pg_connect
 from .tenant_context import tenant_app_id
 from .tenant_manager import get_tenant_user  # T53-S3: display name for attribution
@@ -299,7 +300,7 @@ def _br_user_write(path: str, method: str, body: dict, token: str,
                 print(f"[T2316] baserow {method} {path.split('?')[0]} no answer in {timeout}s; outcome unknown")
                 raise HTTPException(504, f"Baserow did not answer within {timeout} s while saving. "
                                          "The change may still be applied -- reload before editing it again.")
-            raise HTTPException(502, f"Baserow error: {e}")
+            raise upstream_error(e, "Baserow error", "baserow_client._br_send")
 
 
 def _br_as_user(current: dict, path: str, method: str, body: dict = None,

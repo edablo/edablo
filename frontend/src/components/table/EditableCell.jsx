@@ -260,7 +260,7 @@ export default function EditableCell({
   canEdit, isCellError, cellErrorMsg, _isFillCorner, _cellHL, _cellDA, _ri, _ci,
   setHoveredExpandCell, hoveredExpandCell, setAttachmentModal, setEditingCell, editingCell,
   setRtPreview, setExpandCell, setBrRows, setSelAnchor, setSelFocus, setFillDragging, setFillFocusSt,
-  dataKeyRef, fieldTitlesRef, durationFmtRef, colForceTzRef, widgetColConfigRef, schemaMapRef, multiSelectPatchTimerRef,
+  dataKeyRef, fieldTitlesRef, durationFmtRef, colForceTzRef, widgetColConfigRef, schemaMapRef, multiSelectSaves,
   widgetColConfig, richTextCols, statusColors, selBounds, brRows, brSourceId,
   patchCell, commitCell, getLabel, getOptions, getCollaboratorOptions, getLinkText, colAlign, onPatch,
   allowEnlarge = false, onExpandRow = null, bulkActive = false,
@@ -597,11 +597,10 @@ export default function EditableCell({
                                   const _ft = fieldTitlesRef.current[colId] ?? _dk;
                                   if (brRows != null && brSourceId) {
                                     setBrRows(prev => prev?.map(r => (r.Id ?? r.id) === rowId ? { ...r, [_dk]: v } : r) ?? null);
-                                    // Debounce: send PATCH only 400ms after last toggle click
-                                    clearTimeout(multiSelectPatchTimerRef.current);
-                                    multiSelectPatchTimerRef.current = setTimeout(() => {
+                                    // Debounce: send PATCH only 400ms after the last toggle click in THIS cell
+                                    multiSelectSaves.schedule(`${rowId}:${colId}`, () => {
                                       patchCell(brSourceId, rowId, { [_ft]: v }).catch((e) => { if (isDefiniteWriteFailure(e)) showToast(t('toast.saveFailed')); });
-                                    }, 400);
+                                    });
                                   } else if (onPatch) {
                                     onPatch(rowId, colId, v);
                                   }

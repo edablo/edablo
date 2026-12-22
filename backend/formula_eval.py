@@ -542,9 +542,9 @@ def eval_formula(formula, row):
         return (None, str(e), False)
     except RecursionError:
         return (None, "Formula too complex to preview", False)
-    except Exception as e:  # defensive — a preview must never 500
+    except Exception:  # defensive — a preview must never 500
         # T1300: every failure the evaluator ANTICIPATES has its own class above;
         # reaching this arm means a gap in the evaluator, which is worth a line
         # in the tracker even though the user sees the message either way.
         swallow("formula_eval.eval_formula")
-        return (None, "Could not evaluate: " + str(e), False)
+        return (None, "Could not evaluate this formula", False)

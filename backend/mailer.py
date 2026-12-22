@@ -17,11 +17,13 @@
 # which DEV and LIVE share, so such a link resolves on either build.
 
 import json
+import logging
 import os
 import re
 from urllib.parse import urlparse
 
 import requests
+from .public_errors import error_kind   # T2513
 from . import mail_smtp
 from .outbound_http import secret_headers, webhook_hosts   # T2443
 from .observability.swallow import swallow
@@ -159,8 +161,9 @@ def deliver_payload(payload: dict, url: str = "", secret: str = "",
         r = requests.post(url, json=payload, headers=headers,
                           timeout=timeout or _TIMEOUT, allow_redirects=False)
     except requests.RequestException as exc:
-        return TRANSIENT, f"POST failed: {exc}"
-    except Exception as exc:
+        logging.getLogger("edablo.mailer").warning("mail webhook: %s", exc)
+        return TRANSIENT, "POST failed: " + error_kind(exc)
+    except Exception:
         # T1300: "never raises" is this function's contract (a mail hiccup must not
         # fail the operation that sent it), so the catch stays total -- but a
         # failure that is NOT the network (a payload requests cannot serialise, a
@@ -168,7 +171,7 @@ def deliver_payload(payload: dict, url: str = "", secret: str = "",
         # still reported as TRANSIENT, so the caller's retry policy is unchanged
         # while GlitchTip sees the real cause instead of an endless "POST failed".
         swallow("mailer.deliver_payload", host=host)
-        return TRANSIENT, f"POST failed (unexpected): {exc}"
+        return TRANSIENT, "POST failed (unexpected)"
     return classify_response(r.status_code, r.text or "")
 
 

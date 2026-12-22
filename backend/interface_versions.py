@@ -26,6 +26,7 @@
 
 import os
 import json
+import re
 import time
 import shutil
 import hashlib
@@ -49,6 +50,15 @@ _META_NAME = "meta.json"
 # back beyond this prunes the oldest snapshots (T59 -- keep history meaningful and
 # disk bounded).
 MAX_VERSIONS = 20
+
+
+def _version_dir(tenant_id, version_id):
+    """The folder of one version, or None when the id is not one record_publish_version
+    makes (digits only) -- the ONE place an id becomes a path (T2512)."""
+    vid = str(version_id or "").strip()
+    if not re.fullmatch(r"[0-9]+", vid):
+        return None
+    return os.path.join(interface_versions_dir(tenant_id), vid)
 
 
 def _index_path(tenant_id):
@@ -159,9 +169,9 @@ def record_publish_version(tenant_id, author_email="", author_name="",
     # Best-effort prune of the dropped snapshot dirs (an index miss leaves a
     # harmless orphan dir, never a broken history).
     for old in drop:
-        vid_old = old.get("version_id") if isinstance(old, dict) else None
-        if vid_old:
-            shutil.rmtree(os.path.join(interface_versions_dir(tenant_id), vid_old), ignore_errors=True)
+        dir_old = _version_dir(tenant_id, old.get("version_id")) if isinstance(old, dict) else None
+        if dir_old:
+            shutil.rmtree(dir_old, ignore_errors=True)
 
     return entry
 
@@ -174,8 +184,8 @@ def get_version(tenant_id, version_id):
     vid = (version_id or "").strip()
     if not vid:
         return None
-    version_dir = os.path.join(interface_versions_dir(tenant_id), vid)
-    if not os.path.isdir(version_dir):
+    version_dir = _version_dir(tenant_id, vid)
+    if not version_dir or not os.path.isdir(version_dir):
         return None
 
     # Authoritative meta = the snapshot's own meta.json; fall back to the index
@@ -215,10 +225,11 @@ def _version_title(tenant_id, version_id):
     """Title of an existing version (from its self-contained meta.json; falls back
     to the index). '' if unknown."""
     vid = (version_id or "").strip()
-    if not vid:
+    vdir = _version_dir(tenant_id, vid)
+    if not vdir:
         return ""
     try:
-        with open(os.path.join(interface_versions_dir(tenant_id), vid, _META_NAME),
+        with open(os.path.join(vdir, _META_NAME),
                   "r", encoding="utf-8") as f:
             return (json.load(f) or {}).get("title", "") or ""
     except Exception:
@@ -238,8 +249,8 @@ def rollback_to_version(tenant_id, version_id, author_email="", author_name="",
     vid = (version_id or "").strip()
     if not vid:
         return None
-    src_root = os.path.join(interface_versions_dir(tenant_id), vid)
-    if not os.path.isdir(src_root):
+    src_root = _version_dir(tenant_id, vid)
+    if not src_root or not os.path.isdir(src_root):
         return None
 
     src_title = _version_title(tenant_id, vid)
@@ -466,9 +477,10 @@ def detail_version_changes(tenant_id, version_id, locale=None):
     if pos + 1 >= len(versions):
         return []
     from .interface_diff import describe_changes
-    vroot = interface_versions_dir(tenant_id)
-    cur_dir = os.path.join(vroot, vid)
-    prev_dir = os.path.join(vroot, versions[pos + 1].get("version_id") or "")
+    cur_dir = _version_dir(tenant_id, vid)
+    prev_dir = _version_dir(tenant_id, versions[pos + 1].get("version_id"))
+    if not cur_dir or not prev_dir:
+        return []
     try:
         return describe_changes(
             lambda sub: os.path.join(prev_dir, sub),
@@ -524,9 +536,11 @@ def _summarize_changes(tenant_id, cur_vid, prev_vid):
         return {"pages": [], "sidebar": False, "layouts": [], "forms": [],
                 "cards": [], "initial": True}
 
-    vroot    = interface_versions_dir(tenant_id)
-    cur_dir  = os.path.join(vroot, cur_vid)
-    prev_dir = os.path.join(vroot, prev_vid)
+    cur_dir  = _version_dir(tenant_id, cur_vid)
+    prev_dir = _version_dir(tenant_id, prev_vid)
+    if not cur_dir or not prev_dir:
+        return {"pages": [], "sidebar": False, "layouts": [], "forms": [],
+                "cards": [], "initial": False}
 
     cur_man  = _version_manifest(cur_dir)
     prev_man = _version_manifest(prev_dir)

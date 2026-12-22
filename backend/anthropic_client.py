@@ -52,6 +52,7 @@ import time
 import anthropic
 from fastapi import HTTPException
 
+from .public_errors import public_text   # T2513
 from . import ai_key, ai_output, ai_usage, edablo_mode
 
 _log = logging.getLogger("edablo.ai")
@@ -488,6 +489,7 @@ def stream_messages(model, system, messages, max_tokens=1024, timeout=120,
         ai_usage.record(current, feature or "stream", model,
                         ms=int((time.monotonic() - started) * 1000), attempts=1,
                         status="error", tenant_id=tenant_id,
+                        # raw-error-ok: a line of the usage ledger, not the answer (T2513)
                         detail=ai_key.redact("%s: %s" % (type(e).__name__, e)))
         raise _map_error(e, service, 1)
     ai_usage.record(current, feature or "stream", model,
@@ -583,12 +585,9 @@ def _tool_content(value):
 
 def _error_text(exc):
     """What the model reads when a tool failed. An HTTPException's detail is the
-    useful part (a 422 from propose lists the reasons the contract rejected)."""
-    import json
-    detail = getattr(exc, "detail", None)
-    if detail is not None:
-        return detail if isinstance(detail, str) else json.dumps(detail, ensure_ascii=False, default=str)
-    return str(exc)
+    useful part (a 422 from propose lists the reasons the contract rejected). T2513:
+    a text that is not ours (SQL, an internal address) is logged, not told."""
+    return public_text(exc, "internal error", "anthropic_client.tool", http_below=500)
 
 
 def stream_tools(model, system, messages, tools, handlers, max_tokens=2048,
@@ -717,6 +716,7 @@ def stream_tools(model, system, messages, tools, handlers, max_tokens=2048,
         raise HTTPException(status_code=503,
                             detail="%s is busy right now. Please try again in a moment." % service)
     except anthropic.APIError as e:
+        # raw-error-ok: a line of the usage ledger, not the answer (T2513)
         outcome = {"status": "error", "detail": "rounds=%d %s: %s" % (rounds, type(e).__name__, e)}
         raise _map_error(e, service, attempts_total)
     finally:

@@ -10,10 +10,36 @@ Every miss answers 404 "not found", never 403: whether the id exists in another
 workspace is not the caller's business. A database that does not answer raises
 (503 from pg_connect), it never counts as "belongs".
 """
+import re
+
 from fastapi import HTTPException
 
 from .pg import pg_connect
 from .tenant_context import require_table_in_tenant
+
+
+_NUMBER = re.compile(r"-?[0-9]{1,18}")
+
+
+def number_or_none(value):
+    """7 from 7, 7.0, "7" or " 7 "; None for anything else ("--5", "\u0665", True, NaN,
+    a number no bigint column holds)."""
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, float):
+        if not value.is_integer():
+            return None
+        value = int(value)
+    text = str(value).strip() if isinstance(value, (int, str)) else ""
+    return int(text) if _NUMBER.fullmatch(text) else None
+
+
+def request_int(value, what="id"):
+    """T2513: a number from a request; 422 when it is not one (a bare int() was a 500)."""
+    n = number_or_none(value)
+    if n is None:
+        raise HTTPException(422, "%s must be a number" % what)
+    return n
 
 
 def field_number(field_id):
@@ -24,6 +50,25 @@ def field_number(field_id):
     if not (text.isascii() and text.isdigit()) or len(text) > 18:
         raise HTTPException(404, "Field not found")
     return int(text)
+
+
+def body_id(value, name):
+    """An id from a request body as a number; 422 for anything else (T2512)."""
+    text = str(value).strip()
+    if isinstance(value, bool) or not (text.isascii() and text.isdigit()) or len(text) > 18:
+        raise HTTPException(422, {"message": f"{name} must be an id", "error": "invalid_id"})
+    return int(text)
+
+
+def limit_view_id(body, tenant_id):
+    """The view a new link field picks its rows from, checked: 422 for a value that
+    is not an id, 404 for a view of another company, None when none is given."""
+    raw = (body or {}).get("link_row_limit_selection_view_id")
+    if not raw:
+        return None
+    vid = body_id(raw, "link_row_limit_selection_view_id")
+    require_definition_refs({"link_row_limit_selection_view_id": vid}, tenant_id)
+    return vid
 
 
 def _field_table(fid, cur=None):
@@ -104,6 +149,9 @@ def require_tables_in_tenant(table_ids, tenant_id, max_n=200):
     for t in ids:
         require_table_in_tenant(t, tenant_id)
     return [int(t) for t in ids]
+
+
+MAX_SCOPE_ROWS = 200_000     # rows one linked-records card can hold (T2404)
 
 
 def row_ids(values, max_n, what="rows"):

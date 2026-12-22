@@ -69,5 +69,23 @@ eq('file of a trigger row', C.fileSources(7, fields, 'Trigger row', true),
   [{ label: 'Trigger row: Doc', expr: "get('previous_node.7.0.field_3.0')" }]);
 eq('file of a single row', C.fileSources(8, fields, 'Get row', false)[0].expr, "get('previous_node.8.field_3.0')");
 
+// T2494: weekday, day of month and time zone survive; a draft without them sends none
+eq('weekly schedule', trip('periodic', { interval: 'WEEK', minute: 0, hour: 7, day_of_week: 2, day_of_month: 5, timezone: 'Europe/Berlin' }),
+  { type: 'periodic', interval: 'WEEK', minute: 0, hour: 7, day_of_week: 2, day_of_month: 5, timezone: 'Europe/Berlin' });
+eq('an old schedule stays Monday, the 1st, UTC', trip('periodic', { interval: 'DAY', minute: 0, hour: 7 }),
+  { type: 'periodic', interval: 'DAY', minute: 0, hour: 7, day_of_week: 0, day_of_month: 1, timezone: 'UTC' });
+// T2494: a literal filter value goes out quoted (a bare word is refused with 422), a formula as it is
+const list = trip('local_baserow_list_rows', { table_id: 5, default_result_count: 20, filters: [
+  { field: 3, type: 'single_select_equal', value: F("'9010'") }, { field: 4, type: 'equal', value: F("get('previous_node.7.0.field_4')") }] });
+eq('filter values', list.filters.map(f => [f.value, f.value_is_formula]), [["'9010'", false], ["get('previous_node.7.0.field_4')", true]]);
+eq('a saved step keeps its row limit', list.default_result_count, 20);
+eq('a new step reads 200 rows', trip('local_baserow_list_rows', { default_result_count: 20 }).default_result_count, 200);
+eq('AI choices', trip('ai_agent', { ai_output_type: 'choice', ai_choices: ['A', 'B c'] }).ai_choices, ['A', 'B c']);
+eq('all rows of a list', C.listVariables(9, [{ id: 'field_4', title: 'Name', uidt: 'SingleLineText' }, { id: 'field_5', title: 'Status', uidt: 'SingleSelect' },
+  { id: 'field_6', title: 'Customer', uidt: 'Links' }], 'List').map(v => v.expr),
+  ["join(get('previous_node.9.*.field_4'), '\n')", "join(get('previous_node.9.*.field_5.value'), '\n')"]);
+eq('names of the last call', C.requestVariables(7, [{ event_payload: { body: { company: 'A', qty: 2, deep: {}, "o'k": 1 } } }]).map(v => v.expr),
+  ["get('previous_node.7')", "get('previous_node.7.body.company')", "get('previous_node.7.body.qty')"]);
+
 console.log(`${fail ? 'FAIL' : 'PASS'} automation new steps — ${pass} ok, ${fail} failed`);
 process.exit(fail ? 1 : 0);

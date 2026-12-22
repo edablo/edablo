@@ -34,14 +34,14 @@ _FOLDER = re.compile(r"upload-(\d+)")
 _COLS = ("id", "status", "stage", "done", "total", "preview", "report", "error", "backup", "snapshot_id",
          "created_by", "created_at", "finished_at")
 _BUSY = ("checking", "queued", "running", "undoing")
-_READY = False
 
 
 def _ensure(cur):
-    global _READY
     store.ensure_tables(cur)
-    if _READY:
-        return
+    store.ensure_once("copy_uploads", _ddl)
+
+
+def _ddl(cur):
     cur.execute("""CREATE TABLE IF NOT EXISTS panel.copy_uploads (
         id bigserial PRIMARY KEY, tenant_id text NOT NULL, status text NOT NULL DEFAULT 'uploading',
         stage text NOT NULL DEFAULT '', done bigint NOT NULL DEFAULT 0, total bigint NOT NULL DEFAULT 0,

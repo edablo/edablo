@@ -35,7 +35,7 @@
     {
       "name": "Where it runs",
       "cells": [
-        {"big": "Your own server", "text": "Or hosted by us, for a fee.", "url": "https://github.com/edablo/edablo#licence", "label": "README, Licence"},
+        {"big": "Your own server", "text": "Ask us about hosting.", "url": "https://github.com/edablo/edablo#licence", "label": "README, Licence"},
         {"big": "Cloud only", "text": "No self-hosted option on its plans page.", "url": "https://support.airtable.com/docs/airtable-plans", "label": "Plans"},
         {"big": "Cloud", "text": "Self-hosted only on the Enterprise plan.", "url": "https://retool.com/md/en-US/pricing", "label": "Pricing in US dollars"},
         {"big": "Cloud only", "text": "No self-hosted option on its pricing page.", "url": "https://about.appsheet.com/pricing/", "label": "Pricing"},

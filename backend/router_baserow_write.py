@@ -15,6 +15,7 @@ import threading
 from fastapi import APIRouter, Body, Depends, HTTPException, Query
 from fastapi.responses import JSONResponse
 
+from .public_errors import bulk_error_text, public_text   # T2513
 from .deps import get_current_user
 from .permissions import (resolve_op_context as _perm_resolve_op_context,      # T853
                           widget_op_allowed as _perm_widget_op_allowed, gate_roles as _perm_gate_roles,
@@ -27,6 +28,7 @@ from .baserow_rows_common import (_reject_hidden_write, _strip_blocked_row, _fie
                                   _require_write_table, _require_table_reach,   # T2371: the TABLE boundary on the write side
                                   _bulk_failure_status)   # T1292; moved there in T2315 (file-size cap)
 from .tenant_context import require_table_in_tenant, require_table_for_row_delete
+from .tenant_ids import request_int   # T2513
 from .audit import log_change, rekey_changes, log_changes_bulk, _actor as _audit_actor, audit_new_value as _audit_new_value   # T1429: a file logs what was STORED
 from . import write_jobs
 from . import import_match as _imp   # T2433: modes + the key checks the preview shares
@@ -36,6 +38,7 @@ from .write_fairshare import heavy_write_slot
 from .observability.swallow import swallow, swallowed   # T1125; swallowed: T1511
 
 from .bulk_guard import bulk_guard as _bulk_guard, bulk_create_open as _bulk_create_open, is_token as _is_token, SESSION_DUP_MAX as _SESSION_DUP_MAX   # T2402
+from .row_copy import copy_rules as _copy_rules   # T2512
 from .row_body_keys import ROW_META_KEYS as _ROW_META_KEYS, refuse_unknown_keys as _refuse_unknown_keys, before_row_id as _before_row_id   # T2439 p.1
 from .ai_cell_provenance import clear as _ai_prov_clear, fids_of as _ai_prov_fids   # T24 S2 override-wins bookkeeping
 
@@ -54,7 +57,7 @@ router = APIRouter()
 def patch_table_record(
     table_id: str, row_id: int, body: dict = Body(...), pageId: str = Query(None), widgetId: str = Query(None), recordTableId: str = Query(None), current=Depends(get_current_user)
 ):
-    tid  = int(table_id)
+    tid  = request_int(table_id, "table id")
     require_table_in_tenant(tid, current["tenant_id"])
     _require_table_reach(current, tid)   # T2371: no way to this table for the role -> 403, before the row is addressed
     _require_widget_access(current, pageId, widgetId)
@@ -92,7 +95,7 @@ def update_row_core(tid: int, row_id: int, body: dict, current: dict, pageId=Non
     body = body or {}
     _refuse_unknown_keys(tid, body.keys())   # T2439 p.1: a non-title key slips past every title-keyed gate below
     _reject_hidden_write(current, pageId, widgetId, tid, list(body.keys()), skip_edit_roles=skip_edit_roles)
-    _verr = validate_write(tid, body, current["tenant_id"], row_id, roles=_perm_gate_roles(current))   # T1756: the REAL role decides which stage MOVES this write may make (View-As previews a restriction, never grants one)
+    _verr = validate_write(tid, body, current["tenant_id"], row_id, roles=_perm_gate_roles(current), current=current)   # T1756: the REAL role decides which stage MOVES this write may make (View-As previews a restriction, never grants one)
     if _verr:
         raise HTTPException(status_code=422, detail=_verr)
     t0 = _time.time()
@@ -234,7 +237,7 @@ def _apply_create_defaults(tid, tenant_id, payload, id_to_name):
 def create_table_row(
     table_id: str, body: dict = Body(None), pageId: str = Query(None), widgetId: str = Query(None), recordTableId: str = Query(None), current=Depends(get_current_user)
 ):
-    tid = int(table_id)
+    tid = request_int(table_id, "table id")
     require_table_in_tenant(tid, current["tenant_id"])
     _require_write_table(current, tid, pageId, widgetId, recordTableId)   # T2371: a create lands only in a table the role has a way to, or the one the named widget is about
     _require_widget_access(current, pageId, widgetId)
@@ -292,7 +295,7 @@ def create_row_core(tid: int, body: dict, current: dict, pageId=None, widgetId=N
     url = f"/api/database/rows/table/{tid}/?user_field_names=true"
     if before_id is not None:
         url += f"&before={int(before_id)}"
-    _verr = validate_write(tid, payload, current["tenant_id"], roles=_perm_gate_roles(current))   # T1756: no row id -> the stage gate reads a record ENTERING the workflow (__create__), not a move out of nothing
+    _verr = validate_write(tid, payload, current["tenant_id"], roles=_perm_gate_roles(current), current=current)   # T1756: no row id -> the stage gate reads a record ENTERING the workflow (__create__), not a move out of nothing
     if _verr:
         raise HTTPException(status_code=422, detail=_verr)
     result = _br_as_user(current, url, "POST", payload)
@@ -427,17 +430,18 @@ def _dup_payload(row_data, schema):
 def duplicate_table_row(
     table_id: str, row_id: int, pageId: str = Query(None), widgetId: str = Query(None), recordTableId: str = Query(None), current=Depends(get_current_user)
 ):
-    tid = int(table_id)
+    tid = request_int(table_id, "table id")
     require_table_in_tenant(tid, current["tenant_id"])
     _require_table_reach(current, tid)   # T2371: no way to this table for the role -> 403, before the row is addressed
     _require_widget_access(current, pageId, widgetId)
     _require_widget_op(current, pageId, widgetId, recordTableId=recordTableId, table_id=tid, ops=[('allowCopy', None)])   # T1102
     _require_rows_in_scope(current, tid, [row_id])   # T1757: you cannot copy a row you cannot see
+    rules = _copy_rules(current, tid, pageId, widgetId)   # T2512: fields this role may not see or edit stay empty
     fields_res = _br_read(f"/api/database/fields/table/{tid}/")
     schema = {f["name"]: f["type"] for f in (fields_res or [])}
-    row_data = _br_read(f"/api/database/rows/table/{tid}/{row_id}/?user_field_names=true")
+    row_data = rules.strip(_br_read(f"/api/database/rows/table/{tid}/{row_id}/?user_field_names=true"), fields_res)
     payload = _dup_payload(row_data, schema)
-    _verr = validate_write(tid, payload, current["tenant_id"], roles=_perm_gate_roles(current))   # T1756: a duplicate CREATES, so it meets the entry rule -- the copy does not inherit the source row's right to that stage
+    _verr = validate_write(tid, payload, current["tenant_id"], roles=_perm_gate_roles(current), current=current)   # T1756: a duplicate CREATES, so it meets the entry rule -- the copy does not inherit the source row's right to that stage
     if _verr:
         raise HTTPException(status_code=422, detail=_verr)
     result = _br_as_user(current, f"/api/database/rows/table/{tid}/?user_field_names=true", "POST", payload)
@@ -448,8 +452,6 @@ def duplicate_table_row(
                     "duplicated_from": row_id}, current)  # T85-S0
     except Exception as _ae:
         print(f"[AUDIT] duplicate log skipped: {_ae}")
-    # E18-S3: blocked values ARE copied into the duplicate (data integrity,
-    # same posture as E4 hidden columns) but never echoed back to the caller.
     return JSONResponse(_strip_blocked_row(current, tid, result, pageId, widgetId))
 
 
@@ -506,7 +508,7 @@ def _pg_rows_raw(tid: int, ids):
 def delete_table_row(
     table_id: str, row_id: int, pageId: str = Query(None), widgetId: str = Query(None), recordTableId: str = Query(None), current=Depends(get_current_user)
 ):
-    tid = int(table_id)
+    tid = request_int(table_id, "table id")
     require_table_for_row_delete(tid, current["tenant_id"])   # T723 S0
     _require_table_reach(current, tid)   # T2371: no way to this table for the role -> 403, before the row is addressed
     _require_widget_access(current, pageId, widgetId)
@@ -579,21 +581,19 @@ def _spawn_write_job(kind, tid, current, total, payload, runner, pageId=None, wi
                 # is not an undone write.
                 write_jobs.finish(job_id, "cancelled", result)
             elif result.get("errors") and not result.get("ok_count"):
-                write_jobs.finish(job_id, "error", result,
-                                  error=str(result["errors"][0].get("error"))[:500])
+                write_jobs.finish(job_id, "error", result, error=str(result["errors"][0].get("error"))[:500])
             else:
                 write_jobs.finish(job_id, "done", result)
         except Exception as e:
             # Nothing may escape: an unfinished job row means a pill that never
             # ends and a failure that is never reported.
-            write_jobs.finish(job_id, "error", {}, error=str(e)[:500])
+            write_jobs.finish(job_id, "error", {}, error=bulk_error_text(e, "router_baserow_write.job")[:500])
         finally:
             if _ctx_token is not None:
                 reset_data_root_override(_ctx_token)
 
     threading.Thread(target=_worker, daemon=True, name=f"{kind}-{job_id}").start()
-    return JSONResponse({"job_id": job_id, "accepted": total, "status": "queued"},
-                        status_code=202)
+    return JSONResponse({"job_id": job_id, "accepted": total, "status": "queued"}, status_code=202)
 
 
 def _run_bulk_delete(tid, ids, current, on_progress=None, should_stop=None):
@@ -638,7 +638,7 @@ def _run_bulk_delete(tid, ids, current, on_progress=None, should_stop=None):
                                  {rid: {"row": olds.get(rid, {})} for rid in chunk},
                                  current)  # T85: field_<id>-keyed
             except Exception as e:
-                errors.append({"ids": chunk, "error": str(e)})
+                errors.append({"ids": chunk, "error": bulk_error_text(e, "router_baserow_write.bulk")})
             if on_progress:
                 try:
                     on_progress(min(i + _BR_BATCH_MAX, len(live_ids)))
@@ -666,7 +666,7 @@ def bulk_delete_table_rows(
     caller was never allowed to do would be a hole, not a speed-up. The flag is
     opt-in on purpose: until the client can read job progress (S3) the existing
     synchronous contract must keep working untouched."""
-    tid  = int(table_id)
+    tid  = request_int(table_id, "table id")
     require_table_for_row_delete(tid, current["tenant_id"])   # T723 S0
     _require_table_reach(current, tid)   # T2371: no way to this table for the role -> 403, before the row is addressed
     _require_widget_access(current, pageId, widgetId)
@@ -848,10 +848,10 @@ def _run_bulk_create(tid, rows, current, on_progress=None, should_stop=None, key
                         except HTTPException as he:
                             failures.append({"index": idx, "msg": he.detail if isinstance(he.detail, str) else str(he.detail)})
                         except Exception as e:
-                            failures.append({"index": idx, "msg": str(e)})
+                            failures.append({"index": idx, "msg": bulk_error_text(e, "router_baserow_write.bulk")})
                         continue
                 _apply_create_defaults(tid, current["tenant_id"], payload, _id_to_name)
-                _verr = validate_write(tid, payload, current["tenant_id"], roles=_perm_gate_roles(current))   # T1756
+                _verr = validate_write(tid, payload, current["tenant_id"], roles=_perm_gate_roles(current), current=current)   # T1756
                 if _verr:
                     msg = "; ".join(f"{k}: {v}" for k, v in _verr.items()) if isinstance(_verr, dict) else str(_verr)
                     failures.append({"index": idx, "msg": msg})
@@ -880,7 +880,7 @@ def _run_bulk_create(tid, rows, current, on_progress=None, should_stop=None, key
                         except HTTPException as he:
                             failures.append({"index": cidx, "msg": he.detail if isinstance(he.detail, str) else str(he.detail)})
                         except Exception as e:
-                            failures.append({"index": cidx, "msg": str(e)})
+                            failures.append({"index": cidx, "msg": bulk_error_text(e, "router_baserow_write.bulk")})
             if on_progress:
                 try:
                     on_progress(min(start + _BR_BATCH_MAX, len(rows)))
@@ -915,7 +915,7 @@ def bulk_create_table_rows(
     are inserted on a worker. The job result carries created_ids (undo of an
     import is deleting them) and the same per-row failures the synchronous
     response returns, so the importer can report them either way."""
-    tid = int(table_id)
+    tid = request_int(table_id, "table id")
     require_table_in_tenant(tid, current["tenant_id"])
     _require_write_table(current, tid, pageId, widgetId, recordTableId)   # T2371: a create lands only in a table the role has a way to, or the one the named widget is about
     _require_widget_access(current, pageId, widgetId)
@@ -1040,7 +1040,7 @@ def _run_bulk_patch(tid, norm, olds, _t2c, current, on_progress=None, should_sto
                 # T1292: keep the upstream STATUS, not just its text. A refusal and
                 # a gateway failure are different facts and the client acts on the
                 # difference (see _bulk_failure_status).
-                errors.append({"ids": [rid for rid, _ in chunk], "error": str(e),
+                errors.append({"ids": [rid for rid, _ in chunk], "error": bulk_error_text(e, "router_baserow_write.bulk"),
                                "status": getattr(e, "status_code", None)})
             if on_progress:
                 try:
@@ -1111,7 +1111,7 @@ def bulk_patch_table_rows(
     skipped (a mass edit must not fan out notifications). A Baserow-side failure
     mid-way through a >200-row multi-chunk run can leave earlier chunks applied;
     the client rolls back optimistically and the SSE refetch reconciles."""
-    tid  = int(table_id)
+    tid  = request_int(table_id, "table id")
     require_table_in_tenant(tid, current["tenant_id"])
     _require_table_reach(current, tid)   # T2371: no way to this table for the role -> 403, before the row is addressed
     _require_widget_access(current, pageId, widgetId)
@@ -1143,7 +1143,7 @@ def bulk_patch_table_rows(
             continue
         _refuse_unknown_keys(tid, fields.keys(), _t2c)   # T2439 p.1
         _reject_hidden_write(current, pageId, widgetId, tid, list(fields.keys()))
-        _verr = validate_write(tid, fields, current["tenant_id"], rid, roles=_perm_gate_roles(current))   # T1756: a bulk edit is many moves, judged one row at a time
+        _verr = validate_write(tid, fields, current["tenant_id"], rid, roles=_perm_gate_roles(current), current=current)   # T1756: a bulk edit is many moves, judged one row at a time
         if _verr:
             _rejected.append({"row": rid, "errors": _verr})
             continue
@@ -1185,7 +1185,7 @@ def bulk_patch_table_rows(
 
 
 def _run_bulk_duplicate(tid, ids, current, pageId=None, widgetId=None,
-                        on_progress=None, should_stop=None, echo=True):
+                        on_progress=None, should_stop=None, echo=True, *, rules):
     """Read each source row, build its copy, batch-create it. Shared by the
     synchronous path and the T1116 worker.
 
@@ -1222,13 +1222,13 @@ def _run_bulk_duplicate(tid, ids, current, pageId=None, widgetId=None,
             for rid in ids[start:start + _BR_BATCH_MAX]:
                 try:
                     row = _br_read(f"/api/database/rows/table/{tid}/{rid}/?user_field_names=true")
-                    payload = _dup_payload(row, schema)
-                    verr = validate_write(tid, payload, current["tenant_id"], roles=_perm_gate_roles(current))   # T1756
+                    payload = _dup_payload(rules.strip(row, fields_res), schema)   # T2512
+                    verr = validate_write(tid, payload, current["tenant_id"], roles=_perm_gate_roles(current), current=current)   # T1756
                     if verr:
                         errors.append({"id": rid, "error": str(verr)}); continue
                     built.append((rid, payload))
-                except Exception as e:
-                    errors.append({"id": rid, "error": str(e)})
+                except Exception as e:   # T2512: a refusal gives its sentence, not "422: ..."
+                    errors.append({"id": rid, "error": public_text(e, "The server could not copy this", "router_baserow_write.duplicate"), "status": getattr(e, "status_code", None)})
             if built:
                 created = []
                 try:
@@ -1237,13 +1237,12 @@ def _run_bulk_duplicate(tid, ids, current, pageId=None, widgetId=None,
                         "POST", {"items": [p for _, p in built]}, timeout=_BR_WRITE_TIMEOUT)
                     created = res.get("items", []) if isinstance(res, dict) else []
                 except Exception as e:
-                    errors.append({"ids": [r for r, _ in built], "error": str(e)})
+                    errors.append({"ids": [r for r, _ in built], "error": bulk_error_text(e, "router_baserow_write.bulk")})
                 for (src_id, _), r in zip(built, created):
                     r["Id"] = r.get("id")
                     created_ids.append(r.get("id"))
                     try:
-                        log_change("create", tid, r.get("id"),
-                                   {"row": rekey_changes(r, _t2c), "duplicated_from": src_id}, current)  # T85
+                        log_change("create", tid, r.get("id"), {"row": rekey_changes(r, _t2c), "duplicated_from": src_id}, current)  # T85
                     except Exception as _ae:
                         print(f"[AUDIT] bulk-duplicate log skipped: {_ae}")
                     if echo:
@@ -1277,7 +1276,7 @@ def bulk_duplicate_table_rows(
     continues on a worker; the job result carries created_ids, which is what undo
     deletes. Opt-in, like the rest of the family: the synchronous contract keeps
     working untouched until a client asks for the other one."""
-    tid = int(table_id)
+    tid = request_int(table_id, "table id")
     require_table_in_tenant(tid, current["tenant_id"])
     _require_table_reach(current, tid)   # T2371: no way to this table for the role -> 403, before the row is addressed
     _require_widget_access(current, pageId, widgetId)
@@ -1290,6 +1289,7 @@ def bulk_duplicate_table_rows(
     if not ids:
         return JSONResponse({"items": [], "errors": []})
     _require_rows_in_scope(current, tid, ids)   # T1757: one id out of scope refuses the whole batch
+    rules = _copy_rules(current, tid, pageId, widgetId)   # T2512
 
     if body.get("mode") == "async":
         # T1116 S4: accepted, not awaited. Duplicating is the slowest of the
@@ -1299,7 +1299,7 @@ def bulk_duplicate_table_rows(
         def _runner(on_progress, should_stop):
             _out, errors, created_ids, stopped = _run_bulk_duplicate(
                 tid, ids, current, pageId, widgetId,
-                on_progress=on_progress, should_stop=should_stop, echo=False)
+                on_progress=on_progress, should_stop=should_stop, echo=False, rules=rules)
             return ({
                 "duplicated": len(created_ids),
                 # Undo of a duplicate is "delete the copies": without these ids
@@ -1314,7 +1314,9 @@ def bulk_duplicate_table_rows(
                                 {"ids": ids[:_JOB_PAYLOAD_IDS]}, _runner, pageId, widgetId)
 
     out, errors, _created_ids, _stopped = _run_bulk_duplicate(
-        tid, ids, current, pageId, widgetId)
+        tid, ids, current, pageId, widgetId, rules=rules)
+    if errors and not out and all(e.get("status") == 422 for e in errors):   # T2512: refused, not failed
+        raise HTTPException(status_code=422, detail=errors[0]["error"])
     if errors and not out:
         raise HTTPException(status_code=502, detail=f"Bulk duplicate failed: {errors[0]['error']}")
     return JSONResponse({"items": out, "errors": errors})
@@ -1345,7 +1347,7 @@ def move_table_row(
     Goes through _br_as_user like every other row write: Baserow's own row
     permissions decide, and the move is attributed to the real person.
     """
-    tid = int(table_id)
+    tid = request_int(table_id, "table id")
     require_table_in_tenant(tid, current["tenant_id"])
     _require_table_reach(current, tid)   # T2371: no way to this table for the role -> 403, before the row is addressed
     _require_widget_access(current, pageId, widgetId)

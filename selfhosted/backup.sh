@@ -86,6 +86,7 @@ if [ "$mode" = nightly ]; then
   exit 0
 fi
 
+one_at_a_time
 rc=0; key=$(env_get EDABLO_BACKUP_KEY) || rc=$?
 [ "$rc" != 2 ] || { say "EDABLO_BACKUP_KEY cannot be read from .env (see above)."; exit 1; }
 if [ -n "$key" ]; then      # a wrong key is found now, not after the panel was stopped

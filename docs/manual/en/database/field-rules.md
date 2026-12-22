@@ -81,6 +81,8 @@ Good to know:
 | Today and past (no future) | Up to today |
 | Past only | Up to yesterday |
 
+![A calendar in which the days before today are grey](../../../screenshots/field-date-allowance.png)
+
 - Blocked days are grey in the calendar. A typed date that is not allowed turns red and is not saved.
 - "Today" is the day in the time zone of the field. Without a zone, it is the day on the person's device.
 - This rule is checked only where people pick a date in the panel. Imports, automations and the API can still write other dates.

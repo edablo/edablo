@@ -6,7 +6,7 @@ import { COLLATION_LOCALE } from '../utils/sortingFns';   // T1101: reader's alp
 import { clearInterfaceMode, isReadDraft } from '../state/interfaceView';   // T2232: isReadDraft
 import i18next from '../i18n';
 import { loginHref } from '../state/loginReturn';
-import { readSessionJSON, writeSessionJSON, removeSessionKey } from '../utils/storage';   // T2413: raw sessionStorage threw in private windows
+import { readSessionJSON, writeSessionJSON, removeSessionKey, SNAPSHOT_KEY as _SNAP_KEY } from '../utils/storage';   // T2413: raw sessionStorage threw in private windows
 import { showToast } from '../utils/toast';
 
 // T2396: the zone this viewer reads clocks in; '' when the browser cannot say.
@@ -192,7 +192,6 @@ async function _parseJson(res, noOfflineReport = false) {
 // Snapshot mode — when browsing a read-only data snapshot, every request
 // carries X-EDABLO-Snapshot so the backend redirects reads to the frozen schema.
 // State lives in sessionStorage so it survives the reload used to (re)apply it.
-const _SNAP_KEY = "edablo_snapshot";
 let _snapshotHeader = null;
 {
   const _s = readSessionJSON(_SNAP_KEY, null);
@@ -300,6 +299,8 @@ function _guardBody(res, disarm, mapError) {
 function _xhrFetch(onProgress) {
   return (path, { method = "GET", headers = {}, body, signal, credentials } = {}) =>
     new Promise((resolve, reject) => {
+      // T2514: abort() on a request that was not sent fires no event -- answer it here.
+      if (signal?.aborted) { reject(new DOMException("Aborted", "AbortError")); return; }
       const xhr = new XMLHttpRequest();
       xhr.open(method, path);
       xhr.withCredentials = credentials === "include";
@@ -312,14 +313,13 @@ function _xhrFetch(onProgress) {
           const i = line.indexOf(":");
           if (i > 0) h.append(line.slice(0, i).trim(), line.slice(i + 1).trim());
         }
-        resolve(new Response(xhr.response, { status: xhr.status, statusText: xhr.statusText, headers: h }));
+        // These answers have no body, and Response throws when it is given one.
+        const body_ = [204, 205, 304].includes(xhr.status) ? null : xhr.response;
+        resolve(new Response(body_, { status: xhr.status, statusText: xhr.statusText, headers: h }));
       };
       xhr.onerror = () => reject(new TypeError("Failed to fetch"));
       xhr.onabort = () => reject(new DOMException("Aborted", "AbortError"));
-      if (signal) {
-        if (signal.aborted) { xhr.abort(); return; }
-        signal.addEventListener("abort", () => xhr.abort(), { once: true });
-      }
+      signal?.addEventListener("abort", () => xhr.abort(), { once: true });
       xhr.send(body);
     });
 }

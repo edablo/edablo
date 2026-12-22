@@ -35,6 +35,7 @@ from .row_access import require_row_access   # T2371
 from .scoped_cache import ScopedTTLCache   # T2448 p5
 from .row_scope import row_scope_ids
 from .tenant_context import tenant_app_id, require_table_in_tenant, require_table_for_schema_edit, hidden_table_ids   # T723 S0
+from .tenant_ids import number_or_none   # T2513
 from .tenant_manager import tenant_app_ids, tenant_max_databases  # T38: multi-base table listing + limit
 from .permissions import blocked_cols_for_request
 from .tenant_paths import sidebar_config_dir
@@ -196,7 +197,7 @@ def save_table_order(body: dict, _user=Depends(get_current_user)):
     raw = body.get("order")
     if not isinstance(raw, list):
         raise HTTPException(422, {"code": 'order_must_be_list', "params": {"message": 'order must be a list of table IDs'}})
-    order = [int(x) for x in raw if isinstance(x, (int, float))]
+    order = [n for n in map(number_or_none, raw) if n is not None]   # T2513: NaN and Infinity are floats too
     try:
         _save_table_order(_user["tenant_id"], order)
     except OSError as exc:
@@ -752,7 +753,7 @@ async def duplicate_raw_table(table_id: int, _user=Depends(get_current_user)):
     T2408: async, so the minute of waiting holds no worker thread; every
     blocking call (Baserow, PG, disk) runs in the threadpool."""
     _require_schema_edit(_user)
-    await run_in_threadpool(require_table_in_tenant, table_id, _user["tenant_id"])
+    await run_in_threadpool(require_table_for_schema_edit, table_id, _user["tenant_id"])   # T2512: + not the customer registry
     job = await run_in_threadpool(lambda: _br_j(f"/api/database/tables/{table_id}/duplicate/async/",
                                                 method="POST", body={}, raise_400_as_422=True))
     job_id = job.get("id")

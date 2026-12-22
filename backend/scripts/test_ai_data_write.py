@@ -98,7 +98,7 @@ def fake_record(table_id, row_id, pageId=None, widgetId=None, current=None):
 router_baserow.get_table_record = fake_record
 
 
-def fake_validate(tid, payload, tenant_id=None, row_id=None, roles=None, is_automation=False):
+def fake_validate(tid, payload, tenant_id=None, row_id=None, roles=None, is_automation=False, current=None):
     VALIDATED.append((tid, dict(payload), tenant_id, row_id))
     return {k: v for k, v in VERR.items() if k in payload}
 

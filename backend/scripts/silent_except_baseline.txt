@@ -16,7 +16,6 @@ interface_versions.py::_dir_sha_manifest::continue
 interface_versions.py::_read_json::return None
 interface_versions.py::_version_manifest::continue
 interface_versions.py::get_version::continue
-invite_tokens.py::_scan_table_invite::return None
 invite_tokens.py::peek::return None
 notif_email.py::_panel_link::return ''
 notify_assignee.py::_link_entries::pass

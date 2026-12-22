@@ -9,7 +9,7 @@ Snapshots let you look at the past. Recovery brings lost data back.
 | What it is | A read-only copy of your databases | A backup opened next to the live data |
 | Who can use it | Owner and designers | Owner only |
 | Can it restore rows | Only the owner, with **Also restore data to this point** | Yes |
-| Where it exists | Everywhere | Hosted service only |
+| Where it exists | Everywhere | Only on an installation we host |
 
 Neither screen can be given to another role. A designer sees all data in a snapshot, like the owner.
 
@@ -117,7 +117,7 @@ Snapshots you made by hand are never deleted by themselves. You can keep up to 5
 
 ## Recovery
 
-This screen exists only on the hosted service. In your own installation you use `backup.sh` and `restore.sh`: see [Backup and restore](../../../../selfhosted/README.md#7-backup-and-restore).
+This screen exists only on an installation that we host. In your own installation you use `backup.sh` and `restore.sh`: see [Backup and restore](../../../../selfhosted/README.md#7-backup-and-restore).
 
 Open **Workspace → Recovery**. Only the **owner** can do it. **Recovery** has the part **Restore data from a backup**. Live data is not touched until you press a restore button.
 

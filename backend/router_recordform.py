@@ -38,6 +38,7 @@ from .recordlayout_schema import (
 from .recordlayout_ids import new_duplicate_inner_id_errors   # T2263
 from .tenant_paths import record_forms_dir, field_meta_dir, NS_DRAFT, NS_LIVE
 from .tenant_context import require_table_in_tenant
+from .tenant_ids import request_int   # T2513
 from .table_reach import require_table_reachable   # T2426
 from .permissions import effective_role, interface_namespace, can_design
 from .access_audit import write_field_meta   # T2256
@@ -87,6 +88,7 @@ def put_record_forms(table_id: str, body: dict, allowEmpty: int = 0,
     tid = _table_id(table_id)
     tenant_id = user.get('tenant_id')
     require_table_in_tenant(tid, tenant_id)            # 404 cross-tenant
+    require_table_reachable(user, tid)   # T2512: a table the owner hid from this designer is not theirs to change
     from .pat_inverse_guard import guard_record_form_put
     guard_record_form_put(user, tid, body)   # T2438: + the approved body, once; T2147 (S-20): a PAT only through a proposal that names this table
     # T58: writes always target draft (live is published-only).
@@ -425,8 +427,9 @@ def submit_record_form(table_id: str, body: dict, user=Depends(require_auth),
     # tenant (a locked parentRecord link must not be steerable cross-tenant).
     pctx_tid = parent_ctx.get('tableId') if isinstance(parent_ctx, dict) else None
     if pctx_tid is not None:
-        require_table_in_tenant(int(pctx_tid), tenant_id)
-        require_parent_row(user, int(pctx_tid), parent_ctx.get('rowId'))   # T2439 p.2
+        pctx_tid = request_int(pctx_tid, "parentCtx.tableId")   # T2513
+        require_table_in_tenant(pctx_tid, tenant_id)
+        require_parent_row(user, pctx_tid, parent_ctx.get('rowId'))   # T2439 p.2
 
     # Authoritative server-side form config (live / published; never the client's).
     # T2455 (R2-04): a form file that will not read is a 503. `cfg = {}` read "this
@@ -758,6 +761,14 @@ def get_field_meta(table_id: str, user=Depends(require_auth)):
     tid = _table_id(table_id)
     tenant_id = user.get('tenant_id')
     require_table_in_tenant(tid, tenant_id)            # 404 cross-tenant
+    # T2512: a table outside the role's menu answers the EMPTY overlay, as a hidden
+    # one always did (its fields are all blocked) -- not a 403, see below.
+    try:
+        require_table_reachable(user, tid)
+    except HTTPException as exc:
+        if exc.status_code != 403:
+            raise
+        return JSONResponse(normalize_field_meta({}, tid))
     path = _fm_path(tid, tenant_id)
     if not os.path.exists(path):
         return JSONResponse(normalize_field_meta({}, tid))
@@ -842,6 +853,7 @@ def put_field_meta(table_id: str, body: dict, user=Depends(require_auth)):
     tid = _table_id(table_id)
     tenant_id = user.get('tenant_id')
     require_table_in_tenant(tid, tenant_id)            # 404 cross-tenant
+    require_table_reachable(user, tid)   # T2512: as put_record_forms
     cfg = normalize_field_meta(body, tid)
     errs = validate_field_meta(cfg)
     if errs:

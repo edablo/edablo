@@ -24,7 +24,9 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 from .anthropic_client import call_messages, cached_system, is_configured
 from . import ai_output, ai_usage, ai_settings   # T1753 S2 parser / S3 usage log / S5 limits
-from .permissions_common import require_owner    # T1753 S3: the usage report is owner-only
+from .permissions_common import require_owner, refuse_unreadable    # T1753 S3: the usage report is owner-only
+from .ai_fill_guard import unwritable_cols   # T2512
+from .schema_lookup import field_catalog   # T2512
 from .ai_gate import require_ai               # T1753 S4: the one permission gate
 
 from .deps import get_current_user
@@ -34,6 +36,7 @@ from .automation_row_refs import SUFFIX_BY_UIDT, first_row_refs, option_text   #
 from .permissions import blocked_cols_for_request   # T2412
 from .table_reach import require_table_reachable
 from .tenant_context import require_table_in_tenant
+from .tenant_ids import request_int   # T2513
 from .tenant_settings import can_edit_schema
 from .baserow_formula_reference import (FORMULA_SYNTAX, FORMULA_FUNCTIONS,
                                         AUTOMATION_FORMULA_SYNTAX,
@@ -317,6 +320,11 @@ def formula_functions(target: str = "field", current=Depends(get_current_user)):
 _EXPLAIN_MAX_FORMULA = 4000
 
 
+def _no_bold(text):
+    """The panel shows an explanation as plain text, so markdown's bold would read as stars (T2494)."""
+    return re.sub(r"\*\*(\S(?:.*?\S)?)\*\*", r"\1", text, flags=re.S)
+
+
 @router.post("/formula-explain")
 def formula_explain(body: dict, current=Depends(get_current_user)):
     """POST {tableId, formula} → {explanation}
@@ -326,7 +334,7 @@ def formula_explain(body: dict, current=Depends(get_current_user)):
     table_id = body.get("tableId")
     if not table_id:
         raise HTTPException(status_code=422, detail="tableId required")
-    table_id = int(table_id)
+    table_id = request_int(table_id, "tableId")
     require_table_in_tenant(table_id, current["tenant_id"])
     require_table_reachable(current, table_id)   # T2428 p3
     formula = str(body.get("formula") or "").strip()[:_EXPLAIN_MAX_FORMULA]
@@ -340,7 +348,7 @@ def formula_explain(body: dict, current=Depends(get_current_user)):
         'Explain what the following Baserow formula does, in the user\'s language. '
         'Be brief — 1 to 3 sentences. Focus on the result the user will see in the field, '
         'not on the syntax. Use the field titles from the list below (not the field() tokens). '
-        'Do NOT reproduce the formula itself.\n\n'
+        'Do NOT reproduce the formula itself. Write plain text without markdown.\n\n'
         'Table: "' + table_name + '"\n'
         'Fields:\n' + _formula_field_catalog(fields)
     )
@@ -350,7 +358,7 @@ def formula_explain(body: dict, current=Depends(get_current_user)):
         max_tokens=300, service="AI",
         feature="formula-explain", current=current,     # T1753 S3
     )
-    return {"explanation": text.strip()}
+    return {"explanation": _no_bold(text.strip())}
 
 
 # ════════════════════════════════════════════════════════════════
@@ -473,6 +481,16 @@ def _prov_fid(key):
 _PROV_MAX_FIELDS = 1000
 
 
+def _require_fields_of_table(table_id, fids):
+    conn = pg_connect(connect_timeout=8)
+    try:
+        own = {int(r[0]) for r in field_catalog(conn.cursor(), int(table_id))}
+    finally:
+        conn.close()
+    if set(fids) - own:
+        raise HTTPException(status_code=404, detail="Field not found")
+
+
 class ProvReq(BaseModel):
     tableId: int
     rowId: int
@@ -483,7 +501,7 @@ class ProvReq(BaseModel):
 @router.post("/provenance")
 def set_provenance(req: ProvReq, current=Depends(get_current_user)):
     require_table_in_tenant(req.tableId, current["tenant_id"])
-    require_row_access(current, req.tableId, [req.rowId])   # T2371
+    require_row_access(current, req.tableId, [req.rowId])   # T2371: the way to the table (_require_table_reach) and the row
     # T2412: one call marks the cells of ONE row, so it can never name more fields
     # than a table has (LIVE max 2026-12-17: 248). A list past the cap is refused
     # with a sentence, and the rows go in one statement, not one INSERT each.
@@ -492,6 +510,18 @@ def set_provenance(req: ProvReq, current=Depends(get_current_user)):
     fids = sorted({f for f in (_prov_fid(x) for x in (req.fields or [])) if f is not None})
     if not fids:
         return {"ok": True, "count": 0}
+    # T2512: the mark decides whether a recompute may overwrite the cell, so it is
+    # set and cleared only by somebody who may write that cell, and only on a field
+    # of this table. An unreadable rule refuses (503), as every write gate does.
+    try:
+        locked = unwritable_cols(current, req.tableId)
+    except HTTPException:
+        raise
+    except Exception:
+        refuse_unreadable("router_ai.set_provenance", tid=req.tableId)
+    if any("field_%d" % f in locked for f in fids):
+        raise HTTPException(status_code=403, detail="No access to one or more fields")
+    _require_fields_of_table(req.tableId, fids)
     tenant = current["tenant_id"]
     op = (req.op or "set").strip().lower()
     conn = pg_connect(connect_timeout=8)
@@ -668,10 +698,10 @@ def ai_settings_write(req: AiSettingsIn, current=Depends(get_current_user)):
                       ("userDailyCalls", "user_daily_calls")):
         v = getattr(req, wire)
         if v is not None:
-            if int(v) < 0:
+            if int(v) < 0:   # int-ok: declared as a number in AiSettingsIn
                 raise HTTPException(status_code=422,
                                     detail="%s must be 0 (unlimited) or more" % wire)
-            merged[key] = int(v)
+            merged[key] = int(v)   # int-ok: as above
     if req.features is not None:
         # T2147 (S-3): a model is REFUSED here, with the reason, not silently
         # dropped by save() -- an owner who picked one must learn it did not

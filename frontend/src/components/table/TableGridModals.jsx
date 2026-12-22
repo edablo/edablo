@@ -29,6 +29,8 @@ import FieldDependenciesModal from '../FieldDependenciesModal';
 import { canDesign, canBuild } from '../../utils/roles';
 import { apiPost } from '../../api/client';
 import { showToast } from '../../utils/toast';
+import { undoStore } from '../../state/undoStore';
+import { rowTitle } from '../../utils/undoLabels';
 import AttachmentModal from '../AttachmentModal';
 import CellExpandPopover from '../CellExpandPopover';
 import TableOverlays from './TableOverlays';
@@ -37,6 +39,17 @@ import { Check } from 'lucide-react';
 import { EMPTY_LIST } from '../../utils/stableEmpty';   // T1557: a fresh [] per parent render re-proposes the mapping and discards the user's columns
 
 
+
+const fileRefs = (list) => (list || []).map(f => ({ name: f.name, visible_name: f.visible_name || f.name }));
+
+// T2494: a file added, deleted or renamed in the files window of a cell is an undo step like any
+// cell edit (the manual promises Ctrl+Z for files; only the record card had it).
+async function saveFiles(patchCell, { tableId, rowId, ft, row, dataKeys, pageId, widgetId }, before, after) {
+  await patchCell(tableId, rowId, { [ft]: after });
+  const title = rowTitle(row, Object.values(dataKeys ?? {}));
+  undoStore.record([{ tableId, rowId, ft, oldVal: fileRefs(before), newVal: after }],
+    title ? `${ft} — ${title}` : `Edit "${ft}"`, { op: 'cell', ctx: { pageId, widgetId } });
+}
 
 export default function TableGridModals() {
   // T1479: these arrived as 112 props, written out at the call site and again
@@ -177,7 +190,7 @@ export default function TableGridModals() {
           onFilesChange={async (newFiles) => {
             const { rowId: _amRid, colId: _amCid, fieldTitle: _amFt } = attachmentModal;
             const _amDk = dataKeyRef.current[_amCid] ?? _amCid;
-            const _amPayload = newFiles.map(f => ({ name: f.name, visible_name: f.visible_name || f.name }));
+            const _amPayload = fileRefs(newFiles);
             const _amSnap = brRows?.find(r => (r.Id ?? r.id) === _amRid);
             // Optimistic duplicate placeholder (tmp_ id): the files are ALREADY in
             // Baserow storage (the modal uploaded them); only the row-reference PATCH
@@ -197,7 +210,7 @@ export default function TableGridModals() {
             setAttachmentModal(p => p ? { ...p, files: newFiles } : null);
             if (brSourceId) {
               try {
-                await patchCell(brSourceId, _amRid, { [_amFt]: _amPayload });
+                await saveFiles(patchCell, { tableId: brSourceId, rowId: _amRid, ft: _amFt, row: _amSnap, dataKeys: dataKeyRef.current, pageId, widgetId: actionWidgetId || widgetId }, attachmentModal.files, _amPayload);
               } catch { showToast('Save failed — changes not applied.'); }
             }
           }}

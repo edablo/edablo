@@ -140,7 +140,7 @@ def _config_row_title(usage, locations):
     return label
 
 
-def _config_ref_issues(tenant_id):
+def _config_ref_issues(tenant_id, app_ids):
     """T1277: an INTERFACE SETTING pointing at a field that no longer exists.
 
     The fourth domain, and the one the maintainer asked for in his own words after losing
@@ -205,7 +205,9 @@ def _config_ref_issues(tenant_id):
         # everything on this list is something you can go and repair. The orphaned
         # config files still sit in the tenant tree -- hiding them here is the
         # right call for a REPORT, and cleaning them up is a separate, deleting job.
-        cur.execute("SELECT id FROM database_table WHERE trashed = false")
+        # T2512: only this company's tables -- a config that names a foreign table
+        # id neither counts as live nor gets a sample row number out of it.
+        cur.execute("SELECT id FROM database_table WHERE trashed = false AND database_id = ANY(%s)", (list(app_ids or []),))
         live_tables = {r[0] for r in cur.fetchall()}
     finally:
         conn.close()
@@ -232,7 +234,7 @@ def _config_ref_issues(tenant_id):
     _sample = {}
 
     def _sample_row(tid):
-        if tid is None:
+        if tid is None or int(tid) not in live_tables:   # T2512
             return None
         if tid in _sample:
             return _sample[tid]
@@ -591,7 +593,7 @@ def scan_tenant(tenant_id, force=False):
         issues += _broken_field_issues(app_ids)
         issues += _webhook_issues(app_ids)
     issues += _automation_issues(tenant_id)
-    issues += _config_ref_issues(tenant_id)
+    issues += _config_ref_issues(tenant_id, app_ids)
 
     with _LOCK:
         _CACHE[tenant_id] = (time.monotonic(), issues)

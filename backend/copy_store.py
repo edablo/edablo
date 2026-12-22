@@ -42,18 +42,40 @@ PENDING_MIN = 30                # how long a new key waits for its proof
 SPARE_BYTES = 5 * 1024 ** 3     # never fill the disk below this
 _NAME = re.compile(r"[0-9]+-[0-9a-f]{32}\.age")
 
-_READY = False
+_READY = set()
+_READY_LOCK = threading.Lock()
 
 
 def _conn():
     return pg_connect(_apply_snapshot=False, connect_timeout=10)
 
 
-def ensure_tables(cur):
-    global _READY
-    if _READY:
+def ensure_once(name, ddl):
+    """T2513: run `ddl(cur)` once per process. On a connection of its own, committed
+    before the flag goes up: inside the caller's transaction a later rollback would take
+    the table away and leave the flag. (The flag was never raised at all, so every call of
+    every company queued on one lock.) Same shape as snapshot_manager._ensure_registry."""
+    if name in _READY:
         return
-    cur.execute("SELECT pg_advisory_xact_lock(hashtext('edablo.copies.ddl'))")
+    with _READY_LOCK:
+        if name in _READY:
+            return
+        conn = _conn()
+        try:
+            with conn, conn.cursor() as cur:
+                cur.execute("SELECT pg_advisory_xact_lock(hashtext('edablo.copies.ddl'))")
+                ddl(cur)
+        finally:
+            conn.close()
+        _READY.add(name)
+
+
+def ensure_tables(cur=None):
+    """`cur` is accepted for the call sites and not used (see ensure_once)."""
+    ensure_once("copies", _ddl)
+
+
+def _ddl(cur):
     cur.execute("CREATE SCHEMA IF NOT EXISTS panel")
     cur.execute("""CREATE TABLE IF NOT EXISTS panel.copy_keys (
         tenant_id text PRIMARY KEY, recipient text, confirmed_at timestamptz, confirmed_by text,

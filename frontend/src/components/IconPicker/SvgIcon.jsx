@@ -14,13 +14,20 @@ import DOMPurify from 'dompurify';
 import { getIconComponent } from './icons';
 import { getIconLib, subscribeIconLib, loadIconLib } from './iconStore';
 
+// T2514: a drawing only. Out: what loads something (image, feImage, use), what changes it
+// afterwards (animate*, set), page-wide CSS (style), links, and the filters (no stored icon has one).
+const SVG_ONLY = {
+  USE_PROFILES: { svg: true },
+  FORBID_TAGS: ['image', 'feImage', 'use', 'animate', 'animateColor', 'animateMotion', 'animateTransform', 'set', 'style', 'a'],
+};
+
 export default function SvgIcon({ id, size = 16, strokeWidth = 1.8, className, style, ...props }) {
   const lib = useSyncExternalStore(subscribeIconLib, getIconLib);
   if (!id) return null;
   if (id.startsWith('<')) {
     // Audit 2026-07-17 S-11: the raw-SVG compat branch renders designer-provided
     // markup -- sanitize (svg profile) so a pasted icon can never smuggle scripts.
-    const safe = DOMPurify.sanitize(id, { USE_PROFILES: { svg: true, svgFilters: true } });
+    const safe = DOMPurify.sanitize(id, SVG_ONLY);
     return <span className={className} style={style} dangerouslySetInnerHTML={{ __html: safe }} />;
   }
   if (!lib) {

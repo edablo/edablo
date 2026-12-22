@@ -26,11 +26,29 @@ const PROPS = new Set([
   'overflow', 'overflow-x', 'box-sizing',
 ]);
 
-const CHARS = /^[\w\s#%.,()'"/!+\u00a0-\uffff-]{1,300}$/;
+const CHARS = /^[\w\s#%.,()'"/+\u00a0-\uffff-]{1,300}$/;
 const FUNC = /([\w-]*)\(/g;
 const COLOR_FUNC = /^(?:rgb|rgba|hsl|hsla)$/i;
 const NEGATIVE = /(?:^|[\s,(/])-\s*[.\d]/;
 const VIEWPORT = /\d[dsl]?v(?:w|h|i|b|min|max)\b/i;
+
+// T2514: a size has a ceiling, as in the printed twin (backend/pdf_sanitize.py): a 90000px
+// letter or padding is a wall in the reader's page. A unit not listed here is refused.
+const COLORS = /#[0-9a-f]+|(?:rgb|hsl)a?\([^)]*\)/gi;
+const SIZE = /(\d*\.?\d+(?:e[+-]?\d+)?)([a-z%]*)/gi;
+const UNIT_MAX = { '': 1000, px: 2000, pt: 1500, pc: 125, em: 20, rem: 20, ex: 40, ch: 200, '%': 100, mm: 500, cm: 50, in: 20, fr: 100 };
+const TEXT_MAX = { '': 10, px: 300, pt: 225, em: 20, rem: 20, '%': 1000, mm: 80, cm: 8, in: 3 };
+
+function sizeOk(prop, v) {
+  if (prop === 'font-family') return true;
+  // `font: 700 12px/1.4 Arial`: text limits, but the weight has no unit; line-height does the rest
+  const max = prop === 'font' ? { ...TEXT_MAX, '': 1000 }
+    : (prop === 'font-size' || prop === 'line-height') ? TEXT_MAX : UNIT_MAX;
+  const plain = v.replace(COLORS, ' ').replace(/"[^"]*"|'[^']*'/g, ' ');
+  if (prop === 'font' && Number((/\/\s*(\d*\.?\d+)(?![\w.%])/.exec(plain) || [])[1] || 0) > TEXT_MAX['']) return false;
+  for (const [, n, unit] of plain.matchAll(SIZE)) if (!(Number(n) <= max[unit.toLowerCase()])) return false;
+  return true;
+}
 
 function valueOk(v) {
   if (!CHARS.test(v) || NEGATIVE.test(v) || VIEWPORT.test(v)) return false;
@@ -47,8 +65,8 @@ export function safeStyle(text) {
     const i = decl.indexOf(':');
     if (i < 1) continue;
     const prop = decl.slice(0, i).trim().toLowerCase();
-    const value = decl.slice(i + 1).trim();
-    if (PROPS.has(prop) && valueOk(value)) out.push(prop + ': ' + value);
+    const value = decl.slice(i + 1).replace(/!\s*important\s*$/i, '').trim();   // T2514: stored text never outranks the panel
+    if (PROPS.has(prop) && valueOk(value) && sizeOk(prop, value)) out.push(prop + ': ' + value);
   }
   return out.join('; ');
 }

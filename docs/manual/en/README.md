@@ -31,6 +31,7 @@ The pictures show Northfield Rentals, an equipment rental company we made up. It
 - [Formulas](database/formulas.md)
 - [Import from Excel and CSV](database/import.md)
 - [Tools of the table editor](database/editor-tools.md)
+- [What edablo adds to Baserow](database/beyond-baserow.md)
 
 ## Designer
 
@@ -152,6 +153,7 @@ The pictures show Northfield Rentals, an equipment rental company we made up. It
 - [Health Centre](administration/health-center.md)
 - [Usage](administration/usage.md)
 - [Integrations](administration/integrations.md), in a self-hosted installation
+- [Connect n8n](administration/connect-n8n.md): a complete example, a confirmation with one button
 - [One company or many](administration/companies.md), in a self-hosted installation
 
 ## Support and contact

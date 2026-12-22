@@ -48,7 +48,6 @@
 1 own_fetch thumbnail_prewarm.py
 1 own_fetch update_check.py
 1 own_host router_ai_builder.py
-1 own_tmp geo_common.py
 1 own_tmp pdf_map.py
 1 own_window notif_email.py
 2 table_gate router_aggregate.py

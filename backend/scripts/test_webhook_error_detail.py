@@ -141,6 +141,11 @@ check("a silent exception still yields a usable line",
       _webhook_transport_detail(ConnectTimeout("")))
 check("transport failure honours the label",
       _webhook_transport_detail(ConnectTimeout("x"), "Test webhook").startswith("Test webhook"))
+# T2494: no answer in time is not "could not be delivered": the workflow may still finish.
+from requests.exceptions import ReadTimeout   # noqa: E402
+d = _webhook_transport_detail(ReadTimeout("read timeout=25"))
+check("a read timeout says the call was sent and warns before a second press",
+      d.startswith("Webhook was sent") and "before you press again" in d and "could not be delivered" not in d, d)
 
 print("\n{} passed, {} failed".format(PASS, FAIL))
 sys.exit(1 if FAIL else 0)

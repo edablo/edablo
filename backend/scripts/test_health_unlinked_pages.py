@@ -86,7 +86,7 @@ def main():
                        ("pg_menu", "pg_orphan", "pg_liveonly", "pg_draftonly")]}}
 
         failures = []
-        issues = health_scan._config_ref_issues("t-h")
+        issues = health_scan._config_ref_issues("t-h", [1])
         pages = sorted({(i.get("detail") or {}).get("page_id") for i in issues})
         if "pg_orphan" in pages:
             failures.append("page outside the menu still reported: %s" % pages)

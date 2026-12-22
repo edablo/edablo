@@ -4,7 +4,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { X, Search, Copy, Database, Loader2, AlertTriangle } from 'lucide-react';
 import { ACCENT, Z } from '../../constants';
-import { apiGet } from '../../api/client';
+import { getLinkUsage } from '../../api/baserow';
 import { RichTextPreview } from '../RichTextCell';
 import useEscapeKey from '../../hooks/useEscapeKey';
 
@@ -261,15 +261,14 @@ function DuplicateFieldModal({ prompt, onClose, onDuplicate }) {
 function LinkContextDeleteModal({ state, tableId, onCancel, onConfirm }) {
   const { t } = useTranslation(['table', 'common']);
   const [ack, setAck] = useState(false);
-  const [usage, setUsage] = useState(null);   // { records, links, fields } | null
+  const [usage, setUsage] = useState(null);   // { links, hidden } | null (T2512: null = could not be checked)
   const [loading, setLoading] = useState(true);
   const count = state.ids.length;
 
   useEffect(() => {
     let alive = true;
     setLoading(true); setUsage(null);
-    const qs = encodeURIComponent(state.ids.join(','));
-    apiGet(`/api/baserow/tables/${tableId}/link-usage?row_ids=${qs}`)
+    getLinkUsage(tableId, state.ids)
       .then((d) => { if (alive) setUsage(d); })
       .catch(() => { if (alive) setUsage(null); })
       .finally(() => { if (alive) setLoading(false); });
@@ -291,9 +290,15 @@ function LinkContextDeleteModal({ state, tableId, onCancel, onConfirm }) {
         <div className="text-sm" style={{ display:'flex', alignItems:'center', gap:6, minHeight:18 }}>
           {loading
             ? <span style={{ color:'var(--fg-muted)', display:'flex', alignItems:'center', gap:6 }}><Loader2 size={14} className="animate-spin" style={{ flexShrink:0 }} />{t('confirmDelete.linkedChecking')}</span>
-            : (usage && usage.links > 0
-                ? <span style={{ color:'#b45309', fontWeight:500 }}>{t('confirmDelete.linkedUsage', { count: usage.links })}</span>
-                : <span style={{ color:'var(--fg-muted)' }}>{t('confirmDelete.linkedNoOther')}</span>)}
+            // T2512: "no links" only when the server looked and found none at all.
+            : (usage && !usage.links && !usage.hidden
+                ? <span style={{ color:'var(--fg-muted)' }}>{t('confirmDelete.linkedNoOther')}</span>
+                : <span style={{ color:'#b45309', fontWeight:500 }}>
+                    {!usage ? t('confirmDelete.linkedUnknown') : [
+                      usage.links > 0 && t('confirmDelete.linkedUsage', { count: usage.links }),
+                      usage.hidden && t('confirmDelete.linkedHidden'),
+                    ].filter(Boolean).join(' ')}
+                  </span>)}
         </div>
         <label className="text-sm" style={{ display:'flex', alignItems:'flex-start', gap:8, color:'var(--fg-2)', cursor:'pointer' }}>
           <input type="checkbox" checked={ack} onChange={(e) => setAck(e.target.checked)} style={{ marginTop:2, cursor:'pointer' }} />

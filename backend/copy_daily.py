@@ -27,14 +27,14 @@ _TRIES = 3                          # a copy that keeps failing is not retried a
 _RETRY_S = 1800
 _SERVER_TZ = ZoneInfo("Europe/Warsaw")
 _QUIET = (datetime.time(2, 0), datetime.time(4, 45))     # the server's own backups
-_READY = False
 
 
 def _ensure(cur):
-    global _READY
     store.ensure_tables(cur)
-    if _READY:
-        return
+    store.ensure_once("copy_schedule", _ddl)
+
+
+def _ddl(cur):
     cur.execute("""CREATE TABLE IF NOT EXISTS panel.copy_schedule (
         tenant_id text PRIMARY KEY, enabled boolean NOT NULL DEFAULT false, hour integer NOT NULL DEFAULT 20,
         tz text NOT NULL DEFAULT 'Europe/Warsaw', enabled_at timestamptz NOT NULL DEFAULT now(),

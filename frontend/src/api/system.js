@@ -37,7 +37,7 @@ export const getDanglingEntries = () => apiGet('/api/sidebar/dangling-entries');
 // T878: copy a page's config onto a NEW pageId (duplicated nav entry). Server
 // refuses to clobber an existing target and no-ops on a source that was never
 // saved, so callers may fire it best-effort.
-export const duplicatePageConfig = (from, to) => apiPost(`/api/page-config/${to}/duplicate`, { from });
+export const duplicatePageConfig = (from, to) => apiPost(`/api/page-config/${encodeURIComponent(to)}/duplicate`, { from });
 
 // T1542 page templates. listTemplates returns the catalogue WITH each template's
 // `requires` list, because the picker cannot ask for anything until it knows what
@@ -58,7 +58,7 @@ export const applyTemplate = (templateId, mapping, lang) =>
 export const getTemplateGallery = (lang) =>
   apiGet(`/api/templates/gallery?lang=${encodeURIComponent(lang || 'en')}`);
 export const getTemplatePreview = (kind, id, lang) =>
-  apiGet(`/api/templates/preview?kind=${kind}&id=${encodeURIComponent(id)}&lang=${encodeURIComponent(lang || 'en')}`);
+  apiGet(`/api/templates/preview?kind=${encodeURIComponent(kind)}&id=${encodeURIComponent(id)}&lang=${encodeURIComponent(lang || 'en')}`);
 // Creates tables + pages + a menu section, or nothing: a failure answers
 // {detail: {error: 'template_apply_failed', rolledBack, leftovers, message}}.
 // A long timeout on purpose -- a dozen schema calls to Baserow take a while,

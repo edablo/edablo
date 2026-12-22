@@ -29,6 +29,7 @@ from backend import table_access as ta
 tmp = tempfile.mkdtemp()
 ta.tenant_settings_dir = lambda t: os.path.join(tmp, str(t))
 rf.field_meta_dir = lambda t: os.path.join(tmp, str(t), "field_meta")
+rf.require_table_reachable = lambda *a: None   # T2512
 rf.require_table_in_tenant = rta.require_table_in_tenant = lambda *a: None
 rf.effective_role = lambda u: "owner"
 rta.require_owner = lambda u: None

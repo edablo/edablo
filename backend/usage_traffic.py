@@ -80,17 +80,19 @@ def count_window(paths, since_ts: float, until_ts: float, sub_to_tenant: dict) -
             try:
                 d = json.loads(line)
                 ts = float(d["ts"])
-            except (ValueError, KeyError, TypeError):
+                size = int(d.get("size") or 0) + int(d.get("bytes_read") or 0)   # T2513: inside, or one odd line ends the count
+                host = (d.get("request") or {}).get("host")
+            except (ValueError, KeyError, TypeError, AttributeError, OverflowError):
                 skipped += 1
                 continue
             if ts < since_ts or ts >= until_ts:
                 continue
-            t = tenant_for_host((d.get("request") or {}).get("host"), sub_to_tenant)
+            t = tenant_for_host(host, sub_to_tenant)
             if not t:
                 continue
             agg = out.setdefault(t, {"requests": 0, "bytes": 0})
             agg["requests"] += 1
-            agg["bytes"] += int(d.get("size") or 0) + int(d.get("bytes_read") or 0)
+            agg["bytes"] += size
     if skipped:
         out["_skipped"] = skipped
     return out

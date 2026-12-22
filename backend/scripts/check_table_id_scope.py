@@ -50,6 +50,7 @@ BOUNDARY = (
     "require_table_in_tenant",
     "require_table_read",          # T2443 row_access: asks it first
     "require_tables_in_tenant",
+    "require_table_for_schema_edit",   # calls require_table_in_tenant first (T2512)
     "filter_table_ids_in_tenant",
 )
 

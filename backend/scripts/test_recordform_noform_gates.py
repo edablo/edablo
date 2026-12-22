@@ -97,6 +97,7 @@ check('prompt gone from the whole entry', 'SECRET PROMPT' not in json.dumps(r))
 check('display + transitions untouched', r['displayLabel'] == 'Pay' and r['transitions'] == {'a': ['b']})
 check('input entry not mutated', E['editRoles'] == ['owner', 'role3'] and 'prompt' in E['ai_fill'])
 
+R.require_table_reachable = lambda user, tid: None   # T2512: own test, test_t2512_config_files.py
 R._fm_path = lambda tid, tenant=None: os.path.join(tmp, f'fm_{tid}.json')
 json.dump({'fields': {'field_1': E}}, open(R._fm_path(10), 'w'))
 import backend.permissions as P                       # noqa: E402

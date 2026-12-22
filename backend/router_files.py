@@ -13,6 +13,8 @@ import os
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import JSONResponse, StreamingResponse
 from fastapi.concurrency import run_in_threadpool
+from .public_errors import log_answer, upstream_error   # T2513
+from .public_demo import refuse_outbound   # T2513
 from .deps import get_current_user
 from .router_baserow import _br_internal_url, BASEROW_TOKEN, BASEROW_URL
 from .baserow_client import br_host_headers   # T1347
@@ -430,12 +432,13 @@ async def upload_user_file(
                 )
             )
         except Exception as e:
-            raise HTTPException(502, f"Upload to Baserow failed: {e}")
+            raise upstream_error(e, "The file could not be uploaded", "router_files.upload")
     finally:
         await form.close()
 
     if not resp.ok:
-        raise HTTPException(502, f"Baserow upload error {resp.status_code}: {resp.text[:200]}")
+        log_answer("router_files.upload", resp.status_code, resp.text)
+        raise HTTPException(502, f"Baserow upload error {resp.status_code}")
 
     # T137 S1: the fresh file object is rendered immediately (attachment
     # editor preview) -- stamp it with the uploader's tenant token so it
@@ -490,6 +493,7 @@ async def upload_user_file_from_url(
     # the bytes instead of the client sending them, but what lands in the media
     # pool is identical, so it carries the identical gate.
     _require_upload_right(request, current)
+    refuse_outbound(current)   # T2513: the public demo fetches nothing from outside
 
     try:
         body = await request.json()
@@ -519,13 +523,14 @@ async def upload_user_file_from_url(
             )
         )
     except Exception as e:
-        raise HTTPException(502, f"Upload-via-url to Baserow failed: {e}")
+        raise upstream_error(e, "The file could not be fetched from this link", "router_files.upload_from_url")
 
     if not resp.ok:
         _user = url_upload_user_error(resp.status_code, resp.text)
         if _user:   # T2197: the LINK is wrong, not the server -> 422, no GlitchTip issue (#214)
             raise HTTPException(422, _user)
-        raise HTTPException(502, f"Baserow upload-via-url error {resp.status_code}: {resp.text[:200]}")
+        log_answer("router_files.upload_from_url", resp.status_code, resp.text)
+        raise HTTPException(502, f"Baserow upload-via-url error {resp.status_code}")
 
     _out = resp.json()
     try:
@@ -591,7 +596,7 @@ def proxy_file(
             allow_redirects=False,       # T2458: Baserow answers a media file directly
         )
     except Exception as e:
-        raise HTTPException(502, f"File fetch failed: {e}")
+        raise upstream_error(e, "File fetch failed", "router_files.file")
 
     # thumb fallback: Airtable-synced files often have NO Baserow-generated
     # thumbnail (their internal name lacks an extension, so is_image was false at
@@ -612,7 +617,7 @@ def proxy_file(
                 allow_redirects=False,
             )
         except Exception as e:
-            raise HTTPException(502, f"File fetch failed: {e}")
+            raise upstream_error(e, "File fetch failed", "router_files.file")
 
     if 300 <= resp.status_code < 400:      # .ok is True for a redirect
         resp.close()

@@ -281,7 +281,7 @@ def _forwarded_for():
     try:
         req = mcp.get_context().request_context.request
         if req is not None:
-            return _hops(req.headers.get("x-forwarded-for"), req.client.host if req.client else "")
+            return _hops(", ".join(req.headers.getlist("x-forwarded-for")), req.client.host if req.client else "")
     except (LookupError, ValueError, AttributeError):
         pass   # silent-ok: no request in this context; _Gate's copy below
     return _request_hops.get()
@@ -1580,7 +1580,7 @@ def _bapi(method, path, body=None, params=None, headers=None):
 
 
 def _own_or_refuse(row):
-    if row.get("ownedByCaller") is False:
+    if row.get("ownedByCaller") is not True:   # T2514: no answer is not a yes
         raise EbError(f"The proposal {row.get('id')} was made by somebody else or in the panel. This server "
                       f"neither applies nor undoes it. A designer does that in the panel: "
                       f"{_proposal_url(row.get('id'))}")
@@ -1882,9 +1882,11 @@ class _Gate:
         if scope["type"] != "http":
             return await self.app(scope, receive, send)
         path = scope.get("path") or ""
-        hdrs = dict(scope.get("headers") or [])
+        hdrs = {}   # T2514: every value of a repeated header. dict() kept the last one, Starlette gives the first
+        for k, v in scope.get("headers") or []:
+            hdrs.setdefault(k.lower(), []).append(v)
         peer = (scope.get("client") or ("",))[0] or ""
-        hops = _request_hops.set(_hops(hdrs.get(b"x-forwarded-for", b"").decode("latin-1"), peer))
+        hops = _request_hops.set(_hops(b", ".join(hdrs.get(b"x-forwarded-for", [])).decode("latin-1"), peer))
         try:
             return await self._route(path, hdrs, scope, receive, send)
         finally:
@@ -1897,8 +1899,10 @@ class _Gate:
             if not hmac.compare_digest(path.rstrip("/").encode(), HTTP_PATH.encode()):
                 return await self._plain(send, 404, "Not found")
             return await self.app(scope, receive, send)
-        hdr = hdrs.get(b"authorization", b"").decode("latin-1")
-        tok = _bearer(hdr)
+        auth = hdrs.get(b"authorization", [])
+        if len(auth) > 1:   # which of the two would be the person? neither
+            return await self._plain(send, 400, "Send one Authorization header.")
+        tok = _bearer(b"".join(auth).decode("latin-1"))
         if not tok.startswith(TOKEN_PREFIX):
             return await self._plain(send, 401, "Send your edablo personal token: Authorization: Bearer edpat_...",
                                      [(b"www-authenticate", b'Bearer realm="edablo"')])

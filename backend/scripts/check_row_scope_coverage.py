@@ -251,7 +251,7 @@ REGISTER = {
         "T2340: first-run bootstrap -- COUNT(*) of the tenant registry, at "
         "process start, before there is a caller; no row content is read out.",
     "backend/invite_tokens.py":
-        "scans users tables for an invite token, before login.",
+        "reads the email of the ONE users row an invite token names, before login.",
     "backend/notify_assignee.py":
         "resolves an assignee's email to send them mail; server-side job, no caller.",
     "backend/thumbnail_prewarm.py":

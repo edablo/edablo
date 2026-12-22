@@ -10,6 +10,7 @@ from fastapi import APIRouter, Depends, Request, HTTPException, UploadFile, File
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 import auth as _auth
+from .public_errors import upstream_error   # T2513
 from .audit import log_auth   # T1788
 from .deps import get_current_user
 from .baserow_client import br_host_headers   # T1347
@@ -807,7 +808,7 @@ def upload_avatar(request: Request, file: UploadFile = File(...)):
             timeout=60,
         )
     except Exception as e:
-        raise HTTPException(502, f"Avatar upload failed: {e}")
+        raise upstream_error(e, "The picture could not be uploaded", "router_auth.avatar")
     if not up.ok:
         raise HTTPException(502, f"Baserow upload error {up.status_code}")
     _set_avatar_file(login, [{"name": up.json().get("name")}], tenant_id)

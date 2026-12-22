@@ -40,6 +40,7 @@ import time
 
 from fastapi import HTTPException
 
+from .atomic_json import write_json_atomic
 from .edablo_mode import is_self_hosted
 
 # Identify the app: Nominatim's usage policy and OSM's tile policy both block
@@ -210,14 +211,9 @@ def cached(root, key, fetch, ttl=None, max_files=None, max_bytes=None):
     if data is None:
         return None
     try:
-        os.makedirs(root, exist_ok=True)
-        # The temp name carries the pid: two processes writing the same key at
-        # once would otherwise share one .tmp and os.replace() could publish a
-        # half-written file.
-        tmp = "%s.%d.tmp" % (p, os.getpid())
-        with open(tmp, "w", encoding="utf-8") as f:
-            json.dump(data, f, ensure_ascii=False)
-        os.replace(tmp, p)
+        # T2513: a temp name of its own per WRITE. The pid alone was shared by the
+        # threads of one process, which could publish each other's half-written file.
+        write_json_atomic(p, data, ensure_ascii=False)
     except OSError:
         return data     # a full or read-only disk must not fail the request
     sweep_periodically(root, max_files, max_bytes)

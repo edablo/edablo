@@ -11,12 +11,12 @@
 
 <p align="center">
   <a href="https://edablo.com">Website</a> ·
-  <a href="https://demo.edablo.com">Live demo</a> ·
+  <a href="https://edablo.com/">Demo video</a> ·
   <a href="https://docs.edablo.com">Docs</a> ·
   <a href="LICENSE">AGPL-3.0</a>
 </p>
 
-[![The 70-second demo: a page built from widgets over your own data](site/img/demo-poster.png)](https://edablo.com/img/demo.mp4)
+[![The 2-minute demo video: a page built from widgets over your own data](site/img/demo-poster.png)](https://edablo.com/img/demo.mp4)
 
 Think **Airtable Interfaces or Retool, but open source and self-hosted**. Your data lives in
 [Baserow](https://baserow.io) and PostgreSQL next to the panel; you build the screens your

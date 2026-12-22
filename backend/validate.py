@@ -35,6 +35,7 @@ import re
 import datetime
 from .platform_tables import is_machine_rows, locked_value_titles   # T723 S0/S4
 from .pg import pg_connect
+from .tenant_ids import number_or_none   # T2513
 from .schema_lookup import (field_catalog_with_primary, link_meta_many,   # T1347
                             select_options_many)   # T1486
 from .observability.swallow import swallow
@@ -121,12 +122,13 @@ def _ids_from(val):
         if isinstance(it, bool):
             continue
         if isinstance(it, dict):
-            if it.get("id") is not None:
-                out.append(int(it["id"]))
+            n = number_or_none(it.get("id"))
+            if n is not None:
+                out.append(n)
         elif isinstance(it, int):
             out.append(int(it))
-        elif isinstance(it, str) and it.strip().lstrip("-").isdigit():
-            out.append(int(it))
+        elif isinstance(it, str) and number_or_none(it) is not None:
+            out.append(number_or_none(it))
     return out
 
 
@@ -162,7 +164,7 @@ def _select_ok(val, f, multi=False):
             continue
         if isinstance(it, dict):
             oid = it.get("id")
-            if oid is not None and str(oid).strip().isdigit() and int(oid) in f["option_ids"]:
+            if number_or_none(oid) in f["option_ids"]:
                 continue
             v = it.get("value")
             if v is not None and v in f["option_values"]:
@@ -175,8 +177,8 @@ def _select_ok(val, f, multi=False):
                 return False
         elif isinstance(it, str):
             t = it.strip()
-            if t.lstrip("-").isdigit():
-                if int(t) not in f["option_ids"] and t not in f["option_values"]:
+            if number_or_none(t) is not None:
+                if number_or_none(t) not in f["option_ids"] and t not in f["option_values"]:
                     return False
             elif t not in f["option_values"]:
                 return False
@@ -201,10 +203,7 @@ def _option_label(val, f):
         return ""
     if isinstance(val, dict):
         if val.get("id") is not None:
-            try:
-                return labels.get(int(val["id"]))
-            except (TypeError, ValueError):
-                return None
+            return labels.get(number_or_none(val["id"]))
         val = val.get("value")
     if isinstance(val, bool):
         return None
@@ -501,7 +500,7 @@ def _transition_allowed(rules, roles, frm, to, is_automation=False):
     return False
 
 
-def _transition_errors(cur, table_id, payload, schema, row_id, roles, is_automation):
+def _transition_errors(cur, table_id, payload, schema, row_id, roles, is_automation, current=None):
     """T1756: refuse the MOVES a role may not make, for every field in this write
     that carries a workflow. Returns the same {title: {code, params}} map the rest
     of this module speaks; empty means nothing to say.
@@ -551,13 +550,14 @@ def _transition_errors(cur, table_id, payload, schema, row_id, roles, is_automat
         # question this feature will be asked most, and the answer is a pair plus
         # a role -- none of which survives in a 422 the user has already clicked
         # past. log_change is fail-open by design, so this cannot turn a denial
-        # into a 500. The actor is unknown here (validate_write is handed roles,
-        # not a session), so the ROLE SET is what the row carries.
-        _audit_transition_denied(table_id, row_id, title, frm, to, roles, is_automation)
+        # into a 500. T2512: `current` names the person and the company -- without
+        # it the row belonged to nobody and no owner ever saw it. A stranger on a
+        # public form has no login; the company is still known.
+        _audit_transition_denied(table_id, row_id, title, frm, to, roles, is_automation, current)
     return out
 
 
-def _audit_transition_denied(table_id, row_id, title, frm, to, roles, is_automation):
+def _audit_transition_denied(table_id, row_id, title, frm, to, roles, is_automation, current=None):
     """One audit row per refused move (T1756 S5). Never raises: a log that can
     break a request is worse than a log that is missing."""
     try:
@@ -565,7 +565,7 @@ def _audit_transition_denied(table_id, row_id, title, frm, to, roles, is_automat
         log_change('transition_denied', table_id, row_id,
                    {title: {'from': frm, 'to': to,
                             'role': 'automation' if is_automation else sorted(roles or [])}},
-                   None, 'panel')
+                   current, 'panel')
     except Exception:
         swallow('validate.audit_transition_denied')
 
@@ -745,6 +745,11 @@ def _validate_field(cur, f, val, table_id=None, row_id=None):
             return _err("invalid_option_multi")
 
     elif model == "linkrowfield":
+        # T2513: {"id": "abc"} names a record that cannot exist (it was a 500)
+        bad = [str(it["id"])[:40] for it in (val if isinstance(val, list) else [val])
+               if isinstance(it, dict) and it.get("id") is not None and number_or_none(it["id"]) is None]
+        if bad:
+            return _err("linked_not_found", ids=", ".join(bad))
         ids = _ids_from(val)
         if ids and f["link_target"]:
             missing = _link_missing(cur, f["link_target"], ids)
@@ -768,7 +773,7 @@ def _validate_field(cur, f, val, table_id=None, row_id=None):
 
 # ── public entry point ───────────────────────────────────────────
 def validate_write(table_id, payload, tenant_id=None, row_id=None, roles=None,
-                   is_automation=False):
+                   is_automation=False, current=None):
     """Validate a write payload (keyed by field TITLE, in Baserow-PATCH value
     shapes). Returns {field_title: {code, params}} (T34 S3 -- server returns
     codes, never rendered sentences; the frontend translates); an empty dict
@@ -840,7 +845,8 @@ def validate_write(table_id, payload, tenant_id=None, row_id=None, roles=None,
         # there" about a stage that does not exist would be the wrong sentence.
         try:
             errors.update(_transition_errors(cur, tid, relevant, schema, row_id,
-                                             roles, is_automation))
+                                             roles, is_automation,
+                                             current or {"tenant_id": tenant_id}))
         except Exception:
             # A workflow that will not read REFUSES (T1422). The alternative --
             # "no rules loaded, so nothing is restricted" -- is the exact shape

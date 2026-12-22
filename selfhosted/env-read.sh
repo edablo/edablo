@@ -4,6 +4,7 @@
 #
 #   env_get NAME [FILE]     prints the value (FILE defaults to .env)
 #                           exit 0 found, 1 not in the file, 2 found but not readable
+#   one_at_a_time           stops when another backup.sh or restore.sh works here
 #
 # What compose does and this does too:
 #   - the LAST line with the name wins
@@ -78,4 +79,14 @@ env_get() {
       if (bad != "") { printf "%s in %s: %s\n", want, FILENAME, bad > "/dev/stderr"; exit 2 }
       printf "%s", val
     }' "${2:-.env}"
+}
+
+# one_at_a_time: backup.sh and restore.sh stop and start the same containers, so only one of
+# them works in an installation at a time (a backup by hand while the nightly one runs). T2514
+# The lock is on the folder itself: no lock file that root makes and the cron user cannot open.
+one_at_a_time() {
+  command -v flock >/dev/null || { echo "Note: no flock on this server, so nothing stops a second backup or restore from running at the same time." >&2; return 0; }
+  exec 8<.
+  _rc=0; flock -n 8 || _rc=$?
+  [ "$_rc" != 1 ] || { echo "Another ./backup.sh or ./restore.sh is working in this folder. Nothing changed; try again when it is done."; exit 1; }
 }

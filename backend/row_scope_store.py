@@ -48,6 +48,7 @@ import os
 import re
 
 from .atomic_json import write_json_atomic   # T2443
+from .config_lock import config_write_lock   # T2512
 from .observability.swallow import swallow, swallowed
 from .tenant_paths import tenant_settings_dir
 
@@ -173,6 +174,18 @@ def _load_doc(tenant_id):
     return rules, identity
 
 
+def _load_for_write(tenant_id):
+    """_load_doc past the cache: two writes inside one tick of the file clock share
+    an mtime. A file that will not parse still answers with the last good read."""
+    hit = _CACHE.pop(tenant_id, None)
+    try:
+        return _load_doc(tenant_id)
+    except RowScopeUnreadable:
+        if hit is None:
+            raise
+        return hit[1], hit[2]
+
+
 def identity_map(tenant_id) -> dict:
     """{"tableId": int, "emailField": "field_<id>"} or {} when this tenant has
     not mapped its people table. Same file, same mtime cache, same refusal on
@@ -226,18 +239,19 @@ def set_rule(tenant_id, table_id, role, tree) -> dict:
         raise ValueError("role is required")
     if tree is not None and not isinstance(tree, dict):
         raise ValueError("rule must be a filter tree object or null")
-    rules, identity = _load_doc(tenant_id)
-    rules = dict(rules)
-    per_role = dict(rules.get(tid) or {})
-    if tree is None:
-        per_role.pop(role, None)
-    else:
-        per_role[role] = tree
-    if per_role:
-        rules[tid] = per_role
-    else:
-        rules.pop(tid, None)
-    _write(tenant_id, rules, identity)
+    with config_write_lock(path_for(tenant_id)):   # T2512: two saves at once must not drop one of them
+        rules, identity = _load_for_write(tenant_id)
+        rules = dict(rules)
+        per_role = dict(rules.get(tid) or {})
+        if tree is None:
+            per_role.pop(role, None)
+        else:
+            per_role[role] = tree
+        if per_role:
+            rules[tid] = per_role
+        else:
+            rules.pop(tid, None)
+        _write(tenant_id, rules, identity)
     return rules
 
 
@@ -249,9 +263,8 @@ def set_identity_map(tenant_id, table_id, email_field) -> dict:
     mapping does not fail loudly later -- it makes every link rule refuse, and
     "the rule I saved stopped working" is a much harder thing to trace back to
     a typo in a settings screen than a 422 at the moment of typing it."""
-    rules, _old = _load_doc(tenant_id)
     if table_id is None:
-        _write(tenant_id, rules, {})
+        _replace_identity(tenant_id, {})
         return {}
     try:
         tid = int(table_id)
@@ -261,5 +274,11 @@ def set_identity_map(tenant_id, table_id, email_field) -> dict:
     if not _FIELD_COL_RE.match(col):
         raise ValueError('emailField must look like "field_<id>"')
     ident = {"tableId": tid, "emailField": col}
-    _write(tenant_id, rules, ident)
+    _replace_identity(tenant_id, ident)
     return ident
+
+
+def _replace_identity(tenant_id, ident):
+    with config_write_lock(path_for(tenant_id)):   # T2512
+        rules, _old = _load_for_write(tenant_id)
+        _write(tenant_id, rules, ident)

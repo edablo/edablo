@@ -11,7 +11,7 @@ This chapter shows how to add, open and change a record, how to link records, an
 | **Create record** in the toolbar | Opens a form with the important fields. |
 | **Add row** under a table | Adds an empty row that you fill cell by cell. |
 | **Insert row above** or **Insert row below** in the [row menu](table.md#menu-of-a-row) | Adds an empty row in this place. |
-| **Duplicate** in the row menu | Copies a record. Change what is different. |
+| **Duplicate** in the row menu | Copies a record. Change what is different. Fields that you may not see or may not edit stay empty in the copy. |
 | **New record** in a link field | Adds a record of the linked table and links it. |
 
 You see only the ways that the designer allows for your role.

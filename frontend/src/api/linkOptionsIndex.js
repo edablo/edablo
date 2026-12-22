@@ -34,9 +34,9 @@
 // identical requests -- visible in the log as back-to-back duplicates.
 
 import { loginHref } from '../state/loginReturn';   // T1957
-// T1994: this module uses raw fetch(), not apiFetch, so the reader's alphabet
-// has to be sent here explicitly -- the server orders the candidates with it.
-import { COLLATION_LOCALE } from '../utils/sortingFns';
+// T2514: apiFetch, not a raw fetch: it sends the open snapshot, the draft flag and the
+// reader's alphabet (T1994: the server orders the candidates with it), and it gives up in time.
+import { apiFetch } from './client';
 
 const TTL = 60_000; // 60s, unchanged from the picker's own cache
 
@@ -99,7 +99,7 @@ async function fetchIndex(req, withRow) {
       + `${req.brTableId ?? 'undefined'}/${req.brFieldId ?? 'undefined'})`);
   }
   const url = `/api/baserow/tables/${req.brTableId}/links/${req.brFieldId}/options${qs}`;
-  const res = await fetch(url, { credentials: 'include', headers: { 'X-Collation-Locale': COLLATION_LOCALE } });
+  const res = await apiFetch(url, { noOfflineReport: true });
   if (res.status === 401) {
     window.location.href = loginHref();
     const err = new Error('unauthorized');

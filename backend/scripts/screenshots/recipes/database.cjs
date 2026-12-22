@@ -440,6 +440,17 @@ Object.assign(module.exports, {
     await t.page.waitForTimeout(500);
     return part(t, w, /^Through link field/, /^Decimal places/);
   },
+  'field-rollup-join.png': async (t) => {
+    const w = await edit(t, FIELDS, 'Rollup');
+    await w.win.getByText('Days', { exact: true }).first().click();
+    await t.page.getByText('Number', { exact: true }).last().click();
+    await t.page.waitForTimeout(500);
+    await w.win.locator('select').filter({ hasText: 'Join text' }).first().selectOption({ label: 'Join text' });
+    await w.win.getByText('\u2014 pick a sort field \u2014').click({ timeout: 15000 });   // "Checking\u2026" before that
+    await t.page.getByText('From', { exact: true }).last().click();
+    await w.win.locator('[data-sort-key]').waitFor();
+    return part(t, w, /^Through link field/, /^Filter records/);
+  },
 
   // field-display.md
   'field-display-link-variants.png': async (t) => exampleTable(t, 'Link with a text', { width: 1120 }),
@@ -495,6 +506,15 @@ Object.assign(module.exports, {
     await range.nth(0).fill('1');
     await range.nth(1).fill('5000');
     return part(t, w, /^Constraints/, /^Progress bar/);
+  },
+  'field-date-allowance.png': async (t) => {
+    const key = 'field_' + await fieldId(t, FIELDS, 'Date');
+    await t.fake(new RegExp(`/api/field-meta/${t.tableNamed(FIELDS).id}`), (real) => { real.fields[key] = { ...real.fields[key], dateAllowance: 'today_future' }; return real; });
+    const w = await exampleTable(t, 'Date and time', { width: 1200 });
+    await w.locator('td').filter({ hasText: /^\d\d\/\d\d\/\d{4}$/ }).last().dblclick();
+    const today = t.page.locator('button:visible').filter({ hasText: /^Today$/ }).last();
+    await today.waitFor({ timeout: 8000 });
+    return { loc: today.locator('xpath=../..'), pad: 60 };
   },
   'field-roles.png': async (t) => {
     const w = await edit(t, 'Equipment', 'Replacement value');

@@ -314,6 +314,9 @@ there a day later, and now and then after that.
 **Copy the backups to another machine.** The script does not do it, and a copy on the same
 server is lost together with it.
 
+Only one `backup.sh` or `restore.sh` works in an installation at a time: a second one says so and
+changes nothing. The next nightly backup runs as usual.
+
 ### Restore
 
     ./restore.sh backups/20270101-030000
@@ -351,7 +354,9 @@ A restore therefore needs free space for a second copy of the database and the f
 
 **On a new server:** do 2.1 and 2.2, copy the backup folder over, then run `./restore.sh
 <folder>` straight away (no `init-env.sh`), with `--key` when it is encrypted. There the
-backup's `.env` is used whole, version included. Use the same or a newer edablo version and the
+backup's `.env` is used whole, version included: the script shows the image the backup names
+and asks before anything of it runs. On a server with an installation, the image installed
+there opens an encrypted backup. Use the same or a newer edablo version and the
 same `BASEROW_IMAGE`; if that is the patched image, build it first (section 8).
 
 Test a restore on a spare machine now and then: a backup is only as good as the last time

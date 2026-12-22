@@ -149,7 +149,7 @@ class BaserowOps:
                      raise_400_as_422=True, timeout=120)
         invalidate_schema_cache(int(table_id))
         if body.get("link_row_table_id"):
-            invalidate_schema_cache(int(body["link_row_table_id"]))
+            invalidate_schema_cache(int(body["link_row_table_id"]))   # int-ok: our own field definition
         return made
 
     def rename_field(self, field_id, name):

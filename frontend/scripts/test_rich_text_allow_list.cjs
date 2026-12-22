@@ -30,7 +30,7 @@ for (const ok of [
   'color: #1f2937', 'color: rgb(31, 41, 55)', 'background: rgba(0,0,0,.05)', 'font-size: 13px', 'line-height: 1.5',
   'padding: 8px 12px', 'margin: 0 auto', 'border: 1px solid #e5e7eb', 'border-radius: 6px', 'overflow: hidden',
   'font-family: "Segoe UI", -apple-system, sans-serif', 'font: 12px/1.4 Arial', 'width: 100%', 'display: flex',
-  'text-align: center', 'white-space: pre-wrap', 'color: red !important', 'vertical-align: top',
+  'text-align: center', 'white-space: pre-wrap', 'vertical-align: top',
 ]) assert.strictEqual(safeStyle(ok), ok, 'kept: ' + ok);
 
 const rich = src('components/RichTextCell.jsx');

@@ -13,11 +13,12 @@ from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Header
 from fastapi.responses import JSONResponse
+from .public_errors import upstream_error   # T2513
 from .deps import get_current_user
 from .pg import pg_connect
 from . import sql_ident as _sid
 from .tenant_context import require_table_in_tenant, require_table_for_schema_edit
-from .tenant_ids import require_field_in_tenant, require_definition_refs   # T2430
+from .tenant_ids import request_int, require_field_in_tenant, require_definition_refs   # T2430
 from .tenant_manager import tenant_app_ids  # T38: multi-base table listing
 from .permissions import blocked_cols_for_request
 from .tenant_paths import conditional_rollups_dir
@@ -1324,13 +1325,13 @@ def move_raw_field(table_id: int, field_id: int, body: dict, _user=Depends(get_c
     before_id = body.get("before_id")
     after_id = body.get("after_field_id")
     if after_id is not None and before_id is None:
-        before_id = _next_field_id_in_order(table_id, int(after_id), exclude_id=field_id)
+        before_id = _next_field_id_in_order(table_id, request_int(after_id, "after_field_id"), exclude_id=field_id)
     try:
         _pg_reorder_field(table_id, field_id, before_id)
     except HTTPException:
         raise
     except Exception as exc:
-        raise HTTPException(502, f"Failed to move field: {exc}")
+        raise upstream_error(exc, "Failed to move field", "router_rawdata_fields.move")
     invalidate_schema_cache(table_id)
     _schema_audit("move_field", table_id, field_id, {"before_id": before_id, "after_field_id": after_id}, _user)
     return JSONResponse({"ok": True})
@@ -1397,6 +1398,6 @@ def set_primary_field(table_id: int, body: dict, _user=Depends(get_current_user)
     except HTTPException:
         raise
     except Exception as exc:
-        raise HTTPException(502, f"Failed to set primary field: {exc}")
+        raise upstream_error(exc, "Failed to set primary field", "router_rawdata_fields.primary")
     finally:
         conn.close()

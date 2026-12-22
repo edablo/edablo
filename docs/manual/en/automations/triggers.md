@@ -44,10 +44,12 @@ Like "Rows are updated", but only for the fields you choose. Use it when an auto
 | Setting | What it does | Default |
 |---|---|---|
 | **Every** | Minute, Hour, Day, Week or Month | Day |
+| **On** (for Week) | The day of the week | Monday |
+| **On day** (for Month) | The day of the month, 1 to 31 | 1 |
 | **At hour** | 0 to 23. Shown for Day, Week and Month. | 9 |
 | **At minute** (for Hour) or **Minute** | 0 to 59. Not shown for the choice Minute. | 0 |
 
-Example: Every Day, At hour 7, Minute 30 runs at 7:30. The server's clock counts. Look at the first run in the history and correct the hour if your time zone is different. To try it without waiting, press [Run now](runs.md#test-run).
+Example: Every Day, At hour 7, Minute 30 runs at 7:30. The hour counts in the **Time zone** shown under the settings. It is UTC until you change it: press **Use** with the name of your own zone next to it. To try it without waiting, press [Run now](runs.md#test-run).
 
 ![A daily schedule](../../../screenshots/auto-trigger-periodic.png)
 
@@ -58,7 +60,8 @@ The automation starts when a program sends a `POST` to its address.
 1. Choose **HTTP trigger** and click Save draft once. Before that there is no address.
 2. **Webhook URL** shows the address. **Copy URL** puts it on the clipboard.
 3. Enter it in the other program. Send the data as JSON.
-4. In later steps the data is under "Request data".
+4. To try the draft, press **Test run** and send the data to the address with `?test=true` at its end. Without that ending only the published automation answers.
+5. In later steps the data is under "Request data". After the first call every value also stands in Variables by its name, under "Data of the last call".
 
 The long code in the address is the secret: whoever knows the address can start the automation. Give it only to the program that calls it.
 

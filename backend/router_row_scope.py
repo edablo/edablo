@@ -39,6 +39,7 @@ from .row_scope import (_has_conditions, inexact_token_leaves, leaves,
 from .row_scope_store import RowScopeUnreadable, identity_map, load, set_rule, set_identity_map
 from .schema_lookup import field_catalog
 from .tenant_context import require_table_in_tenant
+from .tenant_ids import request_int   # T2513
 from .tenant_settings import load_tenant_roles
 from . import people_map as _people
 from . import user_tokens as _utok
@@ -79,7 +80,7 @@ def get_row_scope(current=Depends(get_current_user)):
 @router.get("/api/row-scope/{table_id}")
 def get_table_row_scope(table_id: str, current=Depends(get_current_user)):
     require_owner(current)
-    tid = int(table_id)
+    tid = request_int(table_id, "table id")
     require_table_in_tenant(tid, current.get("tenant_id"))
     try:
         data = _payload(current.get("tenant_id"))
@@ -178,7 +179,7 @@ def put_table_row_scope(table_id: str, body: dict = Body(...),
     """Set (`rule` = a filter tree) or clear (`rule` = null) one role's rule on
     one table. Body: {"role": "role3", "rule": {...}|null}."""
     require_owner(current)
-    tid = int(table_id)
+    tid = request_int(table_id, "table id")
     tenant_id = current.get("tenant_id")
     require_table_in_tenant(tid, tenant_id)
 
@@ -343,7 +344,7 @@ def put_identity_map(body: dict = Body(...), current=Depends(get_current_user)):
         _people.clear_cache(tenant_id)
         return _payload(tenant_id)
 
-    tid = int(raw_tid)
+    tid = request_int(raw_tid, "tableId")
     require_table_in_tenant(tid, tenant_id)
     col = str(body.get("emailField") or "").strip()
     conn = pg_connect()

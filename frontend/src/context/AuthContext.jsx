@@ -5,6 +5,7 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import { getMe, logoutUser } from "../api/auth";
 import { syncInterfaceMode, clearInterfaceMode } from "../state/interfaceView";
+import { clearClipboardWidgets } from "../utils/storage";
 import { clearAllDrafts } from "../utils/formDraftStore";   // T2150
 import { _reset as resetAiFillJobs } from "../state/aiFillJobs";   // T2150: _loaded must not outlive the session
 import { exitBeta } from "../state/releaseChannel";   // T84-S2: logout returns to LIVE
@@ -44,6 +45,7 @@ export function AuthProvider({ children }) {
     await logoutUser();                                // hits the current process (beta or live) where the session lives
     forgetSession();                                   // T1783: the next visit to /login has nothing to ask about
     clearInterfaceMode();                              // T58/T67: don't leak draft view / mode to the next user
+    clearClipboardWidgets();                           // T2514
     clearAllDrafts(); resetAiFillJobs();               // T2150: unsaved form input and AI-fill bookkeeping of the signed-out person
     // T84-S2: an explicit logout is the user saying "I'm done" — drop the beta
     // channel cookie so the login screen (and the next session) loads on LIVE.

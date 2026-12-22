@@ -36,6 +36,7 @@ from fastapi import APIRouter, Body, Depends, HTTPException, Query, Request
 
 from .deps import get_current_user
 from .tenant_context import request_host, require_table_in_tenant, tenant_id_from_host
+from .tenant_ids import request_int   # T2513
 from .permissions import can_design, interface_namespace
 from .tenant_paths import NS_LIVE   # T1533: NS_DRAFT left with the mint core
 from .baserow_client import _br_read, _br_as_user
@@ -257,7 +258,9 @@ def _login_gate(link: dict, request: Request):
     if not link.get("require_login"):
         return None
     cur = _optional_user(request)
-    if not cur:
+    # T2512: a user of the link's OWN company. Where the address names no company
+    # (self-hosted, one address for several) any session used to pass.
+    if not cur or str(cur.get("tenant_id") or "") != str(link.get("tenant_id") or ""):
         raise HTTPException(status_code=401, detail={"loginRequired": True})
     return cur
 
@@ -938,7 +941,7 @@ def submit_public_form_preview(body: dict = Body(...),
     path the anonymous submit takes (create_row_core, skip_edit_roles), so the
     previewed behaviour IS the behaviour. Attributed to the signed-in designer;
     audit source=form_preview; no link, so no use counters or claims."""
-    tid = int(body.get("tableId") or 0)
+    tid = request_int(body.get("tableId") or 0, "tableId")
     form_id = str(body.get("formId") or "")
     values = body.get("values")
     tenant_id = current["tenant_id"]

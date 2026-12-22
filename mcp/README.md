@@ -32,15 +32,18 @@ server is reached by. `localhost`, `127.0.0.1` and `[::1]` (with or without a po
   accepted; `*` switches the check off on purpose. When several instances share one host and differ
   by a secret path, they all get the same value.
 - **Where it is set:** the environment of the server process (an env file loaded by your service
-  manager, or `environment:` in compose). The start log warns while the variable is unset.
+  manager, or `environment:` in compose). The start log warns while the variable is unset. The self-hosted
+  `docker-compose.yml` passes it on and fills in `EDABLO_DOMAIN` when it is empty (T2514).
 - **Apply:** restart the server.
 - **Check:** a request with a foreign `Host` header, e.g.
   `curl -s -o /dev/null -w '%{http_code}' -H 'Host: evil.example' http://127.0.0.1:<port>/<path>`,
   must answer 421 once set; the real connector URL must still answer as before.
 - With several instances, change ONE first (not the one in use), run the check, then the rest.
 
-## Limits (T2477)
+## Limits (T2477, T2514)
 
+- **Options of a choice field** are changed here only in a table with up to 50 000 records: the values are copied
+  first (`EDABLO_MCP_DATA_DIR`/select-backup). Copies older than 90 days are removed when the next one is written.
 - **Every client sends its own token:** the token is checked with edablo before anything is answered, also
   before `initialize` and `tools/list`. The answer is kept for 60 seconds (by hash); every tool call is still
   checked by edablo itself. A refused token gets 401, too many wrong ones 429, edablo not answering 503.

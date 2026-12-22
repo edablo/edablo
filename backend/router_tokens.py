@@ -40,6 +40,7 @@ import os
 from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import BaseModel
 
+from .public_errors import upstream_error   # T2513
 from .deps import get_current_user
 from .permissions_common import refuse_unreadable, require_owner   # T2464, T1347
 from .pg import pg_connect, PgError
@@ -509,7 +510,7 @@ def set_token_permissions(row_id: int, req: PermsReq, current=Depends(get_curren
     except HTTPException:
         raise
     except Exception as e:
-        raise HTTPException(502, f"Could not update token permissions: {e}")
+        raise upstream_error(e, "Could not update token permissions", "router_tokens.set_token_permissions")
     flag_failure = None
     if tables is None:
         try:

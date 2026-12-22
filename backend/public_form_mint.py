@@ -33,6 +33,7 @@ from fastapi import HTTPException
 from .pg import pg_connect
 from .validate import validate_write
 from .tenant_context import require_table_in_tenant
+from .tenant_ids import request_int   # T2513
 from .tenant_paths import NS_DRAFT
 
 
@@ -57,12 +58,12 @@ def mint_link(tenant_id: str, login: str, body: dict, field_gate=None) -> dict:
     mode = str(body.get("mode") or "update").strip().lower()
     if mode not in ("update", "create"):
         raise HTTPException(status_code=400, detail="Unknown mode.")
-    tid = int(body.get("tableId") or 0)
+    tid = request_int(body.get("tableId") or 0, "tableId")
     if not tid:
         raise HTTPException(status_code=400, detail="tableId is required.")
     require_table_in_tenant(tid, tenant_id)
 
-    row_id = int(body.get("rowId") or 0)
+    row_id = request_int(body.get("rowId") or 0, "rowId")
     if mode == "update" and not row_id:
         raise HTTPException(status_code=400, detail="rowId is required for an update link.")
 

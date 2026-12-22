@@ -30,7 +30,7 @@
 
 import { canDesign, previewRoles } from '../utils/roles';
 import { setViewAs } from '../api/system';   // T1535 S3
-import { readSessionJSON, writeSessionJSON, removeSessionKey, readSessionRaw, writeSessionRaw } from '../utils/storage';   // T1883, T1924
+import { readSessionJSON, writeSessionJSON, removeSessionKey, readSessionRaw, writeSessionRaw, SNAPSHOT_KEY } from '../utils/storage';   // T1883, T1924
 
 const MODE_KEY    = 'edablo_iface_mode';   // 'live' | 'viewas' | 'design'
 const DRAFT_KEY   = 'edablo_read_draft';   // '1' = interface GETs hit the draft namespace
@@ -220,5 +220,6 @@ export function clearInterfaceMode() {
     sessionStorage.removeItem(PREVIEW_KEY);
   } catch {}
   removeSessionKey(AWAY_KEY);   // T1924
+  removeSessionKey(SNAPSHOT_KEY);   // T2514: the next person does not open in somebody's snapshot
   clearBuilderExcursion();   // T1883
 }

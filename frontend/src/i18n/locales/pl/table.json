@@ -75,6 +75,8 @@
     "linkedUsage_many": "Obecnie powiązany w {{count}} miejscach w aplikacji.",
     "linkedUsage_other": "Obecnie powiązany w {{count}} miejsca w aplikacji.",
     "linkedNoOther": "Nie znaleziono innych powiązań dla tych rekordów.",
+    "linkedHidden": "Część powiązań jest w miejscach, których Twoja rola nie widzi.",
+    "linkedUnknown": "Nie udało się sprawdzić, gdzie te rekordy są powiązane.",
     "linkedAck_one": "Rozumiem, że to usunie rekord wszędzie tam, gdzie jest powiązany.",
     "linkedAck_few": "Rozumiem, że to usunie rekordy wszędzie tam, gdzie są powiązane.",
     "linkedAck_many": "Rozumiem, że to usunie rekordy wszędzie tam, gdzie są powiązane.",

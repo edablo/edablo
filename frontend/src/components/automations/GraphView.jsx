@@ -30,7 +30,7 @@ import { X, Zap, GitBranch, Plus, Trash2 } from 'lucide-react';
 import { ACCENT } from '../../constants';
 import { nodeAction, controlCls, AddActionMenu, ConditionField } from './StepCards';
 import StepCardBody from './StepCardBody';
-import TriggerCard, { TRIGGER_TYPES } from './TriggerCard';
+import TriggerCard, { TRIGGER_TYPES, WEEKDAYS } from './TriggerCard';
 import { nodeKind } from './editorSerde';
 import { normTraceStatus, traceStatusColor } from './runTrace';
 import { TraceCardWrap } from './TraceBits';
@@ -49,7 +49,9 @@ function nodeMeta(n, tableName) {
     if ((n && n.type) === 'periodic') {
       const hh = String(svc.hour ?? 0).padStart(2, '0');
       const mm = String(svc.minute ?? 0).padStart(2, '0');
-      sub = String(svc.interval || 'DAY').toLowerCase() + ' @ ' + hh + ':' + mm;
+      const day = svc.interval === 'WEEK' ? ' on ' + WEEKDAYS[Number(svc.day_of_week) || 0]
+        : svc.interval === 'MONTH' ? ' on day ' + (svc.day_of_month ?? 1) : '';
+      sub = String(svc.interval || 'DAY').toLowerCase() + day + ' @ ' + hh + ':' + mm;
     } else {
       sub = tableName(svc.table_id);
     }
@@ -242,7 +244,7 @@ function NodePanel({ node, meta, editor, run, tables, fieldsByTable, tableName, 
           </div>
         ) : (
           <div className="space-y-2">
-            <StepCardBody node={node} draft={draft} set={d => setDraft(node.id, d)} tables={tables}
+            <StepCardBody node={node} draft={draft} set={d => setDraft(node.id, d)} tables={tables} aiModels={editor.aiModels}
               fieldsByTable={fieldsByTable} vars={formulaVars} workflowId={editor.workflowId}
               listSources={editor.listSourcesFor(node.id)} fileSources={editor.fileSourcesFor(node.id)} />
             {kind === 'iter' && (
@@ -292,7 +294,7 @@ export default function GraphView({ nodes, graph, tables, fieldsByTable, trace, 
 
   const { rfNodes, rfEdges } = useMemo(() => {
     const base = buildFlow(nodes, graph);
-    const pos = Object.fromEntries(base.rfNodes.map(n => [n.id, n.position]));
+    const pos = Object.fromEntries(base.rfNodes.map(n => [n.id, { ...n.position, next: n.after ?? n.position.y + ROW_H }]));
     const rfN = [];
     const rfE = [];
     for (const n of base.rfNodes) {
@@ -363,7 +365,7 @@ export default function GraphView({ nodes, graph, tables, fieldsByTable, trace, 
       const plus = (id, afterId, target) => {
         const p = pos[String(afterId)];
         if (!p) return;
-        rfN.push({ id, position: { x: p.x, y: p.y + ROW_H * 0.72 }, type: 'step', selectable: false,
+        rfN.push({ id, position: { x: p.x, y: p.next - ROW_H * 0.28 }, type: 'step', selectable: false,
           data: { plus: true, target } });
         rfE.push({ id: String(afterId) + '->' + id, source: String(afterId), target: id,
           type: 'smoothstep', style: { strokeDasharray: '3 4', opacity: 0.6 } });

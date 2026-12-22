@@ -1,5 +1,5 @@
 <!-- covers:  -->
-<!-- settings: components/automations/StepCards.jsx, components/automations/NewStepCards.jsx -->
+<!-- settings: components/automations/StepCards.jsx, components/automations/NewStepCards.jsx, components/automations/AiCard.jsx -->
 # Actions
 
 Actions are the steps after the trigger. They run one after another. Press **Add action** to choose one, **Cancel** closes the list. The owner and designers can build them.
@@ -86,6 +86,7 @@ Reads one row, so that later steps can use its fields. Choose the **Table** and 
 |---|---|
 | **Table** | Where to read |
 | **Filters** | Which rows. **Add filter** adds a line: field, operator, value. With several lines choose AND (all must fit) or **OR** (one is enough). The field list is empty until you choose a table (**Pick a table first**). |
+| **Rows at most** | How many rows the step reads: 200 in a new step, up to 1000. The rest is left out without a message |
 | **Search (optional)** | Text that must occur anywhere in the row |
 
 | Operator | Fits when |
@@ -93,11 +94,11 @@ Reads one row, so that later steps can use its fields. Choose the **Table** and 
 | **is**, **is not** | The value is the same, or not the same |
 | **contains**, **doesn't contain** | The text occurs, or does not occur |
 | > , >= , < , <= | Compares numbers |
-| **select is** | A single select has this option |
+| **select is** | A single select has this option. Choose it under **Option** |
 | **checkbox is** | The checkbox is on or off |
 | **is empty**, **is not empty** | The field has no value, or any value |
 
-Use the result in [Iterate on items](#iterate-on-items).
+Use the result in [Iterate on items](#iterate-on-items). You can also use it without a loop: in Variables each field stands as "Number of all rows", "Open amount of all rows" and so on, and gives the values of all rows, one on each line. One e-mail can then name every overdue invoice.
 
 ![Reading the overdue invoices](../../../screenshots/auto-action-list.png)
 
@@ -152,9 +153,10 @@ Greyed out until the person who runs the server adds an AI provider to the datab
 |---|---|---|
 | **Prompt** | What the model should do. Add values from the row with a formula. | Empty |
 | **Output** | **text** gives free text. **choice** makes the model choose one answer. | **text** |
+| **Choices** (for choice) | The answers it can choose from, with commas between them | Empty |
 | **Temperature** | 0 to 2. Low gives the same answer each time, high gives variety. | The provider's |
-| **AI provider** | Name of the provider | Set on the server |
-| **Model** | Name of the model | Set on the server |
+| **AI provider** | One of the providers set up on the server | The first one |
+| **Model** | One of the models of this provider | The first one |
 
 The answer is in the variable "Result". The data in the prompt goes to the AI provider.
 
