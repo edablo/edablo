@@ -1,0 +1,23 @@
+{
+  "$comment": "T2151 (audit S-27): Record detail view keys (RecordDetailDisplayCfg). recordLayoutId is the shared key from type_config.",
+  "properties": {
+    "recordSource": {
+      "type": "string",
+      "enum": [
+        "firstOfFilter",
+        "pinned"
+      ],
+      "description": "Record detail: which record shows: the first one the filter returns, or a pinned row.",
+      "x-pl": "Szczegóły rekordu: który rekord widać: pierwszy zwrócony przez filtr albo przypięty wiersz."
+    },
+    "pinnedRowId": {
+      "type": [
+        "integer",
+        "string",
+        "null"
+      ],
+      "description": "Record detail: the pinned row, with recordSource pinned.",
+      "x-pl": "Szczegóły rekordu: przypięty wiersz, przy recordSource pinned."
+    }
+  }
+}

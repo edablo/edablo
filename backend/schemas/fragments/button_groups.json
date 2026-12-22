@@ -1,0 +1,16 @@
+{
+  "type": "array",
+  "description": "Headed groups of buttons in a dropdown, in menu order; a button joins one through its `group` name.",
+  "x-pl": "Grupy przycisków z nagłówkiem w menu, w kolejności menu; przycisk trafia do grupy przez swoje `group` (nazwa).",
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["name"],
+    "description": "One group: the heading the menu shows above its buttons.",
+    "x-pl": "Jedna grupa: nagłówek pokazywany w menu nad jej przyciskami.",
+    "properties": {
+      "name": {"type": "string", "minLength": 1, "description": "Group heading; buttons carry the same text in `group`.", "x-pl": "Nagłówek grupy; przyciski mają ten sam tekst w `group`."},
+      "icon": {"type": "string", "description": "Lucide icon beside the heading.", "x-pl": "Ikona Lucide obok nagłówka."}
+    }
+  }
+}

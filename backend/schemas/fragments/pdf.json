@@ -1,0 +1,122 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "description": "The PDF export button of this element.",
+  "x-pl": "Przycisk eksportu do PDF tego elementu.",
+  "properties": {
+    "enabled": {
+      "type": [
+        "boolean",
+        "null"
+      ],
+      "description": "Shows a PDF button.",
+      "x-pl": "Pokazuje przycisk PDF."
+    },
+    "header": {
+      "type": [
+        "boolean",
+        "null"
+      ],
+      "description": "The PDF starts with the tenant header; null leaves it to the server default.",
+      "x-pl": "PDF zaczyna się nagłówkiem tenanta; null zostawia to domyślnej decyzji serwera."
+    },
+    "orientation": {
+      "type": "string",
+      "enum": [
+        "auto",
+        "portrait",
+        "landscape"
+      ],
+      "description": "Page orientation of the PDF.",
+      "x-pl": "Orientacja strony PDF."
+    },
+    "colors": {
+      "type": [
+        "boolean",
+        "null"
+      ],
+      "description": "Keep colours in the PDF.",
+      "x-pl": "Zachowaj kolory w PDF."
+    },
+    "title": {
+      "type": "string",
+      "description": "Title printed on the PDF.",
+      "x-pl": "Tytuł drukowany na PDF."
+    },
+    "filename": {
+      "type": "string",
+      "description": "Name of the downloaded file.",
+      "x-pl": "Nazwa pobieranego pliku."
+    },
+    "labels": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "What the print button of a table offers: the PDF alone, or the PDF or a sheet of labels set up here.",
+      "x-pl": "Co oferuje przycisk druku tabeli: sam PDF albo PDF lub arkusz etykiet ustawiony tutaj.",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "description": "The print button opens a choice between the PDF and a sheet of labels.",
+          "x-pl": "Przycisk druku otwiera wybór między PDF a arkuszem etykiet."
+        },
+        "codeFieldId": {
+          "type": "string",
+          "x-ref": "field",
+          "x-role": "the label code",
+          "description": "Field whose value is encoded on each label.",
+          "x-pl": "Pole, którego wartość jest zakodowana na każdej etykiecie."
+        },
+        "codeFieldLabel": {
+          "type": "string",
+          "readOnly": true,
+          "description": "Cached field title.",
+          "x-pl": "Zapamiętana nazwa pola."
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "qr",
+            "code128",
+            "ean13"
+          ],
+          "description": "Symbology of the code on a label.",
+          "x-pl": "Rodzaj kodu na etykiecie."
+        },
+        "cols": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 12,
+          "description": "Labels across the sheet.",
+          "x-pl": "Liczba etykiet w poprzek arkusza."
+        },
+        "wMm": {
+          "type": "number",
+          "minimum": 10,
+          "maximum": 210,
+          "description": "Label width in millimetres.",
+          "x-pl": "Szerokość etykiety w milimetrach."
+        },
+        "hMm": {
+          "type": "number",
+          "minimum": 10,
+          "maximum": 297,
+          "description": "Label height in millimetres.",
+          "x-pl": "Wysokość etykiety w milimetrach."
+        },
+        "showText": {
+          "type": "boolean",
+          "description": "The value is printed under the code.",
+          "x-pl": "Wartość jest drukowana pod kodem."
+        }
+      }
+    },
+    "visibleTo": {
+      "x-use": "visible_to"
+    },
+    "ownerOnly": {
+      "type": "boolean",
+      "description": "Only the owner sees the PDF button.",
+      "x-pl": "Przycisk PDF widzi tylko właściciel."
+    }
+  }
+}

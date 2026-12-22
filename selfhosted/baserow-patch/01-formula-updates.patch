@@ -1,0 +1,66 @@
+--- a/backend/src/baserow/contrib/database/fields/dependencies/update_collector.py
++++ b/backend/src/baserow/contrib/database/fields/dependencies/update_collector.py
+@@ -4,6 +4,7 @@
+ from typing import Any, Dict, List, Optional, Set, Tuple, cast
+ 
+ from django.conf import settings
++from django.db import connection as _edablo_db_connection
+ from django.db.models import Expression, Q, Value
+ 
+ from baserow.contrib.database.fields.field_cache import FieldCache
+@@ -493,6 +494,26 @@
+             # starting rows and the starting rows themselves (their own cells
+             # read through the link).
+             filters.append(Q(id__in=starting_row_ids))
++        # EDABLO patch p2 (2026-10-22): a self-link further down the path. Example:
++        # users.count(filter(Entries, lookup(Entries, 'Icon'))) where entries.Icon =
++        # count(entries.Dup) and Dup links entries to entries (no related field).
++        # Changing Dup on a starting row changes that row's own Icon, so every row
++        # reaching the STARTING rows via path[:-1] must be recalculated too. Stock
++        # Baserow only covers this for a path of length 1 (block above); for a longer
++        # path it matches only rows reaching rows that still link TO the starting
++        # rows, and the deleted-m2m fallback needs a related field a self-link may
++        # not have. Measured: removing the last link of a pair left users.count stale
++        # 1 instead of 0 every time (sequential, parallel and batch updates alike).
++        _edablo_last = path_to_starting_table[-1]
++        if (
++            len(path_to_starting_table) > 1
++            and _edablo_last.link_row_table_id == _edablo_last.table_id
++        ):
++            _edablo_head = (
++                "__".join([p.db_column for p in path_to_starting_table[:-1]])
++                + "__id__in"
++            )
++            filters.append(Q(**{_edablo_head: starting_row_ids}))
+         deleted_q = self._include_rows_connected_to_deleted_m2m_relationships(
+             deleted_m2m_rels_per_link_field,
+             path_to_starting_table,
+@@ -556,6 +577,28 @@
+                         }
+                     ) | ~Q(**{field: expr})
+ 
++            # EDABLO patch (lost update of dependant formulas under concurrency):
++            # the UPDATE below recomputes e.g. count(filter(link, ...)) with one
++            # statement whose snapshot does not see a concurrent transaction that
++            # changed a sibling row of the same parent. Under READ COMMITTED the
++            # UPDATE then waits for that transaction's row lock and writes a value
++            # computed from stale data (measured: 3 parallel PATCHes -> 12/12 wrong).
++            # Locking the target rows first, in a SEPARATE statement, makes the
++            # UPDATE start after the competitor committed, with a fresh snapshot.
++            # Only for row-level updates reaching other rows via links; the
++            # starting rows themselves are already locked by the row update.
++            if (
++                starting_row_ids is not None
++                and path_to_starting_table
++                and _edablo_db_connection.in_atomic_block
++            ):
++                for qs in querysets:
++                    list(
++                        qs.select_for_update(of=("self",))
++                        .order_by("id")
++                        .values_list("id", flat=True)
++                    )
++
+             # Recalculating a row twice is idempotent, so overlapping filters
+             # (e.g. a starting row linking to another starting row) are fine.
+             for qs in querysets:

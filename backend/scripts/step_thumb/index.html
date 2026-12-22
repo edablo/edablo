@@ -1,0 +1,11 @@
+<!doctype html>
+<meta charset="utf-8"><title>step-thumb</title>
+<canvas id="c" width="512" height="512"></canvas>
+<!-- occt-import-js is an emscripten UMD: as a classic script it declares the global
+     `occtimportjs`. Loading it first means entry.js can stay a plain ES module and the
+     whole page needs no bundler. -->
+<script src="./occt-import-js.js"></script>
+<script type="importmap">
+{ "imports": { "three": "./three/three.module.js", "three/addons/": "./three/addons/" } }
+</script>
+<script type="module" src="./entry.js"></script>

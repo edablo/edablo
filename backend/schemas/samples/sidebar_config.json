@@ -1,0 +1,133 @@
+{
+ "source": "edablo-data/demo-catering/draft/sidebar_config/full_config.json on production, read 2026-10-29 (page configs through GET /api/page-config/<id>?draft=1)",
+ "how": "readOnly keys removed by builder_schema.strip_internal (what an AI would have had to generate)",
+ "config": {
+  "sections": [
+   {
+    "id": "start",
+    "label": "Start",
+    "icon": "Home",
+    "color": null,
+    "visibleTo": null,
+    "hidden": false,
+    "subs": [
+     {
+      "id": "pg_d0c001",
+      "label": "Pulpit",
+      "icon": "LayoutDashboard",
+      "url": "/pg_d0c001",
+      "visibleTo": null,
+      "hidden": false
+     }
+    ]
+   },
+   {
+    "id": "sprzedaz",
+    "label": "Sprzedaż",
+    "icon": "Briefcase",
+    "color": null,
+    "visibleTo": null,
+    "hidden": false,
+    "subs": [
+     {
+      "id": "pg_d0c002",
+      "label": "Klienci",
+      "icon": "Users",
+      "url": "/pg_d0c002",
+      "visibleTo": null,
+      "hidden": false
+     },
+     {
+      "id": "pg_d0c003",
+      "label": "Subskrypcje",
+      "icon": "ClipboardList",
+      "url": "/pg_d0c003",
+      "visibleTo": null,
+      "hidden": false
+     }
+    ]
+   },
+   {
+    "id": "kuchnia",
+    "label": "Kuchnia",
+    "icon": "ChefHat",
+    "color": null,
+    "visibleTo": null,
+    "hidden": false,
+    "subs": [
+     {
+      "id": "pg_d0c008",
+      "label": "Diety",
+      "icon": "Salad",
+      "url": "/pg_d0c008",
+      "visibleTo": null,
+      "hidden": false
+     },
+     {
+      "id": "pg_d0c007",
+      "label": "Posiłki",
+      "icon": "UtensilsCrossed",
+      "url": "/pg_d0c007",
+      "visibleTo": null,
+      "hidden": false
+     },
+     {
+      "id": "pg_d0c009",
+      "label": "Receptury",
+      "icon": "BookOpen",
+      "url": "/pg_d0c009",
+      "visibleTo": null,
+      "hidden": false
+     },
+     {
+      "id": "pg_d0c004",
+      "label": "Jadłospis",
+      "icon": "CalendarDays",
+      "url": "/pg_d0c004",
+      "visibleTo": null,
+      "hidden": false
+     },
+     {
+      "id": "pg_d0c00a",
+      "label": "Zakupy",
+      "icon": "ShoppingCart",
+      "url": "/pg_d0c00a",
+      "visibleTo": null,
+      "hidden": false
+     }
+    ]
+   },
+   {
+    "id": "logistyka",
+    "label": "Logistyka",
+    "icon": "Truck",
+    "color": null,
+    "visibleTo": null,
+    "hidden": false,
+    "subs": [
+     {
+      "id": "pg_d0c005",
+      "label": "Dostawy",
+      "icon": "Truck",
+      "url": "/pg_d0c005",
+      "visibleTo": null,
+      "hidden": false
+     },
+     {
+      "id": "pg_d0c006",
+      "label": "Trasy",
+      "icon": "Map",
+      "url": "/pg_d0c006",
+      "visibleTo": null,
+      "hidden": false
+     }
+    ]
+   }
+  ],
+  "globalColor": "emerald",
+  "accentColor": null,
+  "sidebarTone": "tint",
+  "panel_roles": {},
+  "hideLogo": false
+ }
+}

@@ -1,0 +1,42 @@
+# check_osv.py baseline (T1225) -- DEBT, NOT PERMISSION.
+# Advisories present when this gate was introduced. A NEW one
+# fails the run; these are carried by their own ticket. This list
+# may SHRINK (--regen after an upgrade); never widen it by hand to
+# get a commit through -- that is the one move that turns a gate
+# into decoration.
+#
+# Each id carries WHY it is here (T1428). Read the note before
+# treating a line as debt: a backported fix and an open hole look
+# identical from the version number alone. The commands behind each
+# verdict are in T1428; what stays open is a decision, in T1235.
+#
+# Each id also carries `reviewed:YYYY-MM-DD` (T1797): when its
+# verdict was last ESTABLISHED, not when the line was written. A
+# regen keeps it -- a regen is not a review. Re-stamp one after
+# actually re-checking it: check_osv.py --reviewed <id> [<id>...]
+GHSA-4r6h-8v6p-xvw6   # reviewed:2026-09-20  xlsx (npm, NOT distro-managed): DOES NOT APPLY -- CVE-2023-30533 is fixed in 0.19.3 and the tree pins 0.20.3 (package-lock.json -> https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz; node_modules/xlsx/package.json says 0.20.3). OSV cannot see it: the npm registry stopped being updated at 0.18.5, so it has no version carrying the fix to compare against. WAS RECORDED OPEN "no fixed version published" -- true of npm, false of what we install (external audit 2026-09-19, verified on the tree).
+GHSA-537c-gmf6-5ccf   # reviewed:2026-09-06  cryptography: DOES NOT APPLY -- this is the OpenSSL bundled in the PyPI WHEEL. The apt build links the system libssl.so.3 (measured: ldd on _rust.abi3.so -> /lib/x86_64-linux-gnu/libssl.so.3, libssl3t64 3.4.1-1ubuntu4).
+GHSA-5pgg-2g8v-p4x9   # reviewed:2026-09-20  xlsx (npm, NOT distro-managed): DOES NOT APPLY -- CVE-2024-22363 is fixed in 0.20.2 and the tree pins 0.20.3, from the SheetJS CDN rather than npm. Same mechanism as GHSA-4r6h-8v6p-xvw6: the advisory has no fixed version in the registry OSV reads, which is not the same sentence as "no fix exists". WAS RECORDED OPEN (external audit 2026-09-19, verified on the tree).
+GHSA-6q48-6c7w-9gw2   # reviewed:2026-10-23  certifi: DOES NOT APPLY -- the advisory is the emSign ECC Root CA - G3 inside the certifi WHEEL bundle. On the SERVING machine (.100) certifi is apt python3-certifi 2026.1.4+ds-1, whose certifi.where() returns /etc/ssl/certs/ca-certificates.crt (measured); G3 is disabled there in /etc/ca-certificates.conf (!mozilla/emSign_ECC_Root_CA_-_G3.crt) and absent from the loaded store (ssl.get_ca_certs: 120 roots, emSign only C1/C3/G1, which upstream 2026.10.19 keeps). Re-check if certifi ever moves to pip (KL-567) -> T2006.
+GHSA-79v4-65xg-pq4g   # reviewed:2026-09-06  cryptography: DOES NOT APPLY -- this is the OpenSSL bundled in the PyPI WHEEL. The apt build links the system libssl.so.3 (measured: ldd on _rust.abi3.so -> /lib/x86_64-linux-gnu/libssl.so.3, libssl3t64 3.4.1-1ubuntu4).
+GHSA-8988-9cw3-xx77   # reviewed:2026-10-04  urllib3: OPEN. CVE-2026-97687 (HTTPS proxy TLS config ignored) not in changelog.Debian.gz of 2.6.3-1ubuntu1.1 on the SERVING machine (.100, measured; no newer candidate in the archive); upstream fix 2.8.0. No pip install over an apt package (KL-567) -> T1235, found by T1822.
+GHSA-gc5v-m9x4-r6x2   # reviewed:2026-09-06  requests: OPEN. CVE-2026-25645 not in changelog.Debian.gz of 2.32.3+dfsg-4ubuntu1.1; upstream fix 2.33.0. No pip install over an apt package (KL-567) -> T1235.
+GHSA-gh4c-6fx4-qh6g   # reviewed:2026-10-04  urllib3: OPEN. CVE-2026-97688 (chunked deflate infinite loop) not in changelog.Debian.gz of 2.6.3-1ubuntu1.1 on the SERVING machine (.100, measured; no newer candidate in the archive); upstream fix 2.8.0. No pip install over an apt package (KL-567) -> T1235, found by T1822.
+GHSA-jwv3-5hgf-82ww   # reviewed:2026-09-06  cryptography: OPEN. CVE-2026-69249 not in changelog.Debian.gz of 43.0.0-1ubuntu1; upstream fix 49.0.0. No pip install over an apt package (KL-567) -> T1235.
+GHSA-m959-cc7f-wv43   # reviewed:2026-09-06  cryptography: OPEN. CVE-2026-34073 not in changelog.Debian.gz of 43.0.0-1ubuntu1; upstream fix 46.0.6. No pip install over an apt package (KL-567) -> T1235.
+GHSA-mf9v-mfxr-j63j   # reviewed:2026-09-19  urllib3: CLOSED by Ubuntu backport in 2.6.3-1ubuntu1.1 -- CVE-2026-44432 is named in changelog.Debian.gz (debian/patches/CVE-2026-44432.patch). The version number does not move, so OSV cannot see it. Verified on the SERVING machine (T1759).
+GHSA-qccp-gfcp-xxvc   # reviewed:2026-09-19  urllib3: CLOSED by Ubuntu backport in 2.6.3-1ubuntu1.1 -- CVE-2026-44431 is named in changelog.Debian.gz (debian/patches/CVE-2026-44431.patch). ⚠ WAS RECORDED OPEN and that verdict was reached on the WORKSHOP's 2.3.0-2ubuntu0.5, which genuinely lacked the patch; the SERVING machine has carried it all along. Re-measured on .100 (T1759) -- the same wrong-machine error this baseline exists to avoid.
+GHSA-r6ph-v2qm-q3c2   # reviewed:2026-09-06  cryptography: OPEN. CVE-2026-26007 not in changelog.Debian.gz of 43.0.0-1ubuntu1; upstream fix 46.0.5. No pip install over an apt package (KL-567) -> T1235.
+GHSA-vxq7-64xx-v4gw   # reviewed:2026-10-04  urllib3: OPEN. CVE-2026-97689 (unbounded chunk-size line buffering) not in changelog.Debian.gz of 2.6.3-1ubuntu1.1 on the SERVING machine (.100, measured; no newer candidate in the archive); upstream fix 2.8.0. No pip install over an apt package (KL-567) -> T1235, found by T1822.
+PYSEC-2026-1284   # reviewed:2026-09-06  cryptography: DOES NOT APPLY -- this is the OpenSSL bundled in the PyPI WHEEL. The apt build links the system libssl.so.3 (measured: ldd on _rust.abi3.so -> /lib/x86_64-linux-gnu/libssl.so.3, libssl3t64 3.4.1-1ubuntu4).
+PYSEC-2026-141   # reviewed:2026-09-19  urllib3: CLOSED by Ubuntu backport in 2.6.3-1ubuntu1.1 -- CVE-2026-44431 is named in changelog.Debian.gz (debian/patches/CVE-2026-44431.patch). ⚠ WAS RECORDED OPEN and that verdict was reached on the WORKSHOP's 2.3.0-2ubuntu0.5, which genuinely lacked the patch; the SERVING machine has carried it all along. Re-measured on .100 (T1759) -- the same wrong-machine error this baseline exists to avoid.
+PYSEC-2026-142   # reviewed:2026-09-19  urllib3: CLOSED by Ubuntu backport in 2.6.3-1ubuntu1.1 -- CVE-2026-44432 is named in changelog.Debian.gz (debian/patches/CVE-2026-44432.patch). The version number does not move, so OSV cannot see it. Verified on the SERVING machine (T1759).
+PYSEC-2026-2141   # reviewed:2026-09-06  cryptography: OPEN. CVE-2026-26007 not in changelog.Debian.gz of 43.0.0-1ubuntu1; upstream fix 46.0.5. No pip install over an apt package (KL-567) -> T1235.
+PYSEC-2026-2275   # reviewed:2026-09-06  requests: OPEN. CVE-2026-25645 not in changelog.Debian.gz of 2.32.3+dfsg-4ubuntu1.1; upstream fix 2.33.0. No pip install over an apt package (KL-567) -> T1235.
+PYSEC-2026-35   # reviewed:2026-09-06  cryptography: OPEN. CVE-2026-34073 not in changelog.Debian.gz of 43.0.0-1ubuntu1; upstream fix 46.0.6. No pip install over an apt package (KL-567) -> T1235.
+PYSEC-2026-3553   # reviewed:2026-09-06  cryptography: OPEN. CVE-2026-69249 not in changelog.Debian.gz of 43.0.0-1ubuntu1; upstream fix 49.0.0. No pip install over an apt package (KL-567) -> T1235.
+PYSEC-2026-3554   # reviewed:2026-09-06  cryptography: OPEN. CVE-2026-69248 not in changelog.Debian.gz of 43.0.0-1ubuntu1; upstream fix 49.0.0. No pip install over an apt package (KL-567) -> T1235.
+PYSEC-2026-4175   # reviewed:2026-10-04  urllib3: OPEN. CVE-2026-97687 (HTTPS proxy TLS config ignored) not in changelog.Debian.gz of 2.6.3-1ubuntu1.1 on the SERVING machine (.100, measured; no newer candidate in the archive); upstream fix 2.8.0. No pip install over an apt package (KL-567) -> T1235, found by T1822.
+PYSEC-2026-4176   # reviewed:2026-10-04  urllib3: OPEN. CVE-2026-97688 (chunked deflate infinite loop) not in changelog.Debian.gz of 2.6.3-1ubuntu1.1 on the SERVING machine (.100, measured; no newer candidate in the archive); upstream fix 2.8.0. No pip install over an apt package (KL-567) -> T1235, found by T1822.
+PYSEC-2026-4177   # reviewed:2026-10-04  urllib3: OPEN. CVE-2026-97689 (unbounded chunk-size line buffering) not in changelog.Debian.gz of 2.6.3-1ubuntu1.1 on the SERVING machine (.100, measured; no newer candidate in the archive); upstream fix 2.8.0. No pip install over an apt package (KL-567) -> T1235, found by T1822.
+PYSEC-2026-4320   # reviewed:2026-10-23  certifi: DOES NOT APPLY -- alias of GHSA-6q48-6c7w-9gw2 (emSign ECC Root CA - G3); same measurement on .100, see that line. -> T2006.

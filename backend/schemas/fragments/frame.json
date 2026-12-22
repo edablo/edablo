@@ -1,0 +1,7 @@
+{
+  "properties": {
+    "frameStyle": {"type": "string", "enum": ["none", "border", "card"], "description": "none: no frame; border: a thin outline; card: a raised card with a shadow.", "x-pl": "none: bez ramki; border: cienki obrys; card: podniesiona karta z cieniem."},
+    "bgColor": {"type": "string", "description": "Background tint: none, or a palette colour id such as slate.", "x-pl": "Tło: none albo identyfikator koloru z palety, np. slate."},
+    "print": {"type": "boolean", "description": "Whether this is included when the page is printed.", "x-pl": "Czy element trafia na wydruk strony."}
+  }
+}

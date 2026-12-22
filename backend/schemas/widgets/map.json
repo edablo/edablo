@@ -1,0 +1,184 @@
+{
+  "$comment": "T2121: the route map widget (widgets/RouteMap, Data = RouteMap/Config.jsx, Display = viewDisplayCfgs/RouteMapDisplayCfg -> RouteMapFieldsCfg). Pins come from a Location field (field settings location: true, set by field_meta.save); a plain text column is what the DESIGNER also offers ('text only', every row lands under 'not on the map'), but a builder proposal is held to a real Location field so the map it builds shows pins. Pin colour = colorRules: with both channels set the background fills the pin and the stripe outlines it (T2123), with one the pin takes that colour (useLeafletRoute.js).",
+  "type": "object",
+  "additionalProperties": false,
+  "description": "Rows of one table as pins on a map, with a planned driving run through them.",
+  "x-pl": "Wiersze jednej tabeli jako pinezki na mapie, z zaplanowaną trasą przejazdu przez nie.",
+  "required": [
+    "id",
+    "type",
+    "config"
+  ],
+  "x-props": [
+    "grid_item"
+  ],
+  "properties": {
+    "type": {
+      "type": "string",
+      "enum": [
+        "map"
+      ],
+      "description": "Widget type: route map.",
+      "x-pl": "Typ widgetu: mapa trasy."
+    },
+    "config": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "tableId",
+        "locationFieldId"
+      ],
+      "description": "The table, the field the pins come from, and the run.",
+      "x-pl": "Tabela, pole, z którego biorą się pinezki, i trasa.",
+      "x-props": [
+        "text_block",
+        "frame",
+        "widget_common",
+        "user_filters"
+      ],
+      "properties": {
+        "tableId": {
+          "type": "string",
+          "minLength": 1,
+          "x-ref": "table",
+          "description": "Table whose rows become pins.",
+          "x-pl": "Tabela, której wiersze stają się pinezkami."
+        },
+        "locationFieldId": {
+          "type": "string",
+          "minLength": 1,
+          "x-ref": "field",
+          "x-fieldKinds": [
+            "location"
+          ],
+          "x-role": "the pin address",
+          "description": "Location field the pins come from (address and coordinates of the row).",
+          "x-pl": "Pole lokalizacji, z którego biorą się pinezki (adres i współrzędne wiersza)."
+        },
+        "labelFieldId": {
+          "type": "string",
+          "x-ref": "field",
+          "x-role": "the pin label",
+          "description": "Field that labels a pin; empty = the primary field.",
+          "x-pl": "Pole opisujące pinezkę; puste = pole główne."
+        },
+        "filters": {
+          "x-use": "filter_tree",
+          "description": "Only rows passing this filter become stops.",
+          "x-pl": "Przystankami stają się tylko wiersze spełniające ten filtr."
+        },
+        "routeMode": {
+          "type": "string",
+          "enum": [
+            "route",
+            "points"
+          ],
+          "description": "What the map draws: route (default) = pins plus a driving run (start, order, line); points = pins only, fitted into view, with no start, no order and no route lookup. Use points for 'where are our customers / projects'; start is then not needed.",
+          "x-pl": "Co rysuje mapa: route (domyślnie) = pinezki i trasa przejazdu (start, kolejność, linia); points = same pinezki dopasowane do widoku, bez startu, kolejności i wyznaczania trasy. Punkty dla „gdzie są klienci / projekty”; start nie jest wtedy potrzebny."
+        },
+        "start": {
+          "type": "string",
+          "x-format": "location",
+          "description": "Where the run begins: a serialized location, JSON text {\"address\": \"...\", \"lat\": 52.35, \"lng\": 14.56}; the coordinates are required (an address alone is not looked up).",
+          "x-pl": "Początek trasy: zserializowana lokalizacja, tekst JSON {\"address\": \"...\", \"lat\": 52.35, \"lng\": 14.56}; współrzędne są wymagane (sam adres nie jest wyszukiwany)."
+        },
+        "endMode": {
+          "type": "string",
+          "enum": [
+            "same",
+            "custom",
+            "open"
+          ],
+          "description": "Where the run ends: same = back to the start, custom = the address in end, open = at the last stop.",
+          "x-pl": "Koniec trasy: same = powrót na start, custom = adres z end, open = na ostatnim przystanku."
+        },
+        "end": {
+          "type": "string",
+          "x-format": "location",
+          "description": "End of the run when endMode is custom: a serialized location like start.",
+          "x-pl": "Koniec trasy przy endMode custom: zserializowana lokalizacja jak start."
+        },
+        "strategy": {
+          "type": "string",
+          "enum": [
+            "time",
+            "distance"
+          ],
+          "description": "Mode the map opens in: time = shortest time, distance = shortest distance.",
+          "x-pl": "Tryb, w którym mapa się otwiera: time = najkrótszy czas, distance = najkrótsza droga."
+        },
+        "orderFieldId": {
+          "type": "string",
+          "x-ref": "field",
+          "x-fieldKinds": [
+            "number"
+          ],
+          "x-role": "the manual stop order",
+          "description": "Number field holding the manual order of the stops; set, the map opens in Manual.",
+          "x-pl": "Pole liczbowe z ręczną kolejnością przystanków; ustawione, mapa otwiera się w trybie ręcznym."
+        },
+        "baseLayer": {
+          "type": "string",
+          "enum": [
+            "map",
+            "satellite",
+            "hybrid"
+          ],
+          "description": "Base layer the map opens on: map = OpenStreetMap, satellite = imagery, hybrid = imagery with road and place labels. Absent = map. Satellite needs the server's Google Map Tiles key; without it the map opens on map.",
+          "x-pl": "Warstwa bazowa, na której otwiera się mapa: map = OpenStreetMap, satellite = zdjęcia satelitarne, hybrid = zdjęcia z nazwami dróg i miejsc. Brak = map. Satelita wymaga klucza Google Map Tiles na serwerze; bez niego mapa otwiera się na map."
+        },
+        "showNoAddress": {
+          "type": "boolean",
+          "description": "List rows whose address field is empty (toolbar count \"No address: N\" and a section under the map; a click opens the record). Absent = true.",
+          "x-pl": "Pokazuj wiersze z pustym polem adresu (licznik \"Bez adresu: N\" w pasku i sekcja pod mapą; klik otwiera rekord). Brak = true."
+        },
+        "clusterFrom": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Above this many stops, close pins are grouped into one bubble; 0 = never group.",
+          "x-pl": "Powyżej tylu przystanków bliskie pinezki łączą się w jeden bąbel; 0 = nigdy nie łącz."
+        },
+        "colorRules": {
+          "x-use": "color_rules",
+          "description": "Pin and stop-list colours by condition; with both set the background fills the pin and the stripe outlines it, with one the pin takes that colour.",
+          "x-pl": "Kolory pinezek i listy przystanków zależne od warunku; przy obu kanałach tło wypełnia pinezkę, a pasek daje obwódkę, przy jednym pinezka ma ten kolor."
+        },
+        "recordLayoutId": {
+          "type": "string",
+          "description": "Record layout used when a stop is opened.",
+          "x-pl": "Układ rekordu użyty przy otwarciu przystanku."
+        },
+        "allowOpenRecord": {
+          "type": "boolean",
+          "description": "A click on a stop opens the record.",
+          "x-pl": "Kliknięcie przystanku otwiera rekord."
+        },
+        "allowOpenRecordPerms": {
+          "x-use": "perms"
+        },
+        "allowDragEdit": {
+          "type": "boolean",
+          "description": "The reader may reorder stops (writes the manual order field).",
+          "x-pl": "Czytelnik może zmieniać kolejność przystanków (zapisuje pole ręcznej kolejności)."
+        },
+        "allowDragEditPerms": {
+          "x-use": "perms"
+        },
+        "allowSavedFilters": {
+          "type": "boolean",
+          "description": "The reader may save their own filter sets.",
+          "x-pl": "Czytelnik może zapisywać własne zestawy filtrów."
+        },
+        "plan": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "readOnly": true,
+          "description": "The run the planner last settled on, saved by the map itself.",
+          "x-pl": "Trasa ustalona ostatnio przez planującego, zapisywana przez samą mapę."
+        }
+      }
+    }
+  }
+}

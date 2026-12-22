@@ -1,0 +1,81 @@
+{
+  "$comment": "T2069: full-page split, MasterDetailConfig.jsx. The list is a one-view (type list) envelope stored under config.envelope.",
+  "type": "object",
+  "additionalProperties": false,
+  "description": "A full-page split: a list of records on the left, the open record on the right.",
+  "x-pl": "Podział całej strony: lista rekordów po lewej, otwarty rekord po prawej.",
+  "required": [
+    "id",
+    "type",
+    "config"
+  ],
+  "x-props": [
+    "grid_item"
+  ],
+  "properties": {
+    "type": {
+      "type": "string",
+      "enum": [
+        "master_detail"
+      ],
+      "description": "Widget type: master detail.",
+      "x-pl": "Typ widgetu: lista z podglądem rekordu."
+    },
+    "config": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "envelope"
+      ],
+      "description": "The list, its width and the record layout.",
+      "x-pl": "Lista, jej szerokość i układ rekordu.",
+      "x-props": [
+        "access"
+      ],
+      "properties": {
+        "envelope": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "_v",
+            "shared",
+            "views"
+          ],
+          "description": "The list on the left: one view of type list.",
+          "x-pl": "Lista po lewej: jeden widok typu list.",
+          "x-props": [
+            "envelope_props"
+          ],
+          "properties": {
+            "type": {
+              "type": "string",
+              "enum": [
+                "data"
+              ],
+              "description": "Always data.",
+              "x-pl": "Zawsze data."
+            }
+          },
+          "x-tableFrom": "shared.tableId"
+        },
+        "listWidth": {
+          "type": "integer",
+          "minimum": 200,
+          "maximum": 800,
+          "description": "Width of the list column in pixels.",
+          "x-pl": "Szerokość kolumny listy w pikselach."
+        },
+        "recordLayoutId": {
+          "type": "string",
+          "description": "Record layout shown on the right.",
+          "x-pl": "Układ rekordu pokazywany po prawej."
+        },
+        "fillPage": {
+          "type": "boolean",
+          "description": "The split fills the page height.",
+          "x-pl": "Podział wypełnia wysokość strony."
+        }
+      }
+    }
+  }
+}

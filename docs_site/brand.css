@@ -1,0 +1,18 @@
+/* Colours and type of the documentation: Arial, orange #F6851F, navy #2D3648, hairlines #D2D6DC. edablo stays in front. */
+:root, [data-md-color-scheme="default"] {
+  --md-primary-fg-color: #fff;
+  --md-accent-fg-color: #F6851F;
+  --md-typeset-a-color: #2D3648;
+}
+/* The theme sets the link colour per scheme AND primary colour, so both are named here too. */
+[data-md-color-scheme="slate"][data-md-color-primary] { --md-accent-fg-color: #F6851F; --md-typeset-a-color: #F6851F; }
+.md-typeset h1 { color: #2D3648; font-weight: 700; }
+.md-typeset h2 { color: #2D3648; font-weight: 700; border-bottom: 2px solid #F6851F; padding-bottom: .2em; }
+[data-md-color-scheme="slate"] .md-typeset h1, [data-md-color-scheme="slate"] .md-typeset h2 { color: #e5e7eb; }
+.md-typeset a { border-bottom: 1px solid #F6851F; }
+.md-typeset table:not([class]) th { background: #2D3648; color: #fff; }
+.md-typeset table:not([class]) td, .md-typeset table:not([class]) th { border-color: #D2D6DC; }
+.md-typeset table:not([class]) th a { color: #fff; }
+.md-header__topic:first-child .md-ellipsis::after { content: "by EDAB Automation"; font-size: .6rem; font-weight: 400; opacity: .6; margin-left: .6rem; }
+@media (max-width: 59.9em) { .md-header__topic:first-child .md-ellipsis::after { content: none; } }   /* a phone has room for the title only */
+.md-nav__link--active { color: #F6851F; }

@@ -1,0 +1,806 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-or-later
+"""T2388: the self-hosted backup/restore scripts must never lose data.
+
+What can be tested without Docker, tested for real:
+  1. selfhosted/env-read.sh reads .env as docker compose does (quotes, CRLF, comments,
+     repeated names), under every awk a server may have (gawk, mawk, busybox).
+  2. restore.sh's file swap (SWAP), its way back (BACK, also from halfway) and the
+     unpacking (STAGE), run on real folders.
+  3. backup.sh against a fake `docker`: a failure anywhere leaves no backup folder and no
+     .partial folder, says so, exits non-zero and starts the services again.
+  4. restore.sh's checks against a fake `docker`: a damaged dump, a dump from a newer
+     Postgres or an unreadable PG_PASS stop it before anything is stopped or changed.
+  5. compose and routes.sh: gotenberg on its own internal network, pinned images, the
+     route merge without root and without network.
+The whole thing in a real Docker (backup -> change -> restore, corrupt dump, full disk) is
+the ticket's dind run; see T2388.
+"""
+import os
+import re
+import shutil
+import stat
+import subprocess
+import sys
+import tempfile
+import time
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+SH = os.path.join(ROOT, "selfhosted")
+fails = []
+
+
+def check(name, cond, detail=""):
+    print(("ok    " if cond else "FAIL  ") + name + ("" if cond else f"\n      {detail}"))
+    if not cond:
+        fails.append(name)
+
+
+def read(p):
+    with open(os.path.join(SH, p), encoding="utf-8") as f:
+        return f.read()
+
+
+# ── 1. env-read.sh ──────────────────────────────────────────────────────────
+ENV = (
+    "# a comment\r\n"
+    "PG_PASS='first'\r\n"
+    "A=plain\r\n"
+    'B="dq \\"in\\" \\\\ x"\n'
+    "C='sq $not # a comment'  # trailing\n"
+    "D=value # comment\n"
+    "E=a#b\n"
+    "export F = spaced  \n"
+    "  G=1\n"
+    "G=2\n"
+    'H="has $VAR"\n'
+    "I=$HOME\n"
+    "J=\n"
+    "K=# only a comment\n"
+    "L='open\n"
+    'M="esc \\$ ok"\n'
+    "N='it\\'s'\n"                       # T2492: each checked against docker compose 2.40
+    "O='a\\\\'\n"
+    "P='a\\nb'#c\n"
+    "Q='x'y\n"
+    'R="x" PG_PASS=z\n'
+    'PG_PASS="dq-pass"\r\n'
+)
+WANT = {
+    "PG_PASS": (0, "dq-pass"), "A": (0, "plain"), "B": (0, 'dq "in" \\ x'),
+    "C": (0, "sq $not # a comment"), "D": (0, "value"), "E": (0, "a#b"), "F": (0, "spaced"),
+    "G": (0, "2"), "H": (2, ""), "I": (2, ""), "J": (0, ""), "K": (0, ""), "L": (2, ""),
+    "M": (0, "esc $ ok"), "N": (0, "it's"), "O": (0, "a\\\\"), "P": (0, "a\\nb"), "Q": (2, ""), "R": (2, ""), "NOPE": (1, ""),
+}
+box = tempfile.mkdtemp(prefix="t2388-")
+envf = os.path.join(box, "test.env")
+with open(envf, "w", encoding="utf-8", newline="") as f:
+    f.write(ENV)
+
+awks = [("awk", None)]
+for name, cmd in (("mawk", ["mawk"]), ("gawk", ["gawk"]), ("busybox awk", ["busybox", "awk"])):
+    if shutil.which(cmd[0]):
+        d = os.path.join(box, "awk-" + name.replace(" ", "-"))
+        os.makedirs(d)
+        with open(os.path.join(d, "awk"), "w") as f:
+            f.write("#!/bin/sh\nexec " + " ".join(cmd) + ' "$@"\n')
+        os.chmod(os.path.join(d, "awk"), 0o755)
+        awks.append((name, d))
+
+shell = shutil.which("dash") or "sh"
+for name, d in awks:
+    env = dict(os.environ)
+    if d:
+        env["PATH"] = d + os.pathsep + env["PATH"]
+    bad = []
+    for key, (rc_want, val_want) in WANT.items():
+        p = subprocess.run([shell, "-c", '. "$1"; env_get "$2" "$3"', "sh",
+                            os.path.join(SH, "env-read.sh"), key, envf],
+                           capture_output=True, text=True, env=env)
+        if p.returncode != rc_want or (rc_want == 0 and p.stdout != val_want):
+            bad.append(f"{key}: rc {p.returncode} {p.stdout!r} want rc {rc_want} {val_want!r} {p.stderr.strip()}")
+        if rc_want == 2 and key not in p.stderr:
+            bad.append(f"{key}: refusal does not name the setting: {p.stderr!r}")
+    check(f"env-read.sh reads .env as compose does ({name})", not bad, "; ".join(bad))
+
+for script in ("restore.sh", "routes.sh"):
+    check(f"{script} reads .env through env-read.sh", "env-read.sh" in read(script))
+check("no script in selfhosted/ parses .env with its own sed any more",
+      not any(re.search(r"sed -n ['\"]s/\^(\$1|PG_PASS)=", read(s)) for s in ("restore.sh", "routes.sh", "backup.sh")))
+
+# ── 2. restore.sh: the file swap and its way back ───────────────────────────
+restore = read("restore.sh")
+scripts = dict(re.findall(r"^(STAGE|SWAP|BACK|UNSTAGE)='(.*?)'$", restore, re.S | re.M))
+check("restore.sh defines STAGE, SWAP, BACK and UNSTAGE", set(scripts) == {"STAGE", "SWAP", "BACK", "UNSTAGE"},
+      sorted(scripts))
+
+
+def vol(script, d, keep="", stdin=None):
+    return subprocess.run(["sh", "-c", "set -eu; " + scripts[script], "sh", d, keep],
+                          input=stdin, capture_output=True)
+
+
+def tree(d):
+    out = {}
+    for base, dirs, files in os.walk(d):
+        for n in files:
+            p = os.path.join(base, n)
+            with open(p, "rb") as f:
+                out[os.path.relpath(p, d)] = f.read()
+        for n in dirs:
+            out.setdefault(os.path.relpath(os.path.join(base, n), d) + "/", b"")
+    return out
+
+
+def put(d, files):
+    for rel, data in files.items():
+        p = os.path.join(d, rel)
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        with open(p, "wb") as f:
+            f.write(data)
+
+
+def tarball(files):
+    src = tempfile.mkdtemp(dir=box)
+    put(src, files)
+    return subprocess.run(["tar", "-C", src, "-czf", "-", "."], capture_output=True, check=True).stdout
+
+
+OLD = {"media/a.jpg": b"old-a", "env": b"old-env", ".hidden": b"old-h", "backups/b1.dump": b"b1"}
+NEW = {"media/n.jpg": b"new-n", "env": b"new-env", "backups/b2.dump": b"b2", "backups/b1.dump": b"b1-from-backup"}
+
+for keep in ("", "backups"):
+    d = tempfile.mkdtemp(dir=box)
+    put(d, OLD)
+    before = tree(d)
+    r = vol("STAGE", d, keep, tarball(NEW))
+    check(f"STAGE unpacks next to the data in use (keep={keep!r})",
+          r.returncode == 0 and {k: v for k, v in tree(d).items() if not k.startswith(".restore-new")} == before,
+          r.stderr)
+    r = vol("SWAP", d, keep)
+    got = tree(d)
+    if keep:
+        want_live = {"media/n.jpg": b"new-n", "env": b"new-env", "backups/b1.dump": b"b1", "backups/b2.dump": b"b2"}
+    else:
+        want_live = {"media/n.jpg": b"new-n", "env": b"new-env", "backups/b1.dump": b"b1-from-backup", "backups/b2.dump": b"b2"}
+    live = {k: v for k, v in got.items() if not k.endswith("/") and not k.startswith(".restore-old")}
+    check(f"SWAP puts the backup in place and keeps the old data aside (keep={keep!r})",
+          r.returncode == 0 and live == want_live and got.get(".restore-old/media/a.jpg") == b"old-a"
+          and ".restore-new/" not in got, f"{r.stderr} {sorted(got)}")
+    if keep:
+        check("SWAP leaves backups/ in place and adds the backup's copies without overwriting",
+              got.get("backups/b1.dump") == b"b1" and got.get("backups/b2.dump") == b"b2")
+    r = vol("SWAP", d, keep)
+    check(f"a second SWAP refuses while the old data is still aside (keep={keep!r})", r.returncode != 0)
+    r = vol("BACK", d, keep)
+    after = {k: v for k, v in tree(d).items() if not (keep and k.startswith("backups/"))}
+    want = {k: v for k, v in before.items() if not (keep and k.startswith("backups/"))}
+    check(f"BACK after a whole SWAP gives the old data back, byte for byte (keep={keep!r})",
+          r.returncode == 0 and after == want, f"{r.stderr} {sorted(after)} vs {sorted(want)}")
+
+# halfway: the old data partly moved aside, nothing new in yet (a SWAP killed in its first half)
+d = tempfile.mkdtemp(dir=box)
+put(d, OLD)
+before = tree(d)
+vol("STAGE", d, "", tarball(NEW))
+os.makedirs(os.path.join(d, ".restore-old"))
+shutil.move(os.path.join(d, "media"), os.path.join(d, ".restore-old", "media"))
+r = vol("BACK", d, "")
+check("BACK after a SWAP stopped in its first half: old data back, unpacked copy gone",
+      r.returncode == 0 and tree(d) == before, f"{r.stderr} {sorted(tree(d))}")
+
+# halfway: all old data aside (mark set), part of the new moved in (killed in its second half)
+d = tempfile.mkdtemp(dir=box)
+put(d, OLD)
+before = tree(d)
+vol("STAGE", d, "", tarball(NEW))
+os.makedirs(os.path.join(d, ".restore-old"))
+for n in ("media", "env", ".hidden", "backups"):
+    shutil.move(os.path.join(d, n), os.path.join(d, ".restore-old", n))
+open(os.path.join(d, ".restore-old", ".all-moved"), "w").close()
+shutil.move(os.path.join(d, ".restore-new", "media"), os.path.join(d, "media"))
+r = vol("BACK", d, "")
+check("BACK after a SWAP stopped in its second half: old data back, new data gone",
+      r.returncode == 0 and tree(d) == before, f"{r.stderr} {sorted(tree(d))}")
+
+d = tempfile.mkdtemp(dir=box)
+put(d, OLD)
+before = tree(d)
+r = vol("STAGE", d, "", b"this is not a tar.gz")
+vol("UNSTAGE", d, "")
+check("a damaged archive fails STAGE and UNSTAGE leaves the data in use untouched",
+      r.returncode != 0 and tree(d) == before)
+
+# ── restore.sh, read: the order that keeps the old data ─────────────────────
+pos = lambda s: restore.find(s)
+check("restore.sh drops no database before the new one is in place", "dropdb" not in restore
+      and "DROP DATABASE IF EXISTS $NEW_DB" in restore and "DROP DATABASE IF EXISTS $OLD_DB" in restore
+      and pos("ALTER DATABASE baserow RENAME TO $OLD_DB") > 0)
+check("restore.sh checks the dump and its version before it stops anything",
+      0 < pos("pg_restore --list") < pos("dump_major") < pos("phase=prepare") < pos("stop_all_but_postgres\nsay"))
+check("restore.sh makes the panel's database role before it loads the dump (T2451)",
+      pos("stop_all_but_postgres\nsay") < pos("run --rm --no-deps -T db-setup") < pos('pg_restore -U baserow -d "$NEW_DB"'))
+check("restore.sh loads the backup into a NEW database name, then swaps",
+      pos('pg_restore -U baserow -d "$NEW_DB"') < pos("phase=swap") < pos("db_swap >/dev/null"))
+check("restore.sh: .env.before-restore is readable only by the owner",
+      "umask 077" in restore and "chmod 600 .env.before-restore" in restore)
+check("restore.sh keeps the panel's own copies in /data/backups", 'vol panel /data "$1" backups' in restore)
+check("restore.sh offers --undo and --forget", "--undo" in restore and "--forget" in restore)
+
+# ── 3 + 4. backup.sh and restore.sh against a fake docker ───────────────────
+FAKE = r'''#!/bin/sh
+# docker, as far as backup.sh and restore.sh ask it
+echo "$*" >> "$LOG"
+case "$*" in                       # the encryption is the real one, without the container
+  *"-m backend.age_crypt"*) while [ "$1" != -m ]; do shift; done
+     [ "${FAIL:-}" = age ] && { echo "no such image" >&2; exit 125; }
+     cd "$REPO" && exec python3 "$@" ;;
+esac
+[ "$1" = compose ] || exit 0
+shift
+case "$*" in                       # restore.sh's archive check is the real one too
+  *"--entrypoint python3 panel -c"*) while [ "$1" != -c ]; do shift; done; exec python3 "$@" ;;
+  *"psql "*) printf '%s\n' "--stdin--" >> "$LOG.sql"; tee -a "$LOG.sql" | grep -q nothing-matches
+     case "$*" in *"SHOW server_version_num"*) echo 170012 ;; esac; exit 0 ;;
+esac
+case "$*" in
+  "ps --services --status running") printf 'postgres\npanel\njobs\nbaserow\n'; exit 0 ;;
+  *pg_dump*) [ "${FAIL:-}" = pg_dump ] && { printf 'DUMP-HALF'; exit 1; }; [ "${FAIL:-}" = hup ] && { kill -HUP "$PPID"; sleep 0.2; }; printf 'DUMP-WHOLE'; exit 0 ;;
+  *"pg_restore -f /dev/null"*) cat >/dev/null; [ "${FAIL:-}" != verify ]; exit $? ;;
+  *"pg_restore --list"*) cat >/dev/null
+     [ "${FAIL:-}" = list ] && { echo "pg_restore: error: input file does not appear to be a valid archive"; exit 1; }
+     printf ';\n;     Dumped from database version: %s.3\n' "${DUMP_VER:-17}"; exit 0 ;;
+  *"SHOW server_version_num"*) cat >/dev/null; echo 170012; exit 0 ;;
+  *"FROM pg_database"*) cat >/dev/null; exit 0 ;;
+  *"exec -T postgres"*|*"stop"*) cat >/dev/null; exit 0 ;;
+  *"--entrypoint tar panel"*) [ "${FAIL:-}" = tar ] && { printf 'x'; exit 1; }; cat "$PLAIN_TAR"; exit 0 ;;
+  *"--entrypoint tar baserow"*) cat "$PLAIN_TAR"; exit 0 ;;
+  *"run --rm"*) cat >/dev/null 2>&1; exit 0 ;;
+esac
+exit 0
+'''
+fake_dir = os.path.join(box, "fakebin")
+os.makedirs(fake_dir)
+with open(os.path.join(fake_dir, "docker"), "w") as f:
+    f.write(FAKE)
+os.chmod(os.path.join(fake_dir, "docker"), 0o755)
+
+
+PLAIN_TAR = os.path.join(box, "plain.tar.gz")
+with open(PLAIN_TAR, "wb") as f:
+    f.write(tarball({"media/a.jpg": b"a"}))
+ENV0 = "PG_PASS=old-pass\nEDABLO_IMAGE=edablo\n"
+
+
+def install(name):
+    d = tempfile.mkdtemp(dir=box, prefix=name + "-")
+    for f in ("backup.sh", "restore.sh", "env-read.sh"):
+        shutil.copy(os.path.join(SH, f), d)
+    with open(os.path.join(d, ".env"), "w") as f:
+        f.write(ENV0)
+    return d
+
+
+def run(d, args, fail="", stdin="", **extra):
+    log = os.path.join(d, "docker.log")
+    open(log, "w").close()
+    env = dict(os.environ, PATH=fake_dir + os.pathsep + os.environ["PATH"], LOG=log, FAIL=fail, REPO=ROOT,
+               PLAIN_TAR=PLAIN_TAR, **extra)
+    p = subprocess.run(["sh"] + args, cwd=d, env=env, input=stdin, capture_output=True, text=True)
+    with open(log) as f:
+        return p, f.read()
+
+
+def read_at(d, name):
+    with open(os.path.join(d, name)) as f:
+        return f.read()
+
+
+inst = install("backup")
+p, log = run(inst, ["./backup.sh"])
+made = os.listdir(os.path.join(inst, "backups"))
+ok_dir = os.path.join(inst, "backups", made[0]) if len(made) == 1 else ""
+check("backup.sh: a good run leaves one whole folder with checksums and starts the services",
+      p.returncode == 0 and len(made) == 1 and not made[0].startswith(".")
+      and os.path.exists(os.path.join(ok_dir, "SHA256SUMS")) and "start baserow panel jobs" in log,
+      p.stdout + p.stderr + str(made))
+check("backup.sh: the copy of .env is readable only by the owner",
+      bool(ok_dir) and stat.S_IMODE(os.stat(os.path.join(ok_dir, "env")).st_mode) == 0o600)
+
+for fail, what in (("pg_dump", "the dump fails halfway"), ("verify", "the dump does not read back"),
+                   ("tar", "the files fail (full disk)")):
+    target = os.path.join(inst, "out-" + fail)
+    p, log = run(inst, ["./backup.sh", target], fail=fail)
+    left = [n for n in os.listdir(inst) if n.startswith(".out-") or n.startswith("out-")]
+    check(f"backup.sh: {what} -> no folder, no .partial, an error, services started again",
+          p.returncode != 0 and not left and "THE BACKUP FAILED" in p.stdout
+          and "start baserow panel jobs" in log, p.stdout + p.stderr + str(left))
+
+# T2344: the SSH connection is lost halfway (SIGHUP) -> cleaned up and started again, as above
+target = os.path.join(inst, "out-hup")
+p, log = run(inst, ["./backup.sh", target], fail="hup")
+left = [n for n in os.listdir(inst) if "out-hup" in n]
+check("backup.sh: a lost SSH connection (HUP) -> no .partial, services started again",
+      p.returncode != 0 and not left and "start baserow panel jobs" in log, p.stdout + p.stderr + str(left))
+check("restore.sh: handles HUP like INT and TERM", "trap 'exit 130' INT TERM HUP" in read("restore.sh"))
+
+# a dated .partial nobody has written to for 12 hours goes away; a young one stays.
+# Its own installation: a second backup within the same second would get a taken name.
+aged = install("aged")
+bk = os.path.join(aged, "backups")
+for name, age in ((".20200101-000000.partial", 13 * 3600), (".20200102-000000.partial", 60)):
+    os.makedirs(os.path.join(bk, name))
+    os.utime(os.path.join(bk, name), (time.time() - age,) * 2)
+p, log = run(aged, ["./backup.sh"])
+check("backup.sh: clears an old dated .partial, leaves a young one",
+      p.returncode == 0 and [n for n in os.listdir(bk) if n.endswith(".partial")] == [".20200102-000000.partial"],
+      p.stdout + p.stderr + str(os.listdir(bk)))
+
+# killed outright: the .partial stays, and the next backup clears it
+target = os.path.join(inst, "out-killed")
+os.makedirs(os.path.join(inst, ".out-killed.partial"))
+p, log = run(inst, ["./backup.sh", target])
+check("backup.sh: a .partial left by a killed backup is replaced by the next one",
+      p.returncode == 0 and os.path.isdir(target) and not os.path.exists(os.path.join(inst, ".out-killed.partial")))
+
+# restore.sh: the checks stop it before anything is stopped or changed
+src = ok_dir
+inst = install("restore")
+env_before = open(os.path.join(inst, ".env")).read()
+for fail, extra, what, says in (
+        ("list", {}, "a damaged dump", "cannot be read"),
+        ("", {"DUMP_VER": "18"}, "a dump from a newer Postgres", "Postgres 18"),
+):
+    p, log = run(inst, ["./restore.sh", "--yes", src], fail=fail, **extra)
+    check(f"restore.sh: {what} stops it before anything is stopped, and says so",
+          p.returncode != 0 and says in p.stdout and "Nothing changed." in p.stdout
+          and " stop" not in log and "createdb" not in log and "RENAME" not in log
+          and open(os.path.join(inst, ".env")).read() == env_before
+          and not os.path.exists(os.path.join(inst, ".env.before-restore")), p.stdout + p.stderr + log)
+
+bad_src = tempfile.mkdtemp(dir=box)
+for n in os.listdir(src):
+    shutil.copy(os.path.join(src, n), bad_src)
+with open(os.path.join(bad_src, "env"), "w") as f:
+    f.write('PG_PASS="pa$word"\n')
+subprocess.run(["sh", "-c", "sha256sum db.dump baserow_data.tar.gz panel_data.tar.gz env > SHA256SUMS"],
+               cwd=bad_src, check=True)
+p, log = run(inst, ["./restore.sh", "--yes", bad_src])
+check("restore.sh: a PG_PASS compose would read differently stops it before Docker is asked",
+      p.returncode != 0 and "PG_PASS" in p.stderr and "Nothing changed." in p.stdout and log == "",
+      p.stdout + p.stderr + log)
+
+with open(os.path.join(bad_src, "env"), "w") as f:
+    f.write('PG_PASS="double-quoted"\r\n')
+p, log = run(inst, ["./restore.sh", "--yes", bad_src])
+check("restore.sh: a damaged backup (checksums) changes nothing",
+      p.returncode != 0 and "damaged" in p.stdout and log == "")
+
+p, log = run(inst, ["./restore.sh", src], stdin="no\n")
+check("restore.sh: answering anything but 'restore' changes nothing",
+      p.returncode != 0 and " stop" not in log and "createdb" not in log)
+
+# docker exec -T / run -T read stdin: the answer must still reach the question.
+p, log = run(inst, ["./restore.sh", src], stdin="restore\n")
+check("restore.sh: the typed answer reaches the question (docker does not eat it)",
+      p.returncode == 0 and "Restored." in p.stdout and "createdb" in log, p.stdout + p.stderr)
+check("restore.sh: after a restore .env is the backup's and .env.before-restore is 0600",
+      open(os.path.join(inst, ".env")).read() == open(os.path.join(src, "env")).read()
+      and os.path.exists(os.path.join(inst, ".env.before-restore"))
+      and stat.S_IMODE(os.stat(os.path.join(inst, ".env.before-restore")).st_mode) == 0o600
+      and open(os.path.join(inst, ".env.before-restore")).read() == env_before)
+
+# ── T2492: what an archive may hold, and the password on its way to Postgres ──
+import io
+import tarfile
+
+
+def crafted(*members, tail=None):
+    """A tar.gz as an attacker would write it: tarfile keeps names GNU tar would clean."""
+    buf = io.BytesIO()
+    with tarfile.open(fileobj=buf, mode="w:gz") as t:
+        for name, kind, link, mode in members:
+            m = tarfile.TarInfo(name)
+            m.type, m.linkname, m.mode = kind, link, mode
+            body = b"x" if kind == tarfile.REGTYPE else b""
+            m.size = len(body)
+            t.addfile(m, io.BytesIO(body))
+    return buf.getvalue()[:tail]
+
+
+REG, SYM, LNK, CHR, FIFO, DIR = (tarfile.REGTYPE, tarfile.SYMTYPE, tarfile.LNKTYPE, tarfile.CHRTYPE,
+                                 tarfile.FIFOTYPE, tarfile.DIRTYPE)
+
+
+def with_archive(data):
+    d = tempfile.mkdtemp(dir=box)
+    for n in os.listdir(src):
+        shutil.copy(os.path.join(src, n), d)
+    with open(os.path.join(d, "baserow_data.tar.gz"), "wb") as f:
+        f.write(data)
+    subprocess.run("sha256sum db.dump baserow_data.tar.gz panel_data.tar.gz env > SHA256SUMS",
+                   shell=True, cwd=d, check=True)
+    return d
+
+
+for what, data in (
+        ("a name with ..", crafted(("media/../../../etc/cron.d/x", REG, "", 0o644))),
+        ("an absolute name", crafted(("/etc/cron.d/x", REG, "", 0o644))),
+        ("a link out of the volume", crafted(("media", SYM, "/etc", 0o777))),
+        ("a relative link out of the volume", crafted(("a/b", SYM, "../../../etc", 0o777))),
+        ("a file placed through a link", crafted(("d", SYM, "media", 0o777), ("d/x", REG, "", 0o644))),
+        ("a hard link out of the volume", crafted(("h", LNK, "../../etc/shadow", 0o644))),
+        ("a device", crafted(("sda", CHR, "", 0o666))),
+        ("a named pipe", crafted(("p", FIFO, "", 0o666))),
+        ("a setuid program", crafted(("sh", REG, "", 0o4755))),
+        ("gzip that is no tar", __import__("gzip").compress(b"b" * 2000))):
+    inst = install("crafted")
+    p, log = run(inst, ["./restore.sh", "--yes", with_archive(data)])
+    check(f"restore.sh refuses {what} before anything is stopped",
+          p.returncode != 0 and "Nothing changed." in p.stdout and "baserow_data.tar.gz is not an archive" in p.stdout
+          and " stop" not in log and "createdb" not in log and read_at(inst, ".env") == ENV0, p.stdout + p.stderr)
+inst = install("plain")
+p, log = run(inst, ["./restore.sh", "--yes", with_archive(crafted(
+    ("./", DIR, "", 0o2755), ("./media", DIR, "", 0o755), ("./media/a..b.jpg", REG, "", 0o644),
+    ("./now", SYM, "media", 0o777), ("./abs", SYM, "/baserow/data/media", 0o777),
+    ("./media/up", SYM, "../media/a..b.jpg", 0o777), ("./copy", LNK, "./media/a..b.jpg", 0o644)))])
+check("restore.sh takes ordinary files, folders and links inside the volume", p.returncode == 0, p.stdout + p.stderr)
+
+nasty = with_archive(open(PLAIN_TAR, "rb").read())
+with open(os.path.join(nasty, "env"), "w") as f:
+    f.write("PG_PASS=\"it's; \\\\ a :pw\"\nEDABLO_IMAGE=edablo\n")
+subprocess.run("sha256sum db.dump baserow_data.tar.gz panel_data.tar.gz env > SHA256SUMS", shell=True, cwd=nasty, check=True)
+inst = install("password")
+p, log = run(inst, ["./restore.sh", "--yes", nasty])
+sql = read_at(inst, "docker.log.sql")
+check("restore.sh: the database password goes through stdin, quoted, and is on no command line",
+      p.returncode == 0 and "PASSWORD 'it''s; \\ a :pw';" in sql and "a :pw" not in log and "pw=" not in log,
+      p.stdout + p.stderr + sql)
+
+inst = install("firstpw")
+with open(os.path.join(inst, ".env"), "a") as f:
+    f.write("EDABLO_ADMIN_PASSWORD='first pass#1'\nLAST=1\n")
+p, log = run(inst, ["./backup.sh", "b"])
+env_copy = read_at(os.path.join(inst, "b"), "env")
+check("backup.sh leaves the owner's first password out, and nothing else", p.returncode == 0
+      and env_copy == ENV0 + "EDABLO_ADMIN_PASSWORD=\nLAST=1\n" and "first pass" in read_at(inst, ".env"), env_copy)
+
+# T2451: an older backup restored into a newer installation keeps the image it runs now
+# (the compose files and db-setup belong to it); everything else comes from the backup.
+inst = install("keep")
+with open(os.path.join(inst, ".env"), "a") as f:
+    f.write("EDABLO_VERSION=1.1.0\n")
+older = tempfile.mkdtemp(dir=box)
+for n in os.listdir(src):
+    shutil.copy(os.path.join(src, n), older)
+with open(os.path.join(older, "env"), "w") as f:
+    f.write("PG_PASS=from-backup\nEDABLO_IMAGE=edablo\nEDABLO_VERSION=1.0.0\nOTHER=from-backup\n")
+subprocess.run("grep -v ' env$' SHA256SUMS > S.new; sha256sum env >> S.new; mv S.new SHA256SUMS",
+               shell=True, cwd=older, check=True)
+p, log = run(inst, ["./restore.sh", "--yes", older])
+env_after = read_at(inst, ".env")
+check("restore.sh: an older backup keeps this installation's EDABLO_VERSION, the rest is the backup's (T2451)",
+      p.returncode == 0 and "EDABLO_VERSION=1.1.0\n" in env_after and "EDABLO_VERSION=1.0.0" not in env_after
+      and "PG_PASS=from-backup\n" in env_after and "OTHER=from-backup\n" in env_after
+      and "Kept from this installation: EDABLO_VERSION=1.1.0" in p.stdout
+      and stat.S_IMODE(os.stat(os.path.join(inst, ".env")).st_mode) == 0o600, p.stdout + p.stderr + env_after)
+
+# ── 4b. encrypted backups, the nightly one, how many stay (T2436) ────────────
+inst = install("crypt")
+key_file = os.path.join(inst, "key.txt")
+p, log = run(inst, ["./backup.sh", "--new-key", "key.txt"])
+env_now = read_at(inst, ".env")
+key_text = read_at(inst, "key.txt")
+check("backup.sh --new-key: the private key goes into the file, the public one into .env",
+      p.returncode == 0 and "AGE-SECRET-KEY-1" in key_text and "EDABLO_BACKUP_KEY=age1" in env_now
+      and "AGE-SECRET" not in env_now + p.stdout + p.stderr + log and "PG_PASS=old-pass" in env_now
+      and stat.S_IMODE(os.stat(key_file).st_mode) == 0o600, p.stdout + p.stderr)
+p, _ = run(inst, ["./backup.sh", "--new-key", "key.txt"])
+check("backup.sh --new-key never writes over a key file", p.returncode != 0 and read_at(inst, "key.txt") == key_text)
+p, log = run(inst, ["./backup.sh", "safe"])
+safe = os.path.join(inst, "safe")
+inside = b"".join(open(os.path.join(safe, n), "rb").read() for n in os.listdir(safe)) if os.path.isdir(safe) else b""
+check("backup.sh with a key: every part is encrypted, nothing readable is left",
+      p.returncode == 0 and sorted(os.listdir(safe)) == ["SHA256SUMS", "baserow_data.tar.gz.age", "db.dump.age", "env.age",
+                                                         "image", "panel_data.tar.gz.age"]
+      and b"DUMP-WHOLE" not in inside and b"old-pass" not in inside, p.stdout + p.stderr)
+for fail, what in (("pg_dump", "the dump fails halfway"), ("tar", "the files fail"), ("age", "the encryption fails")):
+    p, log = run(inst, ["./backup.sh", "broken"], fail=fail)
+    check(f"backup.sh with a key: {what} -> no folder, an error",
+          p.returncode != 0 and not [n for n in os.listdir(inst) if "broken" in n]
+          and ("start baserow panel jobs" in log) == (" stop " in log), p.stdout + p.stderr)
+with open(os.path.join(inst, ".env"), "a") as f:
+    f.write("EDABLO_BACKUP_KEY=age1notakey\n")
+p, log = run(inst, ["./backup.sh", "broken"])
+check("backup.sh: a key that is not one stops it before the panel is stopped", p.returncode != 0 and " stop " not in log
+      and "not a public key" in p.stdout, p.stdout + p.stderr)
+with open(os.path.join(inst, ".env"), "w") as f:
+    f.write(env_now)
+p, log = run(inst, ["./backup.sh", "broken"], fail="age")
+check("backup.sh: an image that cannot encrypt is named, the key is not blamed", p.returncode != 0 and " stop " not in log
+      and "edablo:stable" in p.stdout and "not a public key" not in p.stdout, p.stdout + p.stderr)
+with open(os.path.join(inst, ".env"), "w") as f:
+    f.write(env_now.replace("EDABLO_IMAGE=edablo\n", ""))
+for args in (["broken"], ["--new-key", "key2.txt"]):
+    p, log = run(inst, ["./backup.sh", *args])
+    check("backup.sh %s: says that EDABLO_IMAGE is missing" % args[0], p.returncode != 0 and log == ""
+          and "EDABLO_IMAGE is not in .env" in p.stdout and not os.path.exists(os.path.join(inst, args[-1])), p.stdout + p.stderr)
+
+inst2 = install("crypt-restore")
+p, log = run(inst2, ["./restore.sh", "--yes", safe])
+check("restore.sh: an encrypted backup without a key says what it needs, nothing changes",
+      p.returncode != 0 and "--key" in p.stdout and " stop" not in log and read_at(inst2, ".env") == ENV0)
+run(inst2, ["./backup.sh", "--new-key", "other.txt"])
+env2 = read_at(inst2, ".env")
+p, log = run(inst2, ["./restore.sh", "--yes", "--key", "other.txt", safe])
+check("restore.sh: another key changes nothing", p.returncode != 0 and "another backup" in p.stdout and " stop" not in log
+      and read_at(inst2, ".env") == env2, p.stdout + p.stderr)
+p, log = run(inst2, ["./restore.sh", "--yes", "--key", key_file, safe])
+check("restore.sh: with the key everything is put back, .env too", p.returncode == 0 and "Restored." in p.stdout
+      and read_at(inst2, ".env") == env_now and "createdb" in log, p.stdout + p.stderr)
+check("restore.sh: no key on any command line", "AGE-SECRET" not in log)
+new = install("crypt-new")
+os.remove(os.path.join(new, ".env"))
+p, log = run(new, ["./restore.sh", "--yes", "--key", key_file, safe])
+check("restore.sh: an encrypted backup on a new server without .env", p.returncode == 0 and read_at(new, ".env") == env_now,
+      p.stdout + p.stderr)
+
+with open(os.path.join(fake_dir, "crontab"), "w") as f:
+    f.write('#!/bin/sh\n[ "$1" = -l ] && { cat "$CRON" 2>/dev/null; exit; }\ncat > "$CRON"\n')
+os.chmod(os.path.join(fake_dir, "crontab"), 0o755)
+cron = os.path.join(box, "cron")
+with open(cron, "w") as f:
+    f.write("5 4 * * * /home/me/other.sh\n")
+inst = install("night")
+run(inst, ["./backup.sh", "--nightly", "01:30"], CRON=cron)
+p, _ = run(inst, ["./backup.sh", "--nightly", "03:05", "--keep", "2"], CRON=cron)
+lines = open(cron).read().splitlines()
+check("backup.sh --nightly: one line of ours, the others stay", p.returncode == 0 and len(lines) == 2
+      and lines[0] == "5 4 * * * /home/me/other.sh" and lines[1].startswith("5 3 * * * cd ") and "--keep 2" in lines[1], lines)
+check("backup.sh --nightly: says when backups are not encrypted", "NOT encrypted" in p.stdout)
+for n in ("20260101-030000", "20260102-030000", "20260103-030000"):
+    os.makedirs(os.path.join(inst, "backups", n))
+    open(os.path.join(inst, "backups", n, "SHA256SUMS"), "w").close()
+os.makedirs(os.path.join(inst, "backups", "20250101-030000"))             # not a whole backup of ours
+os.makedirs(os.path.join(inst, "backups", "mine"))
+command = lines[1].split("* * * ", 1)[1].split(" # ")[0].replace("PATH=/usr/local/bin:/usr/bin:/bin ", "")
+p, _ = run(inst, ["-c", command], CRON=cron)
+left = sorted(n for n in os.listdir(os.path.join(inst, "backups")) if n != "backup.log")
+check("the nightly command works as written, keeps the 2 newest and what is not its own",
+      p.returncode == 0 and len(left) == 4 and "20260103-030000" in left and "20260102-030000" not in left
+      and {"mine", "20250101-030000"} <= set(left), str(left) + p.stdout + p.stderr)
+p, _ = run(inst, ["./backup.sh", "--nightly", "off"], CRON=cron)
+check("backup.sh --nightly off removes only its line", open(cron).read().split() == "5 4 * * * /home/me/other.sh".split())
+for bad in (["--nightly", "25:00"], ["--nightly", "3"], ["--keep", "0"], ["--keep", "x"], ["--wat"]):
+    p, log = run(inst, ["./backup.sh", *bad], CRON=cron)
+    check("backup.sh refuses %s" % " ".join(bad), p.returncode != 0 and "Usage" in p.stdout and log == "")
+
+# ── 5. compose and routes.sh ─────────────────────────────────────────────────
+compose = read("docker-compose.yml")
+
+
+def service(name):
+    m = re.search(rf"^  {name}:\n(.*?)(?=^  \w|^networks:|^volumes:)", compose, re.S | re.M)
+    return m.group(1) if m else ""
+
+
+def nets(name):
+    m = re.search(r"^    networks: \[([^\]]*)\]", service(name), re.M)
+    return {x.strip() for x in m.group(1).split(",")} if m else {"default"}
+
+
+names = re.findall(r"^  ([\w-]+):\n(?:    #.*\n)*    (?:image|<<)", compose[compose.index("\nservices:"):], re.M)
+check("the services were found", {"postgres", "baserow", "panel", "jobs", "mcp", "gotenberg", "print-gate", "caddy",
+                                  "osrm", "db-setup"} == set(names), names)
+xpanel = compose[compose.index("x-panel:"):compose.index("\nservices:")]
+check("jobs is on the default and the database network", "networks: [default, db]" in xpanel and "networks:" not in service("jobs"))
+where = {n: nets(n) for n in names if n != "jobs"} | {"jobs": {"default", "db"}}
+meets = lambda a: {b for b in where if b != a and where[a] & where[b]}
+check("gotenberg meets print-gate and nobody else (T2492)", meets("gotenberg") == {"print-gate"}, meets("gotenberg"))
+check("print-gate meets only the panel and gotenberg", meets("print-gate") == {"panel", "gotenberg"}, meets("print-gate"))
+for n in ("postgres", "baserow"):
+    check(f"only the panel, jobs, db-setup and each other reach {n}",
+          meets(n) == {"postgres", "baserow", "panel", "jobs", "db-setup"} - {n}, meets(n))
+for net in ("db", "print", "render"):
+    check(f"the network {net} is internal (no internet)",
+          re.search(rf"^networks:\n(?:.*\n)*?  {net}:.*\n    internal: true", compose, re.M) is not None)
+got = service("gotenberg")
+deny = re.search(r"--chromium-deny-list=([^\"]+)\"", got)
+check("gotenberg may load the page and what is inside it, nothing else", bool(deny) and not any(
+          re.search(deny.group(1), u) for u in ("file:///tmp/x/index.html", "data:image/png;base64,AA", "about:blank"))
+      and all(re.search(deny.group(1), u) for u in ("http://panel:8080/", "https://example.com/a.png", "file:///etc/passwd",
+                                                     "http://169.254.169.254/")), got)
+check("gotenberg: no JavaScript, no LibreOffice, no webhooks, no downloads", all(
+    x in got for x in ("--chromium-disable-javascript", "--libreoffice-disable-routes", "--webhook-disable", "--api-disable-download-from")))
+for n in names:
+    b = service(n) + (xpanel if "*panel" in service(n) else "")
+    check(f"{n} cannot gain rights, and has a limit on processes",
+          ("*hardened" in b or "no-new-privileges:true" in b) and "cap_drop" in b + compose[:compose.index("x-panel:")]
+          and ("pids_limit" in b or n == "db-setup"))
+for n in ("panel", "jobs", "mcp", "gotenberg", "print-gate", "caddy"):
+    check(f"{n} has a memory ceiling", "mem_limit" in service(n) + (xpanel if "*panel" in service(n) else ""))
+check("the panel does not get the MCP server's token and secret",
+      'EDABLO_MCP_TOKEN: ""' in xpanel and 'EDABLO_MCP_SECRET: ""' in xpanel)
+floating = [m for m in re.findall(r"image: \$\{\w+:-([^}]+)\}", compose)
+            if not re.search(r":v?\d+\.\d+(\.\d+)?(-[\w.]+)?$", m)]
+check("every service image is pinned to a tested minor version", not floating, floating)
+example = read(".env.example")
+check(".env.example names the same pinned versions",
+      all(t in example for t in ("postgres:17.12", "gotenberg/gotenberg:8.40.0", "caddy:2.11.9")))
+
+routes = read("routes.sh")
+join = routes[routes.find('step "Joining'):routes.find('step "Joining') + 200]
+check("routes.sh: joining areas installs nothing on the fly", "apt-get" not in join)
+check("routes.sh: joining areas runs without network and as the user",
+      re.search(r"net=none; peak=0\n    step \"Joining", routes) is not None and "user=0:0" not in routes)
+check("routes.sh: the join image is built once from a pinned Debian",
+      re.search(r"^MERGE_BASE=debian:\d+\.\d+-slim@sha256:[0-9a-f]{64}$", routes, re.M) is not None and "docker build" in routes)
+
+# ── T2492: routes.sh as it runs, with a docker and a curl that answer from here ──
+FAKE_ROUTES = r"""#!/bin/sh
+echo "docker $*" >> "$LOG"
+case "$*" in
+  "port "*) [ "${FAIL:-}" = port ] || echo 127.0.0.1:5999 ;;
+  "inspect -f {{.State.Running}}"*) echo true ;;
+esac
+exit 0
+"""
+FAKE_CURL = r"""#!/bin/sh
+echo "curl $*" >> "$LOG"
+case "$*" in
+  */nearest/*) printf '{"code":"Ok","location":[1.0,2.0]}' ;;
+  */route/*) printf '{"code":"Ok"}' ;;
+  *.md5) echo "<html>login" ;;
+  *-fsIL*) printf 'content-length: 1000000\n' ;;
+esac
+exit 0
+"""
+rbin = os.path.join(box, "rbin")
+os.makedirs(rbin)
+for fname, body in (("docker", FAKE_ROUTES), ("curl", FAKE_CURL)):
+    with open(os.path.join(rbin, fname), "w") as f:
+        f.write(body)
+    os.chmod(os.path.join(rbin, fname), 0o755)
+RENV = "S='trial'\nCOMPOSE_PROFILES=pdf,x\\ty\nOSRM_URL=http://osrm:5000\n"
+
+
+def routes_box(env_text=RENV):
+    d = tempfile.mkdtemp(dir=box, prefix="routes-")
+    for n in ("routes.sh", "env-read.sh", "docker-compose.yml"):
+        shutil.copy(os.path.join(SH, n), d)
+    with open(os.path.join(d, ".env"), "w") as f:
+        f.write(env_text)
+    os.chmod(os.path.join(d, ".env"), 0o600)
+    return d
+
+
+def routes_run(d, *args, path="", **extra):
+    log = os.path.join(d, "log")
+    open(log, "w").close()
+    p = subprocess.run(["bash", os.path.join(d, "routes.sh"), *args], capture_output=True, text=True, cwd=d, timeout=60,
+                       env=dict(os.environ, LOG=log, PATH=(path + os.pathsep if path else "") + rbin + os.pathsep + os.environ["PATH"], **extra))
+    return p, open(log).read()
+
+
+osrm = re.search(r"\$\{OSRM_IMAGE:-([^}]*)\}", read("docker-compose.yml")).group(1)
+
+
+def map_tar(d, name, *members):
+    p = os.path.join(d, name)
+    with tarfile.open(p, "w") as t:
+        for n, kind, link, mode in (("./", DIR, "", 0o755), ("./INFO", REG, "", 0o644), ("./map.osrm", REG, "", 0o644), *members):
+            m = tarfile.TarInfo(n)
+            m.type, m.linkname, m.mode = kind, link, mode
+            body = ("image=%s\nareas=a\nbuilt=b\n" % osrm).encode() if n == "./INFO" else b"x" if kind == REG else b""
+            m.size = len(body)
+            t.addfile(m, io.BytesIO(body))
+    return p
+
+
+for what, member in (("..", ("../../x", REG, "", 0o644)), ("an absolute name", ("/tmp/x", REG, "", 0o644)),
+                     ("a link", ("./map.osrm.names", SYM, "/etc/passwd", 0o777)), ("a hard link", ("./h", LNK, "./INFO", 0o644)),
+                     ("a device", ("./d", CHR, "", 0o666)), ("a setuid file", ("./s", REG, "", 0o4755)),
+                     ("a folder", ("./sub/x", REG, "", 0o644))):
+    d = routes_box()
+    p, log = routes_run(d, "import", map_tar(d, "m.tar", member))
+    check(f"routes.sh import refuses {what} before unpacking", p.returncode != 0 and "nothing changed" in p.stderr
+          and not os.listdir(os.path.join(d, "osrm-data", "new")) and "docker run" not in log and read_at(d, ".env") == RENV, p.stderr)
+d = routes_box()
+p, log = routes_run(d, "import", map_tar(d, "map 10:30.tar"))
+check("routes.sh import takes a map, and .env keeps everything else as it was", p.returncode == 0
+      and read_at(d, ".env") == RENV.replace("pdf,x\\ty", "pdf,x\\ty,routes")
+      and stat.S_IMODE(os.stat(os.path.join(d, ".env")).st_mode) == 0o600, p.stdout + p.stderr + read_at(d, ".env"))
+probe = next((x for x in log.splitlines() if x.startswith("docker run") and "osrm-routed" in x), "")
+check("routes.sh tests a map without rights, read-only, with limits", all(x in probe for x in (
+      "--user ", "--read-only", "--cap-drop ALL", "no-new-privileges", "--pids-limit", "--memory=")), probe)
+p, _ = routes_run(d, "export", "out 10:30.tar")
+check("routes.sh export: a colon in the name is no other computer", p.returncode == 0 and os.path.exists(os.path.join(d, "out 10:30.tar")), p.stderr)
+d = routes_box()
+p, log = routes_run(d, "import", map_tar(d, "m.tar"), FAIL="port")
+check("routes.sh stops at once when the test server does not start", p.returncode != 0 and "did not start" in p.stderr
+      and "curl" not in log and read_at(d, ".env") == RENV, p.stderr)
+d = routes_box()
+half = os.path.join(d, "half")
+os.makedirs(half)
+with open(os.path.join(half, "awk"), "w") as f:
+    f.write('#!/bin/sh\n[ -z "${ENV_N:-}" ] || { echo half; exit 1; }\ncase "$*" in *"n="*"v="*) exit 1 ;; esac\nexec %s "$@"\n' % shutil.which("awk"))
+os.chmod(os.path.join(half, "awk"), 0o755)
+p, _ = routes_run(d, "off", path=half)
+check("routes.sh: a failed write leaves .env as it was and no copy of it", p.returncode != 0 and read_at(d, ".env") == RENV
+      and not [n for n in os.listdir(d) if n.startswith(".env.")], os.listdir(d))
+os.makedirs(os.path.join(d, "osrm-data"), exist_ok=True)
+import fcntl
+with open(os.path.join(d, "osrm-data", ".lock"), "w") as held:
+    fcntl.flock(held, fcntl.LOCK_EX)
+    got = [routes_run(d, c)[0] for c in ("off", "on")]
+check("routes.sh on/off wait for nobody: refused while another one works", all(
+      g.returncode != 0 and "Another ./routes.sh" in g.stderr for g in got) and read_at(d, ".env") == RENV, [g.stderr for g in got])
+p, log = routes_run(d, "list", GEOFABRIK_URL="http://mirror.example")
+check("routes.sh: a mirror without https is refused", p.returncode != 0 and "https://" in p.stderr and "curl" not in log, p.stderr)
+with open(os.path.join(d, "routes.sh"), "r+") as f:      # whether THIS computer has room is not the question
+    body = f.read()
+    f.seek(0)
+    f.write(body.replace("\nfits() {", "\nfits() { return 0; }\nreal_fits() {", 1))
+p, log = routes_run(d, "build", "--only", "europe/monaco")
+check("routes.sh: an answer that is no checksum is named as such", p.returncode != 0
+      and "did not send a checksum" in p.stderr, p.stdout[-300:] + p.stderr)
+
+# ── T2492: Caddyfile, the patch build, entrypoint.sh ─────────────────────────
+caddyfile = read("Caddyfile")
+sites = dict(re.findall(r"^(\S*\{\$EDABLO_DOMAIN\}) \{\n(.*?)^\}", caddyfile, re.S | re.M))
+check("Caddyfile: /mcp only on the main address, not on the companies' addresses",
+      "import mcp" in sites.get("{$EDABLO_DOMAIN}", "") and "import mcp" not in sites.get("*.{$EDABLO_DOMAIN}", "import mcp")
+      and "mcp:8090" not in re.search(r"^\(edablo\) \{\n(.*?)^\}", caddyfile, re.S | re.M).group(1))
+check("Caddyfile: the secret of /mcp/<secret> is cut from the log", 'request>uri regexp "/mcp/[^/?]+"' in caddyfile)
+check("Caddyfile: form-action and Permissions-Policy, camera and position stay usable; frame-src keeps blob: for printing",
+      "form-action 'self'" in caddyfile and "camera=(self), geolocation=(self)" in caddyfile and "frame-src 'self' blob:" in caddyfile)
+check("the https profile does not start without a domain", '[ -z "$$EDABLO_DOMAIN" ]' in service("caddy")
+      and "EDABLO_DOMAIN:-localhost" not in compose)
+check("baserow-patch checks SHA-256 and pins its base", "md5sum" not in read("baserow-patch/Dockerfile")
+      and re.search(r"^FROM alpine:\d+\.\d+\.\d+ ", read("baserow-patch/Dockerfile"), re.M) is not None)
+
+# `docker compose stop` sends TERM to entrypoint.sh: a running scan must get it, at once.
+import signal
+import time
+work = tempfile.mkdtemp(dir=box)
+stub = os.path.join(work, "bin")
+os.makedirs(stub)
+with open(os.path.join(stub, "python3"), "w") as f:
+    f.write('#!/bin/sh\n[ "$1" = - ] && exit 0\necho "$*" >> "$WORK/started"\n'
+            'trap \'echo got-term >> "$WORK/started"; exit 143\' TERM\nsleep 20 & wait\n')
+os.chmod(os.path.join(stub, "python3"), 0o755)
+with open(os.path.join(work, "entry.sh"), "w") as f:
+    f.write(read("entrypoint.sh").replace("cd /app || exit 1", 'cd "$WORK" || exit 1'))
+proc = subprocess.Popen(["bash", os.path.join(work, "entry.sh"), "jobs"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                        text=True, start_new_session=True,
+                        env=dict(os.environ, WORK=work, PATH=stub + os.pathsep + os.environ["PATH"]))
+started = os.path.join(work, "started")
+for _ in range(100):
+    if os.path.exists(started):
+        break
+    time.sleep(0.05)
+t0 = time.time()
+proc.send_signal(signal.SIGTERM)
+try:
+    out, _ = proc.communicate(timeout=10)
+except subprocess.TimeoutExpired:
+    out = "still running after 10 s"
+took = time.time() - t0
+try:
+    os.killpg(proc.pid, signal.SIGKILL)
+except ProcessLookupError:
+    pass
+seen = open(started).read() if os.path.exists(started) else ""
+check("entrypoint.sh: a stop reaches the running scan and ends the container at once",
+      "automation_alert_scan" in seen and "got-term" in seen and took < 5 and seen.count("scripts/") == 1, f"{took:.1f}s {seen} {out}")
+
+for s in ("backup.sh", "restore.sh"):
+    r = subprocess.run(["sh", "-n", os.path.join(SH, s)], capture_output=True, text=True)
+    check(f"{s} parses", r.returncode == 0, r.stderr)
+r = subprocess.run(["bash", "-n", os.path.join(SH, "routes.sh")], capture_output=True, text=True)
+check("routes.sh parses", r.returncode == 0, r.stderr)
+
+shutil.rmtree(box, ignore_errors=True)
+# Repeated at the end: CI shows only the last lines of a failed test.
+print("\n" + "\n".join("FAILED: " + f for f in fails) + f"\n{len(fails)} failed" if fails else "\nall passed")
+sys.exit(1 if fails else 0)

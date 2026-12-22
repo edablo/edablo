@@ -1,0 +1,10 @@
+# Off-scale CHROME icon sizes still present per file (T956).
+# On the scale: 16 topbar / 14 toolbar / 12 inline marker.
+# Sizes >= 18 are illustrations and are NOT counted here.
+# Format: <count> <path relative to frontend/>
+# This is DEBT, not permission. edablo-lint fails a file that
+# exceeds its number; a file that drops below it should be
+# locked in here (check_icon_sizes.py --regen).
+# Of the 0 below, 0 are under 11 px -- an icon carrying
+# meaning (AlertTriangle, Lock, Link2Off) that nobody can read.
+# Those are the ones worth burning down first.

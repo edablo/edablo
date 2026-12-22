@@ -1,0 +1,36 @@
+{
+  "$comment": "T2069: a whole page config, envelope v3 (pageconfig_schema._validate_v3). The page is what page.save sends.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["_v", "views"],
+  "description": "A page: one or more tabs, each a stack of sections.",
+  "x-pl": "Strona: jedna lub więcej zakładek, każda to stos sekcji.",
+  "properties": {
+    "name": {"type": "string", "readOnly": true, "description": "A page title once written by a seed script (t723_s3_monitoring); nothing reads it -- the page's name is its sidebar entry. Kept as stored.", "x-pl": "Tytuł strony wpisany kiedyś przez skrypt seedujący (t723_s3_monitoring); nic go nie czyta -- nazwa strony to jej wpis w menu. Zostaje, jak zapisany."},
+    "pageId": {"type": "string", "minLength": 1, "description": "Id of the page, e.g. pg_ab12cd; must equal the address it is saved under.", "x-pl": "Id strony, np. pg_ab12cd; musi zgadzać się z adresem zapisu."},
+    "_v": {"type": "integer", "enum": [3], "description": "Page format version: always 3 (sections).", "x-pl": "Wersja formatu strony: zawsze 3 (sekcje)."},
+    "views": {"type": "array", "description": "Tabs of the page.", "x-pl": "Zakładki strony.", "items": {"type": "object", "additionalProperties": false, "required": ["id", "sections"], "description": "One tab of the page.", "x-pl": "Jedna zakładka strony.", "properties": {
+      "id": {"type": "string", "minLength": 1, "description": "Stable tab id.", "x-pl": "Stały identyfikator zakładki."},
+      "label": {"type": "string", "description": "Name of the tab.", "x-pl": "Nazwa zakładki."},
+      "hidden": {"type": "boolean", "description": "Hide this tab from readers in Live (the designer still sees it); the tab menu's Hide view.", "x-pl": "Ukryj tę zakładkę przed czytelnikami w Live (designer nadal ją widzi); Hide view w menu zakładki."},
+      "labelIcon": {"type": ["string", "null"], "description": "Lucide icon on the tab.", "x-pl": "Ikona Lucide na zakładce."},
+      "allowCopyLink": {"type": "boolean", "description": "Readers can copy a link to this tab.", "x-pl": "Czytelnik może skopiować link do zakładki."},
+      "pdf": {"x-use": "pdf"},
+      "visibleWhen": {"x-use": "stat_when"},
+      "visibleTo": {"x-use": "visible_to"},
+      "ownerOnly": {"type": "boolean", "description": "Only the owner sees this tab.", "x-pl": "Zakładkę widzi tylko właściciel."},
+      "roles": {"x-use": "visible_to", "description": "Legacy name of visibleTo on a page tab (utils/roles.viewPerms reads it when visibleTo is absent); set visibleTo instead.", "x-pl": "Stara nazwa visibleTo na zakładce strony (utils/roles.viewPerms czyta ją, gdy brak visibleTo); ustawiaj visibleTo."},
+      "allowPdf": {"type": "boolean", "description": "Legacy flat PDF switch of the tab, read by utils/pdfConfig.pdfFromView when pdf is absent; set pdf.enabled instead.", "x-pl": "Stary płaski przełącznik PDF zakładki, czytany przez utils/pdfConfig.pdfFromView, gdy brak pdf; ustawiaj pdf.enabled."},
+      "pdfOrientation": {"type": "string", "description": "Legacy flat pdf.orientation (pdfFromView).", "x-pl": "Stare płaskie pdf.orientation (pdfFromView)."},
+      "pdfColors": {"type": "boolean", "description": "Legacy flat pdf.colors (pdfFromView).", "x-pl": "Stare płaskie pdf.colors (pdfFromView)."},
+      "pdfTitle": {"type": "string", "description": "Legacy flat pdf.title (pdfFromView).", "x-pl": "Stare płaskie pdf.title (pdfFromView)."},
+      "pdfFilename": {"type": "string", "description": "Legacy flat pdf.filename (pdfFromView).", "x-pl": "Stare płaskie pdf.filename (pdfFromView)."},
+      "allowPrint": {"type": "boolean", "readOnly": true, "description": "Retired with the print button (T782); nothing reads it. Kept as stored.", "x-pl": "Wycofane razem z przyciskiem drukowania (T782); nic tego nie czyta. Zostaje, jak zapisane."},
+      "layout": {"readOnly": true, "description": "Pre-sections widget list of a v2 page; the read path moves it into sections, on a v3 page it is a leftover. Kept as stored.", "x-pl": "Lista widgetów strony v2 sprzed sekcji; ścieżka odczytu przenosi ją do sekcji, na stronie v3 to pozostałość. Zostaje, jak zapisana."},
+      "sections": {"type": "array", "description": "Sections of the tab, top to bottom.", "x-pl": "Sekcje zakładki, od góry.", "items": {"x-use": "section"}}
+    }}},
+    "kiosk": {"type": "object", "description": "Kiosk-mode settings of the page (full-screen terminal).", "x-pl": "Ustawienia trybu kiosku strony (terminal pełnoekranowy)."},
+    "_rev": {"type": "integer", "readOnly": true, "description": "Server revision for concurrent edits; the save path adds it, never the AI.", "x-pl": "Rewizja serwera do równoległej edycji; dokłada ją ścieżka zapisu, nigdy AI."},
+    "_gridRes": {"type": "integer", "readOnly": true, "description": "Grid resolution marker, stamped by the server.", "x-pl": "Znacznik rozdzielczości siatki, stemplowany przez serwer."}
+  }
+}

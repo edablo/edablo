@@ -1,0 +1,139 @@
+{
+  "$comment": "T2121: widgets/Scanner (Data = Config.jsx, Display = ScannerDisplayCfg -> ScannerLabelCfg / ScannerOnHitCfg). A code from the camera or a USB scanner finds the row carrying it, or appends one.",
+  "type": "object",
+  "additionalProperties": false,
+  "description": "Barcode / QR: the camera or a USB scanner finds the record with that code, or adds it.",
+  "x-pl": "Kod kreskowy / QR: kamera albo czytnik USB znajduje rekord z tym kodem albo go dodaje.",
+  "required": [
+    "id",
+    "type",
+    "config"
+  ],
+  "x-props": [
+    "grid_item"
+  ],
+  "properties": {
+    "type": {
+      "type": "string",
+      "enum": [
+        "scanner"
+      ],
+      "description": "Widget type: scanner.",
+      "x-pl": "Typ widgetu: skaner."
+    },
+    "config": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "tableId",
+        "codeFieldId"
+      ],
+      "description": "The table, the code field and what a hit does.",
+      "x-pl": "Tabela, pole kodu i co robi trafienie.",
+      "x-props": [
+        "text_block",
+        "frame",
+        "widget_common"
+      ],
+      "properties": {
+        "tableId": {
+          "type": "string",
+          "minLength": 1,
+          "x-ref": "table",
+          "description": "Table searched for the scanned code.",
+          "x-pl": "Tabela przeszukiwana pod kątem zeskanowanego kodu."
+        },
+        "codeFieldId": {
+          "type": "string",
+          "x-ref": "field",
+          "x-role": "the code",
+          "description": "Field holding the code (text or number).",
+          "x-pl": "Pole z kodem (tekst albo liczba).",
+          "x-fieldKinds": [
+            "text",
+            "number"
+          ],
+          "minLength": 1
+        },
+        "labelFieldId": {
+          "type": "string",
+          "x-ref": "field",
+          "x-role": "the record label",
+          "description": "Field naming the found record; empty = the primary field.",
+          "x-pl": "Pole nazywające znaleziony rekord; puste = pole główne."
+        },
+        "hitFields": {
+          "type": "array",
+          "description": "Fields shown on the card of a found record, in this order (price, stock ...).",
+          "x-pl": "Pola pokazywane na karcie znalezionego rekordu, w tej kolejności (cena, stan ...).",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "x-props": [
+              "cell_progress"
+            ],
+            "description": "One field on the card.",
+            "x-pl": "Jedno pole na karcie.",
+            "properties": {
+              "fieldId": {
+                "type": "string",
+                "x-ref": "field",
+                "x-role": "a field of the hit card",
+                "description": "The field shown.",
+                "x-pl": "Pokazywane pole."
+              },
+              "label": {
+                "type": "string",
+                "description": "Label above the value; empty = the field name.",
+                "x-pl": "Etykieta nad wartością; puste = nazwa pola."
+              }
+            }
+          }
+        },
+        "filters": {
+          "x-use": "filter_tree",
+          "description": "Only rows passing this filter can be found.",
+          "x-pl": "Znaleźć można tylko wiersze spełniające ten filtr."
+        },
+        "onHit": {
+          "type": "string",
+          "description": "One match: card = show the record with an Open button, open = open it at once.",
+          "x-pl": "Jedno trafienie: card = pokaż rekord z przyciskiem Otwórz, open = otwórz od razu.",
+          "enum": [
+            "card",
+            "open"
+          ]
+        },
+        "allowAppend": {
+          "type": "boolean",
+          "description": "Offer to add a row when nothing matches.",
+          "x-pl": "Zaproponuj dodanie wiersza, gdy nic nie pasuje."
+        },
+        "allowAddRowPerms": {
+          "x-use": "perms"
+        },
+        "allowCreateRecordPerms": {
+          "x-use": "perms"
+        },
+        "startOnLoad": {
+          "type": "boolean",
+          "description": "Start the camera when the page opens.",
+          "x-pl": "Włącz kamerę przy otwarciu strony."
+        },
+        "recordLayoutId": {
+          "type": "string",
+          "description": "Record layout used when a record is opened.",
+          "x-pl": "Układ rekordu użyty przy otwarciu rekordu."
+        },
+        "allowOpenRecord": {
+          "type": "boolean",
+          "description": "A click opens the record.",
+          "x-pl": "Kliknięcie otwiera rekord."
+        },
+        "allowOpenRecordPerms": {
+          "x-use": "perms"
+        }
+      }
+    }
+  }
+}

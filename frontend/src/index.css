@@ -1,0 +1,925 @@
+/* T1199: Tailwind 4 replaces the three @tailwind directives with one import.
+   @config keeps the existing JS config authoritative instead of porting the
+   whole theme to CSS @theme in the same change: this file's borderRadius scale
+   (every step multiplied by --radius-factor, T210), the CSS-var colour tokens
+   and the three font sizes are load-bearing, and moving them at the same time
+   as the engine would mean any visual difference had two possible causes. */
+@import "tailwindcss";
+@config "../tailwind.config.js";
+
+/* T1199: v4 changed the DEFAULT border colour from gray-200 to currentColor.
+   Any element with a bare `border` / `border-b` and no colour class therefore
+   drew a BLACK border instead of the light hairline it drew under v3 -- found
+   by diffing computed styles of the same interior surfaces before and after
+   the upgrade (table cell, row, sidebar, body all flipped from
+   rgb(229,231,235) to rgb(0,0,0); a button took its text colour instead).
+   Nothing errors and no gate sees it: the style gates read SOURCE for
+   literals, and this is a change in what an unchanged class means.
+   This restores the v3 default. Elements that name their colour (border-line,
+   border-accent, ...) are unaffected either way. */
+@layer base {
+  *, ::after, ::before, ::backdrop, ::file-selector-button {
+    border-color: #e5e7eb;   /* gray-200, the v3 preflight default */
+  }
+}
+
+/* T1237: a <button> gets the browser's `cursor: default`, and neither the reset
+   nor Tailwind's preflight changes that -- so every button in the app shows an
+   ARROW unless someone remembers `cursor-pointer`. Someone remembered 128 times
+   and did not remember 888 times (measured 2026-08-29 across frontend/src), and
+   the two icon buttons on a stat tile were among the 888: nothing told the user
+   they could be clicked. Per-component fixes already lost this race once, and
+   every NEW button starts out wrong, so the default is flipped here instead --
+   same move as the border-color rule directly above.
+   Disabled stays an arrow on purpose: a disabled control must not claim to be
+   clickable. Both spellings are excluded, because parts of the app mark a
+   control aria-disabled without the real attribute.
+   Explicit `cursor-*` classes still win -- utilities outrank base -- so the
+   deliberate `cursor-default` on the integrity badge (StatTile) is untouched. */
+@layer base {
+  button:not(:disabled):not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+}
+
+/* T1937: every digit the same width, app-wide. Only numeric COLUMNS carried
+   tabular-nums (tableColumnDefs), so a number stored as TEXT (offer numbers like
+   20260427-0047), dates, tile figures and footers stayed proportional and their
+   columns wobbled row to row -- the maintainer's "it drifts". One rule on body instead of
+   one class per call site; form controls inherit it through the preflight's
+   `font: inherit`, so a value being edited keeps the glyphs it is shown with
+   (the concern behind the "NO tabular-nums" notes in CellEditor/FieldDisplay). */
+@layer base {
+  body { font-variant-numeric: tabular-nums; }
+}
+
+/* Dark mode tokens (X1 slice 0). Light values = current effective colors (zero regression);
+   html.dark flips the whole app via these vars. Accent #f47c20 identical in both modes.
+   Component migrations to these tokens land in slices 1-5. */
+:root {
+  font-size: 16px; /* normalize rem base across all devices/browsers */
+  /* T1496: the Topbar's height. It lived as an inline custom property on ONE div
+     in Layout.jsx, which is why four components wrote `top-[52px]` by hand: a
+     panel portalled to <body> is not inside that div and never saw the token, so
+     the literal was the only thing that worked. On :root everyone sees it,
+     including a portal, and 52 exists once. */
+  --topbar-h:   52px;
+  /* T1603: how much of the window a screen-owning box may cover -- one product
+     decision ("how much of the page stays visible beside the thing on top of
+     it"), written by hand in three values (90/92/94) and THREE grammars before
+     this: the class max-w-[92vw], the inline min(560px, 92vw), and the inline
+     maxWidth: '92vw' that the ticket's own count had missed. Deliberately NOT
+     called --modal-*: half the callers are popovers and panels (WidgetHeader,
+     SectionHeader, MultiSelectToolbar, FieldWidget), and a name saying "modal"
+     would have sent the next author straight back to a literal.
+     Class side: max-w-overlay (tailwind.config.js). Inline side:
+     min(<target>px, var(--overlay-max-w)) -- that grammar joins a TARGET width
+     to this margin, so only the margin half is the shared decision.
+     Gate: backend/scripts/check_overlay_width.py (hard rule, no baseline --
+     the migration left zero occurrences, so any hit is new). */
+  --overlay-max-w: 92vw;
+  color-scheme: light;
+  --canvas:     #f9fafb;
+  --surface:    #ffffff;
+  --cb-off:     100%;   /* T2396: how much tint an UNTICKED checkbox keeps */
+  --surface-2:  #f3f4f6;
+  --cell-edit-border: rgb(var(--accent-rgb) / 0.18);
+  --chip:       #f3f4f6;
+  --popover:    #ffffff;
+  /* T964: elevation, defined once. Two levels only -- the lift of a floating
+     list (menu, dropdown, popover) and the lift of a centred dialog. Values
+     are Tailwind's shadow-lg and shadow-2xl verbatim, so migrating a component
+     onto the token changes NOTHING visually; it changes where the value lives.
+     Consumed as `shadow-menu` / `shadow-modal` (tailwind.config.js) or as
+     var() from an inline style. Dark overrides live in html.dark below --
+     something a raw Tailwind class could never theme per-tenant.
+
+     T975: the OPACITY of each level is a variable of its own so the
+     Display parameters window can tune lift per mode without touching the
+     geometry (blur/offset), which is what actually says "menu" vs "modal".
+     Defaults below = the T964 values verbatim. */
+  --shadow-menu-a:   0.10;
+  --shadow-modal-a:  0.25;
+  --shadow-card-a:   0.10;
+  --shadow-frozen-a: 0.07;
+  --shadow-menu:  0 10px 15px -3px rgb(0 0 0 / var(--shadow-menu-a)), 0 4px 6px -4px rgb(0 0 0 / var(--shadow-menu-a));
+  --shadow-modal: 0 25px 50px -12px rgb(0 0 0 / var(--shadow-modal-a));
+  --shadow-card:  0 1px 3px 0 rgb(0 0 0 / var(--shadow-card-a)), 0 1px 2px -1px rgb(0 0 0 / var(--shadow-card-a));
+  /* T2304: the CARD frame of a widget / section. It used to take --shadow-card
+     (a 3px hairline lift) on top of the same 1px line Border draws, so testers
+     could not tell Border from Card. A card is now a lifted surface with no
+     line: this token is the lift, big enough to read as one in both modes. */
+  --shadow-raised-a: 0.14;
+  --shadow-raised: 0 4px 14px -2px rgb(0 0 0 / var(--shadow-raised-a)), 0 2px 5px -2px rgb(0 0 0 / var(--shadow-raised-a));
+  --shadow-frozen: 2px 0 6px rgb(0 0 0 / var(--shadow-frozen-a));
+  /* T1489: the wash behind a dialog. Same shape of debt the shadows had before
+     T964 -- ONE role written 26 ways with twelve different alphas, and no
+     variant per theme, which meant dark used the light value and a 35% black
+     over a near-black canvas barely reads as a separation at all.
+     The opacity is its own variable for the same reason as the shadows (T975):
+     a theme, or the Display parameters window, tunes the DEPTH without touching
+     what the value is made of. Consumed as `bg-backdrop` (tailwind.config.js) or
+     as var(--backdrop) from an inline style. */
+  --backdrop-a: 0.35;
+  --backdrop:   rgb(0 0 0 / var(--backdrop-a));
+  --collab-bg:  #e0f2fe;
+  --collab-fg:  #0369a1;
+  --danger-bg:  #fef2f2;
+  --success-bg: #f0fdf4;
+  --info-bg:    #eff6ff;
+  /* T1112: the WARN tone for help text -- a setting whose wrong value costs
+     silently (a leaked field, a column that fills only for panel-created rows).
+     Distinct from --danger, which means "this failed / this destroys": warn is
+     the resting state of a control that is working exactly as configured. */
+  --warn:       #b45309;
+  --warn-bg:    #fffbeb;
+  --warn-line:  #fcd34d;
+  /* --- Global ink scale (minimal) -----------------------------------------
+     Single source for ALL body/heading/label/description text. Light UI only
+     (dark keeps its own literals in html.dark below). Default = Tailwind
+     "slate": same steps as gray but a cooler hue, so hierarchy/contrast are
+     unchanged and only the temperature shifts (fixes the "moody / not sharp"
+     gray). TO TEST ANOTHER COLOR: swap these hex values only, nothing else.
+       gray  (previous): 111827 1f2937 374151 4b5563 6b7280 9ca3af cbd5e1
+       zinc  (neutral):  18181b 27272a 3f3f46 52525b 71717a a1a1aa d4d4d8
+       stone (warm):     1c1917 292524 44403c 57534e 78716c a8a29e d6d3d1
+       navy  (blue):     14213d 1a2a4a 22304f 33456b 475d82 8592ab b9c2d4
+     T1934: slate -> zinc. The maintainer compared the panel side by side with Airtable
+     and read slate as "muted / grey / everything blends": its blue cast drains
+     the black out of body text. Zinc keeps the same seven steps (so contrast
+     and hierarchy are unchanged) with a neutral hue. Revert = slate:
+       slate (pre-T1934): 0f172a 1e293b 334155 475569 64748b 94a3b8 cbd5e1  */
+  --ink-900:    #18181b;
+  --ink-800:    #27272a;
+  --ink-700:    #3f3f46;
+  --ink-600:    #52525b;
+  --ink-500:    #71717a;
+  --ink-400:    #a1a1aa;
+  --ink-300:    #d4d4d8;
+  --fg:         var(--ink-900);
+  --fg-2:       var(--ink-700);
+  /* T266: both muted aliases moved one step DOWN the scale (muted 500->600,
+     faint 400->500). Reason: ink-400 on white was 2.6:1 -- below WCAG AA and
+     visually washed out on the four highest-traffic surfaces (table column
+     labels, uncoloured linked-record chips, record-detail labels + field
+     descriptions), all of which resolve through these two tokens. Now
+     7.6:1 / 4.8:1, hierarchy intact (600 < 700 = --fg-2 < 900 = --fg) and
+     still well short of black. Icons/placeholders/disabled ride --fg-faint
+     too and darken with it -- that was the intent, not a side effect
+     (the maintainer, 2026-07-29). Light only; html.dark literals below unchanged.
+     Do NOT soften these back without re-running that contrast check. */
+  --fg-muted:   var(--ink-600);
+  --fg-faint:   var(--ink-500);
+  /* T1934: one step darker each (were #e5e7eb / #d1d5db) -- at gray-200 a
+     table rule or a card edge all but vanished on white. Light only. */
+  --line:       #d4d4d8;
+  --line-2:     #a1a1aa;
+  --accent:     #c2410c;
+  --accent-fg:  #ffffff;
+  --accent-bg:  #fff7ed;
+  --accent-strong: #9c340a;
+  --accent-rgb: 194 65 12;
+  --accent-tint-rgb: 244 124 32;
+  --danger:     #ef4444;
+  /* T1490: the family had --danger and --warn but no --success, so "this
+     worked" was written as a literal green in twenty files while its two
+     siblings had tokens. Same ramp shift as --danger below: the light value is
+     the 600 step, dark takes the 400 -- a 600 green on a near-black surface
+     reads as dark moss, not as confirmation. */
+  --success:    #16a34a;
+  --shadow:     rgba(0,0,0,.06);
+  /* T210: "corner roundness". Every corner radius in the app — Tailwind
+     rounded-* scale (tailwind.config.js) and inline
+     calc(Npx * var(--radius-factor, 1)) styles — multiplies by this factor.
+     1 = stock look, 0 = sharp corners. Circles ('50%') and 999/9999 pills are
+     identity shapes and intentionally do NOT scale.
+     T1923: a TENANT setting now (Sidebar setup, state/tenantLook.js), no longer
+     per browser; 0.5 = half the stock rounding is the default for a tenant
+     that never chose (the maintainer, 2026-10-19). public/prepaint.js applies the
+     tenant's cached value before paint. Keep in sync with DEFAULT_RADIUS. */
+  --radius-factor: 0.5;
+  /* T975: the three interface type sizes (T971) as variables, consumed by
+     the Tailwind text-sm / text-xs / text-2xs classes -- which after the
+     T971 burn-down is EVERY piece of interface text, so one variable moves
+     all of it. Line height follows the size by ratio (20/14, 16/12, 15/11
+     verbatim from the stock scale), so there is no fourth knob to forget
+     and no way to set 16px text on a 15px line. */
+  --fs-sm:  14px;
+  --fs-xs:  12px;
+  --fs-2xs: 11px;
+  --lh-sm:  calc(var(--fs-sm)  * 1.4286);
+  --lh-xs:  calc(var(--fs-xs)  * 1.3333);
+  --lh-2xs: calc(var(--fs-2xs) * 1.3636);
+  /* T975: the icon ladder (T956). Sizes are React props, not classes, so
+     they are re-targeted here by the width lucide-react writes as an
+     attribute -- see the .lucide rules below. Only the three ladder steps
+     are variables; illustration sizes (>=18) stay literal on purpose. */
+  --icon-top:  16px;
+  --icon-tool: 14px;
+  --icon-mark: 12px;
+  /* T211: UI font. The tenant's choice (T1923, Sidebar setup ->
+     state/tenantLook.js) sets this on <html>; public/prepaint.js applies the
+     cached value (edablo_tenant_font) before first paint. Faces below are
+     self-hosted in /panel/fonts (Google Fonts CDN removed - GDPR/offline).
+     T969: the declaration is generated from the registry entry flagged
+     "default" -- forgetting to update it by hand would throw no error, just
+     serve the old face on first paint to everyone who never opened the
+     picker. */
+  /* @generated:font-default start -- edit src/theme/fonts.json, then run scripts/gen_fonts.cjs */
+  --font-ui: 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  /* @generated:font-default end */
+}
+
+/* T975: the icon ladder, re-targeted by attribute. lucide-react renders
+   size={N} as width/height ATTRIBUTES on an svg.lucide; a CSS width beats a
+   presentation attribute, so these three rules move every ladder icon in
+   the app without touching ~300 call sites. Deliberately keyed on the exact
+   ladder values: an 18+ illustration icon matches nothing here and keeps
+   its literal size, which is the T956 rule. */
+.lucide[width="16"] { width: var(--icon-top);  height: var(--icon-top); }
+.lucide[width="14"] { width: var(--icon-tool); height: var(--icon-tool); }
+.lucide[width="12"] { width: var(--icon-mark); height: var(--icon-mark); }
+
+/* T210: corner-roundness slider in ThemePicker */
+.edablo-range { accent-color: var(--accent); }
+/* T219: High contrast checkbox in ThemePicker */
+.edablo-checkbox { accent-color: var(--accent); }
+
+/* T857: anything you press and drag -- window headers, edge grips, corner
+   grips. touch-action:none stops the browser from reading the gesture as a
+   scroll and cancelling the drag on the first move; the JS half of the same
+   fix is utils/pointerDrag.js. The corner grip below sets its own. */
+.edablo-drag-surface { touch-action: none; }
+
+/* T1015: a chip that reorders IN PLACE (filter tab / filter dropdown, Designer
+   only -- UserTabsBar / UserDropdownBar). The browser must not read the press as
+   the start of a text selection: a selection drag paints its OWN ghost, which is
+   where "the font changes while dragging" came from, and it fires pointercancel,
+   which aborts dnd-kit's drag outright. The JS half of the same fix is
+   onDragStart -> preventDefault on the chip; the canvas half is
+   data-canvas-interactive on the strip, so InterfaceCanvas' edit-mode mousedown
+   guard (T850) lets the press reach the chip at all. */
+.edablo-sortable-chip {
+  touch-action: none;
+  user-select: none; -webkit-user-select: none;
+}
+/* T1254: the ONE select chip box -- the coloured pill that shows an option
+   value (single select cell, the T981 formula overlay, group headers, the
+   filter option list, record detail). It was drawn by six implementations that
+   agreed only because the numbers had been copied by hand: an inline style in
+   EditableCell (padding 2px 8px / 12px / 500), four Tailwind runs of
+   "px-2 py-0.5 rounded-lg", and FieldDisplay's Badge on "px-2 py-px" -- one
+   pixel short of every sibling, and it is the record-detail renderer of the
+   formula chip, i.e. exactly the pair the maintainer compared.
+
+   Font SIZE and WEIGHT are deliberately NOT here. Size legitimately varies:
+   the grid is always 12px, while record detail steps the chip down from the
+   field's own text size (CHIP_SIZE_STEP_DOWN), so a field set to L gets a
+   bigger chip on purpose -- baking a size in would flatten a feature. Weight
+   is 500 in the grid and 600 in record detail; that is a live difference
+   between two contexts, so it stays explicit at the call sites until someone
+   decides it should be one number.
+
+   The radius goes through --radius-factor like every other radius in the app
+   (T210/T958), so the chip follows the corner slider, zero included.
+   The tight variant (multi-select / linked / lookup, 2px 6px because a cell
+   holds many) keeps its inline padding, which outranks this class. */
+.edablo-chip {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: calc(8px * var(--radius-factor, 1));
+  line-height: 1.334;
+}
+
+/* -webkit-user-drag does NOT inherit (user-select does), so the descendant
+   selector is load-bearing: the dropdown pill puts the class on its wrapper and
+   keeps its label inside a <button>, which stayed natively draggable and kept
+   painting the browser's ghost after the tab strip was already fixed. */
+.edablo-sortable-chip, .edablo-sortable-chip * { -webkit-user-drag: none; }
+
+/* T855: the app's ONE corner resize grip (ResizeHandle in
+   hooks/useModalResize.jsx). "Folded corner": a wedge cut into the box edge
+   rather than an icon floating on top of it, so it survives busy content and
+   follows the corner-roundness slider. ONE colour, always: no hover state and
+   no drag state, because the mark is there to say "this box resizes" and that
+   is equally true before, during and after the drag -- a grip that lights up
+   only once you have already found it is telling you something you know
+   (the maintainer, 2026-08-05). Always visible for the same reason.
+   `touch-action: none` is load-bearing: without it a phone reads the drag as a
+   scroll and fires pointercancel, which is why corner-resize did not work on
+   touch anywhere before this ticket.
+   The HIT AREA grows for a finger while the DRAWING stays the same size: the
+   gradient stop moves with it, since the visible triangle spans 2*(1-stop) of
+   the box (52% of 16px == 68% of 24px == 15.36px painted, either way). Both
+   numbers live in custom properties so the drawing is declared ONCE and each
+   trigger only sets the pair.
+   TWO triggers, on purpose (T997). The media query is honest on a phone in
+   mobile mode and it covers the first touch of a session, before any
+   pointerdown has been seen. It is also a LIE in Chrome's "Desktop site",
+   which reports `pointer: fine` / `hover: hover` (T994) -- so the grip stayed
+   mouse-sized exactly where a finger needed it. `html[data-pointer]` carries
+   the pointerType of the last real pointerdown (state/pointerModality.js) and
+   corrects that case; it also hands a stylus on a tablet the mouse size and a
+   finger on the same tablet the touch size, which no media query can do. */
+.edablo-resize-grip {
+  --grip-hit: 16px;
+  --grip-stop: 52%;
+  position: absolute; right: 0; bottom: 0; z-index: 5;
+  width: var(--grip-hit); height: var(--grip-hit);
+  cursor: nwse-resize;
+  touch-action: none;
+  user-select: none; -webkit-user-select: none;
+  border-bottom-right-radius: calc(7px * var(--radius-factor, 1));
+  background: linear-gradient(135deg, transparent 0 var(--grip-stop), var(--line-2) var(--grip-stop) 100%);
+}
+@media (hover: none), (pointer: coarse) {
+  .edablo-resize-grip { --grip-hit: 24px; --grip-stop: 68%; }
+}
+html[data-pointer="touch"] .edablo-resize-grip { --grip-hit: 24px; --grip-stop: 68%; }
+html[data-pointer="fine"]  .edablo-resize-grip { --grip-hit: 16px; --grip-stop: 52%; }
+
+/* T711: finger-sized hit areas for the APP CHROME, declared once. The same two
+   triggers as the grip above (media query for the honest case, data-pointer for
+   Chrome "Desktop site" and stylus-vs-finger on one tablet). Measured
+   2026-09-02 on a 390 px phone: every Topbar icon was 28x28, the drawer rows
+   34 px, the section tabs 16 px tall, menu rows 28 px -- all under the 40 px
+   touch floor. Only the HIT AREA changes: icons, type and colours stay. Scoped
+   to chrome hooks (data attributes / the menu primitive), never to every
+   <button> -- a chip inside a table cell must keep its size. */
+@media (hover: none), (pointer: coarse) {
+  [data-app-topbar] button, [data-toolbar] button,
+  [data-app-sidebar] a, [data-app-sidebar] button,
+  [data-section-nav] button,
+  /* T1534: the phone's bottom bar joins the SAME rule rather than sizing its own
+     tabs -- that is the whole point of hooking chrome by attribute (T711). Its
+     rows are <a>, so both element names are listed, as for the sidebar. */
+  [data-app-bottomnav] a, [data-app-bottomnav] button,
+  .edablo-menu-item { min-height: 40px; }
+  [data-app-topbar] button, [data-toolbar] button, [data-section-nav] > div > button { min-width: 40px; }
+  /* T1461: a TEXT FIELD in the same bar as those buttons was never covered by
+     this rule, so it kept its own height -- measured on beta: the Scanner's
+     "Scan or type a code" input 181x28 and the Tree's search 140x28, sitting
+     beside 40 px buttons in the same toolbar. Same rule, same reasoning as the
+     comment above: only the hit area changes, type and colours stay.
+     checkbox/radio/range/file are excluded for the reason the 16 px rule below
+     excludes them -- for those controls the box IS the appearance. */
+  [data-toolbar] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]) { min-height: 40px; }
+  /* T1346: a control that lives outside any toolbar opts in by itself. */
+  [data-tap] { min-width: 40px; min-height: 40px; }
+  /* T1460: for a control that may not GROW. The linked-record chip strip stacks
+     chips on a 22 px pitch inside a table cell, so a 40 px button would push its
+     neighbours out of the cell -- which is the case the comment above already
+     carves out. What can grow is the part the finger hits: the box stays where it
+     is and reaches OUTWARD instead. Vertical reach is deliberately small (the next
+     chip is 2 px away and an overlap would make a tap ambiguous about WHICH link
+     it detaches); the room is sideways, into the cell padding. */
+  [data-tap-pad] { position: relative; }
+  [data-tap-pad]::after { content: ''; position: absolute; top: -1px; bottom: -1px; left: -6px; right: -8px; }
+}
+html[data-pointer="touch"] [data-app-topbar] button, html[data-pointer="touch"] [data-toolbar] button,
+html[data-pointer="touch"] [data-app-sidebar] a, html[data-pointer="touch"] [data-app-sidebar] button,
+html[data-pointer="touch"] [data-section-nav] button,
+html[data-pointer="touch"] [data-app-bottomnav] a, html[data-pointer="touch"] [data-app-bottomnav] button,
+html[data-pointer="touch"] .edablo-menu-item { min-height: 40px; }
+html[data-pointer="touch"] [data-app-topbar] button, html[data-pointer="touch"] [data-toolbar] button,
+html[data-pointer="touch"] [data-section-nav] > div > button { min-width: 40px; }
+html[data-pointer="touch"] [data-toolbar] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]) { min-height: 40px; }
+html[data-pointer="touch"] [data-tap] { min-width: 40px; min-height: 40px; }
+html[data-pointer="touch"] [data-tap-pad] { position: relative; }
+html[data-pointer="touch"] [data-tap-pad]::after { content: ''; position: absolute; top: -1px; bottom: -1px; left: -6px; right: -8px; }
+
+/* T1589: "there is more that way" for a horizontally scrolling box -- a gentle
+   darkening at the edge that disappears once that end is reached (the maintainer's shape,
+   decision 2026-09-08). Declared ONCE here and worn by every scrolling widget and
+   by the table below md; the state that toggles it comes from useScrollEdges.
+
+   Why an overlay and not a background on the scroller: the classic pure-CSS trick
+   (four gradient layers, two `background-attachment: local`) needs the scrolled
+   content to be transparent, and here it is not. Measured in TableGrid: ordinary
+   cells inherit, but group-header rows and frozen cells paint `var(--canvas)`
+   opaquely -- the hint would have shown over some rows and hidden behind others.
+
+   Touch only, under the SAME two triggers as the resize grip and the chrome hit
+   areas (T997): the media query is honest on a phone and covers the first touch of
+   a session, `html[data-pointer]` corrects Chrome's "Desktop site" lie. A mouse has
+   a visible scrollbar and needs no hint. To widen this to the desktop, delete the
+   two guards below -- one edit, one file, which is the point of declaring it here.
+
+   Alpha is a named constant, not a number in a gradient (T964): it sits beside
+   --shadow-frozen-a, the other place where this app darkens an edge over data. */
+:root { --shadow-scroll-a: 0.10; }
+
+/* T2239: rows passing under a still cursor while the page scrolls switch :hover
+   without a transition -- each animated frame re-ran Layerize for the whole page.
+   The class lives on <html> from the first scroll to the first real pointer move
+   (components/table/scrollQuiet.js). */
+html.edablo-scrolling tbody tr { transition: none !important; }
+
+.edablo-scroll-edge {
+  display: none;
+  position: absolute; top: 0; bottom: 0; width: 28px;
+  pointer-events: none;   /* it must never eat the swipe it is advertising */
+  z-index: 7;             /* above frozen cells (z 6), below menus and overlays */
+}
+.edablo-scroll-edge-l { left: 0; background: linear-gradient(to right, rgb(0 0 0 / var(--shadow-scroll-a)) 0, transparent 100%); }
+.edablo-scroll-edge-r { right: 0; background: linear-gradient(to left,  rgb(0 0 0 / var(--shadow-scroll-a)) 0, transparent 100%); }
+
+@media (hover: none), (pointer: coarse) { .edablo-scroll-edge { display: block; } }
+html[data-pointer="touch"] .edablo-scroll-edge { display: block; }
+html[data-pointer="fine"]  .edablo-scroll-edge { display: none; }
+
+/* T711: iOS Safari zooms the page when a focused control has font-size < 16px
+   and does NOT zoom back -- every tap into a 12/14 px input on a phone left the
+   panel zoomed. Phones only (below md AND coarse pointer); desktop and tablets
+   keep the interface scale. Applied at rest, not on :focus, so the field does
+   not jump when tapped. `maximum-scale=1` on the viewport meta would also stop
+   it but takes pinch-zoom away from everyone -- not an option. */
+@media (max-width: 767px) and (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
+  textarea, select, [contenteditable="true"] { font-size: 16px; }
+}
+
+/* @generated:fonts start -- edit src/theme/fonts.json, then run scripts/gen_fonts.cjs */
+/* Self-hosted UI faces (T211/T220/T965). @font-face is lazy: a face is
+   downloaded only when --font-ui actually names it, so an option nobody
+   picks costs nobody a byte. Every face carries latin + latin-ext, which is
+   what keeps Polish and German from dropping into a fallback mid-word. */
+@font-face { font-family: 'Archivo'; font-style: normal; font-weight: 100 900; font-display: swap;
+  src: url('/panel/fonts/archivo-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Archivo'; font-style: normal; font-weight: 100 900; font-display: swap;
+  src: url('/panel/fonts/archivo-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02D9, U+02DB-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1EFF, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: 'Atkinson Hyperlegible Next'; font-style: normal; font-weight: 200 800; font-display: swap;
+  src: url('/panel/fonts/atkinson-hyperlegible-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Atkinson Hyperlegible Next'; font-style: normal; font-weight: 200 800; font-display: swap;
+  src: url('/panel/fonts/atkinson-hyperlegible-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02D9, U+02DB-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1EFF, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: 'Caveat'; font-style: normal; font-weight: 400 700; font-display: swap;
+  src: url('/panel/fonts/caveat-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Caveat'; font-style: normal; font-weight: 400 700; font-display: swap;
+  src: url('/panel/fonts/caveat-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02D9, U+02DB-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1EFF, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: 'Comic Relief'; font-style: normal; font-weight: 400; font-display: swap;
+  src: url('/panel/fonts/comic-relief-400-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Comic Relief'; font-style: normal; font-weight: 400; font-display: swap;
+  src: url('/panel/fonts/comic-relief-400-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02D9, U+02DB-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1EFF, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: 'Comic Relief'; font-style: normal; font-weight: 700; font-display: swap;
+  src: url('/panel/fonts/comic-relief-700-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Comic Relief'; font-style: normal; font-weight: 700; font-display: swap;
+  src: url('/panel/fonts/comic-relief-700-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02D9, U+02DB-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1EFF, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: 'DM Sans'; font-style: normal; font-weight: 100 1000; font-display: swap;
+  src: url('/panel/fonts/dm-sans-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'DM Sans'; font-style: normal; font-weight: 100 1000; font-display: swap;
+  src: url('/panel/fonts/dm-sans-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02D9, U+02DB-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1EFF, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: 'Figtree'; font-style: normal; font-weight: 300 900; font-display: swap;
+  src: url('/panel/fonts/figtree-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Figtree'; font-style: normal; font-weight: 300 900; font-display: swap;
+  src: url('/panel/fonts/figtree-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02D9, U+02DB-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1EFF, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: 'Geist'; font-style: normal; font-weight: 100 900; font-display: swap;
+  src: url('/panel/fonts/geist-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Geist'; font-style: normal; font-weight: 100 900; font-display: swap;
+  src: url('/panel/fonts/geist-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02D9, U+02DB-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1EFF, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: 'IBM Plex Mono'; font-style: normal; font-weight: 400; font-display: swap;
+  src: url('/panel/fonts/ibm-plex-mono-400-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'IBM Plex Mono'; font-style: normal; font-weight: 400; font-display: swap;
+  src: url('/panel/fonts/ibm-plex-mono-400-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02D9, U+02DB-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1EFF, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: 'IBM Plex Mono'; font-style: normal; font-weight: 700; font-display: swap;
+  src: url('/panel/fonts/ibm-plex-mono-700-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'IBM Plex Mono'; font-style: normal; font-weight: 700; font-display: swap;
+  src: url('/panel/fonts/ibm-plex-mono-700-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02D9, U+02DB-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1EFF, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: 'IBM Plex Sans'; font-style: normal; font-weight: 100 700; font-display: swap;
+  src: url('/panel/fonts/ibm-plex-sans-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'IBM Plex Sans'; font-style: normal; font-weight: 100 700; font-display: swap;
+  src: url('/panel/fonts/ibm-plex-sans-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02D9, U+02DB-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1EFF, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: 'Inter'; font-style: normal; font-weight: 100 900; font-display: swap;
+  src: url('/panel/fonts/inter-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Inter'; font-style: normal; font-weight: 100 900; font-display: swap;
+  src: url('/panel/fonts/inter-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02D9, U+02DB-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1EFF, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: 'JetBrains Mono'; font-style: normal; font-weight: 100 800; font-display: swap;
+  src: url('/panel/fonts/jetbrains-mono-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'JetBrains Mono'; font-style: normal; font-weight: 100 800; font-display: swap;
+  src: url('/panel/fonts/jetbrains-mono-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02D9, U+02DB-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1EFF, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: 'Lexend'; font-style: normal; font-weight: 100 900; font-display: swap;
+  src: url('/panel/fonts/lexend-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Lexend'; font-style: normal; font-weight: 100 900; font-display: swap;
+  src: url('/panel/fonts/lexend-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02D9, U+02DB-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1EFF, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: 'Lora'; font-style: normal; font-weight: 400 700; font-display: swap;
+  src: url('/panel/fonts/lora-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Lora'; font-style: normal; font-weight: 400 700; font-display: swap;
+  src: url('/panel/fonts/lora-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02D9, U+02DB-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1EFF, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: 'Manrope'; font-style: normal; font-weight: 200 800; font-display: swap;
+  src: url('/panel/fonts/manrope-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Manrope'; font-style: normal; font-weight: 200 800; font-display: swap;
+  src: url('/panel/fonts/manrope-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02D9, U+02DB-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1EFF, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: 'Merriweather'; font-style: normal; font-weight: 300 900; font-display: swap;
+  src: url('/panel/fonts/merriweather-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Merriweather'; font-style: normal; font-weight: 300 900; font-display: swap;
+  src: url('/panel/fonts/merriweather-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02D9, U+02DB-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1EFF, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: 'Nunito'; font-style: normal; font-weight: 200 1000; font-display: swap;
+  src: url('/panel/fonts/nunito-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Nunito'; font-style: normal; font-weight: 200 1000; font-display: swap;
+  src: url('/panel/fonts/nunito-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02D9, U+02DB-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1EFF, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: 'Open Sans'; font-style: normal; font-weight: 300 800; font-display: swap;
+  src: url('/panel/fonts/open-sans-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Open Sans'; font-style: normal; font-weight: 300 800; font-display: swap;
+  src: url('/panel/fonts/open-sans-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02D9, U+02DB-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1EFF, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: 'Patrick Hand'; font-style: normal; font-weight: 400; font-display: swap;
+  src: url('/panel/fonts/patrick-hand-400-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Patrick Hand'; font-style: normal; font-weight: 400; font-display: swap;
+  src: url('/panel/fonts/patrick-hand-400-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02D9, U+02DB-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1EFF, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: 'Plus Jakarta Sans'; font-style: normal; font-weight: 200 800; font-display: swap;
+  src: url('/panel/fonts/plus-jakarta-sans-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Plus Jakarta Sans'; font-style: normal; font-weight: 200 800; font-display: swap;
+  src: url('/panel/fonts/plus-jakarta-sans-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02D9, U+02DB-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1EFF, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: 'Roboto Condensed'; font-style: normal; font-weight: 100 900; font-display: swap;
+  src: url('/panel/fonts/roboto-condensed-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Roboto Condensed'; font-style: normal; font-weight: 100 900; font-display: swap;
+  src: url('/panel/fonts/roboto-condensed-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02D9, U+02DB-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1EFF, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: 'Roboto Slab'; font-style: normal; font-weight: 100 900; font-display: swap;
+  src: url('/panel/fonts/roboto-slab-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Roboto Slab'; font-style: normal; font-weight: 100 900; font-display: swap;
+  src: url('/panel/fonts/roboto-slab-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02D9, U+02DB-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1EFF, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: 'Rubik'; font-style: normal; font-weight: 300 900; font-display: swap;
+  src: url('/panel/fonts/rubik-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Rubik'; font-style: normal; font-weight: 300 900; font-display: swap;
+  src: url('/panel/fonts/rubik-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02D9, U+02DB-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1EFF, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: 'Shantell Sans'; font-style: normal; font-weight: 300 800; font-display: swap;
+  src: url('/panel/fonts/shantell-sans-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Shantell Sans'; font-style: normal; font-weight: 300 800; font-display: swap;
+  src: url('/panel/fonts/shantell-sans-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02D9, U+02DB-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1EFF, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: 'Source Sans 3'; font-style: normal; font-weight: 200 900; font-display: swap;
+  src: url('/panel/fonts/source-sans-3-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Source Sans 3'; font-style: normal; font-weight: 200 900; font-display: swap;
+  src: url('/panel/fonts/source-sans-3-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02D9, U+02DB-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1EFF, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: 'Source Serif 4'; font-style: normal; font-weight: 200 900; font-display: swap;
+  src: url('/panel/fonts/source-serif-4-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Source Serif 4'; font-style: normal; font-weight: 200 900; font-display: swap;
+  src: url('/panel/fonts/source-serif-4-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02D9, U+02DB-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1EFF, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: 'Space Grotesk'; font-style: normal; font-weight: 300 700; font-display: swap;
+  src: url('/panel/fonts/space-grotesk-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Space Grotesk'; font-style: normal; font-weight: 300 700; font-display: swap;
+  src: url('/panel/fonts/space-grotesk-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02D9, U+02DB-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1EFF, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: 'Space Mono'; font-style: normal; font-weight: 400; font-display: swap;
+  src: url('/panel/fonts/space-mono-400-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Space Mono'; font-style: normal; font-weight: 400; font-display: swap;
+  src: url('/panel/fonts/space-mono-400-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02D9, U+02DB-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1EFF, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: 'Space Mono'; font-style: normal; font-weight: 700; font-display: swap;
+  src: url('/panel/fonts/space-mono-700-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Space Mono'; font-style: normal; font-weight: 700; font-display: swap;
+  src: url('/panel/fonts/space-mono-700-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02D9, U+02DB-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1EFF, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: 'Work Sans'; font-style: normal; font-weight: 100 900; font-display: swap;
+  src: url('/panel/fonts/work-sans-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Work Sans'; font-style: normal; font-weight: 100 900; font-display: swap;
+  src: url('/panel/fonts/work-sans-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02D9, U+02DB-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1EFF, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+/* @generated:fonts end */
+html.dark {
+  color-scheme: dark;
+  --canvas:     #141416;
+  --surface:    #1b1b1d;
+  --cb-off:     18%;    /* T2396 */
+  --surface-2:  #262629;
+  --cell-edit-border: rgb(var(--accent-rgb) / 0.22);
+  --chip:       #44454e;
+  --popover:    #2c2d33;
+  /* T964: on dark surfaces a 10% black shadow disappears; lift needs more
+     opacity to read at all. Same two levels, darker values. */
+  --shadow-menu-a:   0.45;
+  --shadow-modal-a:  0.60;
+  --shadow-card-a:   0.35;
+  --shadow-raised-a: 0.55;
+  --shadow-frozen-a: 0.30;
+  /* T1489: dark needs a deeper wash for the same reason it needs deeper shadows
+     -- the separation is between the dialog and a ground that is already dark. */
+  --backdrop-a: 0.60;
+  --collab-bg:  #0c3a52;
+  --collab-fg:  #7dd3fc;
+  --danger-bg:  #3a1d1d;
+  --success-bg: #14271a;
+  --info-bg:    #16263a;
+  /* T1112: amber on near-black reads as brown at the light values, and a 10%
+     tint disappears entirely -- dark takes a lighter ink on a deeper ground. */
+  --warn:       #fbbf24;
+  --warn-bg:    #3a2f14;
+  --warn-line:  #a16207;
+  --fg:         #e8e8ea;
+  --fg-2:       #cdced2;
+  --fg-muted:   #9ca3af;
+  --fg-faint:   #6f6f74;
+  --line:       #3a3a3e;
+  --line-2:     #4a4a4f;
+  --accent:     #f47c20;
+  --accent-fg:  #141416;
+  --accent-bg:  #38260f;
+  --accent-strong: #f69347;
+  --accent-rgb: 244 124 32;
+  --accent-tint-rgb: 244 124 32;
+  --danger:     #f87171;
+  --success:    #4ade80;
+  --shadow:     rgba(0,0,0,.45);
+  --scrollbar-thumb: #3a3a3e;
+}
+
+/* T209: dark tone variants. Default dark (no data-tone / "graphite") keeps the
+   literals above byte-identical. Each tone only re-tints SURFACES + lines;
+   text scale, accent and semantic bgs stay shared with graphite. T219 adds
+   "dim" (below, after navy) plus a light-mode counterpart ("soft") and an
+   orthogonal high-contrast layer — see those blocks for details. */
+html.dark[data-tone="black"] {
+  --canvas:     #000000;
+  --surface:    #0a0a0b;
+  --surface-2:  #17171a;
+  --chip:       #303036;
+  --popover:    #131316;
+  --line:       #26262a;
+  --line-2:     #38383d;
+  --shadow:     rgba(0,0,0,.6);
+  --scrollbar-thumb: #2e2e33;
+}
+html.dark[data-tone="navy"] {
+  --canvas:     #0b1220;
+  --surface:    #111a2b;
+  --surface-2:  #1b2739;
+  --chip:       #3a4a68;
+  --popover:    #1c2a42;
+  --collab-bg:  #0d3a55;
+  --info-bg:    #142642;
+  --fg:         #e7eaf2;
+  --fg-2:       #ccd2df;
+  --fg-muted:   #96a1b8;
+  --fg-faint:   #667089;
+  --line:       #263450;
+  --line-2:     #354567;
+  --shadow:     rgba(2,6,18,.55);
+  --scrollbar-thumb: #2f3d5b;
+}
+html.dark[data-tone="dim"] {
+  /* T219: "soft dark" — a lighter, cooler charcoal than graphite (surfaces
+     lifted, not near-black), easier on the eyes for long sessions without the
+     full weight of true dark. Text scale/accent shared with graphite. */
+  --canvas:     #23252b;
+  --surface:    #2b2e35;
+  --surface-2:  #363943;
+  --chip:       #40434e;
+  --popover:    #31343c;
+  --line:       #40434e;
+  --line-2:     #4f535f;
+  --shadow:     rgba(0,0,0,.4);
+  --scrollbar-thumb: #454854;
+}
+
+/* T219: light "soft" variant — off-white surfaces instead of pure white,
+   mirrors the dark-tone pattern (re-tints surfaces + lines only; text scale,
+   accent and semantic bgs stay shared with the default light literals). */
+html:not(.dark)[data-light="soft"] {
+  --canvas:     #f2f2f0;
+  --surface:    #faf9f7;
+  --surface-2:  #ececea;
+  --chip:       #ececea;
+  --popover:    #faf9f7;
+  --line:       #e2e1dd;
+  --line-2:     #d3d2cd;
+}
+
+/* T219: High contrast — boosts line + muted-text tokens for legibility
+   (WCAG-oriented), independent of light/dark/tone/light-variant. Placed after
+   every tone/light-variant block above so it wins the cascade at equal
+   specificity (attribute selector) regardless of which is active. Scope is
+   colour contrast only — border widths / focus rings are unchanged. */
+html:not(.dark)[data-contrast="high"] {
+  --line:       #9ca3af;
+  --line-2:     #6b7280;
+  --fg-muted:   #374151;
+  --fg-faint:   #4b5563;
+}
+html.dark[data-contrast="high"] {
+  --line:       #6b7280;
+  --line-2:     #9ca3af;
+  --fg-muted:   #d1d5db;
+  --fg-faint:   #a1a1aa;
+}
+
+/* Webkit scrollbars. T2058: 4px was too thin to grab with a mouse (a user,
+   2026-10-26). 12px is the hit area; the 2px transparent border clipped with
+   padding-box keeps the visible thumb at 8px, and it darkens under the pointer.
+   background-COLOR, never the `background` shorthand: the shorthand resets
+   background-clip and the thumb would fill the whole 12px. */
+::-webkit-scrollbar        { width: 12px; height: 12px; }
+::-webkit-scrollbar-track  { background: transparent; }
+::-webkit-scrollbar-corner { background: transparent; }
+::-webkit-scrollbar-thumb  {
+  background-color: #c4c9d1; background-clip: padding-box;
+  border: 2px solid transparent; border-radius: 9999px;
+  min-width: 32px; min-height: 32px;
+}
+::-webkit-scrollbar-thumb:hover { background-color: #9ca3af; }
+html.dark ::-webkit-scrollbar-thumb       { background-color: var(--scrollbar-thumb, #3a3a3e); }
+html.dark ::-webkit-scrollbar-thumb:hover { background-color: #5b5e66; }
+
+/* Plynne przejscia */
+* { -webkit-tap-highlight-color: transparent; }
+
+body {
+  font-family: var(--font-ui);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Dark canvas baseline — scoped to html.dark so light mode is byte-identical.
+   Page/shell surfaces get migrated to tokens in slice 1. */
+html.dark body { background: var(--canvas); color: var(--fg); }
+
+/* X1: popovers read as floating windows in dark */
+html.dark .shadow-lg, html.dark .shadow-xl, html.dark .shadow-2xl { box-shadow: 0 10px 30px rgba(0,0,0,.55), 0 0 0 1px rgba(255,255,255,.07); }
+
+/* Flash cue: a cell whose value just changed underneath the user (other-user or
+   external/automation update via SSE) briefly tints with the accent, then fades. */
+@keyframes edabloFlash {
+  0%   { background-color: rgb(var(--accent-tint-rgb) / 0.38); }
+  55%  { background-color: rgb(var(--accent-tint-rgb) / 0.22); }
+  100% { background-color: transparent; }
+}
+
+/* T1959: an attachment that just went in from the "Add attachment" dialog. The
+   dialog closes on success, so this ring is the only thing that says WHERE the
+   file landed; ~2 s, accent outline + the same tint as edabloFlash. */
+@keyframes edabloFresh {
+  0%, 55% { outline-color: var(--accent); background-color: rgb(var(--accent-tint-rgb) / 0.30); }
+  100%    { outline-color: transparent;   background-color: transparent; }
+}
+.edablo-fresh {
+  outline: 2px solid transparent; outline-offset: 2px;
+  border-radius: calc(8px * var(--radius-factor, 1));
+  animation: edabloFresh 2s ease-out;
+}
+
+/* Change-flash author badge: fades out alongside the cell/field flash. */
+@keyframes edabloBadge { 0%, 65% { opacity: 1; } 100% { opacity: 0; } }
+
+/* Blinking conditional colour (T773 S1): a colour rule marked `blink` pulses
+   instead of sitting still, so a KPI can carry alarm weight on its own. The
+   colours arrive as inline custom properties, so ONE keyframe serves every
+   rule and no per-rule class has to be generated. Two channels, mutually
+   exclusive at the call site: the tile background when the rule paints one,
+   otherwise the value itself. Resting colour (0%/100%) equals the static
+   colour the rule already renders, so switching blink off is a no-op on
+   appearance. Cycle 1.2s ~= 0.8 Hz — well under the 3 flashes/s ceiling of
+   WCAG 2.3.1. Reduced motion and print freeze on the resting colour. */
+@keyframes edabloBlinkBg {
+  0%, 100% { background-color: var(--edablo-blink-a); }
+  50%      { background-color: var(--edablo-blink-b); }
+}
+@keyframes edabloBlinkInk { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+/* T773 S2: the row-based channels (background / leftBorder) across Table, List,
+   Gallery, Kanban, Miniatures, Calendar and Timeline. Those renderers hand
+   their colours to the element as a plain style OBJECT, so the animation
+   travels inline (see channelBlinkStyle in tableHelpers) and there is no class
+   here to switch off. Hence the freeze below REDEFINES the keyframes to a
+   still frame instead of setting `animation: none` on a selector — that
+   neutralises the animation however it was applied, inline or by class. */
+@keyframes edabloBlinkBd {
+  0%, 100% { border-left-color: var(--edablo-blink-c); }
+  50%      { border-left-color: transparent; }
+}
+
+.edablo-blink-bg  { animation: edabloBlinkBg  1.2s ease-in-out infinite; }
+.edablo-blink-ink { animation: edabloBlinkInk 1.2s ease-in-out infinite; }
+
+/* Order matters: same specificity as the rules above, so these must stay
+   BELOW them to win. The keyframe redefinitions follow the same rule — a later
+   @keyframes of the same name wins, so these have to sit after the originals. */
+@media (prefers-reduced-motion: reduce) {
+  .edablo-blink-bg, .edablo-blink-ink { animation: none; }
+  @keyframes edabloBlinkBg  { 0%, 100% { background-color: var(--edablo-blink-a); } }
+  @keyframes edabloBlinkBd  { 0%, 100% { border-left-color: var(--edablo-blink-c); } }
+  @keyframes edabloBlinkInk { 0%, 100% { opacity: 1; } }
+}
+@media print {
+  .edablo-blink-bg, .edablo-blink-ink { animation: none !important; }
+  @keyframes edabloBlinkBg  { 0%, 100% { background-color: var(--edablo-blink-a); } }
+  @keyframes edabloBlinkBd  { 0%, 100% { border-left-color: var(--edablo-blink-c); } }
+  @keyframes edabloBlinkInk { 0%, 100% { opacity: 1; } }
+}
+
+/* --- Print (T113 retired by T782) ----------------------------------------
+   Browser print is no longer a product feature. The printer icon used to run a
+   whole client-side print engine from here -- surface isolation
+   (.edablo-printing-surface / .edablo-print-active), un-collapsing the flex scroll
+   architecture, width pinning + zoom auto-fit (--edablo-print-w / --edablo-print-zoom)
+   and a whole-dashboard variant (.edablo-printing-page) -- as a SECOND renderer of
+   the same view, next to the server-rendered PDF. The export button now renders
+   the PDF and offers Print in a preview (PdfPreviewModal -> PdfViewer), so all of
+   that is gone with PrintButton.
+
+   What stays is hygiene for a user pressing Ctrl+P themselves, which no app can
+   disable: a sane page margin and the two markers that mean "never on paper" --
+   .edablo-no-print (overlay chrome) and Tailwind print:hidden, which is what the
+   section- and widget-level Print flags compile to on screen. Those flags are
+   honoured for real server-side (pdf_render.widget_prints + header.print), which
+   is now the only path that produces a document. */
+@media print {
+  @page { margin: 12mm; }
+  .edablo-no-print { display: none !important; }
+  [data-app-sidebar], [data-app-topbar] { display: none !important; }
+}
+
+/* T1502: an "Ink remap" block stood here -- seven `html:not(.dark) .text-gray-N`
+   rules re-inking "the un-migrated Tailwind gray text utilities", added 2026-07-06
+   as a temporary patch while components moved to --fg. The migration finished:
+   frontend/src holds ZERO text-gray-300..900 today (the only survivors are two
+   text-gray-100, which the block never covered anyway, marked as a deliberate
+   exception). The rules were dead CSS, and worse, the comment
+   claimed the migration was "only partial" -- so the next person wondering why a
+   gray looked like slate would have found a rule with no consumer and concluded
+   the sweep was unfinished. */
+
+
+/* Recharts draws its grid stroke as an SVG presentation attribute, where
+   var() is invalid -- this rule outranks the attribute in the cascade. */
+.recharts-cartesian-grid line { stroke: var(--line); }
+
+/* T1944: fill-handle drag keeps the crosshair over every cell it passes
+   (hooks/useCellSelection.js toggles the class for the length of the drag). */
+html.edablo-fill-dragging,
+html.edablo-fill-dragging * { cursor: crosshair !important; }
+
+/* T2187: React Flow's Controls (zoom +/-/fit) ship hard-coded white buttons.
+   Feed its own CSS variables from the theme tokens so they follow light, dark
+   and the tenant accent instead of the library default. */
+.edablo-flow {
+  --xy-controls-button-background-color: var(--surface);
+  --xy-controls-button-background-color-hover: var(--surface-2);
+  --xy-controls-button-color: var(--fg-2);
+  --xy-controls-button-color-hover: var(--fg);
+  --xy-controls-button-border-color: var(--line);
+  --xy-controls-box-shadow: none;
+  --xy-background-pattern-color: var(--line);
+}
+.edablo-flow .react-flow__controls { border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+
+/* T2189: a long press / click on a pie sector made the browser paint its own
+   focus rectangle around the sector's bounding box. The selection cue is the
+   chart's dimming of the other sectors, not the UA outline. */
+.recharts-wrapper :focus,
+.recharts-wrapper .recharts-sector:focus,
+.recharts-wrapper .recharts-surface:focus { outline: none; }
+.recharts-wrapper { -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; }

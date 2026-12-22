@@ -1,0 +1,27 @@
+{
+ "data": [
+  "edablo_create",
+  "edablo_delete",
+  "edablo_file_get",
+  "edablo_file_put",
+  "edablo_file_remove",
+  "edablo_file_save",
+  "edablo_history",
+  "edablo_history_many",
+  "edablo_link",
+  "edablo_location",
+  "edablo_record",
+  "edablo_schema",
+  "edablo_search",
+  "edablo_tables",
+  "edablo_update",
+  "edablo_update_many"
+ ],
+ "designer": [
+  "edablo_apply",
+  "edablo_docs",
+  "edablo_pages",
+  "edablo_propose",
+  "edablo_undo"
+ ]
+}

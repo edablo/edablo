@@ -1,0 +1,27 @@
+# Raw localStorage / sessionStorage access still present per file
+# (T1177). Format: <count> <path relative to frontend/>
+# This is DEBT, not permission. edablo-lint fails a file that
+# exceeds its number; a file that drops below it should be
+# locked in here (check_storage_access.py --regen).
+# Raising a number by hand to push a commit through is not a
+# fix, it is walking around the gate.
+# Comments mentioning storage are not counted; a justified raw
+# site takes the marker `edablo-lint-allow-storage` on its line.
+# The helper itself (src/utils/storage.js) is exempt by definition.
+2 src/components/DevStatsPill.jsx
+2 src/components/FieldDependenciesModal.jsx
+2 src/components/Layout.jsx
+4 src/components/LinkedRecordPicker.jsx
+3 src/components/TableColorRulesEditor.jsx
+3 src/components/table/useColumnFreeze.js
+4 src/components/table/useGridWindowEvents.js
+1 src/components/table/useScrollZones.js
+2 src/context/PreviewContext.jsx
+2 src/main.jsx
+10 src/state/accentTheme.js
+9 src/state/interfaceView.js
+3 src/theme/display.js
+3 src/utils/categoricalColors.js
+4 src/utils/jumpTab.js
+2 src/utils/lazyWithReload.js
+4 src/utils/revealRow.js

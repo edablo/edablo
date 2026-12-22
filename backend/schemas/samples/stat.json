@@ -1,0 +1,28 @@
+{
+ "source": "edablo-data/sandbox/draft/page_configs/x_t1527cmp.json (widget w_sum) on production, read 2026-10-29 (page configs through GET /api/page-config/<id>?draft=1)",
+ "how": "readOnly keys removed by builder_schema.strip_internal (what an AI would have had to generate)",
+ "config": {
+  "id": "w_sum",
+  "type": "stat",
+  "x": 8,
+  "y": 0,
+  "w": 4,
+  "h": 6,
+  "config": {
+   "title": "Sum of Amount, compared",
+   "aggregation": "sum",
+   "field": "field_15427",
+   "tableId": "1229",
+   "comparison": {
+    "enabled": true,
+    "period": "month",
+    "goodDirection": "up"
+   },
+   "dateField": "field_15426",
+   "dateFieldUidt": "Date",
+   "sparkline": {
+    "enabled": true
+   }
+  }
+ }
+}

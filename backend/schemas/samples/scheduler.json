@@ -1,0 +1,26 @@
+{
+ "source": "edablo-data/sandbox/draft/page_configs/x_t1307sched.json (widget w_t1307sched) on production, read 2026-10-31 (T2121)",
+ "how": "readOnly keys removed by builder_schema.strip_internal (what an AI would have had to generate)",
+ "config": {
+  "id": "w_t1307sched",
+  "type": "scheduler",
+  "x": 0,
+  "y": 0,
+  "w": 24,
+  "h": 26,
+  "config": {
+   "title": "Crew board",
+   "titleMode": "visible",
+   "tableId": "1216",
+   "resourceFieldId": "field_15327",
+   "startFieldId": "field_15323",
+   "endFieldId": "field_15324",
+   "labelFieldId": "field_15320",
+   "scale": "day",
+   "dayStart": 6,
+   "dayEnd": 20,
+   "allowDragEdit": true,
+   "showUnassigned": true
+  }
+ }
+}

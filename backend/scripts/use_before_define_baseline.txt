@@ -1,0 +1,37 @@
+# Names used above their own const/let, per file (T1339).
+# Format: <count> <path relative to frontend/>
+# This is DEBT, not permission. edablo-lint fails a file that exceeds its
+# number; a file that drops below it should be locked in here
+# (check_use_before_define.cjs --write-baseline).
+# Most entries are harmless (a name read inside a function that runs later).
+# The ones that BITE are evaluated during initialisation -- a hook dependency
+# array, a module-level call argument. eslint cannot tell them apart, so the
+# ratchet freezes what exists and refuses what is new. Burn down
+# widgets/Timeline/index.jsx first: it broke three times in four days.
+# T1197: CustomersPanel.jsx moved 3 -> 5 WITHOUT its code changing. ESLint 10's
+# core resolves JSX element names as references (that is also why
+# react/jsx-uses-vars became inert), so `<AddCustomerModal/>` on line 359 now
+# counts against `const AddCustomerModal` on 379 -- eslint 9 could not see
+# through JSX and reported neither. Measured across the whole tree this is the
+# ONLY file that moved (178 -> 180 findings over 87 files, everything else
+# identical), so it is an instrument change, not new debt. Both new entries are
+# the harmless class this header already describes: reads inside a render body,
+# which runs long after the module initialises. Burning them down means hoisting
+# the two modal components above the panel that renders them.
+7 src/widgets/Timeline/index.jsx
+6 src/components/automations/AutomationEditor.jsx
+4 src/widgets/Pivot/index.jsx
+5 src/components/CustomersPanel.jsx
+3 src/widgets/CadViewer/DxfView.jsx
+3 src/widgets/CadViewer/StepView.jsx
+3 src/widgets/Matrix/index.jsx
+1 src/widgets/Scheduler/index.jsx
+2 src/components/TableGrid.jsx
+2 src/hooks/useTableData.jsx
+1 src/components/FilterControl/utils.js
+1 src/components/RecordLayoutModal.jsx
+1 src/components/table/PublicLinkModal.jsx
+1 src/components/table/useScrollZones.js
+1 src/pages/InterfacePage.jsx
+0 src/widgets/Calendar/constants.js
+1 src/widgets/Calendar/index.jsx

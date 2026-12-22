@@ -1,0 +1,567 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "description": "Settings of one view; which keys matter depends on the view type (table, list, kanban, gallery, calendar).",
+  "x-pl": "Ustawienia jednego widoku; które klucze mają znaczenie, zależy od typu widoku (table, list, kanban, gallery, calendar).",
+  "x-props": [
+    "text_block",
+    "user_filters",
+    "view_tree",
+    "view_scheduler",
+    "view_matrix",
+    "view_route",
+    "view_prodtree",
+    "view_timeline",
+    "view_record_detail",
+    "view_cards",
+    "view_calendar"
+  ],
+  "properties": {
+    "labelLayout": {
+      "type": "string",
+      "description": "stacked: labels above values; other values put them inline.",
+      "x-pl": "stacked: etykiety nad wartościami; inne wartości stawiają je w linii."
+    },
+    "autoHeight": {
+      "type": "boolean",
+      "description": "true: the view grows to fit; false: it keeps its dragged height.",
+      "x-pl": "true: widok rośnie do treści; false: trzyma przeciągniętą wysokość."
+    },
+    "heightCap": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Fixed height in pixels when autoHeight is off.",
+      "x-pl": "Stała wysokość w pikselach, gdy autoHeight jest wyłączone."
+    },
+    "buttons": {
+      "x-use": "buttons"
+    },
+    "pdf": {
+      "x-use": "pdf"
+    },
+    "colorRules": {
+      "x-use": "color_rules"
+    },
+    "recordLayoutId": {
+      "type": "string",
+      "description": "Record layout used when a row is opened.",
+      "x-pl": "Układ rekordu użyty przy otwarciu wiersza."
+    },
+    "recordSectionId": {
+      "type": "string",
+      "description": "Section of that layout to open at.",
+      "x-pl": "Sekcja tego układu, na której otworzyć."
+    },
+    "allowOpenRecord": {
+      "type": "boolean",
+      "description": "A click opens the record.",
+      "x-pl": "Kliknięcie otwiera rekord."
+    },
+    "allowOpenRecordPerms": {
+      "x-use": "perms"
+    },
+    "allowEnlarge": {
+      "type": "boolean",
+      "description": "The reader can open a card or row full size.",
+      "x-pl": "Czytelnik może otworzyć kartę albo wiersz w powiększeniu."
+    },
+    "allowEnlargePerms": {
+      "x-use": "perms"
+    },
+    "allowDragEdit": {
+      "type": "boolean",
+      "description": "The reader can drag events to change their dates.",
+      "x-pl": "Czytelnik może przeciągać zdarzenia, zmieniając ich daty."
+    },
+    "allowDragEditPerms": {
+      "x-use": "perms"
+    },
+    "allowAddRow": {
+      "type": "boolean",
+      "description": "The reader can add a row in place.",
+      "x-pl": "Czytelnik może dodać wiersz na miejscu."
+    },
+    "allowAddRowPerms": {
+      "x-use": "perms"
+    },
+    "allowCreateRecord": {
+      "type": "boolean",
+      "description": "The reader can create a record through a form.",
+      "x-pl": "Czytelnik może utworzyć rekord przez formularz."
+    },
+    "allowCreateRecordPerms": {
+      "x-use": "perms"
+    },
+    "allowAdd": {
+      "type": "boolean",
+      "description": "Legacy single add toggle (before allowAddRow / allowCreateRecord): true = add a row in place. Still read (utils/addActions.resolveAddActions); set allowAddRow or allowCreateRecord instead.",
+      "x-pl": "Stary pojedynczy przełącznik dodawania (sprzed allowAddRow / allowCreateRecord): true = dodaj wiersz na miejscu. Nadal czytany (utils/addActions.resolveAddActions); ustawiaj allowAddRow albo allowCreateRecord."
+    },
+    "addViaForm": {
+      "type": "boolean",
+      "description": "Legacy list switch: false = add a blank row instead of opening a form. Still read (utils/addActions.resolveAddActions, add_targets.py); set addFormId 'none' instead.",
+      "x-pl": "Stary przełącznik listy: false = dodaj pusty wiersz zamiast otwierać formularz. Nadal czytany (utils/addActions.resolveAddActions, add_targets.py); ustawiaj addFormId 'none'."
+    },
+    "colorByFieldId": {
+      "type": ["string", "null"],
+      "x-ref": "field",
+      "x-role": "a legacy colour field",
+      "description": "Legacy (pre-T276) colour by a single select: events take the option colour when colorRules sets no background. Still read by the calendar; the Colors chapter moves it into colorRules.",
+      "x-pl": "Stare (sprzed T276) kolorowanie wg pola jednokrotnego wyboru: zdarzenia biorą kolor opcji, gdy colorRules nie ustawia tła. Nadal czytane przez kalendarz; rozdział Colors przenosi je do colorRules."
+    },
+    "addFormId": {
+      "type": "string",
+      "description": "Form used to create a record.",
+      "x-pl": "Formularz używany do tworzenia rekordu."
+    },
+    "allowCopy": {
+      "type": "boolean",
+      "description": "The reader can duplicate a row.",
+      "x-pl": "Czytelnik może zduplikować wiersz."
+    },
+    "allowCopyPerms": {
+      "x-use": "perms"
+    },
+    "allowDelete": {
+      "type": "boolean",
+      "description": "The reader can delete a row.",
+      "x-pl": "Czytelnik może usunąć wiersz."
+    },
+    "allowDeletePerms": {
+      "x-use": "perms"
+    },
+    "cardActions": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Swipe and quick actions on cards.",
+      "x-pl": "Akcje przesunięcia i szybkie akcje na kartach.",
+      "properties": {
+        "left": {
+          "x-use": "card_action",
+          "description": "Action on a swipe to the left.",
+          "x-pl": "Akcja po przesunięciu w lewo."
+        },
+        "right": {
+          "x-use": "card_action",
+          "description": "Action on a swipe to the right.",
+          "x-pl": "Akcja po przesunięciu w prawo."
+        },
+        "buttons": {
+          "type": "boolean",
+          "description": "The same actions also show as buttons on the card.",
+          "x-pl": "Te same akcje widać też jako przyciski na karcie."
+        }
+      }
+    },
+    "allowUserSearch": {
+      "type": "boolean",
+      "description": "The reader gets a search box.",
+      "x-pl": "Czytelnik dostaje pole wyszukiwania."
+    },
+    "allowUserSearchPerms": {
+      "x-use": "perms"
+    },
+    "allowUserSort": {
+      "type": "boolean",
+      "description": "The reader can sort.",
+      "x-pl": "Czytelnik może sortować."
+    },
+    "allowUserSortPerms": {
+      "x-use": "perms"
+    },
+    "userFilterButton": {
+      "type": "boolean",
+      "description": "The reader gets a filter button.",
+      "x-pl": "Czytelnik dostaje przycisk filtra."
+    },
+    "userFilterButtonPerms": {
+      "x-use": "perms"
+    },
+    "allowUserGrouping": {
+      "type": "boolean",
+      "description": "The reader can group rows.",
+      "x-pl": "Czytelnik może grupować wiersze."
+    },
+    "allowUserGroupingPerms": {
+      "x-use": "perms"
+    },
+    "allowUserRowHeight": {
+      "type": "boolean",
+      "description": "The reader can change the row height.",
+      "x-pl": "Czytelnik może zmienić wysokość wiersza."
+    },
+    "allowUserRowHeightPerms": {
+      "x-use": "perms"
+    },
+    "allowUserResizeColumns": {
+      "type": "boolean",
+      "description": "The reader can resize columns.",
+      "x-pl": "Czytelnik może zmieniać szerokość kolumn."
+    },
+    "allowUserResizeColumnsPerms": {
+      "x-use": "perms"
+    },
+    "allowFillHandle": {
+      "type": "boolean",
+      "description": "Drag a cell's corner to copy its value down.",
+      "x-pl": "Przeciągnięcie rogu komórki kopiuje wartość w dół."
+    },
+    "allowFillHandlePerms": {
+      "x-use": "perms"
+    },
+    "showFooter": {
+      "type": "boolean",
+      "description": "Totals row at the bottom.",
+      "x-pl": "Wiersz sum na dole."
+    },
+    "showFooterPerms": {
+      "x-use": "perms"
+    },
+    "allowExcelImport": {
+      "type": "boolean",
+      "description": "The reader can import rows from Excel.",
+      "x-pl": "Czytelnik może zaimportować wiersze z Excela."
+    },
+    "allowImportPerms": {
+      "x-use": "perms"
+    },
+    "allowExport": {
+      "type": "boolean",
+      "description": "The reader can export rows to CSV/XLSX.",
+      "x-pl": "Czytelnik może wyeksportować wiersze do CSV/XLSX."
+    },
+    "allowExportPerms": {
+      "x-use": "perms"
+    },
+    "allowPanelPdf": {
+      "type": "boolean",
+      "description": "Drill list only: the reader can print / save the drill panel as PDF (header printer). Default on.",
+      "x-pl": "Tylko lista drill: czytelnik może wydrukować / zapisać panel jako PDF (drukarka w nagłówku). Domyślnie włączone."
+    },
+    "allowPanelPdfPerms": {
+      "x-use": "perms"
+    },
+    "exportFilename": {
+      "type": "string",
+      "description": "Name of the exported file; {view} and {widget} are replaced.",
+      "x-pl": "Nazwa eksportowanego pliku; {view} i {widget} są podmieniane."
+    },
+    "allowBulkEdit": {
+      "type": "boolean",
+      "description": "The reader can edit many rows at once.",
+      "x-pl": "Czytelnik może edytować wiele wierszy naraz."
+    },
+    "allowBulkEditPerms": {
+      "x-use": "perms"
+    },
+    "allowPublicLink": {
+      "type": "boolean",
+      "description": "A public link to a form is offered.",
+      "x-pl": "Dostępny jest publiczny link do formularza."
+    },
+    "allowPublicLinkPerms": {
+      "x-use": "perms"
+    },
+    "publicLinkFormId": {
+      "type": "string",
+      "description": "Form behind the public link.",
+      "x-pl": "Formularz pod publicznym linkiem."
+    },
+    "allowSavedFilters": {
+      "type": "boolean",
+      "description": "The reader can save their own filters.",
+      "x-pl": "Czytelnik może zapisywać własne filtry."
+    },
+    "allowSavedFiltersPerms": {
+      "x-use": "perms"
+    },
+    "colOrder": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "x-ref": "field",
+        "x-role": "a column"
+      },
+      "description": "Table: the columns, in order.",
+      "x-pl": "Tabela: kolumny w kolejności."
+    },
+    "columns": {
+      "type": "object",
+      "description": "Table: field id -> per-column settings (visible, locked, label, link display). Only the keys below exist; any other key is refused (T2254).",
+      "x-pl": "Tabela: id pola -> ustawienia kolumny (widoczność, blokada edycji, etykieta, wygląd linku). Istnieją tylko klucze poniżej; każdy inny jest odrzucany (T2254).",
+      "x-values": {
+        "type": "object",
+        "additionalProperties": false,
+        "x-legacyBag": true,
+        "$comment": "T2254: closed list, from ColumnSettingsPopover / CodeColumnCfg / buildColumns.js. x-legacyBag: stored columns still carry leftovers no panel reads any more (miniatureConfig, label, fieldName, width) and one invented by an AI (editable); stripped on read, refused on the AI path.",
+        "properties": {
+          "visible": {
+            "type": "boolean",
+            "description": "false hides the column in this view (it stays in colOrder).",
+            "x-pl": "false ukrywa kolumnę w tym widoku (zostaje w colOrder)."
+          },
+          "locked": {
+            "type": "boolean",
+            "description": "true = the column cannot be edited in this view (the designer's Allow editing toggle switched off). Holds for every role, the owner included, and in a table on a record card too. It locks the panel only: writes through the API or an automation still go through. Leave it out (or false) for an editable column.",
+            "x-pl": "true = kolumny nie da się edytować w tym widoku (przełącznik Allow editing w designerze wyłączony). Działa dla każdej roli, także właściciela, i także w tabeli na karcie rekordu. Blokuje tylko panel: zapis przez API albo automat dalej przechodzi. Dla kolumny edytowalnej pomiń klucz (albo false)."
+          },
+          "customLabel": {
+            "type": "string",
+            "description": "Column header in this view instead of the field name.",
+            "x-pl": "Nagłówek kolumny w tym widoku zamiast nazwy pola."
+          },
+          "linkDisplay": {
+            "type": "string",
+            "enum": ["list", "miniatures"],
+            "description": "Link column: the picker shows a list (default) or cards.",
+            "x-pl": "Kolumna linku: wybierak pokazuje listę (domyślnie) albo karty."
+          },
+          "linkMiniatureConfig": {
+            "type": "object",
+            "description": "Link column with linkDisplay miniatures: the picker's own card (photoFieldId, slot1FieldId, slot2Fields[]); empty = the linked table's card.",
+            "x-pl": "Kolumna linku z linkDisplay miniatures: własna karta wybieraka (photoFieldId, slot1FieldId, slot2Fields[]); puste = karta tabeli docelowej."
+          },
+          "linkFilter": {
+            "type": "object",
+            "description": "Link column: a filter tree on the LINKED table limiting what the picker offers.",
+            "x-pl": "Kolumna linku: drzewo filtra na tabeli DOCELOWEJ, zawężające to, co pokazuje wybierak."
+          },
+          "aiSuggest": {
+            "type": "boolean",
+            "description": "Link column: the picker falls back to an AI search when the text search finds nothing.",
+            "x-pl": "Kolumna linku: gdy wyszukiwanie tekstowe nic nie znajdzie, wybierak szuka przez AI."
+          },
+          "codeAs": {
+            "type": "string",
+            "enum": ["qr", "code128", "ean13"],
+            "description": "Draw the value as a QR or bar code.",
+            "x-pl": "Rysuj wartość jako kod QR albo kreskowy."
+          },
+          "attachmentDisplayMode": {
+            "type": "string",
+            "enum": ["thumbnails", "list"],
+            "description": "File column: thumbnails (default) or a list of names.",
+            "x-pl": "Kolumna plików: miniatury (domyślnie) albo lista nazw."
+          }
+        }
+      }
+    },
+    "colWidths": {
+      "type": "object",
+      "description": "Table: field id -> column width in pixels.",
+      "x-pl": "Tabela: id pola -> szerokość kolumny w pikselach."
+    },
+    "fieldFormats": {
+      "type": "object",
+      "description": "Table: field id -> number display (value, bar, bar and value).",
+      "x-pl": "Tabela: id pola -> wygląd liczby (wartość, pasek, pasek z wartością)."
+    },
+    "rowHeight": {
+      "type": [
+        "integer",
+        "string"
+      ],
+      "enum": [
+        0,
+        1,
+        2,
+        4,
+        6,
+        "S",
+        "M",
+        "L"
+      ],
+      "description": "Table, tree: row height step (a number); timeline: bar row height (S, M, L).",
+      "x-pl": "Tabela, drzewo: stopień wysokości wiersza (liczba); oś czasu: wysokość wiersza paska (S, M, L)."
+    },
+    "showLeadCol": {
+      "type": "boolean",
+      "description": "Table: row numbers on the left.",
+      "x-pl": "Tabela: numery wierszy po lewej."
+    },
+    "gridLinesH": {
+      "type": "boolean",
+      "description": "Table: horizontal grid lines.",
+      "x-pl": "Tabela: poziome linie siatki."
+    },
+    "gridLinesV": {
+      "type": "boolean",
+      "description": "Table: vertical grid lines.",
+      "x-pl": "Tabela: pionowe linie siatki."
+    },
+    "frozenCols": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Table: columns pinned on the left while scrolling.",
+      "x-pl": "Tabela: kolumny przypięte z lewej przy przewijaniu."
+    },
+    "pageSize": {
+      "type": "integer",
+      "minimum": 1,
+      "readOnly": true,
+      "description": "Legacy: rows loaded at once. Only the retired grid widget's Data chapter wrote it and nothing reads it now; kept so stored configs still validate, never written by an AI (T2089).",
+      "x-pl": "Przestarzałe: liczba wierszy ładowanych naraz. Zapisywał go tylko wycofany widget grid i nic go dziś nie czyta; zostaje, żeby zapisane configi przechodziły walidację, AI go nie zapisuje (T2089)."
+    },
+    "hierarchy": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Table: rows as a tree over a link to the same table.",
+      "x-pl": "Tabela: wiersze jako drzewo po linku do tej samej tabeli.",
+      "properties": {
+        "parentFieldId": {
+          "type": "string",
+          "x-ref": "field",
+          "x-fieldKinds": [
+            "link"
+          ],
+          "x-role": "the hierarchy parent",
+          "description": "Link field pointing at the parent row.",
+          "x-pl": "Pole linku wskazujące wiersz nadrzędny."
+        },
+        "lead": {
+          "type": "string",
+          "enum": [
+            "level",
+            "letter",
+            "outline",
+            "none"
+          ],
+          "description": "What the lead column shows: level digit, letter, outline number or nothing.",
+          "x-pl": "Co pokazuje pierwsza kolumna: cyfrę poziomu, literę, numer konspektu albo nic."
+        }
+      }
+    },
+    "groupChips": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      },
+      "description": "Table: totals shown on group headers.",
+      "x-pl": "Tabela: sumy pokazywane w nagłówkach grup."
+    },
+    "manualOrderEnabled": {
+      "type": "boolean",
+      "description": "Rows can be reordered by hand.",
+      "x-pl": "Wiersze można układać ręcznie."
+    },
+    "manualOrderId": {
+      "type": "string",
+      "description": "Which manual order is used.",
+      "x-pl": "Która ręczna kolejność jest używana."
+    },
+    "manualOrderFieldId": {
+      "type": "string",
+      "description": "Field that stores the manual order (on this table for field, on the parent table for list).",
+      "x-pl": "Pole przechowujące ręczną kolejność (w tej tabeli dla field, w tabeli nadrzędnej dla list)."
+    },
+    "manualOrderKind": {
+      "type": "string",
+      "enum": [
+        "native",
+        "field",
+        "list"
+      ],
+      "description": "native: the table's own row order; field: a number field on this table; list: an id list stored on the parent row.",
+      "x-pl": "native: własna kolejność wierszy tabeli; field: pole liczbowe tej tabeli; list: lista id zapisana na wierszu nadrzędnym."
+    },
+    "manualOrderPerms": {
+      "x-use": "perms"
+    },
+    "allowLink": {
+      "type": "boolean",
+      "description": "Linked widget: the reader can link an existing record.",
+      "x-pl": "Widget powiązań: czytelnik może podpiąć istniejący rekord."
+    },
+    "allowLinkPerms": {
+      "x-use": "perms"
+    },
+    "allowUnlink": {
+      "type": "boolean",
+      "description": "Linked widget: the reader can unlink a record.",
+      "x-pl": "Widget powiązań: czytelnik może odpiąć rekord."
+    },
+    "allowUnlinkPerms": {
+      "x-use": "perms"
+    },
+    "aiExtract": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "description": "Table and list views: AI extract -- rows get an 'AI extract' action that fills fields from an attached PDF / image or from other fields of the row; suggestions show first and are written only on Apply. The mapping's label is the instruction for that field.",
+      "x-pl": "Widoki tabeli i listy: AI extract -- wiersze dostają akcję 'AI extract', która wypełnia pola z załączonego PDF / obrazu albo z innych pól wiersza; propozycje pokazują się najpierw i zapisują dopiero po Apply. label w mapowaniu to polecenie dla tego pola.",
+      "properties": {
+        "sourceKind": {
+          "type": "string",
+          "enum": [
+            "attachment",
+            "fields"
+          ],
+          "description": "attachment: read the file in sourceFieldId; fields: read the row's contextFieldIds.",
+          "x-pl": "attachment: czytaj plik z sourceFieldId; fields: czytaj pola wiersza z contextFieldIds."
+        },
+        "sourceFieldId": {
+          "type": "string",
+          "x-ref": "field",
+          "x-fieldKinds": [
+            "file"
+          ],
+          "x-role": "the AI extract source",
+          "description": "Attachment field the AI reads (sourceKind attachment).",
+          "x-pl": "Pole załącznika, które czyta AI (sourceKind attachment)."
+        },
+        "contextFieldIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "x-ref": "field",
+            "x-role": "an AI extract context field"
+          },
+          "description": "Fields of the row the AI reads (sourceKind fields).",
+          "x-pl": "Pola wiersza, które czyta AI (sourceKind fields)."
+        },
+        "mapping": {
+          "type": "array",
+          "description": "What to extract: one entry per target field.",
+          "x-pl": "Co wyciągnąć: jeden wpis na pole docelowe.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "label": {
+                "type": "string",
+                "description": "Instruction for this field: what to find in the source.",
+                "x-pl": "Polecenie dla tego pola: co znaleźć w źródle."
+              },
+              "fieldId": {
+                "type": "string",
+                "x-ref": "field",
+                "x-role": "an AI extract target",
+                "description": "Field the answer is written to.",
+                "x-pl": "Pole, do którego trafia odpowiedź."
+              }
+            }
+          }
+        },
+        "model": {
+          "type": "string",
+          "enum": [
+            "haiku",
+            "sonnet",
+            "opus"
+          ],
+          "description": "Model: haiku fastest, sonnet balanced (default), opus for hard scans.",
+          "x-pl": "Model: haiku najszybszy, sonnet zrównoważony (domyślnie), opus do trudnych skanów."
+        },
+        "auto": {
+          "type": "boolean",
+          "description": "Run by itself when a file is attached (router_ai_fill auto).",
+          "x-pl": "Uruchamiaj samo po dołączeniu pliku (router_ai_fill auto)."
+        }
+      }
+    }
+  },
+  "x-legacyBag": true,
+  "$comment": "x-legacyBag: older view types left keys here (titleField, cardFields, colorByFieldId, cardSize/lines on kanban); the current panels never write them."
+}

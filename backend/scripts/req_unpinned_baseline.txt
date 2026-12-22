@@ -1,0 +1,6 @@
+# backend/scripts/req_unpinned_baseline.txt -- T1313
+# Import names that check_req_drift.py's imported-vs-declared arm ACCEPTS without a
+# line in requirements.txt. Each entry needs the reason on the same line. Ratchet:
+# add here only when the package genuinely cannot be pip-declared; a new
+# undeclared import should get a requirements.txt line, not a row here.
+icu    # PyICU: apt python3-icu on the server (the wheel needs libicu-dev); requirements.txt carries it as a comment, collation.py degrades without it

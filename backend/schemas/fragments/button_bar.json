@@ -1,0 +1,32 @@
+{
+  "$comment": "T2105: the LAYOUT of a record action bar (T2057 S2/S3, frontend/src/utils/buttonBar.js, buttonGroups.js) -- stored on the owner of the buttons list (a section header, a record Text or Buttons block), next to `buttons`. The bar is read by RecordButtonStrip; page widget headers ignore it and show their dropdown buttons under one chevron.",
+  "properties": {
+    "dropdowns": {
+      "type": "array",
+      "description": "Dropdown menus on the bar; a button joins one through its `dropdown` id.",
+      "x-pl": "Menu rozwijane na pasku; przycisk trafia do menu przez swoje `dropdown` (id).",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id"],
+        "description": "One dropdown menu.",
+        "x-pl": "Jedno menu rozwijane.",
+        "properties": {
+          "id": {"type": "string", "minLength": 1, "description": "Stable id of the dropdown, e.g. dd_1a2b; dd_main is the one older configs had.", "x-pl": "Stały identyfikator menu, np. dd_1a2b; dd_main to jedyne menu starszych configów."},
+          "label": {"type": "string", "description": "Text on the dropdown button.", "x-pl": "Tekst na przycisku menu."},
+          "icon": {"type": "string", "description": "Lucide icon on the dropdown button.", "x-pl": "Ikona Lucide na przycisku menu."},
+          "groups": {"x-use": "button_groups", "description": "Headed groups inside this dropdown, in menu order.", "x-pl": "Grupy z nagłówkiem w tym menu, w kolejności menu."}
+        }
+      }
+    },
+    "barOrder": {
+      "type": "array",
+      "description": "Left-to-right order of the bar: 'b:<buttonId>' for a button on the bar, 'd:<dropdown id>' for a dropdown. Missing entries follow in their own order.",
+      "x-pl": "Kolejność paska od lewej: 'b:<buttonId>' dla przycisku na pasku, 'd:<id menu>' dla menu. Brakujące pozycje idą za nimi w swojej kolejności.",
+      "items": {"type": "string", "minLength": 3}
+    },
+    "buttonGroups": {"x-use": "button_groups", "description": "Groups of the single dropdown of an older config (before several dropdowns); read when `dropdowns` has no dd_main.", "x-pl": "Grupy jedynego menu starszego configu (sprzed wielu menu); czytane, gdy `dropdowns` nie ma dd_main."},
+    "dropdownLabel": {"type": "string", "description": "Label of the single dropdown of an older config.", "x-pl": "Etykieta jedynego menu starszego configu."},
+    "dropdownIcon": {"type": "string", "description": "Icon of the single dropdown of an older config.", "x-pl": "Ikona jedynego menu starszego configu."}
+  }
+}

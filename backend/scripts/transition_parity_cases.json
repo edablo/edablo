@@ -1,0 +1,109 @@
+{
+  "_why": [
+    "T1758: ONE table of cases, read by BOTH implementations of the stage-transition rule.",
+    "The rule is written twice on purpose -- Python (backend/validate.py::_transition_allowed)",
+    "decides, JavaScript (frontend/src/widgets/recordWidgets/stepperModel.js::allowedTargets)",
+    "decides what to OFFER. Two implementations of one rule drift, and the drift is invisible",
+    "from either side: the UI offers a move the server refuses (a button that 422s), or hides",
+    "one it would have allowed (a feature that looks broken). Neither shows up in a test that",
+    "only exercises one language.",
+    "So: both suites read THIS file. test_stage_transitions.py asserts the Python answer,",
+    "test_transition_parity.cjs asserts the JavaScript one, and a case added here has to be",
+    "answered the same way twice or one of them reddens.",
+    "",
+    "NOT a substitute for either suite's own assertions: this file carries the cases where the",
+    "two MUST agree, not every case either one cares about (the Python side also owns reading",
+    "the old value from the row and the audit trail; the JS side owns what a greyed option",
+    "says). Adding a case here is cheap; deleting one needs a reason."
+  ],
+  "cases": [
+    {
+      "name": "the named role may make the named move",
+      "rules": [{"role": "role1", "from": "Nowe", "to": "W toku"}],
+      "roles": ["role1"], "from": "Nowe", "to": "W toku", "allowed": true
+    },
+    {
+      "name": "another role may not",
+      "rules": [{"role": "role1", "from": "Nowe", "to": "W toku"}],
+      "roles": ["role2"], "from": "Nowe", "to": "W toku", "allowed": false
+    },
+    {
+      "name": "a move nobody wrote is refused (skipping a stage)",
+      "rules": [{"role": "role1", "from": "Nowe", "to": "W toku"}],
+      "roles": ["role1"], "from": "Nowe", "to": "Gotowe", "allowed": false
+    },
+    {
+      "name": "direction matters -- the same pair backwards is a different move",
+      "rules": [{"role": "role1", "from": "Nowe", "to": "W toku"}],
+      "roles": ["role1"], "from": "W toku", "to": "Nowe", "allowed": false
+    },
+    {
+      "name": "'*' on role admits any role",
+      "rules": [{"role": "*", "from": "Nowe", "to": "W toku"}],
+      "roles": ["role9"], "from": "Nowe", "to": "W toku", "allowed": true
+    },
+    {
+      "name": "'*' on from admits any origin",
+      "rules": [{"role": "role1", "from": "*", "to": "Cancelled"}],
+      "roles": ["role1"], "from": "Gotowe", "to": "Cancelled", "allowed": true
+    },
+    {
+      "name": "'*' on to admits any destination (the seeded automation row's shape)",
+      "rules": [{"role": "*", "from": "Nowe", "to": "*"}],
+      "roles": ["role1"], "from": "Nowe", "to": "anything", "allowed": true
+    },
+    {
+      "name": "a multi-role user is judged on the SET -- any overlap grants",
+      "rules": [{"role": "role1", "from": "Nowe", "to": "W toku"}],
+      "roles": ["role2", "role1"], "from": "Nowe", "to": "W toku", "allowed": true
+    },
+    {
+      "name": "owner bypasses, like every other role gate here",
+      "rules": [{"role": "role1", "from": "Nowe", "to": "W toku"}],
+      "roles": ["owner"], "from": "Gotowe", "to": "Nowe", "allowed": true
+    },
+    {
+      "name": "RULES PRESENT but none matching -> refused (this is the feature)",
+      "rules": [{"role": "role1", "from": "Nowe", "to": "W toku"}],
+      "roles": ["role2"], "from": "Gotowe", "to": "Nowe", "allowed": false
+    },
+    {
+      "name": "an EMPTY rule list permits nothing",
+      "rules": [],
+      "roles": ["role1"], "from": "Nowe", "to": "W toku", "allowed": false
+    },
+    {
+      "name": "no role is refused by a PER-ROLE rule",
+      "rules": [{"role": "role1", "from": "Nowe", "to": "W toku"}],
+      "roles": [], "from": "Nowe", "to": "W toku", "allowed": false
+    },
+    {
+      "name": "...and admitted by a '*' rule (the public-form case)",
+      "rules": [{"role": "*", "from": "Nowe", "to": "W toku"}],
+      "roles": [], "from": "Nowe", "to": "W toku", "allowed": true
+    },
+    {
+      "name": "the automation pseudo-role is not a human permission",
+      "rules": [{"role": "automation", "from": "*", "to": "*"}],
+      "roles": ["role1"], "from": "Nowe", "to": "Gotowe", "allowed": false
+    },
+    {
+      "name": "an ENTRY rule is not a move rule",
+      "rules": [{"role": "*", "from": "__create__", "to": "Nowe"}],
+      "roles": ["role1"], "from": "Nowe", "to": "Nowe", "allowed": false
+    },
+    {
+      "name": "a rule with no destination is not a rule",
+      "rules": [{"role": "*", "from": "Nowe", "to": ""}],
+      "roles": ["role1"], "from": "Nowe", "to": "W toku", "allowed": false
+    },
+    {
+      "name": "one matching rule among several is enough",
+      "rules": [
+        {"role": "role2", "from": "Nowe", "to": "Gotowe"},
+        {"role": "role1", "from": "Nowe", "to": "W toku"}
+      ],
+      "roles": ["role1"], "from": "Nowe", "to": "W toku", "allowed": true
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+# <select> tags whose className is a STRING LITERAL with metric
+# utilities (T968) -- metrics living outside the density map.
+# Expressions (selectCls, DENSITY templates, <Select>) pass by
+# construction. Expected empty; anything here is a regression
+# or a case for the edablo-lint-allow-select marker.
+# Format: <count> <path relative to frontend/>.

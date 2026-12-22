@@ -1,0 +1,319 @@
+{
+  "id": "serwis-zgloszenia",
+  "label": "Service tickets",
+  "description": "Service tickets on a board by status, with the overdue ones counted on top and a list sorted by deadline.",
+  "icon": "Wrench",
+  "category": "service",
+  "pl": {
+    "label": "Zgłoszenia serwisowe",
+    "description": "Zgłoszenia serwisowe na tablicy po statusach, z licznikiem przeterminowanych u góry i listą ułożoną po terminie.",
+    "requires": {
+      "main": "Tabela zgłoszeń serwisowych",
+      "status": "Pole statusu zgłoszenia",
+      "due": "Pole terminu reakcji",
+      "title": "Pole nazwy zgłoszenia"
+    },
+    "texts": {
+      "Response deadline": "Termin reakcji",
+      "Status": "Status",
+      "Service": "Serwis",
+      "Board": "Tablica",
+      "By deadline": "Po terminie",
+      "Calendar": "Kalendarz",
+      "All tickets": "Wszystkie zgłoszenia",
+      "Past the deadline": "Po terminie"
+    }
+  },
+  "de": {
+    "label": "Service-Tickets",
+    "description": "Service-Tickets auf einem Board nach Status, oben die Anzahl der überfälligen und darunter eine Liste nach Frist sortiert.",
+    "requires": {
+      "main": "Tabelle der Service-Tickets",
+      "status": "Feld für den Ticketstatus",
+      "due": "Feld für die Reaktionsfrist",
+      "title": "Feld für den Ticketnamen"
+    },
+    "texts": {
+      "All tickets": "Alle Tickets",
+      "Board": "Board",
+      "By deadline": "Nach Frist",
+      "Calendar": "Kalender",
+      "Past the deadline": "Überfällig",
+      "Response deadline": "Reaktionsfrist",
+      "Service": "Service",
+      "Status": "Status"
+    }
+  },
+  "es": {
+    "label": "Incidencias de servicio",
+    "description": "Incidencias de servicio en un tablero por estado, con las vencidas contadas arriba y una lista ordenada por plazo.",
+    "requires": {
+      "main": "Tabla de incidencias de servicio",
+      "status": "Campo de estado de la incidencia",
+      "due": "Campo de plazo de respuesta",
+      "title": "Campo de nombre de la incidencia"
+    },
+    "texts": {
+      "All tickets": "Todas las incidencias",
+      "Board": "Tablero",
+      "By deadline": "Por plazo",
+      "Calendar": "Calendario",
+      "Past the deadline": "Fuera de plazo",
+      "Response deadline": "Plazo de respuesta",
+      "Service": "Servicio",
+      "Status": "Estado"
+    }
+  },
+  "it": {
+    "label": "Richieste di assistenza",
+    "description": "Richieste di assistenza su una bacheca per stato, con quelle scadute contate in alto e un elenco ordinato per scadenza.",
+    "requires": {
+      "main": "Tabella delle richieste di assistenza",
+      "status": "Campo stato della richiesta",
+      "due": "Campo termine di risposta",
+      "title": "Campo nome della richiesta"
+    },
+    "texts": {
+      "All tickets": "Tutte le richieste",
+      "Board": "Bacheca",
+      "By deadline": "Per scadenza",
+      "Calendar": "Calendario",
+      "Past the deadline": "Scadute",
+      "Response deadline": "Termine di risposta",
+      "Service": "Assistenza",
+      "Status": "Stato"
+    }
+  },
+  "requires": [
+    {
+      "key": "main",
+      "kind": "table",
+      "label": "Service tickets table"
+    },
+    {
+      "key": "status",
+      "kind": "field",
+      "table": "main",
+      "fieldType": "singleselectfield",
+      "label": "Ticket status field"
+    },
+    {
+      "key": "due",
+      "kind": "field",
+      "table": "main",
+      "fieldType": "datefield",
+      "label": "Response deadline field"
+    },
+    {
+      "key": "title",
+      "kind": "field",
+      "table": "main",
+      "fieldType": "textfield",
+      "label": "Ticket name field"
+    }
+  ],
+  "pageConfig": {
+    "_v": 3,
+    "views": [
+      {
+        "id": "v_tpl_srv",
+        "label": "Service",
+        "sections": [
+          {
+            "id": "s_tpl_srv",
+            "header": {
+              "visible": false,
+              "title": "",
+              "frameStyle": "none",
+              "bgColor": "none",
+              "buttons": []
+            },
+            "body": {
+              "kind": "composer",
+              "layout": [
+                {
+                  "id": "w_tpl_srv_overdue",
+                  "type": "stat",
+                  "x": 0,
+                  "y": 0,
+                  "w": 8,
+                  "h": 8,
+                  "config": {
+                    "tableId": "{{table:main}}",
+                    "field": "",
+                    "aggregation": "count_records",
+                    "title": "Past the deadline",
+                    "frameStyle": "border",
+                    "decimals": 0,
+                    "filters": {
+                      "logicalOperator": "and",
+                      "conditions": [
+                        {
+                          "id": "tpl_overdue",
+                          "type": "condition",
+                          "field": "{{field:due}}",
+                          "fieldUidt": "Date",
+                          "operator": "date_is_before",
+                          "value": "today",
+                          "_fieldLabel": "Response deadline"
+                        }
+                      ]
+                    },
+                    "onClick": {
+                      "action": "filtered_list"
+                    }
+                  }
+                },
+                {
+                  "id": "w_tpl_srv_all",
+                  "type": "stat",
+                  "x": 8,
+                  "y": 0,
+                  "w": 8,
+                  "h": 8,
+                  "config": {
+                    "tableId": "{{table:main}}",
+                    "field": "",
+                    "aggregation": "count_records",
+                    "title": "All tickets",
+                    "frameStyle": "border",
+                    "decimals": 0
+                  }
+                },
+                {
+                  "id": "w_tpl_srv_chart",
+                  "type": "chart",
+                  "x": 16,
+                  "y": 0,
+                  "w": 8,
+                  "h": 8,
+                  "config": {
+                    "tableId": "{{table:main}}",
+                    "x": {
+                      "fieldId": "{{field:status}}",
+                      "fieldLabel": "Status",
+                      "filter": null
+                    },
+                    "group": null,
+                    "y": {
+                      "agg": "count",
+                      "fieldId": "",
+                      "fieldLabel": "",
+                      "label": ""
+                    },
+                    "y2": null,
+                    "stacking": "standard"
+                  }
+                },
+                {
+                  "id": "w_tpl_srv_data",
+                  "type": "data",
+                  "x": 0,
+                  "y": 8,
+                  "w": 24,
+                  "h": 28,
+                  "config": {
+                    "_initViewType": "kanban"
+                  },
+                  "_v": 2,
+                  "shared": {
+                    "databaseId": "baserow",
+                    "tableId": "{{table:main}}"
+                  },
+                  "views": [
+                    {
+                      "viewId": "v_tpl_srv_board",
+                      "name": "Board",
+                      "type": "kanban",
+                      "userFilter": {},
+                      "visibleFields": [],
+                      "sort": [],
+                      "group": [],
+                      "typeConfig": {
+                        "stackFieldId": "{{field:status}}",
+                        "showUncategorized": true,
+                        "cardSize": "S",
+                        "autoHeight": true,
+                        "lines": [
+                          {
+                            "size": "main",
+                            "fields": [
+                              {
+                                "fieldId": "{{field:title}}"
+                              }
+                            ],
+                            "visibility": "always"
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "viewId": "v_tpl_srv_grid",
+                      "name": "By deadline",
+                      "type": "table",
+                      "userFilter": {},
+                      "visibleFields": [],
+                      "sort": [],
+                      "group": [],
+                      "typeConfig": {
+                        "allowUserSearch": true,
+                        "columns": {
+                          "{{field:title}}": {
+                            "visible": true
+                          },
+                          "{{field:due}}": {
+                            "visible": true
+                          },
+                          "{{field:status}}": {
+                            "visible": true
+                          }
+                        },
+                        "colOrder": [
+                          "{{field:title}}",
+                          "{{field:due}}",
+                          "{{field:status}}"
+                        ],
+                        "sort": [
+                          {
+                            "field": "{{field:due}}",
+                            "dir": "asc"
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "viewId": "v_tpl_srv_cal",
+                      "name": "Calendar",
+                      "type": "calendar",
+                      "userFilter": {},
+                      "visibleFields": [],
+                      "sort": [],
+                      "group": [],
+                      "typeConfig": {
+                        "dateFieldId": "{{field:due}}",
+                        "dateFieldLabel": "Response deadline",
+                        "titleFieldId": "{{field:title}}",
+                        "titleFieldLabel": "Ticket",
+                        "eventSize": "M",
+                        "size": "auto"
+                      }
+                    }
+                  ],
+                  "viewAccess": {
+                    "enabledTypes": [
+                      "kanban",
+                      "table",
+                      "calendar"
+                    ],
+                    "defaultViewId": "v_tpl_srv_board",
+                    "allowUserSwitch": true
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

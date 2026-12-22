@@ -1,0 +1,14 @@
+{
+  "type": ["object", "null"],
+  "additionalProperties": false,
+  "description": "A measured value: an aggregation over a field.",
+  "x-pl": "Mierzona wartość: agregacja po polu.",
+  "properties": {
+    "agg": {"type": "string", "enum": ["count", "sum", "avg", "median", "min", "max", "distinct"], "description": "count: number of rows; sum/avg/median/min/max: over a number field; distinct: number of different values.", "x-pl": "count: liczba wierszy; sum/avg/median/min/max: po polu liczbowym; distinct: liczba różnych wartości."},
+    "fieldId": {"type": "string", "x-ref": "field", "x-role": "the measure",
+      "x-fieldKindsBy": {"key": "agg", "map": {"sum": ["number"], "avg": ["number"], "median": ["number"], "min": ["number"], "max": ["number"]}},
+      "description": "Field the aggregation runs over; empty for count.", "x-pl": "Pole agregacji; puste przy count."},
+    "fieldLabel": {"type": "string", "readOnly": true, "description": "Cached field title.", "x-pl": "Zapamiętana nazwa pola."},
+    "label": {"type": "string", "description": "Name of the measure on the axis or column.", "x-pl": "Nazwa miary na osi albo w kolumnie."}
+  }
+}

@@ -1,0 +1,6 @@
+# import_cycle_baseline.txt (T792) -- module-level reads of an imported
+# binding inside an import cycle that already existed when the gate landed.
+# One `path::binding` per line. New entries must not be added: fix the read
+# instead (getter or compute-on-use, see Key learnings T791). Regenerate
+# after a fix with:
+#   node frontend/scripts/check_import_cycles.cjs --write-baseline

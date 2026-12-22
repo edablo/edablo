@@ -1,0 +1,24 @@
+{
+ "source": "edablo-data/sandbox/draft/page_configs/x_t1537act.json (widget w_act_open) on production, read 2026-10-31 (T2121)",
+ "how": "readOnly keys removed by builder_schema.strip_internal (what an AI would have had to generate)",
+ "config": {
+  "id": "w_act_open",
+  "type": "activity",
+  "x": 0,
+  "y": 0,
+  "w": 12,
+  "h": 14,
+  "config": {
+   "title": "Activity (clickable)",
+   "titleMode": "visible",
+   "tableIds": [
+    938,
+    1099
+   ],
+   "window": "30d",
+   "limit": 25,
+   "showRowEvents": true,
+   "recordLayoutId": "rl_default"
+  }
+ }
+}

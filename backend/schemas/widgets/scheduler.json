@@ -1,0 +1,198 @@
+{
+  "$comment": "T2121: widgets/Scheduler (Data = Config.jsx, Display = SchedulerDisplayCfg -> SchedulerFieldsCfg). Resources as rows, blocks from a start/end date-time. capacityFieldId lives on the table the RESOURCE links to (x-fieldOf).",
+  "type": "object",
+  "additionalProperties": false,
+  "description": "Resources as rows, time across; blocks are records placed by their start and end.",
+  "x-pl": "Zasoby w wierszach, czas w poziomie; bloki to rekordy ustawione wg początku i końca.",
+  "required": [
+    "id",
+    "type",
+    "config"
+  ],
+  "x-props": [
+    "grid_item"
+  ],
+  "properties": {
+    "type": {
+      "type": "string",
+      "enum": [
+        "scheduler"
+      ],
+      "description": "Widget type: scheduler.",
+      "x-pl": "Typ widgetu: harmonogram."
+    },
+    "config": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "tableId",
+        "resourceFieldId",
+        "startFieldId"
+      ],
+      "description": "The table, the resource and time fields, the board and the workload.",
+      "x-pl": "Tabela, pola zasobu i czasu, tablica i obciążenie.",
+      "x-props": [
+        "text_block",
+        "frame",
+        "widget_common",
+        "user_filters"
+      ],
+      "properties": {
+        "tableId": {
+          "type": "string",
+          "minLength": 1,
+          "x-ref": "table",
+          "description": "Table whose rows are the blocks.",
+          "x-pl": "Tabela, której wiersze są blokami."
+        },
+        "resourceFieldId": {
+          "type": "string",
+          "x-ref": "field",
+          "x-role": "the resource rows",
+          "description": "Field the rows come from: a single select (one row per option) or a link (one row per linked record).",
+          "x-pl": "Pole, z którego biorą się wiersze: wybór (wiersz na opcję) albo link (wiersz na powiązany rekord).",
+          "x-fieldKinds": [
+            "select",
+            "link"
+          ],
+          "minLength": 1
+        },
+        "startFieldId": {
+          "type": "string",
+          "x-ref": "field",
+          "x-role": "the block start",
+          "description": "Date-with-time field where a block starts.",
+          "x-pl": "Pole daty z czasem, w którym blok się zaczyna.",
+          "x-fieldKinds": [
+            "date"
+          ],
+          "minLength": 1
+        },
+        "endFieldId": {
+          "type": "string",
+          "x-ref": "field",
+          "x-role": "the block end",
+          "description": "Date-with-time field where a block ends; empty = a block one hour wide that cannot be resized.",
+          "x-pl": "Pole daty z czasem, w którym blok się kończy; puste = blok na godzinę bez zmiany rozmiaru.",
+          "x-fieldKinds": [
+            "date"
+          ]
+        },
+        "labelFieldId": {
+          "type": "string",
+          "x-ref": "field",
+          "x-role": "the block label",
+          "description": "Field shown on a block; empty = the primary field.",
+          "x-pl": "Pole pokazywane na bloku; puste = pole główne."
+        },
+        "filters": {
+          "x-use": "filter_tree",
+          "description": "Only rows passing this filter are on the board.",
+          "x-pl": "Na tablicy są tylko wiersze spełniające ten filtr."
+        },
+        "scale": {
+          "type": "string",
+          "description": "Scale the board opens with: day (hours), week or month (days).",
+          "x-pl": "Skala, w jakiej otwiera się tablica: day (godziny), week albo month (dni).",
+          "enum": [
+            "day",
+            "week",
+            "month"
+          ]
+        },
+        "dayStart": {
+          "type": "integer",
+          "description": "First hour shown on the day scale.",
+          "x-pl": "Pierwsza godzina pokazywana w skali dnia.",
+          "minimum": 0,
+          "maximum": 23
+        },
+        "dayEnd": {
+          "type": "integer",
+          "description": "Last hour shown on the day scale.",
+          "x-pl": "Ostatnia godzina pokazywana w skali dnia.",
+          "minimum": 1,
+          "maximum": 24
+        },
+        "allowDragEdit": {
+          "type": "boolean",
+          "description": "Blocks can be dragged (rewrites start, end and resource).",
+          "x-pl": "Bloki można przeciągać (zmienia początek, koniec i zasób)."
+        },
+        "allowDragEditPerms": {
+          "x-use": "perms"
+        },
+        "showUnassigned": {
+          "type": "boolean",
+          "description": "Show an Unassigned row for records with no resource.",
+          "x-pl": "Pokaż wiersz Nieprzypisane dla rekordów bez zasobu."
+        },
+        "hoursFieldId": {
+          "type": "string",
+          "x-ref": "field",
+          "x-role": "the block hours",
+          "description": "Duration or number field: how much work a block is; empty = no workload bar.",
+          "x-pl": "Pole czasu trwania albo liczby: ile pracy to blok; puste = bez paska obciążenia.",
+          "x-fieldKinds": [
+            "number"
+          ]
+        },
+        "hoursUnit": {
+          "type": "string",
+          "description": "How a plain number in the hours field is read.",
+          "x-pl": "Jak czytać zwykłą liczbę w polu godzin.",
+          "enum": [
+            "minutes",
+            "hours"
+          ]
+        },
+        "capacityHours": {
+          "type": "number",
+          "description": "Hours one resource can take in the window on screen; 0 = no workload bar.",
+          "x-pl": "Ile godzin zasób może przyjąć w oknie na ekranie; 0 = bez paska obciążenia.",
+          "minimum": 0
+        },
+        "capacityFieldId": {
+          "type": "string",
+          "x-ref": "field",
+          "x-role": "the resource capacity",
+          "description": "Number field ON THE RESOURCE record (the resource must be a link): that resource's own capacity in hours.",
+          "x-pl": "Pole liczbowe NA rekordzie zasobu (zasób musi być linkiem): własna pojemność zasobu w godzinach.",
+          "x-fieldKinds": [
+            "number"
+          ],
+          "x-fieldOf": "resourceFieldId"
+        },
+        "overloadPct": {
+          "type": "number",
+          "description": "At or above this percentage the workload bar turns red.",
+          "x-pl": "Od tego procentu pasek obciążenia robi się czerwony.",
+          "minimum": 1
+        },
+        "colorRules": {
+          "x-use": "color_rules",
+          "description": "Block colours by condition.",
+          "x-pl": "Kolory bloków zależne od warunku."
+        },
+        "recordLayoutId": {
+          "type": "string",
+          "description": "Record layout used when a record is opened.",
+          "x-pl": "Układ rekordu użyty przy otwarciu rekordu."
+        },
+        "allowOpenRecord": {
+          "type": "boolean",
+          "description": "A click opens the record.",
+          "x-pl": "Kliknięcie otwiera rekord."
+        },
+        "allowOpenRecordPerms": {
+          "x-use": "perms"
+        },
+        "allowSavedFilters": {
+          "type": "boolean",
+          "description": "The reader may save their own filter sets.",
+          "x-pl": "Czytelnik może zapisywać własne zestawy filtrów."
+        }
+      }
+    }
+  }
+}

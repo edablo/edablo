@@ -1,0 +1,132 @@
+# The Docker image.
+#
+#   git tag v1.2.3         && git push origin v1.2.3          -> :1.2.3 and :stable
+#   git tag v1.2.3-beta.1  && git push origin v1.2.3-beta.1   -> :1.2.3-beta.1 and :beta
+#
+# The number is the file VERSION (a beta adds its suffix); any other tag is refused. `stable`
+# also requires the commit to be on `main`.
+#
+# A pull request that touches the packaging builds the image and publishes NOTHING.
+# No secrets of ours: only the job's own GITHUB_TOKEN.
+
+name: Release image
+
+on:
+  push:
+    tags: ['v*']
+  pull_request:
+    paths:
+      - 'Dockerfile'
+      - '.dockerignore'
+      - 'selfhosted/**'
+      - 'mcp/**'
+      - 'licenses/**'
+      - 'THIRD_PARTY_NOTICES.md'
+      - 'frontend/package-lock.json'
+      - 'frontend/scripts/third_party_npm.cjs'
+      - 'CHANGELOG.md'
+      - 'VERSION'
+      - 'requirements.lock'
+      - '.github/workflows/release-image.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-image-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  image:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      # The name lives in one place: EDABLO_IMAGE in selfhosted/.env.example.
+      - name: Image name
+        shell: bash
+        run: |
+          set -euo pipefail
+          image=$(sed -n 's/^EDABLO_IMAGE=//p' selfhosted/.env.example)
+          [[ "$image" == ghcr.io/*/* ]] || { echo "::error::EDABLO_IMAGE not found in selfhosted/.env.example"; exit 1; }
+          echo "IMAGE=$image" >> "$GITHUB_ENV"
+
+      - name: Version and channel
+        id: v
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=$(cat VERSION)
+          if [ "$GITHUB_REF_TYPE" != tag ]; then
+            echo "publish=false" >> "$GITHUB_OUTPUT"; echo "version=$version" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          tag=${GITHUB_REF_NAME#v}
+          if [ "$tag" = "$version" ]; then
+            git fetch -q origin main
+            git merge-base --is-ancestor "$GITHUB_SHA" origin/main || {
+              echo "::error::$GITHUB_REF_NAME is not on main. Merge it first, or tag v$version-beta.N"; exit 1; }
+            channel=stable
+          elif [[ "$tag" =~ ^"$version"-beta\.[0-9]+$ ]]; then
+            channel=beta
+          else
+            echo "::error::tag $GITHUB_REF_NAME does not match VERSION ($version); expected v$version or v$version-beta.N"; exit 1
+          fi
+          { echo "publish=true"; echo "version=$tag"; echo "channel=$channel"; } >> "$GITHUB_OUTPUT"
+
+      - name: Build
+        shell: bash
+        run: |
+          docker build --build-arg COMMIT_SHA="$GITHUB_SHA" \
+            --label org.opencontainers.image.source="https://github.com/$GITHUB_REPOSITORY" \
+            --label org.opencontainers.image.version="${{ steps.v.outputs.version }}" \
+            --label org.opencontainers.image.revision="$GITHUB_SHA" \
+            -t "$IMAGE:${{ steps.v.outputs.version }}" .
+
+      - name: The package is consistent
+        run: python3 backend/scripts/test_selfhosted_package.py
+
+      - name: The third-party notices are in the image
+        run: python3 backend/scripts/test_selfhosted_package.py --image "$IMAGE:${{ steps.v.outputs.version }}"
+
+      # A first start, from the files a user gets. An image that cannot do this is never
+      # published.
+      - name: First start from an empty directory
+        if: steps.v.outputs.publish == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp -r selfhosted "$RUNNER_TEMP/install" && cd "$RUNNER_TEMP/install"
+          ./init-env.sh
+          pw=$(openssl rand -hex 10)
+          sed -i -e 's|^EDABLO_ADMIN_EMAIL=.*|EDABLO_ADMIN_EMAIL=admin@example.com|' \
+                 -e "s|^EDABLO_ADMIN_PASSWORD=.*|EDABLO_ADMIN_PASSWORD=$pw|" \
+                 -e 's|^COMPOSE_PROFILES=.*|COMPOSE_PROFILES=|' \
+                 -e "s|^EDABLO_VERSION=.*|EDABLO_VERSION=${{ steps.v.outputs.version }}|" .env
+          docker compose up -d
+          for _ in $(seq 80); do
+            curl -fsS -o /dev/null http://127.0.0.1:8080/api/health 2>/dev/null && up=1 && break; sleep 15
+          done
+          docker compose logs --tail 40 panel
+          [ "${up:-}" = 1 ] || { echo "::error::the panel did not start"; docker compose logs --tail 60 baserow; exit 1; }
+          code=$(curl -s -o /dev/null -w '%{http_code}' --data-urlencode username=admin@example.com \
+            --data-urlencode "password=$pw" http://127.0.0.1:8080/api/auth/login)
+          echo "admin sign-in: $code"; [ "$code" = 200 ]
+          docker compose down -v
+
+      - name: Publish
+        if: steps.v.outputs.publish == 'true'
+        shell: bash
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker tag "$IMAGE:${{ steps.v.outputs.version }}" "$IMAGE:${{ steps.v.outputs.channel }}"
+          docker push "$IMAGE:${{ steps.v.outputs.version }}"
+          docker push "$IMAGE:${{ steps.v.outputs.channel }}"

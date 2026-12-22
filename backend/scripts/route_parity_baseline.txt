@@ -1,0 +1,29 @@
+# route_parity_baseline.txt -- T1504.
+#
+# Paths that frontend/src names but the app does not serve. The gate is RED for
+# anything not listed here, so the class "route deleted, call left behind"
+# cannot arrive again; what is below is either a known ghost with its own
+# ticket, or a path that is legitimately not ours to serve.
+#
+# THIS FILE MAY ONLY SHRINK. A line whose path has become real fails the gate --
+# otherwise the baseline quietly re-permits what was just fixed.
+
+# --- GHOSTS: none. Both are gone (T1497):
+#     /api/widget-aggregate/invalidate -- widgets/Table/index.jsx. The prop
+#       (onPatchSuccess), its handler and the import it needed are removed.
+#       TableGrid never declared the prop, so the call was unreachable as well
+#       as pointing at nothing: a mechanism that looked like cache invalidation
+#       and was dead on both ends.
+#     /api/linked-options/{}          -- api/linkOptionsIndex.js, removed in
+#       the first half of this ticket.
+#     Lines DELETED rather than commented out: this gate fails on a baselined
+#     path that has become real, and must equally stop excusing one that no
+#     longer appears. A baseline that keeps its history stops meaning anything.
+
+# --- NOT OURS TO SERVE: a URL built for somebody else's host.
+/api/webhooks
+#     ^ frontend/src/components/automations/TriggerCard.jsx:41 --
+#       `(base || '') + '/api/webhooks/' + uid + '/'` builds the address of an
+#       EXTERNAL webhook receiver (n8n), shown to the user to paste elsewhere.
+#       The leading `base` is another host entirely; that this app has no such
+#       route is correct, not a defect.

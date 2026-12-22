@@ -1,0 +1,952 @@
+{
+ "id": "catering",
+ "label": {
+  "en": "Catering: orders & deliveries",
+  "pl": "Catering: zamówienia i dostawy",
+  "de": "Catering: Bestellungen & Lieferungen",
+  "es": "Catering: pedidos y entregas",
+  "it": "Catering: ordini e consegne"
+ },
+ "description": {
+  "en": "Customers, a menu and orders you follow by day and by stage - from a new enquiry to a delivered event.",
+  "pl": "Klienci, menu i zamówienia prowadzone po dniach i etapach - od zapytania po dostarczone przyjęcie.",
+  "de": "Kunden, Speisekarte und Bestellungen nach Tag und Phase - von der ersten Anfrage bis zur gelieferten Veranstaltung.",
+  "es": "Clientes, una carta y pedidos que sigues por día y por fase: desde la primera consulta hasta el evento entregado.",
+  "it": "Clienti, un menù e ordini da seguire per giorno e per fase: dalla prima richiesta all'evento consegnato."
+ },
+ "category": "food",
+ "icon": "Truck",
+ "tables": [
+  {
+   "key": "customers",
+   "name": {
+    "en": "Customers",
+    "pl": "Klienci",
+    "de": "Kunden",
+    "es": "Clientes",
+    "it": "Clienti"
+   },
+   "primary": {
+    "key": "name",
+    "name": {
+     "en": "Name",
+     "pl": "Nazwa",
+     "de": "Name",
+     "es": "Nombre",
+     "it": "Nome"
+    }
+   },
+   "fields": [
+    {
+     "key": "phone",
+     "name": {
+      "en": "Phone",
+      "pl": "Telefon",
+      "de": "Telefon",
+      "es": "Teléfono",
+      "it": "Telefono"
+     },
+     "type": "phone_number"
+    },
+    {
+     "key": "email",
+     "name": {
+      "en": "E-mail",
+      "pl": "E-mail",
+      "de": "E-Mail",
+      "es": "Email",
+      "it": "E-mail"
+     },
+     "type": "email"
+    },
+    {
+     "key": "city",
+     "name": {
+      "en": "City",
+      "pl": "Miasto",
+      "de": "Stadt",
+      "es": "Ciudad",
+      "it": "Città"
+     },
+     "type": "text"
+    },
+    {
+     "key": "kind",
+     "name": {
+      "en": "Type",
+      "pl": "Typ",
+      "de": "Typ",
+      "es": "Tipo",
+      "it": "Tipo"
+     },
+     "type": "single_select",
+     "options": [
+      {
+       "id": "company",
+       "label": {
+        "en": "Company",
+        "pl": "Firma",
+        "de": "Firma",
+        "es": "Empresa",
+        "it": "Azienda"
+       },
+       "color": "blue"
+      },
+      {
+       "id": "private",
+       "label": {
+        "en": "Private",
+        "pl": "Osoba prywatna",
+        "de": "Privat",
+        "es": "Particular",
+        "it": "Privato"
+       },
+       "color": "green"
+      }
+     ]
+    }
+   ],
+   "rows": [
+    {
+     "name": {
+      "en": "Northwind Office",
+      "pl": "Biuro Północ",
+      "de": "Büro Nordwind",
+      "es": "Oficinas Norte",
+      "it": "Uffici Nordovest"
+     },
+     "phone": {
+      "en": "+48 000 100 201",
+      "pl": "+48 000 100 201",
+      "de": "+49 40 1234 5601",
+      "es": "+34 910 123 401",
+      "it": "+39 02 1234 5601"
+     },
+     "email": {
+      "en": "office@northwind.example",
+      "pl": "office@northwind.example",
+      "de": "buero@nordwind.example",
+      "es": "oficina@oficinasnorte.example",
+      "it": "ufficio@nordovest.example"
+     },
+     "city": {
+      "en": "Warsaw",
+      "pl": "Warszawa",
+      "de": "Hamburg",
+      "es": "Madrid",
+      "it": "Milano"
+     },
+     "kind": "company"
+    },
+    {
+     "name": {
+      "en": "Anna & Mark (wedding)",
+      "pl": "Anna i Marek (wesele)",
+      "de": "Anna & Markus (Hochzeit)",
+      "es": "Ana y Marcos (boda)",
+      "it": "Anna e Marco (matrimonio)"
+     },
+     "phone": {
+      "en": "+48 000 100 202",
+      "pl": "+48 000 100 202",
+      "de": "+49 151 2345 6702",
+      "es": "+34 612 345 402",
+      "it": "+39 347 123 4502"
+     },
+     "email": {
+      "en": "anna@example.com",
+      "pl": "anna@example.com",
+      "de": "anna.markus@hochzeit.example",
+      "es": "ana.marcos@boda.example",
+      "it": "anna.marco@matrimonio.example"
+     },
+     "city": {
+      "en": "Krakow",
+      "pl": "Kraków",
+      "de": "Leipzig",
+      "es": "Sevilla",
+      "it": "Firenze"
+     },
+     "kind": "private"
+    },
+    {
+     "name": {
+      "en": "Bright School",
+      "pl": "Szkoła Jasna",
+      "de": "Sonnenschule",
+      "es": "Colegio Luz",
+      "it": "Scuola Luce"
+     },
+     "phone": {
+      "en": "+48 000 100 203",
+      "pl": "+48 000 100 203",
+      "de": "+49 89 1234 5603",
+      "es": "+34 963 123 403",
+      "it": "+39 051 123 4503"
+     },
+     "email": {
+      "en": "sekretariat@bright.example",
+      "pl": "sekretariat@bright.example",
+      "de": "sekretariat@sonnenschule.example",
+      "es": "secretaria@colegioluz.example",
+      "it": "segreteria@scuolaluce.example"
+     },
+     "city": {
+      "en": "Poznan",
+      "pl": "Poznań",
+      "de": "München",
+      "es": "Valencia",
+      "it": "Bologna"
+     },
+     "kind": "company"
+    },
+    {
+     "name": {
+      "en": "Green Studio",
+      "pl": "Studio Zielone",
+      "de": "Studio Grün",
+      "es": "Estudio Verde",
+      "it": "Studio Verde"
+     },
+     "phone": {
+      "en": "+48 000 100 204",
+      "pl": "+48 000 100 204",
+      "de": "+49 221 1234 5604",
+      "es": "+34 944 123 404",
+      "it": "+39 081 123 4504"
+     },
+     "email": {
+      "en": "hello@green.example",
+      "pl": "hello@green.example",
+      "de": "hallo@studiogruen.example",
+      "es": "hola@estudioverde.example",
+      "it": "ciao@studioverde.example"
+     },
+     "city": {
+      "en": "Gdansk",
+      "pl": "Gdańsk",
+      "de": "Köln",
+      "es": "Bilbao",
+      "it": "Napoli"
+     },
+     "kind": "company"
+    },
+    {
+     "name": {
+      "en": "Thomas Novak",
+      "pl": "Tomasz Nowak",
+      "de": "Thomas Neumann",
+      "es": "Tomás Navarro",
+      "it": "Tommaso Novelli"
+     },
+     "phone": {
+      "en": "+48 000 100 205",
+      "pl": "+48 000 100 205",
+      "de": "+49 160 2345 6705",
+      "es": "+34 623 456 405",
+      "it": "+39 338 123 4505"
+     },
+     "email": {
+      "en": "tomasz@example.com",
+      "pl": "tomasz@example.com",
+      "de": "thomas@neumann.example",
+      "es": "tomas@navarro.example",
+      "it": "tommaso@novelli.example"
+     },
+     "city": {
+      "en": "Warsaw",
+      "pl": "Warszawa",
+      "de": "Hamburg",
+      "es": "Madrid",
+      "it": "Milano"
+     },
+     "kind": "private"
+    }
+   ]
+  },
+  {
+   "key": "menu",
+   "name": {
+    "en": "Menu items",
+    "pl": "Pozycje menu",
+    "de": "Speisekarte",
+    "es": "Carta",
+    "it": "Menù"
+   },
+   "primary": {
+    "key": "name",
+    "name": {
+     "en": "Dish",
+     "pl": "Danie",
+     "de": "Gericht",
+     "es": "Plato",
+     "it": "Piatto"
+    }
+   },
+   "fields": [
+    {
+     "key": "category",
+     "name": {
+      "en": "Category",
+      "pl": "Kategoria",
+      "de": "Kategorie",
+      "es": "Categoría",
+      "it": "Categoria"
+     },
+     "type": "single_select",
+     "options": [
+      {
+       "id": "starter",
+       "label": {
+        "en": "Starter",
+        "pl": "Przystawka",
+        "de": "Vorspeise",
+        "es": "Entrante",
+        "it": "Antipasto"
+       },
+       "color": "light-green"
+      },
+      {
+       "id": "main",
+       "label": {
+        "en": "Main course",
+        "pl": "Danie główne",
+        "de": "Hauptgericht",
+        "es": "Plato principal",
+        "it": "Piatto principale"
+       },
+       "color": "orange"
+      },
+      {
+       "id": "dessert",
+       "label": {
+        "en": "Dessert",
+        "pl": "Deser",
+        "de": "Dessert",
+        "es": "Postre",
+        "it": "Dolce"
+       },
+       "color": "pink"
+      },
+      {
+       "id": "drink",
+       "label": {
+        "en": "Drink",
+        "pl": "Napój",
+        "de": "Getränk",
+        "es": "Bebida",
+        "it": "Bevanda"
+       },
+       "color": "light-blue"
+      }
+     ]
+    },
+    {
+     "key": "price",
+     "name": {
+      "en": "Price per person",
+      "pl": "Cena za osobę",
+      "de": "Preis pro Person",
+      "es": "Precio por persona",
+      "it": "Prezzo a persona"
+     },
+     "type": "number",
+     "decimals": 2
+    },
+    {
+     "key": "vegetarian",
+     "name": {
+      "en": "Vegetarian",
+      "pl": "Wegetariańskie",
+      "de": "Vegetarisch",
+      "es": "Vegetariano",
+      "it": "Vegetariano"
+     },
+     "type": "boolean"
+    }
+   ],
+   "rows": [
+    {
+     "name": {
+      "en": "Tomato soup",
+      "pl": "Zupa pomidorowa",
+      "de": "Tomatensuppe",
+      "es": "Gazpacho",
+      "it": "Pappa al pomodoro"
+     },
+     "category": "starter",
+     "price": 12.0,
+     "vegetarian": true
+    },
+    {
+     "name": {
+      "en": "Beetroot carpaccio",
+      "pl": "Carpaccio z buraka",
+      "de": "Rote-Bete-Carpaccio",
+      "es": "Carpaccio de remolacha",
+      "it": "Carpaccio di barbabietola"
+     },
+     "category": "starter",
+     "price": 16.5,
+     "vegetarian": true
+    },
+    {
+     "name": {
+      "en": "Roast chicken with vegetables",
+      "pl": "Pieczony kurczak z warzywami",
+      "de": "Brathähnchen mit Gemüse",
+      "es": "Pollo asado con verduras",
+      "it": "Pollo arrosto con verdure"
+     },
+     "category": "main",
+     "price": 34.0,
+     "vegetarian": false
+    },
+    {
+     "name": {
+      "en": "Pierogi with potato and cheese",
+      "pl": "Pierogi ruskie",
+      "de": "Käsespätzle",
+      "es": "Tortilla de patatas",
+      "it": "Lasagne vegetariane"
+     },
+     "category": "main",
+     "price": 28.0,
+     "vegetarian": true
+    },
+    {
+     "name": {
+      "en": "Beef stew",
+      "pl": "Gulasz wołowy",
+      "de": "Rindergulasch",
+      "es": "Estofado de ternera",
+      "it": "Spezzatino di manzo"
+     },
+     "category": "main",
+     "price": 39.0,
+     "vegetarian": false
+    },
+    {
+     "name": {
+      "en": "Apple pie",
+      "pl": "Szarlotka",
+      "de": "Apfelstrudel",
+      "es": "Tarta de manzana",
+      "it": "Torta di mele"
+     },
+     "category": "dessert",
+     "price": 14.0,
+     "vegetarian": true
+    },
+    {
+     "name": {
+      "en": "Cheesecake",
+      "pl": "Sernik",
+      "de": "Käsekuchen",
+      "es": "Tarta de queso",
+      "it": "Torta di ricotta"
+     },
+     "category": "dessert",
+     "price": 15.0,
+     "vegetarian": true
+    },
+    {
+     "name": {
+      "en": "Lemonade",
+      "pl": "Lemoniada",
+      "de": "Hausgemachte Limonade",
+      "es": "Limonada casera",
+      "it": "Limonata"
+     },
+     "category": "drink",
+     "price": 8.0,
+     "vegetarian": true
+    }
+   ]
+  },
+  {
+   "key": "orders",
+   "name": {
+    "en": "Orders",
+    "pl": "Zamówienia",
+    "de": "Bestellungen",
+    "es": "Pedidos",
+    "it": "Ordini"
+   },
+   "primary": {
+    "key": "name",
+    "name": {
+     "en": "Order",
+     "pl": "Zamówienie",
+     "de": "Bestellung",
+     "es": "Pedido",
+     "it": "Ordine"
+    }
+   },
+   "fields": [
+    {
+     "key": "customer",
+     "name": {
+      "en": "Customer",
+      "pl": "Klient",
+      "de": "Kunde",
+      "es": "Cliente",
+      "it": "Cliente"
+     },
+     "type": "link_row",
+     "to": "customers"
+    },
+    {
+     "key": "date",
+     "name": {
+      "en": "Delivery date",
+      "pl": "Data dostawy",
+      "de": "Liefertermin",
+      "es": "Fecha de entrega",
+      "it": "Data di consegna"
+     },
+     "type": "date"
+    },
+    {
+     "key": "status",
+     "name": {
+      "en": "Status",
+      "pl": "Status",
+      "de": "Status",
+      "es": "Estado",
+      "it": "Stato"
+     },
+     "type": "single_select",
+     "options": [
+      {
+       "id": "new",
+       "label": {
+        "en": "New",
+        "pl": "Nowe",
+        "de": "Neu",
+        "es": "Nuevo",
+        "it": "Nuovo"
+       },
+       "color": "light-gray"
+      },
+      {
+       "id": "confirmed",
+       "label": {
+        "en": "Confirmed",
+        "pl": "Potwierdzone",
+        "de": "Bestätigt",
+        "es": "Confirmado",
+        "it": "Confermato"
+       },
+       "color": "blue"
+      },
+      {
+       "id": "cooking",
+       "label": {
+        "en": "In the kitchen",
+        "pl": "W kuchni",
+        "de": "In der Küche",
+        "es": "En cocina",
+        "it": "In cucina"
+       },
+       "color": "orange"
+      },
+      {
+       "id": "on_the_way",
+       "label": {
+        "en": "On the way",
+        "pl": "W drodze",
+        "de": "Unterwegs",
+        "es": "En camino",
+        "it": "In consegna"
+       },
+       "color": "purple"
+      },
+      {
+       "id": "delivered",
+       "label": {
+        "en": "Delivered",
+        "pl": "Dostarczone",
+        "de": "Geliefert",
+        "es": "Entregado",
+        "it": "Consegnato"
+       },
+       "color": "green"
+      }
+     ]
+    },
+    {
+     "key": "guests",
+     "name": {
+      "en": "Guests",
+      "pl": "Liczba osób",
+      "de": "Gäste",
+      "es": "Comensales",
+      "it": "Coperti"
+     },
+     "type": "number"
+    },
+    {
+     "key": "items",
+     "name": {
+      "en": "Menu",
+      "pl": "Menu",
+      "de": "Speisen",
+      "es": "Platos",
+      "it": "Piatti"
+     },
+     "type": "link_row",
+     "to": "menu"
+    },
+    {
+     "key": "address",
+     "name": {
+      "en": "Delivery address",
+      "pl": "Adres dostawy",
+      "de": "Lieferadresse",
+      "es": "Dirección de entrega",
+      "it": "Indirizzo di consegna"
+     },
+     "type": "text"
+    },
+    {
+     "key": "notes",
+     "name": {
+      "en": "Notes",
+      "pl": "Uwagi",
+      "de": "Notizen",
+      "es": "Notas",
+      "it": "Note"
+     },
+     "type": "long_text"
+    }
+   ],
+   "rows": [
+    {
+     "name": {
+      "en": "Team lunch - Northwind",
+      "pl": "Lunch firmowy - Biuro Północ",
+      "de": "Team-Mittagessen - Nordwind",
+      "es": "Comida de equipo - Oficinas Norte",
+      "it": "Pranzo di team - Nordovest"
+     },
+     "customer": [
+      0
+     ],
+     "date": "@today",
+     "status": "cooking",
+     "guests": 24,
+     "items": [
+      0,
+      2,
+      5
+     ],
+     "address": {
+      "en": "12 Market St, Warsaw",
+      "pl": "ul. Rynkowa 12, Warszawa",
+      "de": "Marktstraße 12, Hamburg",
+      "es": "Calle Mayor 12, Madrid",
+      "it": "Via del Mercato 12, Milano"
+     },
+     "notes": {
+      "en": "Two vegan portions.",
+      "pl": "Dwie porcje wegańskie.",
+      "de": "Zwei vegane Portionen.",
+      "es": "Dos raciones veganas.",
+      "it": "Due porzioni vegane."
+     }
+    },
+    {
+     "name": {
+      "en": "Wedding dinner - Anna & Mark",
+      "pl": "Kolacja weselna - Anna i Marek",
+      "de": "Hochzeitsessen - Anna & Markus",
+      "es": "Cena de boda - Ana y Marcos",
+      "it": "Cena di nozze - Anna e Marco"
+     },
+     "customer": [
+      1
+     ],
+     "date": "@today+5",
+     "status": "confirmed",
+     "guests": 80,
+     "items": [
+      1,
+      4,
+      6,
+      7
+     ],
+     "address": {
+      "en": "Old Mill, Krakow",
+      "pl": "Stary Młyn, Kraków",
+      "de": "Alte Mühle, Leipzig",
+      "es": "Antiguo Molino, Sevilla",
+      "it": "Vecchio Mulino, Firenze"
+     }
+    },
+    {
+     "name": {
+      "en": "School open day",
+      "pl": "Dzień otwarty szkoły",
+      "de": "Tag der offenen Tür - Sonnenschule",
+      "es": "Jornada de puertas abiertas - Colegio Luz",
+      "it": "Open day - Scuola Luce"
+     },
+     "customer": [
+      2
+     ],
+     "date": "@today+1",
+     "status": "confirmed",
+     "guests": 120,
+     "items": [
+      3,
+      5,
+      7
+     ],
+     "address": {
+      "en": "5 School Lane, Poznan",
+      "pl": "ul. Szkolna 5, Poznań",
+      "de": "Schulweg 5, München",
+      "es": "Calle del Colegio 5, Valencia",
+      "it": "Via della Scuola 5, Bologna"
+     }
+    },
+    {
+     "name": {
+      "en": "Studio opening",
+      "pl": "Otwarcie studia",
+      "de": "Eröffnung Studio Grün",
+      "es": "Inauguración de Estudio Verde",
+      "it": "Inaugurazione di Studio Verde"
+     },
+     "customer": [
+      3
+     ],
+     "date": "@today",
+     "status": "on_the_way",
+     "guests": 40,
+     "items": [
+      1,
+      3,
+      6
+     ],
+     "address": {
+      "en": "3 Harbour Rd, Gdansk",
+      "pl": "ul. Portowa 3, Gdańsk",
+      "de": "Hafenstraße 3, Köln",
+      "es": "Calle del Puerto 3, Bilbao",
+      "it": "Via del Porto 3, Napoli"
+     }
+    },
+    {
+     "name": {
+      "en": "Birthday party - Novak",
+      "pl": "Urodziny - Nowak",
+      "de": "Geburtstagsfeier - Neumann",
+      "es": "Fiesta de cumpleaños - Navarro",
+      "it": "Festa di compleanno - Novelli"
+     },
+     "customer": [
+      4
+     ],
+     "date": "@today+9",
+     "status": "new",
+     "guests": 18,
+     "items": [
+      2,
+      6
+     ],
+     "address": {
+      "en": "8 Park Ave, Warsaw",
+      "pl": "ul. Parkowa 8, Warszawa",
+      "de": "Parkallee 8, Hamburg",
+      "es": "Paseo del Parque 8, Madrid",
+      "it": "Viale del Parco 8, Milano"
+     }
+    },
+    {
+     "name": {
+      "en": "Board meeting breakfast",
+      "pl": "Śniadanie na zebranie zarządu",
+      "de": "Frühstück zur Vorstandssitzung",
+      "es": "Desayuno de reunión de dirección",
+      "it": "Colazione per il consiglio di amministrazione"
+     },
+     "customer": [
+      0
+     ],
+     "date": "@today+2",
+     "status": "new",
+     "guests": 10,
+     "items": [
+      0,
+      7
+     ],
+     "address": {
+      "en": "12 Market St, Warsaw",
+      "pl": "ul. Rynkowa 12, Warszawa",
+      "de": "Marktstraße 12, Hamburg",
+      "es": "Calle Mayor 12, Madrid",
+      "it": "Via del Mercato 12, Milano"
+     }
+    },
+    {
+     "name": {
+      "en": "Teachers' day buffet",
+      "pl": "Bufet na Dzień Nauczyciela",
+      "de": "Buffet für das Lehrerkollegium",
+      "es": "Bufé del Día del Docente",
+      "it": "Buffet per la festa dei docenti"
+     },
+     "customer": [
+      2
+     ],
+     "date": "@today-2",
+     "status": "delivered",
+     "guests": 35,
+     "items": [
+      3,
+      5
+     ],
+     "address": {
+      "en": "5 School Lane, Poznan",
+      "pl": "ul. Szkolna 5, Poznań",
+      "de": "Schulweg 5, München",
+      "es": "Calle del Colegio 5, Valencia",
+      "it": "Via della Scuola 5, Bologna"
+     }
+    },
+    {
+     "name": {
+      "en": "Client workshop catering",
+      "pl": "Catering na warsztaty",
+      "de": "Catering für Kundenworkshop",
+      "es": "Catering para taller con clientes",
+      "it": "Catering per workshop con i clienti"
+     },
+     "customer": [
+      3
+     ],
+     "date": "@today-6",
+     "status": "delivered",
+     "guests": 22,
+     "items": [
+      2,
+      5,
+      7
+     ],
+     "address": {
+      "en": "3 Harbour Rd, Gdansk",
+      "pl": "ul. Portowa 3, Gdańsk",
+      "de": "Hafenstraße 3, Köln",
+      "es": "Calle del Puerto 3, Bilbao",
+      "it": "Via del Porto 3, Napoli"
+     }
+    },
+    {
+     "name": {
+      "en": "Family reunion",
+      "pl": "Zjazd rodzinny",
+      "de": "Familientreffen",
+      "es": "Reunión familiar",
+      "it": "Riunione di famiglia"
+     },
+     "customer": [
+      4
+     ],
+     "date": "@today+14",
+     "status": "new",
+     "guests": 30,
+     "items": [
+      4,
+      6
+     ]
+    },
+    {
+     "name": {
+      "en": "Friday office lunch",
+      "pl": "Piątkowy lunch w biurze",
+      "de": "Freitags-Mittagessen im Büro",
+      "es": "Comida de los viernes en la oficina",
+      "it": "Pranzo del venerdì in ufficio"
+     },
+     "customer": [
+      0
+     ],
+     "date": "@today+3",
+     "status": "confirmed",
+     "guests": 26,
+     "items": [
+      0,
+      3,
+      5
+     ]
+    }
+   ]
+  }
+ ],
+ "pages": [
+  {
+   "label": {
+    "en": "Deliveries",
+    "pl": "Dostawy",
+    "de": "Lieferungen",
+    "es": "Entregas",
+    "it": "Consegne"
+   },
+   "icon": "Truck",
+   "template": "catering-dostawy",
+   "map": {
+    "main": "orders",
+    "date": "orders.date",
+    "status": "orders.status",
+    "title": "orders.name"
+   }
+  },
+  {
+   "label": {
+    "en": "Customers",
+    "pl": "Klienci",
+    "de": "Kunden",
+    "es": "Clientes",
+    "it": "Clienti"
+   },
+   "icon": "Users",
+   "list": "customers",
+   "columns": [
+    "name",
+    "kind",
+    "phone",
+    "email",
+    "city"
+   ]
+  },
+  {
+   "label": {
+    "en": "Menu",
+    "pl": "Menu",
+    "de": "Speisekarte",
+    "es": "Carta",
+    "it": "Menù"
+   },
+   "icon": "UtensilsCrossed",
+   "list": "menu",
+   "columns": [
+    "name",
+    "category",
+    "price",
+    "vegetarian"
+   ]
+  }
+ ],
+ "menu": {
+  "label": {
+   "en": "Catering",
+   "pl": "Catering",
+   "de": "Catering",
+   "es": "Catering",
+   "it": "Catering"
+  },
+  "icon": "Truck"
+ }
+}

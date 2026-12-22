@@ -1,0 +1,213 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// state/aiProposalActions.js -- T2073 (AI Builder E): apply / undo / reject a STORED proposal.
+//
+// One place for the three status-changing moves on a panel.ai_proposals row, so
+// the review page (pages/AiProposalPage) and the "changed by AI" strip on a page
+// in the designer (components/AiPageHistoryStrip) cannot word or order them
+// differently. Each returns { ok, message, landing? } and never throws: the
+// callers show `message` where the user is looking.
+//
+// Order is the contract agreed with T2072 (router_ai_builder status route,
+// compare-and-set in SQL):
+//   apply  proposed -> applying  (taken BEFORE the first op: MCP and this tab
+//                                  cannot both run it -- the loser gets 409)
+//          applying -> applied {inverse_ops}   on success
+//          applying -> proposed {error}        nothing left applied (retryable)
+//          applying -> failed   {error, inverse_ops}   something is -- or MAY be --
+//                                  still applied: a rollback that stranded a step,
+//                                  or a step that got no answer (T2146). The
+//                                  inverses of what is still in the data go with it.
+//          failed   -> applying  only when nothing of the first try is recorded
+//                                  (no inverse_ops, no backup) -- the server decides
+//   undo   applied|failed -> undone   only when EVERY stored inverse ran
+//   reject proposed -> rejected {reason?}      reason goes back to the model
+//   release applying -> failed {release}       a lock nobody reported on (T2146)
+//   supersede proposed -> superseded {superseded_by}   a newer proposal carries it (T2247)
+import { friendlyError } from '../utils/friendlyError';
+import { setProposalStatus, proposalDependents, approveProposal } from '../api/aiBuilder';
+import { applyProposal, describeResult, runInverseOps, outcomeUnknown } from './proposalApply';
+import { provenanceHeaders } from './proposalOps';
+import { landingPageId } from '../utils/proposalSummary';
+
+// The proposal as applyProposal wants it: the normalised body plus who asked,
+// so the undo step and the audit rows say "AI (<instance>) at the request of <login>".
+function asProposal(row) {
+  const p = row?.proposal || {};
+  const origin = { ...(p.origin || {}) };
+  if (!origin.instance && row?.instance) origin.instance = row.instance;
+  if (!origin.requestedBy && row?.created_by) origin.requestedBy = row.created_by;
+  return { ...p, id: p.id || row?.id, source: p.source || row?.source || 'ai',
+           summary: p.summary || row?.summary || '', origin };
+}
+
+// T2146: the report of how an apply ended is the only record of it. When it is
+// lost to the same bad connection that broke the apply, the row stays `applying`
+// and the inverses of the kept steps exist nowhere -- so a report that got no
+// answer is sent once more before giving up. (A second identical report is
+// harmless: the compare-and-set answers 409 to it.)
+async function report(id, to, extra) {
+  try {
+    return await setProposalStatus(id, to, extra);
+  } catch (e) {
+    if (!outcomeUnknown(e)) throw e;
+    await new Promise(r => setTimeout(r, 2000));
+    return setProposalStatus(id, to, extra);
+  }
+}
+
+// May Apply be offered on this row? `proposed` always; `failed` only when
+// nothing of the first try is recorded as applied (the server enforces the same,
+// ai_proposals._GUARD) -- and then only after the reviewer says they checked.
+export function canApplyAgain(row) {
+  return row?.status === 'failed' && !row?.backup
+      && !(Array.isArray(row?.inverse_ops) && row.inverse_ops.length);
+}
+export function canUndo(row) {
+  const has = Array.isArray(row?.inverse_ops) && row.inverse_ops.length > 0;
+  return row?.status === 'applied' || (row?.status === 'failed' && has);
+}
+
+// T2113: `confirmName` is the name the reviewer typed for a HIGH-RISK proposal.
+// The server compares it with the object's current name on the `applying`
+// transition (400 otherwise), takes the lock and makes the backup under it
+// (T2146); the apply below then runs the one op. A refusal is worded for the user.
+export async function applyStored(row, { confirmName = '' } = {}) {
+  try {
+    // The backup of a big table takes longer than the 15 s default: giving up
+    // early would leave the lock taken and this tab saying "could not start".
+    await setProposalStatus(row.id, 'applying', confirmName ? { confirm_name: confirmName } : {},
+                            confirmName ? { timeoutMs: 150_000, noOfflineReport: true } : undefined);
+  } catch (e) {
+    if (e?.status === 409) return { ok: false, message: 'This proposal was already applied or picked up elsewhere (another tab or the connector). Reload to see its current state.' };
+    if (e?.status === 400 && /confirm_name|exact name/i.test(e?.message || '')) {
+      return { ok: false, message: 'The name you typed does not match the current name of the field or table. Nothing was changed.' };
+    }
+    if (e?.status === 403) return { ok: false, message: e?.message || 'Not allowed' };
+    if (outcomeUnknown(e)) {
+      // T2146: nothing ran from this tab -- but the server may have taken the lock.
+      return { ok: false, message: 'The server did not answer in time, so nothing was applied from here. '
+                                 + 'Reload in a moment: if the proposal reads "Being applied", it can be released after a few minutes.' };
+    }
+    return { ok: false, message: friendlyError(e, { fallback: 'Could not start applying' }) };
+  }
+  let res;
+  try {
+    res = await applyProposal(asProposal(row));
+  } catch (e) {
+    // applyProposal refuses up front (allowlist) by throwing; nothing ran.
+    const message = friendlyError(e, { fallback: 'Apply failed' });
+    await setProposalStatus(row.id, 'proposed', { error: message }).catch(() => {});
+    return { ok: false, message };
+  }
+  if (!res.ok) {
+    const message = describeResult(res);
+    // `failed` whenever something is, or may be, still in the data (T2146): an
+    // unknown outcome used to go back to `proposed` -- an invitation to run a
+    // row.create a second time. The inverses of the kept steps travel with it.
+    const left = res.unknown || res.stranded?.length;
+    const extra = { error: message };
+    if (left && res.inverseOps?.length) extra.inverse_ops = res.inverseOps;
+    let saved = true;
+    try { await report(row.id, left ? 'failed' : 'proposed', extra); } catch { saved = false; }
+    return { ok: false, message: saved || !left ? message
+      : `${message} The status could not be saved either — this proposal will read "Being applied"; do not apply it again.` };
+  }
+  try {
+    await report(row.id, 'applied', { inverse_ops: res.inverseOps || [] });
+  } catch (e) {
+    // The ops ran; only the bookkeeping failed. Say so -- "failed" here would
+    // invite a second apply on top of the first.
+    return { ok: true, landing: landingPageId(row?.proposal?.ops),
+             message: `Applied, but the status could not be saved (${e?.message || 'error'}). Do not apply it again.` };
+  }
+  return { ok: true, landing: landingPageId(row?.proposal?.ops), message: '' };
+}
+
+// T2146: hand back a lock nobody reported on (a closed tab, a dead connector).
+// The server refuses while the lock is fresh and writes the error itself.
+export async function releaseStored(row) {
+  try {
+    await setProposalStatus(row.id, 'failed', { release: true });
+    return { ok: true, message: '' };
+  } catch (e) {
+    return { ok: false, message: friendlyError(e, { fallback: 'Could not release the proposal' }) };
+  }
+}
+
+export async function undoStored(row) {
+  const inv = Array.isArray(row?.inverse_ops) ? row.inverse_ops : [];
+  if (!inv.length) return { ok: false, message: 'This proposal has no stored undo — it can only be reverted by hand.' };
+  // T2102: a later proposal that built on what this one created (fields in its
+  // table, widgets on its page) would lose that work and go on saying
+  // `applied`. Undo runs newest-first ACROSS proposals too: say which one first.
+  let deps = [];
+  try { deps = (await proposalDependents(row.id))?.dependents || []; } catch { deps = []; }
+  if (deps.length) {
+    return { ok: false,
+             message: 'Nothing was undone: later proposal(s) build on what this one created — undo '
+                    + deps.map(d => d.id).join(', ') + ' first.' };
+  }
+  // precheck: every inverse is asked first, so a proposal is undone WHOLE or not at all.
+  const { rolledBack, stranded, refused, notes = [] } = await runInverseOps(inv, provenanceHeaders(asProposal(row)), { precheck: true });
+  if (refused) {
+    const edited = stranded.some(s => s.error?.status === 409);
+    return { ok: false,
+             message: (edited ? 'Something this proposal changed was edited by hand afterwards. ' : '')
+                    + 'Nothing was undone: ' + stranded.map(s => s.error?.message).filter(Boolean).join('; ') + '.' };
+  }
+  if (stranded.length) {
+    const edited = stranded.some(s => s.error?.status === 409);
+    const why = stranded.map(s => s.error?.message).filter(Boolean).join('; ');
+    return { ok: false,
+             message: (edited ? 'Something this proposal changed was edited by hand afterwards, so it was NOT overwritten. ' : '')
+                    + `${stranded.length} change(s) could not be undone${rolledBack ? `, ${rolledBack} were` : ''}`
+                    + `${why ? ` (${why})` : ''}.` };
+  }
+  try {
+    await report(row.id, 'undone');
+  } catch (e) {
+    return { ok: true, message: `Undone, but the status could not be saved (${e?.message || 'error'}).` };
+  }
+  // T2146: the undo of a FAILED proposal takes back what was recorded -- not the
+  // step that got no answer, which nobody could write an inverse for.
+  // T2450: `info` = what a type Undo did with the values (written back / kept).
+  return { ok: true, info: notes.join(' '), message: row?.status === 'failed'
+    ? `Undone: the ${inv.length} recorded step(s). Anything the last attempt reported as "may have completed" was not touched — check it by hand.`
+    : '' };
+}
+
+// T2247: close a WAITING proposal because a newer one carries its changes (`by` =
+// those proposals' ids) or because they are already in place (`by` empty).
+export async function supersedeStored(row, by = []) {
+  try {
+    await setProposalStatus(row.id, 'superseded', { superseded_by: by });
+    return { ok: true, message: '' };
+  } catch (e) {
+    return { ok: false, message: e?.status === 409 ? 'The proposal changed state meanwhile.' : friendlyError(e, { fallback: 'Could not close the proposal' }) };
+  }
+}
+
+// T2476 (R2-43): approve a connector's high-risk proposal so the connector may apply it
+// once. Nothing is changed in the data here; the server checks the typed name again.
+export async function approveStored(row, { confirmName = '' } = {}) {
+  try {
+    await approveProposal(row.id, confirmName);
+    return { ok: true, message: '' };
+  } catch (e) {
+    if (e?.status === 400 && /exact name/i.test(e?.message || '')) {
+      return { ok: false, message: 'The name you typed does not match the current name of the field or table. Nothing was approved.' };
+    }
+    if (e?.status === 403 || e?.status === 409) return { ok: false, message: e?.message || 'Not approved' };
+    return { ok: false, message: friendlyError(e, { fallback: 'Could not approve' }) };
+  }
+}
+
+export async function rejectStored(row, reason = '') {
+  try {
+    const r = String(reason || '').trim();
+    await setProposalStatus(row.id, 'rejected', r ? { reason: r } : {});
+    return { ok: true, message: '' };
+  } catch (e) {
+    return { ok: false, message: e?.status === 409 ? 'The proposal changed state meanwhile.' : friendlyError(e, { fallback: 'Reject failed' }) };
+  }
+}

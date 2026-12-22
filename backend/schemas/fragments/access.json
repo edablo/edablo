@@ -1,0 +1,7 @@
+{
+  "properties": {
+    "visibleTo": {"x-use": "visible_to"},
+    "ownerOnly": {"type": "boolean", "description": "Only the tenant owner sees this.", "x-pl": "Widzi to tylko właściciel tenanta."},
+    "hideForOwner": {"type": "boolean", "description": "View preference, not a permission: the owner does not see this in Live; other roles and Designer still do. Ignored together with ownerOnly.", "x-pl": "Preferencja widoku, nie uprawnienie: właściciel nie widzi tego w Live; inne role i Designer widzą nadal. Bez skutku razem z ownerOnly."}
+  }
+}

@@ -1,0 +1,51 @@
+# Upper bounds are deliberate (T1217): without them CI resolves whatever PyPI
+# serves that minute while the server keeps what it has, so the run validates a
+# stack nobody runs. Floors are what production ACTUALLY runs (measured
+# 2026-08-28), not the 2026-07 floors that had drifted 25 minor versions behind.
+# Caps follow caret semantics -- the next MAJOR for 1.0+ packages, the next
+# MINOR for 0.x ones, because a 0.x project breaks on minors. That means an
+# upstream minor needs an edit here; that is the point, not a side effect.
+fastapi>=0.136.1,<0.137          # 0.x: caps at the next minor (pydantic rides along with it)
+uvicorn[standard]>=0.46.0,<0.47  # 0.x: same
+python-multipart>=0.0.32,<0.1    # 0.0.x: caret would pin one patch; cap the 0.0 series instead
+starlette>=1.6.0,<2              # DIRECT import, not just a fastapi transitive: main.py subclasses
+#                                  GZipMiddleware (_SelectiveGZip, excludes /api/sse) and StaticFiles
+#                                  (_ImmutableStaticFiles). fastapi's own floor is starlette>=0.46.0,
+#                                  uncapped and 25 minors behind production -- exactly the case this
+#                                  file's header warns about, where CI validates a stack nobody runs.
+psycopg2-binary>=2.9.12,<3       # PG driver: pg.py, audit.py, validate.py, tenant_context. Was installed by hand before this file existed; listed here for CI runners + fresh-machine installs (audit 2026-07-06)
+bcrypt>=4.2.0,<5                 # password hashing (auth.py) — was installed by hand, surfaced by CI (audit 2026-07-06)
+cryptography>=43.0.0,<44         # token encryption (crypto.py) — same story (audit 2026-07-06)
+requests>=2.32.3,<3              # Baserow HTTP client — same story (audit 2026-07-06)
+urllib3>=2.3.0,<3                # T2443: DIRECT import (outbound_http.py: connects to the address it checked), not just requests' transitive
+sentry-sdk[fastapi]>=2.63.0,<3
+openpyxl>=3.1.5,<4               # T27 table export -> XLSX
+ezdxf>=1.4.4,<2                  # T116 DXF attachment thumbnail (ezdxf native SVG render)
+pyotp>=2.10.0,<3                 # T33 TOTP two-factor auth (twofa.py)
+segno>=1.6.6,<2                  # T33 QR code for the authenticator setup (pure-Python SVG)
+python-barcode>=0.16.1,<0.17     # T1530 Code128 + EAN-13 for the label sheet. 0.x: caps at the next
+#                                  minor. Pure Python, zero transitive deps. It sits beside segno on
+#                                  purpose: the SERVER draws every symbol, so the table cell and the
+#                                  printed sheet cannot disagree (the maintainer rejected the browser variant).
+pillow>=13.0.0,<14               # T1313: raster thumbnails (router_thumbnail._render_image) + PDF image downscale (pdf_images). Was installed only as reportlab's transitive; a fresh machine without reportlab lost every image thumbnail
+pydantic>=2.13.4,<3              # T1313: DIRECT import (router_ai, router_thumbnail models, ...), not just fastapi's transitive -- same rule as starlette above
+websockets>=16.0,<17             # T1313: DIRECT import (baserow_ws.py, the Baserow realtime client); rides in via uvicorn[standard], declared for the same reason
+anthropic>=1.7.0,<2  # T1753: the AI kernel. DIRECT import (anthropic_client.py) -- the
+#                      nine AI endpoints went from requests.post to the official SDK, which is
+#                      where the retry semantics, the typed errors, the streaming protocol and
+#                      the structured-output shapes come from now.
+#                      IT PULLS httpx2/httpcore2, AND THEY MUST BE CURRENT (>=2.13), WHICH
+#                      IN TURN NEEDS idna>=3.20. That chain is the whole story of this line.
+#                      idna is NOT pinned to whatever a machine already has: that bought
+#                      httpx2 2.3.0 with four advisories, two of them HIGH (unbounded response
+#                      decompression; WebSocket traffic leaving TLS through a SOCKS proxy), all
+#                      fixed in 2.10-2.12. Holding a stale HTTP stack is not the safer option.
+#                      A library upgrade needs a restart of every process that uses the
+#                      interpreter: a running one keeps its old copy in memory until then.
+#                      Install with plain `pip install -U`, no constraint.
+# PyICU>=2.14          # T1101 locale-aware label collation (collation.py). NOT installed
+#                      via pip on our servers -- the wheel needs libicu-dev to compile, so the
+#                      host uses apt python3-icu (2.14 / ICU 76.1). Left commented rather
+#                      than dropped so a fresh machine knows the dependency exists;
+#                      collation.py degrades to a locale-free fold when the module is
+#                      absent, which is why a runner without it still passes.

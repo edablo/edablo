@@ -1,0 +1,26 @@
+// widgets/{{Name}}/Config.jsx
+// {{TICKET}}: the setup panel, built from the shared primitives.
+//
+// DoD 14: every control here comes from PanelPrimitives / FieldPrimitives. A
+// hand-rolled row is how nine widgets ended up with nine copies of the same
+// setting row -- and a chapter this widget cannot support belongs in navConfig
+// with a written reason, never silently absent.
+import { SetupGroup } from '../../components/widgetConfig/PanelPrimitives';
+import { Select } from '../../components/FieldPrimitives';
+
+export default function {{Name}}Config({ c, ch, to }) {
+  return (
+    <div className="space-y-3">
+      {/* DoD 15: the help id is ANCHORED here. An entry in the help registry that
+          no screen points at is invisible -- check_help_registry says so in those
+          words, and it is right: nobody will ever see it. */}
+      <SetupGroup label="Data" help="{{key}}.intro">
+        <Select value={c.tableId ?? ''} onChange={(v) => ch({ tableId: v })}
+          options={(to ?? []).map((t) => ({ value: String(t.id), label: t.name }))}
+          placeholder="Choose a table" />
+        {/* TODO(DoD 1): the fields this widget reads -- and only those, so the
+            row fetch can narrow to them. */}
+      </SetupGroup>
+    </div>
+  );
+}

@@ -1,0 +1,156 @@
+{
+  "panel": {
+    "ariaLabel": "Assistente IA",
+    "modeAria": "Modalità dell'assistente",
+    "mode": {
+      "ask": "Chiedi",
+      "design": "Designer"
+    },
+    "resize": "Trascina per ridimensionare",
+    "back": "Indietro",
+    "conversations": "Conversazioni",
+    "titleAsk": "Chiedi dei tuoi dati",
+    "titleDesign": "Aiutami a costruire",
+    "history": "Cronologia delle conversazioni",
+    "close": "Chiudi (Esc)",
+    "newConversation": "Nuova conversazione",
+    "pending_one": "{{count}} proposta IA attende la tua decisione",
+    "pending_other": "{{count}} proposte IA attendono la tua decisione",
+    "review": "Rivedi",
+    "autoNew": "È stata avviata una nuova conversazione dopo una pausa. Quella precedente è nella Cronologia.",
+    "newTopic": "Nuovo argomento? Una nuova conversazione è più rapida ed economica per una domanda non correlata.",
+    "startNew": "Avvia nuova conversazione",
+    "dismiss": "Ignora",
+    "unavailable": "Non disponibile",
+    "placeholderAsk": "Chiedi dei tuoi dati...",
+    "placeholderDesign": "Descrivi cosa vuoi costruire...",
+    "stop": "Interrompi",
+    "send": "Invia"
+  },
+  "usage": {
+    "allAiOfLimit": "Richieste IA oggi (tutte le funzioni): {{used}} su {{limit}}",
+    "messagesOfLimit": "Usati oggi: {{used}} su {{limit}} messaggi",
+    "messages_one": "Usato oggi: {{count}} messaggio",
+    "messages_other": "Usati oggi: {{count}} messaggi",
+    "creditsMonth": "Crediti IA questo mese: {{pct}}%",
+    "spendMonth": "Limite di spesa IA questo mese: {{pct}}%",
+    "creditsTip": "Condiviso da tutte le funzioni IA di questo spazio di lavoro, comprese entrambe le modalità dell'assistente."
+  },
+  "button": {
+    "title": "Assistente IA ({{shortcut}})",
+    "titlePending_one": "Assistente IA ({{shortcut}}) - {{count}} proposta IA in attesa di revisione",
+    "titlePending_other": "Assistente IA ({{shortcut}}) - {{count}} proposte IA in attesa di revisione",
+    "label": "Assistente"
+  },
+  "empty": {
+    "design": {
+      "intro": "Descrivi con parole tue ciò che vuoi. L'assistente prepara una proposta; nulla cambia finché non la rivedi e premi Applica.",
+      "example1": "Crea una pagina con una tabella delle richieste di assistenza aperte e un riquadro che le conta",
+      "example2": "Aggiungi un campo «Scadenza» agli Ordini e mostralo nella pagina degli ordini",
+      "example3": "Quali tabelle ho e come sono collegate?"
+    },
+    "ask": {
+      "intro": "Chiedi dei tuoi dati con parole tue. L'assistente legge solo ciò che puoi aprire nel pannello e collega i record che ha usato. Può proporre una modifica a un record; nulla cambia finché non premi Applica, e non invia mai nulla.",
+      "example1": "Quali ordini sono ancora in attesa di consegna?",
+      "example2": "Cosa è stato concordato con questo fornitore, secondo le e-mail?",
+      "example3": "Dove trovo i clienti di questo progetto?"
+    }
+  },
+  "refusal": {
+    "forbidden": "L'assistente è disponibile per i proprietari e i designer di questo spazio di lavoro.",
+    "disabled": "L'assistente IA è disattivato per questo spazio di lavoro. Un proprietario può attivarlo in Impostazioni > IA.",
+    "noKey": "L'assistente IA non è ancora configurato su questo server. Chiedi al tuo amministratore edablo di collegarlo.",
+    "limit": "Hai usato tutti i messaggi dell'assistente di oggi. Il limite si azzera domani.",
+    "limitAllAi": "Hai usato tutte le richieste IA di oggi (contano tutte le funzioni IA). Il limite si azzera domani.",
+    "upstream": "Il servizio IA è occupato in questo momento. Attendi un attimo e invia di nuovo il messaggio.",
+    "network": "Impossibile raggiungere il server. Controlla la connessione e riprova.",
+    "internal": "Qualcosa è andato storto da parte nostra. Riprova; se continua, avvia una nuova conversazione.",
+    "noAnswer": "L'assistente non ha risposto. Riprova.",
+    "stopped": "Interrotto.",
+    "generic": "Qualcosa è andato storto. Riprova.",
+    "status400": "La richiesta non è stata accettata. Ricarica la pagina e riprova.",
+    "status401": "La tua sessione è terminata. Accedi di nuovo.",
+    "status403": "Non hai il permesso di farlo.",
+    "status404": "Questo elemento non esiste più. Ricarica la pagina.",
+    "status409": "Questo è già stato modificato o gestito altrove. Ricarica per vedere lo stato attuale.",
+    "status423": "Lo spazio di lavoro è in manutenzione in questo momento. Riprova tra qualche minuto.",
+    "timeout": "Il server ha impiegato troppo a rispondere. Riprova tra un momento.",
+    "rateLimit": "Il servizio IA è occupato o è stato raggiunto un limite. Attendi un attimo e riprova.",
+    "busy": "Il servizio è occupato in questo momento. Attendi un attimo e riprova.",
+    "server": "Qualcosa è andato storto da parte nostra. Riprova; se continua, avvisa il tuo amministratore."
+  },
+  "budget": {
+    "owner": "Questo spazio di lavoro ha usato tutti i crediti IA del suo piano per questo mese. Apri Spazio di lavoro > IA per rivedere il piano.",
+    "member": "Questo spazio di lavoro ha usato tutti i crediti IA del suo piano per questo mese. Chiedi al proprietario dello spazio di lavoro di aumentarli."
+  },
+  "progress": {
+    "thinking": "Sto riflettendo",
+    "inTable": "{{what}} in {{table}}",
+    "line": "{{what}}...",
+    "lineStep": "{{what}}... (passaggio {{step}})",
+    "tool": {
+      "schema": "Leggo le tue tabelle",
+      "pages": "Guardo le tue pagine",
+      "docs": "Controllo come funziona edablo",
+      "propose": "Preparo una proposta",
+      "tables": "Scorro le tue tabelle",
+      "search": "Cerco nei tuoi dati",
+      "record": "Leggo un record",
+      "location": "Cerco il luogo",
+      "other": "Al lavoro"
+    }
+  },
+  "card": {
+    "proposal": "Proposta",
+    "fallbackSummary": "Modifiche al tuo pannello",
+    "seePreview": "Vedi anteprima",
+    "open": "Apri",
+    "nothingChanges": "Nulla cambia finché non lo applichi.",
+    "appliedNote": "Nella bozza. Pubblica quando sei pronto.",
+    "proposedChange": "Modifica proposta",
+    "newRecordIn": "Nuovo record in {{table}}",
+    "empty": "(vuoto)",
+    "apply": "Applica",
+    "reject": "Rifiuta",
+    "undo": "Annulla",
+    "undoApplied": "Annulla quanto applicato",
+    "unreadable": "Impossibile leggere questa proposta. Riprova.",
+    "generic": "Qualcosa è andato storto.",
+    "appliedMoved": "Applicato. {{fields}} era cambiato dopo la proposta; Annulla ripristina il valore che aveva poco prima."
+  },
+  "thread": {
+    "loading": "Caricamento...",
+    "empty": "Ancora nessuna conversazione.",
+    "untitled": "Conversazione senza titolo",
+    "delete": "Elimina conversazione",
+    "confirmMessage": "**Eliminare questa conversazione?**\n\n«{{title}}» e tutti i suoi messaggi verranno rimossi. L'operazione non può essere annullata.",
+    "confirmLabel": "Elimina"
+  },
+  "profile": {
+    "title": "Profilo aziendale",
+    "intro": "L'assistente IA lo legge all'inizio di ogni conversazione, così parla della tua attività con le tue parole. Lascialo vuoto e l'assistente si offrirà di compilarlo.",
+    "loadError": "Impossibile caricare il profilo aziendale.",
+    "saveError": "Impossibile salvare il profilo aziendale.",
+    "loading": "Caricamento…",
+    "industry": "Settore",
+    "notSet": "Non impostato",
+    "industryCatering": "Catering dietetico",
+    "industryService": "Assistenza / lavoro sul campo",
+    "industryWarehouse": "Magazzino / scorte",
+    "industryOther": "Altro",
+    "about": "Sull'azienda",
+    "aboutPlaceholder": "Cosa vendi, a chi e com'è una giornata tipo.",
+    "vocabulary": "Il tuo vocabolario",
+    "vocabularyHint": "Parole usate dal tuo team che un estraneo non capirebbe.",
+    "term": "Termine",
+    "meaning": "Cosa significa qui",
+    "removeTerm": "Rimuovi termine",
+    "addTerm": "Aggiungi termine",
+    "hints": "Suggerimenti per l'assistente dati",
+    "hintsHelp": "Dove cercare cosa, un suggerimento per riga. Usato quando qualcuno chiede dei tuoi dati.",
+    "hintsPlaceholder": "Consegne -> Ordini in uscita\nCorrispondenza con i fornitori -> E-mail",
+    "save": "Salva profilo",
+    "saving": "Salvataggio…",
+    "noChanges": "Nessuna modifica non salvata."
+  }
+}

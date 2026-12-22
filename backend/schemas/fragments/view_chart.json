@@ -1,0 +1,435 @@
+{
+  "$comment": "T2169 S7: the chart (and with it the Progress bar, chartType progress) as a VIEW of the LINKED record widget, merged into type_config by x-props. Same keys as widgets/chart.json config, which is the same component through the view adapter (tableId and filters come from the envelope's shared block); statJump / statJumpPerms are the stat tile's go-to-page keys, which the Progress bar shares. Generated from those two files -- keep them in step.",
+  "properties": {
+    "chartType": {
+      "type": "string",
+      "enum": [
+        "bar",
+        "line",
+        "area",
+        "pie",
+        "donut",
+        "scatter",
+        "funnel",
+        "progress"
+      ],
+      "description": "Kind of chart. progress = a progress bar: how many of how many are done (see `progress`).",
+      "x-pl": "Rodzaj wykresu. progress = pasek postępu: ile z ilu zrobione (patrz `progress`)."
+    },
+    "orientation": {
+      "type": "string",
+      "enum": [
+        "vertical",
+        "horizontal"
+      ],
+      "description": "Direction of the bars.",
+      "x-pl": "Kierunek słupków."
+    },
+    "x": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "fieldId"
+      ],
+      "description": "The category axis: one bar or point per value of this field.",
+      "x-pl": "Oś kategorii: jeden słupek albo punkt na każdą wartość tego pola.",
+      "properties": {
+        "fieldId": {
+          "type": "string",
+          "minLength": 1,
+          "x-ref": "field",
+          "x-fieldKinds": [
+            "date",
+            "number",
+            "select",
+            "link"
+          ],
+          "x-role": "the chart axis",
+          "description": "Field the categories come from: a date (bucketed), a number, a select or a link.",
+          "x-pl": "Pole kategorii: data (w przedziałach), liczba, wybór albo link."
+        },
+        "fieldLabel": {
+          "type": "string",
+          "readOnly": true,
+          "description": "Cached field title.",
+          "x-pl": "Zapamiętana nazwa pola."
+        },
+        "dateBucket": {
+          "type": "string",
+          "enum": [
+            "day",
+            "week",
+            "month",
+            "quarter",
+            "year"
+          ],
+          "description": "How a date axis is bucketed.",
+          "x-pl": "Jak dzielona jest oś dat."
+        },
+        "sort": {
+          "type": "string",
+          "enum": [
+            "x",
+            "value",
+            "options"
+          ],
+          "description": "x: categories in their own order; value: by the measured value; options: in the option order of a select field.",
+          "x-pl": "x: kategorie we własnej kolejności; value: według zmierzonej wartości; options: w kolejności opcji pola wyboru."
+        },
+        "order": {
+          "type": "string",
+          "enum": [
+            "asc",
+            "desc"
+          ],
+          "description": "Ascending or descending.",
+          "x-pl": "Rosnąco albo malejąco."
+        },
+        "includeEmpty": {
+          "type": "boolean",
+          "description": "Rows with no value get their own category.",
+          "x-pl": "Wiersze bez wartości dostają własną kategorię."
+        },
+        "limit": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1,
+          "description": "Show only the top N categories.",
+          "x-pl": "Pokaż tylko N pierwszych kategorii."
+        },
+        "filter": {
+          "x-use": "filter_tree",
+          "x-table": "linked",
+          "description": "Filter on the linked table (link axes only).",
+          "x-pl": "Filtr na tabeli powiązanej (tylko oś po linku)."
+        }
+      }
+    },
+    "group": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "description": "Splits every bar into series by this field.",
+      "x-pl": "Dzieli każdy słupek na serie według tego pola.",
+      "properties": {
+        "fieldId": {
+          "type": "string",
+          "x-ref": "field",
+          "x-fieldKinds": [
+            "date",
+            "number",
+            "select",
+            "link",
+            "boolean",
+            "text"
+          ],
+          "x-role": "the chart series",
+          "description": "Field the series come from.",
+          "x-pl": "Pole, z którego pochodzą serie."
+        },
+        "fieldLabel": {
+          "type": "string",
+          "readOnly": true,
+          "description": "Cached field title.",
+          "x-pl": "Zapamiętana nazwa pola."
+        },
+        "filter": {
+          "x-use": "filter_tree",
+          "x-table": "linked",
+          "description": "Filter on the linked table (link series only).",
+          "x-pl": "Filtr na tabeli powiązanej (tylko serie po linku)."
+        }
+      }
+    },
+    "y": {
+      "x-use": "axis_measure",
+      "description": "The measured value of every bar or point.",
+      "x-pl": "Mierzona wartość każdego słupka albo punktu."
+    },
+    "y2": {
+      "x-use": "axis_measure",
+      "description": "A second measure on its own axis (combo chart).",
+      "x-pl": "Druga miara na własnej osi (wykres złożony)."
+    },
+    "y2Type": {
+      "type": "string",
+      "enum": [
+        "line",
+        "scatter",
+        "bar"
+      ],
+      "description": "How the second measure is drawn.",
+      "x-pl": "Jak rysowana jest druga miara."
+    },
+    "stacking": {
+      "type": "string",
+      "enum": [
+        "none",
+        "standard",
+        "100"
+      ],
+      "description": "none: series side by side; standard: stacked; 100: stacked to 100%.",
+      "x-pl": "none: serie obok siebie; standard: piętrowo; 100: piętrowo do 100%."
+    },
+    "legend": {
+      "type": "string",
+      "enum": [
+        "hidden",
+        "top",
+        "bottom",
+        "left",
+        "right"
+      ],
+      "description": "Where the legend sits.",
+      "x-pl": "Gdzie jest legenda."
+    },
+    "xLabelAngle": {
+      "type": "string",
+      "enum": [
+        "auto",
+        "0",
+        "45",
+        "90"
+      ],
+      "description": "Angle of the category labels.",
+      "x-pl": "Kąt etykiet kategorii."
+    },
+    "colors": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "description": "Series name -> colour (hex).",
+      "x-pl": "Nazwa serii -> kolor (hex)."
+    },
+    "progress": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "description": "Progress bar settings (chartType progress). The status field is group when there is one bar per x, otherwise x.",
+      "x-pl": "Ustawienia paska postępu (chartType progress). Pole statusu to group, gdy jest pasek na każdą wartość x, inaczej x.",
+      "properties": {
+        "roles": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "x-values": {
+            "type": "string",
+            "enum": [
+              "done",
+              "total",
+              "skip"
+            ]
+          },
+          "description": "Status name -> done (counts in A and B), total (in B only, the default) or skip (not drawn, not counted).",
+          "x-pl": "Nazwa statusu -> done (liczy się do A i B), total (tylko do B, domyślnie) albo skip (nie rysowany, nie liczony)."
+        },
+        "thickness": {
+          "type": "string",
+          "enum": [
+            "thin",
+            "medium",
+            "thick"
+          ],
+          "description": "Thickness of the bar: thin, medium (default) or thick.",
+          "x-pl": "Grubość paska: cienki, średni (domyślnie) albo gruby."
+        },
+        "label": {
+          "type": "string",
+          "enum": [
+            "count",
+            "percent",
+            "none"
+          ],
+          "description": "count: \"A of B\"; percent: A as a rounded percent of B; none: no label.",
+          "x-pl": "count: „A z B”; percent: A jako zaokrąglony procent B; none: bez napisu."
+        },
+        "legendLayout": {
+          "type": "string",
+          "enum": [
+            "row",
+            "column",
+            "grid"
+          ],
+          "description": "How the legend lays out its statuses: row (one line, wraps only when the card is narrow, the default), column (one under another) or grid (two columns).",
+          "x-pl": "Układ legendy: row (w jednej linii, zawija się tylko na wąskiej karcie, domyślnie), column (jedno pod drugim) albo grid (dwie kolumny)."
+        },
+        "doneValue": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Status field is a NUMBER: the value that counts as done (for example 100). An explicit roles entry still wins.",
+          "x-pl": "Pole statusu jest LICZBĄ: wartość uznawana za gotową (np. 100). Wpis w roles ma pierwszeństwo."
+        },
+        "doneColor": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Hex colour of the done segments, unless a status has its own colour in colors.",
+          "x-pl": "Kolor (hex) segmentów gotowych, o ile status nie ma własnego koloru w colors."
+        },
+        "otherColor": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Hex colour of every segment that is not done, unless a status has its own colour in colors.",
+          "x-pl": "Kolor (hex) wszystkich segmentów niegotowych, o ile status nie ma własnego koloru w colors."
+        },
+        "sort": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "options",
+            "alpha_asc",
+            "alpha_desc",
+            "remaining",
+            "value",
+            null
+          ],
+          "description": "Order of the bars in a list: options of the field, A-Z, Z-A, most left to do first, largest total first.",
+          "x-pl": "Kolejność pasków w liście: jak opcje pola, A-Z, Z-A, najwięcej do zrobienia na górze, największa suma na górze."
+        }
+      }
+    },
+    "barColor": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Colour of a single ungrouped series.",
+      "x-pl": "Kolor pojedynczej serii bez grupowania."
+    },
+    "hideWhenEmpty": {
+      "type": "boolean",
+      "description": "Progress bar on a record card: the bar is not shown when the record has nothing to count.",
+      "x-pl": "Pasek postępu na karcie rekordu: pasek nie jest pokazywany, gdy rekord nie ma nic do policzenia."
+    },
+    "clickToRecords": {
+      "type": "boolean",
+      "description": "A click on a bar opens its records.",
+      "x-pl": "Kliknięcie słupka otwiera jego rekordy."
+    },
+    "listTable": {
+      "x-use": "drill_list"
+    },
+    "drillWidthPx": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Width of the drill panel in pixels.",
+      "x-pl": "Szerokość panelu listy w pikselach."
+    },
+    "drillWidthResizable": {
+      "type": "boolean",
+      "description": "The reader can resize the drill panel.",
+      "x-pl": "Czytelnik może zmieniać szerokość panelu listy."
+    },
+    "statJump": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Progress bar: an icon (or, with the record list off, a click on the bar) that jumps to another page or widget.",
+      "x-pl": "Pasek postępu: ikona (a przy wyłączonej liście rekordów kliknięcie paska) przenosząca na inną stronę albo widget.",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "description": "Shows the jump icon.",
+          "x-pl": "Pokazuje ikonę przejścia."
+        },
+        "url": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Target address.",
+          "x-pl": "Adres docelowy."
+        },
+        "pageId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Target page.",
+          "x-pl": "Strona docelowa."
+        },
+        "pageViewId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Tab of the target page.",
+          "x-pl": "Zakładka strony docelowej."
+        },
+        "sectionId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Section of the target page.",
+          "x-pl": "Sekcja strony docelowej."
+        },
+        "widgetId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Target widget.",
+          "x-pl": "Widget docelowy."
+        },
+        "tabId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Filter tab selected on arrival.",
+          "x-pl": "Zakładka filtra wybrana po przejściu."
+        },
+        "viewId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "View of the target widget.",
+          "x-pl": "Widok widgetu docelowego."
+        },
+        "recordSectionId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Record section to open.",
+          "x-pl": "Sekcja rekordu do otwarcia."
+        },
+        "recordTabId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Record tab to open.",
+          "x-pl": "Zakładka rekordu do otwarcia."
+        },
+        "recordWidgetId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Record widget to open.",
+          "x-pl": "Widget rekordu do otwarcia."
+        }
+      }
+    },
+    "statJumpPerms": {
+      "x-use": "perms"
+    }
+  }
+}

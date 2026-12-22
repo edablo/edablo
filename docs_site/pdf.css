@@ -1,0 +1,46 @@
+/* Document style: Arial, 10 pt, orange #F6851F, navy #2D3648 table heads, hairlines #D2D6DC; edablo in front. */
+@page {
+  size: A4;
+  margin: 24mm 16mm 20mm;
+  @top-left { content: ""; width: 20mm; background-repeat: no-repeat; background-position: left center; background-size: 7mm 7mm; }
+  @top-center { content: "edablo"; font: bold 9pt Arial, "Liberation Sans", sans-serif; color: #2D3648; vertical-align: middle; }
+  @bottom-left { width: 40%; font: 8pt Arial, "Liberation Sans", sans-serif; color: #6b7280; }
+  @bottom-right { content: "Page " counter(page) " / " counter(pages); font: 8pt Arial, "Liberation Sans", sans-serif; color: #6b7280; }
+}
+@page :first { margin: 18mm 16mm 20mm; @top-left { content: none; } @top-center { content: none; } @bottom-left { content: none; } @bottom-right { content: none; } }
+body { font: 10pt/1.45 Arial, "Liberation Sans", sans-serif; color: #1f2937; }
+a { color: #2D3648; text-decoration: none; border-bottom: 0.5pt solid #F6851F; }
+h1, h2, h3, h4, h5 { color: #2D3648; line-height: 1.25; break-after: avoid; }
+h1 { font-size: 16pt; font-weight: bold; }
+h2 { font-size: 14pt; font-weight: bold; margin-top: 16pt; padding-bottom: 2pt; border-bottom: 1.5pt solid #F6851F; }
+h3 { font-size: 11pt; }
+img { max-width: 100%; max-height: 120mm; }
+p > img { display: block; margin: 6pt 0; border: 0.5pt solid #D2D6DC; }
+table { border-collapse: collapse; width: 100%; margin: 6pt 0; font-size: 9pt; }
+th, td { border: 0.5pt solid #D2D6DC; padding: 3pt 5pt; text-align: left; vertical-align: top; }
+th { background: #2D3648; color: #fff; }
+th a { color: #fff; border-bottom-color: #fff; }
+tr { break-inside: avoid; }
+pre { background: #f5f6f8; border-left: 2pt solid #F6851F; padding: 6pt 8pt; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 8.5pt; }
+code { font-family: "DejaVu Sans Mono", monospace; font-size: 0.92em; overflow-wrap: anywhere; }
+.cover { break-after: page; padding-top: 70mm; text-align: center; }
+.cover .mark { height: 30mm; display: block; margin: 0 auto 8mm; }
+.cover h1 { font-size: 46pt; font-weight: bold; color: #2D3648; margin: 0; text-transform: lowercase; bookmark-level: none; }
+.cover .by { font-size: 9pt; color: #6b7280; margin: 2pt 0 0; }
+.cover p { color: #4b5563; font-size: 12pt; margin: 4pt 0; }
+.cover .subtitle { font-size: 16pt; font-weight: bold; color: #2D3648; margin-top: 28mm; padding-top: 5mm; border-top: 1.5pt solid #F6851F; display: inline-block; min-width: 80mm; }
+.cover .stamp { font-size: 10pt; }
+.toc { break-after: page; }
+.toc h1 { bookmark-level: none; }
+.toc ul { list-style: none; padding: 0; margin: 0; }
+.toc .part { font-weight: bold; color: #2D3648; margin-top: 9pt; break-after: avoid; }
+.toc li a { color: #1f2937; border: 0; }
+.toc li a::after { content: " " leader(".") " " target-counter(attr(href), page); color: #6b7280; }
+article { break-before: page; }
+.part-title { font-size: 8pt; color: #F6851F; font-weight: bold; text-transform: uppercase; letter-spacing: 0.08em; margin: 0; }
+/* Bookmarks: part > chapter > heading. */
+.part-title { bookmark-level: 1; }
+.part-title.repeat { bookmark-level: none; }
+article h1 { bookmark-level: 2; }
+article h2 { bookmark-level: 3; }
+article h3, article h4, article h5 { bookmark-level: none; }

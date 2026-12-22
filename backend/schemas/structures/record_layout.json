@@ -1,0 +1,27 @@
+{
+  "$comment": "T2069: record layouts of one table (record_layouts/<tableId>.json). Shape from recordlayout_schema.normalize_record_layouts / validate_record_layouts.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["_v", "tableId", "layouts"],
+  "description": "How a record of one table looks when opened: one or more layouts.",
+  "x-pl": "Jak wygląda otwarty rekord jednej tabeli: jeden lub więcej układów.",
+  "properties": {
+    "_v": {"type": "integer", "enum": [1], "description": "Format version: always 1.", "x-pl": "Wersja formatu: zawsze 1."},
+    "tableId": {"type": "integer", "x-ref": "table", "description": "Table whose records these layouts show.", "x-pl": "Tabela, której rekordy pokazują te układy."},
+    "layouts": {"type": "array", "description": "The layouts; exactly one is the default.", "x-pl": "Układy; dokładnie jeden jest domyślny.", "items": {"type": "object", "additionalProperties": false, "required": ["layoutId", "sections"], "description": "One layout.", "x-pl": "Jeden układ.", "x-props": ["record_item"], "properties": {
+      "layoutId": {"type": "string", "minLength": 1, "description": "Stable layout id, e.g. rl_ab12cd.", "x-pl": "Stały identyfikator układu, np. rl_ab12cd."},
+      "views": {"type": "array", "description": "Tabs of the record: each section names its tab in viewId. No views = no tabs. The pinned header stays above all tabs.", "x-pl": "Zakładki rekordu: każda sekcja wskazuje swoją zakładkę w viewId. Bez views nie ma zakładek. Przypięty nagłówek jest nad wszystkimi zakładkami.", "items": {"type": "object", "additionalProperties": false, "required": ["id"], "description": "One tab.", "x-pl": "Jedna zakładka.", "properties": {
+        "id": {"type": "string", "minLength": 1, "description": "Stable tab id, e.g. v_ab12cd.", "x-pl": "Stały identyfikator zakładki, np. v_ab12cd."},
+        "label": {"type": "string", "maxLength": 80, "description": "Name on the tab.", "x-pl": "Nazwa na zakładce."},
+        "hidden": {"type": "boolean", "description": "The tab is not shown to readers. Not a protection: use access of the sections for that.", "x-pl": "Zakładka nie jest pokazywana czytelnikom. To nie zabezpieczenie: do tego służy dostęp sekcji."}
+      }}},
+      "default": {"type": "boolean", "description": "This layout opens when nothing else is asked for.", "x-pl": "Ten układ otwiera się, gdy nie wskazano innego."},
+      "detailWidthPx": {"type": "number", "description": "Width of the record panel in pixels.", "x-pl": "Szerokość panelu rekordu w pikselach."},
+      "detailWidthResizable": {"type": "boolean", "description": "The reader can resize the record panel.", "x-pl": "Czytelnik może zmieniać szerokość panelu rekordu."},
+      "toolbarConfig": {"type": "object", "description": "Toggles of the record toolbar.", "x-pl": "Przełączniki paska narzędzi rekordu."}
+    }}},
+    "clickLayoutId": {"type": ["string", "null"], "description": "Layout that opens on a click in any table (a pin).", "x-pl": "Układ otwierany kliknięciem w dowolnej tabeli (przypięcie)."},
+    "_rev": {"type": "integer", "readOnly": true, "description": "Server revision for concurrent edits.", "x-pl": "Rewizja serwera do równoległej edycji."},
+    "_gridRes": {"type": "integer", "readOnly": true, "description": "Grid resolution marker, stamped by the server.", "x-pl": "Znacznik rozdzielczości siatki, stemplowany przez serwer."}
+  }
+}

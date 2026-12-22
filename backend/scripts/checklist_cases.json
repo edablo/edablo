@@ -1,0 +1,16 @@
+[
+  {"name": "two items", "raw": "[{\"id\":\"c1\",\"text\":\"Order glass\",\"done\":true},{\"id\":\"c2\",\"text\":\"Za\u017c\u00f3\u0142\u0107\",\"done\":false}]", "text": "☑ Order glass\n☐ Zażółć"},
+  {"name": "no ids", "raw": "[{\"text\":\"a\",\"done\":false}]", "text": "☐ a"},
+  {"name": "doubled ids", "raw": "[{\"id\":\"x\",\"text\":\"a\",\"done\":false},{\"id\":\"x\",\"text\":\"b\",\"done\":true}]", "text": "☐ a\n☑ b"},
+  {"name": "white space around", "raw": "  [{\"text\":\"a\",\"done\":true}]\n", "text": "☑ a"},
+  {"name": "empty text", "raw": "", "text": null},
+  {"name": "empty list", "raw": "[]", "text": null},
+  {"name": "plain text", "raw": "Order glass", "text": null},
+  {"name": "text that starts with a bracket", "raw": "[urgent] order glass", "text": null},
+  {"name": "broken JSON", "raw": "[{\"text\":\"a\",\"done\":true}", "text": null},
+  {"name": "a list of numbers", "raw": "[1,2,3]", "text": null},
+  {"name": "done is not a boolean", "raw": "[{\"text\":\"a\",\"done\":1}]", "text": null},
+  {"name": "text is not a string", "raw": "[{\"text\":5,\"done\":true}]", "text": null},
+  {"name": "somebody else's key", "raw": "[{\"text\":\"a\",\"done\":true,\"owner\":\"b\"}]", "text": null},
+  {"name": "an object", "raw": "{\"text\":\"a\",\"done\":true}", "text": null}
+]

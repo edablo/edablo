@@ -1,0 +1,351 @@
+# EDABLO, self-hosted: panel + Baserow + Postgres.
+#
+#   ./init-env.sh                 creates .env with generated secrets; then edit .env
+#   docker compose up -d
+#   docker compose logs -f panel  until "installation ready" (the first start takes minutes)
+#
+# Update: back up first (./backup.sh), then   docker compose pull && docker compose up -d
+#
+# The panel connects to Postgres as its own role edablo_panel, which is not a superuser;
+# the service db-setup creates it (db-setup.sh).
+#
+# Data lives in three volumes: postgres_data (all records), baserow_data (uploaded files,
+# Baserow's own keys), panel_data (pages, layouts, settings). A backup needs all three,
+# plus the .env file: BASEROW_TOKEN_KEY decrypts stored tokens. backup.sh takes all of
+# it, restore.sh puts it back. Full instructions: README.md.
+
+# A fixed project name: the volumes keep their names wherever this folder lives.
+name: edablo
+
+x-logging: &logging
+  driver: json-file
+  options: { max-size: "10m", max-file: "5" }
+
+# No service gets more rights than it uses: no way to gain new ones (setuid programs), and
+# none of root's special rights except those named at the service. mem_limit and pids_limit
+# stop one service from taking the whole server down. Postgres and Baserow have no memory
+# limit on purpose: they need what your data needs, and killing them helps nobody.
+x-hardened: &hardened
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+
+x-panel: &panel
+  <<: *hardened
+  image: ${EDABLO_IMAGE:?set EDABLO_IMAGE in .env (see .env.example)}:${EDABLO_VERSION:-stable}
+  env_file: .env
+  environment: &panel-env
+    # One company or many (README, "One company or many"). EDABLO_SELF_HOSTED is what
+    # tells the code this is not the vendor's own platform; it is never set by hand.
+    EDABLO_MODE: ${EDABLO_MODE:-single}
+    EDABLO_SELF_HOSTED: "1"
+    PG_HOST: postgres
+    PG_PORT: "5432"
+    PG_DB: baserow
+    # Its own role, not a superuser (db-setup.sh says what it may do). The password is
+    # made by the service db-setup and read from PG_PASS_FILE; PG_PASS is emptied here so
+    # that the superuser's password in .env never reaches the panel.
+    PG_USER: edablo_panel
+    PG_PASS: ""
+    PG_PASS_FILE: /run/edablo-db/panel-password
+    BASEROW_URL: http://baserow
+    BASEROW_INTERNAL_URL: http://baserow
+    BASEROW_TRASH_HOURS: ${BASEROW_TRASH_HOURS:-720}
+    GOTENBERG_URL: http://print-gate:3000
+    FILE_TOKEN_KEY: ${FILE_TOKEN_KEY:?set FILE_TOKEN_KEY in .env (openssl rand -hex 32)}
+    FILE_TOKEN_ENFORCE: "1"
+    # In .env for the service mcp only; the panel has no use for them.
+    EDABLO_MCP_TOKEN: ""
+    EDABLO_MCP_SECRET: ""
+  # unless-stopped, not on-failure: Docker does not bring an on-failure container back
+  # after a reboot of the host. A failed start (e.g. a failed migration) waits a minute
+  # before the next attempt -- see entrypoint.sh.
+  restart: unless-stopped
+  stop_grace_period: 20s
+  # The program files cannot be changed from inside. What is written goes to /data, to /tmp
+  # (a volume, not memory: an upload of 600 MB passes through it) and to a small home.
+  read_only: true
+  tmpfs: ["/home/edablo:uid=1000,gid=1000,mode=0700,size=64m"]
+  mem_limit: ${PANEL_MEMORY:-2g}
+  pids_limit: 512
+  volumes:
+    - panel_data:/data
+    - panel_tmp:/tmp
+    - db_secret:/run/edablo-db:ro
+  networks: [default, db]
+  logging: *logging
+
+services:
+  postgres:
+    image: ${POSTGRES_IMAGE:-postgres:17.12}
+    <<: *hardened
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]   # its start: own the data, drop root
+    pids_limit: 2048
+    networks: [db]
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: baserow
+      POSTGRES_USER: baserow
+      POSTGRES_PASSWORD: ${PG_PASS:?set PG_PASS in .env}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U baserow -d baserow"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    shm_size: 256mb
+    stop_grace_period: 1m
+    logging: *logging
+
+  # The panel's own database role (edablo_panel, not a superuser) and its rights: made,
+  # updated or put back on every `docker compose up`, then it exits (code 0 = done).
+  # The only service besides Postgres and Baserow that uses the superuser's password.
+  db-setup:
+    image: ${POSTGRES_IMAGE:-postgres:17.12}
+    <<: *hardened
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER]                   # hands the password file to the panel
+    networks: [db]
+    restart: "no"
+    depends_on:
+      postgres: { condition: service_healthy }
+    entrypoint: ["sh", "/db-setup.sh"]
+    environment:
+      PGHOST: postgres
+      PGUSER: baserow
+      PGDATABASE: baserow
+      PGPASSWORD: ${PG_PASS:?set PG_PASS in .env}
+    volumes:
+      - ./db-setup.sh:/db-setup.sh:ro
+      - db_secret:/secret
+    logging: *logging
+
+  baserow:
+    # One variable for either image: the official one, or a build with the fixes from
+    # baserow-patch/ (see the README there).
+    image: ${BASEROW_IMAGE:-baserow/baserow:2.4.1}
+    restart: unless-stopped
+    # Its image starts several programs as root and then drops to their users, so it keeps
+    # the rights for that. baserow_out is its own way out (webhooks of tables, files by address).
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [AUDIT_WRITE, MKNOD, NET_RAW]
+    pids_limit: 4096
+    networks: [db, baserow_out]
+    depends_on:
+      postgres: { condition: service_healthy }
+      # Before Baserow makes a table, so that the panel's rights reach every one of them.
+      db-setup: { condition: service_completed_successfully }
+    environment:
+      # Reached only by the panel, inside this network. No port is published on purpose:
+      # whoever can open Baserow directly bypasses the panel's permissions.
+      BASEROW_PUBLIC_URL: http://baserow
+      DATABASE_HOST: postgres
+      DATABASE_PORT: "5432"
+      DATABASE_NAME: baserow
+      DATABASE_USER: baserow
+      DATABASE_PASSWORD: ${PG_PASS:?set PG_PASS in .env}
+      # ~55 example workspaces (290 tables) nobody would ever see in the panel.
+      BASEROW_TRIGGER_SYNC_TEMPLATES_AFTER_MIGRATION: "false"
+      HOURS_UNTIL_TRASH_PERMANENTLY_DELETED: ${BASEROW_TRASH_HOURS:-720}
+      BASEROW_AMOUNT_OF_GUNICORN_WORKERS: ${BASEROW_WORKERS:-3}
+      BASEROW_CACHE_TTL_SECONDS: "120"
+      # The image points TMPDIR at /dev/shm (64 MB); larger uploads would fail there.
+      TMPDIR: /tmp
+    volumes:
+      - baserow_data:/baserow/data
+    stop_grace_period: 1m
+    logging: *logging
+
+  panel:
+    <<: *panel
+    # print: the way to the PDF service, through print-gate.
+    networks: [default, db, print]
+    # Only "started" for Baserow: the panel itself waits for it (EDABLO_BOOTSTRAP_WAIT)
+    # and says in its log what it is waiting for.
+    depends_on:
+      postgres: { condition: service_healthy }
+      db-setup: { condition: service_completed_successfully }
+      baserow: { condition: service_started }
+    ports:
+      - "${EDABLO_BIND:-127.0.0.1}:${EDABLO_PORT:-8080}:8080"
+
+  # Due-date reminders, automation alerts and the health scan. Same image, no port.
+  jobs:
+    <<: *panel
+    command: jobs
+    mem_limit: 1g
+    environment:
+      <<: *panel-env
+      EDABLO_ADMIN_PASSWORD: ""      # only the panel's first start uses it
+    depends_on:
+      db-setup: { condition: service_completed_successfully }
+      panel: { condition: service_started }
+    healthcheck: { disable: true }
+
+  # Your own AI assistant works in edablo (MCP). Profile `mcp` (COMPOSE_PROFILES in .env).
+  # Same image, but none of the panel's secrets: it reaches the panel like any other
+  # program, with a personal token, and the panel decides what that token may do.
+  # README, "Connect your AI (MCP)".
+  mcp:
+    image: ${EDABLO_IMAGE:?set EDABLO_IMAGE in .env (see .env.example)}:${EDABLO_VERSION:-stable}
+    <<: *hardened
+    read_only: true
+    tmpfs: ["/tmp:size=128m,mode=1777"]
+    mem_limit: 1g
+    pids_limit: 256
+    # Not on `db`: it cannot reach Postgres or Baserow, only the panel.
+    networks: [default]
+    profiles: [mcp]
+    command: mcp
+    restart: unless-stopped
+    depends_on:
+      panel: { condition: service_started }
+    environment:
+      EDABLO_MCP_TRANSPORT: http
+      EDABLO_MCP_HOST: 0.0.0.0
+      EDABLO_MCP_PORT: "8090"
+      EDABLO_URL: ${EDABLO_MCP_PANEL_URL:-http://panel:8080}
+      EDABLO_PUBLIC_URL: ${EDABLO_PUBLIC_URL:-}
+      EDABLO_TOKEN: ${EDABLO_MCP_TOKEN:-}
+      EDABLO_MCP_SECRET: ${EDABLO_MCP_SECRET:-}
+      EDABLO_MCP_SCOPE: ${EDABLO_MCP_SCOPE:-data}
+      EDABLO_MCP_READ_ONLY: ${EDABLO_MCP_READ_ONLY:-0}
+      EDABLO_MCP_CONFIRM: ${EDABLO_MCP_CONFIRM:-1}
+      EDABLO_MCP_DATA_DIR: /data
+    ports:
+      - "${EDABLO_MCP_BIND:-127.0.0.1}:${EDABLO_MCP_HOST_PORT:-8090}:8090"
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8090/healthz', timeout=5).status == 200 else 1)"]
+      interval: 30s
+      timeout: 8s
+      retries: 3
+    volumes:
+      - mcp_data:/data
+    logging: *logging
+
+  # PDF export and printing. Profile `pdf` (COMPOSE_PROFILES in .env).
+  # Its browser renders HTML that carries record values, so it is alone on the network
+  # `render`, which has no way out: it reaches neither the panel, nor Postgres, nor Baserow,
+  # nor the internet. Printing needs none of them: pictures and fonts are put into the page
+  # by the panel before it is sent. The panel talks to it through print-gate, below.
+  gotenberg:
+    image: ${GOTENBERG_IMAGE:-gotenberg/gotenberg:8.40.0}
+    <<: *hardened
+    profiles: [pdf]
+    networks: [render]
+    restart: unless-stopped
+    # The page itself (file:///tmp/) and what is inside it, nothing else. A plain `.*` would
+    # refuse the page too, and with it every PDF.
+    command:
+      - gotenberg
+      - "--chromium-deny-list=^(?!file:///tmp/|data:|blob:|about:).*"
+      - --chromium-disable-javascript
+      - --libreoffice-disable-routes
+      - --webhook-disable
+      - --api-disable-download-from
+    mem_limit: ${PDF_MEMORY:-1g}
+    pids_limit: 1024
+    cpu_shares: 512                  # half of the others' turn when the processor is busy
+    logging: *logging
+
+  # The one-way door between the panel and gotenberg. It is on both networks and forwards
+  # to gotenberg only, so gotenberg has nobody else to talk to.
+  print-gate:
+    image: ${CADDY_IMAGE:-caddy:2.11.9}
+    <<: *hardened
+    profiles: [pdf]
+    networks: [print, render]
+    restart: unless-stopped
+    user: "65534:65534"
+    read_only: true
+    tmpfs: ["/tmp:size=16m,mode=1777"]
+    environment: { HOME: /tmp, XDG_CONFIG_HOME: /tmp, XDG_DATA_HOME: /tmp }
+    command: ["caddy", "reverse-proxy", "--from", ":3000", "--to", "gotenberg:3000"]
+    mem_limit: 256m
+    pids_limit: 256
+    logging: *logging
+
+  # Your own route server. Profile `routes`; ./routes.sh builds its map and switches it on
+  # (README, "Your own route server"). No port is published: only the panel asks it.
+  osrm:
+    image: ${OSRM_IMAGE:-ghcr.io/project-osrm/osrm-backend:v26.11.0-debian}
+    <<: *hardened
+    cap_add: [DAC_READ_SEARCH]       # the map belongs to whoever built it
+    read_only: true
+    pids_limit: 256
+    networks: [default]
+    profiles: [routes]
+    restart: unless-stopped
+    # --mmap=1: the map is read from disk as needed instead of being held in memory.
+    # 200: a run has up to 150 stops, the server's own limit is 100.
+    # --default-radius (metres): a stop outside the area gets the straight-line fallback,
+    # not a route from the nearest road of the map.
+    command:
+      - sh
+      - -c
+      - |
+        if [ ! -f /data/INFO ]; then
+          echo "There is no map yet. Run ./routes.sh build <area> in the installation folder."
+          sleep 60; exit 1
+        fi
+        exec osrm-routed --algorithm mld --mmap=1 --max-table-size 200 --max-trip-size 200 --default-radius 20000 /data/map.osrm
+    volumes:
+      - ./osrm-data/map:/data:ro
+    logging: *logging
+
+  # HTTPS with an automatic certificate. Profile `https`; needs EDABLO_DOMAIN pointing at
+  # this server and ports 80/443 free. Leave it out when you have your own reverse proxy.
+  caddy:
+    image: ${CADDY_IMAGE:-caddy:2.11.9}
+    <<: *hardened
+    cap_add: [DAC_OVERRIDE, NET_BIND_SERVICE]
+    mem_limit: 512m
+    pids_limit: 512
+    networks: [default]
+    profiles: [https]
+    restart: unless-stopped
+    depends_on:
+      panel: { condition: service_started }
+    environment:
+      EDABLO_DOMAIN: ${EDABLO_DOMAIN:-}
+    # Without a domain it would quietly serve `localhost` with a certificate nobody trusts.
+    command:
+      - sh
+      - -c
+      - |
+        if [ -z "$$EDABLO_DOMAIN" ]; then
+          echo "The profile https needs EDABLO_DOMAIN in .env (a trial on this computer: EDABLO_DOMAIN=localhost)."
+          sleep 60; exit 1
+        fi
+        exec caddy run --config /etc/caddy/Caddyfile --adapter caddyfile
+    ports:
+      - "${EDABLO_HTTP_PORT:-80}:80"
+      - "${EDABLO_HTTPS_PORT:-443}:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    logging: *logging
+
+# `internal` = no way out to the internet and no published ports.
+networks:
+  default:                           # panel, jobs, and what talks to the panel: caddy, mcp, osrm
+  db:                                # Postgres and Baserow, with the panel and jobs
+    internal: true
+  baserow_out:                       # Baserow alone, its way out
+  print:                             # panel -> print-gate
+    internal: true
+  render:                            # print-gate -> gotenberg
+    internal: true
+
+volumes:
+  postgres_data:
+  # The panel's database password (db-setup.sh). Not part of a backup: a new server makes
+  # a new one.
+  db_secret:
+  baserow_data:
+  panel_data:
+  # Uploads on their way and other short-lived files; not part of a backup.
+  panel_tmp:
+  mcp_data:
+  caddy_data:
+  caddy_config:

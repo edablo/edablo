@@ -1,0 +1,104 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// components/Toast.jsx
+import { useState, useEffect } from 'react';
+import { Loader2 } from 'lucide-react';
+
+import { Z } from '../constants';   // T1598: the layer scale
+export default function Toast() {
+  const [toasts, setToasts] = useState([]);
+
+  useEffect(() => {
+    const handler = e => {
+      const { id, message, type = 'error', action } = e.detail;
+      const tid = id ?? (Date.now() + Math.random());
+      setToasts(prev => [...prev, { id: tid, message, type, action }]);
+      // loading toasts persist until dismissToast(id); others auto-expire.
+      // An actionable toast gets longer: 2.5s is enough to READ a message but
+      // not to decide to click one.
+      if (type !== 'loading') {
+        const ms = action ? 8000 : (type === 'error' ? 4000 : 2500);
+        setTimeout(() => setToasts(prev => prev.filter(t => t.id !== tid)), ms);
+      }
+    };
+    const dismiss = e => {
+      const { id } = e.detail;
+      setToasts(prev => prev.filter(t => t.id !== id));
+    };
+    // Text swap in place (progress counters). Deliberately does NOT create the
+    // toast when the id is unknown: an update arriving after its pill was
+    // dismissed must stay silent, not resurrect it.
+    const update = e => {
+      const { id, message } = e.detail;
+      setToasts(prev => prev.map(t => (t.id === id ? { ...t, message } : t)));
+    };
+    window.addEventListener('edablo:toast', handler);
+    window.addEventListener('edablo:toast-dismiss', dismiss);
+    window.addEventListener('edablo:toast-update', update);
+    return () => {
+      window.removeEventListener('edablo:toast', handler);
+      window.removeEventListener('edablo:toast-dismiss', dismiss);
+      window.removeEventListener('edablo:toast-update', update);
+    };
+  }, []);
+
+  // T1469: the container is rendered ALWAYS, empty or not. A live region has to
+  // be in the document BEFORE the text lands in it -- a region that appears
+  // together with its first message is commonly not announced at all, which is
+  // the whole failure this is meant to fix. Empty it costs one fixed, click-through
+  // div; `role="status"` implies aria-live="polite", and both are spelled out
+  // because the pair is what readers actually key off.
+  return (
+    <div role="status" aria-live="polite" aria-atomic="false"
+      style={{ position:'fixed', bottom:24, left:'50%', transform:'translateX(-50%)', zIndex:Z.toast, display:'flex', flexDirection:'column', gap:6, alignItems:'center', pointerEvents:'none' }}>
+      {toasts.map(t => (
+        <div key={t.id} className={(t.type === 'error' || t.type === 'success' || t.type === 'info') ? 'text-sm' : 'text-xs'} style={{
+          background: t.type === 'error' ? 'rgba(239,68,68,0.92)'
+            : (t.type === 'success' || t.type === 'info') ? 'rgb(var(--accent-rgb) / 0.92)'
+            : 'rgba(55,65,81,0.82)',
+          color: 'white',
+          padding: (t.type === 'error' || t.type === 'success' || t.type === 'info') ? '8px 16px' : (t.type === 'loading' ? '7px 14px' : '5px 12px'),
+          borderRadius: 'calc(8px * var(--radius-factor, 1))',
+          fontWeight: (t.type === 'error' || t.type === 'success' || t.type === 'info') ? 500 : 400,
+          boxShadow: (t.type === 'error' || t.type === 'success' || t.type === 'info') ? 'var(--shadow-menu)' : 'var(--shadow-menu)',
+          backdropFilter: 'blur(4px)',
+          // T1193: a pill that cannot wrap is a pill that can only carry a
+          // slogan. Once an error carries the upstream service's own words
+          // ("...not registered for POST requests. Did you mean to make a GET
+          // request?"), 'nowrap' with no width bound lays it out as one line
+          // far wider than the viewport and centres it, so BOTH ends fall off
+          // screen -- the diagnosis is present and unreadable. Short toasts are
+          // unaffected: wrapping only engages past maxWidth.
+          whiteSpace: 'pre-wrap',
+          overflowWrap: 'anywhere',
+          maxWidth: 'min(680px, calc(100vw - 32px))',
+          display: 'flex', alignItems: 'center', gap: 8,
+          pointerEvents: t.action ? 'auto' : 'none',
+        }}>
+          {t.type === 'loading' && (
+            <Loader2 size={14} className="animate-spin" style={{ flexShrink: 0 }} />
+          )}
+          {t.message}
+          {t.action && typeof t.action.run === 'function' && (
+            <button
+              onClick={() => {
+                setToasts(prev => prev.filter(x => x.id !== t.id));
+                Promise.resolve(t.action.run()).catch(() => {
+                  window.dispatchEvent(new CustomEvent('edablo:toast', {
+                    detail: { message: t.action.failMessage || 'Could not undo', type: 'error' },
+                  }));
+                });
+              }}
+              style={{
+                marginLeft: 4, padding: '2px 8px', fontWeight: 600,
+                borderRadius: 'calc(8px * var(--radius-factor, 1))',
+                background: 'rgba(255,255,255,0.22)', color: 'white',
+                border: 'none', cursor: 'pointer',
+              }}>
+              {t.action.label || 'Undo'}
+            </button>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}

@@ -1,0 +1,156 @@
+{
+  "panel": {
+    "ariaLabel": "KI-Assistent",
+    "modeAria": "Assistentenmodus",
+    "mode": {
+      "ask": "Fragen",
+      "design": "Designer"
+    },
+    "resize": "Zum Ändern der Größe ziehen",
+    "back": "Zurück",
+    "conversations": "Unterhaltungen",
+    "titleAsk": "Fragen zu Ihren Daten",
+    "titleDesign": "Hilf mir beim Bauen",
+    "history": "Unterhaltungsverlauf",
+    "close": "Schließen (Esc)",
+    "newConversation": "Neue Unterhaltung",
+    "pending_one": "{{count}} KI-Vorschlag wartet auf deine Entscheidung",
+    "pending_other": "{{count}} KI-Vorschläge warten auf deine Entscheidung",
+    "review": "Prüfen",
+    "autoNew": "Nach einer Pause wurde eine neue Unterhaltung gestartet. Die frühere finden Sie im Verlauf.",
+    "newTopic": "Neues Thema? Eine neue Unterhaltung ist bei einer unabhängigen Frage schneller und günstiger.",
+    "startNew": "Neue Unterhaltung starten",
+    "dismiss": "Ausblenden",
+    "unavailable": "Nicht verfügbar",
+    "placeholderAsk": "Fragen Sie zu Ihren Daten...",
+    "placeholderDesign": "Beschreiben Sie, was Sie bauen möchten...",
+    "stop": "Stopp",
+    "send": "Senden"
+  },
+  "usage": {
+    "allAiOfLimit": "KI-Anfragen heute (alle Funktionen): {{used}} von {{limit}}",
+    "messagesOfLimit": "Heute genutzt: {{used}} von {{limit}} Nachrichten",
+    "messages_one": "Heute genutzt: {{count}} Nachricht",
+    "messages_other": "Heute genutzt: {{count}} Nachrichten",
+    "creditsMonth": "KI-Guthaben in diesem Monat: {{pct}} %",
+    "spendMonth": "KI-Ausgabenlimit in diesem Monat: {{pct}} %",
+    "creditsTip": "Wird von allen KI-Funktionen dieses Arbeitsbereichs geteilt, einschließlich beider Assistentenmodi."
+  },
+  "button": {
+    "title": "KI-Assistent ({{shortcut}})",
+    "titlePending_one": "KI-Assistent ({{shortcut}}) - {{count}} KI-Vorschlag wartet auf Prüfung",
+    "titlePending_other": "KI-Assistent ({{shortcut}}) - {{count}} KI-Vorschläge warten auf Prüfung",
+    "label": "Assistent"
+  },
+  "empty": {
+    "design": {
+      "intro": "Beschreiben Sie in eigenen Worten, was Sie möchten. Der Assistent bereitet einen Vorschlag vor; nichts ändert sich, bis Sie ihn prüfen und auf Anwenden klicken.",
+      "example1": "Baue eine Seite mit einer Tabelle offener Serviceanfragen und einer Kachel, die sie zählt",
+      "example2": "Füge den Bestellungen ein Feld „Fälligkeitsdatum“ hinzu und zeige es auf der Bestellseite an",
+      "example3": "Welche Tabellen habe ich und wie sind sie verknüpft?"
+    },
+    "ask": {
+      "intro": "Fragen Sie in eigenen Worten zu Ihren Daten. Der Assistent liest nur, was Sie im Panel öffnen können, und verlinkt die verwendeten Datensätze. Er kann eine Änderung an einem Datensatz vorschlagen; nichts ändert sich, bis Sie auf Anwenden klicken, und er sendet nie etwas.",
+      "example1": "Welche Bestellungen warten noch auf Lieferung?",
+      "example2": "Was wurde laut den E-Mails mit diesem Lieferanten vereinbart?",
+      "example3": "Wo finde ich die Kunden dieses Projekts?"
+    }
+  },
+  "refusal": {
+    "forbidden": "Der Assistent steht Eigentümern und Designern dieses Arbeitsbereichs zur Verfügung.",
+    "disabled": "Der KI-Assistent ist für diesen Arbeitsbereich deaktiviert. Ein Eigentümer kann ihn unter Einstellungen > KI aktivieren.",
+    "noKey": "Der KI-Assistent ist auf diesem Server noch nicht eingerichtet. Bitten Sie Ihren edablo-Administrator, ihn zu verbinden.",
+    "limit": "Sie haben alle heutigen Assistenten-Nachrichten verbraucht. Das Limit wird morgen zurückgesetzt.",
+    "limitAllAi": "Sie haben alle heutigen KI-Anfragen verbraucht (alle KI-Funktionen zählen). Das Limit wird morgen zurückgesetzt.",
+    "upstream": "Der KI-Dienst ist gerade ausgelastet. Warten Sie einen Moment und senden Sie Ihre Nachricht erneut.",
+    "network": "Der Server ist nicht erreichbar. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
+    "internal": "Auf unserer Seite ist etwas schiefgelaufen. Versuchen Sie es erneut; wenn es weiter auftritt, starten Sie eine neue Unterhaltung.",
+    "noAnswer": "Der Assistent hat nicht geantwortet. Versuchen Sie es erneut.",
+    "stopped": "Gestoppt.",
+    "generic": "Etwas ist schiefgelaufen. Versuchen Sie es erneut.",
+    "status400": "Die Anfrage wurde nicht akzeptiert. Laden Sie die Seite neu und versuchen Sie es erneut.",
+    "status401": "Ihre Sitzung ist abgelaufen. Melden Sie sich erneut an.",
+    "status403": "Sie haben keine Berechtigung dafür.",
+    "status404": "Dieses Element existiert nicht mehr. Laden Sie die Seite neu.",
+    "status409": "Dies wurde bereits an anderer Stelle geändert oder bearbeitet. Laden Sie neu, um den aktuellen Stand zu sehen.",
+    "status423": "Der Arbeitsbereich befindet sich gerade in Wartung. Versuchen Sie es in einigen Minuten erneut.",
+    "timeout": "Der Server hat zu lange für die Antwort gebraucht. Versuchen Sie es gleich erneut.",
+    "rateLimit": "Der KI-Dienst ist ausgelastet oder ein Limit wurde erreicht. Warten Sie einen Moment und versuchen Sie es erneut.",
+    "busy": "Der Dienst ist gerade ausgelastet. Warten Sie einen Moment und versuchen Sie es erneut.",
+    "server": "Auf unserer Seite ist etwas schiefgelaufen. Versuchen Sie es erneut; wenn es weiter auftritt, informieren Sie Ihren Administrator."
+  },
+  "budget": {
+    "owner": "Dieser Arbeitsbereich hat das gesamte KI-Guthaben seines Tarifs für diesen Monat verbraucht. Öffnen Sie Arbeitsbereich > KI, um den Tarif zu prüfen.",
+    "member": "Dieser Arbeitsbereich hat das gesamte KI-Guthaben seines Tarifs für diesen Monat verbraucht. Bitten Sie den Eigentümer des Arbeitsbereichs, es zu erhöhen."
+  },
+  "progress": {
+    "thinking": "Ich denke nach",
+    "inTable": "{{what}} in {{table}}",
+    "line": "{{what}}...",
+    "lineStep": "{{what}}... (Schritt {{step}})",
+    "tool": {
+      "schema": "Ich lese Ihre Tabellen",
+      "pages": "Ich sehe mir Ihre Seiten an",
+      "docs": "Ich prüfe, wie edablo funktioniert",
+      "propose": "Ich bereite einen Vorschlag vor",
+      "tables": "Ich durchsuche Ihre Tabellen",
+      "search": "Ich durchsuche Ihre Daten",
+      "record": "Ich lese einen Datensatz",
+      "location": "Ich suche den Ort",
+      "other": "Ich arbeite"
+    }
+  },
+  "card": {
+    "proposal": "Vorschlag",
+    "fallbackSummary": "Änderungen an Ihrem Panel",
+    "seePreview": "Vorschau ansehen",
+    "open": "Öffnen",
+    "nothingChanges": "Nichts ändert sich, bis Sie es anwenden.",
+    "appliedNote": "Im Entwurf. Veröffentlichen Sie, wenn Sie bereit sind.",
+    "proposedChange": "Vorgeschlagene Änderung",
+    "newRecordIn": "Neuer Datensatz in {{table}}",
+    "empty": "(leer)",
+    "apply": "Anwenden",
+    "reject": "Ablehnen",
+    "undo": "Rückgängig",
+    "undoApplied": "Angewendetes rückgängig machen",
+    "unreadable": "Dieser Vorschlag konnte nicht gelesen werden. Versuchen Sie es erneut.",
+    "generic": "Etwas ist schiefgelaufen.",
+    "appliedMoved": "Angewendet. {{fields}} hat sich seit dem Vorschlag geändert; Rückgängig stellt den Wert von kurz zuvor wieder her."
+  },
+  "thread": {
+    "loading": "Wird geladen...",
+    "empty": "Noch keine Unterhaltungen.",
+    "untitled": "Unterhaltung ohne Titel",
+    "delete": "Unterhaltung löschen",
+    "confirmMessage": "**Diese Unterhaltung löschen?**\n\n„{{title}}“ und alle zugehörigen Nachrichten werden entfernt. Dies kann nicht rückgängig gemacht werden.",
+    "confirmLabel": "Löschen"
+  },
+  "profile": {
+    "title": "Firmenprofil",
+    "intro": "Der KI-Assistent liest dies zu Beginn jeder Unterhaltung und spricht deshalb in Ihren Worten über Ihr Unternehmen. Lassen Sie es leer, und der Assistent bietet an, es auszufüllen.",
+    "loadError": "Das Firmenprofil konnte nicht geladen werden.",
+    "saveError": "Das Firmenprofil konnte nicht gespeichert werden.",
+    "loading": "Wird geladen…",
+    "industry": "Branche",
+    "notSet": "Nicht festgelegt",
+    "industryCatering": "Diät-Catering",
+    "industryService": "Service / Außeneinsatz",
+    "industryWarehouse": "Lager / Bestand",
+    "industryOther": "Sonstige",
+    "about": "Über das Unternehmen",
+    "aboutPlaceholder": "Was Sie verkaufen, an wen und wie ein typischer Tag abläuft.",
+    "vocabulary": "Ihr Vokabular",
+    "vocabularyHint": "Wörter, die Ihr Team benutzt und die Außenstehende nicht verstehen würden.",
+    "term": "Begriff",
+    "meaning": "Was er hier bedeutet",
+    "removeTerm": "Begriff entfernen",
+    "addTerm": "Begriff hinzufügen",
+    "hints": "Hinweise für den Datenassistenten",
+    "hintsHelp": "Wo was zu finden ist, ein Hinweis pro Zeile. Wird verwendet, wenn jemand nach Ihren Daten fragt.",
+    "hintsPlaceholder": "Lieferungen -> Ausgehende Bestellungen\nKorrespondenz mit Lieferanten -> E-Mails",
+    "save": "Profil speichern",
+    "saving": "Wird gespeichert…",
+    "noChanges": "Keine ungespeicherten Änderungen."
+  }
+}

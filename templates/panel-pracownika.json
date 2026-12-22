@@ -1,0 +1,228 @@
+{
+  "id": "panel-pracownika",
+  "label": "Worker panel",
+  "description": "What is assigned to YOU and what is due: your own tasks in a table and a counter of the open ones. The assignee must be a field that names a real account -- a Collaborator field, or a link to the table this workspace has declared as its people table. Both match exactly: the Collaborator by account, the link by row id. A plain text name is not offered, because two people can share one.",
+  "icon": "UserCheck",
+  "category": "team",
+  "pl": {
+    "label": "Panel pracownika",
+    "description": "To, co jest przypisane do CIEBIE i co ma termin: Twoje zadania w tabeli i licznik otwartych. Przypisanie musi wskazywać prawdziwe konto - pole Współpracownik albo link do tabeli osób zadeklarowanej w tym panelu.",
+    "requires": {
+      "main": "Tabela zadań",
+      "assignee": "Osoba przypisana (pole Współpracownik albo link do tabeli osób)",
+      "due": "Pole terminu",
+      "title": "Pole nazwy"
+    },
+    "texts": {
+      "Assignee": "Przypisane do",
+      "My tasks": "Moje zadania",
+      "My open tasks": "Moje otwarte zadania"
+    }
+  },
+  "de": {
+    "label": "Mitarbeiterbereich",
+    "description": "Was IHNEN zugewiesen ist und was fällig ist: Ihre eigenen Aufgaben in einer Tabelle und ein Zähler der offenen. Die zuständige Person muss ein Feld sein, das ein echtes Konto bezeichnet -- ein Mitarbeiterfeld oder eine Verknüpfung zu der Tabelle, die dieser Arbeitsbereich als Personentabelle festgelegt hat. Beides wird exakt abgeglichen: das Mitarbeiterfeld über das Konto, die Verknüpfung über die Zeilen-ID. Ein reiner Textname wird nicht angeboten, weil zwei Personen denselben Namen haben können.",
+    "requires": {
+      "main": "Tabelle der Aufgaben",
+      "assignee": "Zuständige Person (ein Mitarbeiterfeld oder eine Verknüpfung zu Ihrer Personentabelle)",
+      "due": "Feld für das Fälligkeitsdatum",
+      "title": "Feld für den Namen"
+    },
+    "texts": {
+      "Assignee": "Zugewiesen an",
+      "My open tasks": "Meine offenen Aufgaben",
+      "My tasks": "Meine Aufgaben"
+    }
+  },
+  "es": {
+    "label": "Panel del empleado",
+    "description": "Lo que está asignado a TI y lo que vence: tus propias tareas en una tabla y un contador de las abiertas. La persona asignada debe ser un campo que identifique una cuenta real: un campo de colaborador o un enlace a la tabla que este espacio de trabajo ha declarado como su tabla de personas. Ambos coinciden con exactitud: el colaborador por cuenta y el enlace por id de fila. No se ofrece un nombre en texto simple, porque dos personas pueden llamarse igual.",
+    "requires": {
+      "main": "Tabla de tareas",
+      "assignee": "Persona asignada (un campo de colaborador o un enlace a tu tabla de personas)",
+      "due": "Campo de fecha límite",
+      "title": "Campo de nombre"
+    },
+    "texts": {
+      "Assignee": "Asignada a",
+      "My open tasks": "Mis tareas abiertas",
+      "My tasks": "Mis tareas"
+    }
+  },
+  "it": {
+    "label": "Pannello del dipendente",
+    "description": "Ciò che è assegnato a TE e ciò che scade: le tue attività in una tabella e un contatore di quelle aperte. L'assegnatario deve essere un campo che indica un account reale: un campo collaboratore o un collegamento alla tabella che questo spazio di lavoro ha dichiarato come tabella delle persone. Entrambi corrispondono esattamente: il collaboratore per account, il collegamento per id di riga. Un semplice nome in testo non viene proposto, perché due persone possono avere lo stesso nome.",
+    "requires": {
+      "main": "Tabella delle attività",
+      "assignee": "Assegnatario (un campo collaboratore o un collegamento alla tua tabella delle persone)",
+      "due": "Campo scadenza",
+      "title": "Campo nome"
+    },
+    "texts": {
+      "Assignee": "Assegnata a",
+      "My open tasks": "Le mie attività aperte",
+      "My tasks": "Le mie attività"
+    }
+  },
+  "requires": [
+    {
+      "key": "main",
+      "kind": "table",
+      "label": "Tasks table"
+    },
+    {
+      "key": "assignee",
+      "kind": "field",
+      "table": "main",
+      "label": "Assignee (a Collaborator field, or a link to your people table)",
+      "fieldTypeAnyOf": [
+        "multiplecollaboratorsfield",
+        "linkrowfield"
+      ],
+      "linkMustBePeopleTable": true
+    },
+    {
+      "key": "due",
+      "kind": "field",
+      "table": "main",
+      "fieldType": "datefield",
+      "label": "Due date field"
+    },
+    {
+      "key": "title",
+      "kind": "field",
+      "table": "main",
+      "fieldType": "textfield",
+      "label": "Name field"
+    }
+  ],
+  "pageConfig": {
+    "_v": 3,
+    "views": [
+      {
+        "id": "v_tpl_prac",
+        "label": "My tasks",
+        "sections": [
+          {
+            "id": "s_tpl_prac",
+            "header": {
+              "visible": false,
+              "title": "",
+              "frameStyle": "none",
+              "bgColor": "none",
+              "buttons": []
+            },
+            "body": {
+              "kind": "composer",
+              "layout": [
+                {
+                  "id": "w_tpl_pr_stat",
+                  "type": "stat",
+                  "x": 0,
+                  "y": 0,
+                  "w": 8,
+                  "h": 8,
+                  "config": {
+                    "tableId": "{{table:main}}",
+                    "field": "",
+                    "aggregation": "count_records",
+                    "filters": {
+                      "logicalOperator": "and",
+                      "conditions": [
+                        {
+                          "id": "tpl_mine",
+                          "type": "condition",
+                          "field": "{{field:assignee}}",
+                          "fieldUidt": "{{uidt:assignee}}",
+                          "operator": "{{operator:assignee}}",
+                          "value": "{{currentUser}}",
+                          "_fieldLabel": "Assignee"
+                        }
+                      ]
+                    },
+                    "title": "My open tasks",
+                    "frameStyle": "border",
+                    "decimals": 0
+                  }
+                },
+                {
+                  "id": "w_tpl_pr_table",
+                  "type": "data",
+                  "x": 0,
+                  "y": 8,
+                  "w": 24,
+                  "h": 24,
+                  "config": {
+                    "_initViewType": "table"
+                  },
+                  "_v": 2,
+                  "shared": {
+                    "databaseId": "baserow",
+                    "tableId": "{{table:main}}",
+                    "developerFilter": {
+                      "logicalOperator": "and",
+                      "conditions": [
+                        {
+                          "id": "tpl_mine",
+                          "type": "condition",
+                          "field": "{{field:assignee}}",
+                          "fieldUidt": "{{uidt:assignee}}",
+                          "operator": "{{operator:assignee}}",
+                          "value": "{{currentUser}}",
+                          "_fieldLabel": "Assignee"
+                        }
+                      ]
+                    }
+                  },
+                  "views": [
+                    {
+                      "viewId": "v_tpl_pr_grid",
+                      "name": "My tasks",
+                      "type": "table",
+                      "userFilter": {},
+                      "visibleFields": [],
+                      "sort": [],
+                      "group": [],
+                      "typeConfig": {
+                        "allowUserSearch": true,
+                        "columns": {
+                          "{{field:title}}": {
+                            "visible": true
+                          },
+                          "{{field:due}}": {
+                            "visible": true
+                          },
+                          "{{field:assignee}}": {
+                            "visible": true
+                          }
+                        },
+                        "colOrder": [
+                          "{{field:title}}",
+                          "{{field:due}}",
+                          "{{field:assignee}}"
+                        ],
+                        "sort": [
+                          {
+                            "field": "{{field:due}}",
+                            "dir": "asc"
+                          }
+                        ]
+                      }
+                    }
+                  ],
+                  "viewAccess": {
+                    "enabledTypes": [
+                      "table"
+                    ],
+                    "defaultViewId": "v_tpl_pr_grid",
+                    "allowUserSwitch": false
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

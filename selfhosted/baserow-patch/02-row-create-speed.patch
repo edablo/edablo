@@ -1,0 +1,73 @@
+--- a/backend/src/baserow/contrib/database/rows/handler.py
++++ b/backend/src/baserow/contrib/database/rows/handler.py
+@@ -1583,6 +1583,7 @@
+         update_collector.apply_updates_and_get_updated_fields(field_cache)
+ 
+         dependant_fields = []
++        _edablo_p3_cache = {}
+         all_dependent_fields_grouped_by_depth = (
+             FieldDependencyHandler.group_all_dependent_fields_by_level(
+                 table.id,
+@@ -1602,6 +1603,16 @@
+                 dependant_field_type,
+                 path_to_starting_table,
+             ) in dependant_fields_group:
++                # EDABLO patch p3 (2026-10-27, T2064): skip a dependant reached through
++                # a link whose hop into this table holds no relation for the rows
++                # being created/restored -- no row there can reference them, so
++                # nothing can change. Stock Baserow walks the whole cascade anyway
++                # (measured: 15 s for a new counterparty with no links, 0.17 s
++                # without the empty paths, identical values).
++                if not _edablo_p3_hop_has_relations(
++                    path_to_starting_table, table.id, row_ids, _edablo_p3_cache
++                ):
++                    continue
+                 dependant_fields.append(dependant_field)
+ 
+                 dependant_field_type.row_of_dependency_created(
+@@ -3628,3 +3639,45 @@
+         """
+         )
+         return self.execute(q).fetchall()
++
++
++
++def _edablo_p3_hop_has_relations(path, start_table_id, row_ids, cache):
++    """EDABLO patch p3 (T2064). True = process the dependant as stock Baserow does.
++
++    False only when it is PROVEN that no row reaches the starting rows through the
++    hop of the path adjacent to them: that hop links into the starting table and its
++    through
++    table holds no row for any starting row id. Every doubt answers True (empty path
++    = same table, a self link, an unexpected shape, any error), so the worst case is
++    stock behaviour -- slow, never wrong. The query runs in a savepoint so a failure
++    cannot abort the caller's transaction.
++    """
++    if not path or not row_ids:
++        return True
++    # path[0] is the hop that links INTO the starting table (measured on 2.4.1:
++    # 860 -> 875 -> 854 arrives as [875.Kontrahent, 860.Zamowienia]).
++    hop = path[0]
++    try:
++        if hop.link_row_table_id != start_table_id or hop.table_id == start_table_id:
++            return True
++        key = hop.id
++        if key in cache:
++            return cache[key]
++        name = hop.through_table_name
++        if callable(name):
++            name = name()
++        from django.db import connection as _edablo_conn, transaction as _edablo_tx
++
++        with _edablo_tx.atomic():
++            with _edablo_conn.cursor() as cur:
++                cur.execute(
++                    'SELECT 1 FROM "%s" WHERE "table%dmodel_id" = ANY(%%s) LIMIT 1'
++                    % (name, int(start_table_id)),
++                    [list(row_ids)],
++                )
++                found = cur.fetchone() is not None
++        cache[key] = found
++        return found
++    except Exception:
++        return True

@@ -1,0 +1,38 @@
+{
+ "source": "edablo-data/sandbox/draft/page_configs/x_t1376timer.json (widget w_flt) on production, read 2026-10-31 (T2121)",
+ "how": "readOnly keys removed by builder_schema.strip_internal (what an AI would have had to generate)",
+ "config": {
+  "id": "w_flt",
+  "type": "timer",
+  "x": 0,
+  "y": 12,
+  "w": 12,
+  "h": 12,
+  "config": {
+   "tableId": "1222",
+   "startFieldId": "field_15378",
+   "endFieldId": "field_15379",
+   "noteFieldId": "field_15375",
+   "linkFieldId": "field_15380",
+   "linkFilter": {
+    "logicalOperator": "and",
+    "conditions": [
+     {
+      "id": "c1",
+      "type": "condition",
+      "field": "field_11717",
+      "fieldUidt": "SingleSelect",
+      "operator": "equal",
+      "value": "Active"
+     }
+    ]
+   },
+   "showToday": true,
+   "title": "B - filter: Status is Active",
+   "titleMode": "visible",
+   "headingSize": "sm",
+   "align": "left",
+   "print": true
+  }
+ }
+}

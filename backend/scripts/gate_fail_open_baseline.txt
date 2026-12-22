@@ -1,0 +1,195 @@
+# Places check_gate_fail_open.py sees and a person judged: NOT a fail-open (T2464).
+# Format: <count> <kind> <file>::<function>  # <what the value means to the caller>
+# Written by hand, there is no --update: a new line is a claim somebody read the caller.
+# Where the value itself refuses, prefer `# deny-ok: <why>` next to the code.
+
+# -- who is calling: "no answer" is "not signed in" / "no such account"
+1 answer auth.py::_locked  # the lock handle: the write then runs without the lock, no session is granted by it
+1 answer auth.py::_read_file  # None is "no answer", callers keep the sessions they hold; nobody is signed in by it
+1 answer auth.py::_stat_sig  # change detector: None differs from any signature, so the file is read again
+1 answer invite_tokens.py::_scan_table_invite  # None = no such invitation, the link is refused
+2 answer invite_tokens.py::peek  # None = no such invitation, the link is refused
+1 answer main.py::_snapshot_access  # None = no snapshot is opened for this request
+3 answer main.py::__call__  # channel root and provenance label only; host check is open BY DECISION, the session is still tied to its tenant in deps
+1 answer personal_tokens.py::_lookup_row  # token table absent = no token exists, refused; any other error is a 503
+1 answer tenant_users.py::_legacy_platform_hash  # an empty hash matches no password
+1 answer tenant_users.py::_parse_roles  # a list that will not parse is split as text; an unknown role name grants nothing
+1 answer tenant_users.py::_read_tenant_user  # None = no such user, sign-in refused
+1 answer tenant_users.py::_tenant_user_fieldmap  # None = the users table is not usable, sign-in refused
+1 answer tenant_users.py::find_user_by_invite  # (None, None) = no such invitation, refused
+1 answer tenant_users.py::get_panel_user  # None = no such user, sign-in refused
+1 answer tenant_users.py::get_platform_user  # None = no such user, no developer capability
+1 answer tenant_users.py::get_user_record  # None = no such user, the admin action answers 404
+1 answer tenant_users.py::get_user_secret  # no hash = no password matches
+1 answer tenant_users.py::list_tenant_users  # people to show or to mail; nobody is let in by this list
+1 answer tenant_users.py::_avatar  # a picture address
+1 answer twofa.py::_row  # only UndefinedTable: nobody ever enrolled; every other error raises TwofaUnavailable
+1 answer twofa.py::confirm_enable  # None = the code was not accepted, 2FA is not switched on
+1 answer twofa.py::enabled_row_ids  # the 2FA badge in the owner's user list; sign-in asks totp_enabled
+1 answer tenant_settings.py::_read_raw  # role labels and picture domains; empty = no outside picture is fetched
+1 answer public_demo.py::config  # no credentials to print; is_public and is_demo_account ask _unreadable as well (T2464)
+1 answer router_health.py::_optional_user  # None = anonymous, which shows less
+2 answer router_public_form.py::_optional_user  # None = anonymous; a require-login link then answers 401
+
+# -- addresses: what will not read is not trusted, or is refused just below
+1 answer attempt_guard.py::_address  # None = not an address, never a trusted proxy
+1 default attempt_guard.py::_default_gateway  # no gateway found = nobody extra is trusted
+1 answer attempt_guard.py::_is_trusted  # True only when the name resolved to this very address; the except is how a name is told from a network
+1 answer attempt_guard.py::_resolve  # no address = nobody is trusted
+1 answer automation_url_guard.py::check_step_url  # an empty list is refused on the next line
+1 answer automation_url_guard.py::own_base_of  # the mail exception is not granted, all other rules apply
+2 answer webhook_url_guard.py::check_tenant_webhook_url  # not a literal address, so it is resolved; an empty result is refused
+1 continue webhook_url_guard.py::_own_hosts  # one bad setting skipped; private ranges and the fixed deny list still refuse
+1 continue webhook_url_guard.py::deny_ips  # a typo in the operator's extra list; the built-in addresses always parse
+1 answer action_webhook_guard.py::server_webhook_context  # a table id of another company is left out of the message
+1 continue router_health.py::_compute_local_addrs  # fewer local addresses = fewer callers treated as inside
+
+# -- what a person may see or do: the skipped item grants nothing
+1 continue ai_data_write.py::_create_context  # a widget that refuses is skipped; none left = no create
+1 continue ai_data_write.py::_resolve_values  # the change is already marked as refused (ok = False)
+1 continue ai_data_write.py::build  # the change is left out and the reason is shown
+1 continue card_scope.py::entries  # an unreadable card widens nobody
+1 continue op_reach.py::_card_widgets  # an unreadable card grants no delete
+1 continue op_reach.py::_page_widgets  # an unreadable page grants no delete
+2 op-direct op_reach.py::widget_offers  # T2473: asked only after the widget was found to show the table being written (`shows`), and only with its switch on
+1 op-direct op_reach.py::may_delete_rows  # tied to the table by bound(...) in the same condition
+1 continue filter_field_gate.py::field_rows_from_cols  # a column without a number is not a field and cannot be filtered on
+1 continue widget_scope.py::_role_index  # a widget without a table lends no boundary and no access
+1 continue widget_scope.py::page_for_rows  # an id that is not a number matches no row
+1 continue tenant_ids.py::row_ids  # an id that is not a number is left out, never added
+1 continue file_tokens.py::_scan_tenant_configs  # a name not found is not signed
+1 answer file_tokens.py::enrich_config_images  # nothing owned = nothing signed
+1 answer sse_row_scope.py::_cut_fields  # None = the cue is not sent
+2 continue router_comments.py::_reachable_recipients  # the person is not notified
+1 answer router_baserow_schema.py::list_select_options  # True = read only, the closed answer
+1 op-direct router_baserow_write.py::bulk_create_table_rows  # Import has its own switch; _require_write_table ties the widget to the table just above
+1 op-direct router_import_presets.py::match_rows  # as bulk_create_table_rows: _require_write_table ties the widget to the table
+1 op-direct router_export.py::_host_export_gate  # _require_host_leads_to ties the host to the table on the next line
+1 op-direct router_export.py::_require_export_context  # _require_export_table ties the widget to the table on the next line
+3 op-direct router_public_links.py::grants  # called by occurrences_from_config only for widgets of this table
+1 op-direct router_search.py::_op_allowed  # a menu of places; the create itself asks _require_widget_op
+1 continue router_public_links.py::_panel_offers_link  # an unreadable page offers no link
+1 continue router_public_links.py::list_public_links  # an unreadable prefill is not listed
+2 answer router_public_links.py::list_public_links  # marked `unread`: such a link is not listed for a role with limits (T2464)
+1 default router_public_form.py::_load_form  # None = no such form; a form link then answers 404
+1 answer router_public_form.py::_claim_create_use  # None = the use was not claimed, nothing is written
+3 answer router_public_form.py::_load_link  # no link = 404; no editable fields = nothing may be written; prefill is the author's own jsonb
+1 answer router_search.py::record_occurrences  # no menu = no pages to name
+1 continue router_search.py::record_occurrences  # an unreadable page is not named
+2 answer router_search.py::add_targets  # no menu = no targets; a missing table name shows its id
+1 continue router_search.py::add_targets  # an unreadable page gives no target
+1 answer router_search.py::global_search  # titles come from the primary field instead
+1 answer router_search.py::_search_one  # no results from this table
+1 answer form_visibility.py::_as_number  # not a number: the condition compares as text
+1 answer form_visibility.py::eval_leaf  # a broken value in a show/hide condition; role limits are asked apart from it
+1 continue section_rules.py::section_verdicts  # show/hide of a section is layout; fields closed to a role are stripped from the row itself
+1 answer section_rules.py::_verdict  # as section_verdicts: layout, not access
+1 answer router_stat.py::_sql_filter_ids  # None = the Python filter runs on the same conditions
+1 default router_stat.py::_eval_cond  # no labels parsed: the raw text is compared
+1 answer router_stat.py::_fetch_all  # the rows come from Baserow instead; every filter is applied after
+1 answer router_recordform.py::get_field_meta  # shown to the designer; the gates read field_meta on their own and refuse
+
+# -- API keys (owner only)
+1 answer router_tokens.py::_created_by  # a name in the log
+1 answer router_tokens.py::_live_perms_map  # the owner's list shows no switches; nothing is granted
+1 answer router_tokens.py::_live_scopes_map  # the owner's list; regenerate reads the limits itself and refuses (T2464)
+1 answer router_tokens.py::_registry_rows  # the owner's list and the double-name check
+1 answer router_tokens.py::_token_key  # no key is shown
+
+# -- values, labels, pictures, statistics: nothing is decided
+1 default privileged.py::git_fetch_refs  # a slightly older list of commits
+1 answer public_form_defaults.py::_field_default  # the input starts empty
+1 answer public_form_defaults.py::_field_meta_for  # the inputs start empty
+1 answer router_actions.py::_resolve_table_name  # a table name in a message
+1 answer router_ai.py::get_provenance  # the "written by AI" marks
+3 continue router_ai_builder.py::_expand_partial  # the change is refused with a reason
+1 answer router_ai_builder.py::_graft_reads  # no stored copy: the change is compared with nothing and shown whole
+1 answer router_ai_builder.py::_impact_or_none  # the summary of a proposal is missing
+1 answer router_ai_builder.py::_notes  # a "changed since" note is missing
+1 answer router_ai_builder.py::_object_name_or_none  # a name in a list
+1 answer router_ai_builder.py::_stamp_base_revs  # no revision: the freshness check says it cannot prove it
+1 answer router_ai_chat.py::_budget  # the meter on screen; ai_gate asks the budget itself
+1 answer router_ai_fill.py::_fill_iso_date  # not a date = the field stays empty
+1 answer router_ai_fill.py::_fill_prov_flags  # nothing marked as AI = a filled field is not overwritten
+1 answer router_ai_fill.py::_fill_render_value  # an option label in the prompt
+1 answer router_ai_fill.py::_recompute_job  # the old row for the comparison
+1 continue router_ai_fill.py::_view_extract_specs  # an unreadable page starts no AI job
+1 answer router_ai_fill.py::run_fill  # no attachment = 422 just below
+1 answer router_ai_fill.py::spawn_recompute  # no override = the default data root
+1 answer router_ai_fill.py::spawn_recompute_many  # no override = the default data root
+1 answer router_ai_nlfilter.py::_valid_date_sub  # not a date = the condition is dropped from a suggestion a person confirms
+1 answer router_audit.py::get_record_history  # the second source of history is missing
+1 answer router_auth.py::_avatar_type  # an unknown picture is a 400
+1 answer router_auth.py::_avatar_url_for  # a picture address
+1 answer router_auth.py::_avatar_url_from_files  # a picture address
+1 answer router_auth.py::_live_name  # a person's name
+1 default router_auth.py::get_users_map  # names and pictures
+1 answer router_auth.py::me  # the caller's own Baserow id, for hiding own changes
+1 answer router_automations.py::_load_table_name  # a table name
+1 continue router_automations.py::_nl_catalog  # a table missing from the suggestions
+1 answer router_automations.py::_nodes_or_empty  # the list of steps on the overview
+1 answer router_automations.py::ai_models_enabled  # whether to offer the AI step; Baserow refuses it when it is off
+1 answer router_baserow.py::_logins_by_uid  # a person's name
+3 answer router_baserow.py::get_table_data  # cell values missing, or section show/hide; hidden fields are stripped after it
+3 default router_baserow_schema.py::_enrich_lookup_presentation  # how a lookup is drawn
+1 answer router_baserow_schema.py::_src_field_meta  # the style of a field
+1 answer router_baserow_schema.py::get_workspace_users  # a person's name
+4 answer router_baserow_schema.py::list_fields  # rollup and link details of a field
+1 default router_baserow_schema.py::list_fields  # rollup and link details of a field
+1 answer router_baserow_write.py::_apply_create_defaults  # defaults are not filled in
+1 answer router_baserow_write.py::_copy_baserow_file  # the file is left out of the copy
+1 answer router_baserow_write.py::_pg_old_shaped  # old values for the history
+1 answer router_baserow_write.py::_pg_rows_raw  # old values for the history
+1 default router_baserow_write.py::_run_bulk_duplicate  # the failure is in the answer, nothing was created
+1 answer router_baserow_write.py::create_row_core  # field names for defaults; the body is empty here
+1 answer router_chart.py::_chart_aggregate  # the second series is empty
+2 default router_customers.py::set_customer_limits_ep  # the error is collected and answered as 422, nothing is saved
+1 answer router_dev_stats.py::get_dev_stats  # a connection statistic
+1 answer router_export.py::_select_option_colors  # colours in an export
+1 answer router_files.py::upload_user_file_from_url  # no address = 422 just below
+1 answer router_files.py::url_upload_user_error  # the general error text is used
+2 answer router_geo.py::_guarded  # a map provider is down
+2 answer router_geo.py::_trip_seed  # the route is planned without a first guess
+1 default router_health.py::_compute_commit  # the commit shown by the health page
+1 answer router_health.py::_mem_stats  # memory numbers on the health page
+2 answer router_health.py::health_check  # connection statistics and the Baserow status
+1 default router_health.py::health_check  # no host name: the tenant part of the answer is left out
+1 default router_health.py::health_miss  # a log line
+1 answer router_import_presets.py::_load_presets  # no saved presets are offered
+1 answer router_import_presets.py::_norm_stored_preset  # a broken preset is not offered
+1 answer router_interface_publish.py::publish_interface  # the history entry is missing, the publish is done
+1 default router_interface_publish.py::publish_interface  # pages that could not be deleted stay
+1 continue router_map_tiles.py::finish  # a label layer that did not arrive: the picture is shown without those names
+1 continue router_map_tiles.py::max_zoom_for  # a zoom limit
+1 answer router_map_tiles.py::upscale_quadrant  # no map picture for this square
+1 answer router_pdf.py::_master_detail_record  # a file name
+1 answer router_pdf.py::_print_tz  # the time zone of the print
+1 answer router_pdf.py::_resolve_names  # a file name
+2 answer router_pivot.py::_pivot_aggregate  # totals are missing
+1 answer router_public_form.py::_base_url_for  # no address: the link is shown without a host
+1 answer router_public_form.py::_public_patch_row  # old values for the history
+1 default router_rawdata.py::_load_table_order  # the order of tables
+2 answer router_rawdata.py::_preview_row  # the formula preview stays empty
+1 continue router_rawdata.py::_recent_snapshot_exists  # an unreadable date is not a recent snapshot, the delete is refused
+1 answer router_rawdata_convert.py::_actor  # a name on a snapshot
+1 continue router_rawdata_convert.py::_date_ok  # tries the next date format
+1 answer router_rawdata_convert.py::_do_convert  # says the undo after a failure worked; the failure is answered
+1 answer router_rawdata_convert.py::_do_select_to_link  # says the undo after a failure worked; the failure is answered
+1 continue router_rawdata_convert.py::_lookup_values_per_row  # a value that will not read is not converted
+1 answer router_rawdata_deps.py::get_field_dependencies  # a part of the list of dependants
+1 answer router_rawdata_fields.py::_next_field_id_in_order  # the place of a new column
+1 default router_rawdata_fields.py::duplicate_raw_field  # the place of a new column
+1 answer router_rawdata_fields.py::get_conditional_rollups  # the builder's form shows no rules
+1 answer router_rawdata_fields.py::put_conditional_rollups  # the old rules, used to skip unchanged ones
+2 continue router_rawdata_fields.py::put_conditional_rollups  # the error is in the answer; a table of another company is skipped
+2 default router_rawdata_fields.py::put_conditional_rollups  # unused helper columns stay
+1 answer router_recordform.py::_merge_parent_links  # the links that could not be read are handled below, per field
+1 answer router_stat.py::_fetch_number_field_meta  # how the number is written
+1 answer router_stat.py::_parse_date  # not a date = not counted
+1 default router_stat.py::get_stat  # how the number is written
+1 answer router_timeline.py::shift_ymd  # not a date = not moved
+1 default unlinked_pages.py::_clear_sidebar_leftovers  # a leftover menu entry stays
+2 continue unlinked_pages.py::_page_files  # a page missing from the builder's list of leftovers
+1 answer unlinked_pages.py::_usage_summary  # usage numbers for the builder
+1 continue unlinked_pages.py::apply_pending_page_deletes  # the page is not deleted
+1 continue unlinked_pages.py::delete_unlinked_page  # no backup = the page is not deleted

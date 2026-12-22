@@ -1,0 +1,6 @@
+# silent_except_substitute_baseline.txt -- T1511.
+# A broad except that TIDIES UP and then substitutes a neutral
+# value. The first ratchet cannot see it: the body is not all
+# neutral (the cleanup is real work), yet the caller still gets a
+# well-formed answer it cannot tell from success.
+# May only SHRINK. Fix with swallowed() from observability.swallow.

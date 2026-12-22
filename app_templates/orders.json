@@ -1,0 +1,568 @@
+{
+ "id": "orders",
+ "label": {
+  "en": "Orders & production",
+  "pl": "Zlecenia i produkcja",
+  "de": "Aufträge & Produktion",
+  "es": "Pedidos y producción",
+  "it": "Ordini e produzione"
+ },
+ "description": {
+  "en": "Orders from the first call to the shipped parcel, with an owner's dashboard: how many, how much, and how it changes over time.",
+  "pl": "Zlecenia od pierwszego telefonu po wysłaną paczkę, z pulpitem właściciela: ile, za ile i jak to się zmienia w czasie.",
+  "de": "Aufträge vom ersten Anruf bis zum versendeten Paket, mit einem Dashboard für Inhaber: wie viele, wie viel und wie es sich im Lauf der Zeit entwickelt.",
+  "es": "Pedidos desde la primera llamada hasta el paquete enviado, con un panel para el dueño: cuántos, por cuánto y cómo evolucionan con el tiempo.",
+  "it": "Ordini dalla prima telefonata al pacco spedito, con una dashboard per il titolare: quanti, per quanto e come cambiano nel tempo."
+ },
+ "category": "production",
+ "icon": "ClipboardList",
+ "tables": [
+  {
+   "key": "customers",
+   "name": {
+    "en": "Customers",
+    "pl": "Klienci",
+    "de": "Kunden",
+    "es": "Clientes",
+    "it": "Clienti"
+   },
+   "primary": {
+    "key": "name",
+    "name": {
+     "en": "Name",
+     "pl": "Nazwa",
+     "de": "Name",
+     "es": "Nombre",
+     "it": "Nome"
+    }
+   },
+   "fields": [
+    {
+     "key": "phone",
+     "name": {
+      "en": "Phone",
+      "pl": "Telefon",
+      "de": "Telefon",
+      "es": "Teléfono",
+      "it": "Telefono"
+     },
+     "type": "phone_number"
+    },
+    {
+     "key": "email",
+     "name": {
+      "en": "E-mail",
+      "pl": "E-mail",
+      "de": "E-Mail",
+      "es": "Correo electrónico",
+      "it": "E-mail"
+     },
+     "type": "email"
+    },
+    {
+     "key": "city",
+     "name": {
+      "en": "City",
+      "pl": "Miasto",
+      "de": "Stadt",
+      "es": "Ciudad",
+      "it": "Città"
+     },
+     "type": "text"
+    }
+   ],
+   "rows": [
+    {
+     "name": {
+      "en": "Oakline Furniture",
+      "pl": "Meble Dębowe",
+      "de": "Eichenwerk Möbel",
+      "es": "Muebles Roble",
+      "it": "Mobili Rovere"
+     },
+     "phone": {
+      "en": "+48 000 200 101",
+      "pl": "+48 000 200 101",
+      "de": "+49 151 22000101",
+      "es": "+34 600 200 101",
+      "it": "+39 320 200 0101"
+     },
+     "email": {
+      "en": "biuro@oakline.example",
+      "pl": "biuro@oakline.example",
+      "de": "info@eichenwerk.example",
+      "es": "info@mueblesroble.example",
+      "it": "info@mobilirovere.example"
+     },
+     "city": {
+      "en": "Lodz",
+      "pl": "Łódź",
+      "de": "Köln",
+      "es": "Valencia",
+      "it": "Udine"
+     }
+    },
+    {
+     "name": {
+      "en": "Harbor Cafe",
+      "pl": "Kawiarnia Portowa",
+      "de": "Hafencafé",
+      "es": "Café del Puerto",
+      "it": "Caffè del Porto"
+     },
+     "phone": {
+      "en": "+48 000 200 102",
+      "pl": "+48 000 200 102",
+      "de": "+49 151 22000102",
+      "es": "+34 600 200 102",
+      "it": "+39 320 200 0102"
+     },
+     "email": {
+      "en": "hello@harbor.example",
+      "pl": "hello@harbor.example",
+      "de": "hallo@hafencafe.example",
+      "es": "hola@cafedelpuerto.example",
+      "it": "ciao@caffedelporto.example"
+     },
+     "city": {
+      "en": "Gdynia",
+      "pl": "Gdynia",
+      "de": "Hamburg",
+      "es": "Cádiz",
+      "it": "Genova"
+     }
+    },
+    {
+     "name": {
+      "en": "Peak Sports",
+      "pl": "Sport Szczyt",
+      "de": "Gipfel Sport",
+      "es": "Deportes Cumbre",
+      "it": "Vetta Sport"
+     },
+     "phone": {
+      "en": "+48 000 200 103",
+      "pl": "+48 000 200 103",
+      "de": "+49 151 22000103",
+      "es": "+34 600 200 103",
+      "it": "+39 320 200 0103"
+     },
+     "email": {
+      "en": "orders@peak.example",
+      "pl": "orders@peak.example",
+      "de": "bestellung@gipfelsport.example",
+      "es": "pedidos@deportescumbre.example",
+      "it": "ordini@vettasport.example"
+     },
+     "city": {
+      "en": "Zakopane",
+      "pl": "Zakopane",
+      "de": "Garmisch-Partenkirchen",
+      "es": "Jaca",
+      "it": "Cortina d'Ampezzo"
+     }
+    },
+    {
+     "name": {
+      "en": "Maria Lewis",
+      "pl": "Maria Lewandowska",
+      "de": "Maria Schneider",
+      "es": "María López",
+      "it": "Maria Rossi"
+     },
+     "phone": {
+      "en": "+48 000 200 104",
+      "pl": "+48 000 200 104",
+      "de": "+49 151 22000104",
+      "es": "+34 600 200 104",
+      "it": "+39 320 200 0104"
+     },
+     "email": {
+      "en": "maria@example.com",
+      "pl": "maria@example.com",
+      "de": "maria.schneider@mail.example",
+      "es": "maria.lopez@mail.example",
+      "it": "maria.rossi@mail.example"
+     },
+     "city": {
+      "en": "Wroclaw",
+      "pl": "Wrocław",
+      "de": "München",
+      "es": "Sevilla",
+      "it": "Bologna"
+     }
+    }
+   ]
+  },
+  {
+   "key": "orders",
+   "name": {
+    "en": "Orders",
+    "pl": "Zlecenia",
+    "de": "Aufträge",
+    "es": "Pedidos",
+    "it": "Ordini"
+   },
+   "primary": {
+    "key": "name",
+    "name": {
+     "en": "Order",
+     "pl": "Zlecenie",
+     "de": "Auftrag",
+     "es": "Pedido",
+     "it": "Ordine"
+    }
+   },
+   "fields": [
+    {
+     "key": "customer",
+     "name": {
+      "en": "Customer",
+      "pl": "Klient",
+      "de": "Kunde",
+      "es": "Cliente",
+      "it": "Cliente"
+     },
+     "type": "link_row",
+     "to": "customers"
+    },
+    {
+     "key": "status",
+     "name": {
+      "en": "Status",
+      "pl": "Status",
+      "de": "Status",
+      "es": "Estado",
+      "it": "Stato"
+     },
+     "type": "single_select",
+     "options": [
+      {
+       "id": "new",
+       "label": {
+        "en": "New",
+        "pl": "Nowe",
+        "de": "Neu",
+        "es": "Nuevo",
+        "it": "Nuovo"
+       },
+       "color": "light-gray"
+      },
+      {
+       "id": "accepted",
+       "label": {
+        "en": "Accepted",
+        "pl": "Przyjęte",
+        "de": "Angenommen",
+        "es": "Aceptado",
+        "it": "Accettato"
+       },
+       "color": "blue"
+      },
+      {
+       "id": "production",
+       "label": {
+        "en": "In production",
+        "pl": "W produkcji",
+        "de": "In Produktion",
+        "es": "En producción",
+        "it": "In produzione"
+       },
+       "color": "orange"
+      },
+      {
+       "id": "ready",
+       "label": {
+        "en": "Ready",
+        "pl": "Gotowe",
+        "de": "Fertig",
+        "es": "Listo",
+        "it": "Pronto"
+       },
+       "color": "purple"
+      },
+      {
+       "id": "shipped",
+       "label": {
+        "en": "Shipped",
+        "pl": "Wysłane",
+        "de": "Versendet",
+        "es": "Enviado",
+        "it": "Spedito"
+       },
+       "color": "green"
+      }
+     ]
+    },
+    {
+     "key": "amount",
+     "name": {
+      "en": "Amount",
+      "pl": "Kwota",
+      "de": "Betrag",
+      "es": "Importe",
+      "it": "Importo"
+     },
+     "type": "number",
+     "decimals": 2
+    },
+    {
+     "key": "order_date",
+     "name": {
+      "en": "Order date",
+      "pl": "Data zlecenia",
+      "de": "Auftragsdatum",
+      "es": "Fecha del pedido",
+      "it": "Data ordine"
+     },
+     "type": "date"
+    },
+    {
+     "key": "due",
+     "name": {
+      "en": "Due date",
+      "pl": "Termin",
+      "de": "Liefertermin",
+      "es": "Fecha de entrega",
+      "it": "Data di consegna"
+     },
+     "type": "date"
+    },
+    {
+     "key": "notes",
+     "name": {
+      "en": "Notes",
+      "pl": "Uwagi",
+      "de": "Notizen",
+      "es": "Notas",
+      "it": "Note"
+     },
+     "type": "long_text"
+    }
+   ],
+   "rows": [
+    {
+     "name": {
+      "en": "Oak table, 6 chairs",
+      "pl": "Stół dębowy, 6 krzeseł",
+      "de": "Eichentisch, 6 Stühle",
+      "es": "Mesa de roble, 6 sillas",
+      "it": "Tavolo in rovere, 6 sedie"
+     },
+     "customer": [
+      0
+     ],
+     "status": "production",
+     "amount": 8400.0,
+     "order_date": "@today-12",
+     "due": "@today+9"
+    },
+    {
+     "name": {
+      "en": "Counter top, 3 m",
+      "pl": "Blat barowy 3 m",
+      "de": "Thekenplatte, 3 m",
+      "es": "Encimera de barra, 3 m",
+      "it": "Piano bar, 3 m"
+     },
+     "customer": [
+      1
+     ],
+     "status": "accepted",
+     "amount": 3150.0,
+     "order_date": "@today-5",
+     "due": "@today+16"
+    },
+    {
+     "name": {
+      "en": "Shop shelving, 12 units",
+      "pl": "Regały sklepowe, 12 szt.",
+      "de": "Ladenregale, 12 Stück",
+      "es": "Estanterías de tienda, 12 uds.",
+      "it": "Scaffalature per negozio, 12 pz"
+     },
+     "customer": [
+      2
+     ],
+     "status": "new",
+     "amount": 12600.0,
+     "order_date": "@today-1",
+     "due": "@today+30"
+    },
+    {
+     "name": {
+      "en": "Bookcase, custom",
+      "pl": "Biblioteczka na wymiar",
+      "de": "Bücherregal nach Maß",
+      "es": "Librería a medida",
+      "it": "Libreria su misura"
+     },
+     "customer": [
+      3
+     ],
+     "status": "ready",
+     "amount": 2900.0,
+     "order_date": "@today-25",
+     "due": "@today+1"
+    },
+    {
+     "name": {
+      "en": "Reception desk",
+      "pl": "Lada recepcyjna",
+      "de": "Empfangstheke",
+      "es": "Mostrador de recepción",
+      "it": "Bancone reception"
+     },
+     "customer": [
+      2
+     ],
+     "status": "shipped",
+     "amount": 5200.0,
+     "order_date": "@today-48",
+     "due": "@today-14"
+    },
+    {
+     "name": {
+      "en": "Bar stools, 8 pcs",
+      "pl": "Hokery, 8 szt.",
+      "de": "Barhocker, 8 Stück",
+      "es": "Taburetes de bar, 8 uds.",
+      "it": "Sgabelli da bar, 8 pz"
+     },
+     "customer": [
+      1
+     ],
+     "status": "shipped",
+     "amount": 2240.0,
+     "order_date": "@today-70",
+     "due": "@today-40"
+    },
+    {
+     "name": {
+      "en": "Wardrobe, sliding doors",
+      "pl": "Szafa z drzwiami przesuwnymi",
+      "de": "Kleiderschrank mit Schiebetüren",
+      "es": "Armario con puertas correderas",
+      "it": "Armadio con ante scorrevoli"
+     },
+     "customer": [
+      3
+     ],
+     "status": "production",
+     "amount": 4700.0,
+     "order_date": "@today-9",
+     "due": "@today+12"
+    },
+    {
+     "name": {
+      "en": "Conference table",
+      "pl": "Stół konferencyjny",
+      "de": "Konferenztisch",
+      "es": "Mesa de reuniones",
+      "it": "Tavolo riunioni"
+     },
+     "customer": [
+      0
+     ],
+     "status": "accepted",
+     "amount": 6900.0,
+     "order_date": "@today-3",
+     "due": "@today+25"
+    },
+    {
+     "name": {
+      "en": "Display cabinets, 4 pcs",
+      "pl": "Witryny, 4 szt.",
+      "de": "Vitrinen, 4 Stück",
+      "es": "Vitrinas, 4 uds.",
+      "it": "Vetrine, 4 pz"
+     },
+     "customer": [
+      2
+     ],
+     "status": "shipped",
+     "amount": 7300.0,
+     "order_date": "@today-100",
+     "due": "@today-75"
+    },
+    {
+     "name": {
+      "en": "Garden bench",
+      "pl": "Ławka ogrodowa",
+      "de": "Gartenbank",
+      "es": "Banco de jardín",
+      "it": "Panchina da giardino"
+     },
+     "customer": [
+      3
+     ],
+     "status": "new",
+     "amount": 980.0,
+     "order_date": "@today",
+     "due": "@today+21"
+    }
+   ]
+  }
+ ],
+ "pages": [
+  {
+   "label": {
+    "en": "Orders",
+    "pl": "Zlecenia",
+    "de": "Aufträge",
+    "es": "Pedidos",
+    "it": "Ordini"
+   },
+   "icon": "ClipboardList",
+   "template": "zlecenia",
+   "map": {
+    "main": "orders",
+    "status": "orders.status",
+    "title": "orders.name"
+   }
+  },
+  {
+   "label": {
+    "en": "Dashboard",
+    "pl": "Pulpit",
+    "de": "Dashboard",
+    "es": "Panel",
+    "it": "Dashboard"
+   },
+   "icon": "LayoutDashboard",
+   "template": "pulpit-wlasciciela",
+   "map": {
+    "main": "orders",
+    "amount": "orders.amount",
+    "date": "orders.order_date"
+   }
+  },
+  {
+   "label": {
+    "en": "Customers",
+    "pl": "Klienci",
+    "de": "Kunden",
+    "es": "Clientes",
+    "it": "Clienti"
+   },
+   "icon": "Users",
+   "list": "customers",
+   "columns": [
+    "name",
+    "phone",
+    "email",
+    "city"
+   ]
+  }
+ ],
+ "menu": {
+  "label": {
+   "en": "Orders",
+   "pl": "Zlecenia",
+   "de": "Aufträge",
+   "es": "Pedidos",
+   "it": "Ordini"
+  },
+  "icon": "ClipboardList"
+ }
+}

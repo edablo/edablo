@@ -1,0 +1,32 @@
+# Line counts for files over 900 lines (T1179 S8).
+# Format: <lines> <path relative to repo root>
+# A file may not exceed max(900, its number here). Shrinking is
+# free; lock progress in with check_file_size.py --regen <the file
+# you shrank>. NAME THE FILE: a bare --regen rewrites every row,
+# which quietly freezes other sessions' shrinkage into your commit
+# (T1622 -- measured: 7 of 8 changed rows belonged to somebody else).
+# Raising a number by hand to push a commit through is not a fix,
+# it is walking around the gate.
+# A count is NECESSARY, not sufficient: it stops regrowth, it cannot
+# tell a real seam from one that moved lines into a 113-prop component.
+1304 backend/dependencies.py
+1016 backend/filters_sql.py
+1100 backend/recordlayout_schema.py
+1052 backend/router_ai_fill.py
+988 backend/router_automations.py
+1365 backend/router_baserow_write.py
+989 backend/router_export.py
+1036 backend/router_provision.py
+978 backend/router_public_form.py
+1038 backend/router_rawdata_convert.py
+1438 backend/router_rawdata_fields.py
+909 backend/router_recordform.py
+1223 backend/router_stat.py
+951 frontend/src/components/FilterControl/utils.js
+1212 frontend/src/components/RecordLayoutDesigner.jsx
+1237 frontend/src/components/TableGrid.jsx
+919 frontend/src/components/automations/AutomationEditor.jsx
+916 frontend/src/hooks/usePageEditor.js
+1266 frontend/src/hooks/useTableData.jsx
+1034 frontend/src/widgets/Calendar/index.jsx
+1043 frontend/src/widgets/Kanban/index.jsx

@@ -1,0 +1,77 @@
+# Lines longer than 300 characters, per file (T1635).
+# Format: <count> <path relative to the repo root>
+# This is DEBT, not permission: a file may drop below its number
+# (lock it in with --regen), never rise above it. A line that is
+# WORSE when broken -- a URL, a long string, a generated table --
+# takes `long-line-ok: <reason>` on the line before instead, and a
+# marker with no reason after the colon is refused.
+1 backend/pdf_common.py
+1 backend/scripts/smoke/mobile_measure.cjs
+2 frontend/scripts/test_interactions_map.cjs
+1 frontend/src/api/baserow.js
+3 frontend/src/components/ActionButton.jsx
+2 frontend/src/components/AttachmentCell.jsx
+4 frontend/src/components/AttachmentEditorInline.jsx
+1 frontend/src/components/AttachmentModal.jsx
+2 frontend/src/components/CellEditor.jsx
+3 frontend/src/components/DevStatsPill.jsx
+1 frontend/src/components/FieldEditorModal.jsx
+1 frontend/src/components/FilePreviewModal.jsx
+1 frontend/src/components/FilterControl/ConditionRow.jsx
+1 frontend/src/components/IconPicker/iconTags.js
+2 frontend/src/components/InterfaceCanvas.jsx
+3 frontend/src/components/LinkedRecordPicker.jsx
+1 frontend/src/components/MapPicker.jsx
+1 frontend/src/components/MiniCalendar.jsx
+1 frontend/src/components/MiniatureCard.jsx
+1 frontend/src/components/PdfViewer.jsx
+2 frontend/src/components/RecordLayoutDesigner.jsx
+1 frontend/src/components/SidebarSetupModal.jsx
+4 frontend/src/components/TableGrid.jsx
+1 frontend/src/components/UserPopup.jsx
+1 frontend/src/components/ViewTabs.jsx
+2 frontend/src/components/WidgetConfigPanel.jsx
+2 frontend/src/components/WidgetPickerPanel.jsx
+1 frontend/src/components/WidgetWrapper.jsx
+2 frontend/src/components/crossSectionDrag.jsx
+4 frontend/src/components/fieldEditor/optionsPanels.jsx
+1 frontend/src/components/fieldEditor/useFieldPrefill.js
+1 frontend/src/components/fieldEditor/useFieldSave.js
+1 frontend/src/components/pointerDrag.jsx
+1 frontend/src/components/recordDesigner/WidgetInspector.jsx
+2 frontend/src/components/table/BulkEditModal.jsx
+3 frontend/src/components/table/EditableCell.jsx
+1 frontend/src/components/table/GroupPanel.jsx
+6 frontend/src/components/table/HeaderRow.jsx
+1 frontend/src/components/table/LinkedRecordCell.jsx
+1 frontend/src/components/table/SortPanel.jsx
+11 frontend/src/components/table/TableBody.jsx
+6 frontend/src/components/table/TableOverlays.jsx
+4 frontend/src/components/table/tableHelpers.jsx
+1 frontend/src/components/widgetConfig/CommonFields.jsx
+2 frontend/src/components/widgetConfig/DisplayTabs.jsx
+1 frontend/src/components/widgetConfig/UserFiltersTab.jsx
+6 frontend/src/components/widgetConfig/navConfig.jsx
+1 frontend/src/components/widgetConfig/viewDisplayCfgs/Slot2FieldsCfg.jsx
+1 frontend/src/context/DbHealthContext.jsx
+3 frontend/src/help/registry.js
+1 frontend/src/hooks/usePageEditor.js
+2 frontend/src/hooks/useRowOps.js
+1 frontend/src/hooks/useTableData.jsx
+1 frontend/src/main.jsx
+1 frontend/src/utils/buildColumns.js
+1 frontend/src/widgets/AlertBoard/Config.jsx
+1 frontend/src/widgets/Calculator/Config.jsx
+2 frontend/src/widgets/Calendar/index.jsx
+1 frontend/src/widgets/Calendar/useCalendarDrag.js
+2 frontend/src/widgets/Chart/index.jsx
+1 frontend/src/widgets/Kanban/index.jsx
+1 frontend/src/widgets/ListView/index.jsx
+2 frontend/src/widgets/Matrix/index.jsx
+1 frontend/src/widgets/Scheduler/index.jsx
+3 frontend/src/widgets/Table/index.jsx
+1 frontend/src/widgets/Timeline/index.jsx
+3 frontend/src/widgets/recordWidgets/FieldWidget.jsx
+1 frontend/src/widgets/recordWidgets/LinkedViewWidget.jsx
+1 frontend/src/widgets/recordWidgets/RecordLayoutEngine.jsx
+4 frontend/src/widgets/registry.js

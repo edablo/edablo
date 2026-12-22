@@ -1,0 +1,258 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-or-later
+"""
+edablo-widget -- scaffold a new widget that already passes the mechanical half of
+the DoD checklist (DOCS_architektura).
+
+WHY THIS EXISTS. Nine widgets written in a week gave the 2026-09-06 audit six
+private copies of one text projection, five copies of the user-filter block,
+eleven copies of row colouring and nine copies of the setting-row primitive.
+Nobody did that out of laziness: every author copied the NEIGHBOUR, because that
+was the shortest road to a working widget. A checklist says what must be done; it
+does not change what is EASIEST. This does -- the generated skeleton is already on
+the shared hooks, already registered, already printed, already tested.
+
+  edablo-widget new <Name> [--ticket T####] [--dry-run]
+  edablo-widget check <Name>
+
+`new` writes five files and inserts the widget into five registries, then runs the
+gates that can answer for it and prints their verdicts. `check` runs those gates
+again for a widget that already exists.
+
+A registry insertion that cannot find its anchor FAILS LOUDLY and names the file
+and the anchor. Writing the files and half the registries would be worse than
+doing nothing: the author would be left with a widget that looks finished and is
+missing exactly the parts nobody remembers by heart.
+
+The nine points the checklist marks "człowiek" are not generated -- they are
+questions about THIS widget (which columns, which roles, what an empty state
+means), and a template answering them would be a guess wearing the shape of an
+answer. They arrive as TODO(DoD n) markers in the generated source instead.
+"""
+import argparse
+import os
+import re
+import subprocess
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+TPL = os.path.join(ROOT, 'backend', 'scripts', 'widget_template')
+
+
+def die(msg):
+    print('edablo-widget: ' + msg, file=sys.stderr)
+    sys.exit(1)
+
+
+def render(tpl_name, subs):
+    with open(os.path.join(TPL, tpl_name), encoding='utf-8') as fh:
+        s = fh.read()
+    for k, v in subs.items():
+        s = s.replace('{{' + k + '}}', v)
+    return s
+
+
+def insert_after(path, anchor, text, marker, before=False):
+    """Anchored, idempotent insertion. Returns 'inserted' | 'already there'.
+
+    `before=True` puts the text ABOVE the anchor -- needed when the thing being
+    added has to be DEFINED before the line that names it.
+    """
+    with open(path, encoding='utf-8') as fh:
+        s = fh.read()
+    if marker in s:
+        return 'already there'
+    if anchor not in s:
+        die('anchor not found in ' + os.path.relpath(path, ROOT) + ':\n    ' + anchor.strip()[:110]
+            + '\n  The file moved under the generator. Fix the anchor here rather than inserting by hand --'
+            + '\n  a generator that is right about four registries and silent about the fifth is the failure this tool exists to prevent.')
+    i = s.index(anchor) if before else s.index(anchor) + len(anchor)
+    with open(path, 'w', encoding='utf-8') as fh:
+        fh.write(s[:i] + text + s[i:])
+    return 'inserted'
+
+
+GATES = [
+    ('config defaults (DoD 2)',  ['node', 'frontend/scripts/check_config_defaults.cjs']),
+    ('print parity (DoD 3)',     ['python3', 'backend/scripts/check_print_parity.py', '--root', ROOT]),
+    ('open record (DoD 8)',      ['node', 'frontend/scripts/test_open_record.cjs']),
+    ('touch targets (DoD 12)',   ['node', 'frontend/scripts/check_tap_targets.cjs']),
+    ('help registry (DoD 15)',   ['python3', 'backend/scripts/check_help_registry.py', '--root', ROOT]),
+    ('import cycles',            ['node', 'frontend/scripts/check_import_cycles.cjs']),
+]
+
+
+def run_gates(key):
+    print('\n  gates that can answer for this widget:')
+    worst = 0
+    # First, the thing no registry-comparing gate can see: does the backend still
+    # IMPORT? py_compile passes on a name that does not exist; the failure is a
+    # NameError at import time, far from the line that caused it.
+    r = subprocess.run(['python3', '-c', 'import sys; sys.path.insert(0, "."); import backend.pdf_instruments'],
+                       cwd=ROOT, capture_output=True, text=True)
+    print('    %-26s %s' % ('backend imports', 'OK' if r.returncode == 0 else 'FAIL'))
+    if r.returncode:
+        for line in (r.stderr or '').strip().splitlines()[-2:]:
+            print('        ' + line[:150])
+        worst = 1
+    for label, cmd in GATES:
+        exe = os.path.join(ROOT, cmd[1]) if not os.path.isabs(cmd[1]) else cmd[1]
+        if not os.path.exists(exe):
+            print('    %-26s -- not in this tree, skipped' % label)
+            continue
+        r = subprocess.run([cmd[0], exe] + cmd[2:], cwd=ROOT, capture_output=True, text=True)
+        # exit 2 means "could not answer", which is not a pass (T1575)
+        verdict = {0: 'OK', 1: 'FAIL', 2: 'could not answer'}.get(r.returncode, 'exit %d' % r.returncode)
+        print('    %-26s %s' % (label, verdict))
+        if r.returncode and verdict != 'OK':
+            tail = (r.stdout or r.stderr).strip().splitlines()
+            for line in tail[-3:]:
+                print('        ' + line[:150])
+            worst = max(worst, r.returncode)
+    return worst
+
+
+def cmd_new(args):
+    Name = args.name[0].upper() + args.name[1:]
+    key = re.sub(r'(?<!^)(?=[A-Z])', '_', Name).lower().replace('__', '_')
+    page = key.replace('_', '-')          # its chapter: docs/manual/en/widgets/<page>.md
+    subs = {'Name': Name, 'key': key, 'TICKET': args.ticket}
+    wdir = os.path.join(ROOT, 'frontend', 'src', 'widgets', Name)
+    files = {
+        os.path.join(wdir, 'index.jsx'): render('index.jsx.tmpl', subs),
+        os.path.join(wdir, 'Config.jsx'): render('Config.jsx.tmpl', subs),
+        os.path.join(wdir, 'Lazy%s.jsx' % Name): render('Lazy.jsx.tmpl', subs),
+        os.path.join(wdir, '%sModel.js' % key): render('model.js.tmpl', subs),
+        os.path.join(ROOT, 'frontend', 'scripts', 'test_%s_model.cjs' % key): render('test_model.cjs.tmpl', subs),
+    }
+    if os.path.exists(wdir) and not args.dry_run:
+        die('frontend/src/widgets/%s already exists -- refusing to overwrite a widget somebody is writing.' % Name)
+
+    print('edablo-widget: %s (type key "%s", ticket %s)' % (Name, key, args.ticket))
+    print('\n  files:')
+    for p, body in files.items():
+        print('    %s%s' % (os.path.relpath(p, ROOT), '   [dry run]' if args.dry_run else ''))
+        if not args.dry_run:
+            os.makedirs(os.path.dirname(p), exist_ok=True)
+            with open(p, 'w', encoding='utf-8') as fh:
+                fh.write(body)
+
+    ins = [
+        # DoD 18: registered, and BETA until the maintainer says otherwise.
+        (os.path.join(ROOT, 'frontend/src/widgets/registry.js'),
+         "export const WIDGET_REGISTRY = {\n",
+         "  %s: {\n    component: %sWidget,\n    label: '%s',\n    description: '<one line: what question this widget answers>',\n"
+         "    defaultSize: { w: 12, h: 20 },\n    icon: '',\n    beta: true,       // %s: BETA until the maintainer releases it\n  },\n"
+         % (key, Name, Name, args.ticket),
+         "  %s: {\n    component: %sWidget," % (key, Name)),
+        (os.path.join(ROOT, 'frontend/src/widgets/registry.js'),
+         "// To add a new widget: import it here and add an entry to WIDGET_REGISTRY\n",
+         "\nimport %sWidget from './%s/Lazy%s';   // %s\n" % (Name, Name, Name, args.ticket),
+         "import %sWidget from './%s/Lazy%s';" % (Name, Name, Name)),
+        # DoD 14: the chapters this widget offers. Absent chapter = written reason.
+        (os.path.join(ROOT, 'frontend/src/components/widgetConfig/navConfig.jsx'),
+         "const NAV_AVAILABLE = {\n",
+         "  %-15s ['data','display','visibility','visible_when'],   // %s: add a chapter when the widget honours it; leave a NOTE for every one it deliberately lacks\n"
+         % (key + ':', args.ticket),
+         "  %s:" % key),
+        # DoD 15: help, or the question mark next to the widget says nothing.
+        (os.path.join(ROOT, 'frontend/src/help/registry.toolWidgets.js'),
+         "export const TOOL_WIDGET_HELP = {\n",
+         "  '%s.intro': {\n    kb: 'docs/manual/en/widgets/%s.md',\n    tone: 'info',\n"
+         "    short: '<one sentence a user reads in the panel>',\n    long: '<a paragraph: what it is for, what it needs, what it does NOT do>',\n  },\n" % (key, page),
+         "  '%s.intro': {" % key),
+        # DoD 3: a painter, and the registry arm that names it. BOTH, in this order.
+        # Registering a name with no function passes py_compile and raises NameError
+        # at import -- the runtime-only failure INSTRUKCJA warns about, and the
+        # generator would have shipped it.
+        (os.path.join(ROOT, 'backend/pdf_instruments.py'),
+         "_INSTRUMENTS = {\n",
+         "\ndef _render_%s(w, state, current, page_id):   # %s\n"
+         "    # DoD 3/4: paper shows WHAT IS ON SCREEN. `state` is what usePrintState\n"
+         "    # registered; returning None here makes pdf_render print a placeholder,\n"
+         "    # which is the honest answer when the widget was never on the page.\n"
+         "    # TODO: draw the same thing the widget draws, carrying the filters, the\n"
+         "    # sort and the colour rules the viewer had.\n"
+         "    return None\n\n" % (key, args.ticket),
+         "def _render_%s(" % key),
+        (os.path.join(ROOT, 'backend/pdf_instruments.py'),
+         "_INSTRUMENTS = {\n",
+         "    '%s': _Instrument(_render_%s, needs_state=True,\n"
+         "                      no_state='the %s was not on screen'),   # %s\n" % (key, key, key, args.ticket),
+         "    '%s': _Instrument(" % key),
+    ]
+    # T2380: help = the manual. Its own chapter, and a line in the table of contents
+    # (test_manual_coverage fails without either).
+    ins.append((os.path.join(ROOT, 'docs', 'manual', 'en', 'README.md'), "## Widgets\n\n",
+                "- [%s](widgets/%s.md)\n" % (Name, page), "(widgets/%s.md)" % page))
+    ins.append((os.path.join(ROOT, 'docs', 'manual', 'en', 'widgets', page + '.md'), None,
+                "<!-- covers: widget:%s -->\n# %s\n\n<what this widget answers, what it needs in Data, "
+                "and what it deliberately does NOT do. check_help_registry looks for the type name here, "
+                "because a registry entry without an article explains nothing.>\n" % (key, Name),
+                "# %s\n" % Name))
+
+    print('\n  registries:')
+    for path, anchor, text, marker in ins:
+        rel = os.path.relpath(path, ROOT)
+        if args.dry_run:
+            print('    %-52s [dry run]' % rel)
+            continue
+        if anchor is None:          # a new file
+            if os.path.exists(path):
+                print('    %-52s already there' % rel)
+                continue
+            with open(path, 'w', encoding='utf-8') as fh:
+                fh.write(text)
+            print('    %-52s written' % rel)
+            continue
+        print('    %-52s %s' % (rel, insert_after(path, anchor, text, marker,
+                                                   before=marker.startswith('def _render_'))))
+
+    # DoD 17: smoke needs a page that holds it, on the client tenant.
+    print('\n  left for you, because only you can answer them:')
+    print('    DoD 1  which columns this widget reads (rowFieldsParam) and whether rows need a ceiling')
+    print('    DoD 4  what the printed version must carry: filters, sort, colour rules, row scope')
+    print('    DoD 6  every write through _require_widget_op, with a ROLE LIST -- not an on/off switch')
+    print('    DoD 7  visibleTo / ownerOnly / visibleWhen, on screen AND on paper')
+    print('    DoD 9  every write records an undo step with meta.ctx')
+    print('    DoD 10 react to page events without refetching everything')
+    print('    DoD 11 empty / loading / NETWORK error / no permission, each saying something different')
+    print('    DoD 14 chapters this widget honours; a NOTE for each one it deliberately lacks')
+    print('    DoD 17 a page holding it in backend/scripts/smoke/pages.json, tenant northwind')
+    print('    DoD 18 a line in DOCS_architektura.md, and `beta` stays until the maintainer releases it')
+    print('\n    ...and _render_%s in backend/pdf_instruments.py: the registry entry above points at it.' % key)
+
+    if args.dry_run:
+        print('\n  (dry run -- nothing written)')
+        return 0
+    return run_gates(key)
+
+
+def cmd_check(args):
+    Name = args.name[0].upper() + args.name[1:]
+    key = re.sub(r'(?<!^)(?=[A-Z])', '_', Name).lower().replace('__', '_')
+    wdir = os.path.join(ROOT, 'frontend', 'src', 'widgets', Name)
+    if not os.path.isdir(wdir):
+        die('no such widget: frontend/src/widgets/%s' % Name)
+    print('edablo-widget check: %s' % Name)
+    return run_gates(key)
+
+
+def main():
+    ap = argparse.ArgumentParser(prog='edablo-widget', description=__doc__,
+                                 formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest='cmd', required=True)
+    n = sub.add_parser('new', help='scaffold a widget')
+    n.add_argument('name')
+    n.add_argument('--ticket', default='T####')
+    n.add_argument('--dry-run', action='store_true')
+    n.set_defaults(fn=cmd_new)
+    c = sub.add_parser('check', help='run the gates that can answer for a widget')
+    c.add_argument('name')
+    c.set_defaults(fn=cmd_check)
+    a = ap.parse_args()
+    sys.exit(a.fn(a) or 0)
+
+
+if __name__ == '__main__':
+    main()

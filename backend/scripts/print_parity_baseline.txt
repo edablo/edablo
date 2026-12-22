@@ -1,0 +1,11 @@
+# backend/scripts/print_parity_baseline.txt -- T1550.
+#
+# Types that render on screen and have NO painter in the PDF pipeline, and that
+# somebody already owns. One line: <surface>:<type>  # why / which ticket.
+#
+# This file SHRINKS ONLY. check_print_parity.py fails on an entry that is no
+# longer a gap, so the ticket that adds the painter has to delete its line here
+# in the same commit -- an excuse cannot outlive the thing it excused.
+#
+# It is NOT the place for "we decided not to print this". That is EXCUSED in
+# check_print_parity.py, next to the reason.

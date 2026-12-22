@@ -1,0 +1,355 @@
+[
+  {
+    "id": "archivo",
+    "label": "Archivo",
+    "family": "Archivo",
+    "slug": "archivo",
+    "group": "sans",
+    "stack": "'Archivo', ui-sans-serif, system-ui, sans-serif",
+    "weight": [
+      100,
+      900
+    ]
+  },
+  {
+    "id": "atkinson",
+    "label": "Atkinson Hyperlegible",
+    "family": "Atkinson Hyperlegible Next",
+    "slug": "atkinson-hyperlegible",
+    "group": "sans",
+    "weight": [
+      200,
+      800
+    ],
+    "stack": "'Atkinson Hyperlegible Next', ui-sans-serif, system-ui, sans-serif"
+  },
+  {
+    "id": "caveat",
+    "label": "Caveat",
+    "family": "Caveat",
+    "slug": "caveat",
+    "group": "hand",
+    "stack": "'Caveat', cursive",
+    "weight": [
+      400,
+      700
+    ],
+    "noEszett": true
+  },
+  {
+    "id": "comicrelief",
+    "label": "Comic Relief",
+    "family": "Comic Relief",
+    "slug": "comic-relief",
+    "group": "hand",
+    "stack": "'Comic Relief', cursive",
+    "weights": [
+      400,
+      700
+    ]
+  },
+  {
+    "id": "comicsys",
+    "label": "Comic Sans (system)",
+    "group": "hand",
+    "system": true,
+    "stack": "'Comic Sans MS', 'Chalkboard SE', cursive"
+  },
+  {
+    "id": "dmsans",
+    "label": "DM Sans",
+    "family": "DM Sans",
+    "slug": "dm-sans",
+    "group": "sans",
+    "stack": "'DM Sans', ui-sans-serif, system-ui, sans-serif",
+    "weight": [
+      100,
+      1000
+    ]
+  },
+  {
+    "id": "figtree",
+    "label": "Figtree",
+    "family": "Figtree",
+    "slug": "figtree",
+    "group": "sans",
+    "weight": [
+      300,
+      900
+    ],
+    "stack": "'Figtree', ui-sans-serif, system-ui, sans-serif"
+  },
+  {
+    "id": "geist",
+    "label": "Geist",
+    "family": "Geist",
+    "slug": "geist",
+    "group": "sans",
+    "weight": [
+      100,
+      900
+    ],
+    "stack": "'Geist', ui-sans-serif, system-ui, sans-serif"
+  },
+  {
+    "id": "plexmono",
+    "label": "IBM Plex Mono",
+    "family": "IBM Plex Mono",
+    "slug": "ibm-plex-mono",
+    "group": "mono",
+    "stack": "'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace",
+    "weights": [
+      400,
+      700
+    ]
+  },
+  {
+    "id": "plex",
+    "label": "IBM Plex Sans",
+    "family": "IBM Plex Sans",
+    "slug": "ibm-plex-sans",
+    "group": "sans",
+    "weight": [
+      100,
+      700
+    ],
+    "stack": "'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif"
+  },
+  {
+    "id": "inter",
+    "label": "Inter",
+    "family": "Inter",
+    "slug": "inter",
+    "group": "sans",
+    "weight": [
+      100,
+      900
+    ],
+    "stack": "'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif",
+    "default": true
+  },
+  {
+    "id": "jetbrains",
+    "label": "JetBrains Mono",
+    "family": "JetBrains Mono",
+    "slug": "jetbrains-mono",
+    "group": "mono",
+    "weight": [
+      100,
+      800
+    ],
+    "stack": "'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace"
+  },
+  {
+    "id": "lexend",
+    "label": "Lexend",
+    "family": "Lexend",
+    "slug": "lexend",
+    "group": "sans",
+    "stack": "'Lexend', ui-sans-serif, system-ui, sans-serif",
+    "weight": [
+      100,
+      900
+    ]
+  },
+  {
+    "id": "lora",
+    "label": "Lora",
+    "family": "Lora",
+    "slug": "lora",
+    "group": "serif",
+    "stack": "'Lora', ui-serif, Georgia, serif",
+    "weight": [
+      400,
+      700
+    ]
+  },
+  {
+    "id": "manrope",
+    "label": "Manrope",
+    "family": "Manrope",
+    "slug": "manrope",
+    "group": "sans",
+    "weight": [
+      200,
+      800
+    ],
+    "stack": "'Manrope', ui-sans-serif, system-ui, sans-serif"
+  },
+  {
+    "id": "merriweather",
+    "label": "Merriweather",
+    "family": "Merriweather",
+    "slug": "merriweather",
+    "group": "serif",
+    "stack": "'Merriweather', ui-serif, Georgia, serif",
+    "weight": [
+      300,
+      900
+    ]
+  },
+  {
+    "id": "nunito",
+    "label": "Nunito",
+    "family": "Nunito",
+    "slug": "nunito",
+    "group": "sans",
+    "stack": "'Nunito', ui-sans-serif, system-ui, sans-serif",
+    "weight": [
+      200,
+      1000
+    ]
+  },
+  {
+    "id": "opensans",
+    "label": "Open Sans",
+    "family": "Open Sans",
+    "slug": "open-sans",
+    "group": "sans",
+    "stack": "'Open Sans', ui-sans-serif, system-ui, sans-serif",
+    "weight": [
+      300,
+      800
+    ]
+  },
+  {
+    "id": "patrick",
+    "label": "Patrick Hand",
+    "family": "Patrick Hand",
+    "slug": "patrick-hand",
+    "group": "hand",
+    "stack": "'Patrick Hand', cursive",
+    "weights": [
+      400
+    ],
+    "noEszett": true
+  },
+  {
+    "id": "jakarta",
+    "label": "Plus Jakarta Sans",
+    "family": "Plus Jakarta Sans",
+    "slug": "plus-jakarta-sans",
+    "group": "sans",
+    "stack": "'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif",
+    "weight": [
+      200,
+      800
+    ]
+  },
+  {
+    "id": "condensed",
+    "label": "Roboto Condensed",
+    "family": "Roboto Condensed",
+    "slug": "roboto-condensed",
+    "group": "sans",
+    "stack": "'Roboto Condensed', ui-sans-serif, system-ui, sans-serif",
+    "weight": [
+      100,
+      900
+    ],
+    "noEszett": true
+  },
+  {
+    "id": "robotoslab",
+    "label": "Roboto Slab",
+    "family": "Roboto Slab",
+    "slug": "roboto-slab",
+    "group": "serif",
+    "stack": "'Roboto Slab', ui-serif, Georgia, serif",
+    "weight": [
+      100,
+      900
+    ]
+  },
+  {
+    "id": "rubik",
+    "label": "Rubik",
+    "family": "Rubik",
+    "slug": "rubik",
+    "group": "sans",
+    "stack": "'Rubik', ui-sans-serif, system-ui, sans-serif",
+    "weight": [
+      300,
+      900
+    ]
+  },
+  {
+    "id": "shantell",
+    "label": "Shantell Sans",
+    "family": "Shantell Sans",
+    "slug": "shantell-sans",
+    "group": "hand",
+    "stack": "'Shantell Sans', cursive",
+    "weight": [
+      300,
+      800
+    ]
+  },
+  {
+    "id": "source",
+    "label": "Source Sans 3",
+    "family": "Source Sans 3",
+    "slug": "source-sans-3",
+    "group": "sans",
+    "weight": [
+      200,
+      900
+    ],
+    "stack": "'Source Sans 3', ui-sans-serif, system-ui, sans-serif"
+  },
+  {
+    "id": "sourceserif",
+    "label": "Source Serif 4",
+    "family": "Source Serif 4",
+    "slug": "source-serif-4",
+    "group": "serif",
+    "stack": "'Source Serif 4', ui-serif, Georgia, serif",
+    "weight": [
+      200,
+      900
+    ]
+  },
+  {
+    "id": "grotesk",
+    "label": "Space Grotesk",
+    "family": "Space Grotesk",
+    "slug": "space-grotesk",
+    "group": "sans",
+    "stack": "'Space Grotesk', ui-sans-serif, system-ui, sans-serif",
+    "weight": [
+      300,
+      700
+    ]
+  },
+  {
+    "id": "spacemono",
+    "label": "Space Mono",
+    "family": "Space Mono",
+    "slug": "space-mono",
+    "group": "mono",
+    "stack": "'Space Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace",
+    "weights": [
+      400,
+      700
+    ]
+  },
+  {
+    "id": "system",
+    "label": "System",
+    "group": "sans",
+    "system": true,
+    "stack": "ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+  },
+  {
+    "id": "worksans",
+    "label": "Work Sans",
+    "family": "Work Sans",
+    "slug": "work-sans",
+    "group": "sans",
+    "stack": "'Work Sans', ui-sans-serif, system-ui, sans-serif",
+    "weight": [
+      100,
+      900
+    ]
+  }
+]

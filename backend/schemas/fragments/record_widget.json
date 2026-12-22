@@ -1,0 +1,384 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "type"
+  ],
+  "description": "One widget of a record layout or form.",
+  "x-pl": "Jeden widget układu rekordu albo formularza.",
+  "properties": {
+    "type": {
+      "type": "string",
+      "enum": [
+        "field",
+        "text",
+        "linked",
+        "tabs",
+        "buttons",
+        "history",
+        "comments",
+        "stat",
+        "signature",
+        "stages"
+      ],
+      "description": "field: one value of the record; text: a heading or note; linked: rows linked to the record; tabs: tabbed groups; buttons: action bar; history: change log; comments: discussion; stat: a number about the record; signature: a drawn signature; stages: a status path.",
+      "x-pl": "field: jedna wartość rekordu; text: nagłówek albo notatka; linked: wiersze powiązane z rekordem; tabs: grupy w zakładkach; buttons: pasek akcji; history: dziennik zmian; comments: dyskusja; stat: liczba o rekordzie; signature: podpis odręczny; stages: ścieżka statusów."
+    },
+    "config": {
+      "type": "object",
+      "additionalProperties": false,
+      "x-legacyBag": true,
+      "description": "Settings of this widget; which keys matter depends on its type.",
+      "x-pl": "Ustawienia widgetu; które klucze mają znaczenie, zależy od jego typu.",
+      "x-props": [
+        "text_block",
+        "access",
+        "button_bar"
+      ],
+      "properties": {
+        "buttons": {
+          "x-use": "buttons",
+          "description": "Action buttons of a text or buttons block, shown as the record's action bar.",
+          "x-pl": "Przyciski akcji bloku tekstu albo przycisków, pokazywane jako pasek akcji rekordu."
+        },
+        "fieldId": {
+          "type": "string",
+          "x-ref": "field",
+          "x-role": "a record widget",
+          "description": "The record field this widget shows or edits.",
+          "x-pl": "Pole rekordu, które widget pokazuje albo edytuje."
+        },
+        "lastKnownTitle": {
+          "type": "string",
+          "readOnly": true,
+          "description": "Cached field title, used to name a deleted field.",
+          "x-pl": "Zapamiętana nazwa pola, do nazwania pola usuniętego."
+        },
+        "visibleWhen": {
+          "x-use": "record_visible_when"
+        },
+        "editable": {
+          "type": "boolean",
+          "description": "The value can be edited here.",
+          "x-pl": "Wartość można tu edytować."
+        },
+        "editablePerms": {
+          "x-use": "perms",
+          "description": "Who may edit the value in place when editable is on (T2213); empty = everyone who sees the field.",
+          "x-pl": "Kto może edytować wartość na miejscu, gdy editable jest włączone (T2213); puste = każdy, kto widzi pole."
+        },
+        "size": {
+          "type": "string",
+          "description": "Text size of the value.",
+          "x-pl": "Wielkość tekstu wartości."
+        },
+        "valueAlign": {
+          "type": "string",
+          "enum": [
+            "left",
+            "center",
+            "right"
+          ],
+          "description": "Alignment of the value.",
+          "x-pl": "Wyrównanie wartości."
+        },
+        "heightMode": {
+          "type": "string",
+          "description": "auto: grows to fit; other values pin a height.",
+          "x-pl": "auto: rośnie do treści; inne wartości przypinają wysokość."
+        },
+        "labelLayout": {
+          "type": "string",
+          "description": "Label above or beside the value.",
+          "x-pl": "Etykieta nad wartością albo obok."
+        },
+        "linkDisplay": {
+          "type": "string",
+          "description": "How linked records show: chips, miniatures or a list.",
+          "x-pl": "Jak pokazać rekordy powiązane: chipy, miniatury albo lista."
+        },
+        "linkValueDisplay": {
+          "type": "string",
+          "description": "What a link chip shows.",
+          "x-pl": "Co pokazuje chip linku."
+        },
+        "linkMiniatureConfig": {
+          "type": "object",
+          "description": "Which fields a link miniature shows (slot1FieldId, slot2Fields).",
+          "x-pl": "Które pola pokazuje miniatura linku (slot1FieldId, slot2Fields)."
+        },
+        "linkFilter": {
+          "x-use": "filter_tree",
+          "x-table": "linked",
+          "description": "Narrows the records offered when picking a link.",
+          "x-pl": "Zawęża rekordy proponowane przy wyborze linku."
+        },
+        "linkPickerCardFrom": {
+          "type": "string",
+          "description": "Which layout the link picker cards come from.",
+          "x-pl": "Z którego układu pochodzą karty wyboru linku."
+        },
+        "selectMode": {
+          "type": "string",
+          "description": "How a select is edited: dropdown or buttons.",
+          "x-pl": "Jak edytować wybór: lista albo przyciski."
+        },
+        "selectStyle": {
+          "type": "string",
+          "description": "How the selected option looks.",
+          "x-pl": "Jak wygląda wybrana opcja."
+        },
+        "valueLayout": {
+          "type": "string",
+          "enum": [
+            "inline",
+            "stacked"
+          ],
+          "description": "Multi-select: options in one line (inline, default) or one under another (stacked).",
+          "x-pl": "Wybór wielokrotny: opcje w jednej linii (inline, domyślnie) albo jedna pod drugą (stacked)."
+        },
+        "progressMode": {
+          "type": "string",
+          "description": "How a number shows: value, bar or barValue (bar with the number).",
+          "x-pl": "Jak pokazać liczbę: value, bar albo barValue (pasek z liczbą).",
+          "enum": [
+            "value",
+            "bar",
+            "barValue"
+          ]
+        },
+        "progressMax": {
+          "type": "number",
+          "x-format": "positive",
+          "description": "Value that fills the bar in this field widget. Overrides the field's own max (Edit field > Progress bar) here and always wins; leave it out to use the field's.",
+          "x-pl": "Wartość wypełniająca pasek w tym widżecie pola. Nadpisuje tu maksimum pola (Edytuj pole > Progress bar) i zawsze wygrywa; bez niego obowiązuje maksimum pola."
+        },
+        "barColor": {
+          "type": "string",
+          "x-format": "hex",
+          "description": "Colour of the bar in this field widget (#rrggbb). Overrides the field's own bar colours (Edit field > Progress bar) here and always wins; leave it out to use the field's.",
+          "x-pl": "Kolor paska w tym widżecie pola (#rrggbb). Nadpisuje tu kolory paska pola (Edytuj pole > Progress bar) i zawsze wygrywa; bez niego obowiązują kolory pola."
+        },
+        "numberDisplay": {
+          "type": "string",
+          "enum": [
+            "progress",
+            "number"
+          ],
+          "description": "Legacy (before progressMode): 'progress' draws a bar. Still read (FieldWidget, resolveProgressMode); progressMode wins.",
+          "x-pl": "Stary zapis (sprzed progressMode): 'progress' rysuje pasek. Nadal czytany (FieldWidget, resolveProgressMode); progressMode ma pierwszeństwo."
+        },
+        "showValue": {
+          "type": "boolean",
+          "description": "Legacy, with numberDisplay 'progress': false = bar only.",
+          "x-pl": "Stary zapis, razem z numberDisplay 'progress': false = sam pasek."
+        },
+        "valueOnly": {
+          "type": "boolean",
+          "description": "Legacy, with numberDisplay 'progress': true = number only.",
+          "x-pl": "Stary zapis, razem z numberDisplay 'progress': true = sama liczba."
+        },
+        "bottomGap": {
+          "type": "integer",
+          "description": "Space below the widget.",
+          "x-pl": "Odstęp pod widgetem."
+        },
+        "attachDisplayMode": {
+          "type": "string",
+          "description": "How attachments show: list or thumbnails.",
+          "x-pl": "Jak pokazać załączniki: lista albo miniatury."
+        },
+        "attachHeight": {
+          "type": "string",
+          "description": "Height of attachment thumbnails.",
+          "x-pl": "Wysokość miniatur załączników."
+        },
+        "attachShowFileName": {
+          "type": "boolean",
+          "description": "File names shown under attachments.",
+          "x-pl": "Nazwy plików pod załącznikami."
+        },
+        "attachAllowExpand": {
+          "type": "boolean",
+          "description": "Attachments open full size.",
+          "x-pl": "Załączniki otwierają się w pełnym rozmiarze."
+        },
+        "attachUserSwitch": {
+          "type": "boolean",
+          "description": "The reader can switch the attachment display.",
+          "x-pl": "Czytelnik może przełączyć wygląd załączników."
+        },
+        "displayMode": {
+          "type": "string",
+          "description": "Linked: how the linked rows show.",
+          "x-pl": "Powiązane: jak pokazać powiązane wiersze."
+        },
+        "defaultViewType": {
+          "type": "string",
+          "description": "Linked: view type the linked rows open in.",
+          "x-pl": "Powiązane: typ widoku, w którym otwierają się wiersze."
+        },
+        "envelope": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Linked: the views over the linked rows. Besides the page view types a linked widget takes three more: chart -- a chart or a progress bar (typeConfig.chartType progress) over the linked rows, needs typeConfig.chartType and typeConfig.x.fieldId; pivot -- a summary matrix of the linked rows, needs typeConfig.rows.fieldId and typeConfig.metrics; master_detail -- the linked rows as a list with the selected record beside it.",
+          "x-pl": "Powiązane: widoki nad powiązanymi wierszami. Poza typami widoków strony widget linked przyjmuje trzy kolejne: chart -- wykres albo pasek postępu (typeConfig.chartType progress) nad powiązanymi wierszami, wymaga typeConfig.chartType i typeConfig.x.fieldId; pivot -- macierz podsumowań powiązanych wierszy, wymaga typeConfig.rows.fieldId i typeConfig.metrics; master_detail -- powiązane wiersze jako lista z wybranym rekordem obok.",
+          "x-props": [
+            "envelope_props"
+          ],
+          "x-extraViews": {
+            "types": [
+              "chart",
+              "pivot",
+              "master_detail"
+            ],
+            "props": [
+              "view_chart",
+              "view_pivot"
+            ]
+          },
+          "properties": {
+            "type": {
+              "type": "string",
+              "enum": [
+                "data"
+              ],
+              "description": "Always data.",
+              "x-pl": "Zawsze data."
+            }
+          },
+          "x-tableFrom": "shared.tableId"
+        },
+        "stat": {
+          "type": "object",
+          "description": "Stat: the number shown (tableId, aggregation, field, filters, linkField).",
+          "x-pl": "Statystyka: pokazywana liczba (tableId, aggregation, field, filters, linkField)."
+        },
+        "mode": {
+          "type": "string",
+          "description": "Signature: how the signature is captured.",
+          "x-pl": "Podpis: jak zbierany jest podpis."
+        },
+        "penWidth": {
+          "type": "number",
+          "description": "Signature: pen width.",
+          "x-pl": "Podpis: grubość pióra."
+        },
+        "tabs": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          },
+          "description": "Tabs: the tabs and what each holds.",
+          "x-pl": "Zakładki: zakładki i ich zawartość."
+        },
+        "transitions": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          },
+          "description": "Stages: allowed moves between statuses.",
+          "x-pl": "Etapy: dozwolone przejścia między statusami."
+        },
+        "required": {
+          "type": "boolean",
+          "description": "Form: the field must be filled before submit.",
+          "x-pl": "Formularz: pole trzeba wypełnić przed wysłaniem."
+        },
+        "defaultValue": {
+          "type": [
+            "string",
+            "number",
+            "boolean",
+            "null",
+            "array"
+          ],
+          "items": {
+            "type": [
+              "string",
+              "number"
+            ]
+          },
+          "description": "Form: value filled in on a new record.",
+          "x-pl": "Formularz: wartość wpisywana w nowym rekordzie."
+        },
+        "defaultMode": {
+          "type": "string",
+          "enum": [
+            "static",
+            "dynamic",
+            "none"
+          ],
+          "description": "Form: static value, dynamic value (today, current user...) or none.",
+          "x-pl": "Formularz: wartość stała, dynamiczna (dziś, bieżący użytkownik...) albo brak."
+        },
+        "dynamicSource": {
+          "type": "string",
+          "enum": [
+            "today",
+            "now",
+            "currentUser",
+            "parentRecord"
+          ],
+          "description": "Form: where a dynamic default comes from.",
+          "x-pl": "Formularz: skąd bierze się wartość dynamiczna."
+        },
+        "locked": {
+          "type": "boolean",
+          "description": "Form: the default cannot be changed by the person filling in.",
+          "x-pl": "Formularz: wypełniający nie zmieni wartości domyślnej."
+        },
+        "allowLink": {
+          "type": "boolean",
+          "description": "Field widget: a link field can be linked here (absent = allowed).",
+          "x-pl": "Widget pola: pole linku można tu podpinać (brak = dozwolone)."
+        },
+        "allowUnlink": {
+          "type": "boolean",
+          "description": "Field widget: a linked record can be unlinked here.",
+          "x-pl": "Widget pola: powiązany rekord można tu odpiąć."
+        },
+        "allowLinkPerms": {
+          "x-use": "perms",
+          "description": "Field widget: who may link records here when allowLink is on (FieldWidget canSeeByPerms); empty = everyone who may edit.",
+          "x-pl": "Widget pola: kto może tu podpinać rekordy, gdy allowLink jest włączone (FieldWidget canSeeByPerms); puste = każdy, kto może edytować."
+        },
+        "allowUnlinkPerms": {
+          "x-use": "perms",
+          "description": "Field widget: who may unlink records here when allowUnlink is on.",
+          "x-pl": "Widget pola: kto może tu odpinać rekordy, gdy allowUnlink jest włączone."
+        },
+        "aiSuggest": {
+          "type": "boolean",
+          "description": "Field widget: offers an AI suggestion for the value (FieldWidget / LinkedViewWidget; set in the field's Display chapter).",
+          "x-pl": "Widget pola: proponuje wartość podpowiedzianą przez AI (FieldWidget / LinkedViewWidget; ustawiane w rozdziale Display pola)."
+        },
+        "label": {
+          "type": "string",
+          "description": "Legacy label of a field widget, read after title (FieldWidget label chain title > label > field name); set title instead.",
+          "x-pl": "Stara etykieta widgetu pola, czytana po title (FieldWidget: title > label > nazwa pola); ustawiaj title."
+        },
+        "helper": {
+          "type": "string",
+          "description": "Legacy helper text of a field widget, read when description is absent; set description instead.",
+          "x-pl": "Stary tekst pomocniczy widgetu pola, czytany, gdy brak description; ustawiaj description."
+        },
+        "content": {
+          "type": "string",
+          "description": "Legacy body of a text widget, read when description is absent (widgets/Text); set description instead.",
+          "x-pl": "Stara treść widgetu tekstu, czytana, gdy brak description (widgets/Text); ustawiaj description."
+        },
+        "labelHidden": {
+          "type": "boolean",
+          "description": "Legacy (before titleMode): true hides the label. Still read when titleMode is unset; set titleMode instead.",
+          "x-pl": "Stary zapis (sprzed titleMode): true ukrywa etykietę. Nadal czytany, gdy brak titleMode; ustawiaj titleMode."
+        },
+        "helperHidden": {
+          "type": "boolean",
+          "description": "Legacy (before descriptionMode): true hides the description. Still read when descriptionMode is unset; set descriptionMode instead.",
+          "x-pl": "Stary zapis (sprzed descriptionMode): true ukrywa opis. Nadal czytany, gdy brak descriptionMode; ustawiaj descriptionMode."
+        }
+      }
+    }
+  }
+}

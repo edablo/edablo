@@ -1,0 +1,42 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "description": "Show this only while a number from a table meets a rule, e.g. open orders > 0.",
+  "x-pl": "Pokazuj tylko, gdy liczba z tabeli spełnia regułę, np. otwarte zamówienia > 0.",
+  "required": ["source", "stat", "rule"],
+  "properties": {
+    "source": {"type": "string", "enum": ["stat"], "description": "The condition is computed from a stat.", "x-pl": "Warunek liczony jest ze statystyki."},
+    "stat": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "The number the rule is tested on.",
+      "x-pl": "Liczba, na której sprawdzana jest reguła.",
+      "required": ["tableId", "aggregation"],
+      "properties": {
+        "tableId": {"type": ["string", "number"], "x-ref": "table", "description": "Table the number is counted from.", "x-pl": "Tabela, z której liczona jest liczba."},
+        "aggregation": {"type": "string", "minLength": 1, "description": "How the rows become one number, e.g. count_records or sum.", "x-pl": "Jak wiersze stają się jedną liczbą, np. count_records albo sum."},
+        "field": {"type": "string", "x-ref": "field", "x-role": "the condition's aggregate", "description": "Field the aggregation runs over; empty for a row count.", "x-pl": "Pole, po którym liczona jest agregacja; puste przy liczeniu wierszy."},
+        "filters": {"x-use": "filter_tree", "description": "Only rows passing this filter are counted.", "x-pl": "Liczone są tylko wiersze spełniające ten filtr."},
+        "linkField": {"type": ["number", "string", "null"], "description": "Link field tying the counted rows to the record on screen (record pages).", "x-pl": "Pole linku wiążące liczone wiersze z rekordem na ekranie (strony rekordu)."},
+        "dateField": {"type": "string", "x-ref": "field", "x-fieldKinds": ["date"], "x-role": "the condition's date", "description": "Date field the stat editor sets for a date aggregation (earliest / latest date).", "x-pl": "Pole daty, które edytor statystyki ustawia przy agregacji po dacie (najwcześniejsza / najpóźniejsza)."},
+        "dateFieldUidt": {"type": "string", "description": "Type of that date field.", "x-pl": "Typ tego pola daty."},
+        "_fieldLabel": {"type": "string", "readOnly": true, "description": "Cached field title, written by the editor.", "x-pl": "Zapamiętana nazwa pola, wpisywana przez edytor."},
+        "multiAgg": {"type": ["object", "null"], "description": "A number computed from several tables (the stat widget's multiAgg); null = off -- the stat editor writes null for a single-table condition.", "x-pl": "Liczba wyliczona z kilku tabel (multiAgg widgetu statystyki); null = wyłączone -- edytor statystyki zapisuje null dla warunku z jednej tabeli."},
+        "goal": {"type": "object", "additionalProperties": false, "description": "Written by the stat editor embedded here (StatTileConfig GoalConfig); the rule tests the number only, a condition draws no bar.", "x-pl": "Zapisywane przez wbudowany edytor statystyki (StatTileConfig GoalConfig); reguła sprawdza samą liczbę, warunek nie rysuje paska.", "properties": {"enabled": {"type": "boolean", "description": "Goal on.", "x-pl": "Cel włączony."}, "target": {"type": "number", "minimum": 0, "description": "The target value.", "x-pl": "Wartość docelowa."}}},
+        "comparison": {"type": "object", "additionalProperties": false, "description": "Written by the embedded stat editor (CompareConfig); the rule ignores it.", "x-pl": "Zapisywane przez wbudowany edytor statystyki (CompareConfig); reguła tego nie używa.", "properties": {"enabled": {"type": "boolean", "description": "Comparison on.", "x-pl": "Porównanie włączone."}, "period": {"type": "string", "enum": ["month", "quarter", "year"], "description": "Length of the compared period.", "x-pl": "Długość porównywanego okresu."}, "goodDirection": {"type": "string", "enum": ["up", "down"], "description": "Which direction is good.", "x-pl": "Który kierunek jest dobry."}, "dateField": {"type": "string", "x-ref": "field", "x-fieldKinds": ["date"], "x-role": "the condition comparison date", "description": "Older place of the comparison date field.", "x-pl": "Starsze miejsce pola daty porównania."}, "dateFieldUidt": {"type": "string", "description": "Type of that date field.", "x-pl": "Typ tego pola daty."}}},
+        "sparkline": {"type": "object", "additionalProperties": false, "description": "Written by the embedded stat editor (SparkConfig); the rule ignores it.", "x-pl": "Zapisywane przez wbudowany edytor statystyki (SparkConfig); reguła tego nie używa.", "properties": {"enabled": {"type": "boolean", "description": "Sparkline on.", "x-pl": "Linia trendu włączona."}}}
+      }
+    },
+    "rule": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "The test the number must pass.",
+      "x-pl": "Test, który liczba musi przejść.",
+      "required": ["operator"],
+      "properties": {
+        "operator": {"type": "string", "enum": ["higher_than", "higher_than_or_equal", "lower_than", "lower_than_or_equal", "equal", "not_equal", "not_empty", "empty"], "description": "Comparison between the number and the value.", "x-pl": "Porównanie liczby z wartością."},
+        "value": {"type": ["number", "string", "null"], "description": "The value the number is compared with.", "x-pl": "Wartość, z którą porównujemy liczbę."}
+      }
+    }
+  }
+}

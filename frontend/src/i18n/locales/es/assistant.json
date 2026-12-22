@@ -1,0 +1,156 @@
+{
+  "panel": {
+    "ariaLabel": "Asistente de IA",
+    "modeAria": "Modo del asistente",
+    "mode": {
+      "ask": "Preguntar",
+      "design": "Diseñador"
+    },
+    "resize": "Arrastra para cambiar el tamaño",
+    "back": "Atrás",
+    "conversations": "Conversaciones",
+    "titleAsk": "Pregunta sobre tus datos",
+    "titleDesign": "Ayúdame a construir",
+    "history": "Historial de conversaciones",
+    "close": "Cerrar (Esc)",
+    "newConversation": "Nueva conversación",
+    "pending_one": "{{count}} propuesta de IA espera tu decisión",
+    "pending_other": "{{count}} propuestas de IA esperan tu decisión",
+    "review": "Revisar",
+    "autoNew": "Se inició una nueva conversación tras una pausa. La anterior está en el Historial.",
+    "newTopic": "¿Tema nuevo? Una conversación nueva es más rápida y barata para una pregunta no relacionada.",
+    "startNew": "Iniciar nueva conversación",
+    "dismiss": "Descartar",
+    "unavailable": "No disponible",
+    "placeholderAsk": "Pregunta sobre tus datos...",
+    "placeholderDesign": "Describe lo que quieres construir...",
+    "stop": "Detener",
+    "send": "Enviar"
+  },
+  "usage": {
+    "allAiOfLimit": "Solicitudes de IA hoy (todas las funciones): {{used}} de {{limit}}",
+    "messagesOfLimit": "Usados hoy: {{used}} de {{limit}} mensajes",
+    "messages_one": "Usado hoy: {{count}} mensaje",
+    "messages_other": "Usados hoy: {{count}} mensajes",
+    "creditsMonth": "Créditos de IA este mes: {{pct}} %",
+    "spendMonth": "Límite de gasto de IA este mes: {{pct}} %",
+    "creditsTip": "Compartido por todas las funciones de IA de este espacio de trabajo, incluidos ambos modos del asistente."
+  },
+  "button": {
+    "title": "Asistente de IA ({{shortcut}})",
+    "titlePending_one": "Asistente de IA ({{shortcut}}) - {{count}} propuesta de IA pendiente de revisión",
+    "titlePending_other": "Asistente de IA ({{shortcut}}) - {{count}} propuestas de IA pendientes de revisión",
+    "label": "Asistente"
+  },
+  "empty": {
+    "design": {
+      "intro": "Describe con tus propias palabras lo que quieres. El asistente prepara una propuesta; nada cambia hasta que la revises y pulses Aplicar.",
+      "example1": "Crea una página con una tabla de solicitudes de servicio abiertas y un mosaico que las cuente",
+      "example2": "Añade un campo «Fecha de vencimiento» a Pedidos y muéstralo en la página de pedidos",
+      "example3": "¿Qué tablas tengo y cómo están vinculadas?"
+    },
+    "ask": {
+      "intro": "Pregunta sobre tus datos con tus propias palabras. El asistente solo lee lo que puedes abrir en el panel y enlaza los registros que usó. Puede proponer un cambio en un registro; nada cambia hasta que pulses Aplicar, y nunca envía nada.",
+      "example1": "¿Qué pedidos siguen esperando entrega?",
+      "example2": "¿Qué se acordó con este proveedor, según los correos?",
+      "example3": "¿Dónde encuentro los clientes de este proyecto?"
+    }
+  },
+  "refusal": {
+    "forbidden": "El asistente está disponible para los propietarios y diseñadores de este espacio de trabajo.",
+    "disabled": "El asistente de IA está desactivado en este espacio de trabajo. Un propietario puede activarlo en Ajustes > IA.",
+    "noKey": "El asistente de IA aún no está configurado en este servidor. Pide a tu administrador de edablo que lo conecte.",
+    "limit": "Has usado todos los mensajes del asistente de hoy. El límite se restablece mañana.",
+    "limitAllAi": "Has usado todas las solicitudes de IA de hoy (cuentan todas las funciones de IA). El límite se restablece mañana.",
+    "upstream": "El servicio de IA está ocupado ahora mismo. Espera un momento y vuelve a enviar tu mensaje.",
+    "network": "No se puede conectar con el servidor. Comprueba tu conexión e inténtalo de nuevo.",
+    "internal": "Algo salió mal por nuestra parte. Inténtalo de nuevo; si sigue ocurriendo, inicia una nueva conversación.",
+    "noAnswer": "El asistente no respondió. Inténtalo de nuevo.",
+    "stopped": "Detenido.",
+    "generic": "Algo salió mal. Inténtalo de nuevo.",
+    "status400": "No se aceptó la solicitud. Recarga la página e inténtalo de nuevo.",
+    "status401": "Tu sesión ha terminado. Inicia sesión de nuevo.",
+    "status403": "No tienes permiso para hacer esto.",
+    "status404": "Este elemento ya no existe. Recarga la página.",
+    "status409": "Esto ya se cambió o gestionó en otro lugar. Recarga para ver el estado actual.",
+    "status423": "El espacio de trabajo está en mantenimiento ahora mismo. Inténtalo de nuevo en unos minutos.",
+    "timeout": "El servidor tardó demasiado en responder. Inténtalo de nuevo en un momento.",
+    "rateLimit": "El servicio de IA está ocupado o se alcanzó un límite. Espera un momento e inténtalo de nuevo.",
+    "busy": "El servicio está ocupado ahora mismo. Espera un momento e inténtalo de nuevo.",
+    "server": "Algo salió mal por nuestra parte. Inténtalo de nuevo; si sigue ocurriendo, avisa a tu administrador."
+  },
+  "budget": {
+    "owner": "Este espacio de trabajo ha usado todos los créditos de IA de su plan este mes. Abre Espacio de trabajo > IA para revisar el plan.",
+    "member": "Este espacio de trabajo ha usado todos los créditos de IA de su plan este mes. Pide al propietario del espacio de trabajo que los aumente."
+  },
+  "progress": {
+    "thinking": "Pensando",
+    "inTable": "{{what}} en {{table}}",
+    "line": "{{what}}...",
+    "lineStep": "{{what}}... (paso {{step}})",
+    "tool": {
+      "schema": "Leyendo tus tablas",
+      "pages": "Revisando tus páginas",
+      "docs": "Comprobando cómo funciona edablo",
+      "propose": "Preparando una propuesta",
+      "tables": "Recorriendo tus tablas",
+      "search": "Buscando en tus datos",
+      "record": "Leyendo un registro",
+      "location": "Buscando el lugar",
+      "other": "Trabajando"
+    }
+  },
+  "card": {
+    "proposal": "Propuesta",
+    "fallbackSummary": "Cambios en tu panel",
+    "seePreview": "Ver vista previa",
+    "open": "Abrir",
+    "nothingChanges": "Nada cambia hasta que lo apliques.",
+    "appliedNote": "En el borrador. Publica cuando estés listo.",
+    "proposedChange": "Cambio propuesto",
+    "newRecordIn": "Nuevo registro en {{table}}",
+    "empty": "(vacío)",
+    "apply": "Aplicar",
+    "reject": "Rechazar",
+    "undo": "Deshacer",
+    "undoApplied": "Deshacer lo aplicado",
+    "unreadable": "No se pudo leer esta propuesta. Inténtalo de nuevo.",
+    "generic": "Algo salió mal.",
+    "appliedMoved": "Aplicado. {{fields}} había cambiado desde la propuesta; Deshacer restaura el valor que tenía justo antes."
+  },
+  "thread": {
+    "loading": "Cargando...",
+    "empty": "Aún no hay conversaciones.",
+    "untitled": "Conversación sin título",
+    "delete": "Eliminar conversación",
+    "confirmMessage": "**¿Eliminar esta conversación?**\n\n«{{title}}» y todos sus mensajes se eliminarán. Esta acción no se puede deshacer.",
+    "confirmLabel": "Eliminar"
+  },
+  "profile": {
+    "title": "Perfil de la empresa",
+    "intro": "El asistente de IA lee esto al inicio de cada conversación, así que habla de tu negocio con tus palabras. Déjalo vacío y el asistente se ofrecerá a rellenarlo.",
+    "loadError": "No se pudo cargar el perfil de la empresa.",
+    "saveError": "No se pudo guardar el perfil de la empresa.",
+    "loading": "Cargando…",
+    "industry": "Sector",
+    "notSet": "Sin definir",
+    "industryCatering": "Catering dietético",
+    "industryService": "Servicio / trabajo de campo",
+    "industryWarehouse": "Almacén / existencias",
+    "industryOther": "Otro",
+    "about": "Sobre la empresa",
+    "aboutPlaceholder": "Qué vendes, a quién y cómo es un día típico.",
+    "vocabulary": "Tu vocabulario",
+    "vocabularyHint": "Palabras que usa tu equipo y que un extraño no entendería.",
+    "term": "Término",
+    "meaning": "Qué significa aquí",
+    "removeTerm": "Quitar término",
+    "addTerm": "Añadir término",
+    "hints": "Pistas para el asistente de datos",
+    "hintsHelp": "Dónde buscar cada cosa, una pista por línea. Se usa cuando alguien pregunta por tus datos.",
+    "hintsPlaceholder": "Entregas -> Pedidos salientes\nCorrespondencia con proveedores -> Correos",
+    "save": "Guardar perfil",
+    "saving": "Guardando…",
+    "noChanges": "No hay cambios sin guardar."
+  }
+}

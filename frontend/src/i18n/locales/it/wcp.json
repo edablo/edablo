@@ -1,0 +1,45 @@
+{
+  "heightMode": {
+    "label": "Altezza del widget",
+    "auto": "Auto",
+    "fixed": "Fissa",
+    "autoHint": "Si adatta al contenuto fino all'altezza del viewport.",
+    "fixedHint": "Trascina il bordo inferiore del widget per impostare un'altezza massima; si riduce con contenuto più corto.",
+    "fullBleedHint": "Riempie automaticamente la pagina (full-bleed).",
+    "fill": "Riempi",
+    "fillHint": "Il widget riempie la pagina fino al fondo dello schermo e scorre al suo interno. Da bordo a bordo, senza margini."
+  },
+  "staleField": {
+    "defaultReason": "non è più disponibile",
+    "aField": "un campo",
+    "body": "In precedenza impostato su <bold>{{label}}</bold>, che {{reason}} in questa tabella.",
+    "clear": "Rimuovi campo obsoleto"
+  },
+  "commonFields": {
+    "title": "Titolo",
+    "titlePlaceholder": "es. Intestazione pagina",
+    "removeIcon": "Rimuovi icona",
+    "alignLeft": "Sinistra",
+    "alignCenter": "Centro",
+    "alignRight": "Destra",
+    "visible": "Visibile",
+    "tooltip": "Descrizione comando",
+    "hidden": "Nascosto",
+    "labelTop": "Sopra",
+    "labelSide": "A lato",
+    "description": "Descrizione",
+    "descriptionPlaceholder": "Facoltativo",
+    "insertField": "Inserisci campo…",
+    "tokenHint": "Un token come {{example}} inserisce un campo di questo record nel testo; le funzioni dopo | trasformano il valore.",
+    "tokenUnknown": "Campo sconosciuto nel testo: {{refs}}",
+    "addFunction": "Aggiungi funzione…",
+    "addFunctionNeedsField": "Inserisci prima un campo — la funzione si aggiunge all’ultimo token",
+    "tokenHelp": "Come funzionano i token",
+    "tokenPreview": "Anteprima:",
+    "tokenFormatNote": "Numeri, date e durate usano il formato del CAMPO — cambialo in «Edit field…», non qui.",
+    "tokenBlockHint": "Condizioni: {{example}} — il testo in mezzo appare solo se il campo ha un valore; anche {{forms}}. Un tag da solo sulla riga non lascia una riga vuota."
+  },
+  "filterCond": {
+    "noSourceRecord": "Qui non c'è un record di origine, quindi questa condizione viene ignorata e non filtra i dati. Usa invece \"value\"."
+  }
+}

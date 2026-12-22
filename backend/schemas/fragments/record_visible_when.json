@@ -1,0 +1,23 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "description": "Show this only while the record passes a filter, or while a number from another table meets a rule.",
+  "x-pl": "Pokazuj tylko, gdy rekord spełnia filtr albo gdy liczba z innej tabeli spełnia regułę.",
+  "properties": {
+    "logicalOperator": {"type": "string", "enum": ["and", "or"], "description": "Filter form: how the conditions on the record are joined.", "x-pl": "Forma filtra: jak łączą się warunki na rekordzie."},
+    "conditions": {"type": "array", "items": {"x-use": "filter_condition"}, "description": "Filter form: conditions on the record's own fields.", "x-pl": "Forma filtra: warunki na polach tego rekordu."},
+    "logic": {"type": "string", "enum": ["and", "or"], "readOnly": true, "description": "Older spelling of logicalOperator in form visibility rules.", "x-pl": "Starsza pisownia logicalOperator w regułach widoczności formularza."},
+    "source": {"type": "string", "enum": ["stat"], "description": "Stat form: the condition is a number counted from another table.", "x-pl": "Forma statystyki: warunek to liczba z innej tabeli."},
+    "stat": {"type": "object", "additionalProperties": false, "description": "Stat form: the number the rule is tested on.", "x-pl": "Forma statystyki: liczba, na której sprawdzana jest reguła.", "properties": {
+      "tableId": {"type": ["integer", "string"], "x-ref": "table", "description": "Table the number is counted from.", "x-pl": "Tabela, z której liczona jest liczba."},
+      "aggregation": {"type": "string", "description": "How the rows become one number.", "x-pl": "Jak wiersze stają się jedną liczbą."},
+      "field": {"type": "string", "x-ref": "field", "x-role": "the condition's aggregate", "description": "Field the aggregation runs over.", "x-pl": "Pole agregacji."},
+      "filters": {"x-use": "filter_tree", "description": "Only rows passing this filter are counted.", "x-pl": "Liczone są tylko wiersze spełniające filtr."},
+      "linkField": {"type": ["integer", "string", "null"], "description": "Link field tying the counted rows to this record.", "x-pl": "Pole linku wiążące liczone wiersze z tym rekordem."}
+    }},
+    "rule": {"type": "object", "additionalProperties": false, "description": "Stat form: the test the number must pass.", "x-pl": "Forma statystyki: test, który liczba musi przejść.", "properties": {
+      "operator": {"type": "string", "enum": ["higher_than", "higher_than_or_equal", "lower_than", "lower_than_or_equal", "equal", "not_equal", "not_empty", "empty"], "description": "Comparison between the number and the value.", "x-pl": "Porównanie liczby z wartością."},
+      "value": {"type": ["number", "string", "null"], "description": "The value compared with.", "x-pl": "Wartość do porównania."}
+    }}
+  }
+}

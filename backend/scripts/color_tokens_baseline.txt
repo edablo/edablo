@@ -1,0 +1,167 @@
+# Raw colour literals still present per file (T789 classes,
+# T813 chrome hexes in inline styles -- one count, one ratchet).
+# Format: <count> <path relative to frontend/>
+# This is DEBT, not permission. edablo-lint fails a file that
+# exceeds its number; a file that drops below it should be
+# locked in here (check_color_tokens.py --regen).
+# T1489 added the dialog-wash pattern (bg-black/N, rgba(0,0,0,a)).
+# The dialog scrims themselves were migrated to --backdrop in that
+# ticket; the numbers it ADDED below are what remains and is NOT a
+# dialog: hand-written box-shadows (which have had tokens since T964)
+# and in-canvas veils. They are debt of the same family, locked in at
+# today's count so it can only shrink -- a new bg-black/40 in a new
+# modal fails from now on.
+# T1490 added the semantic three (text-red-500 / text-amber-N /
+# text-green-600 and the hexes behind them). Their exemption rested
+# on 'there is no token to point at', which stopped being true in
+# June; the numbers it ADDED below are the 319 uses that predate the
+# rule. Fifteen were fixed in that ticket -- the ones in the nine new
+# widgets, where the code is a week old. The rest is a burn-down, not
+# an allowance: a NEW text-red-500 in any of these files fails.
+# Canonical replacements: INSTRUKCJA.md, Key learnings.
+# Absent on purpose (dark by design, NOT debt -- tokenising
+# them turns a lightbox white in light mode): src/components/FilePreviewModal.jsx, src/components/PdfViewer.jsx, src/widgets/CadViewer/
+4 src/components/ApiTokensPanel.jsx
+3 src/components/AttachmentCell.jsx
+6 src/components/AttachmentEditorInline.jsx
+7 src/components/CustomersPanel.jsx
+2 src/components/DefaultValuesPanel.jsx
+5 src/components/InterfacePublishControls.jsx
+1 src/components/ListPanel.jsx
+1 src/components/MapPicker.jsx
+1 src/components/RecordDetailDrawer.jsx
+4 src/components/SettingsModal.jsx
+1 src/components/SidebarSetupModal.jsx
+6 src/components/StandingFormLinkModal.jsx
+3 src/components/automations/AutomationEditor.jsx
+2 src/components/automations/GenerateDialog.jsx
+1 src/components/automations/GraphView.jsx
+2 src/components/automations/RunHistoryPanel.jsx
+4 src/components/table/DeleteFieldsModal.jsx
+5 src/components/table/PublicLinkModal.jsx
+1 src/widgets/Calendar/chips.jsx
+3 src/components/AiExtractModal.jsx
+1 src/components/AiInstructionEditor.jsx
+3 src/components/AutomationKeysPanel.jsx
+3 src/components/BetaChannelModal.jsx
+1 src/components/CellEditor.jsx
+6 src/components/ConfirmDelete.jsx
+4 src/components/DeleteImpactSummary.jsx
+13 src/components/DevStatsPill.jsx
+7 src/components/ExcelImportModal.jsx
+3 src/components/FieldDependenciesModal.jsx
+4 src/components/FieldEditorModal.jsx
+12 src/components/FilterControl/ConditionRow.jsx
+1 src/components/FormActionBar.jsx
+2 src/components/FormulaEditor.jsx
+1 src/components/HelpPanel.jsx
+1 src/components/MenuPrimitives.jsx
+3 src/components/MultiSelectToolbar.jsx
+2 src/components/PublicFormBody.jsx
+3 src/components/RecentOperationsModal.jsx
+1 src/components/RecordFormModal.jsx
+6 src/components/DesignerWidgetBadges.jsx
+6 src/components/RecordLayoutsPanel.jsx
+10 src/components/RecoveryTab.jsx
+1 src/components/RichTextAiAssist.jsx
+7 src/components/SchemaDiffModal.jsx
+2 src/components/SchemaSaveIndicator.jsx
+4 src/components/SearchableSelect.jsx
+2 src/components/SidebarSetupSection.jsx
+6 src/components/SnapshotsTab.jsx
+3 src/components/TableColorRulesEditor.jsx
+6 src/components/TableDeleteModal.jsx
+6 src/components/TableDependenciesModal.jsx
+2 src/components/Topbar.jsx
+10 src/components/UserAccountsPanel.jsx
+1 src/components/ViewAsMenu.jsx
+21 src/components/WebhookManagerModal.jsx
+1 src/components/automations/AutomationFormulaEditor.jsx
+2 src/components/automations/AutomationRow.jsx
+3 src/components/automations/StepCards.jsx
+1 src/components/excelImport/DefaultValuesSection.jsx
+6 src/components/excelImport/ImportPreview.jsx
+9 src/components/excelImport/ImportSummary.jsx
+2 src/components/fieldEditor/ComputedPanel.jsx
+3 src/components/fieldEditor/DangerZone.jsx
+1 src/components/fieldEditor/FormulaPanel.jsx
+1 src/components/fieldEditor/catalog.js
+11 src/components/fieldEditor/optionsPanels.jsx
+1 src/components/fieldEditor/useFieldPrefill.js
+1 src/components/fieldEditor/useFieldSave.js
+1 src/components/rawData/RawSidebarBits.jsx
+3 src/components/rawData/RawTablesSidebar.jsx
+1 src/components/rawData/RawViewToolbar.jsx
+1 src/components/rawData/TrashedFieldsButton.jsx
+1 src/components/rawData/TrashedTablesButton.jsx
+1 src/components/recordDesigner/TabConfigCard.jsx
+1 src/components/recordDesigner/WidgetInspector.jsx
+1 src/components/sidebarColors.js
+1 src/components/table/EditableCell.jsx
+1 src/components/table/LinkedRecordCell.jsx
+4 src/components/table/TableBody.jsx
+6 src/components/table/TableOverlays.jsx
+1 src/components/table/checkboxStyles.jsx
+2 src/components/widgetConfig/AiExtractTab.jsx
+1 src/components/widgetConfig/BadgesTab.jsx
+2 src/components/widgetConfig/ColumnSettingsPopover.jsx
+4 src/components/widgetConfig/ColumnsSection.jsx
+5 src/components/widgetConfig/FieldWidgetDisplayCfg.jsx
+1 src/components/widgetConfig/GroupChipsEditor.jsx
+7 src/components/widgetConfig/GroupSortTabs.jsx
+3 src/components/widgetConfig/StaleFieldNote.jsx
+3 src/components/widgetConfig/StatJumpTarget.jsx
+1 src/components/widgetConfig/viewDisplayCfgs/CalendarDisplayCfg.jsx
+5 src/components/widgetConfig/viewDisplayCfgs/CardContentCfg.jsx
+2 src/components/widgetConfig/viewDisplayCfgs/GalleryDisplayCfg.jsx
+1 src/components/widgetConfig/viewDisplayCfgs/KanbanDisplayCfg.jsx
+1 src/components/widgetConfig/viewDisplayCfgs/ListLevelsCfg.jsx
+3 src/components/widgetConfig/viewDisplayCfgs/Slot2FieldsCfg.jsx
+1 src/main.jsx
+5 src/pages/InvitePage.jsx
+3 src/pages/Login.jsx
+1 src/pages/PublicFormPage.jsx
+1 src/pages/RawDataPage.jsx
+5 src/pages/RolesPage.jsx
+4 src/utils/categoricalColors.js
+1 src/utils/progressColor.js
+3 src/widgets/AlertBoard/index.jsx
+5 src/widgets/Calendar/index.jsx
+1 src/widgets/Chart/index.jsx
+1 src/widgets/Gallery/index.jsx
+2 src/widgets/Kanban/index.jsx
+1 src/widgets/Miniatures/index.jsx
+4 src/widgets/Pivot/index.jsx
+1 src/widgets/StatTile/ColorRulesEditor.jsx
+6 src/widgets/StatTile/Config.jsx
+7 src/widgets/StatTile/MultiAggConfig.jsx
+3 src/widgets/StatTile/index.jsx
+3 src/widgets/ViewRouter.jsx
+5 src/widgets/recordWidgets/CommentsWidget.jsx
+2 src/widgets/recordWidgets/FieldWidget.jsx
+5 src/widgets/recordWidgets/HistoryWidget.jsx
+1 src/widgets/recordWidgets/SignatureWidget.jsx
+3 src/widgets/recordWidgets/StatRecordWidget.jsx
+1 src/components/AddDatabaseModal.jsx
+2 src/components/FieldPrimitives.jsx
+2 src/components/FilterControl/FilterGroup.jsx
+1 src/components/FilterControl/LinkedRecordPicker.jsx
+1 src/components/FilterControl/index.jsx
+4 src/components/KioskSaveFailureBanner.jsx
+4 src/components/LinkedRecordPicker.jsx
+2 src/components/ManualOrdersManager.jsx
+7 src/components/SaveErrorBanner.jsx
+1 src/components/SnapshotBanner.jsx
+1 src/components/WidgetConfigPanel.jsx
+1 src/components/excelImport/PresetBar.jsx
+1 src/components/table/GroupPanel.jsx
+1 src/components/table/SearchControl.jsx
+1 src/components/table/SortPanel.jsx
+1 src/components/widgetConfig/ButtonsTab.jsx
+1 src/components/widgetConfig/ConfigNavRail.jsx
+1 src/components/widgetConfig/GroupingRow.jsx
+1 src/components/widgetConfig/InteractionsTab.jsx
+2 src/components/widgetConfig/SectionUserFiltersCfg.jsx
+2 src/components/widgetConfig/UserFiltersTab.jsx
+3 src/components/widgetConfig/viewDisplayCfgs/RecordDetailDisplayCfg.jsx
+1 src/pages/WebhooksPage.jsx

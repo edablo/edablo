@@ -1,0 +1,10 @@
+// widgets/{{Name}}/{{key}}Model.js -- {{TICKET}}
+// DEPENDENCY-FREE (no React, no imports) so frontend/scripts/test_{{key}}_model.cjs
+// can read this file's source and run it headless. Anything in this widget that is
+// a RULE rather than a rendering belongs here, where a test can reach it without a
+// browser -- that is the whole reason the file exists.
+
+export function summarise(rows) {
+  if (!Array.isArray(rows)) return { count: 0 };
+  return { count: rows.length };
+}

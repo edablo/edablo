@@ -1,0 +1,319 @@
+{
+  "id": "catering-dostawy",
+  "label": "Catering deliveries",
+  "description": "Deliveries by day and by stage: a calendar, a board you drag through the stages, today's count and a chart of stages.",
+  "icon": "Truck",
+  "category": "food",
+  "pl": {
+    "label": "Dostawy cateringu",
+    "description": "Dostawy po dniach i etapach: kalendarz, tablica do przeciągania między etapami, licznik na dziś i wykres etapów.",
+    "requires": {
+      "main": "Tabela dostaw",
+      "date": "Pole daty dostawy",
+      "status": "Pole statusu dostawy",
+      "title": "Pole nazwy dostawy"
+    },
+    "texts": {
+      "Delivery date": "Data dostawy",
+      "Status": "Status",
+      "Deliveries": "Dostawy",
+      "By stage": "Etapami",
+      "Calendar": "Kalendarz",
+      "List": "Lista",
+      "All deliveries": "Wszystkie dostawy",
+      "Deliveries today": "Dostawy dziś"
+    }
+  },
+  "de": {
+    "label": "Catering-Lieferungen",
+    "description": "Lieferungen nach Tag und Phase: ein Kalender, ein Board zum Verschieben zwischen den Phasen, die Anzahl für heute und ein Diagramm der Phasen.",
+    "requires": {
+      "main": "Tabelle der Lieferungen",
+      "date": "Feld für das Lieferdatum",
+      "status": "Feld für den Lieferstatus",
+      "title": "Feld für den Liefernamen"
+    },
+    "texts": {
+      "All deliveries": "Alle Lieferungen",
+      "By stage": "Nach Phase",
+      "Calendar": "Kalender",
+      "Deliveries": "Lieferungen",
+      "Deliveries today": "Lieferungen heute",
+      "Delivery date": "Lieferdatum",
+      "List": "Liste",
+      "Status": "Status"
+    }
+  },
+  "es": {
+    "label": "Entregas de catering",
+    "description": "Entregas por día y por etapa: un calendario, un tablero para arrastrar entre etapas, el recuento de hoy y un gráfico de etapas.",
+    "requires": {
+      "main": "Tabla de entregas",
+      "date": "Campo de fecha de entrega",
+      "status": "Campo de estado de la entrega",
+      "title": "Campo de nombre de la entrega"
+    },
+    "texts": {
+      "All deliveries": "Todas las entregas",
+      "By stage": "Por etapa",
+      "Calendar": "Calendario",
+      "Deliveries": "Entregas",
+      "Deliveries today": "Entregas de hoy",
+      "Delivery date": "Fecha de entrega",
+      "List": "Lista",
+      "Status": "Estado"
+    }
+  },
+  "it": {
+    "label": "Consegne catering",
+    "description": "Consegne per giorno e per fase: un calendario, una bacheca da trascinare tra le fasi, il conteggio di oggi e un grafico delle fasi.",
+    "requires": {
+      "main": "Tabella delle consegne",
+      "date": "Campo data di consegna",
+      "status": "Campo stato della consegna",
+      "title": "Campo nome della consegna"
+    },
+    "texts": {
+      "All deliveries": "Tutte le consegne",
+      "By stage": "Per fase",
+      "Calendar": "Calendario",
+      "Deliveries": "Consegne",
+      "Deliveries today": "Consegne di oggi",
+      "Delivery date": "Data di consegna",
+      "List": "Elenco",
+      "Status": "Stato"
+    }
+  },
+  "requires": [
+    {
+      "key": "main",
+      "kind": "table",
+      "label": "Deliveries table"
+    },
+    {
+      "key": "date",
+      "kind": "field",
+      "table": "main",
+      "fieldType": "datefield",
+      "label": "Delivery date field"
+    },
+    {
+      "key": "status",
+      "kind": "field",
+      "table": "main",
+      "fieldType": "singleselectfield",
+      "label": "Delivery status field"
+    },
+    {
+      "key": "title",
+      "kind": "field",
+      "table": "main",
+      "fieldType": "textfield",
+      "label": "Delivery name field"
+    }
+  ],
+  "pageConfig": {
+    "_v": 3,
+    "views": [
+      {
+        "id": "v_tpl_cat",
+        "label": "Deliveries",
+        "sections": [
+          {
+            "id": "s_tpl_cat",
+            "header": {
+              "visible": false,
+              "title": "",
+              "frameStyle": "none",
+              "bgColor": "none",
+              "buttons": []
+            },
+            "body": {
+              "kind": "composer",
+              "layout": [
+                {
+                  "id": "w_tpl_cat_today",
+                  "type": "stat",
+                  "x": 0,
+                  "y": 0,
+                  "w": 8,
+                  "h": 8,
+                  "config": {
+                    "tableId": "{{table:main}}",
+                    "field": "",
+                    "aggregation": "count_records",
+                    "title": "Deliveries today",
+                    "frameStyle": "border",
+                    "decimals": 0,
+                    "filters": {
+                      "logicalOperator": "and",
+                      "conditions": [
+                        {
+                          "id": "tpl_today",
+                          "type": "condition",
+                          "field": "{{field:date}}",
+                          "fieldUidt": "Date",
+                          "operator": "date_is",
+                          "value": "today",
+                          "_fieldLabel": "Delivery date"
+                        }
+                      ]
+                    },
+                    "onClick": {
+                      "action": "filtered_list"
+                    }
+                  }
+                },
+                {
+                  "id": "w_tpl_cat_all",
+                  "type": "stat",
+                  "x": 8,
+                  "y": 0,
+                  "w": 8,
+                  "h": 8,
+                  "config": {
+                    "tableId": "{{table:main}}",
+                    "field": "",
+                    "aggregation": "count_records",
+                    "title": "All deliveries",
+                    "frameStyle": "border",
+                    "decimals": 0
+                  }
+                },
+                {
+                  "id": "w_tpl_cat_chart",
+                  "type": "chart",
+                  "x": 16,
+                  "y": 0,
+                  "w": 8,
+                  "h": 8,
+                  "config": {
+                    "tableId": "{{table:main}}",
+                    "x": {
+                      "fieldId": "{{field:status}}",
+                      "fieldLabel": "Status",
+                      "filter": null
+                    },
+                    "group": null,
+                    "y": {
+                      "agg": "count",
+                      "fieldId": "",
+                      "fieldLabel": "",
+                      "label": ""
+                    },
+                    "y2": null,
+                    "stacking": "standard"
+                  }
+                },
+                {
+                  "id": "w_tpl_cat_data",
+                  "type": "data",
+                  "x": 0,
+                  "y": 8,
+                  "w": 24,
+                  "h": 28,
+                  "config": {
+                    "_initViewType": "calendar"
+                  },
+                  "_v": 2,
+                  "shared": {
+                    "databaseId": "baserow",
+                    "tableId": "{{table:main}}"
+                  },
+                  "views": [
+                    {
+                      "viewId": "v_tpl_cat_cal",
+                      "name": "Calendar",
+                      "type": "calendar",
+                      "userFilter": {},
+                      "visibleFields": [],
+                      "sort": [],
+                      "group": [],
+                      "typeConfig": {
+                        "dateFieldId": "{{field:date}}",
+                        "dateFieldLabel": "Delivery date",
+                        "titleFieldId": "{{field:title}}",
+                        "titleFieldLabel": "Delivery",
+                        "eventSize": "M",
+                        "size": "auto"
+                      }
+                    },
+                    {
+                      "viewId": "v_tpl_cat_board",
+                      "name": "By stage",
+                      "type": "kanban",
+                      "userFilter": {},
+                      "visibleFields": [],
+                      "sort": [],
+                      "group": [],
+                      "typeConfig": {
+                        "stackFieldId": "{{field:status}}",
+                        "showUncategorized": true,
+                        "cardSize": "S",
+                        "autoHeight": true,
+                        "lines": [
+                          {
+                            "size": "main",
+                            "fields": [
+                              {
+                                "fieldId": "{{field:title}}"
+                              }
+                            ],
+                            "visibility": "always"
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "viewId": "v_tpl_cat_grid",
+                      "name": "List",
+                      "type": "table",
+                      "userFilter": {},
+                      "visibleFields": [],
+                      "sort": [],
+                      "group": [],
+                      "typeConfig": {
+                        "allowUserSearch": true,
+                        "columns": {
+                          "{{field:title}}": {
+                            "visible": true
+                          },
+                          "{{field:date}}": {
+                            "visible": true
+                          },
+                          "{{field:status}}": {
+                            "visible": true
+                          }
+                        },
+                        "colOrder": [
+                          "{{field:title}}",
+                          "{{field:date}}",
+                          "{{field:status}}"
+                        ],
+                        "sort": [
+                          {
+                            "field": "{{field:date}}",
+                            "dir": "asc"
+                          }
+                        ]
+                      }
+                    }
+                  ],
+                  "viewAccess": {
+                    "enabledTypes": [
+                      "calendar",
+                      "kanban",
+                      "table"
+                    ],
+                    "defaultViewId": "v_tpl_cat_cal",
+                    "allowUserSwitch": true
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

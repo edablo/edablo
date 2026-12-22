@@ -1,0 +1,20 @@
+{
+ "source": "edablo-data/sandbox/draft/page_configs/x_t1308tree.json (widget w_t1308tree) on production, read 2026-10-31 (T2121)",
+ "how": "readOnly keys removed by builder_schema.strip_internal (what an AI would have had to generate)",
+ "config": {
+  "id": "w_t1308tree",
+  "type": "tree",
+  "x": 0,
+  "y": 0,
+  "w": 12,
+  "h": 22,
+  "config": {
+   "title": "Project tree",
+   "titleMode": "visible",
+   "tableId": "938",
+   "parentFieldId": "field_15339",
+   "startOpen": "roots",
+   "showCounts": true
+  }
+ }
+}

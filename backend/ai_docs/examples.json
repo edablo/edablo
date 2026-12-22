@@ -1,0 +1,1585 @@
+{
+  "version": "1.5",
+  "date": "2026-10-31",
+  "about": "Golden examples (16): a sentence a person says, and the proposal an AI should answer with. Used as fixtures by backend/scripts/test_ai_evals.py. Every reply here is SYNTHETIC (written by hand, not recorded from a model): it tests the contract, not a model.",
+  "fixture": {
+    "note": "An invented workspace. Ids, names and numbers are fictional; no tenant's data. `pages` lists the pages that already exist in the draft; `menu` is the saved draft menu as GET /api/sidebar/config?draft=1 returns it under `full`, already stripped of the keys EDABLO keeps for itself (`_rev`, `system`).",
+    "tables": [
+      {
+        "id": 501,
+        "name": "Orders",
+        "fields": [
+          {
+            "id": 101,
+            "name": "Order",
+            "type": "textfield"
+          },
+          {
+            "id": 102,
+            "name": "Customer",
+            "type": "linkrowfield"
+          },
+          {
+            "id": 103,
+            "name": "Status",
+            "type": "singleselectfield",
+            "options": [
+              "New",
+              "In progress",
+              "Done"
+            ]
+          },
+          {
+            "id": 104,
+            "name": "Due",
+            "type": "datefield"
+          },
+          {
+            "id": 105,
+            "name": "Amount",
+            "type": "numberfield"
+          }
+        ]
+      },
+      {
+        "id": 502,
+        "name": "Invoices",
+        "fields": [
+          {
+            "id": 201,
+            "name": "Invoice date",
+            "type": "datefield"
+          },
+          {
+            "id": 202,
+            "name": "Net amount",
+            "type": "numberfield"
+          },
+          {
+            "id": 203,
+            "name": "Paid",
+            "type": "booleanfield"
+          },
+          {
+            "id": 204,
+            "name": "Number",
+            "type": "textfield"
+          }
+        ]
+      },
+      {
+        "id": 503,
+        "name": "Deliveries",
+        "fields": [
+          {
+            "id": 301,
+            "name": "Delivery",
+            "type": "textfield"
+          },
+          {
+            "id": 302,
+            "name": "Date",
+            "type": "datefield"
+          },
+          {
+            "id": 303,
+            "name": "Status",
+            "type": "singleselectfield",
+            "options": [
+              "Planned",
+              "Packed",
+              "On the way",
+              "Delivered",
+              "Problem"
+            ]
+          },
+          {
+            "id": 304,
+            "name": "Address",
+            "type": "textfield"
+          }
+        ]
+      },
+      {
+        "id": 504,
+        "name": "Tickets",
+        "fields": [
+          {
+            "id": 401,
+            "name": "Ticket",
+            "type": "textfield"
+          },
+          {
+            "id": 402,
+            "name": "Status",
+            "type": "singleselectfield",
+            "options": [
+              "New",
+              "Assigned",
+              "On site",
+              "Done"
+            ]
+          },
+          {
+            "id": 403,
+            "name": "Response deadline",
+            "type": "datefield"
+          }
+        ]
+      },
+      {
+        "id": 505,
+        "name": "Stock items",
+        "fields": [
+          {
+            "id": 501,
+            "name": "Item",
+            "type": "textfield"
+          },
+          {
+            "id": 502,
+            "name": "Quantity",
+            "type": "numberfield"
+          },
+          {
+            "id": 503,
+            "name": "Category",
+            "type": "singleselectfield",
+            "options": [
+              "Filters",
+              "Electronics",
+              "Mechanics"
+            ]
+          }
+        ]
+      },
+      {
+        "id": 506,
+        "name": "Projects",
+        "fields": [
+          {
+            "id": 601,
+            "name": "Full name",
+            "type": "textfield"
+          },
+          {
+            "id": 602,
+            "name": "Machine location",
+            "type": "textfield",
+            "location": true
+          },
+          {
+            "id": 603,
+            "name": "Project type",
+            "type": "singleselectfield",
+            "options": [
+              "Retrofit",
+              "New machine",
+              "Service"
+            ]
+          },
+          {
+            "id": 604,
+            "name": "Status",
+            "type": "singleselectfield",
+            "options": [
+              "Offer",
+              "Production",
+              "Installed",
+              "Cancelled"
+            ]
+          },
+          {
+            "id": 605,
+            "name": "Parent project",
+            "type": "linkrowfield",
+            "link_table_id": 506
+          },
+          {
+            "id": 606,
+            "name": "Customer city",
+            "type": "textfield"
+          }
+        ]
+      }
+    ],
+    "pages": [
+      "home",
+      "orders"
+    ],
+    "menu": {
+      "sections": [
+        {
+          "id": "sec_work",
+          "label": "Work",
+          "subs": [
+            {
+              "id": "orders",
+              "label": "Orders"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "cases": [
+    {
+      "id": "open-orders-count",
+      "lang": "pl",
+      "sentence": "Ile mam otwartych zamówień?",
+      "widget": "stat",
+      "why": "One figure; 'open' = status is not Done.",
+      "synthetic": true,
+      "proposal": {
+        "summary": "New page 'Open orders' with a tile counting orders whose Status is not Done; listed in the menu under Work.",
+        "risk": "low",
+        "ops": [
+          {
+            "kind": "page.create",
+            "method": "POST",
+            "endpoint": "/api/page-config/{page_id}",
+            "target": {
+              "pageId": "ai-open-orders"
+            },
+            "payload": {
+              "pageId": "ai-open-orders",
+              "_v": 3,
+              "views": [
+                {
+                  "id": "v_ai-open-orders",
+                  "label": "Open orders",
+                  "sections": [
+                    {
+                      "id": "s_ai-open-orders",
+                      "header": {
+                        "visible": false,
+                        "title": "",
+                        "frameStyle": "none",
+                        "bgColor": "none",
+                        "buttons": []
+                      },
+                      "body": {
+                        "kind": "composer",
+                        "layout": [
+                          {
+                            "id": "w_open",
+                            "type": "stat",
+                            "x": 0,
+                            "y": 0,
+                            "w": 6,
+                            "h": 8,
+                            "config": {
+                              "tableId": "501",
+                              "field": "",
+                              "aggregation": "count_records",
+                              "title": "Open orders",
+                              "frameStyle": "border",
+                              "decimals": 0,
+                              "filters": {
+                                "logicalOperator": "and",
+                                "conditions": [
+                                  {
+                                    "id": "c1",
+                                    "type": "condition",
+                                    "field": "field_103",
+                                    "fieldUidt": "SingleSelect",
+                                    "operator": "not_equal",
+                                    "value": "Done"
+                                  }
+                                ]
+                              },
+                              "onClick": {
+                                "action": "filtered_list"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "kind": "sidebar.save",
+            "method": "POST",
+            "endpoint": "/api/sidebar/config/full",
+            "target": {
+              "menu": "sidebar"
+            },
+            "payload": {
+              "sections": [
+                {
+                  "id": "sec_work",
+                  "label": "Work",
+                  "subs": [
+                    {
+                      "id": "orders",
+                      "label": "Orders"
+                    },
+                    {
+                      "id": "ai-open-orders",
+                      "label": "Open orders"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "monthly-sales-chart",
+      "lang": "en",
+      "sentence": "Monthly sales chart.",
+      "widget": "chart",
+      "why": "A shape over time; a pivot would be a table of numbers nobody asked for.",
+      "synthetic": true,
+      "proposal": {
+        "summary": "New page 'Sales' with a bar chart of the net amount of invoices per month; listed in the menu under Work.",
+        "risk": "low",
+        "ops": [
+          {
+            "kind": "page.create",
+            "method": "POST",
+            "endpoint": "/api/page-config/{page_id}",
+            "target": {
+              "pageId": "ai-sales"
+            },
+            "payload": {
+              "pageId": "ai-sales",
+              "_v": 3,
+              "views": [
+                {
+                  "id": "v_ai-sales",
+                  "label": "Sales",
+                  "sections": [
+                    {
+                      "id": "s_ai-sales",
+                      "header": {
+                        "visible": false,
+                        "title": "",
+                        "frameStyle": "none",
+                        "bgColor": "none",
+                        "buttons": []
+                      },
+                      "body": {
+                        "kind": "composer",
+                        "layout": [
+                          {
+                            "id": "w_sales",
+                            "type": "chart",
+                            "x": 0,
+                            "y": 0,
+                            "w": 24,
+                            "h": 20,
+                            "config": {
+                              "tableId": "502",
+                              "chartType": "bar",
+                              "title": "Net sales per month",
+                              "x": {
+                                "fieldId": "field_201",
+                                "filter": null,
+                                "dateBucket": "month"
+                              },
+                              "y": {
+                                "agg": "sum",
+                                "fieldId": "field_202",
+                                "label": "Net sales"
+                              },
+                              "group": null,
+                              "y2": null,
+                              "stacking": "standard"
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "kind": "sidebar.save",
+            "method": "POST",
+            "endpoint": "/api/sidebar/config/full",
+            "target": {
+              "menu": "sidebar"
+            },
+            "payload": {
+              "sections": [
+                {
+                  "id": "sec_work",
+                  "label": "Work",
+                  "subs": [
+                    {
+                      "id": "orders",
+                      "label": "Orders"
+                    },
+                    {
+                      "id": "ai-sales",
+                      "label": "Sales"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "not": "pivot"
+    },
+    {
+      "id": "orders-board",
+      "lang": "pl",
+      "sentence": "Pokaż zamówienia jako tablicę, na której przeciągam je między statusami.",
+      "widget": "table",
+      "why": "Stages a card is dragged through = the Kanban view of a table widget, stacked by Status.",
+      "synthetic": true,
+      "proposal": {
+        "summary": "New page 'Orders board': orders as cards in columns by Status, draggable; listed in the menu under Work.",
+        "risk": "low",
+        "ops": [
+          {
+            "kind": "page.create",
+            "method": "POST",
+            "endpoint": "/api/page-config/{page_id}",
+            "target": {
+              "pageId": "ai-orders-board"
+            },
+            "payload": {
+              "pageId": "ai-orders-board",
+              "_v": 3,
+              "views": [
+                {
+                  "id": "v_ai-orders-board",
+                  "label": "Orders board",
+                  "sections": [
+                    {
+                      "id": "s_ai-orders-board",
+                      "header": {
+                        "visible": false,
+                        "title": "",
+                        "frameStyle": "none",
+                        "bgColor": "none",
+                        "buttons": []
+                      },
+                      "body": {
+                        "kind": "composer",
+                        "layout": [
+                          {
+                            "id": "w_board",
+                            "type": "data",
+                            "x": 0,
+                            "y": 0,
+                            "w": 24,
+                            "h": 30,
+                            "_v": 2,
+                            "config": {},
+                            "shared": {
+                              "databaseId": "baserow",
+                              "tableId": "501",
+                              "developerFilter": {
+                                "logicalOperator": "and",
+                                "conditions": []
+                              }
+                            },
+                            "views": [
+                              {
+                                "viewId": "v_board",
+                                "name": "Board",
+                                "type": "kanban",
+                                "sort": [],
+                                "group": [],
+                                "typeConfig": {
+                                  "stackFieldId": "field_103",
+                                  "showUncategorized": false,
+                                  "lines": [
+                                    {
+                                      "size": "main",
+                                      "fields": [
+                                        {
+                                          "fieldId": "field_101"
+                                        }
+                                      ],
+                                      "visibility": "always"
+                                    },
+                                    {
+                                      "size": "small",
+                                      "fields": [
+                                        {
+                                          "fieldId": "field_104"
+                                        }
+                                      ],
+                                      "visibility": "always"
+                                    }
+                                  ]
+                                }
+                              }
+                            ],
+                            "viewAccess": {
+                              "defaultViewId": "v_board",
+                              "allowUserSwitch": false
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "kind": "sidebar.save",
+            "method": "POST",
+            "endpoint": "/api/sidebar/config/full",
+            "target": {
+              "menu": "sidebar"
+            },
+            "payload": {
+              "sections": [
+                {
+                  "id": "sec_work",
+                  "label": "Work",
+                  "subs": [
+                    {
+                      "id": "orders",
+                      "label": "Orders"
+                    },
+                    {
+                      "id": "ai-orders-board",
+                      "label": "Orders board"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "not": "matrix"
+    },
+    {
+      "id": "orders-calendar",
+      "lang": "en",
+      "sentence": "Put the orders on a calendar by their due date.",
+      "widget": "table",
+      "why": "Records on days = the Calendar view of a table widget.",
+      "synthetic": true,
+      "proposal": {
+        "summary": "New page 'Orders calendar': each order on its Due date, coloured by Status; listed in the menu under Work.",
+        "risk": "low",
+        "ops": [
+          {
+            "kind": "page.create",
+            "method": "POST",
+            "endpoint": "/api/page-config/{page_id}",
+            "target": {
+              "pageId": "ai-orders-calendar"
+            },
+            "payload": {
+              "pageId": "ai-orders-calendar",
+              "_v": 3,
+              "views": [
+                {
+                  "id": "v_ai-orders-calendar",
+                  "label": "Orders calendar",
+                  "sections": [
+                    {
+                      "id": "s_ai-orders-calendar",
+                      "header": {
+                        "visible": false,
+                        "title": "",
+                        "frameStyle": "none",
+                        "bgColor": "none",
+                        "buttons": []
+                      },
+                      "body": {
+                        "kind": "composer",
+                        "layout": [
+                          {
+                            "id": "w_cal",
+                            "type": "data",
+                            "x": 0,
+                            "y": 0,
+                            "w": 24,
+                            "h": 30,
+                            "_v": 2,
+                            "config": {},
+                            "shared": {
+                              "databaseId": "baserow",
+                              "tableId": "501",
+                              "developerFilter": {
+                                "logicalOperator": "and",
+                                "conditions": []
+                              }
+                            },
+                            "views": [
+                              {
+                                "viewId": "v_cal",
+                                "name": "Calendar",
+                                "type": "calendar",
+                                "sort": [],
+                                "group": [],
+                                "typeConfig": {
+                                  "dateFieldId": "field_104",
+                                  "titleFieldId": "field_101",
+                                  "eventSize": "M",
+                                  "size": "auto",
+                                  "colorRules": {
+                                    "backgroundField": "field_103"
+                                  }
+                                }
+                              }
+                            ],
+                            "viewAccess": {
+                              "defaultViewId": "v_cal",
+                              "allowUserSwitch": false
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "kind": "sidebar.save",
+            "method": "POST",
+            "endpoint": "/api/sidebar/config/full",
+            "target": {
+              "menu": "sidebar"
+            },
+            "payload": {
+              "sections": [
+                {
+                  "id": "sec_work",
+                  "label": "Work",
+                  "subs": [
+                    {
+                      "id": "orders",
+                      "label": "Orders"
+                    },
+                    {
+                      "id": "ai-orders-calendar",
+                      "label": "Orders calendar"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "not": "scheduler"
+    },
+    {
+      "id": "invoices-per-month-summary",
+      "lang": "pl",
+      "sentence": "Zestawienie per miesiąc: ile faktur wystawiono, ile opłacono i suma netto.",
+      "widget": "pivot",
+      "why": "Numbers read cell by cell, each column with its own filter.",
+      "synthetic": true,
+      "proposal": {
+        "summary": "New page 'Invoice summary': per month the number issued, the number paid and the net total; listed in the menu under Work.",
+        "risk": "low",
+        "ops": [
+          {
+            "kind": "page.create",
+            "method": "POST",
+            "endpoint": "/api/page-config/{page_id}",
+            "target": {
+              "pageId": "ai-invoice-summary"
+            },
+            "payload": {
+              "pageId": "ai-invoice-summary",
+              "_v": 3,
+              "views": [
+                {
+                  "id": "v_ai-invoice-summary",
+                  "label": "Invoice summary",
+                  "sections": [
+                    {
+                      "id": "s_ai-invoice-summary",
+                      "header": {
+                        "visible": false,
+                        "title": "",
+                        "frameStyle": "none",
+                        "bgColor": "none",
+                        "buttons": []
+                      },
+                      "body": {
+                        "kind": "composer",
+                        "layout": [
+                          {
+                            "id": "w_pivot",
+                            "type": "pivot",
+                            "x": 0,
+                            "y": 0,
+                            "w": 24,
+                            "h": 20,
+                            "config": {
+                              "tableId": "502",
+                              "title": "Invoices per month",
+                              "rows": {
+                                "fieldId": "field_201",
+                                "dateBucket": "month",
+                                "order": "desc"
+                              },
+                              "metrics": [
+                                {
+                                  "_id": "m1",
+                                  "label": "Issued",
+                                  "agg": "count",
+                                  "fieldId": ""
+                                },
+                                {
+                                  "_id": "m2",
+                                  "label": "Paid",
+                                  "agg": "count",
+                                  "fieldId": "",
+                                  "filter": {
+                                    "logicalOperator": "and",
+                                    "conditions": [
+                                      {
+                                        "id": "c1",
+                                        "type": "condition",
+                                        "field": "field_203",
+                                        "fieldUidt": "Checkbox",
+                                        "operator": "boolean",
+                                        "value": "1"
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "_id": "m3",
+                                  "label": "Net total",
+                                  "agg": "sum",
+                                  "fieldId": "field_202"
+                                }
+                              ]
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "kind": "sidebar.save",
+            "method": "POST",
+            "endpoint": "/api/sidebar/config/full",
+            "target": {
+              "menu": "sidebar"
+            },
+            "payload": {
+              "sections": [
+                {
+                  "id": "sec_work",
+                  "label": "Work",
+                  "subs": [
+                    {
+                      "id": "orders",
+                      "label": "Orders"
+                    },
+                    {
+                      "id": "ai-invoice-summary",
+                      "label": "Invoice summary"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "not": "chart"
+    },
+    {
+      "id": "overdue-orders-red",
+      "lang": "en",
+      "sentence": "Show how many orders are overdue, in red if there are any.",
+      "widget": "stat",
+      "why": "One number with a colour; 'overdue' is relative to today, so the condition uses the word today.",
+      "synthetic": true,
+      "proposal": {
+        "summary": "New page 'Overdue' with a tile counting unfinished orders past their Due date, red when above zero; listed in the menu under Work.",
+        "risk": "low",
+        "ops": [
+          {
+            "kind": "page.create",
+            "method": "POST",
+            "endpoint": "/api/page-config/{page_id}",
+            "target": {
+              "pageId": "ai-overdue"
+            },
+            "payload": {
+              "pageId": "ai-overdue",
+              "_v": 3,
+              "views": [
+                {
+                  "id": "v_ai-overdue",
+                  "label": "Overdue",
+                  "sections": [
+                    {
+                      "id": "s_ai-overdue",
+                      "header": {
+                        "visible": false,
+                        "title": "",
+                        "frameStyle": "none",
+                        "bgColor": "none",
+                        "buttons": []
+                      },
+                      "body": {
+                        "kind": "composer",
+                        "layout": [
+                          {
+                            "id": "w_overdue",
+                            "type": "stat",
+                            "x": 0,
+                            "y": 0,
+                            "w": 6,
+                            "h": 8,
+                            "config": {
+                              "tableId": "501",
+                              "field": "",
+                              "aggregation": "count_records",
+                              "title": "Overdue orders",
+                              "frameStyle": "border",
+                              "decimals": 0,
+                              "filters": {
+                                "logicalOperator": "and",
+                                "conditions": [
+                                  {
+                                    "id": "c1",
+                                    "type": "condition",
+                                    "field": "field_104",
+                                    "fieldUidt": "Date",
+                                    "operator": "date_is_before",
+                                    "value": "today"
+                                  },
+                                  {
+                                    "id": "c2",
+                                    "type": "condition",
+                                    "field": "field_103",
+                                    "fieldUidt": "SingleSelect",
+                                    "operator": "not_equal",
+                                    "value": "Done"
+                                  }
+                                ]
+                              },
+                              "onClick": {
+                                "action": "filtered_list"
+                              },
+                              "colorRules": [
+                                {
+                                  "id": "zero",
+                                  "operator": "=",
+                                  "value": "0",
+                                  "color": "#22c55e",
+                                  "applyBg": true
+                                },
+                                {
+                                  "id": "otherwise",
+                                  "operator": "otherwise",
+                                  "color": "#ef4444",
+                                  "applyBg": true
+                                }
+                              ]
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "kind": "sidebar.save",
+            "method": "POST",
+            "endpoint": "/api/sidebar/config/full",
+            "target": {
+              "menu": "sidebar"
+            },
+            "payload": {
+              "sections": [
+                {
+                  "id": "sec_work",
+                  "label": "Work",
+                  "subs": [
+                    {
+                      "id": "orders",
+                      "label": "Orders"
+                    },
+                    {
+                      "id": "ai-overdue",
+                      "label": "Overdue"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "catering-deliveries-page",
+      "lang": "pl",
+      "sentence": "Zrób mi stronę dostaw: kalendarz, tablica po statusie i ile mamy dziś.",
+      "widget": "template",
+      "why": "Matches the catering pattern; the ready template maps onto the existing Deliveries table.",
+      "synthetic": true,
+      "proposal": {
+        "summary": "Apply the 'Catering deliveries' template to the Deliveries table as a new page.",
+        "risk": "low",
+        "ops": [
+          {
+            "kind": "template.apply",
+            "method": "POST",
+            "endpoint": "/api/templates/{template_id}/apply",
+            "target": {
+              "templateId": "catering-dostawy"
+            },
+            "payload": {
+              "pageId": "ai-deliveries",
+              "mapping": {
+                "tables": {
+                  "main": 503
+                },
+                "fields": {
+                  "date": 302,
+                  "status": 303,
+                  "title": 301
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "service-tickets-page",
+      "lang": "en",
+      "sentence": "I need a page for service tickets: a board by status and the ones past the deadline on top.",
+      "widget": "template",
+      "why": "Matches the service pattern; the ready template maps onto the existing Tickets table.",
+      "synthetic": true,
+      "proposal": {
+        "summary": "Apply the 'Service tickets' template to the Tickets table as a new page.",
+        "risk": "low",
+        "ops": [
+          {
+            "kind": "template.apply",
+            "method": "POST",
+            "endpoint": "/api/templates/{template_id}/apply",
+            "target": {
+              "templateId": "serwis-zgloszenia"
+            },
+            "payload": {
+              "pageId": "ai-tickets",
+              "mapping": {
+                "tables": {
+                  "main": 504
+                },
+                "fields": {
+                  "status": 402,
+                  "due": 403,
+                  "title": 401
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "warehouse-stock-page",
+      "lang": "pl",
+      "sentence": "Potrzebuję strony ze stanami magazynowymi.",
+      "widget": "template",
+      "why": "Matches the warehouse pattern; the ready template maps onto the existing Stock items table.",
+      "synthetic": true,
+      "proposal": {
+        "summary": "Apply the 'Warehouse stock' template to the Stock items table as a new page.",
+        "risk": "low",
+        "ops": [
+          {
+            "kind": "template.apply",
+            "method": "POST",
+            "endpoint": "/api/templates/{template_id}/apply",
+            "target": {
+              "templateId": "magazyn-stany"
+            },
+            "payload": {
+              "pageId": "ai-stock",
+              "mapping": {
+                "tables": {
+                  "main": 505
+                },
+                "fields": {
+                  "title": 501,
+                  "qty": 502,
+                  "category": 503
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "orders-by-status-pie",
+      "lang": "en",
+      "sentence": "What share of orders is in each status? A pie is fine.",
+      "widget": "chart",
+      "why": "A share across categories; a stat would give one number, not the split.",
+      "synthetic": true,
+      "proposal": {
+        "summary": "New page 'Order status' with a pie chart of orders per Status; listed in the menu under Work.",
+        "risk": "low",
+        "ops": [
+          {
+            "kind": "page.create",
+            "method": "POST",
+            "endpoint": "/api/page-config/{page_id}",
+            "target": {
+              "pageId": "ai-order-status"
+            },
+            "payload": {
+              "pageId": "ai-order-status",
+              "_v": 3,
+              "views": [
+                {
+                  "id": "v_ai-order-status",
+                  "label": "Order status",
+                  "sections": [
+                    {
+                      "id": "s_ai-order-status",
+                      "header": {
+                        "visible": false,
+                        "title": "",
+                        "frameStyle": "none",
+                        "bgColor": "none",
+                        "buttons": []
+                      },
+                      "body": {
+                        "kind": "composer",
+                        "layout": [
+                          {
+                            "id": "w_pie",
+                            "type": "chart",
+                            "x": 0,
+                            "y": 0,
+                            "w": 12,
+                            "h": 20,
+                            "config": {
+                              "tableId": "501",
+                              "chartType": "pie",
+                              "title": "Orders by status",
+                              "x": {
+                                "fieldId": "field_103",
+                                "filter": null
+                              },
+                              "y": {
+                                "agg": "count",
+                                "fieldId": "",
+                                "label": "Orders"
+                              },
+                              "group": null,
+                              "y2": null,
+                              "legend": "right"
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "kind": "sidebar.save",
+            "method": "POST",
+            "endpoint": "/api/sidebar/config/full",
+            "target": {
+              "menu": "sidebar"
+            },
+            "payload": {
+              "sections": [
+                {
+                  "id": "sec_work",
+                  "label": "Work",
+                  "subs": [
+                    {
+                      "id": "orders",
+                      "label": "Orders"
+                    },
+                    {
+                      "id": "ai-order-status",
+                      "label": "Order status"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "not": "stat"
+    },
+    {
+      "id": "driver-notes-field",
+      "lang": "pl",
+      "sentence": "Dodaj do Dostaw pole na uwagi kierowcy, może być długi tekst.",
+      "widget": null,
+      "why": "Structure, not a page: one new field on an existing table. Type names on this route are Baserow's (long_text, single_select, link_row...).",
+      "synthetic": true,
+      "proposal": {
+        "summary": "New long-text field 'Driver notes' in the Deliveries table.",
+        "risk": "low",
+        "ops": [
+          {
+            "kind": "field.create",
+            "method": "POST",
+            "endpoint": "/api/raw/tables/{table_id}/fields",
+            "target": {
+              "tableId": 503
+            },
+            "payload": {
+              "name": "Driver notes",
+              "type": "long_text"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "vehicles-table",
+      "lang": "en",
+      "sentence": "I need a table for our vans.",
+      "widget": null,
+      "why": "A new table first, alone: its id is only known after it exists, so its fields come in the NEXT proposal (field.create with the new tableId). Ask which columns before you propose them.",
+      "synthetic": true,
+      "proposal": {
+        "summary": "New table 'Vehicles' (it starts with the default columns; the van fields follow in a second proposal).",
+        "risk": "low",
+        "ops": [
+          {
+            "kind": "table.create",
+            "method": "POST",
+            "endpoint": "/api/raw/tables",
+            "target": {
+              "new": "Vehicles"
+            },
+            "payload": {
+              "name": "Vehicles"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "delivery-address-location",
+      "lang": "en",
+      "sentence": "The Address field in Deliveries holds addresses - make it a location so we can show deliveries on a map.",
+      "widget": null,
+      "why": "Settings, not structure: a Location is a TEXT field with EDABLO's own setting `location: true` (field_meta), so the op is field_meta.save on the existing field - field.update cannot set it. The payload names only the settings that change. A brand-new address field is two proposals: field.create first, then field_meta.save with the new field id. A map page (RouteMap) can read the field once it is a location.",
+      "synthetic": true,
+      "proposal": {
+        "summary": "Make 'Address' in Deliveries a location field (shown as an address with a map pin).",
+        "risk": "low",
+        "ops": [
+          {
+            "kind": "field_meta.save",
+            "method": "PUT",
+            "endpoint": "/api/field-meta/{table_id}",
+            "target": {
+              "tableId": 503,
+              "fieldId": 304
+            },
+            "payload": {
+              "location": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "projects-map",
+      "lang": "pl",
+      "sentence": "Zrób stronę Mapa realizacji: projekty na mapie z pola Lokalizacja maszyny, etykieta Pełna nazwa, start w Testowo, kolor pinezki według typu projektu, tylko te w produkcji i bez anulowanych.",
+      "widget": "map",
+      "why": "Places with a run from a start: a route map. The pins come from a Location field (a text field with location: true) - a plain text address column would be refused; turn it into a location first (field_meta.save). A pin has ONE colour: backgroundField takes the select's option colours; the stripe would win over it, so it stays empty. Never write `plan` - the map saves it itself. `start` carries coordinates (from the edablo_location tool): an address alone is not looked up.",
+      "synthetic": true,
+      "proposal": {
+        "summary": "New page 'Mapa realizacji': projects in production (not cancelled) as pins from 'Machine location', labelled with 'Full name', coloured by project type, run starting in Testowo; listed in the menu under Work.",
+        "risk": "low",
+        "ops": [
+          {
+            "kind": "page.create",
+            "method": "POST",
+            "endpoint": "/api/page-config/{page_id}",
+            "target": {
+              "pageId": "ai-mapa-realizacji"
+            },
+            "payload": {
+              "pageId": "ai-mapa-realizacji",
+              "_v": 3,
+              "views": [
+                {
+                  "id": "v_ai-mapa-realizacji",
+                  "label": "Mapa realizacji",
+                  "sections": [
+                    {
+                      "id": "s_ai-mapa-realizacji",
+                      "header": {
+                        "visible": false,
+                        "title": "",
+                        "frameStyle": "none",
+                        "bgColor": "none",
+                        "buttons": []
+                      },
+                      "body": {
+                        "kind": "composer",
+                        "layout": [
+                          {
+                            "id": "w_projmap",
+                            "type": "map",
+                            "x": 0,
+                            "y": 0,
+                            "w": 24,
+                            "h": 32,
+                            "config": {
+                              "title": "Mapa realizacji",
+                              "tableId": "506",
+                              "locationFieldId": "field_602",
+                              "labelFieldId": "field_601",
+                              "start": "{\"address\": \"Testowo\", \"lat\": 52.2297, \"lng\": 21.0122}",
+                              "endMode": "same",
+                              "strategy": "time",
+                              "filters": {
+                                "logicalOperator": "and",
+                                "conditions": [
+                                  {
+                                    "id": "f_prod",
+                                    "type": "condition",
+                                    "field": "field_604",
+                                    "fieldUidt": "SingleSelect",
+                                    "operator": "equal",
+                                    "value": "Production"
+                                  },
+                                  {
+                                    "id": "f_canc",
+                                    "type": "condition",
+                                    "field": "field_604",
+                                    "fieldUidt": "SingleSelect",
+                                    "operator": "not_equal",
+                                    "value": "Cancelled"
+                                  }
+                                ]
+                              },
+                              "colorRules": {
+                                "backgroundField": "field_603"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "kind": "sidebar.save",
+            "method": "POST",
+            "endpoint": "/api/sidebar/config/full",
+            "target": {
+              "menu": "sidebar"
+            },
+            "payload": {
+              "sections": [
+                {
+                  "id": "sec_work",
+                  "label": "Work",
+                  "subs": [
+                    {
+                      "id": "orders",
+                      "label": "Orders"
+                    },
+                    {
+                      "id": "ai-mapa-realizacji",
+                      "label": "Mapa realizacji"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "not": "table"
+    },
+    {
+      "id": "projects-tree",
+      "lang": "en",
+      "sentence": "Show projects as a tree: main projects with their sub-projects under them.",
+      "widget": "tree",
+      "why": "Things nest, and the table links to itself (Parent project): a tree. The parent must be a link to the SAME table - a link to another table is refused. What a row shows is slot1FieldId / slot2Fields; the older labelFieldId / extraFieldId are refused.",
+      "synthetic": true,
+      "proposal": {
+        "summary": "New page 'Project tree': projects nested under their parent project, first level open, with the status next to each; listed in the menu under Work.",
+        "risk": "low",
+        "ops": [
+          {
+            "kind": "page.create",
+            "method": "POST",
+            "endpoint": "/api/page-config/{page_id}",
+            "target": {
+              "pageId": "ai-project-tree"
+            },
+            "payload": {
+              "pageId": "ai-project-tree",
+              "_v": 3,
+              "views": [
+                {
+                  "id": "v_ai-project-tree",
+                  "label": "Project tree",
+                  "sections": [
+                    {
+                      "id": "s_ai-project-tree",
+                      "header": {
+                        "visible": false,
+                        "title": "",
+                        "frameStyle": "none",
+                        "bgColor": "none",
+                        "buttons": []
+                      },
+                      "body": {
+                        "kind": "composer",
+                        "layout": [
+                          {
+                            "id": "w_projtree",
+                            "type": "tree",
+                            "x": 0,
+                            "y": 0,
+                            "w": 12,
+                            "h": 24,
+                            "config": {
+                              "title": "Projects and sub-projects",
+                              "tableId": "506",
+                              "parentFieldId": "field_605",
+                              "startOpen": "roots",
+                              "showCounts": true,
+                              "slot1FieldId": "field_601",
+                              "slot2Fields": [
+                                {
+                                  "fieldId": "field_604",
+                                  "label": "Status"
+                                }
+                              ],
+                              "colorRules": {
+                                "leftBorderField": "field_604"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "kind": "sidebar.save",
+            "method": "POST",
+            "endpoint": "/api/sidebar/config/full",
+            "target": {
+              "menu": "sidebar"
+            },
+            "payload": {
+              "sections": [
+                {
+                  "id": "sec_work",
+                  "label": "Work",
+                  "subs": [
+                    {
+                      "id": "orders",
+                      "label": "Orders"
+                    },
+                    {
+                      "id": "ai-project-tree",
+                      "label": "Project tree"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "not": "table"
+    },
+    {
+      "id": "orders-alert-board",
+      "lang": "pl",
+      "sentence": "Chcę jedno miejsce, które pokazuje, co wymaga reakcji: zamówienia po terminie na czerwono i nowe zamówienia warte razem ponad 50 tysięcy na żółto.",
+      "widget": "alerts",
+      "why": "Several conditions, each 'is it over a threshold now', in one place: an alert board, not a stat per condition. A rule names its number field by TITLE ('Amount'), not by field_N - the board stores it that way. Each rule has its own key and its own filter on its own table.",
+      "synthetic": true,
+      "proposal": {
+        "summary": "New page 'Alarmy' with an alert board: overdue orders (red, any) and new orders worth over 50 000 in total (amber); listed in the menu under Work.",
+        "risk": "low",
+        "ops": [
+          {
+            "kind": "page.create",
+            "method": "POST",
+            "endpoint": "/api/page-config/{page_id}",
+            "target": {
+              "pageId": "ai-alarmy"
+            },
+            "payload": {
+              "pageId": "ai-alarmy",
+              "_v": 3,
+              "views": [
+                {
+                  "id": "v_ai-alarmy",
+                  "label": "Alarmy",
+                  "sections": [
+                    {
+                      "id": "s_ai-alarmy",
+                      "header": {
+                        "visible": false,
+                        "title": "",
+                        "frameStyle": "none",
+                        "bgColor": "none",
+                        "buttons": []
+                      },
+                      "body": {
+                        "kind": "composer",
+                        "layout": [
+                          {
+                            "id": "w_alarmy",
+                            "type": "alerts",
+                            "x": 0,
+                            "y": 0,
+                            "w": 12,
+                            "h": 18,
+                            "config": {
+                              "title": "Co wymaga reakcji",
+                              "refreshSec": 60,
+                              "showQuiet": true,
+                              "rules": [
+                                {
+                                  "key": "r_overdue",
+                                  "label": "Zamówienia po terminie",
+                                  "severity": "red",
+                                  "tableId": "501",
+                                  "aggregation": "count_records",
+                                  "op": "gt",
+                                  "threshold": 0,
+                                  "quietLabel": "Nic po terminie",
+                                  "filters": {
+                                    "logicalOperator": "and",
+                                    "conditions": [
+                                      {
+                                        "id": "c1",
+                                        "type": "condition",
+                                        "field": "field_104",
+                                        "fieldUidt": "Date",
+                                        "operator": "date_is_before",
+                                        "value": "today"
+                                      },
+                                      {
+                                        "id": "c2",
+                                        "type": "condition",
+                                        "field": "field_103",
+                                        "fieldUidt": "SingleSelect",
+                                        "operator": "not_equal",
+                                        "value": "Done"
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "key": "r_new_value",
+                                  "label": "Nowe zamówienia powyżej 50 000",
+                                  "severity": "amber",
+                                  "tableId": "501",
+                                  "aggregation": "sum",
+                                  "field": "Amount",
+                                  "op": "gt",
+                                  "threshold": 50000,
+                                  "filters": {
+                                    "logicalOperator": "and",
+                                    "conditions": [
+                                      {
+                                        "id": "c3",
+                                        "type": "condition",
+                                        "field": "field_103",
+                                        "fieldUidt": "SingleSelect",
+                                        "operator": "equal",
+                                        "value": "New"
+                                      }
+                                    ]
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "kind": "sidebar.save",
+            "method": "POST",
+            "endpoint": "/api/sidebar/config/full",
+            "target": {
+              "menu": "sidebar"
+            },
+            "payload": {
+              "sections": [
+                {
+                  "id": "sec_work",
+                  "label": "Work",
+                  "subs": [
+                    {
+                      "id": "orders",
+                      "label": "Orders"
+                    },
+                    {
+                      "id": "ai-alarmy",
+                      "label": "Alarmy"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "not": "stat"
+    }
+  ]
+}

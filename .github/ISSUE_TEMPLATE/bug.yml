@@ -1,0 +1,25 @@
+name: Bug
+description: Something does not work as it should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: "Remove passwords, keys and personal data from logs and screenshots. A vulnerability? Use the Security tab instead."
+  - type: textarea
+    id: what
+    attributes: { label: What happened, description: "What you did, what you expected, what you got." }
+    validations: { required: true }
+  - type: textarea
+    id: steps
+    attributes: { label: Steps to reproduce }
+    validations: { required: true }
+  - type: input
+    id: version
+    attributes: { label: Version, description: "EDABLO_VERSION, or the output of: docker compose exec panel edablo check" }
+    validations: { required: true }
+  - type: input
+    id: browser
+    attributes: { label: Browser and device }
+  - type: textarea
+    id: logs
+    attributes: { label: Log lines, description: "docker compose logs --tail 100 panel", render: text }

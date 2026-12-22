@@ -1,0 +1,162 @@
+{
+  "panel": {
+    "ariaLabel": "Asystent AI",
+    "modeAria": "Tryb asystenta",
+    "mode": {
+      "ask": "Pytaj",
+      "design": "Projektant"
+    },
+    "resize": "Przeciągnij, aby zmienić rozmiar",
+    "back": "Wstecz",
+    "conversations": "Rozmowy",
+    "titleAsk": "Zapytaj o swoje dane",
+    "titleDesign": "Pomóż mi zbudować",
+    "history": "Historia rozmów",
+    "close": "Zamknij (Esc)",
+    "newConversation": "Nowa rozmowa",
+    "pending_one": "{{count}} propozycja AI czeka na Twoją decyzję",
+    "pending_few": "{{count}} propozycje AI czekają na Twoją decyzję",
+    "pending_many": "{{count}} propozycji AI czeka na Twoją decyzję",
+    "pending_other": "{{count}} propozycji AI czeka na Twoją decyzję",
+    "review": "Przejrzyj",
+    "autoNew": "Rozpoczęto nową rozmowę po przerwie. Poprzednia jest w Historii.",
+    "newTopic": "Nowy temat? Nowa rozmowa jest szybsza i tańsza przy niezwiązanym pytaniu.",
+    "startNew": "Rozpocznij nową rozmowę",
+    "dismiss": "Zamknij podpowiedź",
+    "unavailable": "Niedostępne",
+    "placeholderAsk": "Zapytaj o swoje dane...",
+    "placeholderDesign": "Opisz, co chcesz zbudować...",
+    "stop": "Zatrzymaj",
+    "send": "Wyślij"
+  },
+  "usage": {
+    "allAiOfLimit": "Zapytania AI dzisiaj (wszystkie funkcje): {{used}} z {{limit}}",
+    "messagesOfLimit": "Wykorzystano dzisiaj: {{used}} z {{limit}} wiadomości",
+    "messages_one": "Wykorzystano dzisiaj: {{count}} wiadomość",
+    "messages_few": "Wykorzystano dzisiaj: {{count}} wiadomości",
+    "messages_many": "Wykorzystano dzisiaj: {{count}} wiadomości",
+    "messages_other": "Wykorzystano dzisiaj: {{count}} wiadomości",
+    "creditsMonth": "Kredyty AI w tym miesiącu: {{pct}}%",
+    "spendMonth": "Limit wydatków AI w tym miesiącu: {{pct}}%",
+    "creditsTip": "Wspólne dla wszystkich funkcji AI w tej przestrzeni roboczej, w tym obu trybów asystenta."
+  },
+  "button": {
+    "title": "Asystent AI ({{shortcut}})",
+    "titlePending_one": "Asystent AI ({{shortcut}}) - {{count}} propozycja AI czeka na przegląd",
+    "titlePending_few": "Asystent AI ({{shortcut}}) - {{count}} propozycje AI czekają na przegląd",
+    "titlePending_many": "Asystent AI ({{shortcut}}) - {{count}} propozycji AI czeka na przegląd",
+    "titlePending_other": "Asystent AI ({{shortcut}}) - {{count}} propozycji AI czeka na przegląd",
+    "label": "Asystent"
+  },
+  "empty": {
+    "design": {
+      "intro": "Opisz własnymi słowami, czego chcesz. Asystent przygotuje propozycję; nic się nie zmieni, dopóki jej nie przejrzysz i nie klikniesz Zastosuj.",
+      "example1": "Zbuduj stronę z tabelą otwartych zgłoszeń serwisowych i kafelkiem, który je zlicza",
+      "example2": "Dodaj pole „Termin” do Zamówień i pokaż je na stronie zamówień",
+      "example3": "Jakie mam tabele i jak są ze sobą powiązane?"
+    },
+    "ask": {
+      "intro": "Zapytaj o swoje dane własnymi słowami. Asystent czyta tylko to, co możesz otworzyć w panelu, i podaje linki do użytych rekordów. Może zaproponować zmianę rekordu; nic się nie zmieni, dopóki nie klikniesz Zastosuj, a asystent niczego nie wysyła.",
+      "example1": "Które zamówienia wciąż czekają na dostawę?",
+      "example2": "Co uzgodniono z tym dostawcą, według e-maili?",
+      "example3": "Gdzie znajdę klientów tego projektu?"
+    }
+  },
+  "refusal": {
+    "forbidden": "Asystent jest dostępny dla właścicieli i projektantów tej przestrzeni roboczej.",
+    "disabled": "Asystent AI jest wyłączony dla tej przestrzeni roboczej. Właściciel może go włączyć w Ustawienia > AI.",
+    "noKey": "Asystent AI nie jest jeszcze skonfigurowany na tym serwerze. Poproś administratora edablo o jego podłączenie.",
+    "limit": "Wykorzystano wszystkie dzisiejsze wiadomości do asystenta. Limit odnowi się jutro.",
+    "limitAllAi": "Wykorzystano wszystkie dzisiejsze zapytania AI (liczą się wszystkie funkcje AI). Limit odnowi się jutro.",
+    "upstream": "Usługa AI jest teraz zajęta. Poczekaj chwilę i wyślij wiadomość ponownie.",
+    "network": "Nie można połączyć się z serwerem. Sprawdź połączenie i spróbuj ponownie.",
+    "internal": "Coś poszło nie tak po naszej stronie. Spróbuj ponownie; jeśli problem się powtarza, rozpocznij nową rozmowę.",
+    "noAnswer": "Asystent nie odpowiedział. Spróbuj ponownie.",
+    "stopped": "Zatrzymano.",
+    "generic": "Coś poszło nie tak. Spróbuj ponownie.",
+    "status400": "Żądanie nie zostało przyjęte. Odśwież stronę i spróbuj ponownie.",
+    "status401": "Twoja sesja wygasła. Zaloguj się ponownie.",
+    "status403": "Nie masz uprawnień do wykonania tej czynności.",
+    "status404": "Ten element już nie istnieje. Odśwież stronę.",
+    "status409": "To zostało już zmienione lub obsłużone gdzie indziej. Odśwież, aby zobaczyć aktualny stan.",
+    "status423": "Przestrzeń robocza jest teraz w trakcie konserwacji. Spróbuj ponownie za kilka minut.",
+    "timeout": "Serwer odpowiadał zbyt długo. Spróbuj ponownie za chwilę.",
+    "rateLimit": "Usługa AI jest zajęta lub osiągnięto limit. Poczekaj chwilę i spróbuj ponownie.",
+    "busy": "Usługa jest teraz zajęta. Poczekaj chwilę i spróbuj ponownie.",
+    "server": "Coś poszło nie tak po naszej stronie. Spróbuj ponownie; jeśli problem się powtarza, powiadom administratora."
+  },
+  "budget": {
+    "owner": "Ta przestrzeń robocza wykorzystała w tym miesiącu wszystkie kredyty AI ze swojego planu. Otwórz Przestrzeń robocza > AI, aby przejrzeć plan.",
+    "member": "Ta przestrzeń robocza wykorzystała w tym miesiącu wszystkie kredyty AI ze swojego planu. Poproś właściciela przestrzeni o jego zwiększenie."
+  },
+  "progress": {
+    "thinking": "Myślę",
+    "inTable": "{{what}} w: {{table}}",
+    "line": "{{what}}...",
+    "lineStep": "{{what}}... (krok {{step}})",
+    "tool": {
+      "schema": "Czytam Twoje tabele",
+      "pages": "Przeglądam Twoje strony",
+      "docs": "Sprawdzam, jak działa edablo",
+      "propose": "Przygotowuję propozycję",
+      "tables": "Przeglądam Twoje tabele",
+      "search": "Przeszukuję Twoje dane",
+      "record": "Czytam rekord",
+      "location": "Szukam miejsca",
+      "other": "Pracuję"
+    }
+  },
+  "card": {
+    "proposal": "Propozycja",
+    "fallbackSummary": "Zmiany w Twoim panelu",
+    "seePreview": "Zobacz podgląd",
+    "open": "Otwórz",
+    "nothingChanges": "Nic się nie zmieni, dopóki tego nie zastosujesz.",
+    "appliedNote": "W wersji roboczej. Opublikuj, gdy będziesz gotowy.",
+    "proposedChange": "Proponowana zmiana",
+    "newRecordIn": "Nowy rekord w: {{table}}",
+    "empty": "(puste)",
+    "apply": "Zastosuj",
+    "reject": "Odrzuć",
+    "undo": "Cofnij",
+    "undoApplied": "Cofnij zastosowane zmiany",
+    "unreadable": "Nie udało się odczytać tej propozycji. Spróbuj ponownie.",
+    "generic": "Coś poszło nie tak.",
+    "appliedMoved": "Zastosowano. Wartość: {{fields}} zmieniła się od czasu propozycji; Cofnij przywróci wartość sprzed chwili."
+  },
+  "thread": {
+    "loading": "Ładowanie...",
+    "empty": "Brak rozmów.",
+    "untitled": "Rozmowa bez tytułu",
+    "delete": "Usuń rozmowę",
+    "confirmMessage": "**Usunąć tę rozmowę?**\n\n„{{title}}” i wszystkie jej wiadomości zostaną usunięte. Tej operacji nie można cofnąć.",
+    "confirmLabel": "Usuń"
+  },
+  "profile": {
+    "title": "Profil firmy",
+    "intro": "Asystent AI czyta to na początku każdej rozmowy, dzięki czemu mówi o Twojej firmie Twoimi słowami. Zostaw puste, a asystent zaproponuje wypełnienie.",
+    "loadError": "Nie udało się wczytać profilu firmy.",
+    "saveError": "Nie udało się zapisać profilu firmy.",
+    "loading": "Ładowanie…",
+    "industry": "Branża",
+    "notSet": "Nie ustawiono",
+    "industryCatering": "Catering dietetyczny",
+    "industryService": "Serwis / praca w terenie",
+    "industryWarehouse": "Magazyn / zapasy",
+    "industryOther": "Inna",
+    "about": "O firmie",
+    "aboutPlaceholder": "Co sprzedajesz, komu i jak wygląda typowy dzień.",
+    "vocabulary": "Twoje słownictwo",
+    "vocabularyHint": "Słowa używane w Twoim zespole, których osoba z zewnątrz by nie zrozumiała.",
+    "term": "Pojęcie",
+    "meaning": "Co oznacza tutaj",
+    "removeTerm": "Usuń pojęcie",
+    "addTerm": "Dodaj pojęcie",
+    "hints": "Wskazówki dla asystenta danych",
+    "hintsHelp": "Gdzie czego szukać, jedna wskazówka w wierszu. Używane, gdy ktoś pyta o Twoje dane.",
+    "hintsPlaceholder": "Dostawy -> Zamówienia wychodzące\nKorespondencja z dostawcami -> E-maile",
+    "save": "Zapisz profil",
+    "saving": "Zapisywanie…",
+    "noChanges": "Brak niezapisanych zmian."
+  }
+}

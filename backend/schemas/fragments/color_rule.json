@@ -1,0 +1,6 @@
+{"type": "object", "additionalProperties": false, "description": "One colour rule: a colour applied while the row passes the conditions.", "x-pl": "Jedna reguła koloru: kolor stosowany, gdy wiersz spełnia warunki.", "properties": {
+  "id": {"type": "string", "description": "Rule id.", "x-pl": "Id reguły."},
+  "color": {"type": "string", "description": "Colour applied.", "x-pl": "Nakładany kolor."},
+  "blink": {"type": "boolean", "description": "The row blinks while the rule holds.", "x-pl": "Wiersz miga, gdy reguła jest spełniona."},
+  "conditions": {"x-use": "filter_tree", "description": "When the colour applies.", "x-pl": "Kiedy kolor obowiązuje."}
+}}

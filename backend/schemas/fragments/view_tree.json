@@ -1,0 +1,48 @@
+{
+  "$comment": "T2151 (audit S-27): the tree as a VIEW of a data widget, merged into type_config by x-props. Same keys as widgets/tree.json config, which is the same component through the view adapter; keys another view type already defines stay with that definition (a view's typeConfig is one flat bag).",
+  "properties": {
+    "parentFieldId": {
+      "type": "string",
+      "minLength": 1,
+      "x-ref": "field",
+      "x-fieldKinds": [
+        "link"
+      ],
+      "x-selfLink": true,
+      "x-role": "the parent link",
+      "description": "Link field of this table pointing at the same table: a row's parent.",
+      "x-pl": "Pole linku tej tabeli wskazujące na tę samą tabelę: rodzic wiersza."
+    },
+    "startOpen": {
+      "type": "string",
+      "enum": [
+        "roots",
+        "all",
+        "none"
+      ],
+      "description": "On open: roots = first level open, all = everything open, none = all closed.",
+      "x-pl": "Po otwarciu: roots = pierwszy poziom rozwinięty, all = wszystko rozwinięte, none = wszystko zwinięte."
+    },
+    "showCounts": {
+      "type": "boolean",
+      "description": "Each row shows how many descendants it has.",
+      "x-pl": "Każdy wiersz pokazuje liczbę potomków."
+    },
+    "sortFieldId": {
+      "type": "string",
+      "x-ref": "field",
+      "x-role": "the sibling order",
+      "description": "Siblings are ordered by this field; empty = by row id.",
+      "x-pl": "Rodzeństwo jest porządkowane po tym polu; puste = po id wiersza."
+    },
+    "sortDir": {
+      "type": "string",
+      "enum": [
+        "asc",
+        "desc"
+      ],
+      "description": "Direction of the sibling order.",
+      "x-pl": "Kierunek porządku rodzeństwa."
+    }
+  }
+}

@@ -1,0 +1,128 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "body"
+  ],
+  "description": "One section of a page: a header and a grid of widgets.",
+  "x-pl": "Jedna sekcja strony: nagłówek i siatka widgetów.",
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Stable section id, e.g. sec_ab12cd.",
+      "x-pl": "Stały identyfikator sekcji, np. sec_ab12cd."
+    },
+    "header": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "The section's header: title, frame, filters, buttons, print.",
+      "x-pl": "Nagłówek sekcji: tytuł, ramka, filtry, przyciski, druk.",
+      "x-props": [
+        "text_block",
+        "frame",
+        "access",
+        "user_filters",
+        "button_bar"
+      ],
+      "properties": {
+        "visible": {
+          "type": "boolean",
+          "description": "The header bar is shown.",
+          "x-pl": "Pasek nagłówka jest widoczny."
+        },
+        "buttons": {
+          "x-use": "buttons"
+        },
+        "pdf": {
+          "x-use": "pdf"
+        },
+        "badges": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          },
+          "description": "Small value badges next to the title.",
+          "x-pl": "Małe znaczniki wartości obok tytułu."
+        },
+        "filterTableId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "x-ref": "table",
+          "description": "Table the section's filter tabs and dropdowns filter on.",
+          "x-pl": "Tabela, którą filtrują zakładki i rozwijane filtry sekcji."
+        },
+        "defaultCollapsed": {
+          "type": "boolean",
+          "description": "The section opens folded.",
+          "x-pl": "Sekcja otwiera się zwinięta."
+        },
+        "visibleWhen": {
+          "x-use": "stat_when"
+        },
+        "visibleWhenMode": {
+          "type": "string",
+          "enum": [
+            "collapse"
+          ],
+          "description": "collapse: a failing rule folds the section instead of hiding it.",
+          "x-pl": "collapse: niespełniona reguła zwija sekcję zamiast ją ukrywać."
+        }
+      },
+      "x-legacyBag": true,
+      "$comment": "x-legacyBag: sectionFilters (T1142) is legacy, refused by the designer path when non-empty; stored headers still carry an empty one."
+    },
+    "body": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "layout"
+      ],
+      "description": "The widgets of the section.",
+      "x-pl": "Widgety sekcji.",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "composer"
+          ],
+          "description": "Always composer: a free grid of widgets.",
+          "x-pl": "Zawsze composer: swobodna siatka widgetów."
+        },
+        "layout": {
+          "type": "array",
+          "description": "The widgets placed on the grid; each is held to the schema of its own type.",
+          "x-pl": "Widgety na siatce; każdy sprawdzany schematem własnego typu.",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "type"
+            ],
+            "x-dispatch": "page",
+            "description": "One widget.",
+            "x-pl": "Jeden widget.",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Stable widget id.",
+                "x-pl": "Stały identyfikator widgetu."
+              },
+              "type": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Widget type, a key of the widget registry (data, stat, chart, pivot, master_detail, map, tree, text, image).",
+                "x-pl": "Typ widgetu, klucz rejestru widgetów (data, stat, chart, pivot, master_detail, map, tree, text, image)."
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

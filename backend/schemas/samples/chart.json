@@ -1,0 +1,44 @@
+{
+ "source": "edablo-data/sandbox/draft/page_configs/x_t1171ink.json (widget w_bar) on production, read 2026-10-29 (page configs through GET /api/page-config/<id>?draft=1)",
+ "how": "readOnly keys removed by builder_schema.strip_internal (what an AI would have had to generate)",
+ "config": {
+  "id": "w_bar",
+  "type": "chart",
+  "x": 0,
+  "y": 0,
+  "w": 24,
+  "h": 14,
+  "config": {
+   "tableId": "938",
+   "chartType": "bar",
+   "orientation": "vertical",
+   "stacking": "standard",
+   "legend": "bottom",
+   "x": {
+    "fieldId": "field_11717",
+    "sort": "x",
+    "order": "asc",
+    "includeEmpty": true,
+    "filter": null
+   },
+   "y": {
+    "agg": "count",
+    "fieldId": "",
+    "label": ""
+   },
+   "y2": null,
+   "group": {
+    "fieldId": "field_15135"
+   },
+   "filters": {
+    "logicalOperator": "and",
+    "conditions": []
+   },
+   "title": "Bar grouped by pale chips",
+   "titleMode": "visible",
+   "headingSize": "sm",
+   "align": "left",
+   "print": true
+  }
+ }
+}

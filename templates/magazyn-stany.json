@@ -1,0 +1,282 @@
+{
+  "id": "magazyn-stany",
+  "label": "Warehouse stock",
+  "description": "Stock levels: how many items, the total quantity, what is out of stock, a chart per category and the full list.",
+  "icon": "Package",
+  "category": "warehouse",
+  "pl": {
+    "label": "Stany magazynowe",
+    "description": "Stany magazynowe: ile pozycji, łączna ilość, czego brakuje, wykres po kategoriach i pełna lista.",
+    "requires": {
+      "main": "Tabela pozycji magazynowych",
+      "title": "Pole nazwy pozycji",
+      "qty": "Pole ilości na stanie",
+      "category": "Pole kategorii"
+    },
+    "texts": {
+      "Quantity": "Ilość",
+      "Category": "Kategoria",
+      "Stock": "Magazyn",
+      "Items": "Pozycje",
+      "Out of stock": "Brak na stanie",
+      "Total quantity": "Łączna ilość"
+    }
+  },
+  "de": {
+    "label": "Lagerbestand",
+    "description": "Lagerbestände: wie viele Artikel, die Gesamtmenge, was nicht vorrätig ist, ein Diagramm pro Kategorie und die vollständige Liste.",
+    "requires": {
+      "main": "Tabelle der Lagerartikel",
+      "title": "Feld für den Artikelnamen",
+      "qty": "Feld für den Bestand",
+      "category": "Feld für die Kategorie"
+    },
+    "texts": {
+      "Category": "Kategorie",
+      "Items": "Artikel",
+      "Out of stock": "Nicht vorrätig",
+      "Quantity": "Menge",
+      "Stock": "Lager",
+      "Total quantity": "Gesamtmenge"
+    }
+  },
+  "es": {
+    "label": "Stock de almacén",
+    "description": "Niveles de stock: cuántos artículos, la cantidad total, qué está agotado, un gráfico por categoría y la lista completa.",
+    "requires": {
+      "main": "Tabla de artículos en stock",
+      "title": "Campo de nombre del artículo",
+      "qty": "Campo de cantidad en stock",
+      "category": "Campo de categoría"
+    },
+    "texts": {
+      "Category": "Categoría",
+      "Items": "Artículos",
+      "Out of stock": "Agotado",
+      "Quantity": "Cantidad",
+      "Stock": "Almacén",
+      "Total quantity": "Cantidad total"
+    }
+  },
+  "it": {
+    "label": "Giacenze di magazzino",
+    "description": "Giacenze: quanti articoli, la quantità totale, cosa è esaurito, un grafico per categoria e l'elenco completo.",
+    "requires": {
+      "main": "Tabella degli articoli di magazzino",
+      "title": "Campo nome dell'articolo",
+      "qty": "Campo quantità in giacenza",
+      "category": "Campo categoria"
+    },
+    "texts": {
+      "Category": "Categoria",
+      "Items": "Articoli",
+      "Out of stock": "Esaurito",
+      "Quantity": "Quantità",
+      "Stock": "Magazzino",
+      "Total quantity": "Quantità totale"
+    }
+  },
+  "requires": [
+    {
+      "key": "main",
+      "kind": "table",
+      "label": "Stock items table"
+    },
+    {
+      "key": "title",
+      "kind": "field",
+      "table": "main",
+      "fieldType": "textfield",
+      "label": "Item name field"
+    },
+    {
+      "key": "qty",
+      "kind": "field",
+      "table": "main",
+      "fieldType": "numberfield",
+      "label": "Quantity in stock field"
+    },
+    {
+      "key": "category",
+      "kind": "field",
+      "table": "main",
+      "fieldType": "singleselectfield",
+      "label": "Category field"
+    }
+  ],
+  "pageConfig": {
+    "_v": 3,
+    "views": [
+      {
+        "id": "v_tpl_mag",
+        "label": "Stock",
+        "sections": [
+          {
+            "id": "s_tpl_mag",
+            "header": {
+              "visible": false,
+              "title": "",
+              "frameStyle": "none",
+              "bgColor": "none",
+              "buttons": []
+            },
+            "body": {
+              "kind": "composer",
+              "layout": [
+                {
+                  "id": "w_tpl_mag_items",
+                  "type": "stat",
+                  "x": 0,
+                  "y": 0,
+                  "w": 8,
+                  "h": 8,
+                  "config": {
+                    "tableId": "{{table:main}}",
+                    "field": "",
+                    "aggregation": "count_records",
+                    "title": "Items",
+                    "frameStyle": "border",
+                    "decimals": 0
+                  }
+                },
+                {
+                  "id": "w_tpl_mag_qty",
+                  "type": "stat",
+                  "x": 8,
+                  "y": 0,
+                  "w": 8,
+                  "h": 8,
+                  "config": {
+                    "tableId": "{{table:main}}",
+                    "field": "{{field:qty}}",
+                    "aggregation": "sum",
+                    "title": "Total quantity",
+                    "frameStyle": "border",
+                    "decimals": 0
+                  }
+                },
+                {
+                  "id": "w_tpl_mag_empty",
+                  "type": "stat",
+                  "x": 16,
+                  "y": 0,
+                  "w": 8,
+                  "h": 8,
+                  "config": {
+                    "tableId": "{{table:main}}",
+                    "field": "",
+                    "aggregation": "count_records",
+                    "title": "Out of stock",
+                    "frameStyle": "border",
+                    "decimals": 0,
+                    "filters": {
+                      "logicalOperator": "and",
+                      "conditions": [
+                        {
+                          "id": "tpl_empty",
+                          "type": "condition",
+                          "field": "{{field:qty}}",
+                          "fieldUidt": "Number",
+                          "operator": "lower_than_or_equal",
+                          "value": "0",
+                          "_fieldLabel": "Quantity"
+                        }
+                      ]
+                    },
+                    "onClick": {
+                      "action": "filtered_list"
+                    }
+                  }
+                },
+                {
+                  "id": "w_tpl_mag_chart",
+                  "type": "chart",
+                  "x": 0,
+                  "y": 8,
+                  "w": 24,
+                  "h": 12,
+                  "config": {
+                    "tableId": "{{table:main}}",
+                    "x": {
+                      "fieldId": "{{field:category}}",
+                      "fieldLabel": "Category",
+                      "filter": null
+                    },
+                    "group": null,
+                    "y": {
+                      "agg": "count",
+                      "fieldId": "",
+                      "fieldLabel": "",
+                      "label": ""
+                    },
+                    "y2": null,
+                    "stacking": "standard"
+                  }
+                },
+                {
+                  "id": "w_tpl_mag_data",
+                  "type": "data",
+                  "x": 0,
+                  "y": 20,
+                  "w": 24,
+                  "h": 26,
+                  "config": {
+                    "_initViewType": "table"
+                  },
+                  "_v": 2,
+                  "shared": {
+                    "databaseId": "baserow",
+                    "tableId": "{{table:main}}"
+                  },
+                  "views": [
+                    {
+                      "viewId": "v_tpl_mag_grid",
+                      "name": "Stock",
+                      "type": "table",
+                      "userFilter": {},
+                      "visibleFields": [],
+                      "sort": [],
+                      "group": [],
+                      "typeConfig": {
+                        "allowUserSearch": true,
+                        "columns": {
+                          "{{field:title}}": {
+                            "visible": true
+                          },
+                          "{{field:category}}": {
+                            "visible": true
+                          },
+                          "{{field:qty}}": {
+                            "visible": true
+                          }
+                        },
+                        "colOrder": [
+                          "{{field:title}}",
+                          "{{field:category}}",
+                          "{{field:qty}}"
+                        ],
+                        "sort": [
+                          {
+                            "field": "{{field:title}}",
+                            "dir": "asc"
+                          }
+                        ]
+                      }
+                    }
+                  ],
+                  "viewAccess": {
+                    "enabledTypes": [
+                      "table"
+                    ],
+                    "defaultViewId": "v_tpl_mag_grid",
+                    "allowUserSwitch": false
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

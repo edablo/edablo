@@ -1,0 +1,155 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// components/assistant/DataProposalCard.jsx -- T2135 (AI Builder H3): a change to
+// RECORDS the data assistant (Ask mode) proposed, confirmed right in the chat.
+//
+// A structure proposal opens the review screen (ProposalCard -> /ai-proposals/<id>);
+// a record change is small enough to read where it was asked for, so this card shows
+// it whole -- record -> field: was -> will be -- with Apply / Reject, and Undo after.
+//
+// The card does not write anything itself either. Apply / Undo / Reject are the review
+// screen's own moves (state/aiProposalActions: the `applying` lock, the executors of
+// state/proposalApply, the stored inverse), so the writes go through the panel's row
+// routes with THIS person's session and role, carrying the AI provenance headers --
+// the record's history reads "<person> via AI" (HistoryWidget, T2071).
+//
+// BEFORE VALUES. The server read the record when the model proposed (target.before:
+// what Undo writes back). Minutes can pass before Apply, so the card reads the record
+// AGAIN right before applying and uses THAT as the before-state: Undo then restores
+// what the field really held, and a value that moved meanwhile is said out loud
+// instead of being silently overwritten later.
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Rows3, ArrowRight, Check, X, Undo2, Loader } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import { getProposal } from '../../api/aiBuilder';
+import { getBrRecord } from '../../api/baserow';
+import { applyStored, rejectStored, undoStored, canUndo } from '../../state/aiProposalActions';
+import useOpenRecordLink from './useOpenRecordLink';
+import { StatusChip } from '../AiProposalBits';
+import { withFreshBefore } from './freshBefore';
+import { safeHref } from '../../utils/safeUrl';
+
+export default function DataProposalCard({ proposal, onNavigate }) {
+  const { t } = useTranslation('assistant');
+  const openRecLink = useOpenRecordLink();
+  const [live, setLive] = useState(null);
+  // T2162: no setState after unmount (see ProposalCard).
+  const aliveRef = useRef(true);
+  useEffect(() => { aliveRef.current = true; return () => { aliveRef.current = false; }; }, []);
+  const [busy, setBusy] = useState('');
+  const [note, setNote] = useState('');
+  const id = proposal?.id;
+
+  const refresh = useCallback(() => {
+    if (!id) return Promise.resolve(null);
+    return getProposal(id).then(p => { if (aliveRef.current) setLive(p); return p; }).catch(() => null);
+  }, [id]);
+  useEffect(() => { refresh(); }, [refresh]);
+  useEffect(() => {
+    const onFocus = () => { refresh(); };
+    window.addEventListener('focus', onFocus);
+    return () => window.removeEventListener('focus', onFocus);
+  }, [refresh]);
+
+  if (!id) return null;
+  const status = live?.status || proposal.status || 'proposed';
+  const changes = Array.isArray(proposal.changes) ? proposal.changes : [];
+
+  const run = async (what, fn) => {
+    setBusy(what);
+    setNote('');
+    try {
+      const row = live || await refresh();
+      if (!row) { setNote(t('card.unreadable')); return; }
+      const r = await fn(row);
+      if (r?.message) setNote(r.message);
+    } catch (e) {
+      setNote(e?.message || t('card.generic'));
+    } finally {
+      setBusy('');
+      refresh();
+    }
+  };
+  const onApply = () => run('apply', async (row) => {
+    const { row: freshRow, moved } = await withFreshBefore(row, getBrRecord);
+    const r = await applyStored(freshRow);
+    if (r.ok && moved.length) {
+      return { message: t('card.appliedMoved', { fields: moved.join(', ') }) };
+    }
+    return r;
+  });
+  const onReject = () => run('reject', (row) => rejectStored(row, 'Rejected in the chat'));
+  const onUndo = () => run('undo', (row) => undoStored(row));
+
+  const openLink = (e, link) => {
+    if (!openRecLink(link)) return;
+    e.preventDefault();
+    onNavigate?.();
+  };
+
+  const btn = 'inline-flex items-center gap-1 text-xs font-medium px-2.5 py-1 rounded-lg disabled:opacity-50';
+  return (
+    <div data-assistant-data-proposal={id}
+         className="border border-line rounded-xl bg-surface px-3 py-2.5 flex flex-col gap-2"
+         style={{ maxWidth: '92%' }}>
+      <div className="flex items-center gap-2">
+        <Rows3 size={14} className="text-accent flex-shrink-0" />
+        <span className="text-xs text-fg-muted flex-1">{t('card.proposedChange')}</span>
+        <StatusChip status={status} stale={live?.stale} />
+      </div>
+      {proposal.summary && <div className="text-sm text-fg font-medium break-words">{live?.summary || proposal.summary}</div>}
+      <div className="flex flex-col gap-1.5">
+        {changes.map((c, i) => (
+          <div key={i} className="text-xs" data-assistant-change={c.action}>
+            <div className="text-fg-2">
+              {c.action === 'create' ? <>{t('card.newRecordIn', { table: c.table })}</> : (
+                <>{c.table} · {c.link
+                  ? <a href={safeHref(c.link)} onClick={e => openLink(e, c.link)} className="text-accent hover:underline">{c.record}</a>
+                  : c.record}</>
+              )}
+            </div>
+            <ul className="pl-3 space-y-0.5">
+              {(c.fields || []).map((f, j) => (
+                <li key={j} className="break-words" data-assistant-field={f.field}>
+                  <span className="text-fg-muted">{f.field}: </span>
+                  {c.action !== 'create' && (
+                    <><span className="line-through text-fg-muted">{f.was || t('card.empty')}</span>
+                      <ArrowRight size={12} className="inline mx-1 text-fg-muted" /></>
+                  )}
+                  <span className="text-fg">{f.will || t('card.empty')}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+      <div className="flex items-center gap-2 flex-wrap">
+        {status === 'proposed' && (
+          <>
+            <button onClick={onApply} disabled={!!busy} data-assistant-apply={id} data-tap="1"
+              className={`${btn} bg-accent text-accent-fg hover:bg-accent-strong`}>
+              {busy === 'apply' ? <Loader size={12} className="animate-spin" /> : <Check size={12} />} {t('card.apply')}
+            </button>
+            <button onClick={onReject} disabled={!!busy} data-assistant-reject={id} data-tap="1"
+              className={`${btn} border border-line text-fg-2 hover:bg-surface-2`}>
+              <X size={12} /> {t('card.reject')}
+            </button>
+            <span className="text-xs text-fg-muted">{t('card.nothingChanges')}</span>
+          </>
+        )}
+        {(status === 'applied' || canUndo(live)) && (
+          <button onClick={onUndo} disabled={!!busy} data-assistant-undo={id} data-tap="1"
+            className={`${btn} border border-line text-fg-2 hover:bg-surface-2`}>
+            {busy === 'undo' ? <Loader size={12} className="animate-spin" /> : <Undo2 size={12} />}
+            {status === 'failed' ? t('card.undoApplied') : t('card.undo')}
+          </button>
+        )}
+      </div>
+      {/* T2146: a failed apply keeps its sentence -- "step N may have completed" must
+          outlive a reload, and it is the stored one the worker reads the next day. */}
+      {status === 'failed' && live?.error && !note && (
+        <div className="text-xs text-fg-2 break-words" data-assistant-failed="1">{live.error}</div>
+      )}
+      {note && <div className="text-xs text-fg-2 break-words" data-assistant-note="1">{note}</div>}
+    </div>
+  );
+}

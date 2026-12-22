@@ -1,0 +1,45 @@
+{
+  "heightMode": {
+    "label": "Widget height",
+    "auto": "Auto",
+    "fixed": "Fixed",
+    "autoHint": "Fits content up to the viewport.",
+    "fixedHint": "Drag the widget's bottom edge to set a max height; it shrinks to fit shorter content.",
+    "fullBleedHint": "Fills the page automatically (full-bleed).",
+    "fill": "Fill",
+    "fillHint": "The widget fills the page to the bottom of the screen and scrolls inside. Edge to edge, no side padding."
+  },
+  "staleField": {
+    "defaultReason": "is no longer available",
+    "aField": "a field",
+    "body": "Previously set to <bold>{{label}}</bold>, which {{reason}} on this table.",
+    "clear": "Clear stale field"
+  },
+  "commonFields": {
+    "title": "Title",
+    "titlePlaceholder": "e.g. Page heading",
+    "removeIcon": "Remove icon",
+    "alignLeft": "Left",
+    "alignCenter": "Center",
+    "alignRight": "Right",
+    "visible": "Visible",
+    "tooltip": "Tooltip",
+    "hidden": "Hidden",
+    "labelTop": "Top",
+    "labelSide": "Side",
+    "description": "Description",
+    "descriptionPlaceholder": "Optional",
+    "insertField": "Insert field…",
+    "tokenHint": "A token like {{example}} pulls a field of this record into the text; functions after | transform the value.",
+    "tokenUnknown": "Unknown field in text: {{refs}}",
+    "addFunction": "Add function…",
+    "addFunctionNeedsField": "Insert a field first — a function applies to the last token",
+    "tokenHelp": "How tokens work",
+    "tokenPreview": "Preview:",
+    "tokenFormatNote": "Numbers, dates and durations show in the field’s own display format — change it under Edit field…, not here.",
+    "tokenBlockHint": "Conditions: {{example}} — the text in between shows only when the field has a value; also {{forms}}. A tag alone on its line leaves no blank line."
+  },
+  "filterCond": {
+    "noSourceRecord": "No source record here, so this condition is ignored and the data is not filtered by it. Use \"value\" instead."
+  }
+}

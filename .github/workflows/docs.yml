@@ -1,0 +1,74 @@
+# The documentation website and the PDF (docs_site/build.sh). Builds them and keeps the
+# result as an artifact of the run. It publishes no website.
+# On a release tag of the public repository the PDF is also attached to the GitHub Release.
+name: Documentation
+
+on:
+  push:
+    branches: [dev, main]
+    tags: ['v*']
+    paths:
+      - 'docs/manual/**'
+      - 'docs/screenshots/**'
+      - 'docs_site/**'
+      - 'selfhosted/README.md'
+      - 'CHANGELOG.md'
+      - 'LICENSE'
+      - 'NOTICE'
+      - 'TRADEMARKS.md'
+      - '.github/workflows/docs.yml'
+  pull_request:
+    paths:
+      - 'docs/**'
+      - 'docs_site/**'
+      - 'selfhosted/README.md'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docs-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - name: Pango for the PDF
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq libpango-1.0-0 libpangoft2-1.0-0 fonts-dejavu-core
+      - name: Website and PDF
+        run: docs_site/build.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: documentation
+          path: |
+            docs_site/_out/site
+            docs_site/_out/edablo-manual.pdf
+          if-no-files-found: error
+          # about 22 MB a run; a private repository pays for stored artifacts
+          retention-days: 7
+
+  release-pdf:
+    needs: build
+    if: github.ref_type == 'tag' && github.repository == 'edablo/edablo'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: documentation
+      - name: Attach the PDF to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 ||
+            gh release create "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --generate-notes --verify-tag
+          gh release upload "$GITHUB_REF_NAME" edablo-manual.pdf -R "$GITHUB_REPOSITORY" --clobber

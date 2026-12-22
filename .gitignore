@@ -1,0 +1,37 @@
+__pycache__/
+*.pyc
+*.pyo
+
+frontend/node_modules/
+# no-trailing-slash variant: in session worktrees (T126) node_modules is a
+# SYMLINK to the main tree, and dir-only patterns (trailing /) don't match symlinks
+frontend/node_modules
+frontend/dist/
+frontend/dist.new/
+frontend/dist.old/
+thumbnail_cache/
+backend/geo_cache/
+
+.worktrees/
+
+.env
+
+# runtime session store (contains live session tokens -- never track)
+sessions.json
+
+# one-time invite / password-reset tokens (runtime, never track)
+backend/invite_tokens.json
+
+# GlitchTip source-map upload auth token (T60-S1) - secret with write scope, never track
+frontend/.sentry-auth-token
+
+
+
+# self-hosted package: a local trial must never commit its data
+selfhosted/backups/
+selfhosted/osrm-data/
+.env.before-restore
+
+# documentation site and PDF build (docs_site/build.sh)
+docs_site/.venv/
+docs_site/_out/

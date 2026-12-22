@@ -1,0 +1,9 @@
+# unknown_props_baseline.txt -- files allowed to pass N props their component
+# does not accept (T1637). This list may SHRINK and never grow.
+#
+# It is EMPTY on purpose: when the gate landed, a whole-tree scan found ZERO live
+# instances. The class had seven known members -- six fixed by T1498 on
+# 2026-09-06, a seventh four days later (T1537) -- and all seven were already
+# gone. So there is no debt to freeze here; the gate exists to refuse the eighth.
+#
+# Format: <path relative to repo root> <count>

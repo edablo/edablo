@@ -1,0 +1,32 @@
+# Floating surfaces marked by shadow-menu / var(--shadow-menu)
+# that still carry a radius below xl (T1594).
+#
+# WHY A SEPARATE FILE AND NOT THE OTHER BASELINE: that one answers
+# "is this radius on the scale", this one answers "is this floating
+# surface below xl". A file listed there is not permitted here.
+#
+# WHY A BASELINE AT ALL, when the popover half of this rule has
+# none: measured 2026-09-07, the popover markers stand at ZERO
+# violations and the shadow markers at 26 in 21 files. A hard
+# rule would have stopped the whole fleet on its first push.
+# This list may SHRINK, never grow.
+# Format: <count> <path relative to frontend/>
+4 src/widgets/Calendar/index.jsx
+2 src/components/CellEditor.jsx
+1 src/components/AttachmentModal.jsx
+1 src/components/FieldDisplay.jsx
+1 src/components/MiniCalendar.jsx
+1 src/components/OverlayToolbarSettings.jsx
+1 src/components/TableGrid.jsx
+1 src/components/WidgetPickerPanel.jsx
+1 src/components/automations/GraphView.jsx
+1 src/components/automations/VariablePicker.jsx
+1 src/components/fieldEditor/TypePickerControl.jsx
+1 src/components/rawData/RawDataOverlays.jsx
+1 src/components/rawData/TrashedFieldsButton.jsx
+1 src/components/rawData/TrashedTablesButton.jsx
+1 src/components/table/EditableCell.jsx
+1 src/pages/RolesPage.jsx
+1 src/widgets/Kanban/index.jsx
+1 src/widgets/StatTile/ColorRulesEditor.jsx
+1 src/widgets/recordWidgets/CommentsWidget.jsx

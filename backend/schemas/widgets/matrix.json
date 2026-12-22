@@ -1,0 +1,145 @@
+{
+  "$comment": "T2121: widgets/Matrix (Data = Config.jsx, Display = MatrixDisplayCfg -> MatrixFieldsCfg, Sort = SiblingSortCfg). Kanban on two axes: rows from a select or a link, columns from a select.",
+  "type": "object",
+  "additionalProperties": false,
+  "description": "Kanban across two axes: rows from one field, columns from another; dragging a card changes both.",
+  "x-pl": "Kanban w dwóch osiach: wiersze z jednego pola, kolumny z drugiego; przeciągnięcie karty zmienia oba.",
+  "required": [
+    "id",
+    "type",
+    "config"
+  ],
+  "x-props": [
+    "grid_item"
+  ],
+  "properties": {
+    "type": {
+      "type": "string",
+      "enum": [
+        "matrix"
+      ],
+      "description": "Widget type: matrix.",
+      "x-pl": "Typ widgetu: macierz."
+    },
+    "config": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "tableId",
+        "rowFieldId",
+        "colFieldId"
+      ],
+      "description": "The table, the two axes and the cards.",
+      "x-pl": "Tabela, dwie osie i karty.",
+      "x-props": [
+        "text_block",
+        "frame",
+        "widget_common",
+        "user_filters"
+      ],
+      "properties": {
+        "tableId": {
+          "type": "string",
+          "minLength": 1,
+          "x-ref": "table",
+          "description": "Table whose rows are the cards.",
+          "x-pl": "Tabela, której wiersze są kartami."
+        },
+        "rowFieldId": {
+          "type": "string",
+          "x-ref": "field",
+          "x-role": "the matrix rows",
+          "description": "Field the rows come from: a single select or a link.",
+          "x-pl": "Pole, z którego biorą się wiersze: wybór albo link.",
+          "x-fieldKinds": [
+            "select",
+            "link"
+          ],
+          "minLength": 1
+        },
+        "colFieldId": {
+          "type": "string",
+          "x-ref": "field",
+          "x-role": "the matrix columns",
+          "description": "Field the columns come from: a single select.",
+          "x-pl": "Pole, z którego biorą się kolumny: wybór.",
+          "x-fieldKinds": [
+            "select"
+          ],
+          "minLength": 1
+        },
+        "labelFieldId": {
+          "type": "string",
+          "x-ref": "field",
+          "x-role": "the card label",
+          "description": "Field shown as the card title; empty = the primary field.",
+          "x-pl": "Pole pokazywane jako tytuł karty; puste = pole główne."
+        },
+        "extraFieldId": {
+          "type": "string",
+          "x-ref": "field",
+          "x-role": "the card detail",
+          "description": "Second field shown on a card.",
+          "x-pl": "Drugie pole pokazywane na karcie."
+        },
+        "filters": {
+          "x-use": "filter_tree",
+          "description": "Only rows passing this filter are on the board.",
+          "x-pl": "Na tablicy są tylko wiersze spełniające ten filtr."
+        },
+        "allowDragEdit": {
+          "type": "boolean",
+          "description": "Cards can be dragged between cells (rewrites both axis fields).",
+          "x-pl": "Karty można przeciągać między komórkami (zmienia oba pola osi)."
+        },
+        "allowDragEditPerms": {
+          "x-use": "perms"
+        },
+        "showEmpty": {
+          "type": "boolean",
+          "description": "Show a None row and column for records missing a value.",
+          "x-pl": "Pokaż wiersz i kolumnę Brak dla rekordów bez wartości."
+        },
+        "sortFieldId": {
+          "type": "string",
+          "x-ref": "field",
+          "x-role": "the card order",
+          "description": "Cards inside a cell are ordered by this field; empty = by row id.",
+          "x-pl": "Karty w komórce są porządkowane po tym polu; puste = po id wiersza."
+        },
+        "sortDir": {
+          "type": "string",
+          "description": "Direction of the card order.",
+          "x-pl": "Kierunek porządku kart.",
+          "enum": [
+            "asc",
+            "desc"
+          ]
+        },
+        "colorRules": {
+          "x-use": "color_rules",
+          "description": "Card colours by condition.",
+          "x-pl": "Kolory kart zależne od warunku."
+        },
+        "recordLayoutId": {
+          "type": "string",
+          "description": "Record layout used when a record is opened.",
+          "x-pl": "Układ rekordu użyty przy otwarciu rekordu."
+        },
+        "allowOpenRecord": {
+          "type": "boolean",
+          "description": "A click opens the record.",
+          "x-pl": "Kliknięcie otwiera rekord."
+        },
+        "allowOpenRecordPerms": {
+          "x-use": "perms"
+        },
+        "allowSavedFilters": {
+          "type": "boolean",
+          "description": "The reader may save their own filter sets.",
+          "x-pl": "Czytelnik może zapisywać własne zestawy filtrów."
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,322 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# backend/ai_data_write.py -- T2135 (AI Builder H3, "Ask" mode): the in-panel data
+# assistant PROPOSES changes to records; a person applies them from a card in the chat.
+#
+# the maintainer 2026-11-03: the data assistant may also WRITE ("mark the order as delivered",
+# "add a note to the project"), but only after the person confirms -- the way the team
+# connector does it (EB_CONFIRM, T2061). The epic's invariant stays whole: the model
+# never applies anything. What this module adds is the Ask-mode executor of
+# edablo_propose:
+#
+#   * the model speaks a small vocabulary -- {action: update|create, table, id, values}
+#     with tables and fields by NAME -- and this module turns it into the Proposal
+#     contract's row.update / row.create ops (ALLOWED_OPS, T1754). Nothing else: no
+#     structure (that is Designer mode), no record deletion (not in the MVP);
+#   * every gate the panel's own row writes hold is asked HERE, before anything is
+#     stored, so a change the person could not make by hand is refused with its reason
+#     instead of failing later on Apply: the table must be one this user reaches
+#     (T1953), a field one they see (roleAccess incl. transitive, T1100) and may write
+#     (editRoles, T112), not computed, not a file; an updated row must be inside the
+#     user's row boundary (T1744, read through get_table_record = 404 otherwise); a new
+#     record needs a widget in the user's menu that lets them add records (the same
+#     _require_widget_op the POST /rows route runs, T1102) -- its page/widget travel
+#     with the op, so Apply is judged by exactly that widget; and the values go through
+#     validate_write (select options, required, unique, stage transitions T1756);
+#   * the BEFORE values of an update are read now, as this user, and stored in the op's
+#     target (execRowUpdate's contract): they are what the card shows as "was" and what
+#     Undo writes back. The card re-reads the record just before Apply, so a value that
+#     moved in between is shown and restored as it really was (DataProposalCard.jsx);
+#   * the proposal is stored by router_ai_builder.propose_core -- the one door every
+#     proposal goes through -- with data_only=True: the single relaxation of its
+#     designer gate, for a proposal made of row ops alone. The status routes apply the
+#     matching rule (a non-designer drives only their OWN data proposals).
+#
+# The writes themselves happen in the person's browser through the panel's row routes
+# (state/proposalApply.js), with their session, their role and the AI provenance
+# headers -- so the record history reads "<user> via AI" and the gates above are asked
+# a second time by the routes that really write.
+
+import hashlib
+
+from fastapi import HTTPException
+
+from . import ai_data_tools as dt
+from .ai_data_tools import ToolError
+
+DATA_KINDS = ("row.update", "row.create")
+MAX_CHANGES = 10
+_UPDATE_EP = "/api/baserow/tables/{table_id}/data/{row_id}"
+_CREATE_EP = "/api/baserow/tables/{table_id}/rows"
+_ADD_OPS = [("allowAddRow", "allowAdd"), ("allowCreateRecord", "allowAdd")]
+_DELETE_WORDS = ("delete", "remove", "destroy")
+_NO_DELETE = ("deleting records is not something the assistant does -- the person deletes "
+              "the record in the panel themselves")
+_NO_STRUCTURE = ("only records can be changed here (action 'update' or 'create'); tables, fields, "
+                 "pages and the menu are changed in the assistant's Designer mode, by a designer")
+NEXT = ("Nothing was changed yet. The person sees a card in this chat listing every change "
+        "(was -> will be) and applies or rejects it there. Tell them so in one sentence; "
+        "never say the change was made.")
+
+# What the model reads as the Ask-mode description of edablo_propose -- the panel's
+# own door (the connector's description, for structure, stays in ai_tools.json).
+DESCRIPTION = (
+    "Proposes a change to RECORDS -- executes NOTHING. The person sees a card in the chat "
+    "with each change (was -> will be) and applies or rejects it there; you never apply. "
+    "proposal = {summary: one short sentence in the person's language, changes: [ "
+    "{action:'update', table:<name or id>, id:<record id from edablo_search>, values:{<field name>: <new value>}} "
+    "| {action:'create', table:<name or id>, values:{<field name>: <value>}} ]}, at most %d changes. "
+    "Values: text and numbers as is; a select by its option text; a date as YYYY-MM-DD; a checkbox "
+    "true/false; a link field as a list of record ids of the linked table. Only fields edablo_tables "
+    "shows without read_only, never files. Deleting records and changing tables, fields, pages or the "
+    "menu are refused here. Read the record first (edablo_search / edablo_record), so the person "
+    "sees the right one. If the answer lists reasons, fix them and propose again. "
+    "user_request = the person's words (only their sha256 is kept)." % MAX_CHANGES)
+
+
+def _show(v):
+    """A cell value as one line of text for the card: option text, link names, a date as is."""
+    if v is None or v == "" or v == [] or v == {}:
+        return ""
+    if isinstance(v, bool):
+        return "yes" if v else "no"
+    if isinstance(v, dict):
+        for k in ("value", "name", "title", "visible_name", "id"):
+            if v.get(k) not in (None, ""):
+                return str(v[k])
+        return ""
+    if isinstance(v, list):
+        return ", ".join(s for s in (_show(x) for x in v) if s)
+    return str(v)
+
+
+def write_shape(uidt, v):
+    """A value as the record route READS it -> the shape a PATCH WRITES back (Undo's
+    restore): a select option by its id, links and multi-selects as id lists, people as
+    [{id}]. The panel's display shapes ({id, value, color}, [{id, value}]) are not
+    what Baserow takes for every type. Mirrored in DataProposalCard.jsx (writeShape)."""
+    if uidt == "SingleSelect":
+        return v.get("id") if isinstance(v, dict) else v
+    if uidt in ("MultiSelect", "LinkToAnotherRecord"):
+        if isinstance(v, list):
+            return [x.get("id") if isinstance(x, dict) else x for x in v]
+        return [] if v in (None, "") else v
+    if uidt in ("User", "Collaborator", "MultipleCollaborators"):
+        if isinstance(v, list):
+            return [{"id": x.get("id")} if isinstance(x, dict) else {"id": x} for x in v]
+    return v
+
+
+def _err_text(err):
+    """validate_write's {code, params} -> a short sentence for the model."""
+    if not isinstance(err, dict):
+        return str(err)
+    code = err.get("code") or "invalid"
+    params = err.get("params") or {}
+    return code + ("" if not params else " (%s)" % ", ".join("%s=%s" % kv for kv in sorted(params.items())))
+
+
+def _create_context(current, tid):
+    """(pageId, widgetId) of a widget in THIS user's menu that shows table `tid` and
+    lets them add records -- asked with the POST /rows route's own gates -- or None."""
+    from .baserow_rows_common import _require_widget_access, _require_widget_op
+    for pid, widgets in dt.menu_pages_for_table(current, tid):
+        for w in widgets:
+            wid = w.get("id") or w.get("widgetId") or w.get("i")
+            if not wid:
+                continue
+            try:
+                _require_widget_access(current, pid, str(wid))
+                _require_widget_op(current, pid, str(wid), ops=_ADD_OPS, table_id=tid)
+            except HTTPException:
+                continue
+            return pid, str(wid)
+    return None
+
+
+def _resolve_values(current, tid, title, fields, values, where, reasons):
+    """{field name -> value} from the model -> {field TITLE -> value} the row routes
+    take, or None with the reasons appended. Every refusal names its field."""
+    from .permissions import edit_blocked_cols_for_request
+    if not isinstance(values, dict) or not values:
+        reasons.append("%s: values must name at least one field and its new value" % where)
+        return None
+    blocked = edit_blocked_cols_for_request(current, tid) or set()
+    out, ok = {}, True
+    for name, v in values.items():
+        try:
+            f = dt._field(fields, name)
+        except ToolError:
+            reasons.append("%s: field '%s' does not exist in %s or is hidden for your role"
+                           % (where, name, title))
+            ok = False
+            continue
+        ftitle, uidt = f.get("title"), f.get("uidt")
+        if uidt in dt.READ_ONLY_UIDT:
+            reasons.append("%s: field '%s' is computed (%s) and cannot be written" % (where, ftitle, uidt))
+            ok = False
+        elif uidt == "Attachment":
+            reasons.append("%s: field '%s' holds files -- files are added in the panel, by hand"
+                           % (where, ftitle))
+            ok = False
+        elif str(f.get("id")) in blocked:
+            reasons.append("%s: field '%s' is read-only for your role" % (where, ftitle))
+            ok = False
+        else:
+            out[ftitle] = v
+    return out if ok else None
+
+
+def _validate(current, tid, payload, row_id, where, reasons):
+    from .permissions_common import gate_roles
+    from .validate import validate_write
+    errs = validate_write(tid, payload, current.get("tenant_id"), row_id, roles=gate_roles(current))
+    for ftitle, e in sorted((errs or {}).items()):
+        reasons.append("%s: %s: %s" % (where, "the table" if ftitle == "_table" else "field '%s'" % ftitle,
+                                       _err_text(e)))
+    return not errs
+
+
+def _read_row(current, tid, title, rid, where, reasons):
+    """The row as THIS user sees it (get_table_record: tenant, reach, row boundary,
+    field strip), or None with a reason -- the same 404 the panel gives.
+
+    T2147 (audit 2026-11-04, S-2): read with the Ask marker, like search() and
+    record() in ai_data_tools. Without it this was the one assistant read that
+    skipped the widget boundary (T2144): a worker naming a row id got the row's
+    current values back in the card's "was" column for a record none of their
+    widgets shows."""
+    from .router_baserow import get_table_record
+    from .widget_scope import ask_current
+    try:
+        return dt._json(get_table_record(table_id=str(tid), row_id=rid, pageId=None, widgetId=None,
+                                         current=ask_current(current)))
+    except HTTPException as e:
+        if e.status_code in (403, 404):
+            reasons.append("%s: %s record %d does not exist or is outside what you may see"
+                           % (where, title, rid))
+            return None   # deny-ok: the reason above refuses the proposal
+        raise
+
+
+def _changes_of(prop):
+    """The model's changes[] list, or a ToolError saying why this is not a record proposal."""
+    if not isinstance(prop, dict):
+        raise ToolError("proposal must be an object {summary, changes[]}")
+    changes = prop.get("changes")
+    if changes is None and isinstance(prop.get("ops"), list):
+        # The builder's contract (Designer mode). Its row kinds are translatable in
+        # principle, but a model that sends endpoints here has misread the mode.
+        kinds = sorted({str((o or {}).get("kind")) for o in prop["ops"]})
+        if any(k.endswith(".delete") or k == "row.delete" for k in kinds):
+            raise ToolError("Not proposed: " + _NO_DELETE + ".")
+        if any(k not in DATA_KINDS for k in kinds):
+            raise ToolError("Not proposed: " + _NO_STRUCTURE + ".")
+        raise ToolError("Not proposed: in Ask mode send proposal.changes "
+                        "[{action, table, id, values}], not ops.")
+    if not isinstance(changes, list) or not changes:
+        raise ToolError("proposal.changes must be a non-empty list of {action, table, id?, values}")
+    if len(changes) > MAX_CHANGES:
+        raise ToolError("Not proposed: %d changes is more than %d -- propose fewer at a time."
+                        % (len(changes), MAX_CHANGES))
+    return changes
+
+
+def build(current, prop):
+    """The model's {summary, changes[]} -> (contract ops, card lines). Raises ToolError
+    listing EVERY reason when anything is refused: the proposal is whole or not at all."""
+    changes = _changes_of(prop)
+    reasons, ops, lines = [], [], []
+    for i, c in enumerate(changes):
+        where = "changes[%d]" % i
+        if not isinstance(c, dict):
+            reasons.append("%s: not an object" % where)
+            continue
+        action = str(c.get("action") or "").strip().lower()
+        if action in _DELETE_WORDS:
+            reasons.append("%s: %s" % (where, _NO_DELETE))
+            continue
+        if action not in ("update", "create"):
+            reasons.append("%s: action %r -- %s" % (where, c.get("action"), _NO_STRUCTURE))
+            continue
+        try:
+            tid, title = dt._table(current, c.get("table"))
+        except ToolError as e:
+            reasons.append("%s: %s" % (where, e))
+            continue
+        fields = dt._fields(current, tid)
+        payload = _resolve_values(current, tid, title, fields, c.get("values"), where, reasons)
+        if payload is None:
+            continue
+        if action == "update":
+            try:
+                rid = int(c.get("id"))
+            except (TypeError, ValueError):
+                reasons.append("%s: id must be the record's number (from edablo_search)" % where)
+                continue
+            row = _read_row(current, tid, title, rid, where, reasons)
+            if row is None:
+                continue
+            uidt = {f.get("title"): f.get("uidt") for f in fields}
+            shown = {k: row.get(k) for k in payload}
+            before = {k: write_shape(uidt.get(k), shown[k]) for k in payload}
+            if not _validate(current, tid, payload, rid, where, reasons):
+                continue
+            prim = dt._primary(fields)
+            name = _show(row.get(prim.get("title"))) if prim else ""
+            ops.append({"kind": "row.update", "method": "PATCH", "endpoint": _UPDATE_EP,
+                        "target": {"tableId": tid, "rowId": rid, "before": before},
+                        "payload": payload})
+            lines.append({"action": "update", "table": title, "tableId": tid, "rowId": rid,
+                          "record": name or "#%d" % rid, "link": dt.record_link(current, tid, rid),
+                          "fields": [{"field": k, "was": _show(shown.get(k)), "will": _show(v)}
+                                     for k, v in payload.items()]})
+        else:
+            where_ctx = _create_context(current, tid)
+            if where_ctx is None:
+                reasons.append("%s: you cannot add records to %s in the panel (no page in your menu "
+                               "lets your role add them)" % (where, title))
+                continue
+            if not _validate(current, tid, payload, None, where, reasons):
+                continue
+            pid, wid = where_ctx
+            ops.append({"kind": "row.create", "method": "POST", "endpoint": _CREATE_EP,
+                        "target": {"tableId": tid, "pageId": pid, "widgetId": wid},
+                        "payload": payload})
+            lines.append({"action": "create", "table": title, "tableId": tid,
+                          "fields": [{"field": k, "was": "", "will": _show(v)} for k, v in payload.items()]})
+    if reasons:
+        raise ToolError("Not proposed -- nothing was stored. Reasons:\n- " + "\n- ".join(reasons))
+    return ops, lines
+
+
+def propose(current, a):
+    """edablo_propose in Ask mode. Stores the proposal (status `proposed`) and returns
+    what the chat card shows; changes nothing."""
+    from . import ai_tools
+    from . import router_ai_builder as rb
+    prop = a.get("proposal")
+    ops, lines = build(current, prop)
+    origin = {"kind": "ai", "feature": "data", "instance": "panel-assistant"}
+    ur = str(a.get("user_request") or "").strip()
+    if ur:
+        origin["promptHash"] = hashlib.sha256(ur.encode("utf-8")).hexdigest()
+    summary = str(prop.get("summary") or "").strip()[:200] or "Change %d record(s)" % len(ops)
+    body = {"summary": summary, "risk": "low", "ops": ops, "origin": origin, "source": "assistant"}
+    try:
+        # T2248: the record names read above go with the proposal, so the review page says
+        # record "B02" and not a row number (ops and lines are built in step, one each).
+        labels = {i: ln.get("record") for i, ln in enumerate(lines) if ln.get("action") == "update"}
+        r = ai_tools._run(rb.propose_core(body, current, lambda pid: rb.PREVIEW_PATH + pid, data_only=True,
+                                          row_labels=labels))
+    except HTTPException as e:
+        d = e.detail if isinstance(e.detail, dict) else {}
+        if e.status_code == 422 and d.get("reasons"):
+            raise ToolError("Not proposed -- nothing was stored. Reasons:\n- " + "\n- ".join(d["reasons"]))
+        raise
+    return {"proposal_id": r["id"], "status": r["status"], "risk": r.get("risk"),
+            "summary": r.get("summary"), "kind": "data", "changes": lines, "next": NEXT}
+
+
+def handlers(current):
+    """The Ask-mode override: router_ai_chat swaps the builder's edablo_propose for this."""
+    return {"edablo_propose": lambda a: propose(current, a)}

@@ -1,0 +1,45 @@
+{
+  "heightMode": {
+    "label": "Wysokość widgetu",
+    "auto": "Auto",
+    "fixed": "Stała",
+    "autoHint": "Dopasowuje się do treści, do wysokości viewportu.",
+    "fixedHint": "Przeciągnij dolną krawędź widgetu, aby ustawić maksymalną wysokość; kurczy się do krótszej treści.",
+    "fullBleedHint": "Wypełnia stronę automatycznie (full-bleed).",
+    "fill": "Wypełnij",
+    "fillHint": "Widget wypełnia stronę do dołu ekranu i przewija się wewnątrz. Od krawędzi do krawędzi, bez marginesów."
+  },
+  "staleField": {
+    "defaultReason": "nie jest już dostępne",
+    "aField": "pole",
+    "body": "Wcześniej ustawione na <bold>{{label}}</bold>, które {{reason}} w tej tabeli.",
+    "clear": "Wyczyść nieaktualne pole"
+  },
+  "commonFields": {
+    "title": "Tytuł",
+    "titlePlaceholder": "np. Nagłówek strony",
+    "removeIcon": "Usuń ikonę",
+    "alignLeft": "Do lewej",
+    "alignCenter": "Wyśrodkuj",
+    "alignRight": "Do prawej",
+    "visible": "Widoczny",
+    "tooltip": "Podpowiedź",
+    "hidden": "Ukryty",
+    "labelTop": "Nad",
+    "labelSide": "Obok",
+    "description": "Opis",
+    "descriptionPlaceholder": "Opcjonalnie",
+    "insertField": "Wstaw pole…",
+    "tokenHint": "Token w stylu {{example}} wstawia do treści pole tego rekordu; funkcje po | przekształcają wartość.",
+    "tokenUnknown": "Nieznane pole w treści: {{refs}}",
+    "addFunction": "Dodaj funkcję…",
+    "addFunctionNeedsField": "Najpierw wstaw pole — funkcja doczepia się do ostatniego tokenu",
+    "tokenHelp": "Jak działają tokeny",
+    "tokenPreview": "Podgląd:",
+    "tokenFormatNote": "Liczby, daty i czas trwania pokazują się w formacie POLA — zmień go w „Edit field…”, nie tutaj.",
+    "tokenBlockHint": "Warunki: {{example}} — tekst pomiędzy pokazuje się tylko, gdy pole ma wartość; także {{forms}}. Tag sam w linii nie zostawia pustej linii."
+  },
+  "filterCond": {
+    "noSourceRecord": "Tu nie ma rekordu źródłowego, więc ten warunek jest pomijany i nie filtruje danych. Użyj \"value\"."
+  }
+}

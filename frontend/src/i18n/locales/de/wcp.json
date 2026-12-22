@@ -1,0 +1,45 @@
+{
+  "heightMode": {
+    "label": "Widget-Höhe",
+    "auto": "Auto",
+    "fixed": "Fest",
+    "autoHint": "Passt sich dem Inhalt an, bis zur Höhe des Viewports.",
+    "fixedHint": "Ziehe die untere Kante des Widgets, um eine maximale Höhe festzulegen; sie schrumpft bei kürzerem Inhalt.",
+    "fullBleedHint": "Füllt die Seite automatisch (full-bleed).",
+    "fill": "Füllen",
+    "fillHint": "Das Widget füllt die Seite bis zum unteren Bildschirmrand und scrollt innen. Randlos."
+  },
+  "staleField": {
+    "defaultReason": "ist nicht mehr verfügbar",
+    "aField": "ein Feld",
+    "body": "Zuvor auf <bold>{{label}}</bold> gesetzt, das {{reason}} in dieser Tabelle.",
+    "clear": "Veraltetes Feld entfernen"
+  },
+  "commonFields": {
+    "title": "Titel",
+    "titlePlaceholder": "z. B. Seitenüberschrift",
+    "removeIcon": "Symbol entfernen",
+    "alignLeft": "Links",
+    "alignCenter": "Zentriert",
+    "alignRight": "Rechts",
+    "visible": "Sichtbar",
+    "tooltip": "Tooltip",
+    "hidden": "Ausgeblendet",
+    "labelTop": "Oben",
+    "labelSide": "Seitlich",
+    "description": "Beschreibung",
+    "descriptionPlaceholder": "Optional",
+    "insertField": "Feld einfügen…",
+    "tokenHint": "Ein Platzhalter wie {{example}} holt ein Feld dieses Datensatzes in den Text; Funktionen nach | wandeln den Wert um.",
+    "tokenUnknown": "Unbekanntes Feld im Text: {{refs}}",
+    "addFunction": "Funktion hinzufügen…",
+    "addFunctionNeedsField": "Zuerst ein Feld einfügen — die Funktion hängt sich an das letzte Token",
+    "tokenHelp": "So funktionieren Platzhalter",
+    "tokenPreview": "Vorschau:",
+    "tokenFormatNote": "Zahlen, Daten und Dauern erscheinen im Anzeigeformat des FELDES — unter „Edit field…“ ändern, nicht hier.",
+    "tokenBlockHint": "Bedingungen: {{example}} — der Text dazwischen erscheint nur, wenn das Feld einen Wert hat; auch {{forms}}. Ein Tag allein in seiner Zeile hinterlässt keine Leerzeile."
+  },
+  "filterCond": {
+    "noSourceRecord": "Hier gibt es keinen Quelldatensatz, daher wird diese Bedingung ignoriert und filtert die Daten nicht. Verwende stattdessen \"value\"."
+  }
+}

@@ -1,0 +1,244 @@
+{
+  "$comment": "T2121: the tree widget (widgets/Tree, Data = Tree/Config.jsx, Display = viewDisplayCfgs/TreeDisplayCfg with structure, Sort = SiblingSortCfg). Rows of ONE table linked to themselves: parentFieldId is a link field of that table pointing back at it (HierarchyCfg.selfLinkFields). labelFieldId / extraFieldId are the pre-T1381 row content the renderer still falls back to; the card editor never writes them again.",
+  "type": "object",
+  "additionalProperties": false,
+  "description": "Records linked to themselves shown as an expandable hierarchy: org chart, categories, BOM, subtasks.",
+  "x-pl": "Rekordy powiązane same ze sobą pokazane jako rozwijana hierarchia: struktura organizacji, kategorie, BOM, podzadania.",
+  "required": [
+    "id",
+    "type",
+    "config"
+  ],
+  "x-props": [
+    "grid_item"
+  ],
+  "properties": {
+    "type": {
+      "type": "string",
+      "enum": [
+        "tree"
+      ],
+      "description": "Widget type: tree.",
+      "x-pl": "Typ widgetu: drzewo."
+    },
+    "config": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "tableId",
+        "parentFieldId"
+      ],
+      "description": "The table, the parent link and what a row shows.",
+      "x-pl": "Tabela, link do rodzica i to, co pokazuje wiersz.",
+      "x-props": [
+        "text_block",
+        "frame",
+        "widget_common",
+        "user_filters"
+      ],
+      "properties": {
+        "tableId": {
+          "type": "string",
+          "minLength": 1,
+          "x-ref": "table",
+          "description": "Table the tree is built from.",
+          "x-pl": "Tabela, z której budowane jest drzewo."
+        },
+        "parentFieldId": {
+          "type": "string",
+          "minLength": 1,
+          "x-ref": "field",
+          "x-fieldKinds": [
+            "link"
+          ],
+          "x-selfLink": true,
+          "x-role": "the parent link",
+          "description": "Link field of this table pointing at the same table: a row's parent.",
+          "x-pl": "Pole linku tej tabeli wskazujące na tę samą tabelę: rodzic wiersza."
+        },
+        "filters": {
+          "x-use": "filter_tree",
+          "description": "Only rows passing this filter are in the tree.",
+          "x-pl": "W drzewie są tylko wiersze spełniające ten filtr."
+        },
+        "startOpen": {
+          "type": "string",
+          "enum": [
+            "roots",
+            "all",
+            "none"
+          ],
+          "description": "On open: roots = first level open, all = everything open, none = all closed.",
+          "x-pl": "Po otwarciu: roots = pierwszy poziom rozwinięty, all = wszystko rozwinięte, none = wszystko zwinięte."
+        },
+        "showCounts": {
+          "type": "boolean",
+          "description": "Each row shows how many descendants it has.",
+          "x-pl": "Każdy wiersz pokazuje liczbę potomków."
+        },
+        "labelFieldId": {
+          "type": ["string", "null"],
+          "x-ref": "field",
+          "x-role": "the legacy row title",
+          "description": "Legacy row title (before slot1FieldId); still read when slot1FieldId is empty. Set slot1FieldId instead.",
+          "x-pl": "Stary tytuł wiersza (sprzed slot1FieldId); nadal czytany, gdy slot1FieldId jest puste. Ustawiaj slot1FieldId."
+        },
+        "extraFieldId": {
+          "type": ["string", "null"],
+          "x-ref": "field",
+          "x-role": "the legacy second column",
+          "description": "Legacy second column shown faint (before slot2Fields); still read when no slot2Fields are set. Set slot2Fields instead.",
+          "x-pl": "Stara druga kolumna pokazywana blado (sprzed slot2Fields); nadal czytana, gdy nie ma slot2Fields. Ustawiaj slot2Fields."
+        },
+        "slot1FieldId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "x-ref": "field",
+          "x-role": "the row title",
+          "description": "The row title; empty = the legacy labelFieldId, else the table's primary field.",
+          "x-pl": "Tytuł wiersza; puste = stare labelFieldId, a bez niego pole główne tabeli."
+        },
+        "slot2Fields": {
+          "type": "array",
+          "description": "Further fields on a row, in this order.",
+          "x-pl": "Kolejne pola w wierszu, w tej kolejności.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "x-props": [
+              "cell_progress"
+            ],
+            "description": "One field on the row.",
+            "x-pl": "Jedno pole w wierszu.",
+            "properties": {
+              "fieldId": {
+                "type": "string",
+                "x-ref": "field",
+                "x-role": "a row field",
+                "description": "The field shown.",
+                "x-pl": "Pokazywane pole."
+              },
+              "label": {
+                "type": "string",
+                "description": "Label shown next to it.",
+                "x-pl": "Etykieta obok."
+              }
+            }
+          }
+        },
+        "photoFieldId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "x-ref": "field",
+          "x-role": "the row photo",
+          "description": "Field whose picture shows on a row.",
+          "x-pl": "Pole, którego obraz jest w wierszu."
+        },
+        "photoSide": {
+          "type": "string",
+          "enum": [
+            "left",
+            "right"
+          ],
+          "description": "Side of the row the picture sits on.",
+          "x-pl": "Strona wiersza, po której jest obraz."
+        },
+        "rowHeight": {
+          "type": "integer",
+          "enum": [
+            0,
+            1,
+            2,
+            4,
+            6
+          ],
+          "description": "Row height step; labels show from 2 lines up, the picture is as tall as the row.",
+          "x-pl": "Stopień wysokości wiersza; etykiety od 2 linii w górę, obraz ma wysokość wiersza."
+        },
+        "sortFieldId": {
+          "type": "string",
+          "x-ref": "field",
+          "x-role": "the sibling order",
+          "description": "Siblings are ordered by this field; empty = by row id.",
+          "x-pl": "Rodzeństwo jest porządkowane po tym polu; puste = po id wiersza."
+        },
+        "sortDir": {
+          "type": "string",
+          "enum": [
+            "asc",
+            "desc"
+          ],
+          "description": "Direction of the sibling order.",
+          "x-pl": "Kierunek porządku rodzeństwa."
+        },
+        "colorRules": {
+          "x-use": "color_rules",
+          "description": "Row colours by condition.",
+          "x-pl": "Kolory wierszy zależne od warunku."
+        },
+        "cardActions": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Swipe and quick actions on rows.",
+          "x-pl": "Akcje przesunięcia i szybkie akcje na wierszach.",
+          "properties": {
+            "left": {
+              "x-use": "card_action",
+              "description": "Action on a swipe to the left.",
+              "x-pl": "Akcja po przesunięciu w lewo."
+            },
+            "right": {
+              "x-use": "card_action",
+              "description": "Action on a swipe to the right.",
+              "x-pl": "Akcja po przesunięciu w prawo."
+            },
+            "buttons": {
+              "type": "boolean",
+              "description": "The same actions also show as buttons on the row.",
+              "x-pl": "Te same akcje widać też jako przyciski w wierszu."
+            }
+          }
+        },
+        "recordLayoutId": {
+          "type": "string",
+          "description": "Record layout used when a row is opened.",
+          "x-pl": "Układ rekordu użyty przy otwarciu wiersza."
+        },
+        "allowOpenRecord": {
+          "type": "boolean",
+          "description": "A click on a row opens the record.",
+          "x-pl": "Kliknięcie wiersza otwiera rekord."
+        },
+        "allowOpenRecordPerms": {
+          "x-use": "perms"
+        },
+        "allowUserSearch": {
+          "type": "boolean",
+          "description": "The reader gets a search box.",
+          "x-pl": "Czytelnik dostaje pole wyszukiwania."
+        },
+        "allowUserSearchPerms": {
+          "x-use": "perms"
+        },
+        "allowUserRowHeight": {
+          "type": "boolean",
+          "description": "The reader may change the row height.",
+          "x-pl": "Czytelnik może zmieniać wysokość wiersza."
+        },
+        "allowUserRowHeightPerms": {
+          "x-use": "perms"
+        },
+        "allowSavedFilters": {
+          "type": "boolean",
+          "description": "The reader may save their own filter sets.",
+          "x-pl": "Czytelnik może zapisywać własne zestawy filtrów."
+        }
+      },
+      "x-legacyBag": true
+    }
+  }
+}

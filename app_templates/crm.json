@@ -1,0 +1,827 @@
+{
+ "id": "crm",
+ "label": {
+  "en": "Simple CRM",
+  "pl": "Prosty CRM",
+  "de": "Einfaches CRM",
+  "es": "CRM sencillo",
+  "it": "CRM semplice"
+ },
+ "description": {
+  "en": "Companies, the people you talk to there, and the deals in progress - by stage, with their value.",
+  "pl": "Firmy, osoby, z którymi tam rozmawiasz, i szanse sprzedaży w toku - etapami, z wartością.",
+  "de": "Firmen, Ihre Ansprechpartner dort und laufende Verkaufschancen - nach Phase und mit ihrem Wert.",
+  "es": "Empresas, las personas con las que hablas en ellas y las oportunidades en curso, por fase y con su valor.",
+  "it": "Aziende, le persone con cui parli e le trattative in corso, per fase e con il loro valore."
+ },
+ "category": "sales",
+ "icon": "Handshake",
+ "tables": [
+  {
+   "key": "companies",
+   "name": {
+    "en": "Companies",
+    "pl": "Firmy",
+    "de": "Firmen",
+    "es": "Empresas",
+    "it": "Aziende"
+   },
+   "primary": {
+    "key": "name",
+    "name": {
+     "en": "Company",
+     "pl": "Firma",
+     "de": "Firma",
+     "es": "Empresa",
+     "it": "Azienda"
+    }
+   },
+   "fields": [
+    {
+     "key": "industry",
+     "name": {
+      "en": "Industry",
+      "pl": "Branża",
+      "de": "Branche",
+      "es": "Sector",
+      "it": "Settore"
+     },
+     "type": "single_select",
+     "options": [
+      {
+       "id": "retail",
+       "label": {
+        "en": "Retail",
+        "pl": "Handel",
+        "de": "Einzelhandel",
+        "es": "Comercio",
+        "it": "Commercio"
+       },
+       "color": "blue"
+      },
+      {
+       "id": "hospitality",
+       "label": {
+        "en": "Hospitality",
+        "pl": "Gastronomia i hotele",
+        "de": "Gastgewerbe",
+        "es": "Hostelería",
+        "it": "Ospitalità"
+       },
+       "color": "orange"
+      },
+      {
+       "id": "manufacturing",
+       "label": {
+        "en": "Manufacturing",
+        "pl": "Produkcja",
+        "de": "Produktion",
+        "es": "Fabricación",
+        "it": "Produzione"
+       },
+       "color": "purple"
+      },
+      {
+       "id": "services",
+       "label": {
+        "en": "Services",
+        "pl": "Usługi",
+        "de": "Dienstleistungen",
+        "es": "Servicios",
+        "it": "Servizi"
+       },
+       "color": "green"
+      }
+     ]
+    },
+    {
+     "key": "city",
+     "name": {
+      "en": "City",
+      "pl": "Miasto",
+      "de": "Stadt",
+      "es": "Ciudad",
+      "it": "Città"
+     },
+     "type": "text"
+    },
+    {
+     "key": "website",
+     "name": {
+      "en": "Website",
+      "pl": "Strona www",
+      "de": "Website",
+      "es": "Sitio web",
+      "it": "Sito web"
+     },
+     "type": "url"
+    }
+   ],
+   "rows": [
+    {
+     "name": {
+      "en": "Peak Sports",
+      "pl": "Sport Szczyt",
+      "de": "Gipfel Sport",
+      "es": "Cumbre Deportes",
+      "it": "Vetta Sport"
+     },
+     "industry": "retail",
+     "city": {
+      "en": "Zakopane",
+      "pl": "Zakopane",
+      "de": "Garmisch-Partenkirchen",
+      "es": "Granada",
+      "it": "Cortina d'Ampezzo"
+     },
+     "website": {
+      "en": "https://peak.example",
+      "pl": "https://peak.example",
+      "de": "https://gipfelsport.example",
+      "es": "https://cumbredeportes.example",
+      "it": "https://vettasport.example"
+     }
+    },
+    {
+     "name": {
+      "en": "Riverside Hotel",
+      "pl": "Hotel Nad Rzeką",
+      "de": "Hotel am Fluss",
+      "es": "Hotel Ribera",
+      "it": "Hotel Lungofiume"
+     },
+     "industry": "hospitality",
+     "city": {
+      "en": "Torun",
+      "pl": "Toruń",
+      "de": "Dresden",
+      "es": "Zaragoza",
+      "it": "Verona"
+     },
+     "website": {
+      "en": "https://riverside.example",
+      "pl": "https://riverside.example",
+      "de": "https://hotelamfluss.example",
+      "es": "https://hotelribera.example",
+      "it": "https://hotellungofiume.example"
+     }
+    },
+    {
+     "name": {
+      "en": "Oakline Furniture",
+      "pl": "Meble Dębowe",
+      "de": "Eichenwerk Möbel",
+      "es": "Muebles Roble",
+      "it": "Mobili Rovere"
+     },
+     "industry": "manufacturing",
+     "city": {
+      "en": "Lodz",
+      "pl": "Łódź",
+      "de": "Bielefeld",
+      "es": "Valencia",
+      "it": "Monza"
+     },
+     "website": {
+      "en": "https://oakline.example",
+      "pl": "https://oakline.example",
+      "de": "https://eichenwerk.example",
+      "es": "https://mueblesroble.example",
+      "it": "https://mobilirovere.example"
+     }
+    },
+    {
+     "name": {
+      "en": "City Dental",
+      "pl": "Stomatologia Miejska",
+      "de": "Zahnarztpraxis am Markt",
+      "es": "Clínica Dental Centro",
+      "it": "Studio Dentistico Centro"
+     },
+     "industry": "services",
+     "city": {
+      "en": "Katowice",
+      "pl": "Katowice",
+      "de": "Stuttgart",
+      "es": "Málaga",
+      "it": "Torino"
+     },
+     "website": {
+      "en": "https://citydental.example",
+      "pl": "https://citydental.example",
+      "de": "https://zahnarzt-am-markt.example",
+      "es": "https://clinicadentalcentro.example",
+      "it": "https://studiodentisticocentro.example"
+     }
+    }
+   ]
+  },
+  {
+   "key": "contacts",
+   "name": {
+    "en": "Contacts",
+    "pl": "Kontakty",
+    "de": "Kontakte",
+    "es": "Contactos",
+    "it": "Contatti"
+   },
+   "primary": {
+    "key": "name",
+    "name": {
+     "en": "Name",
+     "pl": "Imię i nazwisko",
+     "de": "Name",
+     "es": "Nombre",
+     "it": "Nome"
+    }
+   },
+   "fields": [
+    {
+     "key": "company",
+     "name": {
+      "en": "Company",
+      "pl": "Firma",
+      "de": "Firma",
+      "es": "Empresa",
+      "it": "Azienda"
+     },
+     "type": "link_row",
+     "to": "companies"
+    },
+    {
+     "key": "position",
+     "name": {
+      "en": "Position",
+      "pl": "Stanowisko",
+      "de": "Position",
+      "es": "Cargo",
+      "it": "Ruolo"
+     },
+     "type": "text"
+    },
+    {
+     "key": "email",
+     "name": {
+      "en": "E-mail",
+      "pl": "E-mail",
+      "de": "E-Mail",
+      "es": "Email",
+      "it": "E-mail"
+     },
+     "type": "email"
+    },
+    {
+     "key": "phone",
+     "name": {
+      "en": "Phone",
+      "pl": "Telefon",
+      "de": "Telefon",
+      "es": "Teléfono",
+      "it": "Telefono"
+     },
+     "type": "phone_number"
+    }
+   ],
+   "rows": [
+    {
+     "name": {
+      "en": "Kate Ford",
+      "pl": "Katarzyna Bród",
+      "de": "Katrin Fuchs",
+      "es": "Carmen Fuentes",
+      "it": "Caterina Ferri"
+     },
+     "company": [
+      0
+     ],
+     "position": {
+      "en": "Purchasing",
+      "pl": "Zakupy",
+      "de": "Einkauf",
+      "es": "Compras",
+      "it": "Acquisti"
+     },
+     "email": {
+      "en": "kate@peak.example",
+      "pl": "kate@peak.example",
+      "de": "katrin@gipfelsport.example",
+      "es": "carmen@cumbredeportes.example",
+      "it": "caterina@vettasport.example"
+     },
+     "phone": {
+      "en": "+48 000 600 101",
+      "pl": "+48 000 600 101",
+      "de": "+49 8821 123 401",
+      "es": "+34 958 123 401",
+      "it": "+39 0436 123 401"
+     }
+    },
+    {
+     "name": {
+      "en": "Adam Reed",
+      "pl": "Adam Trzciński",
+      "de": "Andreas Richter",
+      "es": "Alberto Ruiz",
+      "it": "Andrea Rossi"
+     },
+     "company": [
+      1
+     ],
+     "position": {
+      "en": "General manager",
+      "pl": "Dyrektor",
+      "de": "Geschäftsführer",
+      "es": "Director general",
+      "it": "Direttore generale"
+     },
+     "email": {
+      "en": "adam@riverside.example",
+      "pl": "adam@riverside.example",
+      "de": "andreas@hotelamfluss.example",
+      "es": "alberto@hotelribera.example",
+      "it": "andrea@hotellungofiume.example"
+     },
+     "phone": {
+      "en": "+48 000 600 102",
+      "pl": "+48 000 600 102",
+      "de": "+49 351 123 402",
+      "es": "+34 976 123 402",
+      "it": "+39 045 123 4402"
+     }
+    },
+    {
+     "name": {
+      "en": "Sophie Lane",
+      "pl": "Zofia Dróżka",
+      "de": "Sophie Lange",
+      "es": "Sofía Lara",
+      "it": "Sofia Lanza"
+     },
+     "company": [
+      2
+     ],
+     "position": {
+      "en": "Owner",
+      "pl": "Właścicielka",
+      "de": "Inhaberin",
+      "es": "Propietaria",
+      "it": "Titolare"
+     },
+     "email": {
+      "en": "sophie@oakline.example",
+      "pl": "sophie@oakline.example",
+      "de": "sophie@eichenwerk.example",
+      "es": "sofia@mueblesroble.example",
+      "it": "sofia@mobilirovere.example"
+     },
+     "phone": {
+      "en": "+48 000 600 103",
+      "pl": "+48 000 600 103",
+      "de": "+49 521 123 403",
+      "es": "+34 963 123 403",
+      "it": "+39 039 123 4403"
+     }
+    },
+    {
+     "name": {
+      "en": "Peter Wells",
+      "pl": "Piotr Studzieński",
+      "de": "Peter Wolf",
+      "es": "Pedro Vidal",
+      "it": "Pietro Valli"
+     },
+     "company": [
+      3
+     ],
+     "position": {
+      "en": "Office manager",
+      "pl": "Kierownik biura",
+      "de": "Praxismanager",
+      "es": "Responsable de administración",
+      "it": "Responsabile di segreteria"
+     },
+     "email": {
+      "en": "peter@citydental.example",
+      "pl": "peter@citydental.example",
+      "de": "peter@zahnarzt-am-markt.example",
+      "es": "pedro@clinicadentalcentro.example",
+      "it": "pietro@studiodentisticocentro.example"
+     },
+     "phone": {
+      "en": "+48 000 600 104",
+      "pl": "+48 000 600 104",
+      "de": "+49 711 123 404",
+      "es": "+34 952 123 404",
+      "it": "+39 011 123 4404"
+     }
+    },
+    {
+     "name": {
+      "en": "Laura Finch",
+      "pl": "Laura Zięba",
+      "de": "Laura Fink",
+      "es": "Laura Fernández",
+      "it": "Laura Fabbri"
+     },
+     "company": [
+      1
+     ],
+     "position": {
+      "en": "Events",
+      "pl": "Wydarzenia",
+      "de": "Veranstaltungen",
+      "es": "Eventos",
+      "it": "Eventi"
+     },
+     "email": {
+      "en": "laura@riverside.example",
+      "pl": "laura@riverside.example",
+      "de": "laura@hotelamfluss.example",
+      "es": "laura@hotelribera.example",
+      "it": "laura@hotellungofiume.example"
+     },
+     "phone": {
+      "en": "+48 000 600 105",
+      "pl": "+48 000 600 105",
+      "de": "+49 351 123 405",
+      "es": "+34 976 123 405",
+      "it": "+39 045 123 4405"
+     }
+    }
+   ]
+  },
+  {
+   "key": "deals",
+   "name": {
+    "en": "Deals",
+    "pl": "Szanse sprzedaży",
+    "de": "Verkaufschancen",
+    "es": "Oportunidades",
+    "it": "Trattative"
+   },
+   "primary": {
+    "key": "name",
+    "name": {
+     "en": "Deal",
+     "pl": "Szansa",
+     "de": "Verkaufschance",
+     "es": "Oportunidad",
+     "it": "Trattativa"
+    }
+   },
+   "fields": [
+    {
+     "key": "company",
+     "name": {
+      "en": "Company",
+      "pl": "Firma",
+      "de": "Firma",
+      "es": "Empresa",
+      "it": "Azienda"
+     },
+     "type": "link_row",
+     "to": "companies"
+    },
+    {
+     "key": "contact",
+     "name": {
+      "en": "Contact",
+      "pl": "Kontakt",
+      "de": "Kontakt",
+      "es": "Contacto",
+      "it": "Contatto"
+     },
+     "type": "link_row",
+     "to": "contacts"
+    },
+    {
+     "key": "stage",
+     "name": {
+      "en": "Stage",
+      "pl": "Etap",
+      "de": "Phase",
+      "es": "Fase",
+      "it": "Fase"
+     },
+     "type": "single_select",
+     "options": [
+      {
+       "id": "lead",
+       "label": {
+        "en": "Lead",
+        "pl": "Kontakt",
+        "de": "Lead",
+        "es": "Prospecto",
+        "it": "Lead"
+       },
+       "color": "light-gray"
+      },
+      {
+       "id": "talks",
+       "label": {
+        "en": "In talks",
+        "pl": "Rozmowy",
+        "de": "Im Gespräch",
+        "es": "En conversaciones",
+        "it": "In trattativa"
+       },
+       "color": "blue"
+      },
+      {
+       "id": "offer",
+       "label": {
+        "en": "Offer sent",
+        "pl": "Oferta wysłana",
+        "de": "Angebot gesendet",
+        "es": "Oferta enviada",
+        "it": "Offerta inviata"
+       },
+       "color": "purple"
+      },
+      {
+       "id": "won",
+       "label": {
+        "en": "Won",
+        "pl": "Wygrana",
+        "de": "Gewonnen",
+        "es": "Ganada",
+        "it": "Vinta"
+       },
+       "color": "green"
+      },
+      {
+       "id": "lost",
+       "label": {
+        "en": "Lost",
+        "pl": "Przegrana",
+        "de": "Verloren",
+        "es": "Perdida",
+        "it": "Persa"
+       },
+       "color": "red"
+      }
+     ]
+    },
+    {
+     "key": "value",
+     "name": {
+      "en": "Value",
+      "pl": "Wartość",
+      "de": "Wert",
+      "es": "Valor",
+      "it": "Valore"
+     },
+     "type": "number",
+     "decimals": 2
+    },
+    {
+     "key": "close",
+     "name": {
+      "en": "Expected close",
+      "pl": "Planowane zamknięcie",
+      "de": "Voraussichtlicher Abschluss",
+      "es": "Cierre previsto",
+      "it": "Chiusura prevista"
+     },
+     "type": "date"
+    },
+    {
+     "key": "notes",
+     "name": {
+      "en": "Notes",
+      "pl": "Uwagi",
+      "de": "Notizen",
+      "es": "Notas",
+      "it": "Note"
+     },
+     "type": "long_text"
+    }
+   ],
+   "rows": [
+    {
+     "name": {
+      "en": "Shop refit - Peak Sports",
+      "pl": "Przebudowa sklepu - Sport Szczyt",
+      "de": "Ladenumbau - Gipfel Sport",
+      "es": "Reforma de la tienda - Cumbre Deportes",
+      "it": "Ristrutturazione negozio - Vetta Sport"
+     },
+     "company": [
+      0
+     ],
+     "contact": [
+      0
+     ],
+     "stage": "offer",
+     "value": 42000.0,
+     "close": "@today+14"
+    },
+    {
+     "name": {
+      "en": "Conference package - Riverside",
+      "pl": "Pakiet konferencyjny - Hotel Nad Rzeką",
+      "de": "Tagungspaket - Hotel am Fluss",
+      "es": "Paquete de congresos - Hotel Ribera",
+      "it": "Pacchetto congressi - Hotel Lungofiume"
+     },
+     "company": [
+      1
+     ],
+     "contact": [
+      4
+     ],
+     "stage": "talks",
+     "value": 18500.0,
+     "close": "@today+30"
+    },
+    {
+     "name": {
+      "en": "Yearly service contract - Riverside",
+      "pl": "Roczna umowa serwisowa - Hotel Nad Rzeką",
+      "de": "Jährlicher Servicevertrag - Hotel am Fluss",
+      "es": "Contrato anual de mantenimiento - Hotel Ribera",
+      "it": "Contratto di assistenza annuale - Hotel Lungofiume"
+     },
+     "company": [
+      1
+     ],
+     "contact": [
+      1
+     ],
+     "stage": "won",
+     "value": 26000.0,
+     "close": "@today-20"
+    },
+    {
+     "name": {
+      "en": "Showroom furniture - Oakline",
+      "pl": "Meble do salonu - Meble Dębowe",
+      "de": "Ausstellungsmöbel - Eichenwerk Möbel",
+      "es": "Muebles para la exposición - Muebles Roble",
+      "it": "Arredi per lo showroom - Mobili Rovere"
+     },
+     "company": [
+      2
+     ],
+     "contact": [
+      2
+     ],
+     "stage": "lead",
+     "value": 9000.0,
+     "close": "@today+45"
+    },
+    {
+     "name": {
+      "en": "Waiting room refresh - City Dental",
+      "pl": "Odświeżenie poczekalni - Stomatologia Miejska",
+      "de": "Neues Wartezimmer - Zahnarztpraxis am Markt",
+      "es": "Renovación de la sala de espera - Clínica Dental Centro",
+      "it": "Rinnovo sala d'attesa - Studio Dentistico Centro"
+     },
+     "company": [
+      3
+     ],
+     "contact": [
+      3
+     ],
+     "stage": "offer",
+     "value": 12800.0,
+     "close": "@today+7"
+    },
+    {
+     "name": {
+      "en": "Winter stock displays - Peak Sports",
+      "pl": "Ekspozycja zimowa - Sport Szczyt",
+      "de": "Winterpräsentation - Gipfel Sport",
+      "es": "Expositores de invierno - Cumbre Deportes",
+      "it": "Espositori invernali - Vetta Sport"
+     },
+     "company": [
+      0
+     ],
+     "contact": [
+      0
+     ],
+     "stage": "won",
+     "value": 7600.0,
+     "close": "@today-50"
+    },
+    {
+     "name": {
+      "en": "Second location - City Dental",
+      "pl": "Druga lokalizacja - Stomatologia Miejska",
+      "de": "Zweiter Standort - Zahnarztpraxis am Markt",
+      "es": "Segunda sede - Clínica Dental Centro",
+      "it": "Seconda sede - Studio Dentistico Centro"
+     },
+     "company": [
+      3
+     ],
+     "contact": [
+      3
+     ],
+     "stage": "lost",
+     "value": 31000.0,
+     "close": "@today-35"
+    },
+    {
+     "name": {
+      "en": "Lobby bar - Riverside",
+      "pl": "Bar w lobby - Hotel Nad Rzeką",
+      "de": "Lobbybar - Hotel am Fluss",
+      "es": "Bar del vestíbulo - Hotel Ribera",
+      "it": "Bar nella hall - Hotel Lungofiume"
+     },
+     "company": [
+      1
+     ],
+     "contact": [
+      1
+     ],
+     "stage": "talks",
+     "value": 22400.0,
+     "close": "@today+60"
+    }
+   ]
+  }
+ ],
+ "pages": [
+  {
+   "label": {
+    "en": "Deals",
+    "pl": "Szanse sprzedaży",
+    "de": "Verkaufschancen",
+    "es": "Oportunidades",
+    "it": "Trattative"
+   },
+   "icon": "Handshake",
+   "template": "zlecenia",
+   "map": {
+    "main": "deals",
+    "status": "deals.stage",
+    "title": "deals.name"
+   }
+  },
+  {
+   "label": {
+    "en": "Sales dashboard",
+    "pl": "Pulpit sprzedaży",
+    "de": "Vertriebs-Dashboard",
+    "es": "Panel de ventas",
+    "it": "Dashboard vendite"
+   },
+   "icon": "LayoutDashboard",
+   "template": "pulpit-wlasciciela",
+   "map": {
+    "main": "deals",
+    "amount": "deals.value",
+    "date": "deals.close"
+   }
+  },
+  {
+   "label": {
+    "en": "Companies",
+    "pl": "Firmy",
+    "de": "Firmen",
+    "es": "Empresas",
+    "it": "Aziende"
+   },
+   "icon": "Building2",
+   "list": "companies",
+   "columns": [
+    "name",
+    "industry",
+    "city",
+    "website"
+   ]
+  },
+  {
+   "label": {
+    "en": "Contacts",
+    "pl": "Kontakty",
+    "de": "Kontakte",
+    "es": "Contactos",
+    "it": "Contatti"
+   },
+   "icon": "Contact",
+   "list": "contacts",
+   "columns": [
+    "name",
+    "company",
+    "position",
+    "email",
+    "phone"
+   ]
+  }
+ ],
+ "menu": {
+  "label": {
+   "en": "CRM",
+   "pl": "CRM",
+   "de": "CRM",
+   "es": "CRM",
+   "it": "CRM"
+  },
+  "icon": "Handshake"
+ }
+}

@@ -1,0 +1,233 @@
+{
+  "properties": {
+    "_v": {
+      "type": "integer",
+      "enum": [
+        2
+      ],
+      "description": "Envelope version: always 2; marks the widget as a multi-view widget.",
+      "x-pl": "Wersja koperty: zawsze 2; oznacza widget jako widget wielowidokowy."
+    },
+    "shared": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "tableId"
+      ],
+      "description": "Settings every view of this widget shares.",
+      "x-pl": "Ustawienia wspólne dla wszystkich widoków widgetu.",
+      "x-props": [
+        "frame"
+      ],
+      "properties": {
+        "databaseId": {
+          "type": "string",
+          "enum": [
+            "baserow"
+          ],
+          "description": "Data source; always baserow.",
+          "x-pl": "Źródło danych; zawsze baserow."
+        },
+        "tableId": {
+          "type": [
+            "string",
+            "integer"
+          ],
+          "minLength": 1,
+          "x-ref": "table",
+          "description": "Table every view shows (a string on pages, a number inside record layouts).",
+          "x-pl": "Tabela pokazywana przez wszystkie widoki (tekst na stronach, liczba w układach rekordu)."
+        },
+        "developerFilter": {
+          "x-use": "filter_tree",
+          "description": "The designer's base filter; a reader can never see past it.",
+          "x-pl": "Bazowy filtr projektanta; czytelnik nigdy nie zobaczy więcej."
+        },
+        "permissions": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Who sees this widget: a role list, an owner-only switch and the owner's own Live-view preference.",
+          "x-pl": "Kto widzi ten widget: lista ról, przełącznik „tylko właściciel” i preferencja widoku Live właściciela.",
+          "properties": {
+            "visibleTo": {"x-use": "visible_to"},
+            "ownerOnly": {"type": "boolean", "description": "Only the tenant owner sees this widget.", "x-pl": "Widget widzi tylko właściciel tenanta."},
+            "hideForOwner": {"type": "boolean", "description": "View preference, not a permission: the owner does not see this in Live; other roles and Designer still do. Ignored together with ownerOnly.", "x-pl": "Preferencja widoku, nie uprawnienie: właściciel nie widzi tego w Live; inne role i Designer widzą nadal. Bez skutku razem z ownerOnly."}
+          }
+        }
+      }
+    },
+    "views": {
+      "type": "array",
+      "description": "The views (tabs) of this widget over the same rows.",
+      "x-pl": "Widoki (zakładki) widgetu nad tymi samymi wierszami.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "viewId",
+          "type"
+        ],
+        "description": "One view.",
+        "x-pl": "Jeden widok.",
+        "properties": {
+          "viewId": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Stable view id, e.g. v_1a2b3c4d.",
+            "x-pl": "Stały identyfikator widoku, np. v_1a2b3c4d."
+          },
+          "name": {
+            "type": "string",
+            "description": "Name on the view tab.",
+            "x-pl": "Nazwa na zakładce widoku."
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "table",
+              "list",
+              "kanban",
+              "gallery",
+              "calendar",
+              "timeline",
+              "tree",
+              "scheduler",
+              "matrix",
+              "route",
+              "record_detail",
+              "prodtree"
+            ],
+            "description": "table: rows and columns; list: cards in a column; kanban: cards in columns by a select; gallery: picture cards; calendar: events on dates; timeline: bars across time (needs startFieldId); tree: rows nested through a self-link (needs parentFieldId); scheduler: resources as rows, blocks across time (needs resourceFieldId and startFieldId); matrix: cards on two axes (needs rowFieldId and colFieldId); route: pins and a driving run (needs locationFieldId); record_detail: one record in a designed layout; prodtree: production tree of a BOM -- operations as dependencies, what can start now, and the By operation work list across projects (needs parentFieldId and operations).",
+            "x-pl": "table: wiersze i kolumny; list: karty w kolumnie; kanban: karty w kolumnach według wyboru; gallery: karty ze zdjęciem; calendar: zdarzenia na datach; timeline: paski w czasie (wymaga startFieldId); tree: wiersze zagnieżdżone przez link do tej samej tabeli (wymaga parentFieldId); scheduler: zasoby w wierszach, bloki w czasie (wymaga resourceFieldId i startFieldId); matrix: karty w dwóch osiach (wymaga rowFieldId i colFieldId); route: pinezki i trasa przejazdu (wymaga locationFieldId); record_detail: jeden rekord w zaprojektowanym układzie; prodtree: drzewo realizacji BOM -- operacje jako zależności, co można zacząć teraz, i lista pracy By operation dla wszystkich projektów (wymaga parentFieldId i operations)."
+          },
+          "hidden": {
+            "type": "boolean",
+            "description": "The view is hidden from readers.",
+            "x-pl": "Widok jest ukryty przed czytelnikami."
+          },
+          "sort": {
+            "type": "array",
+            "description": "The designer's sort, first entry first.",
+            "x-pl": "Sortowanie projektanta, od pierwszej pozycji.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id"
+              ],
+              "description": "One sort level.",
+              "x-pl": "Jeden poziom sortowania.",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "x-ref": "field",
+                  "x-role": "a sort",
+                  "description": "Field the rows are sorted by.",
+                  "x-pl": "Pole sortowania."
+                },
+                "desc": {
+                  "type": "boolean",
+                  "description": "true: descending; false: ascending.",
+                  "x-pl": "true: malejąco; false: rosnąco."
+                },
+                "_fieldLabel": {
+                  "type": "string",
+                  "readOnly": true,
+                  "description": "Cached field title.",
+                  "x-pl": "Zapamiętana nazwa pola."
+                }
+              }
+            }
+          },
+          "group": {
+            "type": "array",
+            "description": "Group levels: rows under headings of this field.",
+            "x-pl": "Poziomy grupowania: wiersze pod nagłówkami tego pola.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "fieldId"
+              ],
+              "description": "One group level.",
+              "x-pl": "Jeden poziom grupowania.",
+              "properties": {
+                "fieldId": {
+                  "type": "string",
+                  "x-ref": "field",
+                  "x-role": "a grouping",
+                  "description": "Field the rows are grouped by.",
+                  "x-pl": "Pole grupowania."
+                },
+                "fieldName": {
+                  "type": "string",
+                  "readOnly": true,
+                  "description": "Cached field title.",
+                  "x-pl": "Zapamiętana nazwa pola."
+                },
+                "desc": {
+                  "type": "boolean",
+                  "description": "Groups in descending order.",
+                  "x-pl": "Grupy w kolejności malejącej."
+                },
+                "defaultCollapsed": {
+                  "type": "boolean",
+                  "description": "Groups open folded.",
+                  "x-pl": "Grupy startują zwinięte."
+                }
+              }
+            }
+          },
+          "typeConfig": {
+            "x-use": "type_config"
+          },
+          "userFilter": {
+            "type": "object",
+            "readOnly": true,
+            "description": "Seeded as {} by the editor and never edited by any chapter. The screen does not read it (the reader's own filters live in typeConfig.userTabs / userDropdowns); only the record PDF synthesis (pdf_record_synth) ANDs it with developerFilter. T2105: checked in code, kept readOnly.",
+            "x-pl": "Wpisywany przez edytor jako {} i nie edytowany przez żaden rozdział. Ekran go nie czyta (filtry czytelnika są w typeConfig.userTabs / userDropdowns); czyta go tylko synteza PDF rekordu (pdf_record_synth), łącząc z developerFilter. T2105: sprawdzone w kodzie, zostaje readOnly."
+          },
+          "visibleFields": {
+            "type": "array",
+            "readOnly": true,
+            "description": "Column list derived from typeConfig.colOrder + columns[].visible (seeded at creation, recomputed only by Raw Data). The grid never reads it -- which columns show is typeConfig.columns / colOrder; only the record PDF synthesis prefers it when non-empty. T2105: checked in code, kept readOnly.",
+            "x-pl": "Lista kolumn wyprowadzona z typeConfig.colOrder + columns[].visible (wpisana przy tworzeniu, przeliczana tylko przez Raw Data). Siatka jej nie czyta -- widoczne kolumny to typeConfig.columns / colOrder; tylko synteza PDF rekordu bierze ją, gdy niepusta. T2105: sprawdzone w kodzie, zostaje readOnly."
+          },
+          "config": {
+            "type": "object",
+            "readOnly": true,
+            "description": "Empty per-view object older editors left on stored views; nothing reads it.",
+            "x-pl": "Pusty obiekt widoku zostawiany przez starsze edytory w zapisanych widokach; nic go nie czyta."
+          }
+        }
+      }
+    },
+    "viewAccess": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Which view opens first and whether readers may switch.",
+      "x-pl": "Który widok otwiera się pierwszy i czy czytelnik może przełączać.",
+      "properties": {
+        "enabledTypes": {
+          "type": "array",
+          "readOnly": true,
+          "items": {
+            "type": "string"
+          },
+          "description": "View types present, recomputed by the editor on every view change; nothing gates on it (which views a reader may switch to is views[].hidden + allowUserSwitch). T2105: checked in code, kept readOnly.",
+          "x-pl": "Obecne typy widoków, przeliczane przez edytor przy każdej zmianie; nic się nim nie bramkuje (to, na które widoki czytelnik może przełączyć, to views[].hidden + allowUserSwitch). T2105: sprawdzone w kodzie, zostaje readOnly."
+        },
+        "defaultViewId": {
+          "type": "string",
+          "description": "View shown on arrival.",
+          "x-pl": "Widok pokazywany na starcie."
+        },
+        "allowUserSwitch": {
+          "type": "boolean",
+          "description": "Readers can switch between the views.",
+          "x-pl": "Czytelnik może przełączać widoki."
+        }
+      }
+    }
+  }
+}

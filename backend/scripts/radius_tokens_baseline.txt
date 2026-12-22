@@ -1,0 +1,15 @@
+# Off-scale corner radii still present per file (T958).
+# On the scale: lg (control) / xl (menu, popover) /
+# 2xl (modal, overlay) / full / none. Everything else --
+# bare `rounded` (4px), sm (2px), md (6px), 3xl (24px) -- lands here.
+# Format: <count> <path relative to frontend/>
+# This is DEBT, not permission. edablo-lint fails a file that
+# exceeds its number; a file that drops below it should be
+# locked in here (check_radius_tokens.py --regen).
+# The SURFACE rule under the POPOVER markers (bg-popover /
+# var(--popover) may not be below xl) is NOT baselined -- it
+# fails everywhere, always, and stands at zero. The same rule
+# under the SHADOW markers (T1594) has its own file,
+# radius_surface_baseline.txt, because that family arrived
+# with 26 existing sites and a hard rule would have stopped
+# the fleet rather than guarded it.

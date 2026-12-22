@@ -1,0 +1,71 @@
+{
+  "name": "edablo",
+  "version": "1.0.0",
+  "private": true,
+  "license": "AGPL-3.0-or-later",
+  "scripts": {
+    "dev": "vite --port 5173",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@dnd-kit/core": "^6.3.1",
+    "@dnd-kit/sortable": "^10.0.0",
+    "@dnd-kit/utilities": "^3.2.2",
+    "@floating-ui/dom": "^1.7.6",
+    "@fontsource/inter": "^5.2.8",
+    "@sentry/react": "^10.71.0",
+    "@tailwindcss/postcss": "^4.3.3",
+    "@tanstack/react-table": "^9.2.3",
+    "@tanstack/react-virtual": "^3.14.10",
+    "@xyflow/react": "^12.11.2",
+    "@zxing/browser": "^0.2.1",
+    "age-encryption": "0.3.1",
+    "dompurify": "^3.5.1",
+    "i18next": "^26.3.6",
+    "i18next-resources-to-backend": "^1.2.1",
+    "leaflet": "^1.9.4",
+    "leaflet.markercluster": "^1.5.3",
+    "lucide-react": "^1.30.0",
+    "marked": "^18.0.4",
+    "occt-import-js": "^0.0.23",
+    "react": "^19.2.8",
+    "react-dom": "^19.2.8",
+    "react-grid-layout": "^2.2.3",
+    "react-i18next": "^17.0.8",
+    "react-pdf": "^10.4.1",
+    "react-router-dom": "^7.18.7",
+    "recharts": "^3.8.1",
+    "three": "0.171.0",
+    "three-dxf-viewer": "^1.0.44",
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
+  },
+  "devDependencies": {
+    "@sentry/vite-plugin": "^5.4.0",
+    "@vitejs/plugin-react": "^6.1.0",
+    "autoprefixer": "^10.4.19",
+    "eslint": "^10.10.0",
+    "eslint-plugin-react": "^7.37.5",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.7.0",
+    "postcss": "^8.4.38",
+    "tailwindcss": "^4.3.3",
+    "vite": "^8.4.4"
+  },
+  "overrides": {
+    "@eslint/config-array": {
+      "minimatch": "^11.0.10"
+    },
+    "@sentry/bundler-plugins": {
+      "glob": "^14.0.7"
+    },
+    "eslint": {
+      "minimatch": "^11.0.10"
+    },
+    "eslint-plugin-react": {
+      "eslint": "$eslint"
+    },
+    "cross-spawn": "^7.1.2",
+    "zod": "^4.6.6"
+  }
+}

@@ -1,0 +1,21 @@
+{
+ "source": "edablo-data/sandbox/draft/page_configs/x_t1233route.json (widget w_t1233map) on production, read 2026-10-31 (T2121)",
+ "how": "readOnly keys removed by builder_schema.strip_internal (what an AI would have had to generate)",
+ "config": {
+  "id": "w_t1233map",
+  "type": "map",
+  "x": 0,
+  "y": 0,
+  "w": 24,
+  "h": 24,
+  "config": {
+   "title": "Delivery run",
+   "titleMode": "visible",
+   "tableId": "938",
+   "locationFieldId": "field_11720",
+   "labelFieldId": "",
+   "start": "{\"address\": \"Dworzec Centralny, Warszawa\", \"lat\": 52.2287, \"lng\": 21.0032, \"src\": \"coords\"}",
+   "endMode": "same"
+  }
+ }
+}

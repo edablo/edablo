@@ -1,0 +1,43 @@
+edablo
+Copyright (c) 2026 Edgar Dąbrowski, trading as EDAB Automation
+
+edablo is free software: you can redistribute it and/or modify it under the terms of the
+GNU Affero General Public License as published by the Free Software Foundation, either
+version 3 of the License, or (at your option) any later version.
+
+edablo is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY;
+without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+See the GNU Affero General Public License for more details. The full text is in the file
+LICENSE.
+
+Additional terms under section 7 of the GNU Affero General Public License, version 3
+------------------------------------------------------------------------------------
+
+1. Attribution (section 7(b)). Every copy and every modified version that has a user
+   interface must keep this author attribution, legible and reachable by every signed-in
+   user (edablo shows it under Settings > About and on the sign-in page):
+
+       Built on edablo by EDAB Automation
+
+   The name edablo in it links to the home of the original project.
+
+   The same line must also stay legible on every public form: a page that people without
+   an account open through a public link to fill in a form. edablo shows it under the
+   form by default. Only a commercial licence from the copyright holder, agreed in
+   writing, permits removing it from public forms (contact@edablo.com). The setting
+   EDABLO_COMMERCIAL_LICENCE, which hides it there, is for holders of such a licence;
+   setting it does not grant one.
+
+2. Names and logos (section 7(e)). The licence grants no right to use the name "edablo",
+   the edablo logo or the name "EDAB Automation" as a trademark. What is allowed without
+   asking is in TRADEMARKS.md. The attribution above is always allowed.
+
+Source code for network users (section 13)
+------------------------------------------
+
+If you modify edablo and let people use your version over a network, you must offer them
+the source code of your version. The "Source code" link in the user interface is there for
+that: point it at your source in frontend/src/config/attribution.js.
+
+Third-party components keep their own licences: see THIRD_PARTY_NOTICES.md. Baserow and
+PostgreSQL are separate programs in separate images.

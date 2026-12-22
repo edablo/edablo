@@ -1,0 +1,73 @@
+# Line counts for functions over 300 lines (T1574).
+# Format: <lines> <path relative to repo root>::<qualified name>
+# A function may not exceed max(300, its number here). Shrinking is free;
+# lock progress in with check_function_size.py --regen <the file you
+# shrank>. NAME THE FILE: a bare --regen rewrites every row, which quietly
+# freezes other sessions' shrinkage into your commit (T1622/T1625).
+# Raising a number by hand to push a commit through is not a fix, it is
+# walking around the gate.
+# An entry at or below 300 is DROPPED rather than lowered: max(300, n) is 300
+# for every such n, so the number would bind nothing while reading as a limit.
+# A length cap is NECESSARY, not sufficient. It stops regrowth; it cannot
+# tell a real seam from lines moved next door.
+340 backend/router_chart.py::_chart_aggregate
+461 backend/router_pivot.py::_pivot_aggregate
+321 frontend/src/components/ApiTokensPanel.jsx::ApiTokensPanel
+461 frontend/src/components/AttachmentModal.jsx::AttachmentModal
+333 frontend/src/components/CustomersPanel.jsx::CustomersPanel
+763 frontend/src/components/ExcelImportModal.jsx::ExcelImportModal
+803 frontend/src/components/FieldEditorModal.jsx::FieldEditorModal
+478 frontend/src/components/FormulaEditor.jsx::FormulaEditor
+311 frontend/src/components/GlobalSearch.jsx::GlobalSearch
+813 frontend/src/components/InterfaceCanvas.jsx::InterfaceCanvas
+573 frontend/src/components/LinkedRecordPicker.jsx::LinkedRecordPicker
+336 frontend/src/components/ListPanel.jsx::ListPanel
+363 frontend/src/components/PdfNameField.jsx::PdfNameField
+456 frontend/src/components/PdfViewer.jsx::PdfViewer
+711 frontend/src/components/RecordFormModal.jsx::RecordFormModal
+520 frontend/src/components/RecordHostStack.jsx::RecordHostStack
+1151 frontend/src/components/RecordLayoutDesigner.jsx::RecordLayoutDesigner
+315 frontend/src/components/RecordLayoutModal.jsx::RecordLayoutModal
+685 frontend/src/components/RecoveryTab.jsx::RecoveryTab
+458 frontend/src/components/SectionedCanvas.jsx::SectionedCanvas
+1155 frontend/src/components/TableGrid.jsx::TableGrid
+354 frontend/src/components/UserAccountsPanel.jsx::UserModal
+472 frontend/src/components/WidgetConfigPanel.jsx::WidgetConfigPanel
+872 frontend/src/components/automations/AutomationEditor.jsx::AutomationEditor
+545 frontend/src/components/fieldEditor/useFieldSave.js::useFieldSave
+407 frontend/src/components/recordDesigner/WidgetInspector.jsx::WidgetInspector
+334 frontend/src/components/recordDesigner/useSectionOps.js::useSectionOps
+312 frontend/src/components/table/BulkEditModal.jsx::BulkEditModal
+390 frontend/src/components/table/EditableCell.jsx::EditableCell
+348 frontend/src/components/table/PublicLinkModal.jsx::PublicLinkModal
+700 frontend/src/components/table/TableBody.jsx::TableBody
+448 frontend/src/components/table/TableGridModals.jsx::TableGridModals
+322 frontend/src/components/widgetConfig/ColumnSettingsPopover.jsx::ColumnSettingsPopover
+352 frontend/src/components/widgetConfig/LinkedWidgetConfig.jsx::LinkedWidgetConfig
+347 frontend/src/components/widgetConfig/StatJumpTarget.jsx::StatJumpTarget
+823 frontend/src/hooks/useCellSelection.js::useCellSelection
+820 frontend/src/hooks/usePageEditor.js::usePageEditor
+523 frontend/src/hooks/useRowOps.js::useRowOps
+1113 frontend/src/hooks/useTableData.jsx::useTableData
+789 frontend/src/pages/InterfacePage.jsx::InterfacePage
+810 frontend/src/pages/RawDataPage.jsx::RawDataPage
+424 frontend/src/utils/conditionEval.js::evalLeaf
+522 frontend/src/widgets/CadViewer/DxfView.jsx::DxfView
+333 frontend/src/widgets/CadViewer/DxfView.jsx::DxfView.<arg of useEffect>
+509 frontend/src/widgets/CadViewer/StepView.jsx::StepView
+905 frontend/src/widgets/Calendar/index.jsx::CalendarWidget
+488 frontend/src/widgets/Chart/index.jsx::ChartWidget
+340 frontend/src/widgets/Gallery/index.jsx::GalleryWidget
+841 frontend/src/widgets/Kanban/index.jsx::KanbanWidget
+703 frontend/src/widgets/ListView/index.jsx::ListView
+374 frontend/src/widgets/Matrix/index.jsx::MatrixWidget
+571 frontend/src/widgets/Pivot/index.jsx::PivotWidget
+437 frontend/src/widgets/RouteMap/index.jsx::RouteMapWidget
+368 frontend/src/widgets/Scanner/index.jsx::ScannerWidget
+435 frontend/src/widgets/Scheduler/index.jsx::SchedulerWidget
+751 frontend/src/widgets/Timeline/index.jsx::TimelineWidget
+384 frontend/src/widgets/Timer/index.jsx::TimerWidget
+343 frontend/src/widgets/Tree/index.jsx::TreeWidget
+778 frontend/src/widgets/recordWidgets/FieldWidget.jsx::FieldWidget
+658 frontend/src/widgets/recordWidgets/LinkedViewWidget.jsx::LinkedViewWidget
+474 frontend/src/widgets/recordWidgets/RecordLayoutEngine.jsx::RecordLayoutEngine

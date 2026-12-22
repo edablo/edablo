@@ -1,0 +1,11 @@
+# Off-scale elevations still present per file (T964).
+# On the scale: shadow-menu (floating list) / shadow-modal
+# (screen-owning overlay). Out of scope, never counted:
+# shadow-sm (border substitute), shadow-inner, shadow-none,
+# shadow-[...]. Everything else -- bare shadow, md, lg, xl,
+# 2xl, and inline boxShadow literals -- lands here.
+# The inline literals are mostly DIFFERENT roles (sticky lift,
+# focus glow, drag ghost, PDF page); if a role multiplies it
+# earns its OWN token, it does not get folded into menu/modal.
+# Format: <count> <path relative to frontend/>. Debt, not
+# permission; lock progress in with --regen.

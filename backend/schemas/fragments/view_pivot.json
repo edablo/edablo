@@ -1,0 +1,270 @@
+{
+  "$comment": "T2224: the pivot as a VIEW of the LINKED record widget (viewTypes.LINKED_EXTRA_VIEW_TYPES), merged into type_config by x-extraViews. Same keys as widgets/pivot.json config -- the same component through the view adapter (tableId and filters come from the envelope's shared block). Generated from that file -- keep them in step.",
+  "properties": {
+    "rows": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "fieldId"
+      ],
+      "description": "The row axis: one row per value (or period) of this field.",
+      "x-pl": "Oś wierszy: jeden wiersz na każdą wartość (albo okres) tego pola.",
+      "properties": {
+        "fieldId": {
+          "type": "string",
+          "minLength": 1,
+          "x-ref": "field",
+          "x-fieldKinds": [
+            "date",
+            "number",
+            "select",
+            "link"
+          ],
+          "x-role": "the pivot rows",
+          "description": "Field the rows come from.",
+          "x-pl": "Pole, z którego pochodzą wiersze."
+        },
+        "fieldLabel": {
+          "type": "string",
+          "readOnly": true,
+          "description": "Cached field title.",
+          "x-pl": "Zapamiętana nazwa pola."
+        },
+        "dateBucket": {
+          "type": "string",
+          "enum": [
+            "day",
+            "week",
+            "month",
+            "quarter",
+            "year"
+          ],
+          "description": "How a date row axis is bucketed.",
+          "x-pl": "Jak dzielona jest oś dat w wierszach."
+        },
+        "order": {
+          "type": "string",
+          "enum": [
+            "asc",
+            "desc"
+          ],
+          "description": "Order of the rows.",
+          "x-pl": "Kolejność wierszy."
+        },
+        "includeEmpty": {
+          "type": "boolean",
+          "description": "Rows with no value get their own row.",
+          "x-pl": "Wiersze bez wartości dostają własny wiersz."
+        },
+        "fillEmpty": {
+          "type": "boolean",
+          "description": "Periods with no rows are still shown (month and year buckets).",
+          "x-pl": "Okresy bez wierszy też są pokazane (miesiące i lata)."
+        },
+        "rangeFrom": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "First period shown, YYYY-MM or YYYY.",
+          "x-pl": "Pierwszy pokazany okres, RRRR-MM albo RRRR."
+        },
+        "rangeTo": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Last period shown, YYYY-MM or YYYY.",
+          "x-pl": "Ostatni pokazany okres, RRRR-MM albo RRRR."
+        },
+        "filter": {
+          "x-use": "filter_tree",
+          "x-table": "linked",
+          "description": "Filter on the linked table (link rows only).",
+          "x-pl": "Filtr na tabeli powiązanej (tylko wiersze po linku)."
+        },
+        "group": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": false,
+          "description": "A parent level above the rows, with subtotals.",
+          "x-pl": "Poziom nadrzędny nad wierszami, z sumami częściowymi.",
+          "properties": {
+            "fieldId": {
+              "type": "string",
+              "x-ref": "field",
+              "x-fieldKinds": [
+                "date",
+                "number",
+                "select",
+                "link"
+              ],
+              "x-role": "the pivot grouping",
+              "description": "Field of the parent level; must differ from the rows field.",
+              "x-pl": "Pole poziomu nadrzędnego; inne niż pole wierszy."
+            },
+            "fieldLabel": {
+              "type": "string",
+              "readOnly": true,
+              "description": "Cached field title.",
+              "x-pl": "Zapamiętana nazwa pola."
+            },
+            "order": {
+              "type": "string",
+              "enum": [
+                "label",
+                "value"
+              ],
+              "description": "label: groups by name; value: by a metric.",
+              "x-pl": "label: grupy po nazwie; value: według miary."
+            },
+            "dir": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "description": "Ascending or descending.",
+              "x-pl": "Rosnąco albo malejąco."
+            },
+            "orderMetric": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Metric (its _id) the groups are ordered by.",
+              "x-pl": "Miara (jej _id), według której sortowane są grupy."
+            },
+            "startCollapsed": {
+              "type": "boolean",
+              "description": "Groups open folded.",
+              "x-pl": "Grupy startują zwinięte."
+            },
+            "filter": {
+              "x-use": "filter_tree",
+              "x-table": "linked",
+              "description": "Filter on the linked table (link groups only).",
+              "x-pl": "Filtr na tabeli powiązanej (tylko grupy po linku)."
+            }
+          }
+        }
+      }
+    },
+    "metrics": {
+      "type": "array",
+      "description": "Columns of the matrix, one measure each (at most 24).",
+      "x-pl": "Kolumny macierzy, po jednej mierze (najwyżej 24).",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "agg"
+        ],
+        "description": "One metric column.",
+        "x-pl": "Jedna kolumna miary.",
+        "properties": {
+          "_id": {
+            "type": "string",
+            "description": "Stable id of the metric; grouping order refers to it.",
+            "x-pl": "Stały identyfikator miary; odwołuje się do niego sortowanie grup."
+          },
+          "label": {
+            "type": "string",
+            "description": "Column heading; empty uses the aggregation name.",
+            "x-pl": "Nagłówek kolumny; pusty bierze nazwę agregacji."
+          },
+          "agg": {
+            "type": "string",
+            "enum": [
+              "count",
+              "sum",
+              "avg",
+              "median",
+              "min",
+              "max",
+              "distinct"
+            ],
+            "description": "count: number of rows; sum/avg/median/min/max: over a number field; distinct: different values.",
+            "x-pl": "count: liczba wierszy; sum/avg/median/min/max: po polu liczbowym; distinct: różne wartości."
+          },
+          "fieldId": {
+            "type": "string",
+            "x-ref": "field",
+            "x-role": "a pivot metric",
+            "x-fieldKindsBy": {
+              "key": "agg",
+              "map": {
+                "sum": [
+                  "number"
+                ],
+                "avg": [
+                  "number"
+                ],
+                "median": [
+                  "number"
+                ],
+                "min": [
+                  "number"
+                ],
+                "max": [
+                  "number"
+                ]
+              }
+            },
+            "description": "Field the metric aggregates; empty for count.",
+            "x-pl": "Pole miary; puste przy count."
+          },
+          "fieldLabel": {
+            "type": "string",
+            "readOnly": true,
+            "description": "Cached field title.",
+            "x-pl": "Zapamiętana nazwa pola."
+          },
+          "filter": {
+            "x-use": "filter_tree",
+            "description": "Only rows passing this filter count in this column.",
+            "x-pl": "W tej kolumnie liczą się tylko wiersze spełniające filtr."
+          },
+          "prefix": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Text before the value; empty inherits from the field.",
+            "x-pl": "Tekst przed wartością; pusty dziedziczy z pola."
+          },
+          "suffix": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Text after the value; empty inherits from the field.",
+            "x-pl": "Tekst po wartości; pusty dziedziczy z pola."
+          },
+          "decimals": {
+            "type": [
+              "integer",
+              "string",
+              "null"
+            ],
+            "description": "Decimal places; empty inherits.",
+            "x-pl": "Miejsca po przecinku; puste dziedziczy."
+          },
+          "separator": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Thousands and decimal separators; empty inherits.",
+            "x-pl": "Separatory tysięcy i części dziesiętnych; puste dziedziczy."
+          },
+          "visibleTo": {
+            "x-use": "visible_to"
+          }
+        }
+      }
+    }
+  }
+}

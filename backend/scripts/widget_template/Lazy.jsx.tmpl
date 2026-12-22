@@ -1,0 +1,17 @@
+// widgets/{{Name}}/Lazy{{Name}}.jsx
+// {{TICKET}} / T1448: the registry is imported EAGERLY, so a static import there
+// puts this widget in the main chunk for every reader, on every page -- including
+// the ones that do not hold it, and including LIVE while it is still gated beta.
+// Nine widgets learned this the expensive way; a tenth should not have to.
+import { Suspense } from 'react';
+import lazyWithReload from '../../utils/lazyWithReload';
+
+const Inner = lazyWithReload(() => import('./index.jsx'), '{{key}}');
+
+export default function Lazy{{Name}}(props) {
+  return (
+    <Suspense fallback={<div className="h-full flex items-center justify-center text-xs text-fg-faint">Loading…</div>}>
+      <Inner {...props} />
+    </Suspense>
+  );
+}

@@ -1,0 +1,47 @@
+{
+  "type": "array",
+  "description": "Action buttons in the header.",
+  "x-pl": "Przyciski akcji w nagłówku.",
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["label", "action"],
+    "description": "One button: what it says and what it does.",
+    "x-pl": "Jeden przycisk: co na nim jest i co robi.",
+    "properties": {
+      "buttonId": {"type": "string", "description": "Stable id of the button.", "x-pl": "Stały identyfikator przycisku."},
+      "id": {"type": "string", "description": "Older spelling of the button id.", "x-pl": "Starsza pisownia identyfikatora przycisku."},
+      "label": {"type": "string", "description": "Text on the button.", "x-pl": "Tekst na przycisku."},
+      "icon": {"type": "string", "description": "Lucide icon on the button.", "x-pl": "Ikona Lucide na przycisku."},
+      "color": {"type": "string",
+      "enum": ["gray", "orange", "blue", "green", "red", "purple", "dark"], "description": "Button colour.", "x-pl": "Kolor przycisku."},
+      "visibility": {"type": "string", "enum": ["visible", "dropdown", "hidden"], "description": "visible: on the bar; dropdown: in the overflow menu; hidden: not shown.", "x-pl": "visible: na pasku; dropdown: w menu „więcej”; hidden: niewidoczny."},
+      "hidden": {"type": "boolean", "description": "The button is not shown.", "x-pl": "Przycisk jest ukryty."},
+      "dropdown": {"type": "string", "description": "Id of the dropdown (owner's dropdowns[].id) the button sits in; absent = on the bar. Page widget headers read only whether it is set.", "x-pl": "Id menu (dropdowns[].id właściciela), w którym jest przycisk; brak = na pasku. Nagłówki widgetów strony czytają tylko, czy jest ustawione."},
+      "group": {"type": "string", "description": "Name of the headed group the button sits in inside its dropdown (buttonGroups / dropdowns[].groups name); puts the button in a dropdown even without `dropdown`.", "x-pl": "Nazwa grupy z nagłówkiem, w której jest przycisk w swoim menu (nazwa z buttonGroups / dropdowns[].groups); wstawia przycisk do menu nawet bez `dropdown`."},
+      "roles": {"type": "array", "items": {"type": "string"}, "description": "Roles that see the button; empty means everyone.", "x-pl": "Role, które widzą przycisk; pusta lista oznacza wszystkich."},
+      "ownerOnly": {"type": "boolean", "description": "Only the owner sees the button.", "x-pl": "Przycisk widzi tylko właściciel."},
+      "confirm": {"type": "object", "additionalProperties": false, "description": "Ask before running the action.", "x-pl": "Zapytaj przed wykonaniem akcji.", "properties": {
+        "required": {"type": "boolean", "description": "A confirmation dialog is shown first.", "x-pl": "Najpierw pojawia się okno potwierdzenia."},
+        "message": {"type": "string", "description": "Text of the confirmation dialog.", "x-pl": "Treść okna potwierdzenia."}
+      }},
+      "visibleWhen": {"x-use": "filter_tree", "description": "The button shows only while the record passes this filter.", "x-pl": "Przycisk widać tylko, gdy rekord spełnia ten filtr."},
+      "action": {"type": "object", "additionalProperties": false, "required": ["kind"], "description": "What the button does.", "x-pl": "Co robi przycisk.", "properties": {
+        "kind": {"type": "string", "enum": ["url", "n8n", "form", "delete", "setValues"], "description": "url: opens a link; n8n: calls an automation; form: opens a form; delete: deletes the record; setValues: writes fixed values.", "x-pl": "url: otwiera link; n8n: wywołuje automatyzację; form: otwiera formularz; delete: usuwa rekord; setValues: wpisuje stałe wartości."},
+        "url": {"type": "string", "description": "Link or webhook address.", "x-pl": "Link albo adres webhooka."},
+        "method": {"type": "string", "enum": ["POST", "GET"], "description": "HTTP method of the webhook call.", "x-pl": "Metoda HTTP wywołania webhooka."},
+        "awaitResult": {"type": "boolean", "description": "Wait for the automation and show its answer.", "x-pl": "Czekaj na automatyzację i pokaż jej odpowiedź."},
+        "testUrl": {"type": "string", "description": "Webhook address used in test mode.", "x-pl": "Adres webhooka w trybie testowym."},
+        "tableId": {"type": ["string", "number"], "x-ref": "table", "description": "Table the form or the values belong to.", "x-pl": "Tabela, do której należy formularz albo wartości."},
+        "formId": {"type": "string", "description": "Record form that opens.", "x-pl": "Formularz rekordu, który się otwiera."},
+        "values": {"type": "object", "description": "Field id -> value written by setValues.", "x-pl": "Id pola -> wartość wpisywana przez setValues."},
+        "urlSource": {"type": "string", "enum": ["static", "field", "template"], "description": "url kind: static = the fixed url; field = urlFieldId holds the address; template = urlTemplate with {field_N} tokens of the record (backend/action_url.py). Absent = static.", "x-pl": "Rodzaj url: static = stały url; field = adres w polu urlFieldId; template = urlTemplate z tokenami {field_N} rekordu (backend/action_url.py). Brak = static."},
+        "urlFieldId": {"type": "string", "x-ref": "field", "x-role": "a button url field", "description": "urlSource field: the field whose value is the address.", "x-pl": "urlSource field: pole, którego wartość jest adresem."},
+        "urlTemplate": {"type": "string", "description": "urlSource template: address with {field_N} tokens, e.g. https://example.com/r/857/{field_9085}.", "x-pl": "urlSource template: adres z tokenami {field_N}, np. https://example.com/r/857/{field_9085}."},
+        "urlSection": {"type": ["string", "null"], "description": "Section id appended as ?section=<id>: the opened record card starts at that section.", "x-pl": "Id sekcji dopisywane jako ?section=<id>: otwarta karta rekordu startuje od tej sekcji."},
+        "scope": {"type": "string", "enum": ["selected"], "description": "setValues on a table widget: selected = writes the values to the rows the reader selected (ButtonsTab sets it).", "x-pl": "setValues w widgecie tabeli: selected = wpisuje wartości do wierszy zaznaczonych przez czytelnika (ustawia ButtonsTab)."},
+        "payload": {"type": "object", "description": "Fixed extra data an n8n button sends with every call (arrives as `extra` in the webhook body), e.g. {\"scope\": \"project\"} so one automation serves several buttons.", "x-pl": "Stałe dodatkowe dane, które przycisk n8n wysyła przy każdym wywołaniu (przychodzą jako `extra` w treści webhooka), np. {\"scope\": \"project\"}, żeby jedna automatyzacja obsłużyła kilka przycisków."}
+      }}
+    }
+  }
+}

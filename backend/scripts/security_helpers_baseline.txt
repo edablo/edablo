@@ -1,0 +1,57 @@
+# Old call sites that do not use the security helpers yet (T2443).
+# Format: <count> <rule> <file in backend/>. Rules: check_security_helpers.py.
+# The list only shrinks. Convert a call site, then: check_security_helpers.py --root . --update
+# Rules covered: field_scope like_pattern own_cache own_fetch own_host own_tmp own_window table_gate webhook_secret
+1 own_cache ai_budget.py
+1 own_cache ai_usage.py
+1 own_cache backlog_store.py
+1 own_cache builder_schema.py
+1 own_cache health_scan.py
+1 own_cache maintenance.py
+1 own_cache permissions_common.py
+1 own_cache permissions_fields.py
+1 own_cache pg.py
+1 own_cache platform_tables.py
+1 own_cache router_automations.py
+1 own_cache router_map_tiles.py
+1 own_cache row_scope_store.py
+1 own_cache session_liveness.py
+1 own_cache snapshot_manager.py
+1 own_cache table_access.py
+1 own_cache tenant_context.py
+1 own_cache tenant_manager.py
+1 own_cache tenant_users.py
+1 own_cache widget_boundary.py
+3 own_fetch baserow_admin.py
+1 own_fetch baserow_client.py
+1 own_fetch baserow_identity.py
+1 own_fetch bootstrap.py
+1 own_fetch cad_convert_worker.py
+1 own_fetch mailer.py
+1 own_fetch maintenance.py
+2 own_fetch pdf_gotenberg.py
+1 own_fetch pdf_images.py
+1 own_fetch pdf_map.py
+4 own_fetch router_actions.py
+1 own_fetch router_ai_fill.py
+1 own_fetch router_auth.py
+2 own_fetch router_baserow_write.py
+4 own_fetch router_files.py
+1 own_fetch router_geo.py
+2 own_fetch router_integrations.py
+1 own_fetch router_map_tiles.py
+1 own_fetch router_provision.py
+1 own_fetch router_public_upload.py
+1 own_fetch router_stat.py
+1 own_fetch router_thumbnail.py
+1 own_fetch security_alerts.py
+1 own_fetch thumbnail_prewarm.py
+1 own_fetch update_check.py
+1 own_host router_ai_builder.py
+1 own_tmp geo_common.py
+1 own_tmp pdf_map.py
+1 own_window notif_email.py
+2 table_gate router_aggregate.py
+1 table_gate router_baserow.py
+1 table_gate router_export.py
+1 table_gate router_stat.py

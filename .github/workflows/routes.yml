@@ -1,0 +1,100 @@
+# The route server of a self-hosted installation (selfhosted/routes.sh): builds two tiny
+# areas as a customer would, moves the map to another folder and asks it for a route.
+# By hand, with `areas` filled in, it also measures what larger areas need (README, "What it
+# needs"). Here and not on our own servers: a build can take all the memory of a machine.
+name: Route server
+
+on:
+  push:
+    branches: [dev, main]
+    paths: &paths
+      - 'selfhosted/routes.sh'
+      - 'selfhosted/docker-compose.yml'
+      - 'backend/scripts/measure_routes.sh'
+      - '.github/workflows/routes.yml'
+  pull_request:
+    paths: *paths
+  workflow_dispatch:
+    inputs:
+      areas:
+        description: 'Areas to measure, as a JSON list, e.g. ["europe/monaco"] (empty = only the test)'
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: routes-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      # Some runners cannot reach the map mirror at all. That says nothing about our code.
+      - name: Is the map mirror reachable
+        id: mirror
+        shell: bash
+        run: |
+          if curl -fsIL --retry 3 --retry-all-errors --max-time 60 -o /dev/null https://download.geofabrik.de/europe/monaco-latest.osm.pbf; then
+            echo "up=1" >>"$GITHUB_OUTPUT"
+          else
+            echo "::warning::download.geofabrik.de cannot be reached from this runner: the route server was NOT tested"
+          fi
+      - name: Build, switch on, move to another server, switch off
+        if: steps.mirror.outputs.up == '1'
+        shell: bash
+        run: |
+          set -euo pipefail
+          shellcheck -S warning selfhosted/routes.sh backend/scripts/measure_routes.sh
+          a="$RUNNER_TEMP/a"; b="$RUNNER_TEMP/b"; cp -R selfhosted "$a"; cp -R selfhosted "$b"
+          says() { grep -qF -- "$1" "$RUNNER_TEMP/out" || { cat "$RUNNER_TEMP/out"; echo "::error::expected: $1"; exit 1; }; }
+          refused() { if "$@" >"$RUNNER_TEMP/out" 2>&1; then echo "::error::not refused: $*"; exit 1; fi; }
+
+          cd "$a"
+          ./routes.sh list poland | grep opolskie >/dev/null
+          refused ./routes.sh build europe/atlantis; says 'No area called'
+          refused ./routes.sh build --memory 100 europe/monaco; says 'Not enough memory'
+          refused ./routes.sh build europe; says 'Not enough memory'
+          [ ! -e osrm-data/map ]
+          ./routes.sh build --only europe/monaco europe/andorra
+          grep -q '^areas=europe/monaco europe/andorra$' osrm-data/map/INFO
+          ./routes.sh export "$RUNNER_TEMP/map.tar"
+
+          cd "$b"
+          ./init-env.sh </dev/null
+          [ -z "$(docker compose config --services | grep osrm)" ] || { echo "::error::osrm is on by default"; exit 1; }
+          ./routes.sh import "$RUNNER_TEMP/map.tar"
+          grep -x 'OSRM_URL=http://osrm:5000' .env; grep -x 'COMPOSE_PROFILES=pdf,routes' .env
+          docker compose up -d osrm
+          ask() { docker run --rm --network edablo_default curlimages/curl -s --retry 10 --retry-connrefused --retry-delay 1 "http://osrm:5000/$1"; }
+          ask 'route/v1/driving/7.4190,43.7310;7.4270,43.7390?overview=false' | tee /dev/stderr | grep '"code":"Ok"' >/dev/null
+          ask 'route/v1/driving/1.5218,42.5063;1.5354,42.5675?overview=false' | tee /dev/stderr | grep '"code":"Ok"' >/dev/null
+          # Berlin is not on this map: an honest refusal, not a route from the nearest road.
+          ask 'route/v1/driving/13.40,52.52;13.45,52.50?overview=false' | tee /dev/stderr | grep '"code":"NoSegment"' >/dev/null
+          ./routes.sh off
+          grep -x 'OSRM_URL=' .env; grep -x 'COMPOSE_PROFILES=pdf' .env
+      - uses: actions/upload-artifact@v7
+        if: steps.mirror.outputs.up == '1'
+        with:
+          name: tiny-map
+          path: ${{ runner.temp }}/map.tar
+          retention-days: 1
+
+  # One machine per area: the downloads are slow and the figures must not disturb each other.
+  measure:
+    if: github.event_name == 'workflow_dispatch' && inputs.areas != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        area: ${{ fromJSON(inputs.areas || '["none"]') }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Measure
+        env:
+          AREA: ${{ matrix.area }}
+        run: backend/scripts/measure_routes.sh "$AREA"

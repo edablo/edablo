@@ -1,0 +1,791 @@
+{
+ "id": "team",
+ "label": {
+  "en": "Team: tasks & leave",
+  "pl": "Zespół: zadania i urlopy",
+  "de": "Team: Aufgaben & Urlaub",
+  "es": "Equipo: tareas y ausencias",
+  "it": "Team: attività e assenze"
+ },
+ "description": {
+  "en": "Who does what and by when, with a panel where each person sees only their own tasks, and leave requests in one list.",
+  "pl": "Kto co robi i na kiedy, z panelem, w którym każdy widzi tylko swoje zadania, oraz wnioski urlopowe na jednej liście.",
+  "de": "Wer macht was bis wann – mit einem Bereich, in dem jede Person nur ihre eigenen Aufgaben sieht, und allen Urlaubsanträgen in einer Liste.",
+  "es": "Quién hace qué y para cuándo, con un panel donde cada persona ve solo sus tareas, y las solicitudes de ausencia en una sola lista.",
+  "it": "Chi fa cosa ed entro quando, con un pannello in cui ognuno vede solo le proprie attività, e le richieste di assenza in un'unica lista."
+ },
+ "category": "team",
+ "icon": "UserCheck",
+ "tables": [
+  {
+   "key": "people",
+   "name": {
+    "en": "People",
+    "pl": "Osoby",
+    "de": "Personen",
+    "es": "Personas",
+    "it": "Persone"
+   },
+   "primary": {
+    "key": "name",
+    "name": {
+     "en": "Name",
+     "pl": "Imię i nazwisko",
+     "de": "Name",
+     "es": "Nombre",
+     "it": "Nome e cognome"
+    }
+   },
+   "fields": [
+    {
+     "key": "email",
+     "name": {
+      "en": "E-mail",
+      "pl": "E-mail",
+      "de": "E-Mail",
+      "es": "Correo electrónico",
+      "it": "E-mail"
+     },
+     "type": "email"
+    },
+    {
+     "key": "phone",
+     "name": {
+      "en": "Phone",
+      "pl": "Telefon",
+      "de": "Telefon",
+      "es": "Teléfono",
+      "it": "Telefono"
+     },
+     "type": "phone_number"
+    },
+    {
+     "key": "role",
+     "name": {
+      "en": "Role",
+      "pl": "Stanowisko",
+      "de": "Funktion",
+      "es": "Puesto",
+      "it": "Ruolo"
+     },
+     "type": "single_select",
+     "options": [
+      {
+       "id": "manager",
+       "label": {
+        "en": "Manager",
+        "pl": "Kierownik",
+        "de": "Leitung",
+        "es": "Responsable",
+        "it": "Responsabile"
+       },
+       "color": "purple"
+      },
+      {
+       "id": "office",
+       "label": {
+        "en": "Office",
+        "pl": "Biuro",
+        "de": "Büro",
+        "es": "Oficina",
+        "it": "Ufficio"
+       },
+       "color": "blue"
+      },
+      {
+       "id": "field",
+       "label": {
+        "en": "Field team",
+        "pl": "Zespół terenowy",
+        "de": "Außendienst",
+        "es": "Equipo de campo",
+        "it": "Squadra esterna"
+       },
+       "color": "green"
+      }
+     ]
+    }
+   ],
+   "rows": [
+    {
+     "name": "@me.name",
+     "email": "@me.email",
+     "role": "manager"
+    },
+    {
+     "name": {
+      "en": "Anna Hill",
+      "pl": "Anna Górska",
+      "de": "Anna Berger",
+      "es": "Lucía Moreno",
+      "it": "Giulia Romano"
+     },
+     "email": {
+      "en": "anna.hill@example.com",
+      "pl": "anna.hill@example.com",
+      "de": "anna.berger@firma.example",
+      "es": "lucia.moreno@empresa.example",
+      "it": "giulia.romano@azienda.example"
+     },
+     "phone": {
+      "en": "+48 000 500 101",
+      "pl": "+48 000 500 101",
+      "de": "+49 151 2350 0101",
+      "es": "+34 612 500 101",
+      "it": "+39 333 500 0101"
+     },
+     "role": "office"
+    },
+    {
+     "name": {
+      "en": "Mark Stone",
+      "pl": "Marek Kamiński",
+      "de": "Markus Schneider",
+      "es": "Javier Ruiz",
+      "it": "Marco Bianchi"
+     },
+     "email": {
+      "en": "mark.stone@example.com",
+      "pl": "mark.stone@example.com",
+      "de": "markus.schneider@firma.example",
+      "es": "javier.ruiz@empresa.example",
+      "it": "marco.bianchi@azienda.example"
+     },
+     "phone": {
+      "en": "+48 000 500 102",
+      "pl": "+48 000 500 102",
+      "de": "+49 151 2350 0102",
+      "es": "+34 612 500 102",
+      "it": "+39 333 500 0102"
+     },
+     "role": "field"
+    },
+    {
+     "name": {
+      "en": "Eve Brook",
+      "pl": "Ewa Potocka",
+      "de": "Eva Hoffmann",
+      "es": "Elena Navarro",
+      "it": "Chiara Conti"
+     },
+     "email": {
+      "en": "eve.brook@example.com",
+      "pl": "eve.brook@example.com",
+      "de": "eva.hoffmann@firma.example",
+      "es": "elena.navarro@empresa.example",
+      "it": "chiara.conti@azienda.example"
+     },
+     "phone": {
+      "en": "+48 000 500 103",
+      "pl": "+48 000 500 103",
+      "de": "+49 151 2350 0103",
+      "es": "+34 612 500 103",
+      "it": "+39 333 500 0103"
+     },
+     "role": "field"
+    }
+   ]
+  },
+  {
+   "key": "tasks",
+   "name": {
+    "en": "Tasks",
+    "pl": "Zadania",
+    "de": "Aufgaben",
+    "es": "Tareas",
+    "it": "Attività"
+   },
+   "primary": {
+    "key": "name",
+    "name": {
+     "en": "Task",
+     "pl": "Zadanie",
+     "de": "Aufgabe",
+     "es": "Tarea",
+     "it": "Attività"
+    }
+   },
+   "fields": [
+    {
+     "key": "assignee",
+     "name": {
+      "en": "Assigned to",
+      "pl": "Przypisane do",
+      "de": "Zugewiesen an",
+      "es": "Asignada a",
+      "it": "Assegnata a"
+     },
+     "type": "link_row",
+     "to": "people"
+    },
+    {
+     "key": "due",
+     "name": {
+      "en": "Due date",
+      "pl": "Termin",
+      "de": "Fällig am",
+      "es": "Fecha límite",
+      "it": "Scadenza"
+     },
+     "type": "date"
+    },
+    {
+     "key": "status",
+     "name": {
+      "en": "Status",
+      "pl": "Status",
+      "de": "Status",
+      "es": "Estado",
+      "it": "Stato"
+     },
+     "type": "single_select",
+     "options": [
+      {
+       "id": "todo",
+       "label": {
+        "en": "To do",
+        "pl": "Do zrobienia",
+        "de": "Offen",
+        "es": "Pendiente",
+        "it": "Da fare"
+       },
+       "color": "light-gray"
+      },
+      {
+       "id": "doing",
+       "label": {
+        "en": "In progress",
+        "pl": "W toku",
+        "de": "In Arbeit",
+        "es": "En curso",
+        "it": "In corso"
+       },
+       "color": "blue"
+      },
+      {
+       "id": "done",
+       "label": {
+        "en": "Done",
+        "pl": "Zrobione",
+        "de": "Erledigt",
+        "es": "Hecha",
+        "it": "Fatta"
+       },
+       "color": "green"
+      }
+     ]
+    },
+    {
+     "key": "priority",
+     "name": {
+      "en": "Priority",
+      "pl": "Priorytet",
+      "de": "Priorität",
+      "es": "Prioridad",
+      "it": "Priorità"
+     },
+     "type": "single_select",
+     "options": [
+      {
+       "id": "low",
+       "label": {
+        "en": "Low",
+        "pl": "Niski",
+        "de": "Niedrig",
+        "es": "Baja",
+        "it": "Bassa"
+       },
+       "color": "light-blue"
+      },
+      {
+       "id": "normal",
+       "label": {
+        "en": "Normal",
+        "pl": "Normalny",
+        "de": "Normal",
+        "es": "Normal",
+        "it": "Normale"
+       },
+       "color": "blue"
+      },
+      {
+       "id": "high",
+       "label": {
+        "en": "High",
+        "pl": "Wysoki",
+        "de": "Hoch",
+        "es": "Alta",
+        "it": "Alta"
+       },
+       "color": "red"
+      }
+     ]
+    },
+    {
+     "key": "notes",
+     "name": {
+      "en": "Notes",
+      "pl": "Uwagi",
+      "de": "Notizen",
+      "es": "Notas",
+      "it": "Note"
+     },
+     "type": "long_text"
+    }
+   ],
+   "rows": [
+    {
+     "name": {
+      "en": "Plan next week's schedule",
+      "pl": "Ułożyć grafik na przyszły tydzień",
+      "de": "Dienstplan für nächste Woche erstellen",
+      "es": "Preparar el horario de la próxima semana",
+      "it": "Preparare i turni della prossima settimana"
+     },
+     "assignee": [
+      0
+     ],
+     "due": "@today+1",
+     "status": "doing",
+     "priority": "high"
+    },
+    {
+     "name": {
+      "en": "Approve leave requests",
+      "pl": "Zatwierdzić wnioski urlopowe",
+      "de": "Urlaubsanträge genehmigen",
+      "es": "Aprobar las solicitudes de ausencia",
+      "it": "Approvare le richieste di assenza"
+     },
+     "assignee": [
+      0
+     ],
+     "due": "@today",
+     "status": "todo",
+     "priority": "normal"
+    },
+    {
+     "name": {
+      "en": "Call the supplier about the delay",
+      "pl": "Zadzwonić do dostawcy w sprawie opóźnienia",
+      "de": "Lieferanten wegen der Verzögerung anrufen",
+      "es": "Llamar al proveedor por el retraso",
+      "it": "Chiamare il fornitore per il ritardo"
+     },
+     "assignee": [
+      1
+     ],
+     "due": "@today",
+     "status": "todo",
+     "priority": "high"
+    },
+    {
+     "name": {
+      "en": "Send March invoices",
+      "pl": "Wysłać faktury za marzec",
+      "de": "Rechnungen für März versenden",
+      "es": "Enviar las facturas de marzo",
+      "it": "Inviare le fatture di marzo"
+     },
+     "assignee": [
+      1
+     ],
+     "due": "@today+3",
+     "status": "doing",
+     "priority": "normal"
+    },
+    {
+     "name": {
+      "en": "Install the shelving at Peak Sports",
+      "pl": "Montaż regałów w Sport Szczyt",
+      "de": "Regale bei Sport Alpin montieren",
+      "es": "Montar las estanterías en Deportes Cumbre",
+      "it": "Montare gli scaffali da Sport Vetta"
+     },
+     "assignee": [
+      2
+     ],
+     "due": "@today+2",
+     "status": "todo",
+     "priority": "normal"
+    },
+    {
+     "name": {
+      "en": "Van inspection",
+      "pl": "Przegląd samochodu",
+      "de": "Inspektion des Transporters",
+      "es": "Revisión de la furgoneta",
+      "it": "Revisione del furgone"
+     },
+     "assignee": [
+      2
+     ],
+     "due": "@today+12",
+     "status": "todo",
+     "priority": "low"
+    },
+    {
+     "name": {
+      "en": "Measure the kitchen at Lewis",
+      "pl": "Pomiar kuchni u Lewandowskiej",
+      "de": "Küche bei Familie Wagner ausmessen",
+      "es": "Medir la cocina de los García",
+      "it": "Misurare la cucina dai Russo"
+     },
+     "assignee": [
+      3
+     ],
+     "due": "@today-1",
+     "status": "doing",
+     "priority": "normal"
+    },
+    {
+     "name": {
+      "en": "Order safety gloves",
+      "pl": "Zamówić rękawice ochronne",
+      "de": "Schutzhandschuhe bestellen",
+      "es": "Pedir guantes de protección",
+      "it": "Ordinare i guanti di protezione"
+     },
+     "assignee": [
+      3
+     ],
+     "due": "@today+6",
+     "status": "todo",
+     "priority": "low"
+    },
+    {
+     "name": {
+      "en": "Quarterly report",
+      "pl": "Raport kwartalny",
+      "de": "Quartalsbericht",
+      "es": "Informe trimestral",
+      "it": "Report trimestrale"
+     },
+     "assignee": [
+      0
+     ],
+     "due": "@today+8",
+     "status": "todo",
+     "priority": "normal"
+    },
+    {
+     "name": {
+      "en": "Archive last year's documents",
+      "pl": "Zarchiwizować dokumenty z zeszłego roku",
+      "de": "Unterlagen vom Vorjahr archivieren",
+      "es": "Archivar los documentos del año pasado",
+      "it": "Archiviare i documenti dell'anno scorso"
+     },
+     "assignee": [
+      1
+     ],
+     "due": "@today-4",
+     "status": "done",
+     "priority": "low"
+    }
+   ]
+  },
+  {
+   "key": "leave",
+   "name": {
+    "en": "Leave requests",
+    "pl": "Wnioski urlopowe",
+    "de": "Urlaubsanträge",
+    "es": "Solicitudes de ausencia",
+    "it": "Richieste di assenza"
+   },
+   "primary": {
+    "key": "name",
+    "name": {
+     "en": "Request",
+     "pl": "Wniosek",
+     "de": "Antrag",
+     "es": "Solicitud",
+     "it": "Richiesta"
+    }
+   },
+   "fields": [
+    {
+     "key": "person",
+     "name": {
+      "en": "Person",
+      "pl": "Osoba",
+      "de": "Person",
+      "es": "Persona",
+      "it": "Persona"
+     },
+     "type": "link_row",
+     "to": "people"
+    },
+    {
+     "key": "date_from",
+     "name": {
+      "en": "From",
+      "pl": "Od",
+      "de": "Von",
+      "es": "Desde",
+      "it": "Dal"
+     },
+     "type": "date"
+    },
+    {
+     "key": "date_to",
+     "name": {
+      "en": "To",
+      "pl": "Do",
+      "de": "Bis",
+      "es": "Hasta",
+      "it": "Al"
+     },
+     "type": "date"
+    },
+    {
+     "key": "kind",
+     "name": {
+      "en": "Type",
+      "pl": "Rodzaj",
+      "de": "Art",
+      "es": "Tipo",
+      "it": "Tipo"
+     },
+     "type": "single_select",
+     "options": [
+      {
+       "id": "vacation",
+       "label": {
+        "en": "Vacation",
+        "pl": "Urlop wypoczynkowy",
+        "de": "Urlaub",
+        "es": "Vacaciones",
+        "it": "Ferie"
+       },
+       "color": "blue"
+      },
+      {
+       "id": "sick",
+       "label": {
+        "en": "Sick leave",
+        "pl": "Zwolnienie lekarskie",
+        "de": "Krankheit",
+        "es": "Baja médica",
+        "it": "Malattia"
+       },
+       "color": "red"
+      },
+      {
+       "id": "other",
+       "label": {
+        "en": "Other",
+        "pl": "Inne",
+        "de": "Sonstiges",
+        "es": "Otro",
+        "it": "Altro"
+       },
+       "color": "light-gray"
+      }
+     ]
+    },
+    {
+     "key": "status",
+     "name": {
+      "en": "Status",
+      "pl": "Status",
+      "de": "Status",
+      "es": "Estado",
+      "it": "Stato"
+     },
+     "type": "single_select",
+     "options": [
+      {
+       "id": "requested",
+       "label": {
+        "en": "Requested",
+        "pl": "Złożony",
+        "de": "Beantragt",
+        "es": "Solicitada",
+        "it": "In attesa"
+       },
+       "color": "yellow"
+      },
+      {
+       "id": "approved",
+       "label": {
+        "en": "Approved",
+        "pl": "Zatwierdzony",
+        "de": "Genehmigt",
+        "es": "Aprobada",
+        "it": "Approvata"
+       },
+       "color": "green"
+      },
+      {
+       "id": "rejected",
+       "label": {
+        "en": "Rejected",
+        "pl": "Odrzucony",
+        "de": "Abgelehnt",
+        "es": "Rechazada",
+        "it": "Respinta"
+       },
+       "color": "red"
+      }
+     ]
+    }
+   ],
+   "rows": [
+    {
+     "name": {
+      "en": "Summer holiday - Anna",
+      "pl": "Urlop letni - Anna",
+      "de": "Sommerurlaub - Anna",
+      "es": "Vacaciones de verano - Lucía",
+      "it": "Ferie estive - Giulia"
+     },
+     "person": [
+      1
+     ],
+     "date_from": "@today+20",
+     "date_to": "@today+30",
+     "kind": "vacation",
+     "status": "requested"
+    },
+    {
+     "name": {
+      "en": "Long weekend - Mark",
+      "pl": "Długi weekend - Marek",
+      "de": "Langes Wochenende - Markus",
+      "es": "Puente - Javier",
+      "it": "Ponte - Marco"
+     },
+     "person": [
+      2
+     ],
+     "date_from": "@today+5",
+     "date_to": "@today+6",
+     "kind": "vacation",
+     "status": "approved"
+    },
+    {
+     "name": {
+      "en": "Sick leave - Eve",
+      "pl": "Zwolnienie - Ewa",
+      "de": "Krankmeldung - Eva",
+      "es": "Baja médica - Elena",
+      "it": "Malattia - Chiara"
+     },
+     "person": [
+      3
+     ],
+     "date_from": "@today-3",
+     "date_to": "@today-1",
+     "kind": "sick",
+     "status": "approved"
+    },
+    {
+     "name": {
+      "en": "Family event - Anna",
+      "pl": "Uroczystość rodzinna - Anna",
+      "de": "Familienfeier - Anna",
+      "es": "Evento familiar - Lucía",
+      "it": "Evento di famiglia - Giulia"
+     },
+     "person": [
+      1
+     ],
+     "date_from": "@today+12",
+     "date_to": "@today+12",
+     "kind": "other",
+     "status": "requested"
+    }
+   ]
+  }
+ ],
+ "people": {
+  "table": "people",
+  "emailField": "email"
+ },
+ "pages": [
+  {
+   "label": {
+    "en": "My tasks",
+    "pl": "Moje zadania",
+    "de": "Meine Aufgaben",
+    "es": "Mis tareas",
+    "it": "Le mie attività"
+   },
+   "icon": "UserCheck",
+   "template": "panel-pracownika",
+   "map": {
+    "main": "tasks",
+    "assignee": "tasks.assignee",
+    "due": "tasks.due",
+    "title": "tasks.name"
+   }
+  },
+  {
+   "label": {
+    "en": "All tasks",
+    "pl": "Wszystkie zadania",
+    "de": "Alle Aufgaben",
+    "es": "Todas las tareas",
+    "it": "Tutte le attività"
+   },
+   "icon": "ListChecks",
+   "list": "tasks",
+   "columns": [
+    "name",
+    "assignee",
+    "due",
+    "status",
+    "priority"
+   ]
+  },
+  {
+   "label": {
+    "en": "Leave",
+    "pl": "Urlopy",
+    "de": "Urlaub",
+    "es": "Ausencias",
+    "it": "Assenze"
+   },
+   "icon": "CalendarDays",
+   "list": "leave",
+   "columns": [
+    "name",
+    "person",
+    "date_from",
+    "date_to",
+    "kind",
+    "status"
+   ]
+  },
+  {
+   "label": {
+    "en": "People",
+    "pl": "Osoby",
+    "de": "Personen",
+    "es": "Personas",
+    "it": "Persone"
+   },
+   "icon": "Users",
+   "list": "people",
+   "columns": [
+    "name",
+    "email",
+    "phone",
+    "role"
+   ]
+  }
+ ],
+ "menu": {
+  "label": {
+   "en": "Team",
+   "pl": "Zespół",
+   "de": "Team",
+   "es": "Equipo",
+   "it": "Team"
+  },
+  "icon": "UserCheck"
+ }
+}

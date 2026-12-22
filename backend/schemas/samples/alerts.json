@@ -1,0 +1,76 @@
+{
+ "source": "edablo-data/sandbox/draft/page_configs/x_t1311alert.json (widget w_t1311alert) on production, read 2026-10-31 (T2121)",
+ "how": "readOnly keys removed by builder_schema.strip_internal (what an AI would have had to generate)",
+ "config": {
+  "id": "w_t1311alert",
+  "type": "alerts",
+  "x": 0,
+  "y": 0,
+  "w": 10,
+  "h": 16,
+  "config": {
+   "title": "Needs a reaction",
+   "titleMode": "visible",
+   "rules": [
+    {
+     "key": "r_nostatus",
+     "label": "Projects without a status",
+     "tableId": "938",
+     "aggregation": "count_records",
+     "op": "gt",
+     "threshold": 0,
+     "severity": "red",
+     "filters": {
+      "logicalOperator": "and",
+      "conditions": [
+       {
+        "id": "c1",
+        "type": "condition",
+        "field": "field_11717",
+        "fieldUidt": "SingleSelect",
+        "operator": "empty",
+        "value": ""
+       }
+      ]
+     }
+    },
+    {
+     "key": "r_budget",
+     "label": "Total budget above 1 000 000 000",
+     "tableId": "938",
+     "aggregation": "sum",
+     "field": "Budget",
+     "op": "gt",
+     "threshold": 1000000000,
+     "severity": "amber",
+     "filters": null,
+     "quietLabel": "Budget is within the plan"
+    },
+    {
+     "key": "r_done",
+     "label": "More than 50 projects done",
+     "tableId": "938",
+     "aggregation": "count_records",
+     "op": "gt",
+     "threshold": 50,
+     "severity": "info",
+     "filters": {
+      "logicalOperator": "and",
+      "conditions": [
+       {
+        "id": "c2",
+        "type": "condition",
+        "field": "field_11717",
+        "fieldUidt": "SingleSelect",
+        "operator": "equal",
+        "value": "Done"
+       }
+      ]
+     }
+    }
+   ],
+   "showQuiet": true,
+   "refreshSec": 60
+  }
+ }
+}

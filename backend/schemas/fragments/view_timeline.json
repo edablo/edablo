@@ -1,0 +1,69 @@
+{
+  "$comment": "T2151 (audit S-27): Timeline view keys (TimelineDisplayCfg), merged into type_config by x-props. startFieldId and labelFieldId are shared with the scheduler (view_scheduler.json), parentFieldId with the tree (view_tree.json); rowHeight S/M/L sits in type_config beside the table's numeric steps.",
+  "properties": {
+    "groupFieldId": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "x-ref": "field",
+      "x-role": "the timeline lanes",
+      "description": "Timeline: field that splits the bars into lanes.",
+      "x-pl": "Oś czasu: pole dzielące paski na tory."
+    },
+    "zoom": {
+      "type": "string",
+      "enum": [
+        "day",
+        "week",
+        "month",
+        "quarter"
+      ],
+      "description": "Timeline: initial time scale.",
+      "x-pl": "Oś czasu: początkowa skala czasu."
+    },
+    "hierarchyCollapsed": {
+      "type": "boolean",
+      "description": "Timeline: parent tasks start folded.",
+      "x-pl": "Oś czasu: zadania nadrzędne startują zwinięte."
+    },
+    "parentBarMode": {
+      "type": "string",
+      "enum": [
+        "bracket"
+      ],
+      "description": "Timeline: bracket = a parent bar spans its subtasks; absent = it keeps its own dates.",
+      "x-pl": "Oś czasu: bracket = pasek rodzica obejmuje podzadania; brak = zachowuje własne daty."
+    },
+    "dependsFieldId": {
+      "type": "string",
+      "x-ref": "field",
+      "x-fieldKinds": [
+        "link"
+      ],
+      "x-selfLink": true,
+      "x-role": "the timeline dependency",
+      "description": "Timeline: self-link field naming the tasks this one waits for; draws dependency arrows.",
+      "x-pl": "Oś czasu: pole linku do tej samej tabeli wskazujące zadania, na które to czeka; rysuje strzałki zależności."
+    },
+    "cascadeMode": {
+      "type": "string",
+      "enum": [
+        "push",
+        "rigid"
+      ],
+      "description": "Timeline: push = moving a task pushes later tasks only when they collide; rigid = always keeps the gaps; absent = off.",
+      "x-pl": "Oś czasu: push = przesunięcie popycha późniejsze zadania tylko przy kolizji; rigid = zawsze zachowuje odstępy; brak = wyłączone."
+    },
+    "progressFieldId": {
+      "type": "string",
+      "x-ref": "field",
+      "x-fieldKinds": [
+        "number"
+      ],
+      "x-role": "the bar progress",
+      "description": "Timeline: number field shown as the progress of a bar.",
+      "x-pl": "Oś czasu: pole liczbowe pokazywane jako postęp paska."
+    }
+  }
+}

@@ -1,0 +1,36 @@
+# Asks for the contributor agreement (CLA.md) in a pull request and keeps the signatures.
+# What it does and where it stores them: scripts/cla.py. To make it block a merge, require
+# the status "CLA" in the branch rules of `main`.
+# Switched off until the repository variable CLA_ENABLED is `true`.
+#
+# pull_request_target: the workflow and the script are the ones of `main`, never those of
+# the pull request, whose code is not checked out here.
+name: CLA
+
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened]
+  issue_comment:
+    types: [created]
+
+permissions:
+  contents: write         # signatures.json on the branch cla-signatures
+  pull-requests: write    # the comment
+  issues: write
+  statuses: write         # the status "CLA"
+
+jobs:
+  cla:
+    if: vars.CLA_ENABLED == 'true' && (github.event_name == 'pull_request_target' || github.event.issue.pull_request)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          persist-credentials: false
+      - run: python3 scripts/cla.py
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          # Accounts that need not sign, comma-separated (repository variable).
+          CLA_EXEMPT: ${{ vars.CLA_EXEMPT }}

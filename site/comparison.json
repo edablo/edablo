@@ -1,0 +1,52 @@
+{
+  "checked": "2026-12-21",
+  "products": ["edablo", "Airtable", "Retool", "AppSheet", "Power Apps"],
+  "rows": [
+    {
+      "name": "Where it runs",
+      "cells": [
+        {"text": "On your own server, or hosted by us. Open source, AGPL-3.0.", "url": "https://github.com/edablo/edablo#licence", "label": "README, Licence"},
+        {"text": "Cloud service. We found no self-hosted option on its plans page.", "url": "https://support.airtable.com/docs/airtable-plans", "label": "Airtable plans"},
+        {"text": "Retool's cloud on every plan. Self-hosted is listed under Enterprise.", "url": "https://retool.com/pricing", "label": "Retool pricing"},
+        {"text": "Cloud service. We found no self-hosted option on its pricing page.", "url": "https://about.appsheet.com/pricing/", "label": "AppSheet pricing"},
+        {"text": "Microsoft cloud. A gateway you install connects data sources on your own network.", "url": "https://learn.microsoft.com/en-us/data-integration/gateway/service-gateway-onprem", "label": "on-premises data gateway"}
+      ]
+    },
+    {
+      "name": "Price",
+      "cells": [
+        {"text": "Self-hosted: no licence fee and no price per user. You pay for the server and look after it.", "url": "https://github.com/edablo/edablo#licence", "label": "README, Licence"},
+        {"text": "Free with up to 5 editors. Team $20, Business $45 per collaborator a month, billed annually. Read-only people are free.", "url": "https://support.airtable.com/docs/airtable-plans", "label": "Airtable plans"},
+        {"text": "Free up to 5 users. Team $10 per builder and $5 per internal user, Business $50 and $15 a month, billed annually. Enterprise: custom.", "url": "https://retool.com/md/en-US/pricing", "label": "Retool pricing, US dollars"},
+        {"text": "Free for up to 10 test users. Starter $5, Core $10, Enterprise Plus $20 per user a month. Core comes with most paid Google Workspace plans.", "url": "https://about.appsheet.com/pricing/", "label": "AppSheet pricing"},
+        {"text": "Premium $20 per user a month, paid yearly; $12 from 2,000 seats. The free Developer plan is for building and testing only.", "url": "https://www.microsoft.com/en-us/power-platform/products/power-apps/pricing", "label": "Power Apps pricing"}
+      ]
+    },
+    {
+      "name": "How much data",
+      "cells": [
+        {"text": "Self-hosted for one company: no plan and no record limit in edablo. Your server sets the limit.", "doc": "docs/manual/en/administration/usage.md", "label": "Usage"},
+        {"text": "Records per base: 1,000 on Free, 50,000 on Team, 125,000 on Business.", "url": "https://support.airtable.com/docs/airtable-plans", "label": "Airtable plans"},
+        {"text": "Works on your own databases and APIs. Its built-in database holds up to 5 GB.", "url": "https://retool.com/pricing", "label": "Retool pricing"},
+        {"text": "Rows per AppSheet database: 2,500 on Starter and Core, 200,000 on Enterprise Plus. It also works on spreadsheets.", "url": "https://about.appsheet.com/pricing/", "label": "AppSheet pricing"},
+        {"text": "Premium adds 250 MB of Dataverse database and 2 GB of files per user. More database: $40 per GB a month, paid yearly.", "url": "https://www.microsoft.com/en-us/power-platform/products/power-apps/pricing", "label": "Power Apps pricing"}
+      ]
+    },
+    {
+      "name": "Who sees and edits what",
+      "cells": [
+        {"text": "Roles for pages, tables, rows and fields. Included.", "doc": "docs/manual/en/administration/permissions.md", "label": "Permissions"},
+        {"text": "Limits on who can edit a field or a table: Team and higher.", "url": "https://support.airtable.com/docs/using-field-and-table-editing-permissions", "label": "field and table editing permissions"},
+        {"text": "Data-level and role-based permission controls: Business and higher.", "url": "https://retool.com/pricing", "label": "Retool pricing"},
+        {"text": "Security filters, which choose the rows a person gets: Core and higher.", "url": "https://about.appsheet.com/pricing/", "label": "AppSheet pricing"},
+        {"text": "Dataverse has role-based, row-based and column-based security.", "url": "https://learn.microsoft.com/en-us/power-apps/maker/data-platform/data-platform-intro", "label": "What is Dataverse"}
+      ]
+    }
+  ],
+  "fits": [
+    ["Airtable", "you want a ready cloud service and nobody to look after a server."],
+    ["Retool", "developers build the tools on databases and APIs you already have, or you need single sign-on (on its Enterprise plan). edablo has no single sign-on today."],
+    ["AppSheet", "your data already lives in Google Sheets, or people must work offline."],
+    ["Power Apps", "your company already runs on Microsoft 365 and Dataverse."]
+  ]
+}

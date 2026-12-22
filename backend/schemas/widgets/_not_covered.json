@@ -1,0 +1,56 @@
+{
+  "$comment": "T2069: page-widget types from frontend/src/widgets/registry.js that the builder contract does not describe. ai: literal = the AI may place it, its content is free text the designer reviews (ticket: widgets without data); ai: refused = strict validation refuses the type until a schema lands. Every registry type is EITHER here OR has widgets/<type>.json -- test_builder_schema.py fails on neither and on both. readOnly on a literal entry: dotted paths the server signs or stamps; an AI config carrying one is refused even though the rest of the widget is not schema-checked.",
+  "text": {
+    "ai": "literal",
+    "reason": "No data: a heading or a paragraph; its content is a literal, not a contract."
+  },
+  "image": {
+    "ai": "literal",
+    "reason": "No data: a picture; the upload keys (fileSig, fileExp, fileName) are signed by the server and never generated.",
+    "readOnly": [
+      "config.fileSig",
+      "config.fileExp",
+      "config.fileName",
+      "config.mimeType"
+    ]
+  },
+  "section_header": {
+    "ai": "refused",
+    "reason": "Forbidden inside v3 sections (pageconfig_schema._V3_FORBIDDEN_WIDGET_TYPES); the section header replaces it."
+  },
+  "$viewTypes": {},
+  "$panelMirror": {
+    "$comment": "T2089: deliberate differences between what the widget designer's chapters write (frontend/src/components/WidgetConfigPanel.jsx and its chapters) and the widget schemas here. Read by backend/scripts/test_builder_panel_mirror.py; one entry = one key, '<type>.<key>' or '*.<key>', each with its reason. An entry that matches nothing any more fails the test, so this list cannot rot.",
+    "panelOnly": {
+      "*.colorByFieldId": "ColorsTab writes it only as undefined, to clear the retired calendar colour when moving it into colorRules; a compat-read key, never stored with a value.",
+      "*.colorByFieldLabel": "ColorsTab writes it only as undefined, together with colorByFieldId, when the retired calendar colour moves into colorRules.",
+      "*.colorMode": "ColorsTab writes it only as undefined, together with colorByFieldId, when the retired calendar colour moves into colorRules.",
+      "*.href": "The Image widget's click link (InteractionsTab imageHref). Not a gap: image is ai literal, its config is accepted and returned WHOLE (builder_schema._dispatch / _strip), so the connector reads and sets href; there is no image schema for the mirror to hold it to (T2264).",
+      "*.icon": "DropdownCard's ch patches ONE entry inside buttons[] (the buttons fragment describes it), not the widget config.",
+      "*.label": "DropdownCard's ch patches ONE entry inside buttons[] (the buttons fragment describes it), not the widget config.",
+      "*.onClickList": "Row id in InteractionsTab STAT_OPS, not a config key: the row's own set() writes onClick: {action}.",
+      "*.pdfPerms": "Row id of the Export PDF row: its permsSet writes pdf.visibleTo, a pdfPerms key is never stored."
+    },
+    "schemaOnly": {
+      "*.fillPage": "Set by the page editor when a widget fills the whole page (InterfacePage, usePageEditor), not by a chapter.",
+      "*.heightCap": "Set by dragging the widget's bottom edge on the canvas (InterfaceCanvas), not by a chapter.",
+      "*.drillWidthPx": "Width of the drill-down panel, saved by resizing the panel itself (RecordHostStack), not by a chapter.",
+      "*.drillWidthResizable": "Saved together with drillWidthPx by the drill-down panel itself, not by a chapter.",
+      "*.listTable": "The drill-down list's columns, configured inside the list (InterfacePage patchDrillHostConfig) -- the list is its own editor.",
+      "*.toolbarConfig": "The drill-down list's toolbar, saved by ListPanel itself, not by a chapter.",
+      "table.colWidths": "Column widths, saved by dragging column edges in the grid (useEmbeddedViewConfig), not by a chapter.",
+      "stat.onClick": "Written by the 'onClickList' row's set() in InteractionsTab STAT_OPS -- the row id is not the key.",
+      "table.allowLink": "Envelope fragment shared with the record designer's linked view; only LinkedWidgetConfig writes it.",
+      "table.allowLinkPerms": "Envelope fragment shared with the record designer's linked view; only LinkedWidgetConfig writes it.",
+      "table.allowUnlink": "Envelope fragment shared with the record designer's linked view; only LinkedWidgetConfig writes it.",
+      "table.allowUnlinkPerms": "Envelope fragment shared with the record designer's linked view; only LinkedWidgetConfig writes it.",
+      "table.countersPlace": "T2250 round 5: the production tree's tiles were replaced by the operation bar; no chapter writes it any more, the schema keeps it so configs saved before round 5 still validate.",
+      "table.allowAdd": "T2264: legacy single add toggle, still read by utils/addActions.resolveAddActions; the Interactions chapter writes allowAddRow / allowCreateRecord and clears allowAdd (undefined), so no chapter writes a value.",
+      "table.addViaForm": "T2264: legacy list switch (false = blank row), still read by utils/addActions.resolveAddActions and add_targets.py; the Interactions chapter writes addFormId and clears addViaForm (undefined), so no chapter writes a value.",
+      "tree.labelFieldId": "T2264: legacy row title, still read by the tree when slot1FieldId is empty; the Display chapter writes slot1FieldId.",
+      "tree.extraFieldId": "T2264: legacy second column, still read by the tree when no slot2Fields are set; the Display chapter writes slot2Fields.",
+      "stat.format": "T2264: legacy number format, still read by StatTile (_legacyPS, 'date'); the Display chapter writes prefix / suffix. Copy format (widgetFormat.js) still carries it.",
+      "table.tilesSort": "T2250 round 5: same as table.countersPlace -- the tiles' sort order, no longer read or written; kept so older configs validate."
+    }
+  }
+}

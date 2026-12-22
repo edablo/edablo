@@ -1,0 +1,99 @@
+<!-- covers:  -->
+<!-- settings: components/assistant/AssistantButton.jsx, components/assistant/AssistantPanel.jsx, components/assistant/ThreadList.jsx, components/assistant/DataProposalCard.jsx, components/assistant/ProposalCard.jsx, components/OperatorPanel.jsx -->
+# AI assistant
+
+The assistant answers questions about your data and helps designers to build. You write in your own words, in any language. Press the button **Assistant** at the top, or **Ctrl+.** on the keyboard.
+
+The button is there only when the owner switched AI on: [AI](ai.md). Owners and designers have it then. Other people have it when **Data assistant for all users** is on.
+
+![The assistant answers a question about deliveries](../../../screenshots/admin-assistant-ask.png)
+
+## The panel
+
+| Control | What it does |
+|---|---|
+| **Assistant mode** | **Ask** (questions about data) or Designer (building, for owners and designers) |
+| **Conversation history** | Your earlier **Conversations**. Only you see them. An unnamed one is called **Untitled conversation**. **Delete conversation** removes one for good. **Back** returns. |
+| **New conversation** | Starts empty. Use it for a new topic: it is faster and cheaper. |
+| **Drag to resize** | Pull the left edge to make the panel wider. The browser remembers the width. |
+| **Close (Esc)** | Closes the panel. The conversation stays. |
+| **Send** or Enter | Sends. Shift+Enter makes a new line. |
+| **Stop** | Stops the answer |
+
+The panel **AI assistant** shows at the bottom how much of today's limit and of the monthly budget is used. After a break of 30 minutes it starts a new conversation by itself. The old one is in the history. When you change the topic it may offer **Start new conversation**. **Dismiss** hides the offer.
+
+## Ask about your data
+
+The mode **Ask about your data** reads records and answers. It links the records it used, so that you can check. If a link says "This table has no record layout yet", a designer must first make a [record card](../record-card/overview.md) for the table.
+
+Good questions:
+
+- "Which bookings end this week and have no paid invoice?"
+- "How many damage reports did we close in May, by kind?"
+- "What did we agree with Stonebridge Builders, according to the comments?"
+
+What it may read:
+
+- Only tables, fields and rows that you can open yourself. A driver gets answers from the driver's rows.
+- It always keeps to the rows that lists on your pages show. So it may know less than you find by hand.
+- The owner's question is answered from all data.
+
+It cannot send mails, delete records or change tables.
+
+### Let it change a record
+
+Ask for it: "Set booking BK-2026-2001 to Returned." The assistant shows a card with the old and the new value. Nothing is changed yet.
+
+| Button | What it does |
+|---|---|
+| **Apply** | Writes the change in your name. Your rights are checked as always. |
+| **Reject** | Throws the proposal away |
+| **Undo** | Takes an applied change back |
+| **Undo what was applied** | After a failure in the middle: takes back the part that worked |
+
+One card holds at most 10 changes. If a value changed since the card was made, the card tells you. The history of the record shows your name with the note that AI was used.
+
+The assistant refuses what you could not do by hand, and says why: fields that you may only read, formulas and other computed fields, records that you cannot open, and new records where no page in your menu lets you add one. It also cannot add files.
+
+![A proposed change to a booking, waiting for Apply or Reject](../../../screenshots/admin-assistant-change.png)
+
+## Help me build
+
+The mode **Help me build** is for owners and designers. Describe what you need: "Build a page with open damage reports and a tile that counts them." The assistant looks at your tables and pages and makes a proposal card.
+
+| Button | What it does |
+|---|---|
+| **See preview** | Opens the proposal with a picture before and after |
+| **Open** | Opens a proposal that is already decided |
+| **Review** | Stands above the chat when proposals wait for a decision |
+
+Nothing changes until somebody applies it. After that, page changes are in the draft until you publish. The steps are in [AI proposals](ai.md#ai-proposals).
+
+## Ask in a table
+
+Where the designer switched it on, a table has a button with a spark. The same question box is in the search at the top. Describe the view you want, for example "overdue invoices from before December, largest amount first".
+
+1. Type the description and press **Ask**, or Ctrl+Enter.
+2. **Proposed view** shows the filters, sorting, grouping and columns it understood.
+3. Press **Show** to use it now, for you only.
+
+| Button | What it does |
+|---|---|
+| **Save as my filter** | **Keep this filter under "My filters"**: only you see it. See [User filters](../designer/user-filters.md). |
+| **Add to page** | For designers: **Add it to the page draft for everyone** as a filter tab. Users see it after publishing. Sorting and columns are not included. |
+
+![Building a view of Invoices from a sentence](../../../screenshots/admin-assistant-table.png)
+
+It can use only fields you may see. Check the filters before you trust the numbers.
+
+## When it does not answer
+
+| Message | What to do |
+|---|---|
+| The AI assistant is turned off for this workspace | The owner switches it on in **Workspace → AI** |
+| You have used all of today's AI requests | Wait until midnight, or ask the owner to raise the budget |
+| This workspace has used all AI credits | AI comes back on the 1st of the next month |
+| The AI assistant is not set up on this server yet | The person who runs the server adds a key: [Integrations](integrations.md#ai) |
+| The AI service is busy | Wait a moment and send again |
+
+A message may have up to 8000 characters. AI can be wrong. Open the linked records before you decide something important.

@@ -1,0 +1,63 @@
+{
+  "$comment": "T2151 (audit S-27): the matrix as a VIEW of a data widget, merged into type_config by x-props. Same keys as widgets/matrix.json config, which is the same component through the view adapter; keys another view type already defines stay with that definition (a view's typeConfig is one flat bag).",
+  "properties": {
+    "rowFieldId": {
+      "type": "string",
+      "x-ref": "field",
+      "x-role": "the matrix rows",
+      "description": "Field the rows come from: a single select or a link.",
+      "x-pl": "Pole, z którego biorą się wiersze: wybór albo link.",
+      "x-fieldKinds": [
+        "select",
+        "link"
+      ],
+      "minLength": 1
+    },
+    "colFieldId": {
+      "type": "string",
+      "x-ref": "field",
+      "x-role": "the matrix columns",
+      "description": "Field the columns come from: a single select.",
+      "x-pl": "Pole, z którego biorą się kolumny: wybór.",
+      "x-fieldKinds": [
+        "select"
+      ],
+      "minLength": 1
+    },
+    "labelFieldId": {
+      "type": "string",
+      "x-ref": "field",
+      "x-role": "the card label",
+      "description": "Field shown as the card title; empty = the primary field.",
+      "x-pl": "Pole pokazywane jako tytuł karty; puste = pole główne."
+    },
+    "extraFieldId": {
+      "type": "string",
+      "x-ref": "field",
+      "x-role": "the card detail",
+      "description": "Second field shown on a card.",
+      "x-pl": "Drugie pole pokazywane na karcie."
+    },
+    "showEmpty": {
+      "type": "boolean",
+      "description": "Show a None row and column for records missing a value.",
+      "x-pl": "Pokaż wiersz i kolumnę Brak dla rekordów bez wartości."
+    },
+    "sortFieldId": {
+      "type": "string",
+      "x-ref": "field",
+      "x-role": "the card order",
+      "description": "Cards inside a cell are ordered by this field; empty = by row id.",
+      "x-pl": "Karty w komórce są porządkowane po tym polu; puste = po id wiersza."
+    },
+    "sortDir": {
+      "type": "string",
+      "description": "Direction of the card order.",
+      "x-pl": "Kierunek porządku kart.",
+      "enum": [
+        "asc",
+        "desc"
+      ]
+    }
+  }
+}

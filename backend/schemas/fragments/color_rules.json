@@ -1,0 +1,69 @@
+{
+  "$comment": "T2121: the row/card/pin colour rules (ColorsTab), shared by the view type config, the route map and the tree widget. Pins take the stripe colour first, else the background (useLeafletRoute.js stopIcon).",
+  "type": "object",
+  "additionalProperties": false,
+  "description": "Row or card colours by condition.",
+  "x-pl": "Kolory wierszy albo kart zależne od warunku.",
+  "properties": {
+    "background": {
+      "type": "array",
+      "description": "Background colour rules; the first that matches wins.",
+      "x-pl": "Reguły koloru tła; wygrywa pierwsza pasująca.",
+      "items": {
+        "x-use": "color_rule"
+      }
+    },
+    "leftBorder": {
+      "type": "array",
+      "description": "Left-edge stripe colour rules.",
+      "x-pl": "Reguły koloru paska z lewej krawędzi.",
+      "items": {
+        "x-use": "color_rule"
+      }
+    },
+    "backgroundField": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "x-ref": "field",
+      "x-fieldKinds": [
+        "select"
+      ],
+      "x-role": "the background colour",
+      "description": "Take the background from this select field's option colours.",
+      "x-pl": "Bierz tło z kolorów opcji tego pola wyboru."
+    },
+    "backgroundFieldLabel": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "readOnly": true,
+      "description": "Cached field title.",
+      "x-pl": "Zapamiętana nazwa pola."
+    },
+    "leftBorderField": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "x-ref": "field",
+      "x-fieldKinds": [
+        "select"
+      ],
+      "x-role": "the stripe colour",
+      "description": "Take the stripe from this select field's option colours.",
+      "x-pl": "Bierz pasek z kolorów opcji tego pola wyboru."
+    },
+    "leftBorderFieldLabel": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "readOnly": true,
+      "description": "Cached field title.",
+      "x-pl": "Zapamiętana nazwa pola."
+    }
+  }
+}

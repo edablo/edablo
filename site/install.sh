@@ -1,0 +1,661 @@
+#!/bin/sh
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# edablo -- install on your own server with one command:
+#
+#     curl -fsSL https://edablo.com/install.sh | sh
+#
+# What it does, in this order (read it before you run it):
+#   1. checks the server: x86-64, memory, free disk; Ubuntu or Debian is what it knows best;
+#   2. on Ubuntu or Debian without Docker: installs Docker Engine and the Compose plugin from
+#      Docker's own apt repository (it asks first; EDABLO_INSTALL_PACKAGES=1 = yes);
+#   3. downloads the release image and takes the installation files out of it
+#      (the folder `selfhosted` of the repository: compose files, backup, restore);
+#   4. asks five questions, creates .env with init-env.sh and generates every secret;
+#      with a domain it checks that the domain points here and that ports 80 and 443 are free;
+#   5. starts the stack, waits until the panel says "installation ready" and checks that
+#      it answers (and, with a domain, that HTTPS answers);
+#   6. removes your password from .env (it is needed only to create the account) and prints
+#      the address to open and how the owner signs in.
+#
+# It sends nothing anywhere: no telemetry, no account, no sign-up. It downloads Docker
+# images, and Docker's packages when it installs Docker. No secret is ever printed. Running
+# it again is safe: an installation that already has a .env is only started and checked,
+# never reconfigured, and no secret is ever generated twice.
+#
+# Without questions (all optional; a variable that is set is not asked):
+#   EDABLO_DIR             where to install                       default: ~/edablo
+#   EDABLO_ADMIN_EMAIL     the owner's e-mail (sign-in name)
+#   EDABLO_ADMIN_PASSWORD  at least 8 characters; empty = a one-time link in the log
+#   EDABLO_DOMAIN          a domain pointing at this server = HTTPS with Caddy;
+#                          empty = http://localhost:8080 only
+#   EDABLO_TENANT_NAME     your organisation                      default: My company
+#   EDABLO_LANGUAGE        en, pl, de, es or it                   default: en
+#   EDABLO_MODE            single (default) or multi (README, "One company or many")
+#   EDABLO_PORT            the panel's port on 127.0.0.1           default: 8080
+#   EDABLO_HTTP_PORT, EDABLO_HTTPS_PORT   Caddy's ports with a domain; default 80 and 443
+#                          (other ports only behind a router that forwards 80 and 443)
+#   EDABLO_INSTALL_PACKAGES  1 = install Docker and missing tools with apt without asking,
+#                          0 = never install anything
+#   EDABLO_IMAGE, EDABLO_VERSION   another image, e.g. your own build (edablo, local)
+#   BASEROW_WORKERS        Baserow processes; default 3, or 2 below 6 GB of RAM
+#   EDABLO_SKIP_CHECKS=1   go on although the server is below the minimum (memory, disk)
+#   EDABLO_NO_START=1      prepare everything, do not start
+#
+# The same by hand, step by step: selfhosted/README.md in the repository
+# (https://docs.edablo.com/install.html).
+
+set -eu
+
+# Everything is inside main(), called on the last line: a download cut off half-way
+# runs nothing.
+main() {
+  IMAGE="${EDABLO_IMAGE:-ghcr.io/edablo/edablo}"
+  VERSION="${EDABLO_VERSION:-stable}"
+  DIR="${EDABLO_DIR:-$HOME/edablo}"
+
+  say "edablo installer"
+  check_system
+  install_missing
+  find_docker
+  check_compose
+
+  if [ -f "$DIR/.env" ]; then
+    say "There is already an installation in $DIR (it has a .env). Starting it;"
+    say "nothing in .env and none of your files change."
+    cd "$DIR"
+    clean_up_on_exit
+    load_env_reader
+  else
+    check_disk
+    fetch_files
+    cd "$DIR"
+    clean_up_on_exit
+    load_env_reader
+    configure
+  fi
+
+  if [ "${EDABLO_NO_START:-}" = 1 ]; then
+    say "Prepared in $DIR. Start it with:  cd $DIR && $DOCKER compose up -d"
+    exit 0
+  fi
+  start
+  check_health
+  forget_password
+  finish
+}
+
+say()  { printf '%s\n' "$*"; }
+step() { printf '\n==> %s\n' "$*"; }
+warn() { printf 'WARNING: %s\n' "$*"; }
+die()  { printf '\nERROR: %s\n' "$*" >&2; exit 1; }
+# .env is replaced through .env.new, which holds the same secrets: whatever ends this script,
+# that file does not stay. A Ctrl+C at the password question also gives the echo back.
+ENV_NEW=""
+clean_up_on_exit() {
+  ENV_NEW="$PWD/.env.new"
+  trap 'rm -f "$ENV_NEW"' EXIT
+  trap 'stty echo </dev/tty 2>/dev/null || true; exit 130' INT TERM HUP
+}
+has()  { command -v "$1" >/dev/null 2>&1; }
+
+# ── 1. the server ────────────────────────────────────────────────────────────
+OS_ID=""; OS_CODENAME=""
+check_system() {
+  step "This server"
+  case "$(uname -m)" in
+    x86_64|amd64) ;;
+    *) die "This server is $(uname -m). The edablo images are built for x86-64 (amd64) only." ;;
+  esac
+  if [ -r /etc/os-release ]; then
+    # shellcheck disable=SC1091
+    OS_NAME=$(. /etc/os-release && printf '%s' "${PRETTY_NAME:-$ID}")
+    # The family decides where Docker's packages come from; a derivative (Mint, Pop!_OS)
+    # uses the codename of the Ubuntu or Debian release it is built on.
+    OS_ID=$(. /etc/os-release && case " $ID ${ID_LIKE:-} " in
+      *" ubuntu "*) echo ubuntu ;; *" debian "*) echo debian ;; *) echo "$ID" ;; esac)
+    OS_CODENAME=$(. /etc/os-release && printf '%s' "${UBUNTU_CODENAME:-${VERSION_CODENAME:-}}")
+    [ "$OS_ID" = debian ] && OS_CODENAME=$(. /etc/os-release && printf '%s' "${VERSION_CODENAME:-}")
+  else
+    OS_NAME=$(uname -s)
+  fi
+  case "$OS_ID" in
+    ubuntu|debian) say "System    $OS_NAME" ;;
+    *) say "System    $OS_NAME (not Ubuntu or Debian: it works where Docker works, but this"
+       say "          installer cannot install Docker for you here)" ;;
+  esac
+  cpus=$(nproc 2>/dev/null || echo 1)
+  kb=$(awk '/^MemTotal:/ { print $2 }' /proc/meminfo 2>/dev/null || echo 0)
+  MEM_KB=${kb:-0}
+  say "CPU       $cpus core(s)"
+  say "Memory    $((MEM_KB / 1024)) MB"
+  swap=$(awk '/^SwapTotal:/ { print $2 }' /proc/meminfo 2>/dev/null || echo 1)
+  if [ "$MEM_KB" -gt 0 ] && [ "$MEM_KB" -lt 6000000 ] && [ "${swap:-1}" = 0 ]; then
+    warn "no swap. With 4 GB of RAM add 2 GB of it, now or later:"
+    say  "         sudo fallocate -l 2G /swapfile && sudo chmod 600 /swapfile"
+    say  "         sudo mkswap /swapfile && sudo swapon /swapfile"
+    say  "         echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab"
+  fi
+  [ "$cpus" -ge 2 ] || warn "2 CPU cores are the minimum; with 1 the first start takes very long."
+  # A "4 GB" server reports a little less than 4 GB: the line is drawn below that.
+  if [ "$MEM_KB" -gt 0 ] && [ "$MEM_KB" -lt 3400000 ]; then
+    below_minimum "Memory: $((MEM_KB / 1024)) MB. edablo needs 4 GB (it uses about 2.4 GB at rest)."
+  fi
+}
+
+# below_minimum "why" -- stops, unless EDABLO_SKIP_CHECKS=1
+below_minimum() {
+  if [ "${EDABLO_SKIP_CHECKS:-}" = 1 ]; then warn "$1 Going on (EDABLO_SKIP_CHECKS=1)."; return 0; fi
+  die "$1
+    To try anyway: EDABLO_SKIP_CHECKS=1 (it may run out of memory or disk)."
+}
+
+# Free space where the images and the data go (Docker's data folder) and where the
+# installation folder goes. The images alone take several GB.
+check_disk() {
+  root=$($DOCKER info --format '{{.DockerRootDir}}' 2>/dev/null || echo /var/lib/docker)
+  for where in "$root" "$DIR"; do
+    p=$where
+    while [ ! -d "$p" ] && [ "$p" != / ]; do p=$(dirname "$p"); done
+    free=$(df -Pk "$p" 2>/dev/null | awk 'NR == 2 { print $4 }')
+    [ -n "$free" ] || continue
+    say "Disk      $((free / 1048576)) GB free for $where"
+    if [ "$free" -lt 10485760 ]; then
+      below_minimum "Only $((free / 1048576)) GB free for $where. The images need several GB and your data more: at least 10 GB free, 30 GB of disk in all."
+    fi
+  done
+}
+
+# ── 2. Docker and the tools ──────────────────────────────────────────────────
+SUDO=""
+need_root() {
+  if [ "$(id -u)" = 0 ]; then SUDO=""
+  elif has sudo; then SUDO="sudo"
+  else die "Installing packages needs root. Run this as root, or install sudo."
+  fi
+}
+
+# ask_yes VAR "question" -- yes when VAR is 1/yes, no when 0/no, else asks (Enter = yes).
+# Without a terminal and without VAR the answer is no.
+ask_yes() {
+  eval "v=\${$1:-}"
+  case "$v" in 1|y|yes|Y|YES) return 0 ;; 0|n|no|N|NO) return 1 ;; esac
+  open_tty
+  [ "$TTY" = none ] && return 1
+  printf '%s [Y/n]: ' "$2" >/dev/tty
+  read -r answer </dev/tty || answer=""
+  case "$answer" in ""|y|Y|yes|Yes|YES) return 0 ;; *) return 1 ;; esac
+}
+
+# What is missing, installed in one go with apt (asks once). Docker comes from Docker's own
+# repository (docs.docker.com/engine/install/ubuntu and /debian, "Install using the apt
+# repository"), not from the distribution, whose packages are older.
+install_missing() {
+  tools=""
+  for t in openssl tar awk sed grep; do has "$t" || tools="$tools $t"; done
+  # Without either of them the health check at the end cannot ask the panel from outside.
+  has curl || has wget || tools="$tools curl"
+  need_docker=0; has docker || need_docker=1
+  need_compose=0
+  [ "$need_docker" = 0 ] && ! docker compose version >/dev/null 2>&1 \
+    && ! sudo_docker compose version >/dev/null 2>&1 && need_compose=1
+  [ -z "$tools" ] && [ "$need_docker" = 0 ] && [ "$need_compose" = 0 ] && return 0
+
+  step "Missing on this server"
+  [ -n "$tools" ] && say "Tools:    $tools"
+  [ "$need_docker" = 1 ] && say "Docker Engine and the Compose plugin"
+  [ "$need_compose" = 1 ] && say "The Docker Compose plugin"
+  case "$OS_ID" in ubuntu|debian) ;; *)
+    die "Install them and run this again. Docker: https://docs.docker.com/engine/install/" ;;
+  esac
+  has apt-get || die "apt-get is missing; install the above by hand and run this again."
+  if ! ask_yes EDABLO_INSTALL_PACKAGES "Install them now with apt (Docker from download.docker.com)?"; then
+    die "Nothing was installed. On $OS_NAME, Docker:
+    https://docs.docker.com/engine/install/$OS_ID/
+then run this again. Or let this installer do it: EDABLO_INSTALL_PACKAGES=1"
+  fi
+  need_root
+  export DEBIAN_FRONTEND=noninteractive
+  say "apt-get update..."
+  apt_q update || die "apt-get update failed. Is the network up?"
+  pkgs=""
+  for t in $tools; do
+    case "$t" in awk) pkgs="$pkgs mawk" ;; *) pkgs="$pkgs $t" ;; esac
+  done
+  if [ "$need_docker" = 1 ] || [ "$need_compose" = 1 ]; then
+    pkgs="$pkgs ca-certificates curl"
+  fi
+  if [ -n "$pkgs" ]; then
+    say "Installing:$pkgs"
+    # shellcheck disable=SC2086
+    apt_q install --no-install-recommends $pkgs || die "Installing$pkgs failed."
+  fi
+  if [ "$need_docker" = 1 ] || [ "$need_compose" = 1 ]; then
+    if [ ! -f /etc/apt/sources.list.d/docker.list ]; then
+      [ -n "$OS_CODENAME" ] || die "Cannot tell the release of $OS_NAME (VERSION_CODENAME in /etc/os-release)."
+      say "Adding Docker's apt repository (download.docker.com/linux/$OS_ID $OS_CODENAME)"
+      $SUDO install -m 0755 -d /etc/apt/keyrings
+      $SUDO curl -fsSL "https://download.docker.com/linux/$OS_ID/gpg" -o /etc/apt/keyrings/docker.asc \
+        || die "Could not download Docker's signing key."
+      $SUDO chmod a+r /etc/apt/keyrings/docker.asc
+      printf 'deb [arch=%s signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/%s %s stable\n' \
+        "$(dpkg --print-architecture)" "$OS_ID" "$OS_CODENAME" \
+        | $SUDO tee /etc/apt/sources.list.d/docker.list >/dev/null
+      apt_q update || die "apt-get update with Docker's repository failed."
+    fi
+    if [ "$need_docker" = 1 ]; then
+      say "Installing Docker Engine and the Compose plugin (a minute or two)..."
+      apt_q install docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin \
+        || die "Installing Docker failed."
+    else
+      apt_q install docker-compose-plugin || die "Installing the Compose plugin failed."
+    fi
+    start_docker_service
+    if [ "$(id -u)" != 0 ]; then
+      # Membership of the group "docker" is as good as root on this server: it is what
+      # Docker's own post-install steps do, and it takes effect at the next sign-in.
+      $SUDO usermod -aG docker "$(id -un)" \
+        && say "Added $(id -un) to the group docker (from your next sign-in docker works without sudo)."
+    fi
+  fi
+}
+
+# apt_q ARGS -- apt-get without questions; its output goes to a temporary file that is shown
+# only when it fails (apt writes warnings to stderr that mean nothing here).
+apt_q() {
+  log=$(mktemp)
+  # shellcheck disable=SC2086
+  if $SUDO env DEBIAN_FRONTEND=noninteractive apt-get -y -q -o Dpkg::Use-Pty=0 "$@" >"$log" 2>&1; then
+    rm -f "$log"; return 0
+  fi
+  tail -n 20 "$log" >&2; rm -f "$log"; return 1
+}
+
+start_docker_service() {
+  if [ -d /run/systemd/system ]; then
+    $SUDO systemctl enable --now docker >/dev/null 2>&1 || true
+  else
+    $SUDO service docker start >/dev/null 2>&1 || true
+  fi
+  i=0
+  while ! sudo_docker info >/dev/null 2>&1 && ! docker info >/dev/null 2>&1; do
+    i=$((i + 1)); [ $i -gt 30 ] && die "Docker was installed but does not start. See: sudo journalctl -u docker"
+    sleep 1
+  done
+}
+
+# docker through sudo, without asking for a password (only to look)
+sudo_docker() { [ "$(id -u)" != 0 ] && has sudo && sudo -n docker "$@"; }
+
+# DOCKER is "docker", or "sudo docker" for a user who is not in the docker group yet.
+find_docker() {
+  step "Docker"
+  has docker || die "Docker is not installed. On Ubuntu or Debian run this again and answer yes,
+or follow https://docs.docker.com/engine/install/"
+  if docker info >/dev/null 2>&1; then
+    DOCKER=docker
+  elif [ "$(id -u)" != 0 ] && has sudo && sudo docker info >/dev/null 2>&1; then
+    DOCKER="sudo docker"
+    say "Your user may not use Docker yet, so this installer uses sudo."
+    say "(sudo usermod -aG docker \$USER, then sign in again, removes the need.)"
+  else
+    die "Docker is installed but does not answer (docker info failed). Is the service running?
+    sudo systemctl start docker"
+  fi
+  say "Docker $($DOCKER version --format '{{.Server.Version}}' 2>/dev/null || echo '?')"
+}
+
+# The compose file needs Compose 2.20 or newer (include of profiles, `name:`).
+check_compose() {
+  v=$($DOCKER compose version --short 2>/dev/null) || die "The Docker Compose plugin is missing.
+    Ubuntu/Debian: sudo apt-get install docker-compose-plugin"
+  v=${v#v}
+  major=${v%%.*}; rest=${v#*.}; minor=${rest%%.*}
+  case "$major$minor" in *[!0-9]*|"") die "Cannot read the Compose version ($v)." ;; esac
+  if [ "$major" -lt 2 ] || { [ "$major" -eq 2 ] && [ "$minor" -lt 20 ]; }; then
+    die "Docker Compose $v is too old; 2.20 or newer is needed (sudo apt-get install docker-compose-plugin)."
+  fi
+  say "Compose $v"
+}
+
+# ── 3. the installation files ────────────────────────────────────────────────
+# The installation files travel inside the image (/app/selfhosted), so the files always
+# match the version that runs them, and there is nothing else to download.
+fetch_files() {
+  step "Downloading $IMAGE:$VERSION (several minutes the first time)"
+  if ! $DOCKER pull "$IMAGE:$VERSION"; then
+    if $DOCKER image inspect "$IMAGE:$VERSION" >/dev/null 2>&1; then
+      say "Could not download it; using the copy already on this server."
+    else
+      die "Could not download $IMAGE:$VERSION. Check the network, or the name in EDABLO_IMAGE / EDABLO_VERSION."
+    fi
+  fi
+  mkdir -p "$DIR"
+  # The files belong to whoever installs, with ordinary modes whatever the archive or this
+  # user's umask says: containers read some of them (Caddyfile, db-setup.sh). None is secret.
+  (umask 022
+   $DOCKER run --rm --no-healthcheck --network none --entrypoint tar "$IMAGE:$VERSION" -C /app/selfhosted -cf - . \
+     | tar -xf - --no-same-owner --no-same-permissions -C "$DIR") || die "Could not take the installation files out of the image."
+  [ -f "$DIR/docker-compose.yml" ] && [ -f "$DIR/init-env.sh" ] \
+    || die "The image has no installation files in /app/selfhosted."
+  for f in init-env.sh backup.sh restore.sh routes.sh db-setup.sh; do
+    [ ! -f "$DIR/$f" ] || chmod 755 "$DIR/$f"
+  done
+  say "Installation files in $DIR"
+}
+
+# env_get NAME -- the value in .env, read the way compose reads it (env-read.sh, which
+# came with the installation files). Older installations without it: a plain read.
+load_env_reader() {
+  if [ -f ./env-read.sh ]; then
+    # shellcheck disable=SC1091
+    . ./env-read.sh
+  else
+    env_get() { sed -n "s/^$1=//p" "${2:-.env}" | tail -1 | tr -d "'\""; }
+  fi
+}
+env_val() { env_get "$1" 2>/dev/null || true; }
+
+# ── 4. settings ──────────────────────────────────────────────────────────────
+# Questions go to the terminal even when this script arrives through a pipe.
+TTY=""
+open_tty() {
+  if [ -z "$TTY" ]; then
+    if (exec </dev/tty) 2>/dev/null; then TTY=/dev/tty; else TTY=none; fi
+  fi
+}
+# ask VAR "question" default   -- keeps a value already set in the environment
+ask() {
+  eval "isset=\${$1+x}"
+  [ -n "$isset" ] && return 0
+  open_tty
+  if [ "$TTY" = none ]; then eval "$1=\$3"; return 0; fi
+  if [ -n "$3" ]; then printf '%s [%s]: ' "$2" "$3" >/dev/tty; else printf '%s: ' "$2" >/dev/tty; fi
+  read -r answer </dev/tty || answer=""
+  [ -n "$answer" ] || answer=$3
+  eval "$1=\$answer"
+}
+ask_secret() {
+  eval "isset=\${$1+x}"
+  [ -n "$isset" ] && return 0
+  open_tty
+  if [ "$TTY" = none ]; then eval "$1="; return 0; fi
+  printf '%s: ' "$2" >/dev/tty
+  stty -echo </dev/tty 2>/dev/null || true
+  read -r answer </dev/tty || answer=""
+  stty echo </dev/tty 2>/dev/null || true
+  printf '\n' >/dev/tty
+  eval "$1=\$answer"
+}
+
+# setenv KEY VALUE -- replaces the line KEY=... of .env, or adds it. A value with any
+# character outside the plain set is written in single quotes (.env.example, line 3).
+# The value travels in the environment, never on a command line (ps would show it).
+setenv() {
+  one_line "$1" "$2"
+  case "$2" in
+    *"'"*) die "$1 cannot contain a single quote (')." ;;
+    *[!A-Za-z0-9@._:/,+=-]*) val="'$2'" ;;
+    *) val=$2 ;;
+  esac
+  (umask 077 && K=$1 V=$val awk 'BEGIN { k = ENVIRON["K"]; v = ENVIRON["V"] }
+    index($0, k "=") == 1 { if (!done) print k "=" v; done = 1; next }
+    { print }
+    END { if (!done) print k "=" v }' .env > .env.new && chmod 600 .env.new) && mv .env.new .env \
+    || die "Could not write $1 to .env (is the disk full?)."
+}
+
+# one_line NAME VALUE -- a value with a line end in it would write a second setting into .env
+one_line() {
+  case "$2" in
+    *"
+"*|*"$(printf '\r')"*) die "$1 must be one line of text." ;;
+    *"'"*) die "$1 cannot contain a single quote (')." ;;
+    *\\) die "$1 cannot end with a backslash." ;;      # in .env it would swallow the closing quote
+  esac
+}
+
+configure() {
+  step "Settings"
+  say "Press Enter to take the value in [brackets]."
+  while :; do
+    ask EDABLO_ADMIN_EMAIL "Your e-mail (you sign in with it)" ""
+    case "$EDABLO_ADMIN_EMAIL" in *[[:space:]]*) ;; *?@?*.?*) break ;; esac
+    [ "$TTY" = none ] && die "Set EDABLO_ADMIN_EMAIL to your e-mail address (there is no terminal to ask on)."
+    say "That is not an e-mail address."; unset EDABLO_ADMIN_EMAIL
+  done
+  while :; do
+    ask_secret EDABLO_ADMIN_PASSWORD "Password, at least 8 characters (Enter = a one-time link instead)"
+    [ -z "$EDABLO_ADMIN_PASSWORD" ] || [ "${#EDABLO_ADMIN_PASSWORD}" -ge 8 ] && break
+    [ "$TTY" = none ] && die "EDABLO_ADMIN_PASSWORD must be at least 8 characters."
+    say "Too short."; unset EDABLO_ADMIN_PASSWORD
+  done
+  while :; do
+    ask EDABLO_DOMAIN "Domain pointing at this server, for HTTPS (Enter = localhost only, for now)" ""
+    d=$(printf '%s' "$EDABLO_DOMAIN" | tr 'A-Z' 'a-z')
+    d=${d#https://}; d=${d#http://}; d=${d%/}
+    EDABLO_DOMAIN=$d
+    valid_domain "$d" && break
+    [ "$TTY" = none ] && die "EDABLO_DOMAIN \"$d\" is not a domain name (like panel.example.com)."
+    say "That is not a domain name (like panel.example.com)."; unset EDABLO_DOMAIN
+  done
+  ask EDABLO_TENANT_NAME "Name of your organisation" "My company"
+  ask EDABLO_LANGUAGE "Language of the first pages: en, pl, de, es, it" "en"
+  case "$EDABLO_LANGUAGE" in en|pl|de|es|it) ;; *) die "EDABLO_LANGUAGE must be en, pl, de, es or it." ;; esac
+  # Everything is checked before .env exists: one made halfway would count as an installation.
+  one_line EDABLO_ADMIN_EMAIL "$EDABLO_ADMIN_EMAIL"
+  one_line EDABLO_ADMIN_PASSWORD "$EDABLO_ADMIN_PASSWORD"
+  one_line EDABLO_TENANT_NAME "$EDABLO_TENANT_NAME"
+  one_line EDABLO_IMAGE "$IMAGE"
+  one_line EDABLO_VERSION "$VERSION"
+  for k in EDABLO_PORT EDABLO_HTTP_PORT EDABLO_HTTPS_PORT; do
+    eval "v=\${$k:-}"
+    case "$v" in *[!0-9]*|??????*) die "$k must be a port number." ;; esac
+  done
+  case "${BASEROW_WORKERS:-}" in
+    "") ;;
+    *[!0-9]*|0*|???*) die "BASEROW_WORKERS must be a number from 1 to 99." ;;
+  esac
+  mode=${EDABLO_MODE:-single}
+  case "$mode" in single|multi) ;; *) die "EDABLO_MODE must be single or multi." ;; esac
+  [ "$mode" = multi ] && [ -z "$EDABLO_DOMAIN" ] \
+    && say "Many companies without a domain: they work at <name>.localhost on this computer only."
+
+  step "Ports"
+  port_free "${EDABLO_PORT:-8080}" "the panel (127.0.0.1:${EDABLO_PORT:-8080})"
+  if [ -n "$EDABLO_DOMAIN" ]; then
+    port_free "${EDABLO_HTTP_PORT:-80}" "HTTP (the certificate is requested over it)"
+    port_free "${EDABLO_HTTPS_PORT:-443}" "HTTPS"
+    check_dns "$EDABLO_DOMAIN"
+  fi
+
+  # init-env.sh creates .env from .env.example and generates the secrets; its question
+  # (one company or many) is answered by EDABLO_MODE. Its output names no secret, and it
+  # is not shown anyway.
+  EDABLO_MODE=$mode ./init-env.sh </dev/null >/dev/null
+  setenv EDABLO_ADMIN_EMAIL "$EDABLO_ADMIN_EMAIL"
+  setenv EDABLO_ADMIN_PASSWORD "$EDABLO_ADMIN_PASSWORD"
+  setenv EDABLO_TENANT_NAME "$EDABLO_TENANT_NAME"
+  setenv EDABLO_LANGUAGE "$EDABLO_LANGUAGE"
+  setenv EDABLO_IMAGE "$IMAGE"
+  setenv EDABLO_VERSION "$VERSION"
+  for k in EDABLO_PORT EDABLO_HTTP_PORT EDABLO_HTTPS_PORT; do
+    eval "v=\${$k:-}"
+    [ -n "$v" ] || continue
+    setenv "$k" "$v"
+  done
+  [ -n "${EDABLO_PORT:-}" ] && [ -z "$EDABLO_DOMAIN" ] && setenv EDABLO_PUBLIC_URL "http://localhost:$EDABLO_PORT"
+  if [ -n "$EDABLO_DOMAIN" ]; then
+    setenv EDABLO_DOMAIN "$EDABLO_DOMAIN"
+    setenv COMPOSE_PROFILES "pdf,https"
+    setenv EDABLO_PUBLIC_URL "https://$EDABLO_DOMAIN"
+  fi
+  if [ -z "${BASEROW_WORKERS:-}" ]; then
+    BASEROW_WORKERS=3; [ "$MEM_KB" -gt 0 ] && [ "$MEM_KB" -lt 6000000 ] && BASEROW_WORKERS=2
+  fi
+  setenv BASEROW_WORKERS "$BASEROW_WORKERS"
+  say "Created $DIR/.env with generated secrets (keep it private, back it up with the data)."
+}
+
+# valid_domain NAME -- empty (no domain) or labels of a-z 0-9 - separated by dots
+valid_domain() {
+  [ -z "$1" ] && return 0
+  case "$1" in *..*|.*|*.|-*|*-.*|*.-*|*-) return 1 ;; *.*) ;; *) return 1 ;; esac
+  case "$1" in *[!a-z0-9.-]*) return 1 ;; esac
+  [ "${#1}" -le 253 ]
+}
+
+# port_free PORT "what" -- stops when something already listens on it. Without `ss` it
+# cannot tell and says so.
+port_free() {
+  if ! has ss; then printf 'Port %-5s cannot check (no ss); it must be free for %s\n' "$1" "$2"; return 0; fi
+  if ss -Hltn "sport = :$1" 2>/dev/null | grep -q .; then
+    die "Port $1 is taken on this server, and edablo needs it for $2.
+    What holds it: sudo ss -ltnp 'sport = :$1'"
+  fi
+  printf 'Port %-5s free\n' "$1"
+}
+
+# check_dns NAME -- does the domain point at this server? A warning, not a stop: behind a
+# NAT (some clouds) the server does not see its public address, and DNS can be set later.
+check_dns() {
+  addrs=$(getent ahosts "$1" 2>/dev/null | awk '{ print $1 }' | sort -u | tr '\n' ' ')
+  if [ -z "$addrs" ]; then
+    warn "$1 does not resolve yet. Point it at this server (an A record); HTTPS works from"
+    say  "         the moment it does: the certificate is requested by itself."
+    return 0
+  fi
+  mine=$(ip -o addr show 2>/dev/null | awk '{ sub(/\/.*/, "", $4); print $4 }' | tr '\n' ' ')
+  for a in $addrs; do
+    case " $mine " in *" $a "*) say "DNS       $1 -> $a (this server)"; return 0 ;; esac
+  done
+  warn "$1 points at $addrs, and this server's own addresses are: ${mine:-unknown}."
+  say  "         Fine if this server is behind a NAT that forwards ports 80 and 443 to it;"
+  say  "         otherwise fix the A record: no certificate can be issued before it is right."
+}
+
+# ── 5. start and check ───────────────────────────────────────────────────────
+start() {
+  step "Starting (the first start prepares the database: several minutes)"
+  $DOCKER compose up -d
+  say "Waiting for \"installation ready\" in the panel's log..."
+  i=0
+  while [ $i -lt 180 ]; do                       # 180 x 10 s = 30 minutes
+    if $DOCKER compose logs --no-color panel 2>/dev/null | grep -q "installation ready"; then
+      return 0
+    fi
+    i=$((i + 1)); sleep 10
+    [ $((i % 6)) -eq 0 ] && say "  still preparing ($((i / 6)) min)"
+  done
+  $DOCKER compose logs --no-color --tail 30 panel || true
+  die "The panel is not ready after 30 minutes. The last lines of its log are above;
+    selfhosted/README.md, \"When something is wrong\", explains the usual causes."
+}
+
+# get URL [curl options] -- exit 0 when it answers 200
+get() {
+  url=$1; shift
+  if has curl; then curl -fsS -o /dev/null --max-time 15 "$@" "$url" 2>/dev/null
+  elif has wget; then wget -q -O /dev/null -T 15 "$url" 2>/dev/null
+  else return 2
+  fi
+}
+
+check_health() {
+  step "Health check"
+  # db-setup prepares the panel's database role and ends: exited with code 0 is its success.
+  bad=$($DOCKER compose ps -a --format '{{.Service}} {{.State}} {{.ExitCode}}' 2>/dev/null \
+    | awk '$2 != "running" && !($1 == "db-setup" && $2 == "exited" && $3 == "0") { print $1 " (" $2 ")" }')
+  if [ -n "$bad" ]; then
+    $DOCKER compose ps -a || true
+    die "Not running: $(printf '%s' "$bad" | tr '\n' ' ')
+    Its log: cd $DIR && $DOCKER compose logs <name>"
+  fi
+  say "Services  all running ($($DOCKER compose ps --format '{{.Service}}' | tr '\n' ' '))"
+
+  port=$(env_val EDABLO_PORT); port=${port:-8080}
+  # "installation ready" is written just before the panel starts to listen, so the first
+  # question may come too early (T2344: it did, on a clean 2-core server). Ask for a minute.
+  i=0
+  while :; do
+    rc=0; get "http://127.0.0.1:$port/api/health" || rc=$?
+    i=$((i + 1))
+    case $rc in 0|2) break ;; esac
+    [ $i -lt "${HEALTH_TRIES:-30}" ] || break
+    sleep 2
+  done
+  if [ "$rc" = 0 ]; then
+    say "Panel     http://127.0.0.1:$port/api/health answers"
+  elif [ "$rc" = 2 ]; then
+    $DOCKER compose exec -T panel edablo healthcheck || die "The panel does not answer its health check."
+    say "Panel     answers (checked inside its container; no curl or wget here)"
+  else
+    die "The panel is running but http://127.0.0.1:$port/api/health does not answer.
+    Its log: cd $DIR && $DOCKER compose logs panel"
+  fi
+
+  domain=$(env_val EDABLO_DOMAIN)
+  case ",$(env_val COMPOSE_PROFILES)," in *,https,*) ;; *) domain="" ;; esac
+  [ -n "$domain" ] || return 0
+  if ! has curl; then
+    say "HTTPS     not checked (it needs curl); open https://$domain/api/health yourself"
+    return 0
+  fi
+  # Asked of this server directly, so the answer does not depend on DNS; the certificate
+  # must be a real one (no -k): Caddy gets it within a minute when DNS and ports are right.
+  hp=$(env_val EDABLO_HTTPS_PORT); hp=${hp:-443}
+  i=0
+  while [ $i -lt 12 ]; do
+    if get "https://$domain:$hp/api/health" --resolve "$domain:$hp:127.0.0.1"; then
+      say "HTTPS     https://$domain/api/health answers, certificate valid"
+      return 0
+    fi
+    i=$((i + 1)); sleep 10
+  done
+  warn "https://$domain does not answer with a valid certificate yet (waited 2 minutes)."
+  say  "         Caddy keeps trying. It needs $domain to point at this server and ports 80"
+  say  "         and 443 open from the internet. What it says: cd $DIR && $DOCKER compose logs caddy"
+  HTTPS_PENDING=1
+}
+HTTPS_PENDING=0
+
+# The password in .env is used only to create the owner's account, which exists once the
+# panel says "installation ready" (backend/bootstrap.py reads it only on an empty
+# registry). Leaving it in a file is leaving it lying around.
+PASSWORD_WAS_SET=0
+forget_password() {
+  [ -n "$(env_val EDABLO_ADMIN_PASSWORD)" ] || return 0
+  PASSWORD_WAS_SET=1
+  setenv EDABLO_ADMIN_PASSWORD ""
+}
+
+finish() {
+  url=$(env_val EDABLO_PUBLIC_URL)
+  email=$(env_val EDABLO_ADMIN_EMAIL)
+  step "edablo is running"
+  say "Open:      $url"
+  [ "$HTTPS_PENDING" = 1 ] && say "           (as soon as HTTPS answers, see the warning above)"
+  case "$url" in
+    http://localhost*)
+      say "           Sign-in works over HTTPS or on localhost only. From your own computer:"
+      say "           ssh -L 8080:localhost:8080 $(id -un)@<this server>, then open http://localhost:8080"
+      say "           For HTTPS later: set EDABLO_DOMAIN in .env (selfhosted/README.md, section 4)." ;;
+  esac
+  if [ "$PASSWORD_WAS_SET" = 1 ]; then
+    say "Sign in:   $email with the password you chose. It has been removed from .env"
+    say "           (it was needed only to create the account). Turn on two-factor"
+    say "           authentication in the panel."
+  elif $DOCKER compose logs --no-color panel 2>/dev/null | grep -q "SET THE PASSWORD"; then
+    say "Sign in:   open the one-time link below and set the password of $email:"
+    $DOCKER compose logs --no-color panel 2>/dev/null | grep -A1 "SET THE PASSWORD" | tail -2 | sed 's/^[^|]*| */           /'
+    say "           A new link any time:  cd $DIR && $DOCKER compose exec panel edablo admin-link"
+  else
+    say "Sign in:   $email as before. Lost the password? A one-time link to set a new one:"
+    say "           cd $DIR && $DOCKER compose exec panel edablo admin-link"
+  fi
+  say ""
+  say "Folder:    $DIR   (back up with ./backup.sh, update: selfhosted/README.md section 6)"
+  say "Manual:    https://docs.edablo.com"
+}
+
+main "$@"

@@ -1,0 +1,53 @@
+{
+  "$comment": "T2121: widgets/Wizard (Data = Config.jsx). A record form of the table shown one section per step; the form itself is a record_form structure (structures/record_form.json), the widget only names it.",
+  "type": "object",
+  "additionalProperties": false,
+  "description": "A record form as a wizard: one section per step, Back / Next; submitting creates the row.",
+  "x-pl": "Formularz rekordu jako kreator: jedna sekcja na krok, Wstecz / Dalej; zatwierdzenie tworzy wiersz.",
+  "required": [
+    "id",
+    "type",
+    "config"
+  ],
+  "x-props": [
+    "grid_item"
+  ],
+  "properties": {
+    "type": {
+      "type": "string",
+      "enum": [
+        "wizard"
+      ],
+      "description": "Widget type: wizard.",
+      "x-pl": "Typ widgetu: kreator."
+    },
+    "config": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "tableId"
+      ],
+      "description": "The table and its record form.",
+      "x-pl": "Tabela i jej formularz rekordu.",
+      "x-props": [
+        "text_block",
+        "frame",
+        "widget_common"
+      ],
+      "properties": {
+        "tableId": {
+          "type": "string",
+          "minLength": 1,
+          "x-ref": "table",
+          "description": "Table the submitted row is created in.",
+          "x-pl": "Tabela, w której powstaje zatwierdzony wiersz."
+        },
+        "formId": {
+          "type": "string",
+          "description": "Record form of that table to step through; empty = the table's default form.",
+          "x-pl": "Formularz rekordu tej tabeli prowadzony krokami; puste = domyślny formularz tabeli."
+        }
+      }
+    }
+  }
+}

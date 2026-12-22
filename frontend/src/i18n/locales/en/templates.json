@@ -1,0 +1,132 @@
+{
+  "title": "Templates",
+  "subtitle": "Look around for ideas, then start from one - you can change everything afterwards.",
+  "close": "Close",
+  "back": "Back to all templates",
+  "loading": "Loading templates…",
+  "loadFailed": "The templates could not be loaded. Try again in a moment.",
+  "empty": "No template matches these filters.",
+  "filter": {
+    "kind": "Show",
+    "all": "All",
+    "app": "Apps",
+    "page": "Pages",
+    "category": "Category",
+    "anyCategory": "All categories"
+  },
+  "kind": {
+    "app": "App",
+    "page": "Page"
+  },
+  "category": {
+    "food": "Food & catering",
+    "production": "Orders & production",
+    "service": "Service",
+    "warehouse": "Warehouse",
+    "team": "Team",
+    "sales": "Sales",
+    "other": "Other"
+  },
+  "card": {
+    "preview": "Preview",
+    "use": "Use this template",
+    "broken": "This template file is unreadable",
+    "creates": "Creates",
+    "tables_one": "{{count}} table",
+    "tables_other": "{{count}} tables",
+    "pages_one": "{{count}} page",
+    "pages_other": "{{count}} pages",
+    "rows_one": "{{count}} sample row",
+    "rows_other": "{{count}} sample rows",
+    "mapsOnto": "Maps onto a table you already have"
+  },
+  "detail": {
+    "whatYouGet": "What you get",
+    "tables": "Tables",
+    "pages": "Pages",
+    "needs": "What it needs from your workspace",
+    "previewTitle": "Live preview",
+    "previewNote": "Real widgets on sample data. Nothing here is saved to your workspace.",
+    "previewLoading": "Preparing the preview…",
+    "previewFailed": "The preview could not be prepared.",
+    "noPreview": "This template has no preview."
+  },
+  "use": {
+    "heading": "Use this template",
+    "sample": "Add sample data",
+    "sampleHint": "A few example rows so the pages are not empty. You can remove them later with one click.",
+    "newTables": "Create new tables",
+    "newTablesHint": "Your existing tables are not touched. A name that is already taken gets a number.",
+    "myTables": "Use my own tables",
+    "myTablesHint": "Pick one page of this template and map it onto a table you already have.",
+    "pickPage": "Which page?",
+    "create": "Create it",
+    "creating": "Creating…",
+    "continue": "Continue",
+    "draftNote": "Pages are added to your draft menu. Your team sees them after you publish.",
+    "noTablesForPage": "This page template maps onto a table you already have, and this workspace has none yet.",
+    "appInstead": "Start from \"{{name}}\" instead - it brings its own tables.",
+    "addTableInstead": "Or add a table first under Workspace > Databases."
+  },
+  "map": {
+    "intro": "This template needs the following from your workspace.",
+    "pickTable": "- pick a table -",
+    "pickField": "- pick a field -",
+    "pickTableFirst": "pick the table first",
+    "loadingTables": "loading…",
+    "noMatch": "This table has no matching field - pick another table, or add the field first.",
+    "refused": "This template cannot be applied yet",
+    "createPage": "Create page",
+    "applying": "Applying…",
+    "failed": "Could not apply this template"
+  },
+  "done": {
+    "app": "\"{{name}}\" is ready: {{tables}} tables and {{pages}} pages were added to your draft menu.",
+    "pageNew": "Page \"{{name}}\" created in a new section \"{{section}}\".",
+    "page": "Page \"{{name}}\" created in \"{{section}}\"."
+  },
+  "failed": {
+    "title": "The template was not applied",
+    "rolledBack": "Everything it had started to create was removed again. Your workspace is as it was.",
+    "leftovers": "Some items could not be removed and need attention:",
+    "busy": "Another template is being applied to this workspace. Try again in a moment."
+  },
+  "sample": {
+    "banner_one": "This workspace holds {{count}} sample row from \"{{name}}\".",
+    "banner_other": "This workspace holds {{count}} sample rows from \"{{name}}\".",
+    "remove": "Remove sample data",
+    "removing": "Removing…",
+    "removed_one": "{{count}} sample row removed. Rows you added yourself were kept.",
+    "removed_other": "{{count}} sample rows removed. Rows you added yourself were kept.",
+    "confirm": "Remove the sample rows? Rows you added yourself are kept.",
+    "failed": "The sample rows could not be removed."
+  },
+  "start": {
+    "tileTitle": "Browse templates",
+    "tileBody": "See ready-made apps and pages, then start from one - tables, pages and menu in one step.",
+    "entry": "From template",
+    "entryTitle": "Browse templates",
+    "heading": "Let’s set up {{name}}",
+    "yourPanel": "your panel",
+    "intro": "Nothing here yet — that is expected. Pick a starting point; each one takes a few minutes.",
+    "dataTitle": "Add your data",
+    "dataBody": "Create a table, or bring one in from a spreadsheet.",
+    "inviteTitle": "Invite your team",
+    "inviteBody": "Send a one-time link; they pick their own password.",
+    "inviteOwnerOnly": "Only the owner can invite",
+    "describeTitle": "Describe what you need",
+    "describeBody": "Say it in your own words and the AI assistant builds a first version for you to adjust.",
+    "aiOffOwner": "AI is off for this workspace. Turn it on in Workspace > AI.",
+    "aiOffOther": "AI is off for this workspace. Ask the owner to turn it on.",
+    "addPage": "Add a page",
+    "openDesigner": "Open Designer",
+    "designerNoteIn": "You are in Designer. Pages are added in the sidebar setup; Live is what your team sees.",
+    "designerNote": "Designer is where you build pages; Live is what your team sees.",
+    "stepsTitle": "Your first four steps",
+    "stepTable": "A table with your data",
+    "stepPage": "A page in the menu",
+    "stepInvite": "Someone invited",
+    "stepPublished": "Published, so your team can see it",
+    "stepsNote": "The page step is the one that opens your panel — this screen steps aside once you have one."
+  }
+}

@@ -1,0 +1,229 @@
+{
+  "$comment": "T2069: Calendar view keys, merged into type_config by x-props.",
+  "properties": {
+    "dateFieldId": {
+      "type": "string",
+      "x-ref": "field",
+      "x-fieldKinds": [
+        "date"
+      ],
+      "x-role": "the calendar start",
+      "description": "Calendar: date field that places the event.",
+      "x-pl": "Kalendarz: pole daty umieszczające zdarzenie."
+    },
+    "dateFieldLabel": {
+      "type": "string",
+      "readOnly": true,
+      "description": "Cached field title.",
+      "x-pl": "Zapamiętana nazwa pola."
+    },
+    "endFieldId": {
+      "type": "string",
+      "x-ref": "field",
+      "x-fieldKinds": [
+        "date"
+      ],
+      "x-role": "the calendar end",
+      "description": "Calendar: date field where the event ends.",
+      "x-pl": "Kalendarz: pole daty końca zdarzenia."
+    },
+    "endFieldLabel": {
+      "type": "string",
+      "readOnly": true,
+      "description": "Cached field title.",
+      "x-pl": "Zapamiętana nazwa pola."
+    },
+    "titleFieldId": {
+      "type": "string",
+      "x-ref": "field",
+      "x-role": "the event title",
+      "description": "Calendar: field shown as the event title.",
+      "x-pl": "Kalendarz: pole pokazywane jako tytuł zdarzenia."
+    },
+    "titleFieldLabel": {
+      "type": "string",
+      "readOnly": true,
+      "description": "Cached field title.",
+      "x-pl": "Zapamiętana nazwa pola."
+    },
+    "labelImageFieldId": {
+      "type": "string",
+      "x-ref": "field",
+      "x-role": "the event image",
+      "description": "Calendar: picture shown on the event.",
+      "x-pl": "Kalendarz: obraz pokazywany na zdarzeniu."
+    },
+    "labelImageFieldLabel": {
+      "type": "string",
+      "readOnly": true,
+      "description": "Cached field title.",
+      "x-pl": "Zapamiętana nazwa pola."
+    },
+    "labelImageSide": {
+      "type": "string",
+      "enum": [
+        "left",
+        "right"
+      ],
+      "description": "Calendar: side of the image.",
+      "x-pl": "Kalendarz: strona obrazu."
+    },
+    "size": {
+      "type": "string",
+      "enum": [
+        "S",
+        "M",
+        "L",
+        "auto"
+      ],
+      "description": "Calendar: size of the calendar.",
+      "x-pl": "Kalendarz: wielkość kalendarza."
+    },
+    "eventSize": {
+      "type": "string",
+      "enum": [
+        "XS",
+        "S",
+        "M",
+        "L",
+        "XL"
+      ],
+      "description": "Calendar: size of an event chip.",
+      "x-pl": "Kalendarz: wielkość zdarzenia."
+    },
+    "defaultScale": {
+      "type": "string",
+      "enum": [
+        "day",
+        "3day",
+        "week",
+        "2week",
+        "month",
+        "custom",
+        "customWeeks"
+      ],
+      "description": "Calendar: range shown on arrival.",
+      "x-pl": "Kalendarz: zakres pokazany na starcie."
+    },
+    "defaultCustomDays": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 6,
+      "description": "Calendar: days of the custom range.",
+      "x-pl": "Kalendarz: liczba dni zakresu własnego."
+    },
+    "defaultCustomWeeks": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 12,
+      "description": "Calendar: weeks of the custom-weeks range.",
+      "x-pl": "Kalendarz: liczba tygodni zakresu tygodniowego."
+    },
+    "lockScale": {
+      "type": "boolean",
+      "description": "Calendar: the reader cannot change the range.",
+      "x-pl": "Kalendarz: czytelnik nie zmieni zakresu."
+    },
+    "defaultWeekendMode": {
+      "type": "string",
+      "enum": [
+        "collapse",
+        "hide"
+      ],
+      "description": "Calendar: weekends narrowed or hidden (absent = shown).",
+      "x-pl": "Kalendarz: weekendy zwężone albo ukryte (brak = widoczne)."
+    },
+    "lockWeekend": {
+      "type": "boolean",
+      "description": "Calendar: the reader cannot change the weekend mode.",
+      "x-pl": "Kalendarz: czytelnik nie zmieni trybu weekendu."
+    },
+    "specialDays": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Calendar: marker days taken from another table (holidays, closures).",
+      "x-pl": "Kalendarz: dni oznaczone z innej tabeli (święta, przestoje).",
+      "properties": {
+        "tableId": {
+          "type": [
+            "integer",
+            "string"
+          ],
+          "x-ref": "table",
+          "description": "Table the marker days come from.",
+          "x-pl": "Tabela, z której pochodzą oznaczone dni."
+        },
+        "mode": {
+          "type": "string",
+          "description": "How the days are marked.",
+          "x-pl": "Jak oznaczane są dni."
+        },
+        "color": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Marker colour.",
+          "x-pl": "Kolor oznaczenia."
+        },
+        "dateFieldId": {
+          "type": "string",
+          "x-ref": "field",
+          "x-fieldKinds": [
+            "date"
+          ],
+          "x-role": "the marker date",
+          "description": "Date of the marker day.",
+          "x-pl": "Data oznaczonego dnia."
+        },
+        "dateFieldLabel": {
+          "type": "string",
+          "readOnly": true,
+          "description": "Cached field title.",
+          "x-pl": "Zapamiętana nazwa pola."
+        },
+        "endFieldId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "x-ref": "field",
+          "x-fieldKinds": [
+            "date"
+          ],
+          "x-role": "the marker end",
+          "description": "Last day of a marker range.",
+          "x-pl": "Ostatni dzień zakresu oznaczenia."
+        },
+        "endFieldLabel": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "readOnly": true,
+          "description": "Cached field title.",
+          "x-pl": "Zapamiętana nazwa pola."
+        },
+        "labelFieldId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "x-ref": "field",
+          "x-role": "the marker label",
+          "description": "Text shown on the marker day.",
+          "x-pl": "Tekst pokazywany na oznaczonym dniu."
+        },
+        "labelFieldLabel": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "readOnly": true,
+          "description": "Cached field title.",
+          "x-pl": "Zapamiętana nazwa pola."
+        }
+      }
+    }
+  }
+}

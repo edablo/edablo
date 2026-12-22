@@ -1,0 +1,741 @@
+{
+ "about": "T2350: key -> pictures. Written by backend/scripts/screenshots/capture.cjs, checked by frontend/scripts/test_screenshot_coverage.cjs.",
+ "tenant": "demo-rental",
+ "today": "2026-12-19",
+ "viewport": {
+  "width": 1440,
+  "height": 900
+ },
+ "theme": "light",
+ "language": "en",
+ "keys": {
+  "chart:area": [
+   "chart-area.png"
+  ],
+  "chart:bar": [
+   "chart-bar-standard.png",
+   "chart-bar-none.png",
+   "chart-bar-100.png",
+   "chart-bar-horizontal.png",
+   "linked-chart.png"
+  ],
+  "chart:bar:100": [
+   "chart-bar-100.png"
+  ],
+  "chart:bar:horizontal": [
+   "chart-bar-horizontal.png"
+  ],
+  "chart:bar:none": [
+   "chart-bar-none.png"
+  ],
+  "chart:bar:standard": [
+   "chart-bar-standard.png"
+  ],
+  "chart:bar:vertical": [
+   "chart-bar-standard.png",
+   "chart-bar-none.png",
+   "chart-bar-100.png",
+   "linked-chart.png"
+  ],
+  "chart:combo": [
+   "chart-combo.png"
+  ],
+  "chart:donut": [
+   "chart-donut.png"
+  ],
+  "chart:funnel": [
+   "chart-funnel.png"
+  ],
+  "chart:line": [
+   "chart-line.png"
+  ],
+  "chart:pie": [
+   "chart-pie.png"
+  ],
+  "chart:progress": [
+   "chart-progress.png",
+   "feature-progress-grouped.png"
+  ],
+  "chart:scatter": [
+   "chart-scatter.png"
+  ],
+  "feature:file:dxf": [
+   "feature-file-dxf.png"
+  ],
+  "feature:file:step": [
+   "feature-file-step.png"
+  ],
+  "feature:progress:grouped": [
+   "feature-progress-grouped.png"
+  ],
+  "feature:record:card": [
+   "feature-record-card.png"
+  ],
+  "feature:stat:comparison": [
+   "feature-stat-comparison.png"
+  ],
+  "feature:stat:goal": [
+   "feature-stat-goal.png"
+  ],
+  "feature:stat:sparkline": [
+   "feature-stat-sparkline.png"
+  ],
+  "feature:table:hierarchy": [
+   "feature-table-hierarchy.png"
+  ],
+  "feature:table:progress_bar": [
+   "feature-table-hierarchy.png",
+   "feature-table-progress-bar.png"
+  ],
+  "feature:table:tab_counts": [
+   "feature-table-tab-counts.png",
+   "feature-table-progress-bar.png"
+  ],
+  "linked:chart": [
+   "linked-chart.png"
+  ],
+  "linked:master_detail": [
+   "linked-master-detail.png"
+  ],
+  "linked:pivot": [
+   "linked-pivot.png"
+  ],
+  "preset:progress": [
+   "chart-progress.png",
+   "feature-progress-grouped.png"
+  ],
+  "record:buttons": [
+   "record-buttons.png"
+  ],
+  "record:comments": [
+   "record-comments.png"
+  ],
+  "record:field": [
+   "record-field.png"
+  ],
+  "record:history": [
+   "record-history.png"
+  ],
+  "record:linked": [
+   "linked-master-detail.png",
+   "linked-pivot.png",
+   "linked-chart.png"
+  ],
+  "record:signature": [
+   "record-signature.png"
+  ],
+  "record:stages": [
+   "record-stages.png"
+  ],
+  "record:stat": [
+   "record-stat.png"
+  ],
+  "record:tabs": [
+   "record-tabs.png"
+  ],
+  "record:text": [
+   "record-text.png"
+  ],
+  "screen:add_widget": [
+   "screen-add-widget.png"
+  ],
+  "screen:ai": [
+   "screen-ai.png"
+  ],
+  "screen:ai_proposals": [
+   "screen-ai-proposals.png"
+  ],
+  "screen:api_tokens": [
+   "screen-api-tokens.png"
+  ],
+  "screen:automations": [
+   "screen-automations.png"
+  ],
+  "screen:designer": [
+   "screen-designer.png"
+  ],
+  "screen:installation": [
+   "screen-installation.png"
+  ],
+  "screen:integrations": [
+   "screen-integrations.png"
+  ],
+  "screen:login": [
+   "screen-login.png"
+  ],
+  "screen:my_copy": [
+   "screen-my-copy.png"
+  ],
+  "screen:publish": [
+   "screen-publish.png"
+  ],
+  "screen:rawdata": [
+   "screen-rawdata.png"
+  ],
+  "screen:recovery": [
+   "screen-recovery.png"
+  ],
+  "screen:roles": [
+   "screen-roles.png"
+  ],
+  "screen:section": [
+   "page-nf-reports.png"
+  ],
+  "screen:snapshots": [
+   "screen-snapshots.png"
+  ],
+  "screen:usage": [
+   "screen-usage.png"
+  ],
+  "screen:users": [
+   "screen-users.png",
+   "screen-users-2fa.png"
+  ],
+  "screen:webhooks": [
+   "screen-webhooks.png"
+  ],
+  "screen:widget_setup": [
+   "screen-widget-setup.png"
+  ],
+  "view:calendar": [
+   "view-calendar.png"
+  ],
+  "view:gallery": [
+   "view-gallery.png"
+  ],
+  "view:kanban": [
+   "view-kanban.png"
+  ],
+  "view:list": [
+   "view-list.png"
+  ],
+  "view:matrix": [
+   "view-matrix.png"
+  ],
+  "view:prodtree": [
+   "view-prodtree.png"
+  ],
+  "view:record_detail": [
+   "view-record-detail.png"
+  ],
+  "view:route": [
+   "view-route.png"
+  ],
+  "view:scheduler": [
+   "view-scheduler.png"
+  ],
+  "view:table": [
+   "view-table.png",
+   "feature-table-hierarchy.png",
+   "feature-table-tab-counts.png",
+   "feature-table-progress-bar.png"
+  ],
+  "view:timeline": [
+   "view-timeline.png"
+  ],
+  "view:tree": [
+   "view-tree.png"
+  ],
+  "widget:activity": [
+   "widget-activity.png"
+  ],
+  "widget:alerts": [
+   "widget-alerts.png"
+  ],
+  "widget:calculator": [
+   "widget-calculator.png"
+  ],
+  "widget:chart": [
+   "chart-line.png",
+   "chart-bar-standard.png",
+   "chart-pie.png",
+   "chart-bar-none.png",
+   "chart-bar-100.png",
+   "chart-bar-horizontal.png",
+   "chart-area.png",
+   "chart-donut.png",
+   "chart-scatter.png",
+   "chart-funnel.png",
+   "chart-combo.png",
+   "chart-progress.png",
+   "feature-progress-grouped.png"
+  ],
+  "widget:data": [
+   "view-timeline.png",
+   "view-scheduler.png",
+   "view-kanban.png",
+   "view-route.png",
+   "view-gallery.png",
+   "view-tree.png",
+   "view-matrix.png",
+   "view-list.png",
+   "view-calendar.png",
+   "view-prodtree.png",
+   "view-record-detail.png"
+  ],
+  "widget:image": [
+   "widget-image.png"
+  ],
+  "widget:map": [
+   "widget-map.png"
+  ],
+  "widget:master_detail": [
+   "widget-master-detail.png"
+  ],
+  "widget:matrix": [
+   "widget-matrix.png"
+  ],
+  "widget:pivot": [
+   "widget-pivot.png"
+  ],
+  "widget:scanner": [
+   "widget-scanner.png"
+  ],
+  "widget:scheduler": [
+   "widget-scheduler.png"
+  ],
+  "widget:section_header": [
+   "widget-section-header.png"
+  ],
+  "widget:stat": [
+   "widget-stat.png",
+   "feature-stat-comparison.png",
+   "feature-stat-goal.png",
+   "feature-stat-sparkline.png"
+  ],
+  "widget:table": [
+   "view-table.png",
+   "feature-table-hierarchy.png",
+   "feature-table-tab-counts.png",
+   "feature-table-progress-bar.png"
+  ],
+  "widget:text": [
+   "widget-text.png"
+  ],
+  "widget:timer": [
+   "widget-timer.png"
+  ],
+  "widget:tree": [
+   "widget-tree.png"
+  ],
+  "widget:wizard": [
+   "widget-wizard.png"
+  ]
+ },
+ "files": {
+  "admin-account-2fa-setup.png": "admin-account-2fa-setup",
+  "admin-account-password.png": "admin-account-password",
+  "admin-account.png": "admin-account",
+  "admin-ai-profile.png": "admin-ai-profile",
+  "admin-ai-proposal.png": "admin-ai-proposal",
+  "admin-api-automation-key.png": "admin-api-automation-key",
+  "admin-api-data-token-new.png": "admin-api-data-token-new",
+  "admin-api-personal-tokens.png": "admin-api-personal-tokens",
+  "admin-assistant-ask.png": "admin-assistant-ask",
+  "admin-assistant-change.png": "admin-assistant-change",
+  "admin-assistant-table.png": "admin-assistant-table",
+  "admin-customers-add.png": "admin-customers-add",
+  "admin-customers-limits.png": "admin-customers-limits",
+  "admin-customers-list.png": "admin-customers-list",
+  "admin-due-reminders.png": "admin-due-reminders",
+  "admin-invite.png": "admin-invite",
+  "admin-login.png": "admin-login",
+  "admin-notifications.png": "admin-notifications",
+  "admin-permissions-field-hidden.png": "admin-permissions-field-hidden",
+  "admin-permissions-field-readonly.png": "admin-permissions-field-readonly",
+  "admin-permissions-overview.png": "admin-permissions-overview",
+  "admin-permissions-page.png": "admin-permissions-page",
+  "admin-permissions-tables.png": "admin-permissions-tables",
+  "admin-permissions-view-as-driver.png": "admin-permissions-view-as-driver",
+  "admin-permissions-view-as.png": "admin-permissions-view-as",
+  "admin-permissions-widget.png": "admin-permissions-widget",
+  "admin-recovery-rows.png": "admin-recovery-rows",
+  "admin-roles-list.png": "admin-roles-list",
+  "admin-roles-row-visibility.png": "admin-roles-row-visibility",
+  "admin-roles-sight.png": "admin-roles-sight",
+  "admin-server-stats.png": "admin-server-stats",
+  "admin-settings-about.png": "admin-settings-about",
+  "admin-settings-window.png": "admin-settings-window",
+  "admin-snapshot-browse.png": "admin-snapshot-browse",
+  "admin-users-add.png": "admin-users-add",
+  "admin-users-danger.png": "admin-users-danger",
+  "admin-users-invite.png": "admin-users-invite",
+  "admin-webhook-calls.png": "admin-webhook-calls",
+  "admin-webhook-new.png": "admin-webhook-new",
+  "auto-action-create.png": "auto-action-create",
+  "auto-action-email.png": "auto-action-email",
+  "auto-action-http.png": "auto-action-http",
+  "auto-action-list.png": "auto-action-list",
+  "auto-action-menu.png": "auto-action-menu",
+  "auto-editor-graph.png": "auto-editor-graph",
+  "auto-formula-variables.png": "auto-formula-variables",
+  "auto-generate.png": "auto-generate",
+  "auto-router.png": "auto-router",
+  "auto-run-history.png": "auto-run-history",
+  "auto-test-run.png": "auto-test-run",
+  "auto-trigger-http.png": "auto-trigger-http",
+  "auto-trigger-menu.png": "auto-trigger-menu",
+  "auto-trigger-periodic.png": "auto-trigger-periodic",
+  "card-add-widget-menu.png": "card-add-widget-menu",
+  "card-buttons-setup.png": "card-buttons-setup",
+  "card-comments-mention.png": "card-comments-mention",
+  "card-field-attachments.png": "card-field-attachments",
+  "card-field-choice.png": "card-field-choice",
+  "card-field-data.png": "card-field-data",
+  "card-field-display.png": "card-field-display",
+  "card-field-edit.png": "card-field-edit",
+  "card-field-form.png": "card-field-form",
+  "card-field-link.png": "card-field-link",
+  "card-file-preview-open.png": "card-file-preview-open",
+  "card-history-setup.png": "card-history-setup",
+  "card-linked-chart-setup.png": "card-linked-chart-setup",
+  "card-linked-interactions.png": "card-linked-interactions",
+  "card-linked-md-setup.png": "card-linked-md-setup",
+  "card-linked-pivot-setup.png": "card-linked-pivot-setup",
+  "card-linked-views.png": "card-linked-views",
+  "card-signature-setup.png": "card-signature-setup",
+  "card-stages-setup.png": "card-stages-setup",
+  "card-stat-setup.png": "card-stat-setup",
+  "card-tabs-setup.png": "card-tabs-setup",
+  "card-text-setup.png": "card-text-setup",
+  "card-toolbar.png": "card-toolbar",
+  "chart-area.png": "Invoices per month and status",
+  "chart-bar-100.png": "State by category",
+  "chart-bar-horizontal.png": "Enquiries by status",
+  "chart-bar-none.png": "Bookings per month by transport",
+  "chart-bar-standard.png": "Fleet by category and state",
+  "chart-combo.png": "Revenue and utilisation per month",
+  "chart-donut.png": "Fleet by state",
+  "chart-funnel.png": "Bookings by status",
+  "chart-line.png": "Revenue per month, 12 months",
+  "chart-pie.png": "Invoices by status",
+  "chart-progress.png": "Service orders planned this month",
+  "chart-scatter.png": "Revenue by machine hours",
+  "daily-ai-extract.png": "daily-ai-extract",
+  "daily-calendar-toolbar.png": "daily-calendar-toolbar",
+  "daily-chart-records.png": "daily-chart-records",
+  "daily-data-widget-switch.png": "daily-data-widget-switch",
+  "daily-files-preview.png": "daily-files-preview",
+  "daily-files-section.png": "daily-files-section",
+  "daily-files-window.png": "daily-files-window",
+  "daily-kanban-column-menu.png": "daily-kanban-column-menu",
+  "daily-link-picker.png": "daily-link-picker",
+  "daily-location-window.png": "daily-location-window",
+  "daily-master-detail-phone.png": "daily-master-detail-phone",
+  "daily-phone-thumb-bar.png": "daily-phone-thumb-bar",
+  "daily-pivot-grouped.png": "daily-pivot-grouped",
+  "daily-print-labels.png": "daily-print-labels",
+  "daily-prodtree-advanced.png": "daily-prodtree-advanced",
+  "daily-public-link.png": "daily-public-link",
+  "daily-richtext-toolbar.png": "daily-richtext-toolbar",
+  "daily-route-toolbar.png": "daily-route-toolbar",
+  "daily-save-own-filter.png": "daily-save-own-filter",
+  "daily-scanner-hit.png": "daily-scanner-hit",
+  "daily-scheduler-board.png": "daily-scheduler-board",
+  "daily-search-record.png": "daily-search-record",
+  "daily-search-results.png": "daily-search-results",
+  "daily-table-ask-ai.png": "daily-table-ask-ai",
+  "daily-table-bulk-edit.png": "daily-table-bulk-edit",
+  "daily-table-cell-range.png": "daily-table-cell-range",
+  "daily-table-labels.png": "daily-table-labels",
+  "daily-table-manual-order.png": "daily-table-manual-order",
+  "daily-table-row-menu.png": "daily-table-row-menu",
+  "daily-table-toolbar.png": "daily-table-toolbar",
+  "daily-table-totals.png": "daily-table-totals",
+  "daily-theme-picker.png": "daily-theme-picker",
+  "daily-timeline-toolbar.png": "daily-timeline-toolbar",
+  "daily-timer-running.png": "daily-timer-running",
+  "daily-tree-search.png": "daily-tree-search",
+  "db-add-database.png": "db-add-database",
+  "db-defaults-panel.png": "db-defaults-panel",
+  "db-editor-toolbar.png": "db-editor-toolbar",
+  "db-field-dependencies.png": "db-field-dependencies",
+  "db-field-type-colours.png": "db-field-type-colours",
+  "db-fields-recently-deleted.png": "db-fields-recently-deleted",
+  "db-import-mapping.png": "db-import-mapping",
+  "db-import-preview.png": "db-import-preview",
+  "db-import-summary.png": "db-import-summary",
+  "db-overview-links.png": "db-overview-links",
+  "db-recent-operations.png": "db-recent-operations",
+  "db-structure-changes.png": "db-structure-changes",
+  "db-table-access.png": "db-table-access",
+  "db-table-delete.png": "db-table-delete",
+  "db-table-dependencies.png": "db-table-dependencies",
+  "db-tables-recently-deleted.png": "db-tables-recently-deleted",
+  "db-tables-sidebar.png": "db-tables-sidebar",
+  "db-view-settings.png": "db-view-settings",
+  "feature-file-dxf.png": "bracket-fb-120.dxf",
+  "feature-file-step.png": "bracket-fb-120.step",
+  "feature-progress-grouped.png": "Progress by work order",
+  "feature-record-card.png": "Bookings",
+  "feature-stat-comparison.png": "Revenue: change",
+  "feature-stat-goal.png": "Revenue 12 months",
+  "feature-stat-sparkline.png": "Revenue: trend",
+  "feature-table-hierarchy.png": "Part structure",
+  "feature-table-progress-bar.png": "Part list: progress bar",
+  "feature-table-tab-counts.png": "Bookings: tabs with counts",
+  "field-ai-fill.png": "field-ai-fill",
+  "field-constraints.png": "field-constraints",
+  "field-default-value.png": "field-default-value",
+  "field-delete-several.png": "field-delete-several",
+  "field-display-addresses.png": "field-display-addresses",
+  "field-display-formula-labels.png": "field-display-formula-labels",
+  "field-display-formula-select.png": "field-display-formula-select",
+  "field-display-link-variants.png": "field-display-link-variants",
+  "field-display-location.png": "field-display-location",
+  "field-display-numbers.png": "field-display-numbers",
+  "field-display-progress.png": "field-display-progress",
+  "field-display-richtext.png": "field-display-richtext",
+  "field-duplicate.png": "field-duplicate",
+  "field-edit-autonumber.png": "field-edit-autonumber",
+  "field-edit-boolean.png": "field-edit-boolean",
+  "field-edit-collaborators.png": "field-edit-collaborators",
+  "field-edit-count.png": "field-edit-count",
+  "field-edit-created-by.png": "field-edit-created-by",
+  "field-edit-created-on.png": "field-edit-created-on",
+  "field-edit-date.png": "field-edit-date",
+  "field-edit-duration.png": "field-edit-duration",
+  "field-edit-email.png": "field-edit-email",
+  "field-edit-file.png": "field-edit-file",
+  "field-edit-formula.png": "field-edit-formula",
+  "field-edit-last-modified-by.png": "field-edit-last-modified-by",
+  "field-edit-last-modified.png": "field-edit-last-modified",
+  "field-edit-link.png": "field-edit-link",
+  "field-edit-long-text.png": "field-edit-long-text",
+  "field-edit-lookup.png": "field-edit-lookup",
+  "field-edit-multiple-select.png": "field-edit-multiple-select",
+  "field-edit-number.png": "field-edit-number",
+  "field-edit-phone.png": "field-edit-phone",
+  "field-edit-rating.png": "field-edit-rating",
+  "field-edit-rollup.png": "field-edit-rollup",
+  "field-edit-single-select.png": "field-edit-single-select",
+  "field-edit-text.png": "field-edit-text",
+  "field-edit-url.png": "field-edit-url",
+  "field-edit-uuid.png": "field-edit-uuid",
+  "field-edit-window.png": "field-edit-window",
+  "field-formula-ai.png": "field-formula-ai",
+  "field-formula-editor.png": "field-formula-editor",
+  "field-manage-options.png": "field-manage-options",
+  "field-new-record-from-picker.png": "field-new-record-from-picker",
+  "field-new.png": "field-new",
+  "field-roles.png": "field-roles",
+  "field-rollup-options.png": "field-rollup-options",
+  "field-select-options.png": "field-select-options",
+  "field-stage-moves.png": "field-stage-moves",
+  "field-type-change.png": "field-type-change",
+  "field-types-list.png": "field-types-list",
+  "field-values-choices.png": "field-values-choices",
+  "field-values-dates.png": "field-values-dates",
+  "field-values-files.png": "field-values-files",
+  "field-values-links.png": "field-values-links",
+  "field-values-system.png": "field-values-system",
+  "field-values-text.png": "field-values-text",
+  "linked-chart.png": "Customers: Invoiced per month",
+  "linked-master-detail.png": "Customers: Bookings",
+  "linked-pivot.png": "Customers: Bookings per month",
+  "page-nf-attach.png": "Page Attachment workshop",
+  "page-nf-board.png": "Page Booking board",
+  "page-nf-bookings.png": "Page Bookings",
+  "page-nf-customers.png": "Page Customers",
+  "page-nf-dashboard.png": "Page Dashboard",
+  "page-nf-deliveries.png": "Page Deliveries",
+  "page-nf-documents.png": "Page Documents",
+  "page-nf-enquiries.png": "Page Enquiries",
+  "page-nf-fleet.png": "Page Fleet",
+  "page-nf-handovers.png": "Page Hand-overs",
+  "page-nf-invoices.png": "Page Invoices",
+  "page-nf-labels.png": "Page Labels",
+  "page-nf-myday.png": "Page My day",
+  "page-nf-parts.png": "Page Parts",
+  "page-nf-planner.png": "Page Fleet planner",
+  "page-nf-reports.png": "Page Reports",
+  "page-nf-route.png": "Page My route",
+  "page-nf-service.png": "Page Service",
+  "page-nf-structure.png": "Page Fleet structure",
+  "page-nf-take.png": "Page Take a booking",
+  "page-nf-team.png": "Page Team",
+  "page-nf-yard.png": "Page Today in the yard",
+  "page-pg-ux-fld.png": "Page Field gallery",
+  "record-buttons.png": "Bookings: buttons",
+  "record-comments.png": "Bookings: comments",
+  "record-field.png": "Bookings: field",
+  "record-history.png": "Bookings: Change history",
+  "record-signature.png": "Handovers: signature",
+  "record-stages.png": "Bookings: stages",
+  "record-stat.png": "Bookings: stat",
+  "record-tabs.png": "Bookings: tabs",
+  "record-text.png": "Bookings: text",
+  "screen-add-widget.png": "Add widget",
+  "screen-ai-proposals.png": "AI proposals",
+  "screen-ai.png": "AI",
+  "screen-api-tokens.png": "API access",
+  "screen-automations.png": "Automations",
+  "screen-designer.png": "Designer",
+  "screen-installation.png": "Installation: one company or many",
+  "screen-integrations.png": "Integrations",
+  "screen-login.png": "Login",
+  "screen-my-copy.png": "My copy",
+  "screen-publish.png": "Publish",
+  "screen-rawdata.png": "Databases",
+  "screen-recovery.png": "Recovery",
+  "screen-roles.png": "Roles",
+  "screen-snapshots.png": "Snapshots",
+  "screen-usage.png": "Usage",
+  "screen-users-2fa.png": "Users: require two-factor sign-in",
+  "screen-users.png": "Users",
+  "screen-webhooks.png": "Webhooks",
+  "screen-widget-setup.png": "Widget setup",
+  "setup-access.png": "setup-access",
+  "setup-activity-data.png": "setup-activity-data",
+  "setup-activity-interactions.png": "setup-activity-interactions",
+  "setup-ai-extract.png": "setup-ai-extract",
+  "setup-alerts-display.png": "setup-alerts-display",
+  "setup-alerts-rule.png": "setup-alerts-rule",
+  "setup-appearance.png": "setup-appearance",
+  "setup-badges.png": "setup-badges",
+  "setup-button-bar.png": "setup-button-bar",
+  "setup-buttons.png": "setup-buttons",
+  "setup-calculator-inputs.png": "setup-calculator-inputs",
+  "setup-calculator-results.png": "setup-calculator-results",
+  "setup-calendar-display.png": "setup-calendar-display",
+  "setup-calendar-special-days.png": "setup-calendar-special-days",
+  "setup-cards-content.png": "setup-cards-content",
+  "setup-cards-levels.png": "setup-cards-levels",
+  "setup-cards-quick-actions.png": "setup-cards-quick-actions",
+  "setup-chapters.png": "setup-chapters",
+  "setup-chart-appearance.png": "setup-chart-appearance",
+  "setup-chart-area.png": "setup-chart-area",
+  "setup-chart-bar.png": "setup-chart-bar",
+  "setup-chart-combo.png": "setup-chart-combo",
+  "setup-chart-display.png": "setup-chart-display",
+  "setup-chart-donut.png": "setup-chart-donut",
+  "setup-chart-funnel.png": "setup-chart-funnel",
+  "setup-chart-grouping.png": "setup-chart-grouping",
+  "setup-chart-line.png": "setup-chart-line",
+  "setup-chart-metrics.png": "setup-chart-metrics",
+  "setup-chart-pie.png": "setup-chart-pie",
+  "setup-chart-scatter.png": "setup-chart-scatter",
+  "setup-colors.png": "setup-colors",
+  "setup-column-settings.png": "setup-column-settings",
+  "setup-columns.png": "setup-columns",
+  "setup-common-controls.png": "setup-common-controls",
+  "setup-data-widget-views.png": "setup-data-widget-views",
+  "setup-display-parameters.png": "setup-display-parameters",
+  "setup-display-table.png": "setup-display-table",
+  "setup-docked-right.png": "setup-docked-right",
+  "setup-filters.png": "setup-filters",
+  "setup-form-designer.png": "setup-form-designer",
+  "setup-gallery-display.png": "setup-gallery-display",
+  "setup-grouping.png": "setup-grouping",
+  "setup-image-data.png": "setup-image-data",
+  "setup-image-display.png": "setup-image-display",
+  "setup-interactions.png": "setup-interactions",
+  "setup-kanban-card.png": "setup-kanban-card",
+  "setup-kanban-display.png": "setup-kanban-display",
+  "setup-manual-orders.png": "setup-manual-orders",
+  "setup-map-widget.png": "setup-map-widget",
+  "setup-master-detail-display.png": "setup-master-detail-display",
+  "setup-matrix-display.png": "setup-matrix-display",
+  "setup-matrix-sort.png": "setup-matrix-sort",
+  "setup-matrix-widget.png": "setup-matrix-widget",
+  "setup-multi-select.png": "setup-multi-select",
+  "setup-page-settings-kiosk.png": "setup-page-settings-kiosk",
+  "setup-page-tab-settings.png": "setup-page-tab-settings",
+  "setup-page-tabs.png": "setup-page-tabs",
+  "setup-pivot-display.png": "setup-pivot-display",
+  "setup-pivot-grouping.png": "setup-pivot-grouping",
+  "setup-pivot-metric.png": "setup-pivot-metric",
+  "setup-pivot-rows.png": "setup-pivot-rows",
+  "setup-print-pdf.png": "setup-print-pdf",
+  "setup-prodtree-bar.png": "setup-prodtree-bar",
+  "setup-prodtree-layout.png": "setup-prodtree-layout",
+  "setup-prodtree-operations.png": "setup-prodtree-operations",
+  "setup-prodtree-orders.png": "setup-prodtree-orders",
+  "setup-prodtree-structure.png": "setup-prodtree-structure",
+  "setup-progress-appearance.png": "setup-progress-appearance",
+  "setup-progress-statuses.png": "setup-progress-statuses",
+  "setup-public-link.png": "setup-public-link",
+  "setup-publish-window.png": "setup-publish-window",
+  "setup-quick-actions.png": "setup-quick-actions",
+  "setup-record-detail.png": "setup-record-detail",
+  "setup-record-layout-designer.png": "setup-record-layout-designer",
+  "setup-record-layouts-list.png": "setup-record-layouts-list",
+  "setup-route-display.png": "setup-route-display",
+  "setup-route-pins.png": "setup-route-pins",
+  "setup-sample-data.png": "setup-sample-data",
+  "setup-scanner-data.png": "setup-scanner-data",
+  "setup-scanner-interactions.png": "setup-scanner-interactions",
+  "setup-scheduler-display.png": "setup-scheduler-display",
+  "setup-scheduler-widget.png": "setup-scheduler-widget",
+  "setup-scheduler-workload.png": "setup-scheduler-workload",
+  "setup-section-header-filters.png": "setup-section-header-filters",
+  "setup-section-header-frame.png": "setup-section-header-frame",
+  "setup-section-title.png": "setup-section-title",
+  "setup-section-user-filters.png": "setup-section-user-filters",
+  "setup-sections-overview.png": "setup-sections-overview",
+  "setup-sidebar-menu.png": "setup-sidebar-menu",
+  "setup-sidebar.png": "setup-sidebar",
+  "setup-start-screen.png": "setup-start-screen",
+  "setup-stat-colors.png": "setup-stat-colors",
+  "setup-stat-compare.png": "setup-stat-compare",
+  "setup-stat-data.png": "setup-stat-data",
+  "setup-stat-display.png": "setup-stat-display",
+  "setup-stat-multi.png": "setup-stat-multi",
+  "setup-table-display.png": "setup-table-display",
+  "setup-table-hierarchy.png": "setup-table-hierarchy",
+  "setup-table-interactions.png": "setup-table-interactions",
+  "setup-template-detail.png": "setup-template-detail",
+  "setup-template-mapping.png": "setup-template-mapping",
+  "setup-templates.png": "setup-templates",
+  "setup-text-frame.png": "setup-text-frame",
+  "setup-timeline-display.png": "setup-timeline-display",
+  "setup-timeline-tasks.png": "setup-timeline-tasks",
+  "setup-timer-data.png": "setup-timer-data",
+  "setup-timer-display.png": "setup-timer-display",
+  "setup-title-frame.png": "setup-title-frame",
+  "setup-tree-display.png": "setup-tree-display",
+  "setup-tree-widget.png": "setup-tree-widget",
+  "setup-undo-history.png": "setup-undo-history",
+  "setup-user-filters.png": "setup-user-filters",
+  "setup-version-restore.png": "setup-version-restore",
+  "setup-view-as.png": "setup-view-as",
+  "setup-views-overview.png": "setup-views-overview",
+  "setup-views-tab.png": "setup-views-tab",
+  "setup-visible-when-record.png": "setup-visible-when-record",
+  "setup-visible-when.png": "setup-visible-when",
+  "setup-widget-menu.png": "setup-widget-menu",
+  "setup-wizard-data.png": "setup-wizard-data",
+  "view-calendar.png": "Service calendar",
+  "view-gallery.png": "Going out today",
+  "view-kanban.png": "Booking board",
+  "view-list.png": "Hand-overs",
+  "view-matrix.png": "Fleet by category and yard",
+  "view-prodtree.png": "What can I work on",
+  "view-record-detail.png": "Employee",
+  "view-route.png": "Today's stops",
+  "view-scheduler.png": "Drivers this week",
+  "view-table.png": "Latest bookings",
+  "view-timeline.png": "Bookings by machine",
+  "view-tree.png": "Machines and attachments",
+  "widget-activity.png": "Latest changes",
+  "widget-alerts.png": "Needs attention",
+  "widget-calculator.png": "Hire quote",
+  "widget-image.png": "Northfield logo",
+  "widget-map.png": "Deliveries today",
+  "widget-master-detail.png": "Hand-overs",
+  "widget-matrix.png": "Where is what",
+  "widget-pivot.png": "Repair cost per month",
+  "widget-scanner.png": "Scan a machine",
+  "widget-scheduler.png": "Machines × days",
+  "widget-section-header.png": "Who changed what",
+  "widget-stat.png": "Out on hire",
+  "widget-text.png": "Introduction of the dashboard",
+  "widget-timer.png": "My work time",
+  "widget-tree.png": "Machines and attachments",
+  "widget-wizard.png": "New booking"
+ },
+ "impossible": {
+  "record:section_header": "Absorbed on save into the header of the card section, shown in every card picture.",
+  "view:miniatures": "Retired: no setup offers it, the renderer is kept only for old snapshots."
+ }
+}

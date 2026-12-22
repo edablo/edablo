@@ -1,0 +1,46 @@
+{
+  "$comment": "T2264: how ONE placed number shows -- a card cell (slot2Fields[] of list / kanban / master_detail, lines[].fields[] of the gallery, slot2Fields[] of the tree). Merged into each cell by x-props. Written by NumberProgressCfg (progressMode, barColor, progressMax) and read by MiniatureCard.withProgress / resolveProgressMode. numberDisplay / showValue / valueOnly are the shape before progressMode (pages saved before 2026-06): still read, never written by the panel; progressMode wins over them. Precedence of colour and max (the maintainer 2026-11-22, utils/progressColor.placementProgress, shared with FieldWidget and table columns): the FIELD's bar (field_meta progressStart / progressEnd / progressMax, the field editor) is the default everywhere; the cell's barColor / progressMax override it in this placement and always win; absent them the field's look applies.",
+  "properties": {
+    "progressMode": {
+      "type": "string",
+      "enum": [
+        "value",
+        "bar",
+        "barValue"
+      ],
+      "description": "How a number shows here: value (plain number, default), bar, or barValue (bar with the number). Wins over the legacy numberDisplay / showValue / valueOnly.",
+      "x-pl": "Jak pokazać tu liczbę: value (sama liczba, domyślnie), bar (pasek) albo barValue (pasek z liczbą). Ma pierwszeństwo przed starymi numberDisplay / showValue / valueOnly."
+    },
+    "barColor": {
+      "type": "string",
+      "x-format": "hex",
+      "description": "Colour of the bar in THIS placement, a #rrggbb hex from the colour grid (the same one the Progress bar's done / other colours use). Overrides the field's own bar colours (Edit field > Progress bar) here and always wins; leave it out to use the field's.",
+      "x-pl": "Kolor paska w TYM miejscu, hex #rrggbb z siatki kolorów (tej samej co kolory gotowe / reszta paska postępu). Nadpisuje tu własne kolory paska pola (Edytuj pole > Progress bar) i zawsze wygrywa; bez niego obowiązują kolory pola."
+    },
+    "progressMax": {
+      "type": "number",
+      "x-format": "positive",
+      "description": "Value that fills the bar in THIS placement (greater than 0, default 100). Overrides the field's own max here and always wins; leave it out to use the field's.",
+      "x-pl": "Wartość wypełniająca pasek w TYM miejscu (większa od 0, domyślnie 100). Nadpisuje tu własne maksimum pola i zawsze wygrywa; bez niego obowiązuje maksimum pola."
+    },
+    "numberDisplay": {
+      "type": "string",
+      "enum": [
+        "progress",
+        "number"
+      ],
+      "description": "Legacy (before progressMode): 'progress' draws a bar. Kept so older pages read and save unchanged; set progressMode instead.",
+      "x-pl": "Stary zapis (sprzed progressMode): 'progress' rysuje pasek. Zostaje, żeby starsze strony czytały się i zapisywały bez zmian; ustawiaj progressMode."
+    },
+    "showValue": {
+      "type": "boolean",
+      "description": "Legacy, with numberDisplay 'progress': false = bar only.",
+      "x-pl": "Stary zapis, razem z numberDisplay 'progress': false = sam pasek."
+    },
+    "valueOnly": {
+      "type": "boolean",
+      "description": "Legacy, with numberDisplay 'progress': true = number only.",
+      "x-pl": "Stary zapis, razem z numberDisplay 'progress': true = sama liczba."
+    }
+  }
+}

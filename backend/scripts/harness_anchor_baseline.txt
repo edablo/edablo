@@ -1,0 +1,46 @@
+# Harnesses that reach into frontend/src by CUTTING THE SOURCE at the text of a
+# declaration (`export const X`), per file (T1655).
+# Format: <count> <path relative to the repo root>
+#
+# This is DEBT, not permission. A file may drop below its number (lock it in
+# with --regen), never rise above it, and a NEW file may not appear here at all.
+# The cure is frontend/scripts/src_module.cjs, which follows the export instead
+# of cutting for it. If a slice is DELIBERATE -- the module is dependency-free
+# on purpose and reading its text IS the point -- put `anchor-slice-ok: <reason>`
+# on that line rather than raising the number here.
+3 frontend/scripts/check_harness_anchor.cjs
+1 frontend/scripts/test_aggregate_batch.cjs
+2 frontend/scripts/test_card_fallback.cjs
+2 frontend/scripts/test_card_twins.cjs
+1 frontend/scripts/test_chart_number_format.cjs
+1 frontend/scripts/test_condition_tree.cjs
+1 frontend/scripts/test_config_panel_boundary.cjs
+1 frontend/scripts/test_date_tokens.cjs
+1 frontend/scripts/test_field_meta_build.cjs
+1 frontend/scripts/test_field_meta_contract.cjs
+4 frontend/scripts/test_filter_prefill.cjs
+1 frontend/scripts/test_generate_spec.cjs
+1 frontend/scripts/test_graph_layout.cjs
+1 frontend/scripts/test_kanban_board_model.cjs
+2 frontend/scripts/test_kanban_columns.cjs
+1 frontend/scripts/test_kanban_drop_plan.cjs
+1 frontend/scripts/test_label_field_options.cjs
+2 frontend/scripts/test_lang_detect.cjs
+1 frontend/scripts/test_layer_order.cjs
+2 frontend/scripts/test_link_batch_buffer.cjs
+1 frontend/scripts/test_link_ops_default.cjs
+1 frontend/scripts/test_open_record_dispatchers.cjs
+1 frontend/scripts/test_page_sse_filter.cjs
+1 frontend/scripts/test_pagesave_gate.cjs
+1 frontend/scripts/test_picker_search.cjs
+2 frontend/scripts/test_pivot_truncation_notice.cjs
+1 frontend/scripts/test_record_click_pin.cjs
+1 frontend/scripts/test_scheduler_copyweek.cjs
+2 frontend/scripts/test_scheduler_window.cjs
+1 frontend/scripts/test_sentry_integrations.cjs
+1 frontend/scripts/test_setup_issue_refs.cjs
+1 frontend/scripts/test_sse_coalesce.cjs
+1 frontend/scripts/test_stat_goal.cjs
+1 frontend/scripts/test_time_toolbar_parity.cjs
+1 frontend/scripts/test_topology.cjs
+1 frontend/scripts/test_view_formatting.cjs

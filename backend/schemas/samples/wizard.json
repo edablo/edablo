@@ -1,0 +1,18 @@
+{
+ "source": "edablo-data/sandbox/draft/page_configs/x_t1306wiz.json (widget w_t1306wiz) on production, read 2026-10-31 (T2121)",
+ "how": "readOnly keys removed by builder_schema.strip_internal (what an AI would have had to generate)",
+ "config": {
+  "id": "w_t1306wiz",
+  "type": "wizard",
+  "x": 0,
+  "y": 0,
+  "w": 14,
+  "h": 26,
+  "config": {
+   "title": "New project",
+   "titleMode": "visible",
+   "tableId": "938",
+   "formId": "f_t1306wiz"
+  }
+ }
+}

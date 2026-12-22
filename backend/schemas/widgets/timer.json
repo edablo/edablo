@@ -1,0 +1,152 @@
+{
+  "$comment": "T2121: widgets/Timer (Data = Config.jsx, Display = TimerDisplayCfg -> TimerUnitCfg). Start / Stop writes one row per stretch: start, end, duration, note, link.",
+  "type": "object",
+  "additionalProperties": false,
+  "description": "Start / Stop writes one row per stretch of work: start, end, duration, note, what it was for.",
+  "x-pl": "Start / Stop zapisuje jeden wiersz na odcinek pracy: początek, koniec, czas, notatka, czego dotyczył.",
+  "required": [
+    "id",
+    "type",
+    "config"
+  ],
+  "x-props": [
+    "grid_item"
+  ],
+  "properties": {
+    "type": {
+      "type": "string",
+      "enum": [
+        "timer"
+      ],
+      "description": "Widget type: timer.",
+      "x-pl": "Typ widgetu: stoper."
+    },
+    "config": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "tableId",
+        "startFieldId"
+      ],
+      "description": "The table the stretches go to and its fields.",
+      "x-pl": "Tabela, do której trafiają odcinki, i jej pola.",
+      "x-props": [
+        "text_block",
+        "frame",
+        "widget_common",
+        "user_filters"
+      ],
+      "properties": {
+        "tableId": {
+          "type": "string",
+          "minLength": 1,
+          "x-ref": "table",
+          "description": "Table that gets one row per stretch; the row is created on Start.",
+          "x-pl": "Tabela, która dostaje jeden wiersz na odcinek; wiersz powstaje przy Start."
+        },
+        "startFieldId": {
+          "type": "string",
+          "x-ref": "field",
+          "x-role": "the start time",
+          "description": "Date-with-time field written on Start.",
+          "x-pl": "Pole daty z czasem zapisywane przy Start.",
+          "x-fieldKinds": [
+            "date"
+          ],
+          "minLength": 1
+        },
+        "endFieldId": {
+          "type": "string",
+          "x-ref": "field",
+          "x-role": "the end time",
+          "description": "Date-with-time field written on Stop.",
+          "x-pl": "Pole daty z czasem zapisywane przy Stop.",
+          "x-fieldKinds": [
+            "date"
+          ]
+        },
+        "durationFieldId": {
+          "type": "string",
+          "x-ref": "field",
+          "x-role": "the duration",
+          "description": "Duration or number field the length is written to.",
+          "x-pl": "Pole czasu trwania albo liczby, do którego trafia długość.",
+          "x-fieldKinds": [
+            "number"
+          ]
+        },
+        "durationUnit": {
+          "type": "string",
+          "description": "Unit written into a plain number duration field.",
+          "x-pl": "Jednostka zapisywana do zwykłego pola liczbowego czasu.",
+          "enum": [
+            "minutes",
+            "hours"
+          ]
+        },
+        "noteFieldId": {
+          "type": "string",
+          "x-ref": "field",
+          "x-role": "the note",
+          "description": "Text field for the note typed before Start.",
+          "x-pl": "Pole tekstowe na notatkę wpisaną przed Start.",
+          "x-fieldKinds": [
+            "text"
+          ]
+        },
+        "linkFieldId": {
+          "type": "string",
+          "x-ref": "field",
+          "x-role": "the work item",
+          "description": "Link field: the task, project or client the stretch belongs to.",
+          "x-pl": "Pole linku: zadanie, projekt albo klient, którego dotyczy odcinek.",
+          "x-fieldKinds": [
+            "link"
+          ]
+        },
+        "linkFilter": {
+          "x-use": "filter_tree",
+          "x-table": "linked",
+          "description": "Narrows the choices of the link picker (conditions on the linked table).",
+          "x-pl": "Zawęża wybór w polu linku (warunki na tabeli powiązanej)."
+        },
+        "filters": {
+          "x-use": "filter_tree",
+          "description": "Narrows today's list under the clock.",
+          "x-pl": "Zawęża dzisiejszą listę pod zegarem."
+        },
+        "showToday": {
+          "type": "boolean",
+          "description": "List today's entries under the clock.",
+          "x-pl": "Pokaż dzisiejsze wpisy pod zegarem."
+        },
+        "colorRules": {
+          "x-use": "color_rules",
+          "description": "Entry row colours by condition.",
+          "x-pl": "Kolory wierszy wpisów zależne od warunku."
+        },
+        "allowSavedFiltersPerms": {
+          "x-use": "perms"
+        },
+        "recordLayoutId": {
+          "type": "string",
+          "description": "Record layout used when a record is opened.",
+          "x-pl": "Układ rekordu użyty przy otwarciu rekordu."
+        },
+        "allowOpenRecord": {
+          "type": "boolean",
+          "description": "A click opens the record.",
+          "x-pl": "Kliknięcie otwiera rekord."
+        },
+        "allowOpenRecordPerms": {
+          "x-use": "perms"
+        },
+        "allowSavedFilters": {
+          "type": "boolean",
+          "description": "The reader may save their own filter sets.",
+          "x-pl": "Czytelnik może zapisywać własne zestawy filtrów."
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,200 @@
+{
+  "id": "zlecenia",
+  "label": "Orders",
+  "description": "Orders by status: a table, a counter of the open ones and a chart of stages.",
+  "icon": "ClipboardList",
+  "category": "production",
+  "pl": {
+    "label": "Zlecenia",
+    "description": "Zlecenia po statusach: tabela, licznik otwartych i wykres etapów.",
+    "requires": {
+      "main": "Tabela zleceń",
+      "status": "Pole statusu",
+      "title": "Pole nazwy"
+    },
+    "texts": {
+      "Status": "Status",
+      "Orders": "Zlecenia",
+      "List": "Lista"
+    }
+  },
+  "de": {
+    "label": "Aufträge",
+    "description": "Aufträge nach Status: eine Tabelle, ein Zähler der offenen und ein Diagramm der Phasen.",
+    "requires": {
+      "main": "Tabelle der Aufträge",
+      "status": "Feld für den Status",
+      "title": "Feld für den Namen"
+    },
+    "texts": {
+      "List": "Liste",
+      "Orders": "Aufträge",
+      "Status": "Status"
+    }
+  },
+  "es": {
+    "label": "Pedidos",
+    "description": "Pedidos por estado: una tabla, un contador de los abiertos y un gráfico de etapas.",
+    "requires": {
+      "main": "Tabla de pedidos",
+      "status": "Campo de estado",
+      "title": "Campo de nombre"
+    },
+    "texts": {
+      "List": "Lista",
+      "Orders": "Pedidos",
+      "Status": "Estado"
+    }
+  },
+  "it": {
+    "label": "Ordini",
+    "description": "Ordini per stato: una tabella, un contatore di quelli aperti e un grafico delle fasi.",
+    "requires": {
+      "main": "Tabella degli ordini",
+      "status": "Campo stato",
+      "title": "Campo nome"
+    },
+    "texts": {
+      "List": "Elenco",
+      "Orders": "Ordini",
+      "Status": "Stato"
+    }
+  },
+  "requires": [
+    {
+      "key": "main",
+      "kind": "table",
+      "label": "Orders table"
+    },
+    {
+      "key": "status",
+      "kind": "field",
+      "table": "main",
+      "fieldType": "singleselectfield",
+      "label": "Status field"
+    },
+    {
+      "key": "title",
+      "kind": "field",
+      "table": "main",
+      "fieldType": "textfield",
+      "label": "Name field"
+    }
+  ],
+  "pageConfig": {
+    "_v": 3,
+    "views": [
+      {
+        "id": "v_tpl_zlecenia",
+        "label": "Orders",
+        "sections": [
+          {
+            "id": "s_tpl_zlecenia",
+            "header": {
+              "visible": false,
+              "title": "",
+              "frameStyle": "none",
+              "bgColor": "none",
+              "buttons": []
+            },
+            "body": {
+              "kind": "composer",
+              "layout": [
+                {
+                  "id": "w_tpl_zl_stat",
+                  "type": "stat",
+                  "x": 0,
+                  "y": 0,
+                  "w": 8,
+                  "h": 8,
+                  "config": {
+                    "tableId": "{{table:main}}",
+                    "field": "",
+                    "aggregation": "count_records",
+                    "title": "Orders",
+                    "frameStyle": "border",
+                    "decimals": 0
+                  }
+                },
+                {
+                  "id": "w_tpl_zl_chart",
+                  "type": "chart",
+                  "x": 8,
+                  "y": 0,
+                  "w": 16,
+                  "h": 8,
+                  "config": {
+                    "tableId": "{{table:main}}",
+                    "x": {
+                      "fieldId": "{{field:status}}",
+                      "fieldLabel": "Status",
+                      "filter": null
+                    },
+                    "group": null,
+                    "y": {
+                      "agg": "count",
+                      "fieldId": "",
+                      "fieldLabel": "",
+                      "label": ""
+                    },
+                    "y2": null,
+                    "stacking": "standard"
+                  }
+                },
+                {
+                  "id": "w_tpl_zl_table",
+                  "type": "data",
+                  "x": 0,
+                  "y": 8,
+                  "w": 24,
+                  "h": 24,
+                  "config": {
+                    "_initViewType": "table"
+                  },
+                  "_v": 2,
+                  "shared": {
+                    "databaseId": "baserow",
+                    "tableId": "{{table:main}}"
+                  },
+                  "views": [
+                    {
+                      "viewId": "v_tpl_zl_grid",
+                      "name": "List",
+                      "type": "table",
+                      "userFilter": {},
+                      "visibleFields": [],
+                      "sort": [],
+                      "group": [],
+                      "typeConfig": {
+                        "allowUserSearch": true,
+                        "columns": {
+                          "{{field:title}}": {
+                            "visible": true
+                          },
+                          "{{field:status}}": {
+                            "visible": true
+                          }
+                        },
+                        "colOrder": [
+                          "{{field:title}}",
+                          "{{field:status}}"
+                        ]
+                      }
+                    }
+                  ],
+                  "viewAccess": {
+                    "enabledTypes": [
+                      "table"
+                    ],
+                    "defaultViewId": "v_tpl_zl_grid",
+                    "allowUserSwitch": false
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

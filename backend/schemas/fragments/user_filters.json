@@ -1,0 +1,52 @@
+{
+  "properties": {
+    "userTabs": {"type": "array", "description": "Filter tabs the reader can click above the data.", "x-pl": "Zakładki filtrów, które czytelnik klika nad danymi.", "items": {"type": "object", "additionalProperties": false, "description": "One filter tab.", "x-pl": "Jedna zakładka filtra.", "properties": {
+      "id": {"type": "string", "description": "Tab id.", "x-pl": "Id zakładki."},
+      "label": {"type": "string", "description": "Text on the tab.", "x-pl": "Tekst na zakładce."},
+      "icon": {"type": ["string", "null"], "description": "Lucide icon on the tab.", "x-pl": "Ikona Lucide na zakładce."},
+      "filters": {"x-use": "filter_tree", "description": "Rows shown while this tab is active.", "x-pl": "Wiersze widoczne, gdy zakładka jest aktywna."},
+      "hidden": {"type": "boolean", "description": "The tab is not shown.", "x-pl": "Zakładka jest ukryta."},
+      "visibleTo": {"x-use": "visible_to"},
+      "ownerOnly": {"type": "boolean", "description": "Only the owner sees this tab.", "x-pl": "Zakładkę widzi tylko właściciel."}
+    }}},
+    "userTabsEnabled": {"type": "boolean", "description": "Shows the filter tabs.", "x-pl": "Pokazuje zakładki filtrów."},
+    "allTab": {"type": "object", "additionalProperties": false, "description": "The tab that shows everything.", "x-pl": "Zakładka pokazująca wszystko.", "properties": {
+      "id": {"type": "string", "description": "Tab id.", "x-pl": "Id zakładki."},
+      "label": {"type": "string", "description": "Text on the tab.", "x-pl": "Tekst na zakładce."},
+      "icon": {"type": ["string", "null"], "description": "Lucide icon on the tab.", "x-pl": "Ikona Lucide na zakładce."}
+    }},
+    "defaultTabId": {"type": "string", "description": "Tab selected when the page opens.", "x-pl": "Zakładka wybrana przy otwarciu strony."},
+    "filterPersistence": {"type": "string", "enum": ["remember", "reset"], "description": "remember: the reader's last tab is kept; reset: every visit starts on the default tab.", "x-pl": "remember: zapamiętuje ostatnią zakładkę czytelnika; reset: każda wizyta zaczyna od domyślnej."},
+    "showTabCounts": {"type": "boolean", "description": "Shows the number of rows on each filter tab (table and tree views; a table loads them after its rows).", "x-pl": "Pokazuje liczbę wierszy na każdej zakładce filtra (widok tabeli i drzewa; tabela doczytuje je po wierszach)."},
+    "hideEmptyTabs": {"type": "boolean", "description": "With counts on, hides tabs that hold no rows (never the active tab or All).", "x-pl": "Przy włączonych licznikach ukrywa zakładki bez wierszy (nigdy aktywnej ani Wszystkie)."},
+    "userDropdownsEnabled": {"type": "boolean", "description": "Shows the filter dropdowns.", "x-pl": "Pokazuje rozwijane filtry."},
+    "userDropdowns": {"type": "array", "description": "Dropdowns the reader filters with: one per field, or a choice list of named filters.", "x-pl": "Rozwijane filtry czytelnika: po jednym na pole albo lista wyboru z nazwanych filtrów.", "items": {"type": "object", "additionalProperties": false, "x-check": "choice_dropdown", "description": "One filter dropdown.", "x-pl": "Jeden rozwijany filtr.", "properties": {
+      "id": {"type": "string", "description": "Dropdown id.", "x-pl": "Id filtra."},
+      "label": {"type": "string", "description": "Label of the dropdown.", "x-pl": "Etykieta filtra."},
+      "icon": {"type": ["string", "null"], "description": "Lucide icon.", "x-pl": "Ikona Lucide."},
+      "fieldId": {"type": "string", "x-ref": "field", "x-role": "a filter dropdown", "description": "Field the dropdown filters on (absent on a choice list).", "x-pl": "Pole, po którym filtruje (brak przy liście wyboru)."},
+      "choices": {"type": "array", "description": "Choice list (named filters): the dropdown is bound to no field; the reader picks one named option and the rows are narrowed by that option's conditions, written like a filter tab's. An option with no conditions narrows nothing (\"Everything\"). With choices set, defaultCondition is 'choice' and defaultValue is the id of the option selected on arrival.", "x-pl": "Lista wyboru (nazwane filtry): filtr nie jest związany z polem; czytelnik wybiera jedną nazwaną opcję, a wiersze zawęża jej zestaw warunków, zapisany jak w zakładce filtra. Opcja bez warunków nie zawęża niczego (\"Wszystko\"). Przy choices defaultCondition = 'choice', a defaultValue = id opcji wybranej na starcie.", "items": {"type": "object", "additionalProperties": false, "description": "One named option.", "x-pl": "Jedna nazwana opcja.", "properties": {
+        "id": {"type": "string", "description": "Option id (unique in this dropdown; the panel uses ch_xxxxx).", "x-pl": "Id opcji (unikalne w tym filtrze; panel używa ch_xxxxx)."},
+        "label": {"type": "string", "description": "Name of the option shown to the reader.", "x-pl": "Nazwa opcji widoczna dla czytelnika."},
+        "icon": {"type": ["string", "null"], "description": "Lucide icon next to the option.", "x-pl": "Ikona Lucide przy opcji."},
+        "filters": {"x-use": "filter_tree", "description": "Rows shown while this option is picked (empty = everything).", "x-pl": "Wiersze widoczne, gdy ta opcja jest wybrana (puste = wszystko)."}
+      }, "required": ["id", "label"]}},
+      "fieldUidt": {"type": "string", "description": "Type of that field.", "x-pl": "Typ tego pola."},
+      "defaultCondition": {"type": "string", "description": "Operator applied when the reader picks a value; 'choice' on a choice list.", "x-pl": "Operator stosowany, gdy czytelnik wybierze wartość; 'choice' przy liście wyboru."},
+      "defaultValue": {"type": ["string", "number", "null"], "description": "Value selected on arrival; on a choice list the id of one of its options.", "x-pl": "Wartość wybrana na starcie; przy liście wyboru id jednej z jej opcji."},
+      "defaultValues": {"type": "array", "items": {"type": ["string", "number"]}, "description": "Values selected on arrival.", "x-pl": "Wartości wybrane na starcie."},
+      "linkRowTableId": {"type": ["integer", "null"], "description": "Linked table the options come from (link fields).", "x-pl": "Tabela powiązana, z której pochodzą opcje (pola linku)."},
+      "alsoTables": {"type": "array", "x-sameLinkAs": "fieldId", "description": "Section header only, a dropdown on a link field: other tables of the section this dropdown filters too, each through its own link field to the same table. A table with no entry is not filtered.", "x-pl": "Tylko nagłówek sekcji, filtr po polu powiązania: inne tabele sekcji, które ten filtr też zawęża, każdą przez jej własne pole powiązania do tej samej tabeli. Tabela bez wpisu nie jest filtrowana.", "items": {"type": "object", "additionalProperties": false, "required": ["table"], "description": "One other table and the link field it is filtered by.", "x-pl": "Jedna inna tabela i pole powiązania, po którym jest filtrowana.", "properties": {
+        "table": {"type": "string", "x-ref": "table", "description": "The other table (its id, as a string).", "x-pl": "Inna tabela (jej id, jako tekst)."},
+        "fieldId": {"type": ["string", "null"], "x-ref": "field", "x-fieldKinds": ["link"], "x-role": "a section filter mapping", "description": "Link field of that table pointing at the same table as the dropdown's own field; null = this table is switched off.", "x-pl": "Pole powiązania tej tabeli wskazujące tę samą tabelę co pole filtra; null = ta tabela jest wyłączona."}
+      }}},
+      "rangeEndFieldId": {"type": "string", "x-ref": "field", "x-fieldKinds": ["date"], "x-role": "a date-range dropdown end", "description": "Date dropdown only: end-date field; the reader picks one day and a record matches when that day lies between fieldId and this field (absent = a plain date dropdown).", "x-pl": "Tylko filtr daty: pole daty końca; czytelnik wybiera dzień, a rekord pasuje, gdy dzień leży między fieldId a tym polem (brak = zwykły filtr daty)."},
+      "rangeEndFieldUidt": {"type": "string", "description": "Type of that end-date field.", "x-pl": "Typ tego pola daty końca."},
+      "workdaysOnly": {"type": "boolean", "description": "Date-range dropdown: a Saturday or Sunday pick matches nothing.", "x-pl": "Filtr zakresu dat: wybór soboty albo niedzieli nie pasuje do niczego."},
+      "optionsFilter": {"x-use": "filter_tree", "description": "Narrows the options offered.", "x-pl": "Zawęża oferowane opcje."},
+      "hidden": {"type": "boolean", "description": "The dropdown is not shown.", "x-pl": "Filtr jest ukryty."},
+      "visibleTo": {"x-use": "visible_to"},
+      "ownerOnly": {"type": "boolean", "description": "Only the owner sees this dropdown.", "x-pl": "Filtr widzi tylko właściciel."}
+    }}}
+  }
+}

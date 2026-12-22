@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- T39 S6 (early flip, 2026-07-16): device-width is the DEFAULT viewport.
+         The phone Desktop/Mobile choice is the browser's own "Desktop site"
+         toggle - desktop-site mode ignores this meta and lays the page out
+         wide, so no in-app switch is needed. ?desktop=1 is a support-only
+         escape hatch that persists localStorage edablo_force_desktop and pins
+         the legacy width=1440 layout before first paint; ?desktop=0 clears
+         it. Any error leaves the device-width default untouched. -->
+    <!-- T1230: the pre-paint boot code lives in public/prepaint.js so this
+         document carries no inline script at all and CSP can run enforcing
+         with a plain `script-src 'self'`. Blocking on purpose -- it must run
+         before first paint, which is the whole reason this code exists.
+         (Kept free of the literal tag name: a comment containing it makes
+         every naive scan report a phantom inline script here.) -->
+    <script src="/panel/prepaint.js"></script>
+    <meta name="theme-color" content="#111111" />
+    <!-- T219: 'system' resolves via prefers-color-scheme before paint (no FOUC);
+         'dim' dark tone + 'soft' light variant + high-contrast attribute join
+         the existing dark-tone boot logic. Keep in sync with ThemeContext.jsx. -->
+    <!-- T975: display parameters (shadow depth, text size, icon size) before
+         paint, so a reload does not flash the stock sizes. Deliberately
+         GENERIC: it replays whatever CSS variables it finds, under a strict
+         name/value whitelist, and knows nothing about which parameters
+         exist -- the registry is src/theme/display.js and there is no second
+         copy here to keep in sync. Runs after the theme script above, so the
+         dark class is already on <html>. -->
+    <link rel="manifest" href="/panel/manifest.json?v=5" />
+    <link rel="icon" type="image/svg+xml" href="/panel/favicon.svg?v=4" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/panel/icon-32.png?v=4" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/panel/icon-192.png?v=4" />
+    <link rel="apple-touch-icon" href="/panel/apple-touch-icon.png?v=4" />
+    <link rel="shortcut icon" href="/panel/favicon.ico?v=4" />
+    <!-- T211: UI fonts self-hosted in /panel/fonts (index.css @font-face); Google Fonts CDN removed. -->
+    <title>edablo</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>

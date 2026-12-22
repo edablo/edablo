@@ -1,0 +1,175 @@
+{
+  "id": "pulpit-wlasciciela",
+  "label": "Owner dashboard",
+  "description": "A summary on top and the detail below: a count, a total and a chart over time.",
+  "icon": "LayoutDashboard",
+  "category": "production",
+  "pl": {
+    "label": "Pulpit właściciela",
+    "description": "Podsumowanie u góry, szczegóły niżej: licznik, suma i wykres w czasie.",
+    "requires": {
+      "main": "Tabela do podsumowania",
+      "amount": "Pole kwoty",
+      "date": "Pole daty"
+    },
+    "texts": {
+      "Amount": "Kwota",
+      "Date": "Data",
+      "Dashboard": "Pulpit",
+      "Rows": "Wiersze",
+      "Total": "Suma"
+    }
+  },
+  "de": {
+    "label": "Inhaber-Dashboard",
+    "description": "Oben die Übersicht, darunter die Details: eine Anzahl, eine Summe und ein Diagramm im Zeitverlauf.",
+    "requires": {
+      "main": "Tabelle für die Übersicht",
+      "amount": "Feld für den Betrag",
+      "date": "Feld für das Datum"
+    },
+    "texts": {
+      "Amount": "Betrag",
+      "Dashboard": "Dashboard",
+      "Date": "Datum",
+      "Rows": "Zeilen",
+      "Total": "Summe"
+    }
+  },
+  "es": {
+    "label": "Panel del propietario",
+    "description": "Un resumen arriba y el detalle debajo: un recuento, un total y un gráfico en el tiempo.",
+    "requires": {
+      "main": "Tabla que resumir",
+      "amount": "Campo de importe",
+      "date": "Campo de fecha"
+    },
+    "texts": {
+      "Amount": "Importe",
+      "Dashboard": "Panel",
+      "Date": "Fecha",
+      "Rows": "Filas",
+      "Total": "Total"
+    }
+  },
+  "it": {
+    "label": "Cruscotto del titolare",
+    "description": "Un riepilogo in alto e il dettaglio sotto: un conteggio, un totale e un grafico nel tempo.",
+    "requires": {
+      "main": "Tabella da riepilogare",
+      "amount": "Campo importo",
+      "date": "Campo data"
+    },
+    "texts": {
+      "Amount": "Importo",
+      "Dashboard": "Cruscotto",
+      "Date": "Data",
+      "Rows": "Righe",
+      "Total": "Totale"
+    }
+  },
+  "requires": [
+    {
+      "key": "main",
+      "kind": "table",
+      "label": "Table to summarise"
+    },
+    {
+      "key": "amount",
+      "kind": "field",
+      "table": "main",
+      "fieldType": "numberfield",
+      "label": "Amount field"
+    },
+    {
+      "key": "date",
+      "kind": "field",
+      "table": "main",
+      "fieldType": "datefield",
+      "label": "Date field"
+    }
+  ],
+  "pageConfig": {
+    "_v": 3,
+    "views": [
+      {
+        "id": "v_tpl_pulpit",
+        "label": "Dashboard",
+        "sections": [
+          {
+            "id": "s_tpl_pulpit",
+            "header": {
+              "visible": false,
+              "title": "",
+              "frameStyle": "none",
+              "bgColor": "none",
+              "buttons": []
+            },
+            "body": {
+              "kind": "composer",
+              "layout": [
+                {
+                  "id": "w_tpl_pu_count",
+                  "type": "stat",
+                  "x": 0,
+                  "y": 0,
+                  "w": 8,
+                  "h": 8,
+                  "config": {
+                    "tableId": "{{table:main}}",
+                    "field": "",
+                    "aggregation": "count_records",
+                    "title": "Rows",
+                    "frameStyle": "border",
+                    "decimals": 0
+                  }
+                },
+                {
+                  "id": "w_tpl_pu_sum",
+                  "type": "stat",
+                  "x": 8,
+                  "y": 0,
+                  "w": 8,
+                  "h": 8,
+                  "config": {
+                    "tableId": "{{table:main}}",
+                    "field": "{{field:amount}}",
+                    "aggregation": "sum",
+                    "title": "Total",
+                    "frameStyle": "border",
+                    "decimals": 0
+                  }
+                },
+                {
+                  "id": "w_tpl_pu_chart",
+                  "type": "chart",
+                  "x": 0,
+                  "y": 8,
+                  "w": 24,
+                  "h": 14,
+                  "config": {
+                    "tableId": "{{table:main}}",
+                    "x": {
+                      "fieldId": "{{field:date}}",
+                      "fieldLabel": "Date",
+                      "filter": null
+                    },
+                    "group": null,
+                    "y": {
+                      "agg": "sum",
+                      "fieldId": "{{field:amount}}",
+                      "fieldLabel": "Amount",
+                      "label": ""
+                    },
+                    "y2": null,
+                    "stacking": "standard"
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

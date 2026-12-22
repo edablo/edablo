@@ -1,0 +1,31 @@
+{
+  "type": ["object", "null"],
+  "additionalProperties": false,
+  "description": "A filter: conditions joined by AND or OR, optionally one level of groups.",
+  "x-pl": "Filtr: warunki połączone przez AND albo OR, opcjonalnie z jednym poziomem grup.",
+  "properties": {
+    "logicalOperator": {"type": "string", "enum": ["and", "or"], "description": "and: a row must pass every condition; or: passing one is enough.", "x-pl": "and: wiersz musi spełnić wszystkie warunki; or: wystarczy jeden."},
+    "conditions": {
+      "type": "array",
+      "description": "The conditions and groups of this filter.",
+      "x-pl": "Warunki i grupy tego filtra.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "A condition, or a group (type group) holding conditions of its own.",
+        "x-pl": "Warunek albo grupa (type group) z własnymi warunkami.",
+        "properties": {
+          "id": {"type": "string", "description": "Stable id of the condition or group.", "x-pl": "Stały identyfikator warunku albo grupy."},
+          "type": {"type": "string", "enum": ["condition", "group"], "description": "condition: a single test; group: a nested set of conditions with its own and/or.", "x-pl": "condition: pojedynczy test; group: zagnieżdżony zestaw warunków z własnym and/or."},
+          "field": {"type": "string", "x-ref": "field", "x-role": "a filter condition", "description": "The field the rows are filtered on (conditions only).", "x-pl": "Pole, po którym filtrowane są wiersze (tylko warunki)."},
+          "fieldUidt": {"type": "string", "description": "Type of that field, so the editor offers the right operators.", "x-pl": "Typ tego pola, żeby edytor podpowiadał właściwe operatory."},
+          "operator": {"type": "string", "minLength": 1, "description": "How the value is compared, e.g. equal, contains, date_is_after.", "x-pl": "Sposób porównania, np. equal, contains, date_is_after."},
+          "value": {"type": ["string", "number", "boolean", "null", "array"], "items": {"type": "string"}, "description": "What the field is compared with.", "x-pl": "Z czym porównujemy pole."},
+          "logicalOperator": {"type": "string", "enum": ["and", "or"], "description": "How the conditions of this group are joined (groups only).", "x-pl": "Jak łączą się warunki tej grupy (tylko grupy)."},
+          "conditions": {"type": "array", "items": {"x-use": "filter_condition"}, "description": "The conditions inside this group (groups only).", "x-pl": "Warunki wewnątrz grupy (tylko grupy)."},
+          "_fieldLabel": {"type": "string", "readOnly": true, "description": "Cached field title, written by the editor.", "x-pl": "Zapamiętana nazwa pola, wpisywana przez edytor."}
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "$comment": "T2069: record forms of one table (record_forms/<tableId>.json). Same collection as layouts with forms/formId; recordlayout_schema.normalize_record_forms / validate_record_forms.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["_v", "tableId", "forms"],
+  "description": "Forms that create (or update) records of one table.",
+  "x-pl": "Formularze tworzące (albo aktualizujące) rekordy jednej tabeli.",
+  "properties": {
+    "_v": {"type": "integer", "enum": [1], "description": "Format version: always 1.", "x-pl": "Wersja formatu: zawsze 1."},
+    "tableId": {"type": "integer", "x-ref": "table", "description": "Table the forms write to.", "x-pl": "Tabela, do której piszą formularze."},
+    "forms": {"type": "array", "description": "The forms.", "x-pl": "Formularze.", "items": {"type": "object", "additionalProperties": false, "required": ["formId", "sections"], "description": "One form.", "x-pl": "Jeden formularz.", "x-props": ["record_item"], "properties": {
+      "formId": {"type": "string", "minLength": 1, "description": "Stable form id, e.g. fm_ab12cd.", "x-pl": "Stały identyfikator formularza, np. fm_ab12cd."},
+      "default": {"type": "boolean", "readOnly": true, "description": "Legacy flag, removed by the server on the next save (T930).", "x-pl": "Stara flaga, usuwana przez serwer przy następnym zapisie (T930)."}
+    }}},
+    "_rev": {"type": "integer", "readOnly": true, "description": "Server revision for concurrent edits.", "x-pl": "Rewizja serwera do równoległej edycji."},
+    "_gridRes": {"type": "integer", "readOnly": true, "description": "Grid resolution marker, stamped by the server.", "x-pl": "Znacznik rozdzielczości siatki, stemplowany przez serwer."}
+  }
+}

@@ -1,0 +1,157 @@
+{
+  "$comment": "T2121: widgets/AlertBoard (Data = Config.jsx, Display = AlertBoardDisplayCfg). Rules over tables with thresholds; a rule names its field by TITLE (x-ref fieldTitle), the way RuleEditor stores it.",
+  "type": "object",
+  "additionalProperties": false,
+  "description": "Rules over tables with thresholds: what needs a reaction now is on top.",
+  "x-pl": "Reguły nad tabelami z progami: to, co wymaga reakcji teraz, jest na górze.",
+  "required": [
+    "id",
+    "type",
+    "config"
+  ],
+  "x-props": [
+    "grid_item"
+  ],
+  "properties": {
+    "type": {
+      "type": "string",
+      "enum": [
+        "alerts"
+      ],
+      "description": "Widget type: alert board.",
+      "x-pl": "Typ widgetu: tablica alertów."
+    },
+    "config": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "rules"
+      ],
+      "description": "The rules and how often they are re-checked.",
+      "x-pl": "Reguły i jak często są sprawdzane.",
+      "x-props": [
+        "text_block",
+        "frame",
+        "widget_common"
+      ],
+      "properties": {
+        "rules": {
+          "type": "array",
+          "minItems": 1,
+          "description": "The rules; each counts or sums rows of one table and compares the result with a threshold.",
+          "x-pl": "Reguły; każda liczy albo sumuje wiersze jednej tabeli i porównuje wynik z progiem.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "key",
+              "tableId",
+              "op",
+              "threshold"
+            ],
+            "description": "One rule.",
+            "x-pl": "Jedna reguła.",
+            "properties": {
+              "key": {
+                "type": "string",
+                "description": "Stable id of the rule, unique in the widget (e.g. r_overdue).",
+                "x-pl": "Stały identyfikator reguły, unikalny w widgecie (np. r_overdue).",
+                "minLength": 1
+              },
+              "label": {
+                "type": "string",
+                "description": "What needs a reaction, shown on the board.",
+                "x-pl": "Co wymaga reakcji, pokazywane na tablicy."
+              },
+              "severity": {
+                "type": "string",
+                "description": "How loud a firing rule is: red = act, amber = watch, info.",
+                "x-pl": "Jak głośna jest reguła, która się odpaliła: red = działaj, amber = obserwuj, info.",
+                "enum": [
+                  "red",
+                  "amber",
+                  "info"
+                ]
+              },
+              "tableId": {
+                "type": "string",
+                "minLength": 1,
+                "x-ref": "table",
+                "description": "Table the rule counts in.",
+                "x-pl": "Tabela, w której reguła liczy."
+              },
+              "aggregation": {
+                "type": "string",
+                "description": "What is measured: the number of rows, or sum/avg/min/max of a number field.",
+                "x-pl": "Co jest mierzone: liczba wierszy albo suma/średnia/min/max pola liczbowego.",
+                "enum": [
+                  "count_records",
+                  "sum",
+                  "avg",
+                  "min",
+                  "max"
+                ]
+              },
+              "field": {
+                "type": "string",
+                "x-ref": "fieldTitle",
+                "x-fieldKinds": [
+                  "number"
+                ],
+                "x-role": "the measured number",
+                "description": "TITLE (not id) of the number field for sum/avg/min/max; empty for count_records.",
+                "x-pl": "NAZWA (nie id) pola liczbowego dla sum/avg/min/max; puste przy count_records."
+              },
+              "op": {
+                "type": "string",
+                "description": "Comparison with the threshold: gt, gte, lt, lte, eq, ne.",
+                "x-pl": "Porównanie z progiem: gt, gte, lt, lte, eq, ne.",
+                "enum": [
+                  "gt",
+                  "gte",
+                  "lt",
+                  "lte",
+                  "eq",
+                  "ne"
+                ]
+              },
+              "threshold": {
+                "type": [
+                  "number",
+                  "string"
+                ],
+                "description": "The number the result is compared with.",
+                "x-pl": "Liczba, z którą porównywany jest wynik."
+              },
+              "filters": {
+                "x-use": "filter_tree",
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "description": "Which rows count.",
+                "x-pl": "Które wiersze się liczą."
+              },
+              "quietLabel": {
+                "type": "string",
+                "description": "Text shown while the rule does not fire, e.g. Stock is fine.",
+                "x-pl": "Tekst, gdy reguła się nie odpala, np. Stan w porządku."
+              }
+            }
+          }
+        },
+        "refreshSec": {
+          "type": "integer",
+          "description": "Re-check every this many seconds (live changes re-check at once).",
+          "x-pl": "Sprawdzaj co tyle sekund (zmiany na żywo sprawdzane od razu).",
+          "minimum": 15
+        },
+        "showQuiet": {
+          "type": "boolean",
+          "description": "Show quiet rules too, greyed, under the firing ones.",
+          "x-pl": "Pokazuj też ciche reguły, wyszarzone, pod odpalonymi."
+        }
+      }
+    }
+  }
+}

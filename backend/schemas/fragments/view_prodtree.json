@@ -1,0 +1,434 @@
+{
+  "$comment": "T2250: the production tree as a VIEW of a data widget (and of the linked record widget, through the same envelope), merged into type_config by x-props. Keys from ProdTreeDisplayCfg.jsx / widgets/ProdTree/index.jsx; keys another view type already defines stay with that definition (parentFieldId = tree, labelFieldId = matrix / route / scheduler, clickToRecords = chart, recordLayoutId = type_config, user filters = user_filters).",
+  "properties": {
+    "typeFieldId": {
+      "type": "string",
+      "x-ref": "field",
+      "x-fieldKinds": [
+        "select"
+      ],
+      "x-role": "the assembly type",
+      "description": "Production tree: single select that marks assemblies (with assemblyValue); empty = a row with children is an assembly.",
+      "x-pl": "Drzewo realizacji: pole wyboru oznaczające złożenia (razem z assemblyValue); puste = złożeniem jest wiersz, który ma dzieci."
+    },
+    "assemblyValue": {
+      "type": "string",
+      "description": "Production tree: the option of typeFieldId that means an assembly, e.g. ZL.",
+      "x-pl": "Drzewo realizacji: opcja pola typeFieldId oznaczająca złożenie, np. ZL."
+    },
+    "labelLeadFieldId": {
+      "type": "string",
+      "x-ref": "field",
+      "x-role": "a field in front of the name",
+      "description": "Production tree: a field shown in FRONT of the element name, e.g. the project code on a page over every project (\"B02 · 1.3.1 · HEB\"); empty on a project card.",
+      "x-pl": "Drzewo realizacji: pole pokazywane PRZED nazwą elementu, np. kod projektu na stronie ze wszystkimi projektami („B02 · 1.3.1 · HEB”); puste na karcie projektu."
+    },
+    "label2FieldId": {
+      "type": "string",
+      "x-ref": "field",
+      "x-role": "the second part of the name",
+      "description": "Production tree: a field shown after the name, e.g. the number and then the part name.",
+      "x-pl": "Drzewo realizacji: pole pokazywane po nazwie, np. numer, a po nim nazwa części."
+    },
+    "labelFallbackFieldId": {
+      "type": "string",
+      "x-ref": "field",
+      "x-role": "the name fallback",
+      "description": "Production tree: stands in for label2FieldId where it is empty (e.g. the drawing number).",
+      "x-pl": "Drzewo realizacji: zastępuje label2FieldId tam, gdzie jest puste (np. numer rysunku)."
+    },
+    "thumbFieldId": {
+      "type": "string",
+      "x-ref": "field",
+      "x-fieldKinds": [
+        "attachment"
+      ],
+      "x-role": "the element picture",
+      "description": "Production tree: attachment field whose first file is shown small next to every element.",
+      "x-pl": "Drzewo realizacji: pole załącznika, którego pierwszy plik jest pokazywany obok każdego elementu."
+    },
+    "projectFieldId": {
+      "type": "string",
+      "x-ref": "field",
+      "x-role": "the project grouping",
+      "description": "Production tree, By operation view: field that names the project of a row; the work list is grouped by it (e.g. the BOM's project code). Empty = one group.",
+      "x-pl": "Drzewo realizacji, widok By operation: pole z nazwą projektu wiersza; lista pracy jest według niego grupowana (np. kod projektu w BOM). Puste = jedna grupa."
+    },
+    "doneValue": {
+      "type": "string",
+      "description": "Production tree: the status that means an operation is finished (e.g. Gotowe); empty = any filled status.",
+      "x-pl": "Drzewo realizacji: status oznaczający zakończoną operację (np. Gotowe); puste = każdy wypełniony status."
+    },
+    "skipRowsWhere": {
+      "x-use": "filter_tree",
+      "description": "Production tree: rows matching this condition carry no operation (counted nowhere, nothing waits for them; they keep their place in the hierarchy), e.g. standard parts from own stock. Empty = every row counts.",
+      "x-pl": "Drzewo realizacji: wiersze spełniające ten warunek nie niosą żadnej operacji (nigdzie nie liczone, nic na nie nie czeka; zostają w hierarchii), np. normalia z własnego magazynu. Pusty = liczy się każdy wiersz."
+    },
+    "skipLabel": {
+      "type": "string",
+      "description": "Production tree: what an assembly whose own row matches skipRowsWhere says instead of its operations; the card is drawn greyed and its sub-assemblies show as usual (e.g. a hall that is not ours to make). Empty = \"Not applicable\".",
+      "x-pl": "Drzewo realizacji: tekst zespołu, którego własny wiersz spełnia skipRowsWhere, zamiast jego operacji; karta jest wyszarzona, a jego podzespoły widać normalnie (np. hala, której nie wykonujemy). Pusty = \"Not applicable\"."
+    },
+    "skipMode": {
+      "type": "string",
+      "enum": ["grey", "hide"],
+      "description": "Production tree: how an assembly whose own row matches skipRowsWhere is drawn. grey (default) = an empty greyed card saying skipLabel, its sub-assemblies under it; hide = no card at all, its children move up a level (a machine under a skipped hall becomes the top of its branch). Counting is identical in both modes.",
+      "x-pl": "Drzewo realizacji: jak rysować zespół, którego własny wiersz spełnia skipRowsWhere. grey (domyślnie) = pusta wyszarzona karta z tekstem skipLabel, podzespoły pod nią; hide = bez karty, jego dzieci wchodzą poziom wyżej (maszyna pod pominiętą halą staje się głównym elementem gałęzi). Liczenie identyczne w obu trybach."
+    },
+    "operations": {
+      "type": "array",
+      "description": "Production tree: the operations in the order the work is done. Each is a field that says it applies (not empty) and a status field that says it is finished.",
+      "x-pl": "Drzewo realizacji: operacje w kolejności wykonywania. Każda to pole, które mówi, że dotyczy wiersza (niepuste), i pole statusu, które mówi, że jest zakończona.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "One operation.",
+        "x-pl": "Jedna operacja.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Stable id of the operation.",
+            "x-pl": "Stały identyfikator operacji."
+          },
+          "label": {
+            "type": "string",
+            "description": "Name shown; empty = the field's title.",
+            "x-pl": "Wyświetlana nazwa; pusta = nazwa pola."
+          },
+          "fieldId": {
+            "type": "string",
+            "x-ref": "field",
+            "x-role": "the operation",
+            "description": "Field that is filled when the row needs this operation (e.g. the contractor link).",
+            "x-pl": "Pole wypełnione, gdy wiersz wymaga tej operacji (np. link do kontrahenta)."
+          },
+          "statusFieldId": {
+            "type": "string",
+            "x-ref": "field",
+            "x-role": "the operation status",
+            "description": "Field that says the operation is finished (see doneValue).",
+            "x-pl": "Pole mówiące, że operacja jest zakończona (patrz doneValue)."
+          },
+          "parallel": {
+            "type": "boolean",
+            "description": "Same stage as the operation above (they run in parallel).",
+            "x-pl": "Ten sam etap co operacja powyżej (wykonywane równolegle)."
+          },
+          "order": {
+            "type": "boolean",
+            "description": "A purchase, not shop work: never marked can start.",
+            "x-pl": "Zakup, nie praca na hali: nigdy nie jest oznaczany jako do rozpoczęcia."
+          },
+          "hue": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Index into the categorical palette (the pallet colour on the shop floor).",
+            "x-pl": "Indeks w palecie kategorii (kolor palety na hali)."
+          },
+          "color": {
+            "type": "string",
+            "description": "Explicit colour (#rrggbb); wins over hue.",
+            "x-pl": "Jawny kolor (#rrggbb); wygrywa z hue."
+          },
+          "icon": {
+            "type": "string",
+            "description": "Lucide icon name (e.g. Flame) marking the operation when opMarker is icon or iconColor; empty = the default for a known name, else a dot.",
+            "x-pl": "Nazwa ikony lucide (np. Flame) oznaczającej operację, gdy opMarker to icon albo iconColor; pusta = domyślna dla znanej nazwy, inaczej kropka."
+          },
+          "sentFieldId": {
+            "type": "string",
+            "x-ref": "field",
+            "x-role": "the order sent mark",
+            "description": "Order operation: field that is filled once the row is on an order; empty = found by name.",
+            "x-pl": "Operacja zamówienia: pole wypełnione, gdy wiersz jest na zamówieniu; puste = szukane po nazwie."
+          },
+          "orderStatusFieldId": {
+            "type": "string",
+            "x-ref": "field",
+            "x-role": "the order status",
+            "description": "Status of the outgoing order; empty = found by name (Status zamowienia <field>).",
+            "x-pl": "Status zamówienia wychodzącego; puste = szukane po nazwie (Status zamówienia <pole>)."
+          },
+          "orderNoFieldId": {
+            "type": "string",
+            "x-ref": "field",
+            "x-role": "the order number",
+            "description": "Number of the outgoing order; empty = found by name (Numer zamowienia <field>).",
+            "x-pl": "Numer zamówienia wychodzącego; puste = szukane po nazwie (Numer zamówienia <pole>)."
+          },
+          "personFieldId": {
+            "type": "string",
+            "x-ref": "field",
+            "x-role": "the person",
+            "description": "Who does this shop operation: a link to the people table (several allowed); empty = found by name (personPrefix + the operation).",
+            "x-pl": "Kto wykonuje tę operację: link do tabeli osób (można kilka); puste = szukane po nazwie (personPrefix + operacja)."
+          }
+        }
+      }
+    },
+    "opMarker": {
+      "type": "string",
+      "enum": [
+        "icon",
+        "color",
+        "iconColor"
+      ],
+      "description": "Production tree: how an operation is marked in every view, on tabs, tiles and paper -- icon (default; also when absent), color = the coloured stripe, iconColor = the icon in the operation's colour.",
+      "x-pl": "Drzewo realizacji: jak oznaczona jest operacja w każdym widoku, na zakładkach, kafelkach i wydruku -- icon (domyślnie; także gdy brak), color = kolorowy pasek, iconColor = ikona w kolorze operacji."
+    },
+    "orderStates": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Production tree: which values of the outgoing order's status mean which state; a list left out takes the default.",
+      "x-pl": "Drzewo realizacji: które wartości statusu zamówienia wychodzącego oznaczają który stan; pominięta lista bierze wartości domyślne.",
+      "properties": {
+        "notOrdered": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Not ordered yet.",
+          "x-pl": "Jeszcze nie zamówione."
+        },
+        "ordered": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Sent to the supplier.",
+          "x-pl": "Wysłane do dostawcy."
+        },
+        "toCheck": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Delivered, to check.",
+          "x-pl": "Dostarczone, do sprawdzenia."
+        },
+        "completed": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Order completed.",
+          "x-pl": "Zamówienie zrealizowane."
+        },
+        "problem": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "A problem (complaint).",
+          "x-pl": "Problem (reklamacja)."
+        }
+      }
+    },
+    "orderDoneStates": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Production tree: an order operation counts as done when every order of the row has one of these order statuses (even if its own status is not ticked). Empty = only its own status.",
+      "x-pl": "Drzewo realizacji: operacja zamówienia liczy się jako zrobiona, gdy każde zamówienie wiersza ma jeden z tych statusów (nawet bez odhaczonego własnego statusu). Puste = tylko własny status."
+    },
+    "orderIgnoreStates": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Production tree: an order with one of these statuses does not count; a row whose every order has one is left out of the order operation. Empty = every order counts.",
+      "x-pl": "Drzewo realizacji: zamówienie z jednym z tych statusów się nie liczy; wiersz, którego każde zamówienie ma taki status, wypada z operacji zamówienia. Puste = liczy się każde."
+    },
+    "defaultView": {
+      "type": "string",
+      "enum": [
+        "simple",
+        "advanced",
+        "work"
+      ],
+      "description": "Production tree opens as: simple = one line per operation; advanced = the tree of assemblies; work = By operation, the work list across every project with an operation filter.",
+      "x-pl": "Drzewo realizacji otwiera się jako: simple = jedna linia na operację; advanced = drzewo złożeń; work = By operation, lista pracy dla wszystkich projektów z filtrem operacji."
+    },
+    "simpleRows": {
+      "type": "string",
+      "enum": [
+        "group",
+        "elements"
+      ],
+      "description": "Production tree, Simple view: an opened operation shows one line per assembly marked as a group that opens onto its elements (group, default) or every element on its own line (elements).",
+      "x-pl": "Drzewo realizacji, widok Simple: otwarta operacja pokazuje linię na złożenie oznaczoną jako grupa, rozwijaną do elementów (group, domyślnie) albo każdy element w osobnej linii (elements)."
+    },
+    "groupText": {
+      "type": "string",
+      "description": "Production tree, Simple view: the words of a group line; {name} = the assembly, {count} = its elements, {elements} = the element word. Empty = 'in {name} · {count} {elements}'.",
+      "x-pl": "Drzewo realizacji, widok Simple: tekst linii grupy; {name} = złożenie, {count} = liczba elementów, {elements} = słowo elementu. Pusty = 'in {name} · {count} {elements}'."
+    },
+    "elementWord": {
+      "type": "string",
+      "description": "Production tree: the word for one element in a group line; empty = element.",
+      "x-pl": "Drzewo realizacji: słowo dla jednego elementu w linii grupy; puste = element."
+    },
+    "elementsWord": {
+      "type": "string",
+      "description": "Production tree: the word for several elements in a group line; empty = elements.",
+      "x-pl": "Drzewo realizacji: słowo dla wielu elementów w linii grupy; puste = elements."
+    },
+    "groupIcon": {
+      "type": "string",
+      "description": "Production tree: lucide icon of a group line in the Simple view; empty = Layers.",
+      "x-pl": "Drzewo realizacji: ikona lucide linii grupy w widoku Simple; pusta = Layers."
+    },
+    "workOperation": {
+      "type": "string",
+      "description": "Production tree: the operation tab picked on open, in every view (an operation id); empty = the first tab (every operation).",
+      "x-pl": "Drzewo realizacji: zakładka operacji wybrana na starcie, w każdym widoku (id operacji); puste = pierwsza zakładka (wszystkie operacje)."
+    },
+    "counters": {
+      "type": "array",
+      "description": "Production tree: the operation BAR's counters (second line of every tab, every view) -- [{key, on, label?, icon?}] in the order shown. Keys: start waiting done pct inOrder check. Default on: start, waiting, check.",
+      "x-pl": "Drzewo realizacji: liczniki PASKA operacji (druga linia każdej zakładki, każdy widok) -- [{key, on, label?, icon?}] w kolejności wyświetlania. Klucze: start waiting done pct inOrder check. Domyślnie włączone: start, waiting, check.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "key"
+        ],
+        "properties": {
+          "key": {
+            "type": "string",
+            "enum": [
+              "start",
+              "waiting",
+              "done",
+              "pct",
+              "inOrder",
+              "check"
+            ],
+            "description": "start = can start now (never an order); waiting = something before it is not done; done = done / total; pct = percent done; inOrder = not done, on an outgoing order; check = ticked done while the parts below are not.",
+            "x-pl": "start = można zacząć (nigdy zamówienie); waiting = coś wcześniej niegotowe; done = gotowe / wszystkie; pct = procent gotowych; inOrder = niegotowe, na zamówieniu wychodzącym; check = zaznaczone jako gotowe, choć części poniżej nie są."
+          },
+          "on": {
+            "type": "boolean",
+            "description": "Shown.",
+            "x-pl": "Wyświetlany."
+          },
+          "label": {
+            "type": "string",
+            "description": "Own label of the counter (tooltip on the bar); empty = the default (Can start, Waiting ...).",
+            "x-pl": "Własna etykieta licznika (podpowiedź na pasku); pusta = domyślna."
+          },
+          "icon": {
+            "type": "string",
+            "description": "Own lucide icon of the counter on the bar; empty = the default (Play, Hourglass, TriangleAlert ...).",
+            "x-pl": "Własna ikona lucide licznika na pasku; pusta = domyślna."
+          }
+        }
+      }
+    },
+    "countersPlace": {
+      "type": "string",
+      "enum": [
+        "row",
+        "tiles",
+        "both"
+      ],
+      "description": "Production tree, until round 5 of T2250: where the counters were shown. No longer read -- the operation bar replaced the tiles; kept so old configs validate.",
+      "x-pl": "Drzewo realizacji, do rundy 5 T2250: gdzie były liczniki. Już nieczytane -- pasek operacji zastąpił kafelki; zostaje, żeby stare configi przechodziły walidację."
+    },
+    "tilesSort": {
+      "type": "string",
+      "enum": [
+        "start",
+        "order"
+      ],
+      "description": "Production tree, until round 5 of T2250: tile order. No longer read (the bar follows the order of work); kept so old configs validate.",
+      "x-pl": "Drzewo realizacji, do rundy 5 T2250: kolejność kafelków. Już nieczytane (pasek idzie w kolejności wykonywania); zostaje dla starych configów."
+    },
+    "tilesHideZero": {
+      "type": "boolean",
+      "description": "Production tree operation bar: hide an operation's tab when nothing is left to do (default true); the open tab is never hidden.",
+      "x-pl": "Pasek operacji drzewa realizacji: ukryj zakładkę operacji, w której nic nie zostało do zrobienia (domyślnie true); otwarta zakładka nigdy nie znika."
+    },
+    "allTabLabel": {
+      "type": "string",
+      "description": "Production tree operation bar: the first tab's name (every operation); empty = Everything.",
+      "x-pl": "Pasek operacji drzewa realizacji: nazwa pierwszej zakładki (wszystkie operacje); pusta = Everything."
+    },
+    "onlyLabel": {
+      "type": "string",
+      "description": "Production tree, until T2271: the name of the 'Only what can start' toggle. No longer read (the Can start status tab replaced it); kept so old configs validate.",
+      "x-pl": "Drzewo realizacji, do T2271: nazwa przełącznika 'Only what can start'. Już nieczytane (zastąpiła go zakładka statusu Can start); zostaje dla starych configów.",
+      "readOnly": true
+    },
+    "defaultStatus": {
+      "type": "string",
+      "enum": [
+        "all",
+        "start",
+        "waiting",
+        "ordered",
+        "check",
+        "problem",
+        "done"
+      ],
+      "description": "Production tree status tabs: the tab the view opens on (default start = can start). problem = a problem with the order or a step ticked done too early.",
+      "x-pl": "Zakładki statusu drzewa realizacji: zakładka otwierana na starcie (domyślnie start = może ruszyć). problem = problem z zamówieniem albo krok odhaczony za wcześnie."
+    },
+    "statusLabels": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      },
+      "description": "Production tree status tabs: own names per tab key (all, start, waiting, ordered, check, problem, done); a missing key = the default.",
+      "x-pl": "Zakładki statusu drzewa realizacji: własne nazwy po kluczu zakładki (all, start, waiting, ordered, check, problem, done); brak klucza = domyślna."
+    },
+    "personLabels": {
+      "type": "object",
+      "properties": {
+        "filter": { "type": "string", "description": "The person filter's name on the chip (default Person).", "x-pl": "Nazwa filtra osoby na chipie (domyślnie Person)." },
+        "me": { "type": "string", "description": "The viewer's own entry (default Me).", "x-pl": "Wpis zalogowanego (domyślnie Me)." },
+        "none": { "type": "string", "description": "The entry for nobody assigned (default Unassigned).", "x-pl": "Wpis dla nikogo nieprzypisanego (domyślnie Unassigned)." }
+      },
+      "additionalProperties": false,
+      "description": "Production tree person filter (the chip in the top filter row): filter = its name, me = the viewer's own entry, none = nobody assigned; a missing key = the default (Person / Me / Unassigned).",
+      "x-pl": "Filtr osoby drzewa realizacji (chip w górnym rzędzie filtrów): filter = nazwa, me = wpis zalogowanego, none = nikt nieprzypisany; brak klucza = domyślne (Person / Me / Unassigned)."
+    },
+    "personPrefix": {
+      "type": "string",
+      "description": "Production tree person filter: a shop operation's person field (link to the people table) is found by this prefix + the operation name; empty = 'Person - '.",
+      "x-pl": "Filtr osoby drzewa realizacji: pole osoby operacji (link do tabeli osób) szukane po tym prefiksie + nazwie operacji; puste = 'Person - '."
+    },
+    "orderWords": {
+      "type": "object",
+      "properties": {
+        "sent": { "type": "string", "description": "Ending of the 'sent' field of an order operation: <operation><this> (default ' sent').", "x-pl": "Końcówka pola 'wysłane' operacji zamówienia: <operacja><to> (domyślnie ' sent')." },
+        "status": { "type": "string", "description": "Start of the order status field: <this><operation> (default 'Order status ').", "x-pl": "Początek pola statusu zamówienia: <to><operacja> (domyślnie 'Order status ')." },
+        "number": { "type": "string", "description": "Start of the order number field: <this><operation> (default 'Order number ').", "x-pl": "Początek pola numeru zamówienia: <to><operacja> (domyślnie 'Order number ')." }
+      },
+      "additionalProperties": false,
+      "description": "Production tree: the words that build the names of the fields next to an order operation. A missing key = the English default.",
+      "x-pl": "Drzewo realizacji: słowa składające nazwy pól przy operacji zamówienia. Brak klucza = domyślne angielskie."
+    },
+    "layout": {
+      "type": "string",
+      "enum": [
+        "chart",
+        "outline"
+      ],
+      "description": "Production tree, advanced view drawn as: chart = cards; outline = one line per assembly.",
+      "x-pl": "Drzewo realizacji, widok advanced rysowany jako: chart = karty; outline = jedna linia na złożenie."
+    },
+    "clickToRecords": {
+      "type": "boolean",
+      "description": "Production tree: a click on an operation lists the rows behind its count.",
+      "x-pl": "Drzewo realizacji: kliknięcie operacji pokazuje wiersze stojące za jej liczbą."
+    },
+    "startDepth": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Production tree: how many levels of the advanced view are open on load.",
+      "x-pl": "Drzewo realizacji: ile poziomów widoku advanced jest otwartych po załadowaniu."
+    }
+  }
+}

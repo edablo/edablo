@@ -1,0 +1,10 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "description": "Who may use this: a role list and an owner-only switch.",
+  "x-pl": "Kto może z tego korzystać: lista ról i przełącznik „tylko właściciel”.",
+  "properties": {
+    "visibleTo": {"x-use": "visible_to"},
+    "ownerOnly": {"type": "boolean", "description": "Only the tenant owner sees or uses this.", "x-pl": "Widzi lub używa tego tylko właściciel tenanta."}
+  }
+}

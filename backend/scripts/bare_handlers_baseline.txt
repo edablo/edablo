@@ -1,0 +1,3 @@
+# check_bare_handlers.py baseline (T1407): per-file count of DOM onXxx={fn}
+# where fn is declared here with a non-event first parameter. May shrink,
+# never grow. Regenerate ONLY after a migration: --regen

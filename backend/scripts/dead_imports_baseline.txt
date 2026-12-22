@@ -1,0 +1,6 @@
+# check_dead_imports.py baseline (T1181) -- DEBT, NOT PERMISSION.
+# One line per file: <path> <count of unmarked dead imports>.
+# A number may SHRINK (lock progress in with --regen); it must
+# never be raised by hand to push a commit through. A deliberate
+# re-export is marked `# noqa: F401` at its import instead and
+# never reaches this file.

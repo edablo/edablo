@@ -1,0 +1,224 @@
+{
+  "$comment": "T2069: List, kanban and gallery card keys, merged into type_config by x-props.",
+  "properties": {
+    "photoFieldId": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "x-ref": "field",
+      "x-role": "the card photo",
+      "description": "List, kanban, gallery: field whose picture shows on the card.",
+      "x-pl": "Lista, kanban, galeria: pole, którego obraz jest na karcie."
+    },
+    "photoSide": {
+      "type": "string",
+      "enum": [
+        "left",
+        "right"
+      ],
+      "description": "List: side of the photo.",
+      "x-pl": "Lista: strona zdjęcia."
+    },
+    "slot1FieldId": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "x-ref": "field",
+      "x-role": "the card title",
+      "description": "List, kanban: field shown as the card title.",
+      "x-pl": "Lista, kanban: pole pokazywane jako tytuł karty."
+    },
+    "slot2Fields": {
+      "type": "array",
+      "description": "List, kanban: further fields on the card.",
+      "x-pl": "Lista, kanban: kolejne pola na karcie.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "x-props": [
+          "cell_progress"
+        ],
+        "description": "One field on the card.",
+        "x-pl": "Jedno pole na karcie.",
+        "properties": {
+          "fieldId": {
+            "type": "string",
+            "x-ref": "field",
+            "x-role": "a card field",
+            "description": "The field shown.",
+            "x-pl": "Pokazywane pole."
+          },
+          "label": {
+            "type": "string",
+            "description": "Label shown next to it.",
+            "x-pl": "Etykieta obok."
+          }
+        },
+        "x-legacyBag": true
+      }
+    },
+    "levels": {
+      "type": "object",
+      "description": "List: nested levels over links (enabled, maxDepth, chain).",
+      "x-pl": "Lista: zagnieżdżone poziomy po linkach (enabled, maxDepth, chain)."
+    },
+    "stackFieldId": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "x-ref": "field",
+      "x-fieldKinds": [
+        "select"
+      ],
+      "x-role": "the kanban stacks",
+      "description": "Kanban: single-select field whose options are the columns.",
+      "x-pl": "Kanban: pole wyboru, którego opcje są kolumnami."
+    },
+    "stackFieldLabel": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "readOnly": true,
+      "description": "Cached field title.",
+      "x-pl": "Zapamiętana nazwa pola."
+    },
+    "swimlaneFieldId": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "x-ref": "field",
+      "x-role": "the kanban lanes",
+      "description": "Kanban: field that splits the board into horizontal lanes.",
+      "x-pl": "Kanban: pole dzielące tablicę na poziome pasy."
+    },
+    "columnOrder": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Kanban: order of the columns (option ids).",
+      "x-pl": "Kanban: kolejność kolumn (id opcji)."
+    },
+    "hiddenColumns": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Kanban: columns not shown (option ids, __none__ = uncategorised).",
+      "x-pl": "Kanban: ukryte kolumny (id opcji, __none__ = bez kategorii)."
+    },
+    "showUncategorized": {
+      "type": "boolean",
+      "description": "Kanban: a column for cards without a value.",
+      "x-pl": "Kanban: kolumna dla kart bez wartości."
+    },
+    "hideEmptyStacks": {
+      "type": "boolean",
+      "description": "Kanban: columns with no cards are hidden.",
+      "x-pl": "Kanban: puste kolumny są ukryte."
+    },
+    "showEmptyLanes": {
+      "type": "boolean",
+      "description": "Kanban: lanes with no cards are shown.",
+      "x-pl": "Kanban: puste pasy są widoczne."
+    },
+    "showCount": {
+      "type": "boolean",
+      "description": "Kanban: number of cards in each column header.",
+      "x-pl": "Kanban: liczba kart w nagłówku kolumny."
+    },
+    "allowDrag": {
+      "type": "boolean",
+      "description": "Kanban: cards can be dragged between columns.",
+      "x-pl": "Kanban: karty można przeciągać między kolumnami."
+    },
+    "allowDragPerms": {
+      "x-use": "perms"
+    },
+    "allowSort": {
+      "type": "boolean",
+      "description": "Kanban: cards can be reordered within a column.",
+      "x-pl": "Kanban: karty można układać w kolumnie."
+    },
+    "allowSortPerms": {
+      "x-use": "perms"
+    },
+    "allowCollapse": {
+      "type": "boolean",
+      "description": "Kanban: columns can be folded.",
+      "x-pl": "Kanban: kolumny można zwijać."
+    },
+    "allowCollapsePerms": {
+      "x-use": "perms"
+    },
+    "lines": {
+      "type": "array",
+      "description": "Gallery: text lines of a card.",
+      "x-pl": "Galeria: linie tekstu karty.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "One line on the card.",
+        "x-pl": "Jedna linia karty.",
+        "properties": {
+          "size": {
+            "type": "string",
+            "enum": [
+              "main",
+              "small"
+            ],
+            "description": "main: large text; small: secondary text.",
+            "x-pl": "main: duży tekst; small: tekst pomocniczy."
+          },
+          "fields": {
+            "type": "array",
+            "description": "Fields on this line.",
+            "x-pl": "Pola w tej linii.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "x-props": [
+                "cell_progress"
+              ],
+              "description": "One field.",
+              "x-pl": "Jedno pole.",
+              "properties": {
+                "fieldId": {
+                  "type": "string",
+                  "x-ref": "field",
+                  "x-role": "a gallery line",
+                  "description": "The field shown.",
+                  "x-pl": "Pokazywane pole."
+                }
+              }
+            }
+          },
+          "visibility": {
+            "type": "string",
+            "enum": [
+              "always",
+              "hover"
+            ],
+            "description": "always: always shown; hover: only when the pointer is over the card.",
+            "x-pl": "always: zawsze; hover: tylko po najechaniu na kartę."
+          }
+        }
+      }
+    },
+    "cardSize": {
+      "type": "string",
+      "enum": [
+        "S",
+        "M",
+        "L"
+      ],
+      "description": "Gallery: card size.",
+      "x-pl": "Galeria: wielkość karty."
+    }
+  }
+}

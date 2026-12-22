@@ -1,0 +1,37 @@
+# help_coverage_baseline.txt -- T1549.
+#
+# Types from the three registries (page widgets, view types, record widgets)
+# that help does not explain TODAY. The gate is red for anything NOT on this
+# list, so a new widget cannot ship unexplained; the debt below is visible
+# rather than blocking.
+#
+# THIS FILE MAY ONLY SHRINK. check_help_registry fails on a line whose type has
+# since gained an article -- otherwise the baseline quietly re-permits a gap
+# that was already closed.
+#
+# The debt itself is NOT this ticket and already has one: T1442 ("Pomoc: brak
+# wpisow i artykulow dla mapy tras, mapy i obrazu; osierocone komentarze w
+# rejestrze widgetow rekordu"). T1442 covers the types the audit named; the
+# list here is wider because the gate applies one mechanical rule to all 39
+# types instead of counting by eye -- 17 gaps, not 3.
+#
+# Two shapes of gap, both real:
+#   "no help entry"                   -- nothing in the help registry at all
+#   "help entry without a kb article" -- explained in a tooltip, nowhere else
+#   "article never names it"          -- the kb link points at a shared article
+#                                        that never mentions this type, which is
+#                                        a link, not an explanation (pivot ->
+#                                        charts.md is the live example)
+#
+# Format: <kind>:<type>   one per line. Kinds: widget, view, record.
+
+widget:text
+
+view:gallery
+view:record_detail
+
+record:comments
+record:history
+record:linked
+record:tabs
+record:text

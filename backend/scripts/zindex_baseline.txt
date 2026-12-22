@@ -1,0 +1,37 @@
+# zindex_baseline.txt -- hand-picked z-index values per file that
+# existed when the scale landed (T1488). This list may SHRINK, never
+# grow: a new layer takes a NAME from `Z` in constants.js or from the
+# named Tailwind classes. Regenerate only after deliberately accepting
+# what is here.
+frontend/src/components/AddDatabaseModal.jsx 1
+frontend/src/components/AiExtractModal.jsx 1
+frontend/src/components/ApiTokensPanel.jsx 2
+frontend/src/components/AttachmentModal.jsx 2
+frontend/src/components/AttachmentSourceModal.jsx 1
+frontend/src/components/BetaChannelModal.jsx 1
+frontend/src/components/CellExpandPopover.jsx 2
+frontend/src/components/CustomersPanel.jsx 2
+frontend/src/components/DefaultValuesPanel.jsx 1
+frontend/src/components/ExcelImportModal.jsx 1
+frontend/src/components/GlobalSearch.jsx 1
+frontend/src/components/HealthPill.jsx 2
+frontend/src/components/InterfacePublishControls.jsx 1
+frontend/src/components/LongTextModal.jsx 1
+frontend/src/components/ManualOrdersManager.jsx 1
+frontend/src/components/NotificationsPanel.jsx 2
+frontend/src/components/PdfPreviewModal.jsx 1
+frontend/src/components/RecentOperationsModal.jsx 1
+frontend/src/components/SelectOptionsManager.jsx 1
+frontend/src/components/SettingsModal.jsx 1
+frontend/src/components/SidebarSetupModal.jsx 1
+frontend/src/components/StandingFormLinkModal.jsx 1
+frontend/src/components/ThemePicker.jsx 2
+frontend/src/components/UndoHistoryMenu.jsx 2
+frontend/src/components/UpdateToast.jsx 1
+frontend/src/components/UserAccountsPanel.jsx 2
+frontend/src/components/ViewAsMenu.jsx 1
+frontend/src/components/table/DeleteFieldsModal.jsx 1
+frontend/src/components/table/HeaderRow.jsx 2
+frontend/src/components/table/PublicLinkModal.jsx 1
+frontend/src/components/table/TableOverlays.jsx 2
+frontend/src/components/widgetConfig/LinkFilterModal.jsx 1

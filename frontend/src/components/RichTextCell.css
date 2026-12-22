@@ -1,0 +1,95 @@
+/* RichTextCell.css — scoped styles for marked-generated HTML */
+.rt-content p          { margin: 0 0 0.35rem; }
+.rt-content p:last-child { margin-bottom: 0; }
+.rt-content ul         { list-style-type: disc;    list-style-position: inside; padding-left: 1rem; margin: 0.2rem 0 0.35rem; }
+.rt-content ol         { list-style-type: decimal; list-style-position: inside; padding-left: 1rem; margin: 0.2rem 0 0.35rem; }
+.rt-content li         { margin: 0.1rem 0; }
+.rt-content li > p     { margin: 0; }
+.rt-content h1         { font-size: 1.2em;   font-weight: 700; margin: 0.3rem 0 0.15rem; color: var(--fg); }
+.rt-content h2         { font-size: 1.05em;  font-weight: 700; margin: 0.25rem 0 0.1rem; color: var(--fg); }
+.rt-content h3         { font-size: 0.95em;  font-weight: 600; margin: 0.2rem 0 0.1rem;  color: var(--fg-2); }
+.rt-content h4,
+.rt-content h5,
+.rt-content h6         { font-size: 0.85em;  font-weight: 600; margin: 0.25rem 0 0.1rem; color: var(--fg-2); }
+.rt-content strong     { font-weight: 600; }
+.rt-content em         { font-style: italic; }
+.rt-content del        { text-decoration: line-through; color: var(--fg-faint); }
+.rt-content code       { background: var(--surface-2); padding: 1px 5px; border-radius: calc(3px * var(--radius-factor, 1));
+                         font-family: ui-monospace, monospace; font-size: 0.83em; color: var(--fg-2); }
+.rt-content pre        { background: var(--surface-2); padding: 8px 10px; border-radius: calc(5px * var(--radius-factor, 1));
+                         overflow-x: auto; margin: 0.3rem 0; }
+.rt-content pre code   { background: none; padding: 0; font-size: 0.82em; }
+.rt-content a          { color: #3b82f6; text-decoration: underline; }
+.rt-content a:hover    { color: #2563eb; }
+/* T2320: the grid cell wrapper is pointer-events:none; its links are not. */
+.rt-cell a[href]       { pointer-events: auto; cursor: pointer; }
+.rt-content blockquote { border-left: 3px solid var(--line-2); padding-left: 0.75rem;
+                         color: var(--fg-muted); margin: 0.3rem 0; font-style: italic; }
+.rt-content table      { border-collapse: collapse; width: 100%; font-size: 0.85em; margin: 0.3rem 0; }
+.rt-content th,
+.rt-content td         { border: 1px solid var(--line); padding: 4px 8px; text-align: left; }
+.rt-content th         { background: var(--canvas); font-weight: 600; }
+.rt-content hr         { border: none; border-top: 1px solid var(--line); margin: 0.5rem 0; }
+.rt-content input[type=checkbox] { margin-right: 4px; }
+
+/* T36 — @mention chip in comment bodies (composer + rendered thread) */
+.edablo-mention {
+  display: inline;
+  padding: 0 3px;
+  border-radius: calc(4px * var(--radius-factor, 1));
+  background: rgb(var(--accent-rgb, 244 124 32) / 0.12);
+  color: rgb(var(--accent-rgb, 244 124 32));
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* rte-view / rte-edit — ONE geometry for rich text, read AND write (T1222).
+   These two selectors are the same surface in two states, so they share one rule
+   set: a value must not move when the user clicks into it. Until T1222 the read
+   side lived here and the write side lived in a <style> block inside
+   RichTextEditor.jsx, kept in step BY HAND -- the comment there even said "mirror
+   ... so view mode = edit mode". They drifted on exactly one rule (`li` carried
+   margin: 0.1rem here and nothing there), which showed up as a 6.3px jump on a
+   five-item list the moment the field was clicked. Two copies of one geometry can
+   only ever drift; there is no third place to add a rule to, so add it HERE, to
+   both selectors at once.
+   The editor's own selector used to be a bare, unscoped `[contenteditable]`, which
+   leaked these rules onto every other contenteditable on the page (InlineMdInput,
+   RichTextSourceEditor) for as long as any rich-text editor happened to be mounted.
+   `.rte-edit` scopes them to the editor that means them.
+   DO NOT add strong/em rules here: bold/italic must stay at the browser default in
+   both states, and overriding one side is how the last drift started. */
+.rte-view p,  .rte-edit p  { margin: 0; }
+.rte-view h1, .rte-edit h1 { font-size: 19px; font-weight: 700; margin: 6px 0 3px; line-height: 1.3; }
+.rte-view h2, .rte-edit h2 { font-size: 15px; font-weight: 600; margin: 5px 0 3px; line-height: 1.3; }
+.rte-view ul, .rte-edit ul { padding-left: 18px; list-style: disc;    margin: 3px 0; }
+.rte-view ol, .rte-edit ol { padding-left: 18px; list-style: decimal; margin: 3px 0; }
+.rte-view li, .rte-edit li { margin: 0; }
+.rte-view a,  .rte-edit a  { color: #3b82f6; text-decoration: underline; }
+.rte-view a:hover, .rte-edit a:hover { color: #2563eb; }
+
+/* Editor-only: the empty-state placeholder has no counterpart in read mode. */
+.rte-edit:empty::before { content: attr(data-placeholder); color: var(--fg-faint); }
+
+/* T159: wide tables (pasted email layouts) scroll horizontally inside the field;
+   ordinary prose still wraps. Scoped to <table> so nothing else gets a scrollbar. */
+.rt-content table, .rte-view table, .rte-edit table { display: block; overflow-x: auto; max-width: 100%; }
+
+/* T1955 (the maintainer 2026-10-21): rich text ALWAYS follows the theme -- light in light
+   mode, dark in dark mode. HTML brought in from outside (the email history, a
+   pasted document) carries inline colours written for one fixed page, and they
+   broke the other mode (dark text on a dark surface). The panel's own editor has
+   no colour tool, so the only colours dropped here are imported ones; the stored
+   HTML is untouched (display only -- an edit does not strip anything).
+   Ink -> the container's theme ink; a coloured block (e.g. the mail header box)
+   -> the theme's second surface, so it still reads as a block; borders -> the
+   theme line. !important beats the inline declarations, which is the point. */
+.rte-view [style*="color"], .rte-edit [style*="color"], .rt-content [style*="color"] { color: inherit !important; }
+.rte-view [style*="background"], .rte-edit [style*="background"], .rt-content [style*="background"] { background: var(--surface-2) !important; }
+.rte-view [style*="border"], .rte-edit [style*="border"], .rt-content [style*="border"] { border-color: var(--line) !important; }
+
+/* T2477: stored text paints inside its own box, whatever its type size, line height or width
+   says. `clip` (not `hidden`): no scroll container and no new formatting context, so the
+   geometry of T1222 stays. :where() = no specificity, a caller's overflow class still wins. */
+:where(.rt-content)    { overflow: clip; overflow-clip-margin: 4px; overflow-wrap: break-word; }
+.rte-view, .rte-edit   { overflow: clip; overflow-clip-margin: 4px; overflow-wrap: break-word; }

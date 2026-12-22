@@ -1,0 +1,43 @@
+{
+ "source": "edablo-data/sandbox/draft/page_configs/x_t1419loop.json (widget w_t1419calc) on production, read 2026-10-31 (T2121)",
+ "how": "readOnly keys removed by builder_schema.strip_internal (what an AI would have had to generate)",
+ "config": {
+  "id": "w_t1419calc",
+  "type": "calculator",
+  "x": 12,
+  "y": 0,
+  "w": 12,
+  "h": 8,
+  "config": {
+   "title": "T1419 calculator (unconfigured)",
+   "titleMode": "visible",
+   "inputs": [
+    {
+     "key": "qty",
+     "label": "Sztuk",
+     "kind": "number",
+     "default": 3,
+     "min": 0,
+     "step": 1
+    },
+    {
+     "key": "price",
+     "label": "Cena",
+     "kind": "number",
+     "default": 10,
+     "min": 0,
+     "step": 1
+    }
+   ],
+   "outputs": [
+    {
+     "key": "total",
+     "label": "Razem",
+     "formula": "field('Sztuk') * field('Cena')",
+     "suffix": " PLN",
+     "decimals": 2
+    }
+   ]
+  }
+ }
+}

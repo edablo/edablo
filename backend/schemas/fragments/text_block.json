@@ -1,0 +1,13 @@
+{
+  "properties": {
+    "title": {"type": "string", "description": "Heading shown above the content; may contain {{tokens}}.", "x-pl": "Nagłówek nad treścią; może zawierać {{tokeny}}."},
+    "titleIcon": {"type": ["string", "null"], "description": "Lucide icon shown before the title.", "x-pl": "Ikona Lucide przed tytułem."},
+    "titleMode": {"type": "string", "enum": ["visible", "tooltip", "off"], "description": "visible: the title is shown; tooltip: only on hover of an info mark; off: hidden.", "x-pl": "visible: tytuł widoczny; tooltip: tylko po najechaniu na znak informacji; off: ukryty."},
+    "description": {"type": "string", "description": "Text under the title, inline markdown and tokens allowed.", "x-pl": "Tekst pod tytułem; dozwolony markdown w linii i tokeny."},
+    "descriptionIcon": {"type": ["string", "null"], "description": "Lucide icon shown before the description.", "x-pl": "Ikona Lucide przed opisem."},
+    "descriptionMode": {"type": "string", "enum": ["visible", "tooltip", "off"], "description": "visible: the description is shown; tooltip: on hover; off: hidden.", "x-pl": "visible: opis widoczny; tooltip: po najechaniu; off: ukryty."},
+    "headingSize": {"type": "string", "enum": ["xs", "sm", "md", "lg", "xl"], "description": "Size of the title text.", "x-pl": "Wielkość tekstu tytułu."},
+    "align": {"type": "string", "enum": ["left", "center", "right"], "description": "Alignment of the title and description.", "x-pl": "Wyrównanie tytułu i opisu."},
+    "labelLayout": {"type": "string", "enum": ["stacked", "inline"], "description": "Label above (stacked) or beside (inline) the value; CommonFields writes it, a record field widget reads it.", "x-pl": "Etykieta nad wartością (stacked) albo obok (inline); zapisuje CommonFields, czyta widget pola rekordu."}
+  }
+}

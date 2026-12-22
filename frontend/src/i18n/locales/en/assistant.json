@@ -1,0 +1,156 @@
+{
+  "panel": {
+    "ariaLabel": "AI assistant",
+    "modeAria": "Assistant mode",
+    "mode": {
+      "ask": "Ask",
+      "design": "Designer"
+    },
+    "resize": "Drag to resize",
+    "back": "Back",
+    "conversations": "Conversations",
+    "titleAsk": "Ask about your data",
+    "titleDesign": "Help me build",
+    "history": "Conversation history",
+    "close": "Close (Esc)",
+    "newConversation": "New conversation",
+    "pending_one": "{{count}} AI proposal is waiting for your decision",
+    "pending_other": "{{count}} AI proposals are waiting for your decision",
+    "review": "Review",
+    "autoNew": "Started a new conversation after a break. Your earlier one is in History.",
+    "newTopic": "New topic? A new conversation is faster and cheaper for an unrelated question.",
+    "startNew": "Start new conversation",
+    "dismiss": "Dismiss",
+    "unavailable": "Unavailable",
+    "placeholderAsk": "Ask about your data...",
+    "placeholderDesign": "Describe what you want to build...",
+    "stop": "Stop",
+    "send": "Send"
+  },
+  "usage": {
+    "allAiOfLimit": "AI requests today (all features): {{used}} of {{limit}}",
+    "messagesOfLimit": "Used today: {{used}} of {{limit}} messages",
+    "messages_one": "Used today: {{count}} message",
+    "messages_other": "Used today: {{count}} messages",
+    "creditsMonth": "AI credits this month: {{pct}}%",
+    "spendMonth": "AI spending limit this month: {{pct}}%",
+    "creditsTip": "Shared by every AI feature of this workspace, including both assistant modes."
+  },
+  "button": {
+    "title": "AI assistant ({{shortcut}})",
+    "titlePending_one": "AI assistant ({{shortcut}}) - {{count}} AI proposal waiting for review",
+    "titlePending_other": "AI assistant ({{shortcut}}) - {{count}} AI proposals waiting for review",
+    "label": "Assistant"
+  },
+  "empty": {
+    "design": {
+      "intro": "Describe what you want in your own words. The assistant prepares a proposal; nothing changes until you review it and press Apply.",
+      "example1": "Build a page with a table of open service requests and a tile counting them",
+      "example2": "Add a \"Due date\" field to Orders and show it on the orders page",
+      "example3": "What tables do I have, and how are they linked?"
+    },
+    "ask": {
+      "intro": "Ask about your data in your own words. The assistant reads only what you can open in the panel and links the records it used. It can propose a change to a record; nothing changes until you press Apply, and it never sends anything.",
+      "example1": "Which orders are still waiting for delivery?",
+      "example2": "What was agreed with this supplier, according to the e-mails?",
+      "example3": "Where can I find the customers of this project?"
+    }
+  },
+  "refusal": {
+    "forbidden": "The assistant is available to owners and designers of this workspace.",
+    "disabled": "The AI assistant is turned off for this workspace. An owner can turn it on in Workspace > AI.",
+    "noKey": "The AI assistant is not set up on this server yet. Ask your edablo administrator to connect it.",
+    "limit": "You have used all of today's assistant messages. The limit resets tomorrow.",
+    "limitAllAi": "You have used all of today's AI requests (all AI features count). The limit resets tomorrow.",
+    "upstream": "The AI service is busy right now. Wait a moment and send your message again.",
+    "network": "Cannot reach the server. Check your connection and try again.",
+    "internal": "Something went wrong on our side. Try again; if it keeps happening, start a new conversation.",
+    "noAnswer": "The assistant did not answer. Try again.",
+    "stopped": "Stopped.",
+    "generic": "Something went wrong. Try again.",
+    "status400": "The request was not accepted. Reload the page and try again.",
+    "status401": "Your session has ended. Sign in again.",
+    "status403": "You do not have permission to do this.",
+    "status404": "This item no longer exists. Reload the page.",
+    "status409": "This was already changed or handled elsewhere. Reload to see the current state.",
+    "status423": "The workspace is in maintenance right now. Try again in a few minutes.",
+    "timeout": "The server took too long to answer. Try again in a moment.",
+    "rateLimit": "The AI service is busy or a limit was reached. Wait a moment and try again.",
+    "busy": "The service is busy right now. Wait a moment and try again.",
+    "server": "Something went wrong on our side. Try again; if it keeps happening, tell your administrator."
+  },
+  "budget": {
+    "owner": "This workspace has used all AI credits of its plan for this month. Open Workspace > AI to review the plan.",
+    "member": "This workspace has used all AI credits of its plan for this month. Ask your workspace owner to raise it."
+  },
+  "progress": {
+    "thinking": "Thinking",
+    "inTable": "{{what}} in {{table}}",
+    "line": "{{what}}...",
+    "lineStep": "{{what}}... (step {{step}})",
+    "tool": {
+      "schema": "Reading your tables",
+      "pages": "Looking at your pages",
+      "docs": "Checking how edablo works",
+      "propose": "Preparing a proposal",
+      "tables": "Looking through your tables",
+      "search": "Searching your data",
+      "record": "Reading a record",
+      "location": "Looking up the place",
+      "other": "Working"
+    }
+  },
+  "card": {
+    "proposal": "Proposal",
+    "fallbackSummary": "Changes to your panel",
+    "seePreview": "See preview",
+    "open": "Open",
+    "nothingChanges": "Nothing changes until you apply it.",
+    "appliedNote": "In the draft. Publish when you are ready.",
+    "proposedChange": "Proposed change",
+    "newRecordIn": "New record in {{table}}",
+    "empty": "(empty)",
+    "apply": "Apply",
+    "reject": "Reject",
+    "undo": "Undo",
+    "undoApplied": "Undo what was applied",
+    "unreadable": "This proposal could not be read. Try again.",
+    "generic": "Something went wrong.",
+    "appliedMoved": "Applied. {{fields}} had changed since the proposal; Undo restores the value it had just before."
+  },
+  "thread": {
+    "loading": "Loading...",
+    "empty": "No conversations yet.",
+    "untitled": "Untitled conversation",
+    "delete": "Delete conversation",
+    "confirmMessage": "**Delete this conversation?**\n\n\"{{title}}\" and all its messages will be removed. This cannot be undone.",
+    "confirmLabel": "Delete"
+  },
+  "profile": {
+    "title": "Company profile",
+    "intro": "The AI assistant reads this at the start of every conversation, so it speaks about your business in your words. Leave it empty and the assistant will offer to fill it in.",
+    "loadError": "Could not load the company profile.",
+    "saveError": "Could not save the company profile.",
+    "loading": "Loading…",
+    "industry": "Industry",
+    "notSet": "Not set",
+    "industryCatering": "Diet catering",
+    "industryService": "Service / field work",
+    "industryWarehouse": "Warehouse / stock",
+    "industryOther": "Other",
+    "about": "About the company",
+    "aboutPlaceholder": "What you sell, to whom, how a typical day goes.",
+    "vocabulary": "Your vocabulary",
+    "vocabularyHint": "Words your team uses that an outsider would not understand.",
+    "term": "Term",
+    "meaning": "What it means here",
+    "removeTerm": "Remove term",
+    "addTerm": "Add term",
+    "hints": "Hints for the data assistant",
+    "hintsHelp": "Where to look for what, one hint per line. Used when someone asks about your data.",
+    "hintsPlaceholder": "Deliveries -> Outgoing orders\nCorrespondence with suppliers -> Emails",
+    "save": "Save profile",
+    "saving": "Saving…",
+    "noChanges": "No unsaved changes."
+  }
+}

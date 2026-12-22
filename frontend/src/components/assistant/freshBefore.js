@@ -1,0 +1,34 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// components/assistant/freshBefore.js -- T2135 / T2149: the before-state DataProposalCard
+// reads right before applying (why: see its header). `read` is getBrRecord.
+// writeShape: read shape -> write shape. One copy, in state/proposalProbe.js -- the
+// apply uses the same function to tell whether a write that got no answer landed (T2146).
+import { writeShape } from '../../state/proposalProbe';
+
+const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+
+const READ_BATCH = 6;
+
+// The proposal row with every row.update's before-state read NOW. Returns the row to
+// apply and the names of fields whose value changed since the proposal.
+export async function withFreshBefore(row, read) {
+  const ops = row?.proposal?.ops || [];
+  const moved = [];
+  const readOne = async (op) => {
+    if (op.kind !== 'row.update') return op;
+    const t = op.target || {};
+    const cur = await read(t.tableId, t.rowId);
+    const before = {};
+    for (const k of Object.keys(op.payload || {})) {
+      before[k] = writeShape(t.before?.[k], cur?.[k] ?? null);
+      if (t.before && !same(t.before[k], before[k])) moved.push(k);
+    }
+    return { ...op, target: { ...t, before } };
+  };
+  // T2149: a proposal may carry hundreds of ops; not hundreds of GETs at once.
+  const fresh = [];
+  for (let i = 0; i < ops.length; i += READ_BATCH) {
+    fresh.push(...await Promise.all(ops.slice(i, i + READ_BATCH).map(readOne)));
+  }
+  return { row: { ...row, proposal: { ...row.proposal, ops: fresh } }, moved };
+}

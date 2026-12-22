@@ -1,0 +1,7 @@
+{"type": ["object", "null"], "additionalProperties": false, "description": "One quick action on a card.", "x-pl": "Jedna szybka akcja na karcie.", "properties": {
+  "type": {"type": "string", "enum": ["set", "postpone"], "description": "set: writes a value; postpone: moves a date forward.", "x-pl": "set: wpisuje wartość; postpone: przesuwa datę do przodu."},
+  "fieldId": {"type": "string", "x-ref": "field", "x-role": "a card action", "description": "Field the action writes.", "x-pl": "Pole, które zapisuje akcja."},
+  "value": {"type": ["string", "number", "boolean", "null"], "description": "Value written.", "x-pl": "Wpisywana wartość."},
+  "label": {"type": "string", "description": "Text of the action.", "x-pl": "Tekst akcji."},
+  "icon": {"type": "string", "description": "Lucide icon of the action.", "x-pl": "Ikona Lucide akcji."}
+}}

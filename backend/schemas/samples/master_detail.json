@@ -1,0 +1,41 @@
+{
+ "source": "edablo-data/sandbox/draft/page_configs/x_mt5c9p9yak8.json (widget w_mt5d82tivek) on production, read 2026-10-29 (page configs through GET /api/page-config/<id>?draft=1)",
+ "how": "readOnly keys removed by builder_schema.strip_internal (what an AI would have had to generate)",
+ "config": {
+  "id": "w_mt5d82tivek",
+  "type": "master_detail",
+  "x": 0,
+  "y": 82,
+  "w": 24,
+  "h": 28,
+  "config": {
+   "envelope": {
+    "_v": 2,
+    "type": "data",
+    "shared": {
+     "databaseId": "baserow",
+     "tableId": "938",
+     "developerFilter": {
+      "logicalOperator": "and",
+      "conditions": []
+     },
+     "permissions": {}
+    },
+    "views": [
+     {
+      "viewId": "default",
+      "name": "Cards",
+      "type": "list",
+      "sort": [],
+      "group": [],
+      "typeConfig": {}
+     }
+    ],
+    "viewAccess": {
+     "defaultViewId": "default",
+     "allowUserSwitch": false
+    }
+   }
+  }
+ }
+}

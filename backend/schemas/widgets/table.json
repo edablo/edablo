@@ -1,0 +1,54 @@
+{
+  "$comment": "T2069: the data widget (stored as type data; table is the creation-time alias). The multi-view envelope sits on the WIDGET, next to config (pageconfig_schema.normalize_widget, envelopeMachinery.js applyEnvelopePatch).",
+  "type": "object",
+  "additionalProperties": false,
+  "description": "Rows of one table shown as one or more views: table, list, kanban, gallery, calendar, timeline, tree, scheduler, matrix, route, record detail.",
+  "x-pl": "Wiersze jednej tabeli pokazane jako jeden lub więcej widoków: tabela, lista, kanban, galeria, kalendarz, oś czasu, drzewo, harmonogram, macierz, trasa, szczegóły rekordu.",
+  "required": [
+    "id",
+    "type",
+    "_v",
+    "shared",
+    "views"
+  ],
+  "x-props": [
+    "grid_item",
+    "envelope_props"
+  ],
+  "properties": {
+    "type": {
+      "type": "string",
+      "enum": [
+        "data",
+        "table"
+      ],
+      "description": "Widget type: data (table is accepted as the alias it is born with).",
+      "x-pl": "Typ widgetu: data (table przyjmowany jako alias, z którym widget powstaje)."
+    },
+    "config": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Widget-level settings that are not per view.",
+      "x-pl": "Ustawienia na poziomie widgetu, niezależne od widoku.",
+      "properties": {
+        "visibleWhen": {
+          "x-use": "stat_when"
+        },
+        "fillPage": {
+          "type": "boolean",
+          "description": "The widget fills the rest of the page height.",
+          "x-pl": "Widget wypełnia resztę wysokości strony."
+        },
+        "_initViewType": {
+          "type": "string",
+          "readOnly": true,
+          "description": "View type chosen at creation, read once to seed the first view.",
+          "x-pl": "Typ widoku wybrany przy tworzeniu, czytany raz do założenia pierwszego widoku."
+        }
+      },
+      "x-legacyBag": true,
+      "$comment": "x-legacyBag: stored configs still carry pre-envelope copies here (title, columns, allow*); the envelope path never writes them again, so the AI must not either."
+    }
+  },
+  "x-tableFrom": "shared.tableId"
+}

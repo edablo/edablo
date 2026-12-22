@@ -1,0 +1,31 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "description": "The record list that opens when the reader clicks the number or a bar.",
+  "x-pl": "Lista rekordów, która otwiera się po kliknięciu liczby albo słupka.",
+  "properties": {
+    "colOrder": {"type": "array", "items": {"type": "string", "x-ref": "field", "x-role": "a drill-list column"}, "description": "Columns of the list, in order.", "x-pl": "Kolumny listy, w kolejności."},
+    "columns": {"type": "object", "description": "Field id -> {visible, locked}: which columns show.", "x-pl": "Id pola -> {visible, locked}: które kolumny są widoczne."},
+    "colWidths": {"type": "object", "description": "Field id -> column width in pixels.", "x-pl": "Id pola -> szerokość kolumny w pikselach."},
+    "rowHeight": {"type": "integer", "description": "Row height step of the list.", "x-pl": "Stopień wysokości wiersza listy."},
+    "gridLinesV": {"type": "boolean", "description": "Vertical grid lines between columns.", "x-pl": "Pionowe linie siatki między kolumnami."},
+    "showLeadCol": {"type": "boolean", "description": "Row numbers on the left.", "x-pl": "Numery wierszy po lewej."},
+    "showFooter": {"type": "boolean", "description": "Totals row at the bottom.", "x-pl": "Wiersz sum na dole."},
+    "allowExport": {"type": "boolean", "description": "The reader can export the list.", "x-pl": "Czytelnik może wyeksportować listę."},
+    "allowPanelPdf": {"type": "boolean", "description": "The drill list offers Print / PDF of the list (absent = on; ListPanel, pdf_render).", "x-pl": "Lista szczegółów oferuje druk / PDF listy (brak = włączone; ListPanel, pdf_render)."},
+    "allowPanelPdfPerms": {"x-use": "perms"},
+    "allowEnlarge": {"type": "boolean", "description": "The reader can open a record from the list.", "x-pl": "Czytelnik może otworzyć rekord z listy."},
+    "autoHeight": {"type": "boolean", "description": "The list grows to fit its rows.", "x-pl": "Lista rośnie do liczby wierszy."},
+    "setupSort": {"type": "array", "description": "Sort of the list.", "x-pl": "Sortowanie listy.", "items": {"type": "object", "additionalProperties": false, "description": "One sort level.", "x-pl": "Jeden poziom sortowania.", "properties": {
+      "id": {"type": "string", "x-ref": "field", "x-role": "a sort", "description": "Field the list is sorted by.", "x-pl": "Pole, po którym sortowana jest lista."},
+      "desc": {"type": "boolean", "description": "true: descending; false: ascending.", "x-pl": "true: malejąco; false: rosnąco."},
+      "_fieldLabel": {"type": "string", "readOnly": true, "description": "Cached field title.", "x-pl": "Zapamiętana nazwa pola."}
+    }}},
+    "grouping": {"type": "array", "items": {"type": "object"}, "description": "Group levels of the list.", "x-pl": "Poziomy grupowania listy."},
+    "filters": {"x-use": "filter_tree", "description": "Extra filter applied to the list only.", "x-pl": "Dodatkowy filtr tylko dla listy."},
+    "recordLayoutId": {"type": "string", "description": "Record layout used when a row is opened.", "x-pl": "Układ rekordu użyty przy otwarciu wiersza."},
+    "recordSectionId": {"type": "string", "description": "Section of that layout to open at.", "x-pl": "Sekcja tego układu, na której otworzyć."},
+    "bySource": {"type": "object", "description": "Per-source list settings of a multi-table stat.", "x-pl": "Ustawienia listy dla każdego źródła statystyki z wielu tabel."},
+    "_inheritedFilters": {"type": ["object", "null"], "readOnly": true, "description": "Runtime copy of the inherited filter that leaked into some saved configs; never written on purpose.", "x-pl": "Kopia odziedziczonego filtra z czasu działania, która przeciekła do części zapisanych configów; nigdy nie jest zapisywana celowo."}
+  }
+}

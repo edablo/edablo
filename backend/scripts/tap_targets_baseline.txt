@@ -1,0 +1,143 @@
+# tap_targets_baseline.txt -- T1551.
+#
+# Clickable controls inside frontend/src/widgets/** that are smaller than a
+# finger (under 40 px) and carry no `data-tap`, with no `data-toolbar` ancestor
+# to cover them. These exist TODAY. The gate is red for anything NOT on this
+# list, so the rule now applies to code being written; the debt below stays
+# visible instead of blocking every commit.
+#
+# THIS FILE MAY ONLY SHRINK. A baselined entry that is no longer found fails the
+# gate -- otherwise the file quietly re-permits a control that was already
+# fixed.
+#
+# The debt is NOT this ticket. Fixing the touch targets themselves is T1457,
+# which this gate was deliberately sequenced BEFORE, so those fixes are checked
+# by a mechanism instead of by a fifth hand count.
+#
+# Key is file|tag|height-class, NOT the line: a violation must not disappear
+# because somebody added an import above it.
+#
+# Format: file|tag|height-class  <count of such controls in that file>
+#
+# Two kinds of entry: a height class (h-7 etc.) = a control smaller than a
+# finger; the word "toolbar" = a control bar with no data-toolbar, so the CSS
+# rule never
+# reaches the controls inside it -- including controls built by a child
+# component, which no height-class scan can see.
+
+frontend/src/widgets/Gallery/index.jsx|div|toolbar  1
+frontend/src/widgets/ListView/index.jsx|div|toolbar  1
+frontend/src/widgets/RouteMap/index.jsx|button|h-7  3
+frontend/src/widgets/RouteMap/index.jsx|div|toolbar  2
+frontend/src/widgets/Scanner/ScanHitCard.jsx|button|h-7  2
+frontend/src/widgets/StatTile/ColorRulesEditor.jsx|button|h-6  2
+frontend/src/widgets/Timeline/index.jsx|div|toolbar  1
+frontend/src/widgets/Timer/EntryList.jsx|div|toolbar  2
+frontend/src/widgets/Tree/index.jsx|button|h-7  2
+frontend/src/widgets/Tree/index.jsx|div|toolbar  1
+frontend/src/widgets/recordWidgets/HistoryWidget.jsx|div|toolbar  1
+frontend/src/widgets/recordWidgets/LinkedViewWidget.jsx|button|h-4  1
+frontend/src/widgets/recordWidgets/TabsWidget.jsx|div|toolbar  1
+
+# T2148 (audit S-32): the scan reached components/** for the first time. The controls
+# below were already that small; recorded so the rule applies to new code from today.
+# components/assistant/* is deliberately absent: T2111 fixed it before this widening.
+frontend/src/components/AddDatabaseModal.jsx|div|toolbar  1
+frontend/src/components/AiExtractModal.jsx|div|toolbar  2
+frontend/src/components/AssetUsagesModal.jsx|div|toolbar  1
+frontend/src/components/BetaChannelModal.jsx|div|toolbar  1
+frontend/src/components/CardQuickActions.jsx|button|h-6  1
+frontend/src/components/ColorSwatchGrid.jsx|button|h-5  2
+frontend/src/components/ColorSwatchGrid.jsx|input|h-6  1
+frontend/src/components/DevStatsPill.jsx|button|h-6  2
+frontend/src/components/DisplaySettingsModal.jsx|div|toolbar  2
+frontend/src/components/ExcelImportModal.jsx|div|toolbar  1
+frontend/src/components/FilterControl/LinkedRecordPicker.jsx|button|h-5  1
+frontend/src/components/FilterControl/SelectPill.jsx|div|h-7  1
+frontend/src/components/FormActionBar.jsx|div|toolbar  1
+frontend/src/components/GlobalSearch.jsx|div|toolbar  1
+frontend/src/components/HelpPanel.jsx|div|toolbar  1
+frontend/src/components/IconPicker/index.jsx|button|h-8  1
+frontend/src/components/IconPicker/index.jsx|div|h-8  1
+frontend/src/components/InterfacePublishControls.jsx|button|h-7  1
+frontend/src/components/InterfacePublishControls.jsx|div|toolbar  1
+frontend/src/components/LinkedRecordPicker.jsx|div|toolbar  2
+frontend/src/components/ListPanel.jsx|div|toolbar  1
+frontend/src/components/LongTextModal.jsx|div|toolbar  1
+frontend/src/components/ManualOrdersManager.jsx|div|toolbar  2
+frontend/src/components/MiniatureCard.jsx|button|h-5  1
+frontend/src/components/PdfNameField.jsx|input|h-7  1
+frontend/src/components/PdfPreviewModal.jsx|div|toolbar  1
+frontend/src/components/PickerFilterBody.jsx|div|toolbar  1
+frontend/src/components/RecentOperationsModal.jsx|button|h-7  1
+frontend/src/components/RecentOperationsModal.jsx|button|h-9  1
+frontend/src/components/RecentOperationsModal.jsx|div|toolbar  1
+frontend/src/components/RecordDetailBody.jsx|div|toolbar  1
+frontend/src/components/RecordDetailDrawer.jsx|div|toolbar  2
+frontend/src/components/RecordFieldPicker.jsx|div|toolbar  1
+frontend/src/components/RecordFormModal.jsx|button|h-8  1
+frontend/src/components/RecordFormModal.jsx|div|toolbar  1
+frontend/src/components/RecordLayoutDesigner.jsx|div|toolbar  1
+frontend/src/components/RecordLayoutsPanel.jsx|button|h-7  6
+frontend/src/components/RecordLayoutsPanel.jsx|div|toolbar  2
+frontend/src/components/RecoveryTab.jsx|div|toolbar  1
+frontend/src/components/RowScopePanel.jsx|button|h-6  1
+frontend/src/components/SchemaDiffModal.jsx|div|toolbar  2
+frontend/src/components/SectionedCanvas.jsx|div|h-[36px]  1
+frontend/src/components/SettingsModal.jsx|button|h-7  1
+frontend/src/components/SetupWindow.jsx|button|h-6  3
+frontend/src/components/SetupWindow.jsx|div|h-4  1
+frontend/src/components/SetupWindow.jsx|div|toolbar  1
+frontend/src/components/ShortcutsModal.jsx|div|toolbar  1
+frontend/src/components/SidebarNav.jsx|span|h-4  1
+frontend/src/components/SidebarSetupHeader.jsx|button|h-8  1
+frontend/src/components/SidebarSetupHeader.jsx|div|toolbar  1
+frontend/src/components/SidebarSetupModal.jsx|div|toolbar  1
+frontend/src/components/SidebarSetupSection.jsx|button|h-6  6
+frontend/src/components/StandingFormLinkModal.jsx|div|toolbar  1
+frontend/src/components/StepBar.jsx|button|h-7  1
+frontend/src/components/TableColorRulesEditor.jsx|button|h-6  1
+frontend/src/components/TableColorRulesEditor.jsx|button|h-7  1
+frontend/src/components/TableColorRulesEditor.jsx|input|h-6  1
+frontend/src/components/Topbar.jsx|header|toolbar  1
+frontend/src/components/UserAccountsPanel.jsx|button|h-7  1
+frontend/src/components/UserAccountsPanel.jsx|div|toolbar  2
+frontend/src/components/UserFilterBar.jsx|input|h-7  1
+frontend/src/components/ViewTabs.jsx|div|toolbar  1
+frontend/src/components/WebhookManagerModal.jsx|div|toolbar  1
+frontend/src/components/WidgetConfigPanel.jsx|button|h-7  2
+frontend/src/components/WidgetHeader.jsx|button|h-4  1
+frontend/src/components/WidgetPickerPanel.jsx|div|toolbar  1
+frontend/src/components/WidgetPickerPanel.jsx|input|h-7  1
+frontend/src/components/automations/AutomationEditor.jsx|div|toolbar  2
+frontend/src/components/automations/GenerateDialog.jsx|div|toolbar  2
+frontend/src/components/automations/GraphView.jsx|button|h-5  1
+frontend/src/components/automations/GraphView.jsx|div|toolbar  1
+frontend/src/components/automations/RunHistoryPanel.jsx|div|toolbar  1
+frontend/src/components/fieldEditor/TransitionsEditor.jsx|button|h-7  1
+frontend/src/components/rawData/RawTablesSidebar.jsx|div|toolbar  1
+frontend/src/components/rawData/TableAccessDialog.jsx|div|toolbar  1
+frontend/src/components/recordDesigner/TabConfigCard.jsx|button|h-4  1
+frontend/src/components/recordDesigner/WidgetInspector.jsx|input|h-7  1
+frontend/src/components/table/PublicLinkModal.jsx|div|toolbar  1
+frontend/src/components/table/TableFooter.jsx|button|h-6  1
+frontend/src/components/widgetConfig/CommonFields.jsx|button|h-5  2
+frontend/src/components/widgetConfig/CommonFields.jsx|button|h-7  1
+frontend/src/components/widgetConfig/CommonFields.jsx|button|h-8  2
+frontend/src/components/widgetConfig/DisplayTabs.jsx|button|h-5  1
+frontend/src/components/widgetConfig/DisplayTabs.jsx|button|h-6  2
+frontend/src/components/widgetConfig/GroupSortTabs.jsx|div|toolbar  1
+frontend/src/components/widgetConfig/GroupingRow.jsx|div|toolbar  1
+frontend/src/components/widgetConfig/LinkFilterModal.jsx|div|toolbar  1
+frontend/src/components/widgetConfig/PanelPrimitives.jsx|button|h-5  3
+frontend/src/components/widgetConfig/PanelPrimitives.jsx|button|h-7  2
+frontend/src/components/widgetConfig/PanelPrimitives.jsx|button|h-8  1
+frontend/src/components/widgetConfig/RawViewConfig.jsx|div|toolbar  1
+frontend/src/components/widgetConfig/SectionUserFiltersCfg.jsx|button|h-7  1
+frontend/src/components/widgetConfig/UserFiltersTab.jsx|button|h-4  1
+frontend/src/components/widgetConfig/UserFiltersTab.jsx|button|h-5  3
+frontend/src/components/widgetConfig/UserFiltersTab.jsx|button|h-6  2
+frontend/src/components/widgetConfig/ViewTabsBar.jsx|button|h-5  3
+frontend/src/components/widgetConfig/ViewTabsBar.jsx|div|toolbar  1
+frontend/src/components/widgetConfig/viewDisplayCfgs/ChartColorsCfg.jsx|button|h-6  1
+frontend/src/components/widgetConfig/viewDisplayCfgs/PivotDisplayCfg.jsx|div|h-5  1

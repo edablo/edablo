@@ -1,0 +1,28 @@
+# Known vulnerabilities in the pinned dependencies (osv.dev). Daily, and when they change.
+name: Dependencies
+
+on:
+  schedule:
+    - cron: '20 4 * * *'
+  workflow_dispatch:
+  pull_request:
+    paths: ['requirements.*', 'frontend/package*.json', 'backend/scripts/osv_baseline.txt', 'backend/scripts/check_osv.py']
+
+permissions:
+  contents: read
+
+jobs:
+  osv:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - name: Advisories
+        shell: bash
+        run: |
+          rc=0; python3 backend/scripts/check_osv.py --root . || rc=$?
+          [ $rc -ne 2 ] || { echo "::warning::osv.dev did not answer: the result is UNKNOWN, not clean"; exit 0; }
+          exit $rc

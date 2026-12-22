@@ -1,0 +1,511 @@
+{
+  "_readme": [
+    "T1317: the ONE truth for field-token resolution, run by BOTH",
+    "frontend/scripts/test_compose_text.cjs (utils/composeText.js) and",
+    "backend/scripts/test_compose_text.py (backend/compose_text.py).",
+    "A rule that changes on one side must change here, or the other side's test goes red.",
+    "Polish diacritics are in on purpose: an ASCII-only set passes under code-point,",
+    "locale and table collation alike and proves nothing about sort.",
+    "T1326: `formats` names per-title display formatters the harnesses build ('prefix:X' -> X + raw; 'dmy_dot' -> DD.MM.YYYY from ISO). They stand in for each side's real fmtNumber / date formatter, which have their own parity; what is tested here is that sort uses RAW and the reader sees TEXT."
+  ],
+  "idToTitle": {
+    "field_1": "Imię",
+    "field_2": "Rysunki",
+    "field_3": "Kontrahenci",
+    "field_4": "Ilość",
+    "field_5": "Status",
+    "field_6": "Pilne",
+    "field_7": "Uwagi",
+    "field_8": "Ceny",
+    "field_9": "Pliki",
+    "field_10": "Mieszane",
+    "field_11": "Terminy",
+    "field_12": "Kwoty",
+    "field_13": "Sztuki",
+    "field_14": "Pozycje"
+  },
+  "record": {
+    "Imię": "Jan Kowalski",
+    "Rysunki": [
+      {
+        "id": 3,
+        "value": "R12-06"
+      },
+      {
+        "id": 1,
+        "value": "R12-01"
+      },
+      {
+        "id": 3,
+        "value": "R12-06"
+      },
+      {
+        "id": 2,
+        "value": "R12-02"
+      },
+      {
+        "id": 9,
+        "value": ""
+      }
+    ],
+    "Kontrahenci": [
+      {
+        "id": 1,
+        "value": "Zebrowski"
+      },
+      {
+        "id": 2,
+        "value": "Ćma"
+      },
+      {
+        "id": 3,
+        "value": "Adam"
+      },
+      {
+        "id": 4,
+        "value": "Łuk"
+      },
+      {
+        "id": 5,
+        "value": "Órka"
+      },
+      {
+        "id": 6,
+        "value": "ząb"
+      },
+      {
+        "id": 7,
+        "value": "Zabka"
+      },
+      {
+        "id": 8,
+        "value": "Sroka"
+      },
+      {
+        "id": 9,
+        "value": "czapka"
+      },
+      {
+        "id": 10,
+        "value": "Müller"
+      }
+    ],
+    "Ilość": 12.0,
+    "Status": {
+      "id": 5,
+      "value": "W toku",
+      "color": "blue"
+    },
+    "Pilne": true,
+    "Uwagi": null,
+    "Ceny": [
+      "10",
+      "9,5",
+      "100",
+      "2"
+    ],
+    "Pliki": [
+      {
+        "visible_name": "oferta.pdf",
+        "url": "https://x/a",
+        "name": "abc.pdf"
+      },
+      {
+        "visible_name": "rysunek.dxf",
+        "url": "https://x/b",
+        "name": "def.dxf"
+      }
+    ],
+    "Mieszane": [
+      "Ćma",
+      "Adam",
+      "ćma",
+      "adam"
+    ],
+    "Terminy": [
+      "2026-08-27",
+      "2026-01-05",
+      "2025-12-31"
+    ],
+    "Kwoty": [
+      "10",
+      "9,5",
+      "100",
+      "2"
+    ],
+    "Sztuki": 12.0,
+    "Pozycje": [
+      {
+        "id": 1,
+        "value": "Blacha | Ilość - 2 szt."
+      },
+      {
+        "id": 2,
+        "value": "Kątownik | Ilość - 10 szt."
+      }
+    ]
+  },
+  "cases": [
+    {
+      "label": "no tokens: text passes through untouched",
+      "in": "Dzień dobry, {nie token} | x",
+      "out": "Dzień dobry, {nie token} | x"
+    },
+    {
+      "label": "plain scalar by id",
+      "in": "{{field_1}} wnioskuje",
+      "out": "Jan Kowalski wnioskuje"
+    },
+    {
+      "label": "plain scalar by exact title",
+      "in": "{{Imię}} wnioskuje",
+      "out": "Jan Kowalski wnioskuje"
+    },
+    {
+      "label": "title is matched case-insensitively",
+      "in": "{{imię}}",
+      "out": "Jan Kowalski"
+    },
+    {
+      "label": "whitespace inside the braces is fine",
+      "in": "{{  field_1  }}",
+      "out": "Jan Kowalski"
+    },
+    {
+      "label": "unknown field -> empty, never the raw token",
+      "in": "a{{Nie ma}}b",
+      "out": "ab"
+    },
+    {
+      "label": "null cell -> empty",
+      "in": "[{{Uwagi}}]",
+      "out": "[]"
+    },
+    {
+      "label": "null cell with default",
+      "in": "[{{Uwagi | default(brak)}}]",
+      "out": "[brak]"
+    },
+    {
+      "label": "default does not fire on a present value",
+      "in": "{{field_1 | default(brak)}}",
+      "out": "Jan Kowalski"
+    },
+    {
+      "label": "link chips: implicit join with ', ' and empty element dropped",
+      "in": "{{Rysunki}}",
+      "out": "R12-06, R12-01, R12-06, R12-02"
+    },
+    {
+      "label": "unique keeps first occurrence order",
+      "in": "{{Rysunki | unique}}",
+      "out": "R12-06, R12-01, R12-02"
+    },
+    {
+      "label": "unique + sort",
+      "in": "{{Rysunki | unique | sort}}",
+      "out": "R12-01, R12-02, R12-06"
+    },
+    {
+      "label": "sort desc (paren form)",
+      "in": "{{Rysunki | unique | sort(desc)}}",
+      "out": "R12-06, R12-02, R12-01"
+    },
+    {
+      "label": "sort desc (space form)",
+      "in": "{{Rysunki | unique | sort desc}}",
+      "out": "R12-06, R12-02, R12-01"
+    },
+    {
+      "label": "lines = newline join",
+      "in": "Spis:\n{{Rysunki | unique | sort | lines}}",
+      "out": "Spis:\nR12-01\nR12-02\nR12-06"
+    },
+    {
+      "label": "join with quoted separator",
+      "in": "{{Rysunki | unique | join(\" / \")}}",
+      "out": "R12-06 / R12-01 / R12-02"
+    },
+    {
+      "label": "join with single-quoted separator",
+      "in": "{{Rysunki | unique | join('; ')}}",
+      "out": "R12-06; R12-01; R12-02"
+    },
+    {
+      "label": "join with unquoted separator",
+      "in": "{{Rysunki | unique | join(-)}}",
+      "out": "R12-06-R12-01-R12-02"
+    },
+    {
+      "label": "join separator may contain the pipe character",
+      "in": "{{Rysunki | unique | join(\"|\")}}",
+      "out": "R12-06|R12-01|R12-02"
+    },
+    {
+      "label": "join with escaped newline",
+      "in": "{{Rysunki | unique | join(\"\\n\")}}",
+      "out": "R12-06\nR12-01\nR12-02"
+    },
+    {
+      "label": "count",
+      "in": "{{Rysunki | unique | count}} szt.",
+      "out": "3 szt."
+    },
+    {
+      "label": "count of an empty cell is 0",
+      "in": "{{Uwagi | count}}",
+      "out": "0"
+    },
+    {
+      "label": "first / last after sort",
+      "in": "{{Rysunki | sort | first}}..{{Rysunki | sort | last}}",
+      "out": "R12-01..R12-06"
+    },
+    {
+      "label": "upper / lower",
+      "in": "{{field_1 | upper}} {{field_1 | lower}}",
+      "out": "JAN KOWALSKI jan kowalski"
+    },
+    {
+      "label": "unknown function is skipped, not an error",
+      "in": "{{field_1 | shout}}",
+      "out": "Jan Kowalski"
+    },
+    {
+      "label": "function names are case-insensitive",
+      "in": "{{Rysunki | UNIQUE | Count}}",
+      "out": "3"
+    },
+    {
+      "label": "Polish collation: alphabet order, not code point (Ćma after czapka, Łuk before Müller, Órka after Adam..)",
+      "in": "{{Kontrahenci | sort | join(\", \")}}",
+      "out": "Adam, czapka, Ćma, Łuk, Müller, Órka, Sroka, Zabka, ząb, Zebrowski"
+    },
+    {
+      "label": "Polish collation desc is the exact reverse",
+      "in": "{{Kontrahenci | sort desc | first}}",
+      "out": "Zebrowski"
+    },
+    {
+      "label": "numeric sort when every item is a number (comma decimals too)",
+      "in": "{{Ceny | sort}}",
+      "out": "2, 9,5, 10, 100"
+    },
+    {
+      "label": "numeric sort desc",
+      "in": "{{Ceny | sort desc}}",
+      "out": "100, 10, 9,5, 2"
+    },
+    {
+      "label": "whole float prints without .0",
+      "in": "{{Ilość}} szt.",
+      "out": "12 szt."
+    },
+    {
+      "label": "single select -> its value",
+      "in": "Status: {{Status}}",
+      "out": "Status: W toku"
+    },
+    {
+      "label": "boolean -> Yes/No",
+      "in": "Pilne: {{Pilne}}",
+      "out": "Pilne: Yes"
+    },
+    {
+      "label": "files -> visible names",
+      "in": "{{Pliki | lines}}",
+      "out": "oferta.pdf\nrysunek.dxf"
+    },
+    {
+      "label": "many tokens in one sentence",
+      "in": "{{Imię}} prosi o {{Rysunki | unique | count}} rys.: {{Rysunki | unique | sort | join(\", \")}}.",
+      "out": "Jan Kowalski prosi o 3 rys.: R12-01, R12-02, R12-06."
+    },
+    {
+      "label": "the static copy is never escaped, only substituted values (see the JS-only escape test)",
+      "in": "*{{field_1}}*",
+      "out": "*Jan Kowalski*"
+    },
+    {
+      "label": "case ties keep INPUT order (stable sort on a case-folded key) -- both sides feed from the same get_table_data row, so this pins that neither collation decides ties",
+      "in": "{{Mieszane | sort}} / {{Mieszane | sort desc}}",
+      "out": "Adam, adam, Ćma, ćma / ćma, Ćma, adam, Adam"
+    },
+    {
+      "label": "formatted numbers: sort on RAW (numeric), text carries the field format",
+      "in": "{{Kwoty | sort | join(\" / \")}}",
+      "out": "PLN 2 / PLN 9,5 / PLN 10 / PLN 100"
+    },
+    {
+      "label": "formatted numbers desc + first",
+      "in": "{{Kwoty | sort desc | first}}",
+      "out": "PLN 100"
+    },
+    {
+      "label": "formatted scalar (count stays unformatted -- it is not a field value)",
+      "in": "{{Sztuki}} / {{Kwoty | count}}",
+      "out": "x 12 / 4"
+    },
+    {
+      "label": "dates: sort on ISO raw, shown in the field's date format",
+      "in": "{{Terminy | sort | lines}}",
+      "out": "31.12.2025\n05.01.2026\n27.08.2026"
+    },
+    {
+      "label": "dates desc",
+      "in": "{{Terminy | sort desc | first}}",
+      "out": "27.08.2026"
+    },
+    {
+      "label": "unique dedupes on the formatted text",
+      "in": "{{Kwoty | unique | count}}",
+      "out": "4"
+    },
+    {
+      "label": "T1961 replace: chained, literal, every item (the EN mail case)",
+      "in": "{{Pozycje | replace(\"Ilość\", \"Quantity\") | replace(\"szt.\", \"pcs\") | join(\"; \")}}",
+      "out": "Blacha | Quantity - 2 pcs; Kątownik | Quantity - 10 pcs"
+    },
+    {
+      "label": "T1961 replace: a pipe inside a quoted argument",
+      "in": "{{Pozycje | replace(\" | \", \" – \")}}",
+      "out": "Blacha – Ilość - 2 szt., Kątownik – Ilość - 10 szt."
+    },
+    {
+      "label": "T1961 replace: empty `to` removes the text",
+      "in": "{{Pozycje | replace(\" szt.\", \"\")}}",
+      "out": "Blacha | Ilość - 2, Kątownik | Ilość - 10"
+    },
+    {
+      "label": "T1961 replace: single quotes, `to` omitted = remove",
+      "in": "{{Pozycje | replace('Ilość - ')}}",
+      "out": "Blacha | 2 szt., Kątownik | 10 szt."
+    },
+    {
+      "label": "T1961 replace: a comma inside a quoted argument (after join)",
+      "in": "{{Rysunki | unique | join(\", \") | replace(\", \", \" + \")}}",
+      "out": "R12-06 + R12-01 + R12-02"
+    },
+    {
+      "label": "T1961 replace changes text only: sort still orders on raw",
+      "in": "{{Rysunki | unique | replace(\"R12-\", \"X\") | sort}}",
+      "out": "X01, X02, X06"
+    },
+    {
+      "label": "T1961 replace with an empty `from` is a no-op",
+      "in": "{{field_1 | replace(\"\", \"x\")}}",
+      "out": "Jan Kowalski"
+    },
+    {
+      "label": "T1989 if: field with a value shows the branch",
+      "in": "A{{if Imię}} B{{end}} C",
+      "out": "A B C"
+    },
+    {
+      "label": "T1989 if: empty field hides the branch",
+      "in": "A{{if Uwagi}} B{{end}} C",
+      "out": "A C"
+    },
+    {
+      "label": "T1989 else",
+      "in": "{{if Uwagi}}jest{{else}}brak{{end}}",
+      "out": "brak"
+    },
+    {
+      "label": "T1989 if not",
+      "in": "{{if not Uwagi}}pusto{{end}}",
+      "out": "pusto"
+    },
+    {
+      "label": "T1989 unknown field is false, never an error",
+      "in": "{{if Nie ma}}x{{else}}y{{end}}",
+      "out": "y"
+    },
+    {
+      "label": "T1989 by field id",
+      "in": "{{if field_7}}x{{else}}y{{end}}",
+      "out": "y"
+    },
+    {
+      "label": "T1989 = on a single select, trimmed and case-insensitive",
+      "in": "{{if Status = \"w toku\"}}ok{{end}}",
+      "out": "ok"
+    },
+    {
+      "label": "T1989 != ",
+      "in": "{{if Status != \"Gotowe\"}}ok{{end}}",
+      "out": "ok"
+    },
+    {
+      "label": "T1989 = matches ANY item of a list (unquoted value)",
+      "in": "{{if Rysunki = R12-02}}ma{{else}}nie ma{{end}}",
+      "out": "ma"
+    },
+    {
+      "label": "T1989 = on a boolean compares its Yes/No text",
+      "in": "{{if Pilne = Yes}}PILNE{{end}}",
+      "out": "PILNE"
+    },
+    {
+      "label": "T1989 nesting",
+      "in": "{{if Imię}}a{{if Uwagi}}b{{else}}c{{end}}d{{end}}",
+      "out": "acd"
+    },
+    {
+      "label": "T1989 tokens inside a branch resolve",
+      "in": "{{if Imię}}Dla {{Imię | upper}}{{end}}",
+      "out": "Dla JAN KOWALSKI"
+    },
+    {
+      "label": "T1989 tag alone on its line: a FALSE branch leaves no blank line",
+      "in": "Lista\n{{if Uwagi}}\n\nUwagi: {{Uwagi}}\n{{end}}\n\nKoniec",
+      "out": "Lista\n\nKoniec"
+    },
+    {
+      "label": "T1989 tag alone on its line: a TRUE branch keeps the copy's own spacing",
+      "in": "Lista\n{{if Imię}}\n\nDla: {{Imię}}\n{{end}}\n\nKoniec",
+      "out": "Lista\n\nDla: Jan Kowalski\n\nKoniec"
+    },
+    {
+      "label": "T1989 an unclosed if closes at the end",
+      "in": "a{{if Uwagi}}b",
+      "out": "a"
+    },
+    {
+      "label": "T1989 a stray end / else is dropped",
+      "in": "a{{end}}b{{else}}c",
+      "out": "abc"
+    },
+    {
+      "label": "T1989 keywords are lowercase: {{If ...}} is a field token (unknown -> empty)",
+      "in": "[{{If Imię}}]",
+      "out": "[]"
+    }
+  ],
+  "refs": [
+    {
+      "in": "{{Imię}} i {{field_2 | unique}} i {{Imię}}",
+      "out": [
+        "Imię",
+        "field_2"
+      ]
+    },
+    {
+      "in": "nic",
+      "out": []
+    },
+    {
+      "in": "{{if Uwagi}}{{Imię}}{{else}}{{end}}{{if not field_2 = \"x\"}}",
+      "out": [
+        "Uwagi",
+        "Imię",
+        "field_2"
+      ]
+    }
+  ],
+  "formats": {
+    "Kwoty": "prefix:PLN ",
+    "Terminy": "dmy_dot",
+    "Sztuki": "prefix:x "
+  }
+}

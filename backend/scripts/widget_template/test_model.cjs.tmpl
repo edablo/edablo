@@ -1,0 +1,27 @@
+#!/usr/bin/env node
+/* frontend/scripts/test_{{key}}_model.cjs -- {{TICKET}} regression guard for
+ * widgets/{{Name}}/{{key}}Model.js.
+ *
+ * Reads the REAL source and evaluates it, the shape test_scheduler_math.cjs uses,
+ * so the test tracks the code rather than a copy of it.
+ *
+ * DoD 16. Add an assertion for every rule you put in the model -- and prove each
+ * one by breaking the rule and watching this go red (KL-626): a gate nobody forced
+ * to fail is a hypothesis, not a gate.
+ */
+const fs = require('fs'); const path = require('path'); const NL = String.fromCharCode(10);
+const src = fs.readFileSync(path.join(__dirname, '..', 'src', 'widgets/{{Name}}/{{key}}Model.js'), 'utf8');
+const M = new Function(src.replace(/export function/g, 'function').replace(/export const/g, 'const')
+  + NL + 'return { summarise };')();
+
+let pass = 0, fail = 0; const J = (x) => JSON.stringify(x);
+function eq(label, got, exp) {
+  const ok = J(got) === J(exp); ok ? pass++ : fail++;
+  console.log((ok ? 'PASS' : 'FAIL') + '  ' + label + '  => ' + J(got) + (ok ? '' : '   expected ' + J(exp)));
+}
+
+eq('no rows -> zero', M.summarise(null), { count: 0 });
+eq('counts what it was given', M.summarise([{ id: 1 }, { id: 2 }]), { count: 2 });
+
+console.log(NL + pass + ' passed, ' + fail + ' failed');
+process.exit(fail ? 1 : 0);

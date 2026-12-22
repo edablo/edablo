@@ -1,0 +1,278 @@
+{
+  "_doc": "T1811: the ONE case table for 'which days does an event occupy'. Read by the Python side (backend/scripts/test_calendar_span_parity.py) and offered to the JS side (frontend/scripts/test_calendar_spans.cjs, T1804). WHY IT EXISTS: the rule now has TWO implementations -- frontend/src/widgets/Calendar/spans.js::spanKeys for the screen, backend/pdf_views.py::_span_keys for paper -- and two copies of date arithmetic drift silently, which on a calendar means the screen and the printout disagree by a day and nobody notices, because neither looks broken. A shared fixture makes the drift RED instead of quiet. Cases lifted verbatim from the assertions in test_calendar_spans.cjs so the two sides cannot diverge by transcription either.",
+  "_shape": "each case: start, end (null = no end field configured -- the state every calendar is in today), clampFrom, clampTo (null = no clamp), want = day keys in ascending order, why = the sentence the assertion was written for.",
+  "maxSpanDays": 400,
+  "cases": [
+    {
+      "start": "2026-09-14",
+      "end": null,
+      "clampFrom": null,
+      "clampTo": null,
+      "want": [
+        "2026-09-14"
+      ],
+      "why": "no end field -> the start day alone (the old behaviour, exactly)"
+    },
+    {
+      "start": "2026-09-14",
+      "end": "",
+      "clampFrom": null,
+      "clampTo": null,
+      "want": [
+        "2026-09-14"
+      ],
+      "why": "an EMPTY end value is the same as none -- a cleared cell is not a span"
+    },
+    {
+      "start": "2026-09-14T08:30:00Z",
+      "end": null,
+      "clampFrom": null,
+      "clampTo": null,
+      "want": [
+        "2026-09-14"
+      ],
+      "why": "a datetime start still reduces to its day"
+    },
+    {
+      "start": null,
+      "end": null,
+      "clampFrom": null,
+      "clampTo": null,
+      "want": [],
+      "why": "an unreadable start yields NO keys -- the row is skipped, as before"
+    },
+    {
+      "start": "not a date",
+      "end": "2026-09-20",
+      "clampFrom": null,
+      "clampTo": null,
+      "want": [],
+      "why": "an unreadable start is skipped even when the END parses"
+    },
+    {
+      "start": "2026-09-14",
+      "end": "2026-09-17",
+      "clampFrom": null,
+      "clampTo": null,
+      "want": [
+        "2026-09-14",
+        "2026-09-15",
+        "2026-09-16",
+        "2026-09-17"
+      ],
+      "why": "a four-day run occupies all four days, ends INCLUSIVE"
+    },
+    {
+      "start": "2026-09-14",
+      "end": "2026-09-14",
+      "clampFrom": null,
+      "clampTo": null,
+      "want": [
+        "2026-09-14"
+      ],
+      "why": "start == end is one day, not two"
+    },
+    {
+      "start": "2026-09-19",
+      "end": "2026-09-22",
+      "clampFrom": null,
+      "clampTo": null,
+      "want": [
+        "2026-09-19",
+        "2026-09-20",
+        "2026-09-21",
+        "2026-09-22"
+      ],
+      "why": "a run crossing Sunday->Monday is unbroken in the bucket list"
+    },
+    {
+      "start": "2026-09-29",
+      "end": "2026-10-02",
+      "clampFrom": null,
+      "clampTo": null,
+      "want": [
+        "2026-09-29",
+        "2026-09-30",
+        "2026-10-01",
+        "2026-10-02"
+      ],
+      "why": "a run crossing a MONTH boundary rolls over correctly"
+    },
+    {
+      "start": "2026-02-27",
+      "end": "2026-03-01",
+      "clampFrom": null,
+      "clampTo": null,
+      "want": [
+        "2026-02-27",
+        "2026-02-28",
+        "2026-03-01"
+      ],
+      "why": "February 2026 has 28 days and the run does not invent a 29th"
+    },
+    {
+      "start": "2024-02-27",
+      "end": "2024-03-01",
+      "clampFrom": null,
+      "clampTo": null,
+      "want": [
+        "2024-02-27",
+        "2024-02-28",
+        "2024-02-29",
+        "2024-03-01"
+      ],
+      "why": "a LEAP February keeps its 29th"
+    },
+    {
+      "start": "2026-12-30",
+      "end": "2027-01-01",
+      "clampFrom": null,
+      "clampTo": null,
+      "want": [
+        "2026-12-30",
+        "2026-12-31",
+        "2027-01-01"
+      ],
+      "why": "a run crossing the YEAR boundary rolls the year, not just the month"
+    },
+    {
+      "start": "2026-09-14",
+      "end": "2026-09-10",
+      "clampFrom": null,
+      "clampTo": null,
+      "want": [
+        "2026-09-14"
+      ],
+      "why": "an end BEFORE the start falls back to the start day -- a slip must not hide the row"
+    },
+    {
+      "start": "2026-09-14",
+      "end": "nonsense",
+      "clampFrom": null,
+      "clampTo": null,
+      "want": [
+        "2026-09-14"
+      ],
+      "why": "an unreadable end falls back to the start day"
+    },
+    {
+      "start": "2026-08-01",
+      "end": "2026-12-31",
+      "clampFrom": "2026-09-01",
+      "clampTo": "2026-09-05",
+      "want": [
+        "2026-09-01",
+        "2026-09-02",
+        "2026-09-03",
+        "2026-09-04",
+        "2026-09-05"
+      ],
+      "why": "a run wider than the grid is cut to the grid on BOTH sides"
+    },
+    {
+      "start": "2026-09-03",
+      "end": "2026-09-05",
+      "clampFrom": "2026-09-01",
+      "clampTo": "2026-09-30",
+      "want": [
+        "2026-09-03",
+        "2026-09-04",
+        "2026-09-05"
+      ],
+      "why": "a run inside the grid is untouched by the clamp"
+    },
+    {
+      "start": "2026-01-01",
+      "end": "2026-01-10",
+      "clampFrom": "2026-09-01",
+      "clampTo": "2026-09-30",
+      "want": [],
+      "why": "a run entirely outside the grid yields nothing to draw"
+    },
+    {
+      "start": "2026-01-01",
+      "end": null,
+      "clampFrom": "2026-09-01",
+      "clampTo": "2026-09-30",
+      "want": [
+        "2026-01-01"
+      ],
+      "why": "a POINT event ignores the clamp -- the path in use today stays exactly as it was"
+    }
+  ],
+  "_capCase": {
+    "start": "2026-01-01",
+    "end": "2999-01-01",
+    "wantLength": 400,
+    "why": "with NO clamp a runaway end is capped at maxSpanDays rather than walked to the year 2999. Length only -- the keys are an implementation detail of where the walk stops."
+  },
+  "_segShape": "segCases: where one DAY sits inside the event's own run -- {start, end, key, want:{multi,first,last}}. Lifted verbatim from the spanSeg assertions in test_calendar_spans.cjs. This half decides which corners are square and where the label is written, so paper and screen disagreeing here is visible to a reader even when the bucketing is identical.",
+  "segCases": [
+    {
+      "start": "2026-09-14",
+      "end": null,
+      "key": "2026-09-14",
+      "want": {
+        "multi": false,
+        "first": true,
+        "last": true
+      },
+      "why": "a point event is both edges -- how a chip with no span has always painted"
+    },
+    {
+      "start": "2026-09-14",
+      "end": "2026-09-17",
+      "key": "2026-09-14",
+      "want": {
+        "multi": true,
+        "first": true,
+        "last": false
+      },
+      "why": "the first day of a run opens it"
+    },
+    {
+      "start": "2026-09-14",
+      "end": "2026-09-17",
+      "key": "2026-09-15",
+      "want": {
+        "multi": true,
+        "first": false,
+        "last": false
+      },
+      "why": "a middle day continues on both sides"
+    },
+    {
+      "start": "2026-09-14",
+      "end": "2026-09-17",
+      "key": "2026-09-17",
+      "want": {
+        "multi": true,
+        "first": false,
+        "last": true
+      },
+      "why": "the last day of a run closes it"
+    },
+    {
+      "start": "2026-08-20",
+      "end": "2026-10-05",
+      "key": "2026-09-01",
+      "want": {
+        "multi": true,
+        "first": false,
+        "last": false
+      },
+      "why": "a day the run merely passes through is NOT an edge, even when the grid starts there"
+    },
+    {
+      "start": "2026-09-14",
+      "end": "2026-09-10",
+      "key": "2026-09-14",
+      "want": {
+        "multi": false,
+        "first": true,
+        "last": true
+      },
+      "why": "a reversed pair reports as a point, matching what spanKeys did with it"
+    }
+  ]
+}

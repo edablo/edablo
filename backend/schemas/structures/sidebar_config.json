@@ -1,0 +1,38 @@
+{
+  "$comment": "T2069: the menu (sidebar_config/full_config.json, POST /api/sidebar/config/full). Two levels only: sections -> subs; a sub links a page by id + url (router_sidebar._FULL_KEYS, components/sidebarDraft.js).",
+  "type": "object",
+  "additionalProperties": false,
+  "description": "The menu: sections of page links, and the sidebar's look.",
+  "x-pl": "Menu: sekcje z linkami do stron oraz wygląd paska bocznego.",
+  "properties": {
+    "sections": {"type": "array", "description": "Menu sections, top to bottom.", "x-pl": "Sekcje menu, od góry.", "items": {"type": "object", "additionalProperties": false, "required": ["id", "label"], "description": "One menu section.", "x-pl": "Jedna sekcja menu.", "properties": {
+      "id": {"type": "string", "minLength": 1, "description": "Stable section id.", "x-pl": "Stały identyfikator sekcji."},
+      "label": {"type": "string", "description": "Section heading.", "x-pl": "Nagłówek sekcji."},
+      "icon": {"type": ["string", "null"], "description": "Lucide icon of the section.", "x-pl": "Ikona Lucide sekcji."},
+      "color": {"type": ["string", "null"], "description": "Section colour; null follows the sidebar.", "x-pl": "Kolor sekcji; null idzie za paskiem."},
+      "visibleTo": {"x-use": "visible_to"},
+      "ownerOnly": {"type": "boolean", "description": "Only the owner sees the section.", "x-pl": "Sekcję widzi tylko właściciel."},
+      "hidden": {"type": "boolean", "description": "The section is hidden from everyone.", "x-pl": "Sekcja jest ukryta przed wszystkimi."},
+      "system": {"type": "boolean", "readOnly": true, "description": "A section the platform adds (Workspace); the server drops it on save.", "x-pl": "Sekcja dodawana przez platformę (Workspace); serwer usuwa ją przy zapisie."},
+      "subs": {"type": "array", "description": "Page links in this section.", "x-pl": "Linki do stron w tej sekcji.", "items": {"type": "object", "additionalProperties": false, "required": ["id", "label"], "description": "One page link.", "x-pl": "Jeden link do strony.", "properties": {
+        "id": {"type": "string", "minLength": 1, "description": "Id of the page this links to, e.g. pg_b42a6a.", "x-pl": "Id strony, do której prowadzi link, np. pg_b42a6a."},
+        "label": {"type": "string", "description": "Text of the link.", "x-pl": "Tekst linku."},
+        "icon": {"type": ["string", "null"], "description": "Lucide icon of the link.", "x-pl": "Ikona Lucide linku."},
+        "url": {"type": "string", "description": "Address of the page, / followed by its id.", "x-pl": "Adres strony: / i jej id."},
+        "color": {"type": ["string", "null"], "description": "Colour of the link.", "x-pl": "Kolor linku."},
+        "visibleTo": {"x-use": "visible_to"},
+        "ownerOnly": {"type": "boolean", "description": "Only the owner sees the link.", "x-pl": "Link widzi tylko właściciel."},
+        "hidden": {"type": "boolean", "description": "The link is hidden from everyone.", "x-pl": "Link jest ukryty przed wszystkimi."},
+        "thumbBar": {"type": "boolean", "description": "The page is pinned to the phone's bottom bar.", "x-pl": "Strona przypięta do dolnego paska na telefonie."}
+      }}}
+    }}},
+    "globalColor": {"type": ["string", "null"], "description": "Sidebar colour; the accent of the whole interface is derived from it.", "x-pl": "Kolor paska bocznego; z niego wyprowadzany jest akcent całego interfejsu."},
+    "accentColor": {"type": ["string", "null"], "description": "Explicit accent colour; null derives it from the sidebar.", "x-pl": "Jawny kolor akcentu; null wyprowadza go z paska."},
+    "sidebarTone": {"type": ["string", "null"], "description": "Light or dark sidebar.", "x-pl": "Jasny albo ciemny pasek."},
+    "panel_roles": {"type": "object", "description": "Role id -> display settings of that role in the panel.", "x-pl": "Id roli -> ustawienia wyświetlania tej roli w panelu."},
+    "hideLogo": {"type": "boolean", "description": "The logo is hidden from the sidebar.", "x-pl": "Logo jest ukryte na pasku."},
+    "radius": {"type": ["string", "number", "null"], "description": "Corner radius scale of the interface.", "x-pl": "Skala zaokrągleń narożników interfejsu."},
+    "font": {"type": ["string", "null"], "description": "Typeface of the interface.", "x-pl": "Krój pisma interfejsu."},
+    "_rev": {"type": "integer", "readOnly": true, "description": "Server revision for concurrent edits.", "x-pl": "Rewizja serwera do równoległej edycji."}
+  }
+}

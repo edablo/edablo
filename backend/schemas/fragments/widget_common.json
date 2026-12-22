@@ -1,0 +1,17 @@
+{
+  "properties": {
+    "visibleTo": {"x-use": "visible_to"},
+    "ownerOnly": {"type": "boolean", "description": "Only the tenant owner sees this widget.", "x-pl": "Widget widzi tylko właściciel tenanta."},
+    "hideForOwner": {"type": "boolean", "description": "View preference, not a permission: the owner does not see this in Live; other roles and Designer still do. Ignored together with ownerOnly.", "x-pl": "Preferencja widoku, nie uprawnienie: właściciel nie widzi tego w Live; inne role i Designer widzą nadal. Bez skutku razem z ownerOnly."},
+    "visibleWhen": {"x-use": "stat_when"},
+    "autoHeight": {"type": "boolean", "description": "true: the widget grows to fit its content; false: it keeps the height it was dragged to.", "x-pl": "true: widget rośnie do treści; false: trzyma wysokość, do której go przeciągnięto."},
+    "heightCap": {"type": "integer", "minimum": 0, "description": "Fixed height in pixels when autoHeight is off.", "x-pl": "Stała wysokość w pikselach, gdy autoHeight jest wyłączone."},
+    "fillPage": {"type": "boolean", "description": "The widget fills the rest of the page height (a sole full-width widget).", "x-pl": "Widget wypełnia resztę wysokości strony (jedyny widget na pełną szerokość)."},
+    "pdf": {"x-use": "pdf"},
+    "buttons": {"x-use": "buttons"},
+    "toolbarConfig": {"type": "object", "additionalProperties": false, "description": "Small toggles of the widget's header toolbar.", "x-pl": "Drobne przełączniki paska narzędzi w nagłówku widgetu.", "properties": {
+      "showLink": {"type": "boolean", "description": "Shows the copy-link icon.", "x-pl": "Pokazuje ikonę kopiowania linku."},
+      "showPrint": {"type": "boolean", "description": "Shows the print icon.", "x-pl": "Pokazuje ikonę drukowania."}
+    }}
+  }
+}

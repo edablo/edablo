@@ -1,0 +1,86 @@
+{
+  "$comment": "T2069: the stat tile. Keys from widgets/StatTile (Config.jsx, index.jsx, Goal/Compare/SparkBlock) and router_stat.py.",
+  "type": "object",
+  "additionalProperties": false,
+  "description": "A tile with one number: a count, a sum or an average of a table.",
+  "x-pl": "Kafelek z jedną liczbą: liczbą wierszy, sumą albo średnią z tabeli.",
+  "required": ["id", "type", "config"],
+  "x-props": ["grid_item"],
+  "properties": {
+    "type": {"type": "string", "enum": ["stat"], "description": "Widget type: stat tile.", "x-pl": "Typ widgetu: kafelek statystyki."},
+    "config": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "What the tile counts and how the number looks.",
+      "x-pl": "Co liczy kafelek i jak wygląda liczba.",
+      "required": ["tableId"],
+      "x-props": ["text_block", "frame", "widget_common"],
+      "properties": {
+        "tableId": {"type": "string", "minLength": 1, "x-ref": "table", "description": "Table the number is counted from.", "x-pl": "Tabela, z której liczona jest liczba."},
+        "aggregation": {"type": "string", "enum": ["count_records", "sum", "avg", "median", "min", "max", "range", "std_dev", "earliest_date", "latest_date", "date_range_days", "date_range_months", "count_empty", "count_filled", "count_unique", "percent_empty", "percent_filled", "percent_unique"], "description": "How the rows become one number: count_records counts rows; sum/avg/median/min/max/range/std_dev summarise a number field; earliest_date/latest_date/date_range_* a date field; count_*/percent_* measure how full a field is.", "x-pl": "Jak wiersze stają się jedną liczbą: count_records liczy wiersze; sum/avg/median/min/max/range/std_dev podsumowują pole liczbowe; earliest_date/latest_date/date_range_* pole daty; count_*/percent_* mierzą zapełnienie pola."},
+        "field": {"type": "string", "x-ref": "field", "x-role": "the stat aggregate",
+          "x-fieldKindsBy": {"key": "aggregation", "map": {
+            "sum": ["number"], "avg": ["number"], "median": ["number"], "min": ["number"], "max": ["number"], "range": ["number"], "std_dev": ["number"],
+            "earliest_date": ["date"], "latest_date": ["date"], "date_range_days": ["date"], "date_range_months": ["date"]}},
+          "description": "Field the aggregation runs over; empty for count_records.", "x-pl": "Pole, po którym liczona jest agregacja; puste przy count_records."},
+        "_fieldLabel": {"type": "string", "readOnly": true, "description": "Cached title of the field.", "x-pl": "Zapamiętana nazwa pola."},
+        "filters": {"x-use": "filter_tree", "description": "Only rows passing this filter are counted.", "x-pl": "Liczone są tylko wiersze spełniające ten filtr."},
+        "multiAgg": {"type": ["object", "null"], "additionalProperties": false, "description": "A number computed from several tables, e.g. A-B.", "x-pl": "Liczba wyliczona z kilku tabel, np. A-B.", "properties": {
+          "sources": {"type": "object", "description": "Letter -> {tableId, field, fn, filters}: the tables the formula reads.", "x-pl": "Litera -> {tableId, field, fn, filters}: tabele czytane przez formułę."},
+          "formula": {"type": "string", "description": "Arithmetic over the source letters, e.g. A+B.", "x-pl": "Działanie na literach źródeł, np. A+B."}
+        }},
+        "format": {"type": "string", "enum": ["number", "currency_pln", "currency_eur", "currency_usd", "percent", "date"], "description": "Legacy number format (before prefix / suffix): currency_* and percent add a prefix / suffix when those are unset; date shows the value as a date. Still read; set prefix / suffix instead.", "x-pl": "Stary format liczby (sprzed prefix / suffix): currency_* i percent dodają prefiks / sufiks, gdy te są puste; date pokazuje wartość jako datę. Nadal czytany; ustawiaj prefix / suffix."}, "prefix": {"type": ["string", "null"], "description": "Text before the number; empty inherits from the field.", "x-pl": "Tekst przed liczbą; pusty dziedziczy z pola."},
+        "suffix": {"type": ["string", "null"], "description": "Text after the number; empty inherits from the field.", "x-pl": "Tekst po liczbie; pusty dziedziczy z pola."},
+        "decimals": {"type": ["integer", "null"], "minimum": 0, "maximum": 4, "description": "Decimal places shown.", "x-pl": "Liczba miejsc po przecinku."},
+        "separator": {"type": ["string", "null"], "enum": ["no_formatting", "space_comma", "space_period", "comma_period", "period_comma", null], "description": "Thousands and decimal separators.", "x-pl": "Separatory tysięcy i części dziesiętnych."},
+        "textSize": {"type": "string", "enum": ["xs", "sm", "md", "lg", "xl"], "description": "Size of the number.", "x-pl": "Wielkość liczby."},
+        "colorRules": {"type": "array", "description": "Colour the number or the tile by threshold.", "x-pl": "Kolor liczby albo kafelka zależny od progu.", "items": {"type": "object", "additionalProperties": false, "description": "One threshold rule.", "x-pl": "Jedna reguła progu.", "properties": {
+          "id": {"type": "string", "description": "Rule id; otherwise marks the fallback rule.", "x-pl": "Id reguły; otherwise oznacza regułę domyślną."},
+          "operator": {"type": "string", "enum": ["=", "!=", ">", "<", ">=", "<=", "otherwise"], "description": "Comparison between the number and the value.", "x-pl": "Porównanie liczby z wartością."},
+          "value": {"type": ["string", "number"], "description": "Threshold value.", "x-pl": "Wartość progu."},
+          "color": {"type": "string", "description": "Colour (hex) used when the rule holds.", "x-pl": "Kolor (hex) użyty, gdy reguła jest spełniona."},
+          "applyBg": {"type": "boolean", "description": "Colour the tile background, not the number.", "x-pl": "Koloruj tło kafelka, a nie liczbę."},
+          "blink": {"type": "boolean", "description": "The tile blinks while the rule holds.", "x-pl": "Kafelek miga, gdy reguła jest spełniona."},
+          "hide": {"type": "boolean", "description": "The number is hidden while the rule holds.", "x-pl": "Liczba jest ukryta, gdy reguła jest spełniona."}
+        }}},
+        "goal": {"type": "object", "additionalProperties": false, "description": "Progress bar toward a target.", "x-pl": "Pasek postępu do celu.", "properties": {
+          "enabled": {"type": "boolean", "description": "Shows the progress bar.", "x-pl": "Pokazuje pasek postępu."},
+          "target": {"type": "number", "minimum": 0, "description": "The target value.", "x-pl": "Wartość docelowa."}
+        }},
+        "dateField": {"type": "string", "x-ref": "field", "x-fieldKinds": ["date"], "x-role": "the comparison date", "description": "Date field for the period comparison and the sparkline.", "x-pl": "Pole daty do porównania okresów i wykresu trendu."},
+        "dateFieldUidt": {"type": "string", "description": "Type of that date field.", "x-pl": "Typ tego pola daty."},
+        "comparison": {"type": "object", "additionalProperties": false, "description": "Change against the previous period, with an arrow.", "x-pl": "Zmiana względem poprzedniego okresu, ze strzałką.", "properties": {
+          "enabled": {"type": "boolean", "description": "Shows the comparison.", "x-pl": "Pokazuje porównanie."},
+          "period": {"type": "string", "enum": ["month", "quarter", "year"], "description": "Length of the compared period.", "x-pl": "Długość porównywanego okresu."},
+          "goodDirection": {"type": "string", "enum": ["up", "down"], "description": "Which direction is shown as good (green).", "x-pl": "Który kierunek jest dobry (zielony)."},
+          "dateField": {"type": "string", "x-ref": "field", "x-fieldKinds": ["date"], "x-role": "the comparison date", "description": "Older place of the comparison date field.", "x-pl": "Starsze miejsce pola daty porównania."},
+          "dateFieldUidt": {"type": "string", "description": "Type of that date field.", "x-pl": "Typ tego pola daty."}
+        }},
+        "sparkline": {"type": "object", "additionalProperties": false, "description": "The last twelve periods as a small line.", "x-pl": "Ostatnie dwanaście okresów jako mała linia.", "properties": {
+          "enabled": {"type": "boolean", "description": "Shows the sparkline.", "x-pl": "Pokazuje linię trendu."}
+        }},
+        "onClick": {"type": "object", "additionalProperties": false, "description": "What a click on the number does.", "x-pl": "Co robi kliknięcie liczby.", "properties": {
+          "action": {"type": "string", "enum": ["filtered_list", "none"], "description": "filtered_list: opens the counted records; none: nothing.", "x-pl": "filtered_list: otwiera policzone rekordy; none: nic."}
+        }},
+        "onClickPerms": {"x-use": "perms"},
+        "statJump": {"type": "object", "additionalProperties": false, "description": "An icon that jumps to another page or widget.", "x-pl": "Ikona przenosząca na inną stronę albo widget.", "properties": {
+          "enabled": {"type": "boolean", "description": "Shows the jump icon.", "x-pl": "Pokazuje ikonę przejścia."},
+          "url": {"type": ["string", "null"], "description": "Target address.", "x-pl": "Adres docelowy."},
+          "pageId": {"type": ["string", "null"], "description": "Target page.", "x-pl": "Strona docelowa."},
+          "pageViewId": {"type": ["string", "null"], "description": "Tab of the target page.", "x-pl": "Zakładka strony docelowej."},
+          "sectionId": {"type": ["string", "null"], "description": "Section of the target page.", "x-pl": "Sekcja strony docelowej."},
+          "widgetId": {"type": ["string", "null"], "description": "Target widget.", "x-pl": "Widget docelowy."},
+          "tabId": {"type": ["string", "null"], "description": "Filter tab selected on arrival.", "x-pl": "Zakładka filtra wybrana po przejściu."},
+          "viewId": {"type": ["string", "null"], "description": "View of the target widget.", "x-pl": "Widok widgetu docelowego."},
+          "recordSectionId": {"type": ["string", "null"], "description": "Record section to open.", "x-pl": "Sekcja rekordu do otwarcia."},
+          "recordTabId": {"type": ["string", "null"], "description": "Record tab to open.", "x-pl": "Zakładka rekordu do otwarcia."},
+          "recordWidgetId": {"type": ["string", "null"], "description": "Record widget to open.", "x-pl": "Widget rekordu do otwarcia."}
+        }},
+        "statJumpPerms": {"x-use": "perms"},
+        "listTable": {"x-use": "drill_list"},
+        "drillWidthPx": {"type": "integer", "minimum": 0, "description": "Width of the drill panel in pixels.", "x-pl": "Szerokość panelu listy w pikselach."},
+        "drillWidthResizable": {"type": "boolean", "description": "The reader can resize the drill panel.", "x-pl": "Czytelnik może zmieniać szerokość panelu listy."}
+      }
+    }
+  }
+}

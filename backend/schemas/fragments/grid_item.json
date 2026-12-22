@@ -1,0 +1,11 @@
+{
+  "properties": {
+    "id": {"type": "string", "minLength": 1, "description": "Stable widget id on the page, e.g. w_ab12cd.", "x-pl": "Stały identyfikator widgetu na stronie, np. w_ab12cd."},
+    "x": {"type": "integer", "minimum": 0, "maximum": 23, "description": "Column the widget starts in (24-column grid).", "x-pl": "Kolumna, od której zaczyna się widget (siatka 24 kolumn)."},
+    "y": {"type": "integer", "minimum": 0, "description": "Row the widget starts in.", "x-pl": "Wiersz, od którego zaczyna się widget."},
+    "w": {"type": "integer", "minimum": 1, "maximum": 24, "description": "Width in grid columns.", "x-pl": "Szerokość w kolumnach siatki."},
+    "h": {"type": "integer", "minimum": 1, "description": "Height in grid rows.", "x-pl": "Wysokość w wierszach siatki."},
+    "minH": {"type": "integer", "readOnly": true, "description": "Smallest height the grid allows, set by the editor.", "x-pl": "Najmniejsza wysokość dopuszczana przez siatkę, ustawia ją edytor."},
+    "maxH": {"type": "integer", "readOnly": true, "description": "Largest height the grid allows, set by the editor.", "x-pl": "Największa wysokość dopuszczana przez siatkę, ustawia ją edytor."}
+  }
+}

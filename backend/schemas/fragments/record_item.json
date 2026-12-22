@@ -1,0 +1,33 @@
+{
+  "properties": {
+    "name": {"type": "string", "description": "Name shown in the picker.", "x-pl": "Nazwa widoczna przy wyborze."},
+    "sections": {"type": "array", "description": "The stacked sections of the record.", "x-pl": "Sekcje rekordu, jedna pod drugą.", "items": {"type": "object", "additionalProperties": false, "required": ["id", "body"], "description": "One section: a header and a grid of widgets.", "x-pl": "Jedna sekcja: nagłówek i siatka widgetów.", "properties": {
+      "id": {"type": "string", "minLength": 1, "description": "Stable section id.", "x-pl": "Stały identyfikator sekcji."},
+      "viewId": {"type": "string", "description": "The tab this section is on: an id from the views of the layout. Record layouts only; not read on a form.", "x-pl": "Zakładka, na której jest sekcja: id z views układu. Tylko układy rekordu; w formularzu nieczytane."},
+      "header": {"type": "object", "additionalProperties": false, "description": "The section's header.", "x-pl": "Nagłówek sekcji.", "x-props": ["text_block", "frame", "access", "user_filters", "button_bar"], "properties": {
+        "filterTableId": {"type": ["string", "null"], "x-ref": "table", "description": "Table the section's filter tabs and dropdowns filter on (record designer, User filters tab of a section).", "x-pl": "Tabela, którą filtrują zakładki i rozwijane filtry sekcji (projektant rekordu, zakładka User filters sekcji)."},
+        "visible": {"type": "boolean", "description": "The header bar is shown.", "x-pl": "Pasek nagłówka jest widoczny."},
+        "buttons": {"x-use": "buttons"},
+        "pdf": {"x-use": "pdf"},
+        "badges": {"type": "array", "items": {"type": "object"}, "description": "Small value badges next to the title.", "x-pl": "Małe znaczniki wartości obok tytułu."},
+        "defaultCollapsed": {"type": "boolean", "description": "The section opens folded.", "x-pl": "Sekcja otwiera się zwinięta."},
+        "visibleWhen": {"x-use": "record_visible_when"},
+        "visibleWhenMode": {"type": "string", "enum": ["collapse"], "description": "collapse: a failing rule folds the section instead of hiding it.", "x-pl": "collapse: niespełniona reguła zwija sekcję zamiast ją ukrywać."}
+      }},
+      "body": {"type": "object", "additionalProperties": false, "required": ["kind"], "description": "The widgets of the section.", "x-pl": "Widgety sekcji.", "properties": {
+        "kind": {"type": "string", "enum": ["composer"], "description": "Always composer: a free grid.", "x-pl": "Zawsze composer: swobodna siatka."},
+        "grid": {"type": "array", "items": {"x-use": "grid_cell"}, "description": "Where each widget sits.", "x-pl": "Gdzie stoi każdy widget."},
+        "widgets": {"type": "object", "x-values": {"x-use": "record_widget"}, "description": "Widget id -> the widget.", "x-pl": "Id widgetu -> widget."}
+      }}
+    }}},
+    "grid": {"type": "array", "items": {"x-use": "grid_cell"}, "description": "Legacy body without sections: where each widget sits. Still read and written when the item has no sections (recordlayout_schema, RecordLayoutDesigner, RecordDetailBody); use sections for new layouts.", "x-pl": "Stara treść bez sekcji: gdzie stoi każdy widget. Nadal czytana i zapisywana, gdy pozycja nie ma sekcji (recordlayout_schema, RecordLayoutDesigner, RecordDetailBody); nowe układy budują sekcje."},
+    "widgets": {"type": "object", "x-values": {"x-use": "record_widget"}, "description": "Legacy body without sections: widget id -> the widget.", "x-pl": "Stara treść bez sekcji: id widgetu -> widget."},
+    "headerGrid": {"type": "array", "items": {"x-use": "grid_cell"}, "description": "Where the widgets of the pinned header sit.", "x-pl": "Gdzie stoją widgety przypiętego nagłówka."},
+    "headerWidgets": {"type": "object", "x-values": {"x-use": "record_widget"}, "description": "Widgets of the pinned header.", "x-pl": "Widgety przypiętego nagłówka."},
+    "submitLabel": {"type": "string", "maxLength": 60, "description": "Text on the submit button.", "x-pl": "Tekst na przycisku wysłania."},
+    "upsertKeyFieldId": {"type": "string", "x-ref": "field", "x-role": "the upsert key", "description": "Submit updates the row with the same value in this field instead of adding one.", "x-pl": "Wysłanie aktualizuje wiersz z tą samą wartością tego pola zamiast dodawać nowy."},
+    "formW": {"type": "integer", "description": "Width of the form in pixels.", "x-pl": "Szerokość formularza w pikselach."},
+    "setupW": {"type": "integer", "readOnly": true, "description": "Width of the designer's setup panel, remembered by the editor.", "x-pl": "Szerokość panelu ustawień projektanta, zapamiętywana przez edytor."},
+    "_rev": {"type": "integer", "readOnly": true, "description": "Server revision of this item.", "x-pl": "Rewizja serwera dla tej pozycji."}
+  }
+}

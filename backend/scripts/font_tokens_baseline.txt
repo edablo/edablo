@@ -1,0 +1,8 @@
+# Off-scale lettering still present per file (T971).
+# The scale: named Tailwind sizes incl. text-2xs (11/15).
+# Counted here: arbitrary text-[N px|rem|em] classes and inline
+# numeric fontSize literals. NOT counted: fontSize keys under
+# src/widgets/Chart/ and src/widgets/CadViewer/ (chart/canvas
+# options, not CSS). Literals under 11px are the below-legible
+# burn-down head. Format: <count> <path relative to frontend/>.
+# Debt, not permission; lock progress in with --regen.

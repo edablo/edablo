@@ -1,0 +1,100 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# backend/automation_integration_guard.py -- T2438 (Gemini audit part 23, point 3).
+#
+# Two things a workflow write must never take from the client:
+#   * the integration a node's service runs under. router_automations used to
+#     catch a failure of _wf_bot_integration(), print it and send the client's
+#     service on -- so a client-supplied integration_id (another tenant's, or the
+#     default integration whose authorized user is the Baserow superuser) reached
+#     Baserow. pin() sets it server-side or refuses the write (503);
+#   * who gets the workflow's failure mails. Baserow takes any global auth_user
+#     id in notification_recipient_ids; checked_recipients() allows only members
+#     of the tenant's own workspace.
+# Kept out of router_automations.py, which sits on its file-size cap.
+
+from fastapi import HTTPException
+
+
+def pin(wf_bot_integration, res, tenant_id, wf_id, wf_name) -> int:
+    """The workflow's bot integration id, or 503 -- never a fallback."""
+    try:
+        return wf_bot_integration(res, tenant_id, wf_id, wf_name)
+    except Exception as e:
+        print(f"[T2438] bot integration pin failed wf={wf_id}: {e}")
+        raise HTTPException(status_code=503,
+                            detail="Could not prepare this automation's identity; nothing was "
+                                   "saved. Try again in a moment.")
+
+
+def give_back_key(key, tenant_id) -> None:
+    """Revoke an automation key minted for a node that was then not written."""
+    from .router_automation_keys import revoke_key_by_value
+    try:
+        revoke_key_by_value(key, tenant_id)
+    except Exception as exc:
+        print(f"[T1746] orphan key not revoked: {exc}")
+
+
+def _workspace_member_ids(workspace_id) -> set:
+    """Baserow user ids of the PEOPLE of this tenant's workspace. T2462 (R2-07): the
+    platform's own Baserow account and the automation bots are members of it too
+    (the collaborator picker leaves them out, T206 / T2430), and they do not get a
+    company's failure mails."""
+    from .baserow_admin import BASEROW_ADMIN_EMAIL
+    from .baserow_identity import BOT_EMAIL_DOMAIN
+    from .pg import pg_connect
+    conn = pg_connect()
+    try:
+        cur = conn.cursor()
+        cur.execute("SELECT wu.user_id FROM core_workspaceuser wu "
+                    "JOIN auth_user u ON u.id = wu.user_id "
+                    "WHERE wu.workspace_id=%s AND u.is_active "
+                    "AND NOT u.is_staff AND NOT u.is_superuser "
+                    "AND u.email NOT LIKE %s AND LOWER(u.email) <> %s",
+                    (int(workspace_id), "%@" + BOT_EMAIL_DOMAIN, (BASEROW_ADMIN_EMAIL or "").lower()))
+        out = {int(r[0]) for r in cur.fetchall()}
+        cur.close()
+        return out
+    finally:
+        conn.close()
+
+
+def checked_recipients(ids, workspace_id) -> list:
+    """`ids` as ints when every one is a member of the workspace; else 403/422."""
+    try:
+        want = {int(x) for x in ids}
+    except (TypeError, ValueError):
+        raise HTTPException(status_code=422, detail="notification_recipient_ids must be user ids")
+    if want - _workspace_member_ids(workspace_id):
+        raise HTTPException(status_code=403,
+                            detail="Notifications go only to members of this workspace.")
+    return sorted(want)
+
+
+def owner_recipient_ids(tenant_id, workspace_id) -> list:
+    """[Baserow user id of the company's owner], the first active owner who has an
+    account in the workspace; [] when none has one yet. An empty list loses no mail:
+    scripts/automation_alert_scan sends every failure to the owner's login address."""
+    from .alert_recipients import active_owner_emails
+    from .baserow_identity import baserow_user_id
+    owners = active_owner_emails(tenant_id)
+    members = _workspace_member_ids(workspace_id) if owners else set()
+    for email in owners:
+        uid = baserow_user_id(tenant_id, email)
+        if uid and int(uid) in members:
+            return [int(uid)]
+    return []
+
+
+def owner_gets_failures(br_j, tenant_id, res, wf):
+    """T2469: Baserow makes the account that CREATES a workflow its failure recipient,
+    and the panel creates with the platform's account. Hand a new workflow over to the
+    company's owner. Never fails the creation -- the workflow already exists."""
+    from .observability.swallow import swallow
+    try:
+        ids = owner_recipient_ids(tenant_id, res["workspace_id"])
+        out = br_j(f"/api/automation/workflows/{wf['id']}/", "PATCH", {"notification_recipient_ids": ids})
+        return out if isinstance(out, dict) else wf
+    except Exception:
+        swallow("automations.owner_gets_failures", tenant=tenant_id)
+        return wf

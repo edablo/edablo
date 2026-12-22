@@ -1,0 +1,152 @@
+{
+ "source": "edablo-data/sandbox/draft/record_forms/1199.json on production, read 2026-10-29 (page configs through GET /api/page-config/<id>?draft=1)",
+ "how": "readOnly keys removed by builder_schema.strip_internal (what an AI would have had to generate)",
+ "config": {
+  "forms": [
+   {
+    "formId": "f_t1165",
+    "name": "T1165 signup",
+    "upsertKeyFieldId": "field_15136",
+    "sections": [
+     {
+      "id": "s1",
+      "header": {
+       "visible": false,
+       "title": "",
+       "frameStyle": "none",
+       "bgColor": "none",
+       "buttons": [],
+       "print": true,
+       "pdf": {
+        "enabled": false,
+        "header": false,
+        "orientation": "auto",
+        "colors": true,
+        "title": "",
+        "filename": "",
+        "visibleTo": [],
+        "ownerOnly": false
+       }
+      },
+      "body": {
+       "kind": "composer",
+       "grid": [
+        {
+         "i": "w_name",
+         "x": 0,
+         "y": 0,
+         "w": 24,
+         "h": 4
+        },
+        {
+         "i": "w_notes",
+         "x": 0,
+         "y": 4,
+         "w": 24,
+         "h": 4
+        },
+        {
+         "i": "w_parent",
+         "x": 0,
+         "y": 8,
+         "w": 24,
+         "h": 4
+        }
+       ],
+       "widgets": {
+        "w_name": {
+         "type": "field",
+         "config": {
+          "fieldId": "field_15136"
+         }
+        },
+        "w_notes": {
+         "type": "field",
+         "config": {
+          "fieldId": "field_15137"
+         }
+        },
+        "w_parent": {
+         "type": "field",
+         "config": {
+          "fieldId": "field_15143",
+          "titleMode": "visible",
+          "locked": true,
+          "defaultMode": "dynamic",
+          "dynamicSource": "parentRecord"
+         }
+        }
+       }
+      }
+     }
+    ],
+    "headerGrid": [],
+    "headerWidgets": {}
+   },
+   {
+    "formId": "f_t1165_nokey",
+    "name": "T1165 no key",
+    "sections": [
+     {
+      "id": "s1",
+      "header": {
+       "visible": false,
+       "title": "",
+       "frameStyle": "none",
+       "bgColor": "none",
+       "buttons": [],
+       "print": true,
+       "pdf": {
+        "enabled": false,
+        "header": false,
+        "orientation": "auto",
+        "colors": true,
+        "title": "",
+        "filename": "",
+        "visibleTo": [],
+        "ownerOnly": false
+       }
+      },
+      "body": {
+       "kind": "composer",
+       "grid": [
+        {
+         "i": "w_name",
+         "x": 0,
+         "y": 0,
+         "w": 24,
+         "h": 4
+        },
+        {
+         "i": "w_notes",
+         "x": 0,
+         "y": 4,
+         "w": 24,
+         "h": 4
+        }
+       ],
+       "widgets": {
+        "w_name": {
+         "type": "field",
+         "config": {
+          "fieldId": "field_15136"
+         }
+        },
+        "w_notes": {
+         "type": "field",
+         "config": {
+          "fieldId": "field_15137"
+         }
+        }
+       }
+      }
+     }
+    ],
+    "headerGrid": [],
+    "headerWidgets": {}
+   }
+  ],
+  "_v": 1,
+  "tableId": 1199
+ }
+}

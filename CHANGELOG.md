@@ -1,0 +1,120 @@
+# Changelog
+
+All notable changes of the self-hosted edablo are recorded here, one entry per release.
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the
+version numbers follow [Semantic Versioning](https://semver.org/): MAJOR asks you to do
+something when updating, MINOR adds features, PATCH fixes things.
+
+## [Unreleased]
+
+## [1.0.0] - not yet released
+
+First self-hosted release.
+
+**If you installed from an earlier build:** unpack the files of this folder again
+(`selfhosted/README.md`, section 6) and run `docker compose up -d`. The networks changed and
+there is a new small service, `print-gate`; your data and `.env` stay as they are.
+
+### Security
+
+- Every service reaches only what it needs. The PDF service reaches nothing at all, not even the
+  panel; the MCP server no longer shares a network with the database and Baserow.
+- The containers run without the rights they do not use, the panel's program files are read-only,
+  and memory has ceilings (`PANEL_MEMORY`, `PDF_MEMORY`).
+- `restore.sh` reads the file archives of a backup first and refuses names, links and special
+  files that would leave the volume. The database password no longer appears on a command line.
+- The installer checks every answer before it writes `.env`, and leaves no copy of it behind.
+- `routes.sh` looks into an imported map before unpacking it, tests it without rights and within
+  limits, downloads over https only, and never leaves a copy of `.env` behind.
+- The included Caddy keeps the secret address of the MCP server out of its log and answers on
+  `/mcp` only at the main address. New headers: `Permissions-Policy`, `form-action`.
+- A backup does not contain `EDABLO_ADMIN_PASSWORD`, and the log reminds you to clear it.
+- A new `.env` has a monthly AI ceiling of 50 USD.
+
+### Added
+
+- **Install with one command:** `curl -fsSL https://edablo.com/install.sh | sh`. The script
+  checks Docker and Compose, takes the installation files out of the release image, asks
+  five questions, runs `init-env.sh`, starts everything and prints the address and how to
+  sign in. Run again, it only starts the existing installation. No telemetry. The manual
+  steps stay in `selfhosted/README.md`.
+
+- **My copy.** The owner downloads the whole company (tables, attachments, pages, settings) as
+  one file, encrypted with a key that is made in the browser and never reaches the server.
+  Workspace > My copy, and **Download** next to a snapshot. Snapshots now also hold the
+  pages and settings of their moment. **Every day** does it by itself: the server makes a copy
+  at the chosen hour, a small Windows program fetches it and the new attachments, and the
+  owners get an e-mail after 3 days without a download. Files wait in `/data/copies` for at most 7 days.
+  **Put a copy back** checks a copy, shows what is in it, snapshots the present state and adds
+  the tables and pages next to what is there; one click removes them again.
+  Manual: "My copy".
+
+- **Encrypted backups of the server, by themselves.** `./backup.sh --new-key FILE` encrypts every
+  backup with a key the server does not keep, `./backup.sh --nightly 03:00` makes one every
+  night and deletes the old ones, `./restore.sh --key FILE` puts an encrypted one back.
+
+- **Your own AI assistant (MCP).** The image contains an MCP server (compose profile `mcp`):
+  Claude Desktop, claude.ai, Claude Code or any MCP client reads and changes records as one
+  person, with that person's personal token and within that person's role. With a designer
+  token (`edablo designer-token create|list|revoke`, for an owner, always with an end date)
+  the assistant also proposes tables, fields and pages. Off by default. Manual: "Connect
+  your AI (MCP)" and "Designer token".
+
+- **Attribution on public forms.** A form opened through a public link shows "Built on edablo
+  by EDAB Automation" under it. The licence requires it (NOTICE, additional term 1); with a
+  commercial licence `EDABLO_COMMERCIAL_LICENCE` in `.env` removes it. The same line in
+  **Settings > About** and on the sign-in page now also links to the website.
+
+- **Help answers from the manual.** The question mark in the top bar opens the whole manual
+  for everybody. Owners and designers can also ask a question in any language and get an
+  answer with links to the chapters it comes from. Asking needs your Anthropic key. The same
+  manual is open to your own AI: `GET /api/docs/search` and `GET /api/docs/page` with a
+  personal token. Manual: "Help in the panel".
+
+- Optional rule in **Workspace → Users**: require two-factor sign-in for owners and designers.
+  Off by default; API tokens and connectors are not affected. For emergencies on your own
+  server: `EDABLO_TWOFA_RULE=off` suspends the rule, `edablo reset-2fa <e-mail>` removes one
+  person's lost second step.
+
+- Docker package: the edablo panel, Baserow 2.4.1 and Postgres, started with
+  `docker compose up -d`. The first start creates the organisation and its owner account.
+- The panel connects to Postgres as its own role `edablo_panel`, which is **not a
+  superuser**: it reads and writes the records, and cannot reach the database server's
+  files, other roles or other databases. The service `db-setup` creates the role on every
+  start (its password lives in the volume `db_secret`, not in `.env`). An installation made
+  before this is switched over by the next `docker compose up -d` with the new files.
+- **One company or many.** `./init-env.sh` asks. One company is the default. Many
+  companies is for a group of your own companies: an operator's panel where you add them,
+  each with its own address, database and users. An installation that started with one
+  company can be switched later in **Settings → About**; the panel copies the whole database
+  to `/data/backups` first and does not switch if that fails. The README says what the licence
+  allows.
+- Your data in tables, and pages you design in the panel: tables, boards, calendars,
+  charts, record forms and layouts, file attachments.
+- Users with roles and permissions, invitations, two-factor authentication.
+- E-mail over your own SMTP server (Gmail, Microsoft 365, web hosting) or through a
+  webhook, with a test button in **Workspace → Integrations**.
+- Interface in English, Polish, German, Spanish and Italian.
+- AI features on your own Anthropic API key, with an optional monthly cost ceiling
+  (`AI_MONTHLY_LIMIT_USD`).
+- PDF export and printing (Gotenberg), optional HTTPS with an automatic certificate (Caddy).
+- Updates with `docker compose pull && docker compose up -d`; database migrations run at
+  start. The owner is told when a newer release exists (optional, can be switched off).
+- `backup.sh` and `restore.sh` for the database, the files, the settings and `.env`.
+- Optional fixes for Baserow, built on your server (`baserow-patch/`).
+- **Workspace → Integrations**: which outside services are connected, how to connect the
+  others, a test of each one, and the addresses for n8n. Every setting is described in
+  `.env.example`.
+- `edablo api-token`: a token for another program, such as n8n.
+- **Your own route server** (optional): `./routes.sh` builds a road map of the area you choose
+  and switches on the included OSRM, so the coordinates of your stops stay on your server. It
+  checks memory and disk first, and can take a map built on another machine.
+- Licence notices of the third-party software inside (`THIRD_PARTY_NOTICES.md`).
+- **Licence: GNU AGPL, version 3 or later** (`LICENSE`, `NOTICE`), with a trademark policy
+  for the name and the logo (`TRADEMARKS.md`). **Settings → About** and the sign-in page
+  link to the source code.
+
+### Not included
+
+- n8n, previews of Office files and of STEP files larger than 20 MB (smaller STEP files
+  open in the browser), self-service recovery from inside the panel.

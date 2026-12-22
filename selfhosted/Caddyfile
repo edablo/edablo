@@ -1,0 +1,82 @@
+# EDABLO behind Caddy: certificate, security headers, live updates.
+{
+	# Many companies (EDABLO_MODE=multi): each company's address gets its certificate the
+	# first time somebody opens it, and only if the panel knows that company. With one
+	# company the panel answers "no" to every such question, so nothing is ever issued.
+	on_demand_tls {
+		ask http://panel:8080/api/installation/known-host
+	}
+	# There is no access log. An error (say, the MCP server is down) is logged with the
+	# address asked for, and /mcp/<secret> IS the key to somebody's data: the secret is cut.
+	log default {
+		format filter {
+			wrap json
+			request>uri regexp "/mcp/[^/?]+" "/mcp/[hidden]"
+		}
+	}
+}
+
+(edablo) {
+	encode zstd gzip
+
+	# Above the panel's own limit (MAX_UPLOAD_MB, 600), so users meet the panel's message.
+	request_body {
+		max_size 640MB
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "SAMEORIGIN"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		# Camera: the barcode scanner. Position: "use my location" in the address field.
+		Permissions-Policy "camera=(self), geolocation=(self), microphone=(), payment=(), usb=(), serial=(), bluetooth=()"
+		-Server
+	}
+
+	# The STEP viewer's worker needs eval; every other path gets the strict policy. Two
+	# exclusive matchers, because a header line without one would overwrite the other.
+	@not_occt not path /panel/assets/occtWorker-*.js
+	header @not_occt Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://tile.openstreetmap.org; font-src 'self' data:; connect-src 'self' blob:; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
+	header /panel/assets/occtWorker-*.js Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-eval'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'"
+
+	# Files stored by users, and pictures of map providers, are never run as a page of this
+	# site. Not here: /api/preview (always a PDF the panel made, and a sandboxed PDF does not
+	# print), /api/sidebar/logo and /api/image-proxy (the panel sends a stricter policy).
+	@stored_bytes path /api/file* /api/thumbnail* /api/cad/derivative* /api/map/tiles/*
+	header @stored_bytes +Content-Security-Policy "sandbox"
+
+	handle /api/sse/* {
+		reverse_proxy panel:8080 {
+			flush_interval -1
+		}
+	}
+	handle {
+		reverse_proxy panel:8080
+	}
+}
+
+# The MCP server for AI assistants (profile `mcp`). Without that profile nothing listens
+# there and the address answers 502. Only on the main address: it serves ONE company (or
+# each caller's token), so the other companies' addresses have no such door.
+(mcp) {
+	@mcp path /mcp /mcp/*
+	handle @mcp {
+		reverse_proxy mcp:8090 {
+			flush_interval -1
+		}
+	}
+}
+
+{$EDABLO_DOMAIN} {
+	import mcp
+	import edablo
+}
+
+# The companies of an installation for many: <name>.<EDABLO_DOMAIN>.
+*.{$EDABLO_DOMAIN} {
+	tls {
+		on_demand
+	}
+	import edablo
+}

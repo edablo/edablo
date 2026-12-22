@@ -1,0 +1,200 @@
+{
+  "$comment": "T2121: widgets/Calculator (Data = Config.jsx). Inputs + formulas + results, nothing saved. Formulas are the panel formula language evaluated by POST /api/calc/eval (backend/formula_eval.py); x-check calculator runs the SAME evaluator over the proposal, so a formula the widget cannot compute is refused.",
+  "type": "object",
+  "additionalProperties": false,
+  "description": "What-if: the viewer types numbers, formulas answer; nothing is saved.",
+  "x-pl": "Co-jeśli: czytelnik wpisuje liczby, formuły odpowiadają; nic nie jest zapisywane.",
+  "required": [
+    "id",
+    "type",
+    "config"
+  ],
+  "x-props": [
+    "grid_item"
+  ],
+  "properties": {
+    "type": {
+      "type": "string",
+      "enum": [
+        "calculator"
+      ],
+      "description": "Widget type: calculator.",
+      "x-pl": "Typ widgetu: kalkulator."
+    },
+    "config": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "inputs",
+        "outputs"
+      ],
+      "description": "Inputs and result formulas.",
+      "x-pl": "Pola wejściowe i formuły wyników.",
+      "x-props": [
+        "text_block",
+        "frame",
+        "widget_common"
+      ],
+      "properties": {
+        "inputs": {
+          "type": "array",
+          "minItems": 1,
+          "description": "What the viewer types: a price, a quantity, a rate.",
+          "x-pl": "Co wpisuje czytelnik: cena, ilość, stawka.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "key",
+              "label"
+            ],
+            "description": "One input.",
+            "x-pl": "Jedno pole wejściowe.",
+            "properties": {
+              "key": {
+                "type": "string",
+                "description": "Stable id, unique among inputs and results (lowercase, e.g. price).",
+                "x-pl": "Stały identyfikator, unikalny wśród wejść i wyników (małe litery, np. price).",
+                "minLength": 1
+              },
+              "label": {
+                "type": "string",
+                "description": "Label; formulas name the input by it: field('Price').",
+                "x-pl": "Etykieta; formuły nazywają pole nią: field('Cena').",
+                "minLength": 1
+              },
+              "kind": {
+                "type": "string",
+                "description": "number = typed number, select = a choice from options.",
+                "x-pl": "number = wpisywana liczba, select = wybór z opcji.",
+                "enum": [
+                  "number",
+                  "select"
+                ]
+              },
+              "default": {
+                "type": [
+                  "number",
+                  "string"
+                ],
+                "description": "Value the input starts with.",
+                "x-pl": "Wartość początkowa."
+              },
+              "min": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "Lowest value allowed.",
+                "x-pl": "Najmniejsza dozwolona wartość."
+              },
+              "max": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "Highest value allowed.",
+                "x-pl": "Największa dozwolona wartość."
+              },
+              "step": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "Step of the number box.",
+                "x-pl": "Krok pola liczby."
+              },
+              "options": {
+                "type": "array",
+                "description": "Choices of a select input.",
+                "x-pl": "Opcje pola wyboru.",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "value"
+                  ],
+                  "description": "One choice.",
+                  "x-pl": "Jedna opcja.",
+                  "properties": {
+                    "value": {
+                      "type": [
+                        "string",
+                        "number"
+                      ],
+                      "description": "The value formulas see.",
+                      "x-pl": "Wartość widziana przez formuły."
+                    },
+                    "label": {
+                      "type": "string",
+                      "description": "Text shown.",
+                      "x-pl": "Pokazywany tekst."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "outputs": {
+          "type": "array",
+          "minItems": 1,
+          "description": "Results: formulas over the inputs, in order; a result may use an earlier one by its label.",
+          "x-pl": "Wyniki: formuły nad wejściami, po kolei; wynik może użyć wcześniejszego po jego etykiecie.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "key",
+              "label",
+              "formula"
+            ],
+            "description": "One result.",
+            "x-pl": "Jeden wynik.",
+            "properties": {
+              "key": {
+                "type": "string",
+                "description": "Stable id, unique among inputs and results.",
+                "x-pl": "Stały identyfikator, unikalny wśród wejść i wyników.",
+                "minLength": 1
+              },
+              "label": {
+                "type": "string",
+                "description": "Label shown; later formulas name the result by it.",
+                "x-pl": "Pokazywana etykieta; późniejsze formuły nazywają wynik nią.",
+                "minLength": 1
+              },
+              "formula": {
+                "type": "string",
+                "description": "Panel formula, e.g. field('Price') * field('Qty'); names inputs and earlier results by label.",
+                "x-pl": "Formuła panelu, np. field('Cena') * field('Ilość'); nazywa wejścia i wcześniejsze wyniki etykietą.",
+                "minLength": 1
+              },
+              "prefix": {
+                "type": "string",
+                "description": "Text before the number.",
+                "x-pl": "Tekst przed liczbą."
+              },
+              "suffix": {
+                "type": "string",
+                "description": "Text after the number (PLN, %).",
+                "x-pl": "Tekst po liczbie (PLN, %)."
+              },
+              "decimals": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "Decimal places shown.",
+                "x-pl": "Liczba miejsc po przecinku.",
+                "minimum": 0,
+                "maximum": 6
+              }
+            }
+          }
+        }
+      },
+      "x-check": "calculator"
+    }
+  }
+}

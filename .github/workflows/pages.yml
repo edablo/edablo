@@ -1,0 +1,49 @@
+# The documentation website on GitHub Pages. SWITCHED OFF: nothing is published until both
+#   1. Settings -> Pages -> Source is set to "GitHub Actions", and
+#   2. the repository variable PAGES_ENABLED is set to "true".
+# Then run it from the Actions tab once; after that it follows the releases.
+name: Publish documentation
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: vars.PAGES_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - name: Pango for the PDF
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq libpango-1.0-0 libpangoft2-1.0-0 fonts-dejavu-core
+      - name: Website and PDF
+        run: docs_site/build.sh
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: docs_site/_out/site
+
+  publish:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v5

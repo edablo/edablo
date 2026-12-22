@@ -1,0 +1,780 @@
+{
+ "id": "service",
+ "label": {
+  "en": "Service tickets",
+  "pl": "Zgłoszenia serwisowe",
+  "de": "Service-Tickets",
+  "es": "Avisos de servicio técnico",
+  "it": "Richieste di assistenza"
+ },
+ "description": {
+  "en": "Tickets on a board by status, the overdue ones counted on top, and the customers and devices they belong to.",
+  "pl": "Zgłoszenia na tablicy po statusach, przeterminowane policzone u góry, a obok klienci i urządzenia, których dotyczą.",
+  "de": "Tickets nach Status auf einem Board, die überfälligen oben gezählt, daneben die zugehörigen Kunden und Geräte.",
+  "es": "Avisos en un tablero por estado, los vencidos contados arriba y, al lado, los clientes y equipos a los que pertenecen.",
+  "it": "Richieste su una bacheca per stato, quelle scadute contate in alto e, accanto, i clienti e le apparecchiature a cui si riferiscono."
+ },
+ "category": "service",
+ "icon": "Wrench",
+ "tables": [
+  {
+   "key": "customers",
+   "name": {
+    "en": "Customers",
+    "pl": "Klienci",
+    "de": "Kunden",
+    "es": "Clientes",
+    "it": "Clienti"
+   },
+   "primary": {
+    "key": "name",
+    "name": {
+     "en": "Name",
+     "pl": "Nazwa",
+     "de": "Name",
+     "es": "Nombre",
+     "it": "Nome"
+    }
+   },
+   "fields": [
+    {
+     "key": "phone",
+     "name": {
+      "en": "Phone",
+      "pl": "Telefon",
+      "de": "Telefon",
+      "es": "Teléfono",
+      "it": "Telefono"
+     },
+     "type": "phone_number"
+    },
+    {
+     "key": "email",
+     "name": {
+      "en": "E-mail",
+      "pl": "E-mail",
+      "de": "E-Mail",
+      "es": "Correo electrónico",
+      "it": "E-mail"
+     },
+     "type": "email"
+    },
+    {
+     "key": "city",
+     "name": {
+      "en": "City",
+      "pl": "Miasto",
+      "de": "Stadt",
+      "es": "Ciudad",
+      "it": "Città"
+     },
+     "type": "text"
+    }
+   ],
+   "rows": [
+    {
+     "name": {
+      "en": "Sunrise Bakery",
+      "pl": "Piekarnia Wschód",
+      "de": "Bäckerei Morgenrot",
+      "es": "Panadería El Amanecer",
+      "it": "Panificio Alba"
+     },
+     "phone": {
+      "en": "+48 000 300 101",
+      "pl": "+48 000 300 101",
+      "de": "+49 160 33000101",
+      "es": "+34 611 300 101",
+      "it": "+39 331 300 0101"
+     },
+     "email": {
+      "en": "kontakt@sunrise.example",
+      "pl": "kontakt@sunrise.example",
+      "de": "kontakt@baeckerei-morgenrot.example",
+      "es": "contacto@panaderiaelamanecer.example",
+      "it": "info@panificioalba.example"
+     },
+     "city": {
+      "en": "Lublin",
+      "pl": "Lublin",
+      "de": "Leipzig",
+      "es": "Zaragoza",
+      "it": "Verona"
+     }
+    },
+    {
+     "name": {
+      "en": "City Dental",
+      "pl": "Stomatologia Miejska",
+      "de": "Zahnarztpraxis am Markt",
+      "es": "Clínica Dental Centro",
+      "it": "Studio Dentistico Centro"
+     },
+     "phone": {
+      "en": "+48 000 300 102",
+      "pl": "+48 000 300 102",
+      "de": "+49 160 33000102",
+      "es": "+34 611 300 102",
+      "it": "+39 331 300 0102"
+     },
+     "email": {
+      "en": "recepcja@citydental.example",
+      "pl": "recepcja@citydental.example",
+      "de": "empfang@praxis-am-markt.example",
+      "es": "recepcion@dentalcentro.example",
+      "it": "segreteria@dentisticocentro.example"
+     },
+     "city": {
+      "en": "Katowice",
+      "pl": "Katowice",
+      "de": "Stuttgart",
+      "es": "Bilbao",
+      "it": "Torino"
+     }
+    },
+    {
+     "name": {
+      "en": "Riverside Hotel",
+      "pl": "Hotel Nad Rzeką",
+      "de": "Hotel am Fluss",
+      "es": "Hotel Ribera",
+      "it": "Hotel Lungofiume"
+     },
+     "phone": {
+      "en": "+48 000 300 103",
+      "pl": "+48 000 300 103",
+      "de": "+49 160 33000103",
+      "es": "+34 611 300 103",
+      "it": "+39 331 300 0103"
+     },
+     "email": {
+      "en": "technik@riverside.example",
+      "pl": "technik@riverside.example",
+      "de": "technik@hotelamfluss.example",
+      "es": "mantenimiento@hotelribera.example",
+      "it": "manutenzione@hotellungofiume.example"
+     },
+     "city": {
+      "en": "Torun",
+      "pl": "Toruń",
+      "de": "Dresden",
+      "es": "Logroño",
+      "it": "Firenze"
+     }
+    },
+    {
+     "name": {
+      "en": "Paul Green",
+      "pl": "Paweł Zieliński",
+      "de": "Paul Wagner",
+      "es": "Pablo Martín",
+      "it": "Paolo Bianchi"
+     },
+     "phone": {
+      "en": "+48 000 300 104",
+      "pl": "+48 000 300 104",
+      "de": "+49 160 33000104",
+      "es": "+34 611 300 104",
+      "it": "+39 331 300 0104"
+     },
+     "email": {
+      "en": "pawel@example.com",
+      "pl": "pawel@example.com",
+      "de": "paul.wagner@mail.example",
+      "es": "pablo.martin@mail.example",
+      "it": "paolo.bianchi@mail.example"
+     },
+     "city": {
+      "en": "Lublin",
+      "pl": "Lublin",
+      "de": "Leipzig",
+      "es": "Zaragoza",
+      "it": "Verona"
+     }
+    }
+   ]
+  },
+  {
+   "key": "devices",
+   "name": {
+    "en": "Devices",
+    "pl": "Urządzenia",
+    "de": "Geräte",
+    "es": "Equipos",
+    "it": "Apparecchiature"
+   },
+   "primary": {
+    "key": "name",
+    "name": {
+     "en": "Device",
+     "pl": "Urządzenie",
+     "de": "Gerät",
+     "es": "Equipo",
+     "it": "Apparecchiatura"
+    }
+   },
+   "fields": [
+    {
+     "key": "customer",
+     "name": {
+      "en": "Customer",
+      "pl": "Klient",
+      "de": "Kunde",
+      "es": "Cliente",
+      "it": "Cliente"
+     },
+     "type": "link_row",
+     "to": "customers"
+    },
+    {
+     "key": "model",
+     "name": {
+      "en": "Model",
+      "pl": "Model",
+      "de": "Modell",
+      "es": "Modelo",
+      "it": "Modello"
+     },
+     "type": "text"
+    },
+    {
+     "key": "serial",
+     "name": {
+      "en": "Serial number",
+      "pl": "Numer seryjny",
+      "de": "Seriennummer",
+      "es": "Número de serie",
+      "it": "Numero di serie"
+     },
+     "type": "text"
+    },
+    {
+     "key": "installed",
+     "name": {
+      "en": "Installed on",
+      "pl": "Data instalacji",
+      "de": "Installiert am",
+      "es": "Fecha de instalación",
+      "it": "Data di installazione"
+     },
+     "type": "date"
+    },
+    {
+     "key": "warranty",
+     "name": {
+      "en": "Under warranty",
+      "pl": "Na gwarancji",
+      "de": "Unter Garantie",
+      "es": "En garantía",
+      "it": "In garanzia"
+     },
+     "type": "boolean"
+    }
+   ],
+   "rows": [
+    {
+     "name": {
+      "en": "Deck oven",
+      "pl": "Piec piekarniczy",
+      "de": "Etagenbackofen",
+      "es": "Horno de pisos",
+      "it": "Forno a platea"
+     },
+     "customer": [
+      0
+     ],
+     "model": "BX-300",
+     "serial": "SN-10231",
+     "installed": "@today-400",
+     "warranty": true
+    },
+    {
+     "name": {
+      "en": "Dough mixer",
+      "pl": "Mieszarka do ciasta",
+      "de": "Teigknetmaschine",
+      "es": "Amasadora",
+      "it": "Impastatrice"
+     },
+     "customer": [
+      0
+     ],
+     "model": "MIX-80",
+     "serial": "SN-10377",
+     "installed": "@today-900",
+     "warranty": false
+    },
+    {
+     "name": {
+      "en": "Air compressor",
+      "pl": "Kompresor",
+      "de": "Druckluftkompressor",
+      "es": "Compresor de aire",
+      "it": "Compressore d'aria"
+     },
+     "customer": [
+      1
+     ],
+     "model": "AC-12",
+     "serial": "SN-20455",
+     "installed": "@today-200",
+     "warranty": true
+    },
+    {
+     "name": {
+      "en": "Air conditioning, lobby",
+      "pl": "Klimatyzacja, lobby",
+      "de": "Klimaanlage, Lobby",
+      "es": "Aire acondicionado, vestíbulo",
+      "it": "Climatizzatore, hall"
+     },
+     "customer": [
+      2
+     ],
+     "model": "KL-9000",
+     "serial": "SN-30012",
+     "installed": "@today-1300",
+     "warranty": false
+    },
+    {
+     "name": {
+      "en": "Boiler",
+      "pl": "Kocioł",
+      "de": "Heizkessel",
+      "es": "Caldera",
+      "it": "Caldaia"
+     },
+     "customer": [
+      2
+     ],
+     "model": "HT-45",
+     "serial": "SN-30120",
+     "installed": "@today-600",
+     "warranty": true
+    },
+    {
+     "name": {
+      "en": "Coffee machine",
+      "pl": "Ekspres do kawy",
+      "de": "Kaffeemaschine",
+      "es": "Cafetera",
+      "it": "Macchina del caffè"
+     },
+     "customer": [
+      3
+     ],
+     "model": "CF-2",
+     "serial": "SN-40001",
+     "installed": "@today-90",
+     "warranty": true
+    }
+   ]
+  },
+  {
+   "key": "tickets",
+   "name": {
+    "en": "Tickets",
+    "pl": "Zgłoszenia",
+    "de": "Tickets",
+    "es": "Avisos",
+    "it": "Richieste"
+   },
+   "primary": {
+    "key": "name",
+    "name": {
+     "en": "Ticket",
+     "pl": "Zgłoszenie",
+     "de": "Ticket",
+     "es": "Aviso",
+     "it": "Richiesta"
+    }
+   },
+   "fields": [
+    {
+     "key": "customer",
+     "name": {
+      "en": "Customer",
+      "pl": "Klient",
+      "de": "Kunde",
+      "es": "Cliente",
+      "it": "Cliente"
+     },
+     "type": "link_row",
+     "to": "customers"
+    },
+    {
+     "key": "device",
+     "name": {
+      "en": "Device",
+      "pl": "Urządzenie",
+      "de": "Gerät",
+      "es": "Equipo",
+      "it": "Apparecchiatura"
+     },
+     "type": "link_row",
+     "to": "devices"
+    },
+    {
+     "key": "status",
+     "name": {
+      "en": "Status",
+      "pl": "Status",
+      "de": "Status",
+      "es": "Estado",
+      "it": "Stato"
+     },
+     "type": "single_select",
+     "options": [
+      {
+       "id": "new",
+       "label": {
+        "en": "New",
+        "pl": "Nowe",
+        "de": "Neu",
+        "es": "Nuevo",
+        "it": "Nuova"
+       },
+       "color": "light-gray"
+      },
+      {
+       "id": "in_progress",
+       "label": {
+        "en": "In progress",
+        "pl": "W realizacji",
+        "de": "In Bearbeitung",
+        "es": "En curso",
+        "it": "In corso"
+       },
+       "color": "blue"
+      },
+      {
+       "id": "waiting",
+       "label": {
+        "en": "Waiting for parts",
+        "pl": "Czeka na części",
+        "de": "Wartet auf Teile",
+        "es": "Esperando piezas",
+        "it": "In attesa di ricambi"
+       },
+       "color": "yellow"
+      },
+      {
+       "id": "done",
+       "label": {
+        "en": "Done",
+        "pl": "Zakończone",
+        "de": "Erledigt",
+        "es": "Resuelto",
+        "it": "Completata"
+       },
+       "color": "green"
+      }
+     ]
+    },
+    {
+     "key": "priority",
+     "name": {
+      "en": "Priority",
+      "pl": "Priorytet",
+      "de": "Priorität",
+      "es": "Prioridad",
+      "it": "Priorità"
+     },
+     "type": "single_select",
+     "options": [
+      {
+       "id": "low",
+       "label": {
+        "en": "Low",
+        "pl": "Niski",
+        "de": "Niedrig",
+        "es": "Baja",
+        "it": "Bassa"
+       },
+       "color": "light-blue"
+      },
+      {
+       "id": "normal",
+       "label": {
+        "en": "Normal",
+        "pl": "Normalny",
+        "de": "Normal",
+        "es": "Normal",
+        "it": "Normale"
+       },
+       "color": "blue"
+      },
+      {
+       "id": "urgent",
+       "label": {
+        "en": "Urgent",
+        "pl": "Pilny",
+        "de": "Dringend",
+        "es": "Urgente",
+        "it": "Urgente"
+       },
+       "color": "red"
+      }
+     ]
+    },
+    {
+     "key": "due",
+     "name": {
+      "en": "Response deadline",
+      "pl": "Termin reakcji",
+      "de": "Reaktionsfrist",
+      "es": "Plazo de respuesta",
+      "it": "Termine di risposta"
+     },
+     "type": "date"
+    },
+    {
+     "key": "description",
+     "name": {
+      "en": "Description",
+      "pl": "Opis",
+      "de": "Beschreibung",
+      "es": "Descripción",
+      "it": "Descrizione"
+     },
+     "type": "long_text"
+    }
+   ],
+   "rows": [
+    {
+     "name": {
+      "en": "Oven does not hold temperature",
+      "pl": "Piec nie trzyma temperatury",
+      "de": "Ofen hält die Temperatur nicht",
+      "es": "El horno no mantiene la temperatura",
+      "it": "Il forno non mantiene la temperatura"
+     },
+     "customer": [
+      0
+     ],
+     "device": [
+      0
+     ],
+     "status": "in_progress",
+     "priority": "urgent",
+     "due": "@today",
+     "description": {
+      "en": "Drops by 30 degrees after 20 minutes.",
+      "pl": "Spada o 30 stopni po 20 minutach.",
+      "de": "Fällt nach 20 Minuten um 30 Grad ab.",
+      "es": "Baja 30 grados a los 20 minutos.",
+      "it": "Scende di 30 gradi dopo 20 minuti."
+     }
+    },
+    {
+     "name": {
+      "en": "Mixer makes a grinding noise",
+      "pl": "Mieszarka zgrzyta",
+      "de": "Knetmaschine macht Schleifgeräusche",
+      "es": "La amasadora rechina",
+      "it": "L'impastatrice stride"
+     },
+     "customer": [
+      0
+     ],
+     "device": [
+      1
+     ],
+     "status": "waiting",
+     "priority": "normal",
+     "due": "@today-2"
+    },
+    {
+     "name": {
+      "en": "Compressor will not start",
+      "pl": "Kompresor nie startuje",
+      "de": "Kompressor startet nicht",
+      "es": "El compresor no arranca",
+      "it": "Il compressore non parte"
+     },
+     "customer": [
+      1
+     ],
+     "device": [
+      2
+     ],
+     "status": "new",
+     "priority": "urgent",
+     "due": "@today+1"
+    },
+    {
+     "name": {
+      "en": "Lobby too warm",
+      "pl": "Za ciepło w lobby",
+      "de": "Lobby zu warm",
+      "es": "Demasiado calor en el vestíbulo",
+      "it": "Troppo caldo nella hall"
+     },
+     "customer": [
+      2
+     ],
+     "device": [
+      3
+     ],
+     "status": "in_progress",
+     "priority": "normal",
+     "due": "@today+2"
+    },
+    {
+     "name": {
+      "en": "Yearly boiler inspection",
+      "pl": "Coroczny przegląd kotła",
+      "de": "Jährliche Kesselwartung",
+      "es": "Revisión anual de la caldera",
+      "it": "Manutenzione annuale della caldaia"
+     },
+     "customer": [
+      2
+     ],
+     "device": [
+      4
+     ],
+     "status": "new",
+     "priority": "low",
+     "due": "@today+10"
+    },
+    {
+     "name": {
+      "en": "Coffee machine leaks",
+      "pl": "Ekspres przecieka",
+      "de": "Kaffeemaschine ist undicht",
+      "es": "La cafetera pierde agua",
+      "it": "La macchina del caffè perde acqua"
+     },
+     "customer": [
+      3
+     ],
+     "device": [
+      5
+     ],
+     "status": "done",
+     "priority": "normal",
+     "due": "@today-6"
+    },
+    {
+     "name": {
+      "en": "Oven door seal",
+      "pl": "Uszczelka drzwi pieca",
+      "de": "Dichtung der Ofentür",
+      "es": "Junta de la puerta del horno",
+      "it": "Guarnizione della porta del forno"
+     },
+     "customer": [
+      0
+     ],
+     "device": [
+      0
+     ],
+     "status": "done",
+     "priority": "low",
+     "due": "@today-20"
+    },
+    {
+     "name": {
+      "en": "Filter replacement",
+      "pl": "Wymiana filtrów",
+      "de": "Filterwechsel",
+      "es": "Cambio de filtros",
+      "it": "Sostituzione dei filtri"
+     },
+     "customer": [
+      2
+     ],
+     "device": [
+      3
+     ],
+     "status": "waiting",
+     "priority": "low",
+     "due": "@today-1"
+    },
+    {
+     "name": {
+      "en": "Pressure gauge reads zero",
+      "pl": "Manometr pokazuje zero",
+      "de": "Manometer zeigt null",
+      "es": "El manómetro marca cero",
+      "it": "Il manometro segna zero"
+     },
+     "customer": [
+      1
+     ],
+     "device": [
+      2
+     ],
+     "status": "new",
+     "priority": "normal",
+     "due": "@today+4"
+    }
+   ]
+  }
+ ],
+ "pages": [
+  {
+   "label": {
+    "en": "Tickets",
+    "pl": "Zgłoszenia",
+    "de": "Tickets",
+    "es": "Avisos",
+    "it": "Richieste"
+   },
+   "icon": "Wrench",
+   "template": "serwis-zgloszenia",
+   "map": {
+    "main": "tickets",
+    "status": "tickets.status",
+    "due": "tickets.due",
+    "title": "tickets.name"
+   }
+  },
+  {
+   "label": {
+    "en": "Devices",
+    "pl": "Urządzenia",
+    "de": "Geräte",
+    "es": "Equipos",
+    "it": "Apparecchiature"
+   },
+   "icon": "Cpu",
+   "list": "devices",
+   "columns": [
+    "name",
+    "customer",
+    "model",
+    "serial",
+    "warranty"
+   ]
+  },
+  {
+   "label": {
+    "en": "Customers",
+    "pl": "Klienci",
+    "de": "Kunden",
+    "es": "Clientes",
+    "it": "Clienti"
+   },
+   "icon": "Users",
+   "list": "customers",
+   "columns": [
+    "name",
+    "phone",
+    "email",
+    "city"
+   ]
+  }
+ ],
+ "menu": {
+  "label": {
+   "en": "Service",
+   "pl": "Serwis",
+   "de": "Service",
+   "es": "Servicio técnico",
+   "it": "Assistenza"
+  },
+  "icon": "Wrench"
+ }
+}

@@ -1,0 +1,132 @@
+{
+  "title": "Vorlagen",
+  "subtitle": "Schauen Sie sich um, holen Sie sich Ideen und starten Sie mit einer Vorlage – Sie können danach alles ändern.",
+  "close": "Schließen",
+  "back": "Zurück zu allen Vorlagen",
+  "loading": "Vorlagen werden geladen…",
+  "loadFailed": "Die Vorlagen konnten nicht geladen werden. Versuchen Sie es gleich noch einmal.",
+  "empty": "Keine Vorlage passt zu diesen Filtern.",
+  "filter": {
+    "kind": "Anzeigen",
+    "all": "Alle",
+    "app": "Apps",
+    "page": "Seiten",
+    "category": "Kategorie",
+    "anyCategory": "Alle Kategorien"
+  },
+  "kind": {
+    "app": "App",
+    "page": "Seite"
+  },
+  "category": {
+    "food": "Essen & Catering",
+    "production": "Aufträge & Produktion",
+    "service": "Service",
+    "warehouse": "Lager",
+    "team": "Team",
+    "sales": "Vertrieb",
+    "other": "Sonstiges"
+  },
+  "card": {
+    "preview": "Vorschau",
+    "use": "Vorlage verwenden",
+    "broken": "Diese Vorlagendatei ist nicht lesbar",
+    "creates": "Erstellt",
+    "tables_one": "{{count}} Tabelle",
+    "tables_other": "{{count}} Tabellen",
+    "pages_one": "{{count}} Seite",
+    "pages_other": "{{count}} Seiten",
+    "rows_one": "{{count}} Beispielzeile",
+    "rows_other": "{{count}} Beispielzeilen",
+    "mapsOnto": "Wird einer Tabelle zugeordnet, die Sie schon haben"
+  },
+  "detail": {
+    "whatYouGet": "Was Sie bekommen",
+    "tables": "Tabellen",
+    "pages": "Seiten",
+    "needs": "Was die Vorlage in Ihrem Arbeitsbereich braucht",
+    "previewTitle": "Live-Vorschau",
+    "previewNote": "Echte Widgets mit Beispieldaten. Hier wird nichts in Ihrem Arbeitsbereich gespeichert.",
+    "previewLoading": "Vorschau wird vorbereitet…",
+    "previewFailed": "Die Vorschau konnte nicht vorbereitet werden.",
+    "noPreview": "Diese Vorlage hat keine Vorschau."
+  },
+  "use": {
+    "heading": "Vorlage verwenden",
+    "sample": "Beispieldaten hinzufügen",
+    "sampleHint": "Ein paar Beispielzeilen, damit die Seiten nicht leer sind. Sie können sie später mit einem Klick entfernen.",
+    "newTables": "Neue Tabellen anlegen",
+    "newTablesHint": "Ihre bestehenden Tabellen bleiben unberührt. Ein bereits vergebener Name bekommt eine Nummer.",
+    "myTables": "Eigene Tabellen verwenden",
+    "myTablesHint": "Wählen Sie eine Seite dieser Vorlage und ordnen Sie sie einer Tabelle zu, die Sie schon haben.",
+    "pickPage": "Welche Seite?",
+    "create": "Anlegen",
+    "creating": "Wird angelegt…",
+    "continue": "Weiter",
+    "draftNote": "Die Seiten kommen in Ihr Entwurfsmenü. Ihr Team sieht sie, nachdem Sie veröffentlicht haben.",
+    "noTablesForPage": "Diese Seitenvorlage wird einer vorhandenen Tabelle zugeordnet, und dieser Arbeitsbereich hat noch keine.",
+    "appInstead": "Starten Sie stattdessen mit „{{name}}“ – sie bringt ihre eigenen Tabellen mit.",
+    "addTableInstead": "Oder legen Sie zuerst eine Tabelle unter Arbeitsbereich > Datenbanken an."
+  },
+  "map": {
+    "intro": "Diese Vorlage braucht Folgendes aus Ihrem Arbeitsbereich.",
+    "pickTable": "- Tabelle wählen -",
+    "pickField": "- Feld wählen -",
+    "pickTableFirst": "zuerst die Tabelle wählen",
+    "loadingTables": "wird geladen…",
+    "noMatch": "Diese Tabelle hat kein passendes Feld – wählen Sie eine andere Tabelle oder legen Sie das Feld zuerst an.",
+    "refused": "Diese Vorlage kann noch nicht angewendet werden",
+    "createPage": "Seite anlegen",
+    "applying": "Wird angewendet…",
+    "failed": "Die Vorlage konnte nicht angewendet werden"
+  },
+  "done": {
+    "app": "„{{name}}“ ist fertig: {{tables}} Tabellen und {{pages}} Seiten wurden Ihrem Entwurfsmenü hinzugefügt.",
+    "pageNew": "Seite „{{name}}“ in einem neuen Abschnitt „{{section}}“ angelegt.",
+    "page": "Seite „{{name}}“ in „{{section}}“ angelegt."
+  },
+  "failed": {
+    "title": "Die Vorlage wurde nicht angewendet",
+    "rolledBack": "Alles, was sie schon angelegt hatte, wurde wieder entfernt. Ihr Arbeitsbereich ist wie vorher.",
+    "leftovers": "Einige Elemente konnten nicht entfernt werden und brauchen Ihre Aufmerksamkeit:",
+    "busy": "In diesem Arbeitsbereich wird gerade eine andere Vorlage angewendet. Versuchen Sie es gleich noch einmal."
+  },
+  "sample": {
+    "banner_one": "Dieser Arbeitsbereich enthält {{count}} Beispielzeile aus „{{name}}“.",
+    "banner_other": "Dieser Arbeitsbereich enthält {{count}} Beispielzeilen aus „{{name}}“.",
+    "remove": "Beispieldaten entfernen",
+    "removing": "Wird entfernt…",
+    "removed_one": "{{count}} Beispielzeile entfernt. Zeilen, die Sie selbst hinzugefügt haben, bleiben erhalten.",
+    "removed_other": "{{count}} Beispielzeilen entfernt. Zeilen, die Sie selbst hinzugefügt haben, bleiben erhalten.",
+    "confirm": "Beispielzeilen entfernen? Zeilen, die Sie selbst hinzugefügt haben, bleiben erhalten.",
+    "failed": "Die Beispielzeilen konnten nicht entfernt werden."
+  },
+  "start": {
+    "tileTitle": "Vorlagen ansehen",
+    "tileBody": "Fertige Apps und Seiten ansehen und mit einer starten – Tabellen, Seiten und Menü in einem Schritt.",
+    "entry": "Aus Vorlage",
+    "entryTitle": "Vorlagen ansehen",
+    "heading": "Richten wir {{name}} ein",
+    "yourPanel": "Ihr Panel",
+    "intro": "Hier ist noch nichts – das ist normal. Wählen Sie einen Einstieg; jeder dauert nur ein paar Minuten.",
+    "dataTitle": "Daten hinzufügen",
+    "dataBody": "Legen Sie eine Tabelle an oder übernehmen Sie eine aus einer Tabellenkalkulation.",
+    "inviteTitle": "Team einladen",
+    "inviteBody": "Senden Sie einen Einmal-Link; jede Person wählt ihr eigenes Passwort.",
+    "inviteOwnerOnly": "Nur der Inhaber kann einladen",
+    "describeTitle": "Beschreiben Sie, was Sie brauchen",
+    "describeBody": "Sagen Sie es in eigenen Worten, und der KI-Assistent baut eine erste Version, die Sie anpassen.",
+    "aiOffOwner": "KI ist in diesem Arbeitsbereich ausgeschaltet. Schalten Sie sie unter Arbeitsbereich > KI ein.",
+    "aiOffOther": "KI ist in diesem Arbeitsbereich ausgeschaltet. Bitten Sie den Inhaber, sie einzuschalten.",
+    "addPage": "Seite hinzufügen",
+    "openDesigner": "Designer öffnen",
+    "designerNoteIn": "Sie sind im Designer. Seiten fügen Sie in der Seitenleisten-Einrichtung hinzu; Live ist das, was Ihr Team sieht.",
+    "designerNote": "Im Designer bauen Sie Seiten; Live ist das, was Ihr Team sieht.",
+    "stepsTitle": "Ihre ersten vier Schritte",
+    "stepTable": "Eine Tabelle mit Ihren Daten",
+    "stepPage": "Eine Seite im Menü",
+    "stepInvite": "Jemand eingeladen",
+    "stepPublished": "Veröffentlicht, damit Ihr Team es sieht",
+    "stepsNote": "Der Seiten-Schritt öffnet Ihr Panel – dieser Bildschirm tritt zur Seite, sobald Sie eine Seite haben."
+  }
+}

@@ -1,0 +1,119 @@
+<!-- covers:  -->
+<!-- settings: components/StartScreen.jsx, components/templates/TemplateGalleryBody.jsx, components/templates/TemplateDetail.jsx, components/templates/TemplateUsePanel.jsx, components/templates/TemplateMappingForm.jsx, components/templates/SampleDataBanner.jsx -->
+# Templates
+
+A template is a ready-made page, or a whole app with tables and pages. It saves you the first hour of work. After you use it, everything belongs to you, and you can change it like your own work.
+
+![Template gallery](../../../screenshots/setup-templates.png)
+
+## Open the templates
+
+- On the start screen of an empty panel, click **Browse templates**.
+- Later, click the pencil **Edit sidebar**, then **From template**.
+
+## Find a template
+
+The window **Templates** shows a card for each one.
+
+| Control | What it does |
+|---|---|
+| All, Apps, Pages | Apps bring tables and several pages. Pages bring one page for tables that you already have or that the template adds. |
+| Category | **All categories**, Food & catering, Orders & production, Service, Warehouse, Team, Sales, Other. |
+| Preview on a card | Opens the details. |
+| **Close** | Closes the window. |
+
+The details show:
+
+- What you get, in a few sentences.
+- **Tables**: the tables and their fields.
+- **Pages**: the pages that it adds to the menu.
+- **What it needs from your workspace**: for example a table with a date field.
+- A live preview with sample data. Nothing in it is saved to your panel.
+
+**Back to all templates** returns to the list.
+
+![Details of a template for equipment rental](../../../screenshots/setup-template-detail.png)
+
+## Use it
+
+1. In the details, click "Use this template".
+2. Choose where the data comes from.
+3. Follow the steps below.
+
+### Create new tables
+
+Choose **Create new tables** when you have no such tables yet. Your existing tables stay as they are. If a name is taken, the new table gets a number, for example "Customers 2".
+
+| Setting | What it does |
+|---|---|
+| **Add sample data** | Adds a few example records, so that the pages are not empty. You can remove them later with one click. |
+| **Create it** | Starts. The button says **Creating…** until everything is ready. Do not close the browser tab. |
+
+### Use my own tables
+
+Choose **Use my own tables** when the data is already in edablo. Then the template adds only one page, and it shows your records.
+
+![Matching a template with your own tables](../../../screenshots/setup-template-mapping.png)
+
+1. If the template has more than one page, choose one under **Which page?** and click **Continue**.
+2. For each table of the template, choose yours in the list **- pick a table -**.
+3. For each field, choose yours in the list **- pick a field -**. Until you choose the table, the list says **pick the table first**. Only fields of a fitting type are offered.
+4. Click **Create page**. The button says **Applying…** while it works.
+
+Some templates show each person their own work, for example a page with "my tasks". They ask for a field with the responsible person. Two kinds of fields work, because they point at a real person:
+
+- a field of the type **Collaborators**,
+- a link to your [People table](../administration/roles.md#first-the-people-table). Choose that table under **Workspace → Roles** first.
+
+A name typed as text is not accepted, because two people can have the same name.
+
+If the panel says that your table has no matching field, choose another table. Or add the field in [Databases](../database/fields.md) and start again.
+
+If you have no tables at all, the window offers a template that brings its own. Click the button that begins with **Start from "** and the name of that template.
+
+### After it is ready
+
+The new pages are in the draft of your menu. Open them, change what you want, and [publish](publishing.md). New tables exist at once, but only the owner sees them at first. Open them for your roles as described in [Close a whole table](../administration/permissions.md#close-a-whole-table).
+
+If something fails, the panel removes what it created. If it cannot remove a part, it shows you the list, so that you can delete it by hand. Only one template can be added at a time.
+
+## Remove sample data
+
+As long as the example records are there, a bar in the **Templates** window and on the start screen shows how many there are.
+
+1. Click **Remove sample data**.
+2. Confirm the question. The button says **Removing…** while it works.
+
+Only the example records are deleted. Your own records, the tables and the pages stay.
+
+![Bar that removes the sample data](../../../screenshots/setup-sample-data.png)
+
+## The start screen
+
+A new panel without pages shows a start screen: "**Let's set up** Northfield Rentals". Only designers and the owner see it. Other people read that there are no pages yet.
+
+![Start screen of an empty panel](../../../screenshots/setup-start-screen.png)
+
+| Tile | What it opens |
+|---|---|
+| **Add your data** | [Databases](../database/overview.md), where you create tables or [import a file](../database/import.md) |
+| **Browse templates** | This gallery |
+| **Invite your team** | [Users](../administration/users.md). For other people the tile is grey, because only the owner can invite. |
+| **Describe what you need** | The AI assistant. Describe your work in your own words, and it builds a first version that you can change. The tile is grey when [AI](../administration/ai.md) is off. The owner can turn it on. |
+
+The button **Open Designer** starts the Designer mode. If you are already in it, the button is **Add a page**.
+
+A list shows your first four steps. Each one gets a check mark by itself:
+
+- **A table with your data**: you created or imported a table.
+- **A page in the menu**: the start screen disappears when you have one.
+- **Someone invited**: your panel has another user.
+- **Published, so your team can see it**: you published for the first time.
+
+An owner without the design right cannot build pages. The screen says where to switch it on: **Workspace → Users**.
+
+## Good to know
+
+- You need the design right to use templates.
+- A template is a starting point. Later changes of the template do not change your pages.
+- You can use the same template again. You then get a second set.

@@ -1,0 +1,21 @@
+{
+ "source": "edablo-data/sandbox/draft/page_configs/x_t1303scan.json (widget w_t1303scan) on production, read 2026-10-31 (T2121)",
+ "how": "readOnly keys removed by builder_schema.strip_internal (what an AI would have had to generate)",
+ "config": {
+  "id": "w_t1303scan",
+  "type": "scanner",
+  "x": 0,
+  "y": 0,
+  "w": 24,
+  "h": 22,
+  "config": {
+   "title": "Goods in",
+   "titleMode": "visible",
+   "tableId": "938",
+   "codeFieldId": "field_11714",
+   "labelFieldId": "",
+   "onHit": "card",
+   "allowAppend": true
+  }
+ }
+}

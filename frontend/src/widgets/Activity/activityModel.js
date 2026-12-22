@@ -1,0 +1,90 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// widgets/Activity/activityModel.js — T1537, the decisions behind an activity row.
+//
+// Pure: an audit entry in, a display description out. No React, no fetch, so the
+// branches below are reachable from a .cjs guard instead of only from a running
+// page with a populated audit log.
+//
+// WHY THREE ROW SHAPES AND NOT ONE. The maintainer's decision described a row as
+// "actor · field · old → new · time", which is the shape of an UPDATE. Measured on
+// the live log 2026-09-10: delete 34,603 · create 28,025 · update 11,403 ·
+// restore 5,358. That format therefore describes 14% of the journal — creates and
+// deletes carry the whole row under a `row` key, not a field diff. Rendering only
+// updates would hide 85% of what happened, so the shape is chosen per entry. This
+// is a refinement of the decision, not a departure from it.
+//
+// WHY A DETAIL-LESS CREATE IS CORRECT AND NOT A BUG. Retention (T1146) strips the
+// `row` payload from OLD create/delete entries while keeping the entry itself. An
+// older creation therefore has nothing to show but the fact that it happened, and
+// must read as deliberate rather than as an empty diff.
+
+/** Windows offered in setup -> the ISO instant the query starts at. */
+export const WINDOWS = [
+  { value: 'today', label: 'Today', hours: 24 },
+  { value: '7d', label: 'Last 7 days', hours: 24 * 7 },
+  { value: '30d', label: 'Last 30 days', hours: 24 * 30 },
+];
+
+export function sinceFor(window, now = Date.now()) {
+  const w = WINDOWS.find(x => x.value === window) || WINDOWS[1];
+  return new Date(now - w.hours * 3600 * 1000).toISOString();
+}
+
+/** Field key -> display name, falling back to the key itself (a field deleted
+ *  since the entry was written has no live title; showing `field_9165` is worse
+ *  than showing nothing, but losing the row entirely is worse still). */
+function nameOf(key, titles) {
+  return (titles && titles[key]) || key;
+}
+
+/**
+ * Describe one audit entry for rendering.
+ *
+ * Returns {kind, detail, diffs, redactedCount}:
+ *   kind          'update' | 'create' | 'delete' | 'restore'
+ *   detail        'diff'   -> diffs carries field-level old/new pairs
+ *                 'row'    -> diffs carries the row's values as new-only
+ *                 'none'   -> nothing survived retention; say so, show no diff
+ *   diffs         [{key, name, diff}] where diff is {old,new} | {redacted:true}
+ *   redactedCount how many of them the server masked (drives "n hidden")
+ */
+export function describeEntry(entry, titles) {
+  const kind = entry?.action || 'update';
+  const changes = entry?.changes;
+  if (!changes || typeof changes !== 'object') {
+    return { kind, detail: 'none', diffs: [], redactedCount: 0 };
+  }
+
+  // create / delete / restore: the whole row sits under `row`.
+  if (changes.row && typeof changes.row === 'object') {
+    const keys = Object.keys(changes.row);
+    if (!keys.length) return { kind, detail: 'none', diffs: [], redactedCount: 0 };
+    const diffs = keys.map(k => {
+      const v = changes.row[k];
+      const redacted = !!(v && typeof v === 'object' && v.redacted);
+      return { key: k, name: nameOf(k, titles), diff: redacted ? { redacted: true } : { new: v } };
+    });
+    return { kind, detail: 'row', diffs, redactedCount: diffs.filter(d => d.diff.redacted).length };
+  }
+
+  // update: field keys at the top level, each {old, new} or {redacted:true}.
+  // `duplicated_from` is provenance, not a field -- it must not render as one.
+  const keys = Object.keys(changes).filter(k => k !== 'duplicated_from');
+  if (!keys.length) return { kind, detail: 'none', diffs: [], redactedCount: 0 };
+  const diffs = keys.map(k => ({ key: k, name: nameOf(k, titles), diff: changes[k] }));
+  return {
+    kind,
+    detail: 'diff',
+    diffs,
+    redactedCount: diffs.filter(d => d.diff && d.diff.redacted).length,
+  };
+}
+
+/** One line summarising an entry when its detail is 'none' or collapsed. */
+export function summaryFor(kind, count) {
+  const noun = count === 1 ? 'field' : 'fields';
+  if (kind === 'create') return 'created a record';
+  if (kind === 'delete') return 'deleted a record';
+  if (kind === 'restore') return 'restored a record';
+  return count ? `changed ${count} ${noun}` : 'changed a record';
+}

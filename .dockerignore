@@ -1,0 +1,50 @@
+# T2342: an ALLOW-LIST. Everything is out of the build context unless named here, so a
+# new file in the repository root (a secret, a note, an internal document) can never
+# reach the image by accident.
+*
+
+!VERSION
+!CHANGELOG.md
+!LICENSE
+!NOTICE
+!TRADEMARKS.md
+!THIRD_PARTY_NOTICES.md
+!licenses
+!requirements.lock
+!auth.py
+!config.py
+!app_templates
+!templates
+!backend
+!mcp
+!frontend
+!selfhosted
+!docs/manual/en
+docs/manual/en/images
+
+**/__pycache__
+**/*.pyc
+**/.env*
+!selfhosted/.env.example
+selfhosted/backups
+selfhosted/osrm-data
+
+# backend/scripts is developer tooling (gates, tests, deploy, demo seeds). The application
+# needs exactly these files from it; backend/scripts/test_selfhosted_package.py fails
+# when the code starts importing another one.
+backend/scripts/*
+!backend/scripts/dxf_thumb_render.py
+!backend/scripts/notification_scan.py
+!backend/scripts/automation_alert_scan.py
+!backend/scripts/health_scan_sweep.py
+!backend/scripts/sql
+backend/geo_cache
+backend/invite_tokens.json
+
+frontend/node_modules
+frontend/dist
+frontend/dist.new
+frontend/dist.old
+frontend/scripts/*
+!frontend/scripts/third_party_npm.cjs
+frontend/.sentry-auth-token

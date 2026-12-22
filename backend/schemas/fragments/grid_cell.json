@@ -1,0 +1,7 @@
+{"type": "object", "additionalProperties": false, "required": ["i"], "description": "Position of one widget on the grid.", "x-pl": "Położenie jednego widgetu na siatce.", "properties": {
+  "i": {"type": "string", "minLength": 1, "description": "Id of the widget placed here (key in widgets).", "x-pl": "Id umieszczonego widgetu (klucz w widgets)."},
+  "x": {"type": "integer", "minimum": 0, "description": "Column it starts in.", "x-pl": "Kolumna początkowa."},
+  "y": {"type": "integer", "minimum": 0, "description": "Row it starts in.", "x-pl": "Wiersz początkowy."},
+  "w": {"type": "integer", "minimum": 1, "description": "Width in columns.", "x-pl": "Szerokość w kolumnach."},
+  "h": {"type": "integer", "minimum": 1, "description": "Height in rows.", "x-pl": "Wysokość w wierszach."}
+}}

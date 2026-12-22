@@ -1,0 +1,122 @@
+{
+ "source": "edablo-data/sandbox/draft/page_configs/x_t2069.json (views[0].sections[0]) on production, read 2026-10-29 (page configs through GET /api/page-config/<id>?draft=1)",
+ "how": "readOnly keys removed by builder_schema.strip_internal (what an AI would have had to generate)",
+ "config": {
+  "id": "sec_t2069",
+  "header": {
+   "visible": true,
+   "title": "T2069 builder contract",
+   "frameStyle": "none",
+   "bgColor": "none",
+   "buttons": [],
+   "print": true
+  },
+  "body": {
+   "kind": "composer",
+   "layout": [
+    {
+     "id": "w_t2069pv",
+     "type": "pivot",
+     "x": 0,
+     "y": 0,
+     "w": 12,
+     "h": 20,
+     "config": {
+      "tableId": "938",
+      "title": "T2069 pivot",
+      "titleMode": "visible",
+      "rows": {
+       "fieldId": "field_13780",
+       "dateBucket": "month",
+       "order": "desc"
+      },
+      "metrics": [
+       {
+        "_id": "m_cnt",
+        "label": "Rows",
+        "agg": "count"
+       },
+       {
+        "_id": "m_h",
+        "label": "Hours",
+        "agg": "sum",
+        "fieldId": "field_13781"
+       }
+      ]
+     }
+    },
+    {
+     "id": "w_t2069dv",
+     "type": "data",
+     "x": 0,
+     "y": 20,
+     "w": 24,
+     "h": 24,
+     "_v": 2,
+     "shared": {
+      "databaseId": "baserow",
+      "tableId": "938",
+      "developerFilter": {
+       "logicalOperator": "and",
+       "conditions": []
+      },
+      "permissions": {}
+     },
+     "views": [
+      {
+       "viewId": "v_t2069kb",
+       "name": "Kanban",
+       "type": "kanban",
+       "sort": [],
+       "group": [],
+       "typeConfig": {
+        "stackFieldId": "field_11717",
+        "slot1FieldId": "field_11714",
+        "showCount": true,
+        "allowDrag": true
+       }
+      },
+      {
+       "viewId": "v_t2069ga",
+       "name": "Gallery",
+       "type": "gallery",
+       "sort": [],
+       "group": [],
+       "typeConfig": {
+        "photoFieldId": "field_15152",
+        "cardSize": "M",
+        "lines": [
+         {
+          "size": "main",
+          "fields": [
+           {
+            "fieldId": "field_11714"
+           }
+          ],
+          "visibility": "always"
+         }
+        ]
+       }
+      },
+      {
+       "viewId": "v_t2069ca",
+       "name": "Calendar",
+       "type": "calendar",
+       "sort": [],
+       "group": [],
+       "typeConfig": {
+        "dateFieldId": "field_13780",
+        "titleFieldId": "field_11714",
+        "defaultScale": "month"
+       }
+      }
+     ],
+     "viewAccess": {
+      "defaultViewId": "v_t2069kb",
+      "allowUserSwitch": true
+     }
+    }
+   ]
+  }
+ }
+}

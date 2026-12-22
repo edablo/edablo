@@ -1,0 +1,1 @@
+{"type": ["array", "null"], "items": {"type": "string"}, "description": "Roles that see this; empty or absent means everyone.", "x-pl": "Role, które to widzą; pusta lista albo brak oznacza wszystkich."}
