@@ -14,7 +14,7 @@
 // registers the undo step and the optimistic record update.
 //
 // config keys: fieldId ("field_N" of an Attachment column), mode
-//   'replace' | 'append' (replace = the field holds the latest signature only),
+//   'replace' | 'append' (replace = earlier signatures go, every other file stays: utils/signatureFile.js),
 //   penWidth (px, default 2.2), label (caption under the pad), editable.
 
 import { useEffect, useRef, useState, useMemo, useCallback } from 'react';
@@ -24,15 +24,10 @@ import { uploadFileUrl, uploadError } from '../../utils/uploadTarget.js';   // T
 import { useAuth } from '../../context/AuthContext';
 import { canEditByRoles, canSeeByPerms } from '../../utils/roles';
 import { imageProxyUrl } from '../../utils/attachmentThumb';
+import { signatureName, pickSignature, keptFiles, signatureCaption } from '../../utils/signatureFile';   // T2503
 import { useTranslation } from 'react-i18next';   // T1447
 import { ViewState } from '../../components/WidgetStates';   // T1491: one empty/loading box, not twenty-two copies
 import { btnCls } from '../../components/fieldDensity';   // T1491: the ghost button, from the same density map as the boxes beside it
-
-// A file the engine has only just committed carries {name, visible_name} and
-// nothing else (the enriched copy arrives with the next fetch), so the
-// extension counts too -- otherwise a fresh signature read "No signature"
-// until a reload (measured on the sandbox).
-const isImage = f => !!f && typeof f === 'object' && (f.is_image === true || /^image\//.test(String(f.mime_type || '')) || /\.(png|jpe?g|webp|gif)$/i.test(String(f.visible_name || f.name || '')));
 
 export default function SignatureWidget({ config = {}, record = null, schemaMap = {}, tableId = null, rowId = null, onCommitField = null }) {
   const { t } = useTranslation('common');   // T1447
@@ -41,7 +36,7 @@ export default function SignatureWidget({ config = {}, record = null, schemaMap 
   const mode = config.mode === 'append' ? 'append' : 'replace';
   const penWidth = Number(config.penWidth) > 0 ? Number(config.penWidth) : 2.2;
   const files = useMemo(() => { const v = field?.title != null ? record?.[field.title] : null; return Array.isArray(v) ? v : []; }, [field, record]);
-  const stored = useMemo(() => [...files].reverse().find(isImage) ?? null, [files]);
+  const stored = useMemo(() => pickSignature(files), [files]);
   // Signing is a deliberate act with its own Save button, so it does not wait
   // for the record's Edit mode (measured: the pad never appeared on a freshly
   // opened record, which starts read-only); the role gate still applies.
@@ -111,13 +106,13 @@ export default function SignatureWidget({ config = {}, record = null, schemaMap 
       const off = document.createElement('canvas'); off.width = c.width; off.height = c.height;
       const octx = off.getContext('2d'); octx.fillStyle = '#ffffff'; octx.fillRect(0, 0, off.width, off.height); octx.drawImage(c, 0, 0);   /* edablo-lint-allow-literal: the PNG's paper */
       const blob = await new Promise(res => off.toBlob(res, 'image/png'));
-      const name = 'signature-' + new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-') + '.png';
-      const fd = new FormData(); fd.append('file', blob, name);
+      const fd = new FormData(); fd.append('file', blob, signatureName(null));
       const res = await apiFetch(uploadFileUrl({ tableId, field: field.title }),   // T1556
         { method: 'POST', body: fd, timeoutMs: 0 });
       if (!res.ok) throw await uploadError(res);   // T1556: say WHY, not just the number
       const brFile = await res.json();
-      const keep = mode === 'append' ? files.map(f => ({ name: f.name, visible_name: f.visible_name ?? f.name })) : files.filter(f => !isImage(f)).map(f => ({ name: f.name, visible_name: f.visible_name ?? f.name }));
+      const name = signatureName(brFile);   // T2503: marked with the stored file's hash
+      const keep = keptFiles(files, mode);
       // T2494: the whole file object, as the attachment field does -- its token lets the new picture show at once
       await onCommitField(field.title, [...keep, { ...brFile, visible_name: name }]);
       clear(); setDrawing(false);
@@ -149,7 +144,7 @@ export default function SignatureWidget({ config = {}, record = null, schemaMap 
       {/* T1457: data-toolbar. This widget is drawn ON with a finger, and its four
           controls (Clear / Cancel / Save / Sign again) were 28 px. */}
       <div data-toolbar className="mt-1.5 flex items-center gap-1.5 text-2xs shrink-0">
-        <span className="text-fg-faint truncate flex-1">{config.label ?? (stored && !showPad ? (stored.visible_name || t('signature.signed')) : '')}</span>
+        <span className="text-fg-faint truncate flex-1">{config.label ?? (stored && !showPad ? (signatureCaption(stored) || t('signature.signed')) : '')}</span>
         {err && <span className="inline-flex items-center gap-1 text-red-500"><AlertTriangle size={12} />{err}</span>}
         {canEdit && showPad && (<>
           <button type="button" onClick={clear} disabled={!dirty || busy} title={t('signature.clearTitle')} className={btnCls('inline', 'disabled:opacity-50')}><Eraser size={12} />{t('signature.clear')}</button>

@@ -150,7 +150,6 @@ The pictures show Northfield Rentals, an equipment rental company we made up. It
 - [AI assistant](administration/ai-assistant.md)
 - [Help in the panel](administration/help.md): the guide and the assistant that answers from it
 - [Health Centre](administration/health-center.md)
-- [Server stats](administration/server-stats.md): the live health window for developers
 - [Usage](administration/usage.md)
 - [Integrations](administration/integrations.md), in a self-hosted installation
 - [One company or many](administration/companies.md), in a self-hosted installation

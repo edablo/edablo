@@ -5,6 +5,7 @@
 // behavior identical; identifiers kept byte-for-byte (incl. the historical
 // underscore-prefixed names) so every call site is a mechanical import swap.
 import { modelTypeToUidt } from '../../utils/fieldTypeIcon';
+import { canJoin } from './rollupJoin';   // T709
 import { HELP } from '../../help/registry';   // T1112: one wording, several consumers
 
 // ── Field type catalog (Baserow REST type strings) ──────────────
@@ -154,6 +155,7 @@ export const ROLLUP_FUNCTIONS = [
   { v: 'count',   l: 'Count' },
   { v: 'every',   l: 'All checked (every)' },
   { v: 'any',     l: 'Any checked (any)' },
+  { v: 'join',    l: 'Join text' },   // T709: never a native rollup, always a generated formula
 ];
 // T7-S1 (smart picker): which rollup functions a given TARGET field type accepts.
 // Verified combos (probe 2026-06-14): numeric -> sum/avg/min/max/count; orderable
@@ -195,7 +197,11 @@ const _COMPUTED_MODELS = new Set([
 // instead of count-only. Missing/unknown resultType on a computed field falls
 // back to the model-type path (today's behaviour) -> never a regression. Falls
 // back to count-only for select/link/file/etc.
-export function allowedRollupFns(targetModelType, resultType = null) {
+export function allowedRollupFns(targetModelType, resultType = null, isArray = false) {
+  const fns = _nativeRollupFns(targetModelType, resultType);
+  return canJoin({ type: targetModelType, result_type: resultType, result_is_array: isArray }) ? [...fns, 'join'] : fns;
+}
+function _nativeRollupFns(targetModelType, resultType) {
   if (_COMPUTED_MODELS.has(targetModelType) && resultType) {
     const byResult = _RFN_BY_RESULT_TYPE[resultType];
     if (byResult) return byResult;

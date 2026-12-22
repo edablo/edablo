@@ -28,7 +28,15 @@ log = logging.getLogger("edablo.map_esri")
 ENV_KEY = "ESRI_MAP_API_KEY"
 _BASE = "https://ibasemaps-api.arcgis.com/arcgis/rest/services/%s/MapServer/tile/%d/%d/%d"
 IMAGERY = "World_Imagery"
-LABELS = ("Reference/World_Transportation", "Reference/World_Boundaries_and_Places")
+# Names of places and roads come from another Esri service (Static Basemap Tiles) and need a
+# privilege of their own. ibasemaps-api has no label layers: it answers 404, which reads as
+# "nothing here", so the names were silently missing (measured with a real key, 2026-12-22).
+_LABELS_URL = ("https://static-map-tiles-api.arcgis.com/arcgis/rest/services/static-basemap-tiles-service"
+               "/v1/arcgis/imagery/labels/static/tile/%d/%d/%d")
+# The picture service serves tiles for an expired or invented key too (measured), so only
+# this one can tell a good key from a dead one.
+_KEY_URL = "https://basemapstyles-api.arcgis.com/arcgis/rest/services/styles/v2/styles/arcgis/imagery"
+_REFUSED = (401, 403, 498, 499)
 # Deepest zoom asked for. Measured 2026-12-19: Frankfurt (Oder) has 20, Warsaw 21, a Bavarian
 # village 19; below that the hole is filled from the parent tile.
 MAX_NATIVE_Z = 20
@@ -64,7 +72,44 @@ def get_tile(http, key, service, z, x, y):
         except (ValueError, KeyError, TypeError):
             code = 0
     log.warning("map_esri %s z=%d status=%s code=%s", service, z, r.status_code, code)
-    raise EsriError("code %s" % code, refused=code in (401, 403, 498, 499))
+    raise EsriError("code %s" % code, refused=code in _REFUSED)
+
+
+def _error_code(r):
+    """The code inside an Esri error answer, else the HTTP status."""
+    try:
+        return int(r.json()["error"]["code"])
+    except (ValueError, KeyError, TypeError):
+        return r.status_code
+
+
+def check_key(http, key):
+    """Raises EsriError when Esri does not accept the key."""
+    r = http.get(_KEY_URL, params={"token": key}, timeout=_TIMEOUT)
+    code = _error_code(r)
+    if code != 200:
+        log.warning("map_esri key check code=%s", code)
+        raise EsriError("code %s" % code, refused=code in _REFUSED)
+
+
+def get_labels(http, key, z, x, y):
+    """The names over one 256 px tile, as a transparent PNG. Esri draws them on 512 px tiles, so
+    the tile one level up holds four of ours at the size the names are meant to be read."""
+    from PIL import Image
+    up = 1 if z > 0 else 0
+    r = http.get(_LABELS_URL % (z - up, y >> up, x >> up), params={"token": key}, timeout=_TIMEOUT)
+    if r.status_code != 200 or not (r.headers.get("Content-Type") or "").startswith("image/"):
+        code = _error_code(r)
+        log.warning("map_esri labels z=%d status=%s code=%s", z, r.status_code, code)
+        raise EsriError("code %s" % code, refused=code in _REFUSED)
+    im = Image.open(io.BytesIO(r.content)).convert("RGBA")
+    if up:
+        side = im.width // 2
+        ox, oy = (x % 2) * side, (y % 2) * side
+        im = im.crop((ox, oy, ox + side, oy + side))
+    out = io.BytesIO()
+    im.save(out, "PNG")
+    return out.getvalue()
 
 
 def with_labels(picture, overlays):
@@ -83,7 +128,7 @@ def with_labels(picture, overlays):
 # Esri's public list of who made the pictures where (no key, 0.6 MB, changes rarely).
 _CREDITS_URL = "https://static.arcgis.com/attribution/World_Imagery"
 _GENERAL = ["Vantor", "Earthstar Geographics", "and the GIS User Community"]
-_LABEL_SOURCES = ["HERE", "Garmin", "© OpenStreetMap contributors"]
+_LABEL_SOURCES = ["TomTom", "Garmin", "FAO", "NOAA", "USGS", "© OpenStreetMap contributors"]
 _credits_lock = threading.Lock()
 _credits = {"areas": None, "until": 0}
 

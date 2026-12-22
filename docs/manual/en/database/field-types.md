@@ -1,5 +1,5 @@
 <!-- covers:  -->
-<!-- settings: components/fieldEditor/catalog.js, components/fieldEditor/optionsPanels.jsx, components/fieldEditor/ComputedPanel.jsx, components/fieldEditor/TypePickerControl.jsx -->
+<!-- settings: components/fieldEditor/catalog.js, components/fieldEditor/optionsPanels.jsx, components/fieldEditor/ComputedPanel.jsx, components/fieldEditor/RollupJoinOptions.jsx, components/fieldEditor/rollupJoin.js, components/fieldEditor/TypePickerControl.jsx -->
 # Field types
 
 The type decides what a field can hold and how people edit it. This chapter describes every type with every option. The options stand in the [field window](fields.md#the-edit-field-window), under **Field type**.
@@ -258,6 +258,8 @@ Computes one result from the linked records. Example: the sum of the days of all
 | **Through link field** | The link that leads to the records. |
 | **Field to** **roll up** | The field in the linked table that is used for the result. |
 | **Aggregation** | The kind of result. See the list below. The panel offers only what fits the field. |
+| **Separator** | Only for **Join text**: what stands between the values: **Comma**, **Semicolon**, **Space**, **New line**, or **Custom** for your own text in the field **Custom separator**. |
+| **Sort by (optional)** | Only for **Join text**: the order of the values. See [Join text in order](#join-text-in-order). |
 | **+ Custom aggregation formula** | Write your own formula instead of a ready one. |
 | **Filter records (optional)** | Uses only records that meet conditions. See [Filter linked records](#filter-linked-records). |
 | Number or date options | The look of the result, as for a [number](#number) or a [date](#date). |
@@ -271,6 +273,25 @@ Computes one result from the linked records. Example: the sum of the days of all
 | **Count** | The number of values |
 | **All checked (every)** | Yes, if all linked records are checked |
 | **Any checked (any)** | Yes, if at least one is checked |
+| **Join text** | All values as one text, for example the descriptions of all linked invoices |
+
+### Join text in order
+
+By default the values stand in the order in which the linked table keeps its records. To choose the order yourself:
+
+1. Set **Aggregation** to **Join text**.
+2. In **Sort by (optional)** pick a field of the linked table, for example the invoice date.
+3. Click the direction next to the field to turn it round, for example from earliest to latest.
+4. To settle ties, add another field, up to five. Drag the rows to change which one decides first. The bin, **Remove sort field**, takes one away.
+5. Save.
+
+- The text follows the order by itself when somebody changes a value or a sort field.
+- Records with an empty sort field come last, in both directions.
+- A single select is sorted by the names of its options, from A to Z.
+- You cannot join or sort by a multiple select, a link, a file, people, or a lookup with several values.
+- People who may not see a sort field do not see the rollup either, unless you give the rollup its own list of roles. See [Roles of a field](field-rules.md#roles-of-a-field).
+
+If **Sort by** is grey, the database server cannot keep an order yet. The reason stands below the field. Joining without an order works all the same. On your own server, the administrator can switch it on: see "Baserow fixes" in the installation guide.
 
 ### Custom aggregation formula
 
@@ -305,7 +326,7 @@ Count, rollup and lookup can skip some of the linked records. Example: **Open bo
 2. Add one or more conditions on fields of the linked table. See [Filters](../designer/filters.md).
 3. Save.
 
-Behind the scenes such a field becomes a formula. You still edit it in this window. If somebody deletes a field that the filter uses, the window warns you that the filter is broken. Repair the condition and save again.
+Behind the scenes such a field becomes a formula. You still edit it in this window. If somebody deletes a field that the filter or the order uses, the window warns you. Repair the setting and save again.
 
 ## File
 

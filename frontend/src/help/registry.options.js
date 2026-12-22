@@ -9,6 +9,17 @@
 // or the gate reports OK on a set it no longer checks.
 
 export const OPTION_HELP = {
+  'field.rollupJoin': {
+    kb: 'docs/manual/en/database/field-types.md',
+    tone: 'info',
+    short: 'One text out of all linked values, in the order you choose.',
+    long:
+      'All linked values as one text, with the separator between them. The order follows the sort ' +
+      'fields of the linked table: the first one decides, the next ones settle ties. Records with ' +
+      'an empty sort field come last. The order is kept up to date when a sort field changes. ' +
+      'Somebody who may not see a sort field does not see this field either, unless you give it ' +
+      'its own list of roles.',
+  },
   'table.hierarchy': {
     kb: 'docs/manual/en/views/table.md',
     tone: 'info',

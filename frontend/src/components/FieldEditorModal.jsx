@@ -42,6 +42,7 @@ import {
   CollaboratorsOptions, RelationalConvertNotice, SelectToLinkNotice, ConversionCheckNotice,
 } from './fieldEditor/optionsPanels';
 import ComputedPanel from './fieldEditor/ComputedPanel';
+import useRollupAgg from './fieldEditor/useRollupAgg';
 import FormulaPanel from './fieldEditor/FormulaPanel';
 import DefaultValueSection from './fieldEditor/DefaultValueSection';
 import {
@@ -100,7 +101,7 @@ export default function FieldEditorModal({ tableId, fieldId = null, onClose, onS
   // S2b — computed relation fields (count / rollup / lookup)
   const [throughFieldId, setThroughFieldId] = useState(null);  // link_row field in THIS table to walk
   const [targetFieldId, setTargetFieldId] = useState(null);  // rollup/lookup: field in the linked table
-  const [rollupFn,      setRollupFn]      = useState('sum'); // rollup aggregation function
+  const { rollupFn, setRollupFn, joinCfg, setJoinCfg } = useRollupAgg();   // aggregation preset; T709: separator + order
   const [recomputeTouched, setRecomputeTouched] = useState(false); // T7-S1: user changed a computed field's source in edit -> warn it recomputes
 
   // T9 — conditional rollup/count. NO new field type: a rollup/count with a
@@ -331,7 +332,7 @@ export default function FieldEditorModal({ tableId, fieldId = null, onClose, onS
     setTextDefault, setNumDefault, setBoolDefault, setSsDefault, setMsDefault,
     setDisplayLabel, setLinkText, setDisplayAsUrl, setDisplayFieldId, setLinkFilter, setAllowAddNew, setAddNewFormId, setAllowAddOpts, setAddRoles, setRoleAccess, setEditRoles, setWebhookSilent, setRangeMin, setRangeMax, setUniqueCstr, setRequiredCstr, setCbStyle, setRatStyle, setSelOptions, setSelFallback, setSortAlpha, setDateAllowance, setLocFlag, setChecklistFlag, setRenderMode, setMaxFilesCfg, setProgressMax, setProgressStart, setProgressEnd, setAiEnabled, setAiSourceKind, setAiSourceFieldId, setAiPrompt, setAiRecompute, setAiModel,
     setDvRating, setDvDuration, setDvLongText, setDvLink, setDvDate, setDateDefaultMode,
-    setIsCondRollup, setCrRollupId, setCrFilter, setCrBroken, setAggFormula,
+    setIsCondRollup, setCrRollupId, setCrFilter, setCrBroken, setAggFormula, setJoinCfg,
   });
   const {
     tables, optPrefillNote, selectConvStrategy, relConv, selLinkPrev,
@@ -428,7 +429,7 @@ export default function FieldEditorModal({ tableId, fieldId = null, onClose, onS
     requiredCstr, richText, roleAccess, rollupFn, savedRef, selLinkPrev, setCrBroken, setDvLink,
     setError, setImpactWarn, setSaving, showNumberFormat, locFlag, checklistFlag, sortAlpha, ssDefault, tableId,
     targetFieldId, textDefault, throughFieldId, type, typeLocked, uniqueCstr, webhookSilent,
-    formulaText, selOptions, selFallback, dateAllowance, impactWarn,   // T981, T2266, T2475
+    formulaText, selOptions, selFallback, dateAllowance, impactWarn, joinCfg,   // T981, T2266, T2475, T709
   });
 
   // E18-S3: role-access allowlist. T920: the picker hands back the WHOLE list
@@ -540,7 +541,7 @@ export default function FieldEditorModal({ tableId, fieldId = null, onClose, onS
   const _rollupTargetDef = (type === 'rollup' && targetFieldId != null)
     ? (targetFields || []).find(f => f.id === targetFieldId) : null;
   const _allowedRollupFns = _rollupTargetDef
-    ? allowedRollupFns(_rollupTargetDef.type, _rollupTargetDef.result_type)
+    ? allowedRollupFns(_rollupTargetDef.type, _rollupTargetDef.result_type, _rollupTargetDef.result_is_array)
     : ROLLUP_FUNCTIONS.map(f => f.v);
   const isSelect = !typeLocked && (type === 'single_select' || type === 'multiple_select');
 
@@ -684,7 +685,7 @@ export default function FieldEditorModal({ tableId, fieldId = null, onClose, onS
                 aggAiDesc={aggAiDesc} setAggAiDesc={setAggAiDesc}
                 aggAiBusy={aggAiBusy} runAggAi={runAggAi} aggAiNote={aggAiNote}
                 crBroken={crBroken} crFilter={crFilter} setCrFilter={setCrFilter}
-                targetTableId={targetTableId} />
+                targetTableId={targetTableId} joinCfg={joinCfg} setJoinCfg={setJoinCfg} tableId={tableId} />
 
               <CollaboratorsOptions typeLocked={typeLocked} type={type}
                 notifyOnAdd={notifyOnAdd} setNotifyOnAdd={setNotifyOnAdd} />

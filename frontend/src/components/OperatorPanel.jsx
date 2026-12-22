@@ -79,6 +79,9 @@ function Pill({ children, icon: Icon }) {
 const OP_TEXT = (() => { const m = {}; for (const list of Object.values(OPERATORS)) for (const o of list) if (!(o.value in m)) m[o.value] = o.label; return m; })();
 const opText = (op) => OP_TEXT[op] ?? String(op ?? '').replace(/_/g, ' ');
 
+// T2508: said instead of a sort that Show would drop without a word.
+export const SORT_OFF = 'Sorting is switched off for this table';
+
 export default function OperatorPanel({
   tableId, byId = {}, widgetKey,
   currentFilters = '', currentSort = null,
@@ -109,6 +112,7 @@ export default function OperatorPanel({
   //                Designer + null -> the button is THERE, disabled, with the
   //                reason -- T1123, never a silent absence.
   onAddToPage = null,
+  allowSort = true,             // T2508: false = Sort is off on this table
   canDesign = false,
   onClose,
 }) {
@@ -128,7 +132,7 @@ export default function OperatorPanel({
         currentFilters: currentFilters || undefined,
         currentSort: currentSort || undefined,
       });
-      setView(r);
+      setView(allowSort || !r?.sort?.length ? r : { ...r, sort: [], dropped: [...(r.dropped ?? []), SORT_OFF] });
     } catch (e) {
       // The kernel already words its own refusals for a human (T1753): a daily
       // limit, a workspace kill-switch and a busy upstream each say what to do.

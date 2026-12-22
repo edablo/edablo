@@ -569,7 +569,7 @@ export function selectOptionColor(fieldId, row, schemaMap) {
 // and render as-is -- identical to the calendar's pre-T276 single-select path.
 export function resolveChannelColor(colorRules, channel, row, schemaMap) {
   const rule = matchRule(colorRules?.[channel], row, schemaMap);
-  // T954: the owner's stored hex renders in the active categorical tone. Saved
+  // T954: the owner's stored hex renders in the shared categorical tone. Saved
   // rules are never rewritten -- this is a render-time mapping only.
   if (rule?.color) return { hue: categoricalTone(rule.color), fromField: false, blink: rule.blink === true };
   const fHue = selectOptionColor(colorRules?.[channel + 'Field'], row, schemaMap);

@@ -18,7 +18,7 @@ export function SchedulerFieldsCfg({ c, ch }) {
   const { fields } = useBrMeta(c.tableId);
   const opt = f => ({ value: f.id, label: f.title });
   const resOpts = [EMPTY, ...fields.filter(f => f.uidt === 'SingleSelect' || f.uidt === 'LinkToAnotherRecord').map(opt)];
-  const dateOpts = [EMPTY, ...fields.filter(f => f.uidt === 'DateTime' || (f.uidt === 'Date' && f.date_include_time)).map(opt)];
+  const dateOpts = [EMPTY, ...fields.filter(f => f.uidt === 'DateTime' || f.uidt === 'Date').map(opt)];
   const labelOpts = labelFieldOptions(fields);
   // Same set as the Timer's duration picker, and deliberately so: two widgets
   // reading the same column must offer the same columns (Timer/Config.jsx:17).
@@ -42,7 +42,7 @@ export function SchedulerFieldsCfg({ c, ch }) {
   return (
     <>
         <F label="Resource (rows)" children={<S v={c.resourceFieldId} o={v => ch({ resourceFieldId: v })} opts={resOpts} />} help="scheduler.resource" />
-        <F label="Start time" children={<S v={c.startFieldId} o={v => ch({ startFieldId: v })} opts={dateOpts} />} />
+        <F label="Start time" children={<S v={c.startFieldId} o={v => ch({ startFieldId: v })} opts={dateOpts} />} hint="A date without a time takes the whole day." />
         <F label="End time" children={<S v={c.endFieldId} o={v => ch({ endFieldId: v })} opts={dateOpts} />} hint="Without an end a block is one hour long (shown one hour wide on the week scale) and cannot be resized." />
         <F label="Block label" children={<S v={c.labelFieldId} o={v => ch({ labelFieldId: v })} opts={labelOpts} />} />
         <SetupGroup label="Board">

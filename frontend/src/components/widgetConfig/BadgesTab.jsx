@@ -25,6 +25,7 @@ import ColorRulesEditor from '../../widgets/StatTile/ColorRulesEditor';
 import FilterControl from '../FilterControl';
 import { getBrFields } from '../../api/baserow';
 import { FieldTypeIcon } from '../../utils/fieldTypeIcon';
+import { startNumberFormat } from '../../utils/numberLocale';   // T2505
 import { F, SetupTile } from './PanelPrimitives';
 import { MAX_SECTION_BADGES } from '../../widgets/SectionHeader/SectionBadges';
 
@@ -38,7 +39,7 @@ function newBadge() {
     fieldId: '',
     label: '',
     icon: null,
-    stat: { aggregation: 'count_records', decimals: 0, colorRules: [] },
+    stat: { aggregation: 'count_records', decimals: 0, colorRules: [], ...startNumberFormat('separator') },
   };
 }
 

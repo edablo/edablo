@@ -28,7 +28,7 @@
  */
 import { bulkCreateBrRows, bulkDeleteBrRows } from '../../api/baserow';
 import { undoStore } from '../../state/undoStore';
-import { isoAt } from './schedulerMath';
+import { writeEnd, writeStart } from './dayDates';
 
 export const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -38,14 +38,14 @@ export const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
    A block mid-drag is skipped -- it is not a booking yet, and its preview
    coordinates are not where it will land. */
 export function weekCopyPayloads(blocks, opts) {
-  const { startTitle, endTitle = null, resTitle = null, labelTitle = null,
+  const { startTitle, endTitle = null, startF = null, endF = null, resTitle = null, labelTitle = null,
           isLink = false, unassignedKey = null, shiftMs = WEEK_MS } = opts || {};
   const out = [];
   for (const b of blocks || []) {
     if (b.preview) continue;
     const p = {};
-    p[startTitle] = isoAt(b.start + shiftMs);
-    if (endTitle) p[endTitle] = isoAt(b.end + shiftMs);
+    p[startTitle] = writeStart(b.start + shiftMs, startF);
+    if (endTitle) p[endTitle] = writeEnd(b.end + shiftMs, endF);
     if (resTitle) {
       // Unassigned is a REAL lane, not a missing value: copying it forward keeps
       // the backlog of unplanned work instead of silently dropping it.
@@ -98,7 +98,7 @@ export async function copyWeekRows({ tableId, payloads, pageId = null, widgetId 
 export function makeCopyWeek(d) {
   return async () => {
     const payloads = weekCopyPayloads((d.board || []).flatMap(r => r.blocks || []), {
-      startTitle: d.startF?.title, endTitle: d.endF?.title, resTitle: d.resF?.title,
+      startTitle: d.startF?.title, endTitle: d.endF?.title, startF: d.startF, endF: d.endF, resTitle: d.resF?.title,
       labelTitle: d.labelF?.title, isLink: d.isLink, unassignedKey: d.unassignedKey,
     });
     if (!payloads.length) { d.showToast(d.t('scheduler.copyWeekEmpty')); return; }

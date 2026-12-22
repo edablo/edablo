@@ -89,7 +89,7 @@ Both need a **Date field**. It says to which month a record belongs. The list re
 |---|---|---|
 | **Number format** > **Format** > **Prefix** and **Suffix** | Text before and after the number, for example a currency. | **Auto (from field)** |
 | **Decimal places** | 0 to 4 digits after the decimal sign. | **Auto (from field)** |
-| **Separator** | How thousands and decimals are written, or no formatting. | **Auto (from field)** |
+| **Separator** | How thousands and decimals are written, or no formatting. When the field has no format of its own, a new tile starts with the one usual in the language of your panel. | **Auto (from field)** |
 | **Value size** | The size of the number. | |
 | **Align** | Left, centre or right. | centre |
 
@@ -112,7 +112,7 @@ On the **Colours** tab, press **Add condition**. Choose a comparison (=, ≠, >,
 | **On click — open filtered list** | Shows the records behind the number. On the tile its icon reads **Show filtered list**. |
 | **On click — go to page** | Opens another page of the app. Its icon reads **Go to page**. |
 
-Each can be limited to roles. The icons are in the top right corner of the tile. The filtered list starts without columns: in the Designer, open it once, right-click it, choose **Settings** and pick the **Columns**. More in [interactions](../designer/interactions.md). **Title & frame**, **Access** and **Visible** work as in other widgets: see [widgets](../designer/widgets.md).
+Each can be limited to roles. The icons are in the top right corner of the tile. The filtered list starts with a few columns: the name, the fields of the tile and its filters, and the next ones of the table. To choose others, open it in the Designer, right-click it, choose **Settings** and pick the **Columns**. More in [interactions](../designer/interactions.md). **Title & frame**, **Access** and **Visible** work as in other widgets: see [widgets](../designer/widgets.md).
 
 ## Good to know
 

@@ -22,8 +22,8 @@ A scheduler is a planning board. Each row is a resource, such as a person or a m
 |---|---|---|
 | **Table** | The table whose records become blocks. In a data widget it is on the **Data Source** tab. Changing it clears the fields below. | not set |
 | **Resource (rows)** | One row for each value: a single select field or a link field. Required. | not set |
-| **Start time** | When the block begins. A date field with time. Required. | not set |
-| **End time** | When the block ends. Without it, a block is drawn one hour long and cannot be resized. | not set |
+| **Start time** | When the block begins. A date field, with or without a time. **A date without a time takes the whole day.** Required. | not set |
+| **End time** | When the block ends. A date without a time counts as the last full day of the block. Without this field, a block is drawn one hour long (one day, if the start has no time) and cannot be resized. | not set |
 | **Block label** | The text on the block. | primary field |
 
 **Board** holds the time scale and the rules for moving blocks:
@@ -60,7 +60,7 @@ The capacity is for the whole period on screen. If people often switch between w
 
 - The toolbar has **Earlier**, **Today**, **Later**, the scale switch and, in the week scale, **Copy week**.
 - The header of the first column reads **Resource** or the name of your field. The line marked **Now** shows the current time.
-- Drag a block sideways to change the time, or up and down to change the resource. Each drag is one undo step.
+- Drag a block sideways to change the time, or up and down to change the resource. With dates without a time it moves by whole days. Each drag is one undo step.
 - Drag the right edge of a block: **Drag to change the end**.
 - Moves snap to 15 minutes in the day scale, 1 hour in the week scale and 1 day in the month scale. The shortest block is 15 minutes.
 - **Copy week** creates the same blocks one week later, for every resource on screen. Only the times, the resource and the text on the block are copied; other fields stay empty. One undo removes them. It shows only if dragging is allowed for you.

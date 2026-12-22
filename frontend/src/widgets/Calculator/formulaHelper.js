@@ -15,11 +15,14 @@
 // a formula built with the chips evaluates the way a hand-written one always did.
 
 export const OPERATORS = ['+', '-', '*', '/'];
+// T2192: the comparisons the evaluator reads (formula_eval._comparison). Without them
+// the if() button led to a condition nobody could finish by clicking.
+export const COMPARISONS = ['=', '<>', '<', '>', '<=', '>='];
 // Operator glyphs on the buttons; the token inserted stays the ASCII operator.
-export const OP_GLYPH = { '+': '+', '-': '−', '*': '×', '/': '÷' };
-// Only functions formula_eval already implements (if/round/abs/greatest/least);
-// the bar offers nothing the parser does not know (T2195 scope).
-export const FUNCTIONS = ['if', 'round', 'abs', 'greatest', 'least'];
+export const OP_GLYPH = { '+': '+', '-': '−', '*': '×', '/': '÷', '=': '=', '<>': '≠', '<': '<', '>': '>', '<=': '≤', '>=': '≥' };
+// Only functions formula_eval already implements; the bar offers nothing the parser
+// does not know (backend/scripts/test_calc_eval.py evaluates every one of them).
+export const FUNCTIONS = ['if', 'and', 'or', 'not', 'round', 'abs', 'greatest', 'least'];
 
 export const fieldRef = (name) => "field('" + String(name).replace(/\\/g, '\\\\').replace(/'/g, "\\'") + "')";
 
@@ -81,7 +84,7 @@ export function explainError(msg, names = []) {
   if ((r = /^(\w+)\(\) isn't supported/.exec(m)) || /^Not supported in the calculator$/.test(m)) {
     return { key: 'unsupported', values: { name: r ? r[1] + '()' : '' } };
   }
-  if ((r = /^(\w+)\(\) expects (\d+) argument/.exec(m))) return { key: 'arity', values: { name: r[1] + '()', n: r[2] } };
+  if ((r = /^(\w+)\(\) expects (\d+(?:[+-]\d*)?) argument/.exec(m))) return { key: 'arity', values: { name: r[1] + '()', n: r[2] } };
   return { key: 'other', values: { message: m } };
 }
 

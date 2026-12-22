@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Builds the documentation website and the PDF. One command, nothing is published.
 #   docs_site/build.sh            -> docs_site/_out/site/ and docs_site/_out/edablo-manual.pdf
+#   DOCS_FILMS_PREVIEW=1 docs_site/build.sh   the private preview: films without a YouTube id say "coming soon"
 set -euo pipefail
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 venv="$here/.venv"

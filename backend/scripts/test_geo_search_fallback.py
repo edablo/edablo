@@ -79,6 +79,7 @@ def fake_get(provider, url, params, timeout=8):
                           "properties": {"street": "Plac Zielony", "housenumber": "24", "city": "Testowo"}}]}
 
 
+real_get = rg._get
 rg._PROVIDERS["nominatim"]["search"] = fake_nominatim
 rg._get = fake_get
 
@@ -239,6 +240,38 @@ rg._geoapify_search("x y", 5, "k")
 rg._locationiq_reverse(1.0, 2.0, "k")
 ok("adapters use _PROVIDER_TIMEOUT (< 8 s)",
    seen and all(t == rg._PROVIDER_TIMEOUT for _p, t in seen) and rg._PROVIDER_TIMEOUT < 8, seen)
+
+# T2505: the answers follow the language of the panel; without one nothing changes.
+got = []
+
+
+class _Answer:
+    raise_for_status = staticmethod(lambda: None)
+    json = staticmethod(lambda: [])
+
+
+rg._get = real_get
+rg.pace = lambda *a, **k: 0
+rg.requests.get = lambda url, params=None, timeout=0, headers=None: got.append((url, params, headers["Accept-Language"])) or _Answer()
+rg._PROVIDERS["nominatim"]["search"] = rg._nominatim_search
+rg._down_until.clear()
+who = {"tenant_id": "sandbox"}
+rg.geo_search(q="Berlin Allee", limit=5, lang="en", current=who)
+ok("an English panel asks in English, Photon too", [g[2] for g in got] == ["en", "en"] and got[-1][1].get("lang") == "en", got)
+got.clear()
+rg.geo_search(q="Berlin Allee", limit=5, lang="pl", current=who)
+ok("a Polish panel asks as before, and never gets the English answer from the cache",
+   [g[2] for g in got] == ["pl,en", "pl,en"] and got[-1][1].get("lang") == "default", got)
+got.clear()
+rg.geo_search(q="Berlin Allee", limit=5, current=who)
+ok("no language = the server's own, from the same cache", got == [], got)
+rg.geo_search(q="Berlin Weg", limit=5, lang="xx' OR", current=who)
+ok("an unknown language is ignored", got and got[0][2] == rg.LANG, got)
+got.clear()
+os.environ["GEO_LANGUAGE"] = "fr"
+rg.geo_search(q="Berlin Platz", limit=5, lang="en", current=who)
+ok("GEO_LANGUAGE of the operator wins", got and got[0][2] == rg.LANG, got)
+del os.environ["GEO_LANGUAGE"]
 
 print("\n%d passed, %d failed" % (passed, failed))
 sys.exit(1 if failed else 0)

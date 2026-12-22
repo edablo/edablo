@@ -715,7 +715,7 @@ def _pivot_xlsx(data, body) -> bytes:
     from openpyxl import Workbook
     from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
     from openpyxl.utils import get_column_letter
-    from .router_export import _HEADER_HEX, _HEADER_TEXT_HEX, _GROUP_HEX, _TOTAL_HEX
+    from .export_xlsx import _HEADER_HEX, _HEADER_TEXT_HEX, _GROUP_HEX, _TOTAL_HEX
 
     cats = data.get("categories") or []
     cols = data.get("metrics") or []

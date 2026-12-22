@@ -122,6 +122,13 @@ function buildGalleryGroupTree(rows, levels, schemaMap, parentPath = '') {
   });
 }
 
+// T2508: a field just picked for grouping comes with the NEXT rows. Until then every row would
+// fall into one group "Empty" and all cards be drawn again, so the old arrangement stays.
+function groupValuesHere(grouping, rows, schemaMap) {
+  if (!rows?.length) return true;
+  return grouping.every((g) => { const f = schemaMap[String(g.fieldId)]; return !f || f.title in rows[0]; });
+}
+
 // The photo field: the configured field_XXXX (string keying, D3) when it shows attachments (a picked
 // Lookup too, as Kanban, T2396); otherwise the table's first Attachment. T2494: the row request asks
 // here as well, so the "auto" photo is really fetched.
@@ -258,7 +265,7 @@ export default function GalleryWidget({ config = EMPTY_OBJECT, viewNav, actionWi
 
   // Dev default grouping (client-side, nested levels): builds a group tree over
   // the already-sorted rows. null when no grouping configured -> ungrouped grid.
-  const activeGrouping = useMemo(() => (Array.isArray(grouping) && grouping.length ? grouping : null), [grouping]);
+  const activeGrouping = useMemo(() => (Array.isArray(grouping) && grouping.length && groupValuesHere(grouping, rows, schema.map) ? grouping : null), [grouping, rows, schema]);
   const groupTree = useMemo(() => {
     if (!activeGrouping || rows == null) return null;
     return buildGalleryGroupTree(sortedRows, activeGrouping, schema.map);

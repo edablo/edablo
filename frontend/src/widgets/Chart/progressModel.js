@@ -113,8 +113,9 @@ export function buildProgress(data, opts = {}) {
   // T2217: a colour picked for one status wins; then the Done / other colour of the
   // panel; then the option's own colour; then the palette.
   const roleIn = (name) => roleFor(roles, name, opts.doneValue);
-  const pick = (name, own, idx, role) => colors[name]
-    || (role === 'done' ? opts.doneColor : opts.otherColor)
+  const tone = opts.tone || ((c) => c);   // T954: passed in, this file stays import-free
+  const pick = (name, own, idx, role) => tone(colors[name]
+    || (role === 'done' ? opts.doneColor : opts.otherColor))
     || (own ? barTone(own) : palette[idx % palette.length]);
 
   const tally = (segments) => {

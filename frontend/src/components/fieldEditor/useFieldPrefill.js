@@ -9,6 +9,7 @@ import { useEffect } from 'react';
 import { apiGet } from '../../api/client';
 import { getFieldMeta, getConditionalRollups } from '../../api/builder';
 import { fmtDuration } from '../table/columnHelpers';
+import { joinFromEntry } from './rollupJoin';
 import { DATE_TYPES, _optKey, ORIG_DEFAULTS } from './catalog';   // T1480: one source for the baseline
 import { allowanceFromMeta } from '../../utils/dateAllowance';   // T2266
 
@@ -24,7 +25,7 @@ export default function useFieldPrefill(ctx) {
     setDisplayLabel, setLinkText, setDisplayAsUrl, setDisplayFieldId, setLinkFilter, setAllowAddNew, setAddNewFormId, setAllowAddOpts, setAddRoles, setRoleAccess, setEditRoles, setWebhookSilent, setRangeMin, setRangeMax, setUniqueCstr, setRequiredCstr, setCbStyle, setRatStyle, setSelOptions, setSelFallback, // T981
     setSortAlpha, setDateAllowance, setLocFlag, setChecklistFlag, setRenderMode, setMaxFilesCfg, setProgressMax, setProgressStart, setProgressEnd, setAiEnabled, setAiSourceKind, setAiSourceFieldId, setAiPrompt, setAiRecompute, setAiModel,
     setDvRating, setDvDuration, setDvLongText, setDvLink, setDvDate, setDateDefaultMode,
-    setIsCondRollup, setCrRollupId, setCrFilter, setCrBroken, setAggFormula,
+    setIsCondRollup, setCrRollupId, setCrFilter, setCrBroken, setAggFormula, setJoinCfg,
   } = ctx;
 
   // ── Prefill (edit) ───────────────────────────────────────────
@@ -229,6 +230,7 @@ export default function useFieldPrefill(ctx) {
             setThroughFieldId(_ce.linkFieldId ? Number(String(_ce.linkFieldId).split('_')[1]) : null);
             setTargetFieldId(_ce.targetFieldId ? Number(String(_ce.targetFieldId).split('_')[1]) : null);
             if (_ce.agg) setRollupFn(_ce.agg);
+            setJoinCfg(joinFromEntry(_ce));   // T709
             if (typeof _ce.aggFormula === 'string') setAggFormula(_ce.aggFormula);
             setCrFilter(_ce.filter || null);
             if (_cs.broken) setCrBroken({ missingFields: _cs.missingFields || [] });

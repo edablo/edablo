@@ -100,7 +100,6 @@ router_rawdata.py::_recent_snapshot_exists::continue
 router_rawdata.py::_recent_snapshot_exists::return False
 router_rawdata_convert.py::_actor::return ''
 router_rawdata_convert.py::_lookup_values_per_row::continue
-router_rawdata_fields.py::_cr_resolve_schema::pass
 router_rawdata_fields.py::_link_surplus_first_per_row::pass
 router_rawdata_fields.py::duplicate_raw_field::pass
 router_rawdata_fields.py::duplicate_raw_field::pass

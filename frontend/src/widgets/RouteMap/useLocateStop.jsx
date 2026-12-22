@@ -19,6 +19,7 @@
 //     this map for the rest of the visit, and the dialog says how to keep it
 //     (make the field a Location field).
 import { useState } from 'react';
+import i18n from 'i18next';
 import { apiGet } from '../../api/client';
 import { patchBrRecord } from '../../api/baserow';
 import { undoStore } from '../../state/undoStore';
@@ -36,7 +37,7 @@ export default function useLocateStop({ locField, tableId, pageId, wid, reload, 
     if (!locField || locating || pending) return;
     setLocating(s.id);
     try {
-      const r = await apiGet('/api/geo/search?q=' + encodeURIComponent(s.address) + '&limit=1', { noOfflineReport: true });
+      const r = await apiGet('/api/geo/search?q=' + encodeURIComponent(s.address) + '&limit=1&lang=' + i18n.language, { noOfflineReport: true });
       const hit = r?.results?.[0];
       if (!hit) { onError(t('routeMap.noMatch', { address: s.address })); return; }
       setPending({ s, hit });

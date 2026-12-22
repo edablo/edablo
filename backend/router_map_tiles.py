@@ -189,6 +189,12 @@ def check_provider():
         except HTTPException as exc:
             raise ImageryUnavailable(str(exc.detail)) from exc
     else:
+        try:
+            map_esri.check_key(_http, who[1])
+        except map_esri.EsriError as exc:
+            if exc.refused:
+                _note(who, False, RETRY_REFUSED)
+            raise ImageryUnavailable(str(exc)) from exc
         _esri_tile(who[1], map_esri.IMAGERY, 0, 0, 0)
 
 
@@ -222,6 +228,32 @@ def _esri_tile(key, service, z, x, y):
         if exc.refused and service == map_esri.IMAGERY:
             _note(("esri", key), False, RETRY_REFUSED)
         raise ImageryUnavailable(str(exc)) from exc
+
+
+def _esri_labels(key, z, x, y):
+    """The names over one tile, or None: the picture without names beats no picture. A key
+    without the privilege is asked again only after RETRY_REFUSED."""
+    who = ("esri-labels", key)
+    if _verdict(who) is False:
+        return None
+    try:
+        return map_esri.get_labels(_http, key, z, x, y)
+    except map_esri.EsriError as exc:
+        if exc.refused:
+            _note(who, False, RETRY_REFUSED)
+    except (requests.RequestException, OSError, ValueError) as exc:
+        log.warning("map_tiles labels failed z=%d err=%s", z, type(exc).__name__)
+    return None
+
+
+def labels_refused():
+    """For the Test button: does Esri refuse the names although it accepts the key?"""
+    source, key = provider()
+    if source != "esri":
+        return False
+    with _verdict_lock:
+        _verdicts.pop(("esri-labels", key), None)
+    return _esri_labels(key, 0, 0, 0) is None and _verdict(("esri-labels", key)) is False
 
 
 # ── Usage counter ────────────────────────────────────────────────────────────
@@ -331,23 +363,15 @@ def fetch_tile(variant, z, x, y, tenant=None):
                 r.headers.get("Cache-Control") or "private, max-age=3600")
 
     def finish(tile):
-        # Google bakes the labels into its hybrid tiles; Esri keeps them in layers of their own.
+        # Google bakes the labels into its hybrid tiles; Esri keeps them in a service of its own.
         if source != "esri" or variant != "hybrid":
             return tile
-        tops = []
-        for service in map_esri.LABELS:
-            try:
-                top = _esri_tile(key, service, z, x, y)
-            except (ImageryUnavailable, requests.RequestException) as exc:
-                log.warning("map_tiles labels failed z=%d err=%s", z, type(exc).__name__)
-                continue             # the picture without some names beats no picture
-            if top:
-                count_tile(tenant)
-                tops.append(top[0])
-        if not tops:
+        top = _esri_labels(key, z, x, y)
+        if not top:
             return tile
+        count_tile(tenant)
         try:
-            return map_esri.with_labels(tile[0], tops), "image/jpeg", tile[2]
+            return map_esri.with_labels(tile[0], [top]), "image/jpeg", tile[2]
         except (OSError, ValueError) as exc:
             log.warning("map_tiles labels not drawn err=%s", type(exc).__name__)
             return tile

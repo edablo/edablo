@@ -10,6 +10,7 @@ import FilterControl from '../FilterControl';
 import { FieldTypeIcon, modelTypeToUidt } from '../../utils/fieldTypeIcon';
 import { ACCENT } from '../../constants';
 import { AlertTriangle, Sparkles } from 'lucide-react';
+import RollupJoinOptions from './RollupJoinOptions';   // T709
 import { lblCls, inputCls, selectCls, COMPUTED_TYPES, ROLLUP_FUNCTIONS, allowedRollupFns } from './catalog';
 
 export default function ComputedPanel({
@@ -19,7 +20,7 @@ export default function ComputedPanel({
   rollupFn, setRollupFn, allowedFns, rollupTargetDef,
   aggAdvanced, setAggAdvanced, aggFormula, setAggFormula,
   aggAiOpen, setAggAiOpen, aggAiDesc, setAggAiDesc, aggAiBusy, runAggAi, aggAiNote,
-  crBroken, crFilter, setCrFilter, targetTableId,
+  crBroken, crFilter, setCrFilter, targetTableId, joinCfg, setJoinCfg, tableId,
 }) {
   if (!COMPUTED_TYPES.has(type)) return null;
   return (
@@ -43,7 +44,7 @@ export default function ComputedPanel({
         ) : (
           <SearchableSelect
             value={throughFieldId}
-            onChange={v => { setThroughFieldId(v); setTargetFieldId(null); setRecomputeTouched(true); }}
+            onChange={v => { setThroughFieldId(v); setTargetFieldId(null); setJoinCfg(c => ({ ...c, sort: [] })); setRecomputeTouched(true); }}
             options={linkFields.map(f => ({ value: f.id, label: f.name, icon: <FieldTypeIcon uidt={modelTypeToUidt(f.type)} size={12} /> }))}
             placeholder="— pick a link field —"
             size="sm"
@@ -65,7 +66,7 @@ export default function ComputedPanel({
                 setTargetFieldId(v);
                 setRecomputeTouched(true);
                 const _td = (targetFields || []).find(f => f.id === v);
-                if (_td && type === 'rollup' && !allowedRollupFns(_td.type, _td.result_type).includes(rollupFn)) setRollupFn('count');
+                if (_td && type === 'rollup' && !allowedRollupFns(_td.type, _td.result_type, _td.result_is_array).includes(rollupFn)) setRollupFn('count');
               }}
               options={targetFields.map(f => ({ value: f.id, label: f.name, icon: <FieldTypeIcon uidt={modelTypeToUidt(f.type)} size={12} /> }))}
               placeholder="— pick a field —"
@@ -88,6 +89,11 @@ export default function ComputedPanel({
             </span>
           )}
         </div>
+      )}
+
+      {type === 'rollup' && rollupFn === 'join' && aggFormula.trim() === '' && (
+        <RollupJoinOptions tableId={tableId} fields={targetFields} value={joinCfg}
+          onChange={v => { setJoinCfg(v); setRecomputeTouched(true); }} />
       )}
 
       {/* T9: free-form rollup aggregation — overrides the preset above.
@@ -167,7 +173,7 @@ export default function ComputedPanel({
             <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start', background: 'var(--canvas)', border: '1px solid #fde68a', borderRadius: 'calc(8px * var(--radius-factor, 1))', padding: 10 }}>
               <AlertTriangle size={14} style={{ color: '#d97706', flexShrink: 0, marginTop: 1 }} />
               <span className="text-xs" style={{ color: 'var(--fg-2)' }}>
-                A field this filter used was deleted ({(crBroken.missingFields || []).join(', ')}). Fix it below and save to repair the field.
+                A field used here was deleted ({(crBroken.missingFields || []).join(', ')}). Fix it below and save to repair the field.
               </span>
             </div>
           )}

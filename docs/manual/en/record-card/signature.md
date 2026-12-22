@@ -49,4 +49,5 @@ Draw in the box marked **Sign here** with a finger, a pen or the mouse.
 - The picture is saved with a white background.
 - Signing does not need the card to be in edit mode.
 - The rules that say who may edit the attachment field still apply.
-- With **replaces the previous one**, every picture in the field is removed, also a photo. Files that are not pictures stay. So give signatures a field of their own.
+- With **replaces the previous one**, only the earlier signature is removed. Photos and other files in the field stay, also a file whose name only looks like a signature.
+- edablo marks each signature it saves. A signature saved by an older version has no mark, so it stays in the field; delete it by hand if you do not need it.

@@ -301,6 +301,7 @@ def get_table_schema(table_id: int, _user=Depends(get_current_user)):
                     f_array_formula_type if f_formula_type == "array"
                     else f_formula_type
                 ),
+                "result_is_array": f_formula_type == "array",   # T709: a list cannot be joined or sorted by
             })
             field_ids.append(fid)
 

@@ -12,9 +12,10 @@
 import { AlertTriangle, Check } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { HelpTip } from '../../help/HelpText';
-import { OPERATORS, OP_GLYPH, FUNCTIONS, fieldRef, insertToken, explainError, parenBalance } from './formulaHelper';
+import { isTouchUI } from '../../utils/touchUI';
+import { OPERATORS, COMPARISONS, OP_GLYPH, FUNCTIONS, fieldRef, insertToken, explainError, parenBalance } from './formulaHelper';
 
-const chip = 'inline-flex h-6 items-center rounded-lg border border-line bg-surface px-1.5 text-2xs text-fg hover:border-accent hover:text-accent focus:outline-none';
+const chip = 'inline-flex h-6 items-center rounded-lg border border-line bg-surface px-1.5 text-2xs text-fg hover:border-accent hover:text-accent focus:outline-none focus-visible:border-accent focus-visible:ring-1 focus-visible:ring-accent';
 const key = chip + ' min-w-6 justify-center font-mono';
 const DIGITS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '.'];
 
@@ -23,24 +24,32 @@ export default function FormulaBar({ value, onChange, boxRef, names, earlier, ch
   const put = (token, kind) => {
     const el = boxRef.current;
     const cur = value ?? '';
-    const s = el && document.activeElement === el ? el.selectionStart : (el?.dataset.caret != null ? Number(el.dataset.caret) : cur.length);
-    const e = el && document.activeElement === el ? el.selectionEnd : s;
+    // The box remembers its selection in data-caret / data-caret-end, so a button
+    // reached with Tab still works on what was selected before the focus left (T2192).
+    const inBox = !!el && document.activeElement === el;
+    const s = inBox ? el.selectionStart : (el?.dataset.caret != null ? Number(el.dataset.caret) : cur.length);
+    const e = inBox ? el.selectionEnd : (el?.dataset.caretEnd != null ? Number(el.dataset.caretEnd) : s);
+    // On a phone, focusing the box opens the keyboard over these very buttons:
+    // a tap leaves the box alone unless the person was already typing in it.
+    const refocus = inBox || !isTouchUI();
     const { text, caret } = insertToken(cur, s, e, token, kind);
     onChange(text);
     // after React writes the new value: caret behind the token, focus back
     requestAnimationFrame(() => {
       const box = boxRef.current;
       if (!box) return;
-      box.focus();
-      try { box.setSelectionRange(caret, caret); } catch { /* not a text box */ }
-      box.dataset.caret = String(caret);
+      if (refocus) {
+        box.focus();
+        try { box.setSelectionRange(caret, caret); } catch { /* not a text box */ }
+      }
+      box.dataset.caret = box.dataset.caretEnd = String(caret);
     });
   };
   // mousedown would move the focus off the box before the click lands and
   // lose the selection; keeping it where it is makes the caret the target.
   const keep = (e) => e.preventDefault();
   const btn = (label, token, kind, title, cls = key, extra = {}) => (
-    <button type="button" key={kind + ':' + token} onMouseDown={keep} onClick={() => put(token, kind)} title={title} className={cls} {...extra}>{label}</button>
+    <button type="button" key={kind + ':' + token} onMouseDown={keep} onClick={() => put(token, kind)} title={title} data-tap className={cls} {...extra}>{label}</button>
   );
 
   const msgs = [];
@@ -69,11 +78,14 @@ export default function FormulaBar({ value, onChange, boxRef, names, earlier, ch
         {btn(')', ')', 'close', ')', key, { 'data-calc-op': ')' })}
         {btn(',', ',', 'comma', ',', key, { 'data-calc-op': ',' })}
         <span className="mx-0.5 h-4 w-px bg-line" aria-hidden />
+        {COMPARISONS.map(op => btn(OP_GLYPH[op], op, 'op', op, key, { 'data-calc-op': op }))}
+      </div>
+      <div className="flex flex-wrap items-center gap-1">
         {DIGITS.map(d => btn(d, d, 'digit', d, key, { 'data-calc-digit': d }))}
       </div>
       <div className="flex flex-wrap items-center gap-1">
         {FUNCTIONS.map(f => btn(f + '()', f + '(', 'func', t('calculator.helper.fn.' + f), chip + ' font-mono', { 'data-calc-fn': f }))}
-        <span className="ml-auto inline-flex items-center text-2xs text-fg-faint">{t('calculator.helper.syntax')}<HelpTip id="calculator.syntax" /></span>
+        <span className="ml-auto inline-flex items-center text-2xs text-fg-faint">{t('calculator.helper.syntax')}<HelpTip id="calculator.syntax" className="[@media(pointer:coarse)]:min-h-10 [@media(pointer:coarse)]:min-w-10" /></span>
       </div>
       {msgs.length > 0 && (
         <div className="space-y-0.5" role="alert" data-calc-formula-error>

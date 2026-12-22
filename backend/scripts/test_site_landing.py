@@ -58,12 +58,54 @@ check("the demo video is on the page, muted, no autoplay, poster first",
 data = build.comparison()
 cells = [c for r in data["rows"] for c in r["cells"]]
 check("comparison: every row has a cell for every product", {len(r["cells"]) for r in data["rows"]}, {len(data["products"])})
-check("comparison: every cell has one source", [c["text"] for c in cells if ("url" in c) == ("doc" in c) or not c.get("label")], [])
+check("comparison: every cell has a key word and one source", [c["text"] for c in cells if ("url" in c) == ("doc" in c) or not c.get("label") or not c.get("big")], [])
 check("comparison: every source is the maker's own https page",
       [c["url"] for c in cells if "url" in c and not re.match(
-          r"https://(support\.airtable\.com|retool\.com|about\.appsheet\.com|www\.microsoft\.com|github\.com/edablo|learn\.microsoft\.com)/", c["url"])], [])
-check("comparison: every cell on the page is marked 'from docs' with the date",
-      page.count(f'<small>from docs, {data["checked"]}: <a '), len(cells))
+          r"https://(support\.airtable\.com|(?:docs\.)?retool\.com|about\.appsheet\.com|www\.microsoft\.com|github\.com/edablo|learn\.microsoft\.com)/", c["url"])], [])
+block = page[page.index("<!-- compare:start"):page.index("<!-- compare:end")]
+under = block[block.index("</table>"):]
+check("comparison: every source stands under the table, once, with the date",
+      ([url for _, links in build.compare_sources(data) for _, url, _ in links if under.count(f'href="{url}"') != 1],
+       f'Sources, all read on {data["checked"]}:' in under), ([], True))
+check("comparison: every key word is on the page", block.count("<strong>"), len(cells))
+check("comparison: Free is said of the self-hosted edablo only, and the server's cost with it",
+      [c["text"] for r in data["rows"] for c in r["cells"][:1] if c["big"] == "Free"],
+      ["Self-hosted, open source. The server you run it on costs money."])
 check("comparison: a date", bool(re.fullmatch(r"\d{4}-\d\d-\d\d", data["checked"])), True)
+
+# T2387: Server stats is a window of our own developers only -- not a page of the public documentation.
+manual = os.path.join(ROOT, "docs/manual/en")
+found = [os.path.relpath(os.path.join(d, f), ROOT) for d, _, names in os.walk(manual) for f in names
+         if f == "server-stats.md" or (f.endswith(".md") and "server-stats" in open(os.path.join(d, f), encoding="utf-8").read())]
+check("no Server stats page or link in the public manual", found, [])
+
+# A shared link gets a title, a text and a picture (crawlers need absolute addresses).
+from struct import unpack  # noqa: E402
+tags = dict(re.findall(r'<meta (?:property|name)="((?:og|twitter):[^"]+)" content="([^"]*)">', page))
+title = re.search(r"<title>(.*?)</title>", page).group(1)
+text = re.search(r'<meta name="description" content="([^"]*)">', page).group(1)
+check("share: canonical address", re.findall(r'<link rel="canonical" href="([^"]*)">', page), ["https://edablo.com/"])
+check("share: title and description are the page's own",
+      (tags.get("og:title"), tags.get("twitter:title"), tags.get("og:description"), tags.get("twitter:description")),
+      (title, title, text, text))
+check("share: og:url and the large Twitter card", (tags.get("og:url"), tags.get("twitter:card")), ("https://edablo.com/", "summary_large_image"))
+check("share: the picture's address is absolute", (tags.get("og:image"), tags.get("twitter:image")),
+      ("https://edablo.com/img/share.png",) * 2)
+check("share: the picture has an alt text", bool(tags.get("og:image:alt")) and tags.get("twitter:image:alt") == tags.get("og:image:alt"), True)
+picture = os.path.join(ROOT, "site/img/share.png")
+check("share: the picture exists", os.path.isfile(picture), True)
+if os.path.isfile(picture):
+    with open(picture, "rb") as handle:
+        size = unpack(">II", handle.read(24)[16:24])
+    check("share: the picture is 1200 x 630, as the tags say",
+          (size, tags.get("og:image:width"), tags.get("og:image:height")), ((1200, 630), "1200", "630"))
+    check("share: the picture is under 300 KB", os.path.getsize(picture) < 300_000, True)
+check("a phone keeps the Docs link in the header", '<a class="top-docs" data-doc=' in page and ".top-nav a.top-docs { display: inline-flex; }" in css, True)
+with open(os.path.join(ROOT, "docs_site/overrides/main.html"), encoding="utf-8") as handle:
+    docs_head = handle.read()
+check("docs site: the same tags, a title per page (docs_site/build.py checks every built page)",
+      [k for k in ("og:title", "og:description", "og:url", "og:image", "og:image:width", "og:image:height",
+                   "og:image:alt", "twitter:card", "twitter:image") if f'"{k}"' not in docs_head] +
+      ([] if "page.title" in docs_head else ["page.title"]), [])
 
 sys.exit(1 if failed else 0)

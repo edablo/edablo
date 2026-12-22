@@ -4,6 +4,8 @@ import hashlib
 import os
 import re
 
+import films as _films
+
 _INLINE_SCRIPT = re.compile(r"<script([^>]*)>(.*?)</script>", re.S)
 
 
@@ -30,6 +32,14 @@ def _externalize(output, url, config):
         return f'<script{attrs} src="{base}assets/inline/{name}"></script>'
 
     return _INLINE_SCRIPT.sub(replace, output)
+
+
+def on_page_content(html, page, config, files):
+    """The films of this chapter (films.json), after its first paragraph."""
+    shown = _films.shown(_films.load(), os.environ.get(_films.PREVIEW) == "1")
+    base = "../" * page.file.src_uri.count("/")
+    return _films.insert(html, [_films.film_html(film, f"{base}films/{name}.webp")
+                                for name, film in shown.items() if film["chapter"] == page.file.src_uri])
 
 
 def on_post_page(output, page, config):

@@ -17,7 +17,7 @@ import { PageIdContext } from '../../context/PageIdContext';
 import { useState, useEffect, useContext } from 'react';
 import { useTranslation } from 'react-i18next';
 
-export default function SectionHeader({ config = {}, isCollapsed = false, onToggle, record, tableId, rowId, layoutId = null, recordWidgetId = null, widgetId = null, onSectionFilters = null, designPreview = false }) {
+export default function SectionHeader({ config = {}, isCollapsed = false, onToggle, openOnTitle = true, record, tableId, rowId, layoutId = null, recordWidgetId = null, widgetId = null, onSectionFilters = null, designPreview = false }) {
   const { t: tc } = useTranslation('common');   // T2295: chrome labels
   const {
     title = 'Section',
@@ -238,6 +238,7 @@ export default function SectionHeader({ config = {}, isCollapsed = false, onTogg
   const titleBlock = (
     <SectionTitle title={title} description={description} align={align} headingSize={headingSize}
       titleIcon={titleIcon} descriptionIcon={descriptionIcon} fill={titleFills}
+      onOpen={isCollapsed && openOnTitle ? onToggle : undefined}
       showTitleText={showTitleText} showTitleTip={showTitleTip} showDescText={showDescText} showDescTip={showDescTip}>
       {actionsDown ? (
         <div className="self-stretch flex items-center gap-2 mt-1">

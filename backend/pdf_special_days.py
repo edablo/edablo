@@ -9,19 +9,20 @@ import json
 from fastapi import HTTPException
 
 from .calendar_spans import _span_keys
+from .categorical_colors import categorical_tone   # T954
 from .pdf_common import _esc, hex_color
 from .router_baserow import get_table_data
 from .router_export import _fid_int, _field_map, _flatten_cell
 from .tenant_context import require_table_in_tenant
 
-# SERIES_COLORS[4] in the default tone (Calendar/useSpecialDays.js DEFAULT_COLOR). Only
+# SERIES_COLORS[4] (Calendar/useSpecialDays.js DEFAULT_COLOR). Only
 # the record path without a client lands here; the client sends the colour it paints.
-DEFAULT_COLOR = '#ef4444'
+DEFAULT_COLOR = '#d54545'
 
 
 def _color(raw):
     # The value lands in a style attribute, and the screen's var(--x) means nothing on paper.
-    return hex_color(raw, DEFAULT_COLOR)
+    return categorical_tone(hex_color(raw, DEFAULT_COLOR))
 
 
 def build_marks(rows, date_title, end_title, label_title, day_from, day_to):

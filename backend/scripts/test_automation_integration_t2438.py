@@ -121,5 +121,49 @@ check("D. a non-id -> 422", code == 422)
 code, _ = call(lambda: ra.update_automation(7, ra.UpdateWorkflowReq(notification_recipient_ids=[]), current=CUR))
 check("D. clearing the list -> 200", code == 200)
 
+# E. T1760: the AI step runs on the application's own `ai` integration
+AI = {"list": [], "fail": False}
+
+
+def br_ai(path, method="GET", body=None, **k):
+    if path.endswith("/integrations/"):
+        if AI["fail"]:
+            raise RuntimeError("Baserow down")
+        if method == "GET":
+            return list(AI["list"])
+        AI["list"].append({"id": 555, **body})
+        return AI["list"][-1]
+    SENT.append((method, path, body))
+    return {"id": 11}
+
+
+ra._br_j = br_ai
+BOT["fail"] = False
+
+
+def ai_step(**extra):
+    SENT.clear()
+    svc = {"type": "ai_agent", "integration_id": 1, **extra}
+    ra.update_node(5, 11, ra.UpdateNodeReq(service=svc), current=CUR)
+    return SENT[-1][2]["service"]["integration_id"]
+
+
+AI["list"] = [{"id": 1, "type": "ai", "name": "someone else's"}, {"id": 2, "type": "local_baserow", "name": "edablo-ai"}]
+check("E1 AI step: own integration made, the client's id dropped", ai_step() == 555)
+check("E2 made without settings, so key and models come from the server",
+      AI["list"][-1]["type"] == "ai" and AI["list"][-1]["ai_settings"] == {})
+check("E3 the second save reuses it", ai_step() == 555 and len(AI["list"]) == 3)
+SENT.clear()
+ra.update_node(5, 11, ra.UpdateNodeReq(service={"type": "local_baserow_get_row", "integration_id": 1}), current=CUR)
+check("E4 every other step stays with the bot", SENT[-1][2]["service"]["integration_id"] == 999)
+AI["fail"] = True
+SENT.clear()
+try:
+    ai_step()
+    code = 200
+except HTTPException as e:
+    code = e.status_code
+check("E5 no AI integration -> 503, nothing sent", code == 503 and not SENT)
+
 print(f"\n{'OK' if not FAILS else 'FAILED'}: {len(FAILS)} failure(s)")
 sys.exit(1 if FAILS else 0)

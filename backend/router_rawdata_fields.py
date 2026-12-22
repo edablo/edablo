@@ -23,6 +23,7 @@ from .permissions import blocked_cols_for_request
 from .tenant_paths import conditional_rollups_dir
 from .baserow_admin import _br_j, set_undo_session, br_schema_undo_redo, sanitize_session_id
 from . import conditional_rollup as _cr
+from . import rollup_schema as _crs   # T709: live schema of the sidecar, sort support, role gate of sort keys
 from .pat_inverse_guard import guard_field_delete, guard_field_update, guard_field_create, guard_field_restore, guard_table_restore   # T2095/T2096; T2147 (S-20); T2227
 
 from .rawdata_common import (   # noqa: F401 -- shared guards/cache/audit (T81-S1)
@@ -50,62 +51,6 @@ router = APIRouter()
 
 def _cr_path(table_id: int, tenant_id=None) -> str:
     return os.path.join(conditional_rollups_dir(tenant_id), f"{table_id}.json")
-
-
-def _cr_field_maps(table_id: int):
-    """({field_id_str -> name}, {field_id_str -> type}, {field_id_str -> raw})
-    for one table from the LIVE Baserow schema (admin JWT). field ids are global
-    across tables, so the caller merges several tables' maps for cross-table
-    (link -> target) resolution."""
-    fields = _br_j(f"/api/database/fields/table/{table_id}/?limit=1000") or []
-    names, types, by_id = {}, {}, {}
-    for f in fields:
-        fid = f.get("id")
-        if fid is None:
-            continue
-        key = f"field_{fid}"
-        names[key] = f.get("name")
-        types[key] = f.get("type")
-        by_id[key] = f
-    return names, types, by_id
-
-
-def _cr_resolve_schema(cfg, table_id):
-    """Merged id->name / id->type maps covering the host table plus every target
-    table referenced by a rollup's link field. One fetch per distinct table; a
-    target table that cannot be read just leaves its fields missing (-> broken).
-    Returns (names, types)."""
-    names, types, host_by_id = _cr_field_maps(table_id)
-    seen = {int(table_id)}
-    for r in cfg.get("rollups", []):
-        link = host_by_id.get(r.get("linkFieldId"))
-        if not link or link.get("type") != "link_row":
-            continue
-        tt = link.get("link_row_table_id")
-        if tt and int(tt) not in seen:
-            seen.add(int(tt))
-            try:
-                tn, ty, _ = _cr_field_maps(int(tt))
-                names.update(tn)
-                types.update(ty)
-            except Exception:
-                pass
-    return names, types, host_by_id
-
-
-def _cr_evaluate(cfg, names, types):
-    """build_formula for every entry -> per-entry verdict list (read-only)."""
-    out = []
-    for r in cfg.get("rollups", []):
-        res = _cr.build_formula(r, names, types)
-        out.append({
-            "rollupId": r.get("rollupId"), "fieldId": r.get("fieldId"),
-            "name": r.get("name"), "kind": r.get("kind"),
-            "formula": res["formula"], "broken": res["broken"],
-            "missingFields": res["missingFields"],
-            "unsupportedOps": res["unsupportedOps"], "error": res["error"],
-        })
-    return out
 
 
 def _cr_ensure_helper(target_tid, helper, cache, tenant_id):
@@ -152,9 +97,19 @@ def get_conditional_rollups(table_id: int, _user=Depends(get_current_user)):
         except Exception:
             raw = {}
     cfg = _cr.normalize(raw, table_id)
-    names, types, _host = _cr_resolve_schema(cfg, table_id)
-    return JSONResponse({"rollups": cfg.get("rollups", []),
-                         "status": _cr_evaluate(cfg, names, types)})
+    names, types, fields = _crs.resolve_schema(cfg, table_id)
+    status = _crs.evaluate(cfg, names, types, fields)
+    _crs.mask_sort_keys(cfg, status, fields, _user)
+    return JSONResponse({"rollups": cfg.get("rollups", []), "status": status})
+
+
+@router.get("/api/raw/tables/{table_id}/rollup-sort-support")
+def get_rollup_sort_support(table_id: int, _user=Depends(get_current_user)):
+    """T709: can this Baserow keep a joined rollup sorted? supported = true | false |
+    null (it did not answer). Asks Baserow itself, writes nothing."""
+    _require_schema_edit(_user)
+    require_table_in_tenant(table_id, _user["tenant_id"])
+    return JSONResponse(_crs.sort_support(table_id))
 
 
 @router.put("/api/raw/tables/{table_id}/conditional-rollups")
@@ -175,8 +130,8 @@ def put_conditional_rollups(table_id: int, body: dict, _user=Depends(get_current
     if errs:
         raise HTTPException(422, {"errors": errs})
 
-    names, types, host_by_id = _cr_resolve_schema(cfg, table_id)
-    status, touched = [], False
+    names, types, host_by_id = _crs.resolve_schema(cfg, table_id)
+    status, touched, _refused = [], False, {}
     _helper_cache = {}
     # T192: previous sidecar, read ONCE up front -- the no-op skip below compares
     # every incoming entry against it, and the T190 orphan cleanup reuses it.
@@ -192,11 +147,17 @@ def put_conditional_rollups(table_id: int, body: dict, _user=Depends(get_current
     _old_by_rid = {o.get("rollupId"): o for o in _old_rollups if o.get("rollupId")}
     _old_by_fid = {o.get("fieldId"): o for o in _old_rollups if o.get("fieldId")}
     for r in cfg["rollups"]:
-        res = _cr.build_formula(r, names, types)
+        res = _cr.build_formula(r, names, types, host_by_id)
         entry = {"rollupId": r["rollupId"], "kind": r["kind"], "fieldId": r.get("fieldId"),
                  "formula": res["formula"], "broken": res["broken"],
                  "missingFields": res["missingFields"],
                  "unsupportedOps": res["unsupportedOps"], "error": res["error"]}
+        _old_e = _old_by_rid.get(r.get("rollupId")) or _old_by_fid.get(r.get("fieldId"))
+        _no_sort = _crs.sort_refusal(r, _old_e, host_by_id, table_id, _user)   # T709
+        if _no_sort:
+            status.append({**entry, "formula": None, "error": _no_sort})
+            _refused[id(r)] = _old_e
+            continue
         if res["broken"] or res["error"] or not res["formula"]:
             status.append(entry)
             continue
@@ -225,7 +186,6 @@ def put_conditional_rollups(table_id: int, body: dict, _user=Depends(get_current
         # always pushed (guaranteed recompute of what the user edited); live
         # drift (manual Baserow edit) also fails the match and heals as before.
         if r.get("fieldId"):
-            _old_e = _old_by_rid.get(r.get("rollupId")) or _old_by_fid.get(r.get("fieldId"))
             if (_old_e is not None and _cr.entry_unchanged(r, _old_e)
                     and _cr.live_field_matches(host_by_id.get(r["fieldId"]),
                                                res["formula"], r.get("name"),
@@ -290,6 +250,9 @@ def put_conditional_rollups(table_id: int, body: dict, _user=Depends(get_current
             entry["error"] = he.detail if isinstance(he.detail, str) else str(he.detail)
             status.append(entry)
 
+    # A refused order is not stored either: next time it would pass as one already there.
+    cfg["rollups"] = [k for k in (_refused.get(id(r), r) for r in cfg["rollups"]) if k]
+
     # T190: orphan cleanup -- delete managed count() helpers that no rollup needs
     # any more (a link empty/not_empty condition was removed, or a whole rollup
     # deleted). Reconcile per target table across the NEW config AND the OLD sidecar
@@ -339,6 +302,7 @@ def put_conditional_rollups(table_id: int, body: dict, _user=Depends(get_current
 
     path = _cr_path(table_id, _user["tenant_id"])
     write_json_atomic(path, cfg, ensure_ascii=False, indent=2)
+    _crs.mask_sort_keys(cfg, status, host_by_id, _user)
     return JSONResponse({"ok": True, "rollups": cfg["rollups"], "status": status})
 
 

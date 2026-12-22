@@ -8,7 +8,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { Copy, Trash2, Plus, Zap, EyeOff } from 'lucide-react';
 import portal from '../../utils/portal';
-import { CATEGORICAL_PALETTE } from '../../utils/categoricalColors';
+import { CATEGORICAL_PALETTE, categoricalTone } from '../../utils/categoricalColors';
 import { selectCls } from '../../components/fieldDensity';
 import { Z } from '../../constants';   // T1598: the layer scale
 import { Toggle } from '../../components/widgetConfig/PanelPrimitives';   // T1492: three hand-drawn switches became the one primitive
@@ -17,7 +17,8 @@ const PALETTE = ['#ffffff' /* edablo-lint-allow-literal (explicit "no colour" sw
 const OPS = [['=','='],['!=','≠'],['>','>'],['<','<'],['>=','≥'],['<=','≤']];
 
 // Swatch — fixed-position portal palette, click-outside via portalRef
-function Swatch({ color, applyBg = true, blink = false, hide = false, onChange }) {
+function Swatch({ color: stored, applyBg = true, blink = false, hide = false, onChange }) {
+  const color = categoricalTone(stored);   // T954: shown as the tile draws it
   const [pos, setPos] = useState(null);
   const btnRef    = useRef(null);
   const portalRef = useRef(null);

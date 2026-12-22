@@ -12,6 +12,7 @@ import WidgetWrapper from './WidgetWrapper';
 import WidgetFrame, { FRAMED_BY_CANVAS } from './WidgetFrame';
 import { CanvasDepthContext } from '../context/CanvasDepthContext';
 import InsertZone from './InsertZone';
+import insertZoneShift from '../utils/insertZoneShift';
 import { COLS, ROW_HEIGHT, MARGIN } from '../constants.js';
 import useNarrowViewport from '../hooks/useNarrowViewport';
 import useLayoutLock from '../hooks/useLayoutLock';
@@ -364,7 +365,7 @@ export default function InterfaceCanvas({
       <div ref={containerRef}><div ref={gridRef} className="edablo-cross-grid" data-canvas-depth={canvasDepth} data-drag-on={dragConfig.enabled ? '' : undefined} style={{ position: 'relative', minHeight, paddingTop: editMode && onInsertWidget ? editPad : 0 }}>
         <style>{STYLES}</style>
         {editMode && onInsertWidget && insertYs.map(y => (
-          <InsertZone key={y} yPx={gapCenterPx(y)} onClick={() => onInsertWidget(y)} revealed={showBorders} />
+          <InsertZone key={y} yPx={gapCenterPx(y)} shiftPx={insertZoneShift(insertLayout, y, { width, cols: COLS, margin: MARGIN[0], sidePad })} onClick={() => onInsertWidget(y)} revealed={showBorders} />
         ))}
         {roleVisibleWidgets.length > 0 && (
           <GridLayout

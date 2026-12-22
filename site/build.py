@@ -9,9 +9,18 @@
 2. The "widgets" section: every page-widget type the frontend ships, read from the registry
    by backend/scripts/screenshots/catalog.cjs (not a hand-written list), each with a
    thumbnail of its picture in docs/screenshots and a link to the manual chapter that covers it.
-3. The "compare" section, from site/comparison.json: every cell names its source, and the date
-   the sources were read. Read them again before you change a number, then change "checked".
+3. The "compare" section, from site/comparison.json: every cell names its source; the page
+   lists them under the table with the date they were read. Read them again before you change a number, then change "checked".
 
+4. The video, when FILM names a film of docs_site/films.json that has a YouTube id: the same
+   picture-then-player as in the documentation takes the place of our own mp4. FILM is empty
+   today: prepared, not switched. The switch also needs the server that sends edablo.com to
+   allow the player: frame-src https://www.youtube-nocookie.com.
+
+5. The share tags (Open Graph, Twitter, canonical) from the page's own <title> and description,
+   for the picture img/share.png. --share draws that picture again (site/share.cjs).
+
+    python3 site/build.py --share       draw img/share.png again (needs Playwright, Pillow)
     python3 site/build.py           rewrite index.html and the thumbnails (needs Pillow)
     python3 site/build.py --compare-md   print the comparison as Markdown (README, posts)
     python3 site/build.py --check   exit 1 when index.html is not what the code says
@@ -20,16 +29,24 @@ import html
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 SITE = os.path.join(ROOT, "site")
+sys.path.insert(0, os.path.join(ROOT, "docs_site"))
+import films  # noqa: E402  docs_site/films.py
 PAGE = os.path.join(SITE, "index.html")
 THUMBS = "img/widgets"
 MANUAL = "docs/manual/en"
 DOCS = "https://docs.edablo.com/"
+URL = "https://edablo.com/"            # the address the page is published at
+SHARE = "img/share.png"                # what a chat or a social network shows next to a link
+SHARE_SIZE = (1200, 630)
+SHARE_ALT = "edablo: your own business tools, without code. Next to it a board of rental bookings with pictures of the machines."
 THUMB_WIDTH = 560
+FILM = ""     # "overview" switches the video section to that film
 STRIP = 0.2   # a picture lower than 1:5 is a strip that reads as empty at thumbnail size: icon instead
 
 
@@ -152,8 +169,8 @@ def comparison():
 
 
 COMPARE_TITLE = "How edablo compares"
-COMPARE_LEAD = ("Facts from each vendor's own public pages. List prices in US dollars, without tax; "
-                "they change, so follow the link before you decide.")
+COMPARE_LEAD = ("The lowest paid plan of each, as its maker lists it. US dollars, without tax. "
+                "Prices change, so look at the sources before you decide.")
 FITS_TITLE = "When another tool may fit better"
 COMPARE_NOTE = ("Airtable, Retool, AppSheet and Power Apps are trademarks of their owners. "
                 "edablo is not connected with them. Something out of date? Write to contact@edablo.com.")
@@ -172,15 +189,32 @@ def compare_section(data):
     for row in data["rows"]:
         out.append(f'      <tr role="row"><th role="rowheader" scope="row">{esc(row["name"])}</th>')
         for name, cell in zip(names, row["cells"], strict=True):
-            url = cell.get("url") or doc_url(cell["doc"])
-            doc = f'data-doc="{cell["doc"]}" ' if "doc" in cell else ""
-            out.append(f'        <td role="cell"><b class="who" aria-hidden="true">{esc(name)}</b>{esc(cell["text"])} '
-                       f'<small>from docs, {data["checked"]}: <a {doc}href="{esc(url)}">{esc(cell["label"])}</a></small></td>')
+            out.append(f'        <td role="cell"><b class="who" aria-hidden="true">{esc(name)}</b>'
+                       f'<strong>{esc(cell["big"])}</strong> <span>{esc(cell["text"])}</span></td>')
         out.append("      </tr>")
     out += ["      </tbody>", "    </table>", f'    <h3>{esc(FITS_TITLE)}</h3>', '    <ul class="facts">']
     out += [f"      <li><b>{esc(n)}</b>: {esc(why)}</li>" for n, why in data["fits"]]
-    out += ["    </ul>", f'    <p class="note">{esc(COMPARE_NOTE)}</p>', "    <!-- compare:end -->"]
+    out += ["    </ul>", f'    <p class="note">Sources, all read on {data["checked"]}:']
+    for name, links in compare_sources(data):
+        out.append(f'      <span class="src"><b>{esc(name)}</b>: ' + ", ".join(
+            f'<a {doc}href="{esc(url)}">{esc(label)}</a>' for doc, url, label in links) + ".</span>")
+    out += ["    </p>", f'    <p class="note">{esc(COMPARE_NOTE)}</p>', "    <!-- compare:end -->"]
     return "\n".join(out)
+
+
+def compare_sources(data):
+    """[(product, [(data-doc attribute or "", url, label)])]: every page the cells of a product come from, once."""
+    out = []
+    for i, name in enumerate(data["products"]):
+        links = []
+        for row in data["rows"]:
+            cell = row["cells"][i]
+            doc = f'data-doc="{cell["doc"]}" ' if "doc" in cell else ""
+            link = (doc, cell.get("url") or doc_url(cell["doc"]), cell["label"])
+            if link not in links:
+                links.append(link)
+        out.append((name, links))
+    return out
 
 
 def compare_markdown(data):
@@ -188,10 +222,41 @@ def compare_markdown(data):
     out = [f"## {COMPARE_TITLE}", "", COMPARE_LEAD, "",
            "| | " + " | ".join(names) + " |", "|---" * (len(names) + 1) + "|"]
     for row in data["rows"]:
-        cells = [f'{c["text"]} <sub>[from docs, {data["checked"]}]({c.get("url") or doc_url(c["doc"])})</sub>' for c in row["cells"]]
+        cells = [f'**{c["big"]}** {c["text"]}' for c in row["cells"]]
         out.append(f'| **{row["name"]}** | ' + " | ".join(cells) + " |")
-    out += ["", f"**{FITS_TITLE}**", ""] + [f"- **{n}**: {why}" for n, why in data["fits"]] + ["", COMPARE_NOTE]
+    out += ["", f"**{FITS_TITLE}**", ""] + [f"- **{n}**: {why}" for n, why in data["fits"]]
+    out += ["", f'Sources, all read on {data["checked"]}: ' + "; ".join(
+        f"{name}: " + ", ".join(f"[{label}]({url})" for _, url, label in links)
+        for name, links in compare_sources(data)) + ".", "", COMPARE_NOTE]
     return "\n".join(out)
+
+
+def share_block(page):
+    """The tags a shared link is previewed from; title and description are the page's own."""
+    title = re.search(r"<title>(.*?)</title>", page, re.S).group(1)
+    text = re.search(r'<meta name="description" content="([^"]*)">', page).group(1)
+    image = URL + SHARE
+    properties = [("og:type", "website"), ("og:site_name", "edablo"), ("og:title", title),
+                  ("og:description", text), ("og:url", URL), ("og:image", image),
+                  ("og:image:width", SHARE_SIZE[0]), ("og:image:height", SHARE_SIZE[1]), ("og:image:alt", SHARE_ALT)]
+    names = [("twitter:card", "summary_large_image"), ("twitter:title", title),
+             ("twitter:description", text), ("twitter:image", image), ("twitter:image:alt", SHARE_ALT)]
+    # title and description are copied from the page's HTML, so they are escaped already
+    out = ["<!-- share:start (generated by site/build.py; do not edit) -->", f'<link rel="canonical" href="{URL}">']
+    out += [f'<meta property="{k}" content="{v}">' for k, v in properties]
+    out += [f'<meta name="{k}" content="{v}">' for k, v in names]
+    return "\n".join(out + ["<!-- share:end -->"])
+
+
+def draw_share():
+    """img/share.png from site/share.cjs, brought to 256 colours so that it stays small."""
+    from PIL import Image
+    target = os.path.join(SITE, SHARE)
+    subprocess.run(["node", os.path.join(SITE, "share.cjs"), target, *map(str, SHARE_SIZE)], check=True)
+    with Image.open(target) as im:
+        small = im.convert("RGB").quantize(colors=256, method=Image.MEDIANCUT)
+    small.save(target, "PNG", optimize=True)
+    print(f"site/{SHARE}: {os.path.getsize(target)} bytes")
 
 
 def relink(page):
@@ -204,6 +269,25 @@ def relink(page):
     return re.sub(r'(<a [^>]*?)data-doc="([^"]+)" href="[^"]*"', one, page)
 
 
+def with_film(page, name, film):
+    """The video section with a film from YouTube in place of our own file (docs_site/films.py)."""
+    if not film["youtube"]:
+        raise SystemExit(f"site/build.py: {name} has no YouTube id in docs_site/films.json")
+    block = f'<div class="video">\n      {films.film_html(film, f"img/{name}.webp")}\n    </div>'
+    page, n = re.subn(r'<div class="video">.*?</div>', lambda _: block, page, count=1, flags=re.S)
+    if n != 1:
+        raise SystemExit("site/build.py: index.html has no video block")
+    page = re.sub(r'<p class="note">Two minutes, captions, no sound\. ', '<p class="note">With voice and captions. ', page)
+    return page.replace("</head>", '<link rel="stylesheet" href="films.css">\n<script src="films.js" defer></script>\n</head>', 1)
+
+
+def write_film(name):
+    """What the page needs for the film; site/ is served on its own, so the files are copied here."""
+    shutil.copyfile(os.path.join(films.PICTURES, f"{name}.webp"), os.path.join(SITE, "img", f"{name}.webp"))
+    for part in ("films.css", "films.js"):
+        shutil.copyfile(os.path.join(films.HERE, part), os.path.join(SITE, part))
+
+
 def render():
     with open(PAGE, encoding="utf-8") as handle:
         page = handle.read()
@@ -214,6 +298,11 @@ def render():
     page, n = re.subn(r"<!-- compare:start.*?<!-- compare:end -->", lambda _: compare_section(comparison()), page, flags=re.S)
     if n != 1:
         raise SystemExit("site/build.py: index.html must hold exactly one compare:start ... compare:end block")
+    page, n = re.subn(r"<!-- share:start.*?<!-- share:end -->", lambda _: share_block(page), page, flags=re.S)
+    if n != 1:
+        raise SystemExit("site/build.py: index.html must hold exactly one share:start ... share:end block")
+    if FILM and "data-film=" not in page:
+        page = with_film(page, FILM, films.load()[FILM])
     return relink(page), items
 
 
@@ -246,6 +335,9 @@ def main():
     if "--compare-md" in sys.argv:
         print(compare_markdown(comparison()))
         return 0
+    if "--share" in sys.argv:
+        draw_share()
+        return 0
     page, items = render()
     missing = [w["type"] for w in items if w["picture"] and not os.path.isfile(os.path.join(SITE, thumb_name(w["picture"])))]
     if "--check" in sys.argv:
@@ -258,6 +350,8 @@ def main():
         print(f"site/index.html matches: {len(items)} widgets, links to {DOCS}")
         return 0
     write_thumbs(items)
+    if FILM:
+        write_film(FILM)
     with open(PAGE, "w", encoding="utf-8") as handle:
         handle.write(page)
     print(f"site/index.html written: {len(items)} widgets, links to {DOCS}")

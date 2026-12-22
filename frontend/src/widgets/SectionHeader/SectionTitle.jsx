@@ -23,7 +23,7 @@ const fl = { left: 'items-start', center: 'items-center', right: 'items-end' };
 
 export default function SectionTitle({
   title, description, align = 'left', headingSize = 'sm', titleIcon = null, descriptionIcon = null,
-  showTitleText, showTitleTip, showDescText, showDescTip, fill = false, children = null,
+  showTitleText, showTitleTip, showDescText, showDescTip, fill = false, children = null, onOpen,
 }) {
   const [titleTipOpen, setTitleTipOpen] = useState(false);
   const [descTipOpen,  setDescTipOpen]  = useState(false);
@@ -53,7 +53,10 @@ export default function SectionTitle({
     <div data-toolbar className={`${fill ? 'flex-1' : 'shrink'} flex flex-col min-w-0 ${fl[align] ?? 'items-start'}`}>
       <div className="flex items-center gap-1">
         {showTitleText && (
-          <span className={`font-semibold text-fg leading-tight whitespace-pre-wrap ${HEADING_SIZE[headingSize] ?? 'text-lg'} ${al[align] ?? 'text-left'} ${titleIcon ? 'flex items-center gap-1.5' : '' }`}>
+          // T2507: the title of a folded section opens it (onOpen comes only then); the
+          // chevron beside it stays the control for the keyboard and for folding.
+          <span onClick={onOpen ? (e => { e.stopPropagation(); onOpen(); }) : undefined}
+            className={`${onOpen ? 'cursor-pointer ' : ''}font-semibold text-fg leading-tight whitespace-pre-wrap ${HEADING_SIZE[headingSize] ?? 'text-lg'} ${al[align] ?? 'text-left'} ${titleIcon ? 'flex items-center gap-1.5' : '' }`}>
             {titleIcon && <IconDisplay iconName={titleIcon} size={HEADING_ICON_PX[headingSize] ?? 16} className="shrink-0 opacity-80" />}
             {title || 'Section'}
           </span>

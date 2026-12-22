@@ -49,9 +49,10 @@ const { aggregateValues, aggregateRows, isEmptyValue, toNumber, toEpoch, AGG_IN_
 // assertions at the end check the tile and the grid against EACH OTHER.
 const dropImports = (code) => code.replace(/^[ \t]*import[^\n]*\n/gm, '');
 const nf = fs.readFileSync(path.join(SRC, 'utils/numberFormat.js'), 'utf8');
+const cc = fs.readFileSync(path.join(SRC, 'utils/categoricalColors.js'), 'utf8');   // T954: evalColorRules tones the stored colour
 const sv = fs.readFileSync(path.join(SRC, 'widgets/StatTile/statValue.js'), 'utf8');
 const { evalColorRules, fmtStatNum, fmtNumber, effNumberFormat } =
-  new Function(strip(nf) + NL + strip(dropImports(sv)) + NL +
+  new Function(strip(nf) + NL + strip(cc) + NL + strip(dropImports(sv)) + NL +
     'return { evalColorRules, fmtStatNum, fmtNumber, effNumberFormat };')();
 
 let pass = 0, fail = 0;
@@ -65,6 +66,12 @@ function near(label, got, want, eps) {
   if (ok) { pass++; }
   else { fail++; console.log('FAIL ' + label + ' -> got ' + got + ', want ~' + want); }
 }
+
+// T954: a colour saved before the tone was pinned is drawn toned; the rule itself is not touched
+const _saved = [{ operator: '=', value: 1, color: '#22c55e' }, { operator: 'otherwise', color: '#123456' }];
+eq('rule colour is drawn toned', evalColorRules(1, _saved).color, '#309d58');
+eq('a custom colour passes through', evalColorRules(2, _saved).color, '#123456');
+eq('the saved rule keeps its colour', _saved[0].color, '#22c55e');
 
 // --- value coercion -------------------------------------------------------
 eq('toNumber: Baserow decimal string', toNumber('597.72'), 597.72);

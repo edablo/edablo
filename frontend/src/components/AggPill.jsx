@@ -15,6 +15,8 @@
 // stay separate keys with separate editors and share only the pixels.
 import IconDisplay from './IconDisplay';
 import { statLum } from '../widgets/StatTile/statValue';
+import { categoricalText } from '../utils/categoricalColors';
+import { useTheme } from '../context/ThemeContext';
 
 /**
  * @param icon      lucide name, or null
@@ -31,7 +33,8 @@ import { statLum } from '../widgets/StatTile/statValue';
 export default function AggPill({ icon = null, label = '', showLabel = true,
                                   value, rule = null, title, onClick = null }) {
   const applyBg = rule ? (rule.applyBg ?? true) : false;
-  const ink = rule && statLum(rule.color) <= 0.7 ? rule.color : 'var(--fg-muted)';
+  const isDark = useTheme().theme === 'dark';
+  const ink = rule && statLum(rule.color) <= 0.7 ? categoricalText(rule.color, isDark) : 'var(--fg-muted)';
   // T1047 S1c: the two-channel blink the tile uses (index.css edabloBlinkBg /
   // edabloBlinkInk). Channels are mutually exclusive by design: the rule paints a
   // background -> the background pulses; it does not -> the ink pulses. The

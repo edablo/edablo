@@ -18,6 +18,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 import backend.conditional_rollup as cr  # noqa: E402
+from backend import rollup_join  # noqa: E402
 
 PASS = 0
 FAIL = 0
@@ -520,6 +521,81 @@ chk_true("skip: legacy untrimmed suffix does not match live",
          not cr.live_field_matches(_live_sfx, "count(field('L'))", "A",
                                    {"decimals": 0, "suffix": " zl"}))
 chk_true("skip: live None -> no match", not cr.live_field_matches(None, "x", "A", None))
+
+# ── T709: joined text and its order ─────────────────────────────
+# sort_contract.json lies next to Baserow patch p4 and is checked from both sides:
+# here the panel must GENERATE those formulas, in the image build the patched
+# Baserow must READ the order out of them.
+_contract = json.load(open(os.path.join(
+    os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
+    "selfhosted", "baserow-patch", "sort_contract.json"), encoding="utf-8"))
+J = {"field_1": ("Invoices", "link_row"), "field_2": ("Title", "text"), "field_3": ("Date", "date"),
+     "field_4": ("Amount", "number"), "field_5": ("Status", "single_select"), "field_6": ("Paid", "boolean"),
+     "field_7": ("Tags", "multiple_select"), "field_8": ("Net", "formula"), "field_9": ("Names", "formula"),
+     "field_10": ("Elsewhere", "text"), "field_11": ("City", "lookup")}
+JN = {k: v[0] for k, v in J.items()}
+JT = {k: v[1] for k, v in J.items()}
+JF = {k: {"id": int(k[6:]), "table_id": 20, "name": v[0], "type": v[1]} for k, v in J.items()}
+JF["field_1"].update(table_id=10, link_row_table_id=20)
+JF["field_8"]["formula_type"] = "number"
+JF["field_9"]["formula_type"] = "array"
+JF["field_11"]["formula_type"] = "array"
+JF["field_10"]["table_id"] = 30
+
+
+def S(*rules):
+    return [{"fieldId": f_, "dir": d_} for f_, d_ in rules]
+
+
+def join(names=JN, **kw):
+    e = cr.normalize({"rollups": [{"kind": "rollup", "name": "X", "linkFieldId": "field_1",
+                                   "targetFieldId": "field_2", "agg": "join", **kw}]})["rollups"][0]
+    return cr.build_formula(e, names, JT, JF)
+
+
+_cases = [c["formula"] for c in _contract["cases"]]
+chk("contract: the probe", rollup_join.SORT_PROBE_FORMULA, _contract["probe"])
+chk("contract 1: one date key", join(sort=S(("field_3", "desc")))["formula"], _cases[0])
+chk("contract 2: filter, then a select and a number",
+    join(sort=S(("field_5", "asc"), ("field_4", "desc")), separator="; ",
+         filter=F("and", C("field_4", "higher_than", "5")))["formula"], _cases[1])
+chk("contract 3: a number as value, text and boolean keys",
+    join(targetFieldId="field_4", sort=S(("field_2", "asc"), ("field_6", "asc")))["formula"], _cases[2])
+chk("contract: every case is generated here", len(_cases), 3)
+chk("join without order or filter", join()["formula"], "join(lookup('Invoices', 'Title'), ', ')")
+chk("join, new line", join(separator="\n")["formula"], "join(lookup('Invoices', 'Title'), '\n')")
+chk("join, empty separator kept", join(separator="")["formula"], "join(lookup('Invoices', 'Title'), '')")
+chk("join, quote in the separator", join(separator="'")["formula"], "join(lookup('Invoices', 'Title'), \"'\")")
+chk("join of a number formula", join(targetFieldId="field_8")["formula"],
+    "join(totext(lookup('Invoices', 'Net')), ', ')")
+for _f, _why in (("field_7", "multi select"), ("field_9", "array formula"), ("field_11", "lookup")):
+    chk_true("join: " + _why + " refused as value", "cannot be joined" in (join(targetFieldId=_f)["error"] or ""))
+    chk_true("join: " + _why + " refused as key",
+             "cannot be sorted" in (join(sort=S((_f, "asc")))["error"] or ""))
+chk_true("join: a key from another table refused",
+         "belong to the linked table" in (join(sort=S(("field_10", "asc")))["error"] or ""))
+chk_true("join: a value from another table refused",
+         "belong to the linked table" in (join(targetFieldId="field_10")["error"] or ""))
+_gone = join({k: v for k, v in JN.items() if k != "field_3"}, sort=S(("field_3", "asc")))
+chk("join: a deleted key is broken, not dropped", (_gone["broken"], _gone["missingFields"]), (True, ["field_3"]))
+_n = cr.normalize({"rollups": [{"kind": "rollup", "agg": "join", "linkFieldId": "field_1", "targetFieldId": "field_2",
+                                "sort": [{"fieldId": "field_3", "dir": "x", "hidden": True}, {"fieldId": "field_3", "dir": "desc"}, 7]}]})
+chk("normalize: one rule per field, direction defaulted, extras dropped", _n["rollups"][0]["sort"], S(("field_3", "asc")))
+chk("normalize: default separator", _n["rollups"][0]["separator"], ", ")
+_n = cr.normalize({"rollups": [{"kind": "rollup", "agg": "sum", "linkFieldId": "field_1", "targetFieldId": "field_4",
+                                "sort": S(("field_3", "asc")), "separator": "x"}]})["rollups"][0]
+chk("normalize: no order outside join", ("sort" in _n, "separator" in _n), (False, False))
+
+
+def _verr(**kw):
+    return cr.validate(cr.normalize({"rollups": [{"kind": "rollup", "name": "X", "agg": "join", "linkFieldId": "field_1",
+                                                  "targetFieldId": "field_2", **kw}]}))
+
+
+chk("validate: a good join", _verr(sort=S(("field_3", "asc"))), [])
+chk_true("validate: a separator ending with a backslash", _verr(separator="\\"))
+chk_true("validate: a long separator", _verr(separator="x" * 21))
+chk_true("validate: too many keys", _verr(sort=S(*[("field_%d" % i, "asc") for i in range(2, 8)])))
 
 print("\n%d passed, %d failed" % (PASS, FAIL))
 sys.exit(1 if FAIL else 0)

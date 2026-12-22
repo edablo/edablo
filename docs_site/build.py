@@ -5,6 +5,7 @@ Sources: docs/manual/en (its README.md is the table of contents and gives the na
 selfhosted/README.md (installation), CHANGELOG.md, NOTICE with LICENSE, TRADEMARKS.md and docs/screenshots.
 The sources are copied into one folder with their links rewritten; nothing in the
 repository is changed. Run it through docs_site/build.sh.
+The films of the chapters come from films.json, see films.py.
 """
 import datetime
 import html
@@ -20,6 +21,7 @@ import markdown
 import yaml
 from weasyprint import CSS, HTML
 
+import films
 from hooks import slugify
 
 HERE = Path(__file__).resolve().parent
@@ -33,6 +35,8 @@ MARK = ROOT / "frontend/public/favicon.svg"   # the same grid the application sh
 REPO_URL = os.environ.get("DOCS_REPO_URL", "https://github.com/edablo/edablo")
 SITE_HOST = "docs.edablo.com"   # custom domain of the published site (T2387)
 SITE_URL = os.environ.get("DOCS_SITE_URL", f"https://{SITE_HOST}/")
+DESCRIPTION = "The manual of edablo, the open-source panel builder for your business data: installation, pages, widgets, automations and roles."
+SHARE = ROOT / "site/img/share.png"   # one picture for every page, the landing page's own
 
 LINK = re.compile(r"(!?\[(?:[^\[\]]|\[[^\]]*\])*\]\()([^)\s]+)([^)]*\))")
 CODE = re.compile(r"(^```.*?^```[^\n]*$|`[^`\n]*`)", re.S | re.M)
@@ -134,6 +138,10 @@ def table_of_contents():
     return parts
 
 
+def films_of_this_build():
+    return films.shown(films.load(), os.environ.get(films.PREVIEW) == "1")
+
+
 def stage(problems):
     """Copies every source into STAGE; returns the navigation parts."""
     parts = [("Install", [("Self-hosted installation", "selfhosted/README.md")])]
@@ -147,8 +155,20 @@ def stage(problems):
                     ignore=shutil.ignore_patterns("*.json"))
     shutil.copytree(ROOT / MANUAL / "images", STAGE / "images")
     shutil.copyfile(MARK, STAGE / "images/edablo-mark.svg")
+    shutil.copyfile(SHARE, STAGE / "images/share.png")
     (STAGE / "stylesheets").mkdir()
     shutil.copyfile(HERE / "brand.css", STAGE / "stylesheets/brand.css")
+    chapters = {staged_name(path) for _, pages in parts for _, path in pages}
+    for name, film in films.load().items():
+        if film["chapter"] not in chapters:
+            problems.append(f"films.json: {name}: no chapter {film['chapter']}")
+    shown = films_of_this_build()
+    if shown:                                  # a site without films ships nothing for them
+        (STAGE / "films").mkdir()
+        for name in shown:
+            shutil.copyfile(HERE / "films" / f"{name}.webp", STAGE / "films" / f"{name}.webp")
+        for name in ("films.css", "films.js"):
+            shutil.copyfile(HERE / name, STAGE / "films" / name)
     for _, pages in parts:
         for _, repo_path in pages:
             target = STAGE / staged_name(repo_path)
@@ -229,6 +249,7 @@ def mkdocs_config(parts):
         "docs_dir": str(STAGE),
         "site_dir": str(OUT / "site"),
         "site_url": SITE_URL,
+        "site_description": DESCRIPTION,
         "repo_url": REPO_URL,
         "repo_name": REPO_URL.split("github.com/")[-1],
         "edit_uri": "",
@@ -259,10 +280,27 @@ def mkdocs_config(parts):
         "validation": {"links": {"anchors": "warn"}},
         "nav": nav,
     }
+    if films_of_this_build():
+        config["extra_css"].append("films/films.css")
+        config["extra_javascript"] = ["films/films.js"]
     text = yaml.safe_dump(config, sort_keys=False, allow_unicode=True)
     # safe_dump cannot write a reference to a function.
     text = text.replace("permalink: true\n", "permalink: true\n    slugify: !!python/name:hooks.slugify ''\n")
     (OUT / "mkdocs.yml").write_text(text, encoding="utf-8")
+
+
+def check_share_tags(site):
+    """Every page must carry what a shared link is previewed from (404.html is nobody's link)."""
+    bad = []
+    for page in sorted(site.rglob("*.html")):
+        if page.name == "404.html":
+            continue
+        text = page.read_text(encoding="utf-8")
+        if not all(part in text for part in ('property="og:title"', 'rel="canonical"',
+                                             f'property="og:image" content="{SITE_URL}images/share.png"')):
+            bad.append(str(page.relative_to(site)))
+    if bad:
+        sys.exit("pages without share tags: " + ", ".join(bad))
 
 
 def main():
@@ -277,6 +315,7 @@ def main():
     env = dict(os.environ, PYTHONPATH=str(HERE), NO_MKDOCS_2_WARNING="1")
     subprocess.run([sys.executable, "-m", "mkdocs", "build", "--strict", "-f", str(OUT / "mkdocs.yml")],
                    check=True, env=env)
+    check_share_tags(OUT / "site")
     shutil.copyfile(STAGE / PDF_NAME, OUT / PDF_NAME)
     # GitHub Pages reads the custom domain from this file; without it every deploy drops the domain.
     (OUT / "site" / "CNAME").write_text(SITE_HOST + "\n", encoding="utf-8")

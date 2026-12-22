@@ -40,12 +40,6 @@ import {
 import useEscapeKey from '../hooks/useEscapeKey';
 import useModalResize, { ResizeHandle } from '../hooks/useModalResize';
 import startPointerDrag from '../utils/pointerDrag';
-// T954 S4a (the maintainer, 2026-09-07): the categorical-tone switch moved HERE from
-// SidebarSetupModal. It is not tenant configuration -- it never was -- and this
-// window is where the other "how the interface looks to me" values already live.
-import { TONE_VARIANTS, getCategoricalTone, setCategoricalTone } from '../utils/categoricalColors';
-import { canDevelop } from '../utils/roles';
-import { useAuth } from '../context/AuthContext';
 import { readJSON, writeJSON } from '../utils/storage';
 
 // Geometry only, and deliberately NOT part of edablo_display: where the window
@@ -80,10 +74,6 @@ function seedGeo() {
 
 export default function DisplaySettingsModal({ onClose }) {
   const { theme, display, setDisplayValue, resetDisplay } = useTheme();
-  const { user } = useAuth();                // T954 S4a: gates the tone switch below
-  // Read once, like the module it reflects: categoricalColors resolves the tone at
-  // load, so a reactive value here would only be able to disagree with the app.
-  const [catTone] = useState(getCategoricalTone);
   const [seed] = useState(seedGeo);          // localStorage read once, on mount
   const [pos, setPos] = useState({ x: seed.x, y: seed.y });
   useEscapeKey(onClose);
@@ -198,46 +188,6 @@ export default function DisplaySettingsModal({ onClose }) {
             })}
           </div>
         ))}
-
-        {/* T954 S3 — still TEMPORARY, and still a decision waiting on the maintainer
-            ("let it sit a bit longer, I have not decided yet", 2026-09-07). It
-            is localStorage only: no backend field, no tenant key, nothing
-            published. It exists so the tone of the NON-accent palettes (charts,
-            role badges, colour rules, progress, checkboxes) can be judged on the
-            live panel instead of a mockup — which is exactly the argument this
-            whole window is built on, and the reason it belongs here rather than
-            in sidebar setup, where every neighbour IS tenant configuration.
-            Once a variant is picked it gets pinned in utils/categoricalColors.js
-            and this block is deleted (S4). Switching reloads the page on
-            purpose: the tone is read once at module load, so there is no
-            reactive plumbing to unpick later. */}
-        {canDevelop(user) && (
-          <div className="px-4 py-3 border-b border-line">
-            <div className="text-2xs font-medium uppercase tracking-wide text-fg-faint select-none">
-              Categorical tone
-            </div>
-            <div className="mt-0.5 mb-2.5 text-2xs text-fg-faint leading-snug">
-              Temporary — the tone of charts, role badges and colour rules. Reloads
-              the page, and is not saved in the tenant configuration.
-            </div>
-            <div className="flex gap-1.5">
-              {TONE_VARIANTS.map(v => (
-                <button
-                  key={v.id}
-                  type="button"
-                  title={`${v.name} — ${v.hint}`}
-                  onClick={() => setCategoricalTone(v.id)}
-                  className={'w-8 py-1 rounded-lg border text-2xs font-semibold '
-                    + (catTone === v.id
-                      ? 'bg-accent-tint/10 border-accent text-accent'
-                      : 'border-line text-fg-muted hover:bg-canvas')}
-                >
-                  {v.label}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
       </div>
 
       <div className="flex items-center gap-2 px-4 py-2.5 border-t border-line shrink-0">

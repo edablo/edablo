@@ -380,6 +380,27 @@ def _attachment_list(v):
     walk(v)
     return out
 
+_PAD_SIG = re.compile(r'^signature-\d{4}(?:-\d\d){5}-([0-9a-f]{12})\.png$')
+_STORED_SHA = re.compile(r'_([0-9a-f]{64})\.[a-z0-9]+$', re.I)
+
+
+def pick_signature(files):
+    """T2503: the picture the signature pad shows, for paper. Twin of
+    frontend/src/utils/signatureFile.js::pickSignature: the newest file whose name
+    carries the mark of its own content, then the newest named like a signature
+    (saved before T2503), then the newest picture."""
+    imgs = [f for f in files if _is_image_file(f)][::-1]
+
+    def sure(f):
+        m = _PAD_SIG.match(str(f.get('visible_name') or ''))
+        sha = _STORED_SHA.search(str(f.get('name') or ''))
+        return bool(m and sha and sha.group(1).lower().startswith(m.group(1)))
+
+    def named(f):
+        return str(f.get('visible_name') or '').lower().startswith('signature-')
+
+    return next((f for f in imgs if sure(f)), None) or next((f for f in imgs if named(f)), None) or (imgs[0] if imgs else None)
+
 # Thumbnails drawn in one table cell before the "+N" badge -- mirrors AttachmentCell.
 # _CELL_SCAN bounds the search for them: a cell whose first files are all pictureless
 # keeps looking, but never walks a 50-file cell to the end.

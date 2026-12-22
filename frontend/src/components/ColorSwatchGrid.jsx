@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useState } from 'react';
 import { BR_HEX } from '../utils/chipColors';
-import { SERIES_COLORS } from '../utils/categoricalColors';
+import { SERIES_COLORS, categoricalTone } from '../utils/categoricalColors';
 
 // T1040: a grid of basic colours for config panels.
 //
@@ -35,7 +35,7 @@ export default function ColorSwatchGrid({ value, pinned = null, onChange }) {
   const [custom, setCustom] = useState(false);
   const swatches = [...(pinned ? [pinned] : []), ...SERIES_COLORS, ...NEUTRALS]
     .filter((hex, i, all) => hex && all.findIndex((x) => norm(x) === norm(hex)) === i);
-  const sel = norm(value);
+  const sel = norm(categoricalTone(value));   // T954: a colour saved before the tone still marks its swatch
   return (
     <div className="pt-1 pb-1.5 pl-8">
       <div className="grid grid-cols-8 gap-1">
@@ -63,7 +63,7 @@ export default function ColorSwatchGrid({ value, pinned = null, onChange }) {
       {custom && (
         <input
           type="color"
-          value={value || pinned || SERIES_COLORS[0]}
+          value={categoricalTone(value) || pinned || SERIES_COLORS[0]}
           onChange={(e) => onChange(e.target.value)}
           className="mt-1 h-6 w-full p-0 rounded-lg border border-line cursor-pointer bg-transparent"
         />

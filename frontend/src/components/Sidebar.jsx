@@ -4,7 +4,7 @@
 // draftConfig (live preview from the modal) overrides menu when present.
 import { canDesign, notPreviewing, canEditInterface, isOwnerRole, canSeeByPerms } from '../utils/roles';
 import { usePreview } from '../context/PreviewContext';
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useState, useMemo, useRef } from "react";
 import { useLocation } from "react-router-dom";
 import { useAuth }                from "../context/AuthContext";
 import { getMenu, peekMenu } from "../api/system";
@@ -164,8 +164,13 @@ export default function Sidebar({ collapsed=false, onToggle, onClose, draftConfi
   }, [editMode, liveDraft]);
 
   // Reaktywne otwieranie sekcji przy nawigacji (uwzglednia sekcje systemowe)
+  // T2507: `held` = the page on which a section was opened to name a new page in it; the
+  // menu reload that follows must not fold it again. Going to another page ends that.
+  const held = useRef(null);
+  const openSection = id => { held.current = location.pathname; setOpen(id); };
   useEffect(() => {
-    if (!displayMenu.length) return;
+    if (!displayMenu.length || held.current === location.pathname) return;
+    held.current = null;
     const active = displayMenu.find(sec =>
       sec.subsections?.some(s => {
         const n = normUrl(s.url);
@@ -263,7 +268,7 @@ export default function Sidebar({ collapsed=false, onToggle, onClose, draftConfi
       </div>
 
       {/* Nawigacja */}
-      <SidebarNav menu={displayMenu} open={open} toggle={toggle}
+      <SidebarNav menu={displayMenu} open={open} toggle={toggle} openSection={openSection}
         collapsed={collapsed} location={location} onClose={onClose} C={palette}
         editMode={editMode && !draftConfig} />
 

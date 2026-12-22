@@ -71,6 +71,16 @@ html3 = render({'Signature': [shot(1), shot(2), shot(3)]})
 check('the MOST RECENT signature is the one printed',
       'sig3.png' in html3 and 'sig1.png' not in html3, html3[:200])
 
+# 2b. T2503: a photo added AFTER the signature is not the signature. The mark in the
+#     name is the start of the stored file's hash; a wrong one proves nothing.
+SHA = 'ab12' * 16
+signed = {'name': 'u1_%s.png' % SHA, 'visible_name': 'signature-2026-12-22-10-00-00-%s.png' % SHA[:12],
+          'mime_type': 'image/png', 'is_image': True}
+photo = {'name': 'u2_%s.png' % ('c' * 64), 'visible_name': 'signature-2026-12-22-11-00-00-%s.png' % SHA[:12],
+         'mime_type': 'image/png', 'is_image': True}
+htmlp = render({'Signature': [shot(1), signed, photo]})
+check('T2503: the sure signature prints, not a later photo named like one', 'u1_' in htmlp and 'u2_' not in htmlp, htmlp[:200])
+
 # 3. The signature asks for a BIGGER raster than the card budget. Measured on
 #    paper before this was added: at the default 128 px the signature printed
 #    27.7 x 5.3 mm -- present, and not what a signature is for. Asserted rather

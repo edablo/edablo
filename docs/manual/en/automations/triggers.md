@@ -60,7 +60,9 @@ The automation starts when a program sends a `POST` to its address.
 3. Enter it in the other program. Send the data as JSON.
 4. In later steps the data is under "Request data".
 
-On your own server the address starts with `http://baserow/`. It works only for programs in the same Docker network, for example an n8n you run next to edablo, because the database service is not open to the outside.
+The long code in the address is the secret: whoever knows the address can start the automation. Give it only to the program that calls it.
+
+On your own server the address is the panel's own, for example `https://panel.example.com/api/webhooks/…`. It works for every program that can open your panel. The rest of the database service stays closed to the outside. A message may have at most 2 MB, and one automation takes 120 calls a minute; more are answered with the code 429.
 
 ![The address of an incoming webhook](../../../screenshots/auto-trigger-http.png)
 

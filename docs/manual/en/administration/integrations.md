@@ -41,14 +41,14 @@ Satellite pictures come from Esri or from Google. One key is enough. If both are
 **Esri World Imagery.** Use this one in Europe. The first 2 million map pictures a month are free. After that the pictures stop until the next month, unless you turn on pay-as-you-go in your Esri account.
 
 1. Make a free account at [ArcGIS Location Platform](https://location.arcgis.com) and sign in.
-2. Open **My portal → Content → My content → New item → Developer credentials → API key credentials**. Choose **Public application** and **No item access**. Under the privileges tick **Basemap styles service**. Leave the referrers empty, because the server fetches the pictures.
+2. Open **My portal → Content → My content → New item → Developer credentials → API key credentials**. Choose **Public application** and **No item access**. Under the privileges tick **Basemap styles service** and **Static basemap tiles** (the names on **Satellite + labels**). Leave the referrers empty, because the server fetches the pictures.
 3. Choose an expiry date, at most one year ahead, and generate the key. Esri shows it only once. Put it in `.env`:
 
 ```
 ESRI_MAP_API_KEY=your-key
 ```
 
-Make a new key before the old one expires. When it expires, the **Satellite** switch disappears.
+Make a new key before the old one expires. When it expires, the **Satellite** switch disappears. A change of the privileges ends the key at once: generate a new one and put it in `.env`.
 
 **Google Map Tiles.** Google gives no satellite pictures to projects made after 8 July 2025 with a billing address in the European Economic Area. Elsewhere:
 

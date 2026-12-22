@@ -38,11 +38,6 @@ import askDeletePagesOnPublish from './askDeletePagesOnPublish';   // T1859 S2
 import SidebarLogoSetup from './SidebarLogoSetup';
 import SidebarSetupLook from './SidebarSetupLook';   // T1923: accent + the tenant's corners and font
 import { SIDEBAR_COLORS, SIDEBAR_COLOR_MAP, SIDEBAR_COLOR_ROW, sidebarColorSwatchTone } from './sidebarColors';
-// T954 S4a (the maintainer, 2026-09-07): the temporary tone switch MOVED OUT of this file
-// to components/DisplaySettingsModal.jsx -- the Display parameters window, where
-// text size and icon size already live. It stays a decision tool ("let it sit
-// there a bit longer, I have not decided yet"), so this is a change of address,
-// not of status; sidebar setup is tenant CONFIGURATION and the switch never was.
 
 
 // T849: draft-shape normalisation (normSec/normSub/genId), the bootstrap

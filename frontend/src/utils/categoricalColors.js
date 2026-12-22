@@ -13,100 +13,52 @@
 // the same move T752 made for the sidebar palette.
 //
 // -- Why a MAPPER and not just toned lists --------------------------------
-// Role colours and colour-rule colours are STORED as hex in Baserow, chosen by
-// the owner per tenant. Re-toning the source lists would only affect NEW picks;
-// every existing badge would stay loud, so switching tones on the live panel
-// would appear to do nothing. `categoricalTone()` therefore maps any canonical
-// hex onto its counterpart in the active tone and passes anything else through
-// untouched. Stored data is never rewritten -- no migration, and going back to
-// variant A is lossless.
+// the maintainer picked tone C on 2026-12-22 (-25% chroma, -5% lightness; the temporary
+// A/B/C/D switch is gone). Colours are STORED as hex in tenant configs, chosen
+// from the older, louder list. Changing only the list would touch NEW picks and
+// leave every saved rule and series loud, so `categoricalTone()` maps a canonical
+// hex onto its toned counterpart when it is DRAWN and passes anything else
+// through. Stored data is never rewritten. No toned value is itself a canonical
+// one, so mapping twice is harmless.
 //
 // -- Where to apply it ----------------------------------------------------
-// At the GATE, not at every call site: a module's single colour accessor (the
-// way categoricalTone() wraps the select-option and button palettes), so one
-// wrap repaints every consumer. (Roles used to be the textbook example; since
-// T1107 a role has no colour, so that gate no longer exists.)
+// At the GATE where a stored colour is read for drawing, not at every call site.
+// Paper has the same table: backend/categorical_colors.py, held equal to this one
+// by backend/scripts/check_palette_sync.py.
 
-// Brand orange is PINNED across all variants: it is the mark, not a categorical
-// colour. Same rule as BrandLogo and the BETA channel flask.
-const BRAND_ORANGE = '#f47c20'; // edablo-lint-allow-literal (brand pin, tone-invariant)
+// Brand orange is never toned: it is the mark, not a categorical colour. Same
+// rule as BrandLogo and the BETA channel flask.
+const BRAND_ORANGE = '#f47c20'; // edablo-lint-allow-literal (brand pin, never toned)
 
-// Canonical hues: [name, 500-level (today's value), 600-level].
-// The 500 column is exactly what the ten lists contained, which is what makes
-// the mapper able to recognise stored values.
+// Canonical hues: [name, the hex stored in configs, the hex drawn].
 const HUES = [
-  ['red',     '#ef4444', '#dc2626'], ['orange',  '#f97316', '#ea580c'],
-  ['amber',   '#f59e0b', '#d97706'], ['yellow',  '#eab308', '#ca8a04'],
-  ['lime',    '#84cc16', '#65a30d'], ['green',   '#22c55e', '#16a34a'],
-  ['emerald', '#10b981', '#059669'], ['teal',    '#14b8a6', '#0d9488'],
-  ['cyan',    '#06b6d4', '#0891b2'], ['sky',     '#0ea5e9', '#0284c7'],
-  ['blue',    '#3b82f6', '#2563eb'], ['indigo',  '#6366f1', '#4f46e5'],
-  ['violet',  '#8b5cf6', '#7c3aed'], ['purple',  '#a855f7', '#9333ea'],
-  ['fuchsia', '#d946ef', '#c026d3'], ['pink',    '#ec4899', '#db2777'],
-  ['rose',    '#f43f5e', '#e11d48'],
-  ['slate',   '#64748b', '#475569'], // edablo-lint-allow-literal (categorical neutral, not chrome ink)
-  ['gray',    '#6b7280', '#4b5563'], // edablo-lint-allow-literal (categorical neutral, not chrome ink)
-  ['stone',   '#78716c', '#57534e'],
-]; // edablo-lint-allow-literal (canonical categorical palette data)
-
-import { hexToHsl, hslToRgb, rgbToHex } from './colorMath';
-
-/** Pull chroma down and lightness slightly down. Hue untouched, so a colour
- *  stays recognisably itself -- it only stops shouting. */
-const damp = (hex, dS, dL) => {
-  const { h, s, l } = hexToHsl(hex);
-  return rgbToHex(hslToRgb(h, Math.max(0, s * (1 - dS)), Math.max(0, l - dL)));
-};
-
-/**
- * The four tone variants the maintainer is choosing between (T954 S3). A is today's
- * appearance, so shipping with A selected changes nothing on screen.
- */
-export const TONE_VARIANTS = [
-  { id: 'A', label: 'A', name: 'Unchanged',       hint: 'Tailwind 500 — the current appearance' },
-  { id: 'B', label: 'B', name: 'One step deeper', hint: '600-level, saturation stays high' },
-  { id: 'C', label: 'C', name: 'Muted',           hint: '−25% chroma' },
-  { id: 'D', label: 'D', name: 'Strongly muted',  hint: '−45% chroma' },
+  ['red', '#ef4444', '#d54545'],
+  ['orange', '#f97316', '#d26b23'],
+  ['amber', '#f59e0b', '#c38824'],
+  ['yellow', '#eab308', '#b89320'],
+  ['lime', '#84cc16', '#71a128'],
+  ['green', '#22c55e', '#309d58'],
+  ['emerald', '#10b981', '#208f6a'],
+  ['teal', '#14b8a6', '#238f83'],
+  ['cyan', '#06b6d4', '#1c91a4'],
+  ['sky', '#0ea5e9', '#258bb8'],
+  ['blue', '#3b82f6', '#3d79db'],
+  ['indigo', '#6366f1', '#6063da'],
+  ['violet', '#8b5cf6', '#825adf'],
+  ['purple', '#a855f7', '#9b54df'],
+  ['fuchsia', '#d946ef', '#c346d5'],
+  ['pink', '#ec4899', '#d3488c'],
+  ['rose', '#f43f5e', '#d9405b'],
+  ['slate', '#64748b', '#5e6878'], // edablo-lint-allow-literal (categorical neutral, not chrome ink)
+  ['gray', '#6b7280', '#626670'], // edablo-lint-allow-literal (categorical neutral, not chrome ink)
+  ['stone', '#78716c', '#696561'],
 ];
 
-const _variant = (id, base, six) => {
-  if (id === 'B') return six;
-  if (id === 'C') return damp(base, 0.25, 0.05);
-  if (id === 'D') return damp(base, 0.45, 0.07);
-  return base;
-};
-
-// --- Active tone -----------------------------------------------------------
-// Read ONCE at module load, deliberately: the switch reloads the page, so there
-// is no reactive machinery here to unpick when the variant is pinned (S4).
-// localStorage only -- this is a decision tool, not tenant configuration, so it
-// never touches sidebar_config or the backend.
-const TONE_KEY = 'edablo_categorical_tone';
-
-export function getCategoricalTone() {
-  try { const v = localStorage.getItem(TONE_KEY); return /^[ABCD]$/.test(v || '') ? v : 'A'; }
-  catch { return 'A'; }
-}
-
-/** Persist and reload -- callers don't need to re-render anything themselves. */
-export function setCategoricalTone(id) {
-  try {
-    if (id === 'A') localStorage.removeItem(TONE_KEY); // A is the default -> store nothing
-    else localStorage.setItem(TONE_KEY, id);
-  } catch { /* storage blocked -> the switch is a no-op, which is honest */ }
-  if (typeof window !== 'undefined') window.location.reload();
-}
-
-const TONE = getCategoricalTone();
-
-// hex(lowercased 500-level) -> hex in the active tone. Built once.
-const _MAP = Object.fromEntries(
-  HUES.map(([, base, six]) => [base.toLowerCase(), _variant(TONE, base, six)])
-);
+const _MAP = Object.fromEntries(HUES.map(([, stored, drawn]) => [stored, drawn]));
 
 /**
- * Map a stored/literal hex onto the active tone. Unknown colours (a custom hex
- * the owner typed, brand orange, white, a CSS var) pass through untouched.
+ * The colour to DRAW for a stored/literal hex. Unknown colours (a custom hex the
+ * owner typed, brand orange, white, a CSS var) pass through untouched.
  * @param {string} hex
  * @returns {string}
  */
@@ -115,9 +67,28 @@ export function categoricalTone(hex) {
   return _MAP[hex.toLowerCase()] ?? hex;
 }
 
-/** The canonical palette in the active tone -- for swatch pickers and any
- *  consumer that just needs "a set of distinguishable colours". */
-export const CATEGORICAL_PALETTE = HUES.map(([, base, six]) => _variant(TONE, base, six));
+// Text on DARK surfaces (the maintainer, 2026-12-22): the muted tone is darker than the stored colour, so numbers and
+// labels written in it read worse there (lowest contrast 3.09 -> 2.65). Each shade is the muted hue raised until it is
+// at least as light as the stored colour, so on any dark surface it reads no worse than before the tone.
+// Text only: fills, lines and tints keep the drawn colour, and light mode does not use this.
+const DARK_TEXT = { // edablo-lint-allow-literal (categorical neutrals at the end, not chrome ink)
+  red: '#e35250', orange: '#e87f3b', amber: '#e2a649', yellow: '#ddb74d',
+  lime: '#95c854', green: '#57c078', emerald: '#4fb58d', teal: '#51b4a8',
+  cyan: '#4bb4c7', sky: '#46a5d4', blue: '#4784e7', indigo: '#666ae1',
+  violet: '#8962e7', purple: '#a45de9', fuchsia: '#d154e3', pink: '#e15598',
+  rose: '#e84f67', slate: '#697484', gray: '#6e727c', stone: '#76726e',
+};
+const _DARK_TEXT = Object.fromEntries(HUES.map(([name, , drawn]) => [drawn, DARK_TEXT[name]]));
+
+/** The colour for TEXT written in a stored or drawn categorical hex. */
+export function categoricalText(hex, isDark) {
+  const drawn = categoricalTone(hex);
+  return (isDark && typeof drawn === 'string' && _DARK_TEXT[drawn.toLowerCase()]) || drawn;
+}
+
+/** The palette -- for swatch pickers and any consumer that just needs "a set of
+ *  distinguishable colours". */
+export const CATEGORICAL_PALETTE = HUES.map(([, , drawn]) => drawn);
 
 /** Brand orange, exported so callers stop re-typing the literal. Never toned. */
 export const CATEGORICAL_BRAND = BRAND_ORANGE;
@@ -127,8 +98,5 @@ export const CATEGORICAL_BRAND = BRAND_ORANGE;
 export const SERIES_COLORS = [
   CATEGORICAL_BRAND,
   ...['blue', 'emerald', 'purple', 'red', 'teal', 'pink', 'yellow', 'sky', 'lime', 'orange', 'violet']
-    .map(n => {
-      const row = HUES.find(h => h[0] === n);
-      return _variant(TONE, row[1], row[2]);
-    }),
+    .map(n => HUES.find(h => h[0] === n)[2]),
 ];

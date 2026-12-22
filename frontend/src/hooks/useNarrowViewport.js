@@ -10,10 +10,11 @@ import { useEffect, useState } from 'react';
 
 const QUERY = '(max-width: 767px)';
 
+// One read, for the start value of a state (T2192); a render that must follow the width uses the hook.
+export const isNarrowViewport = () => typeof window !== 'undefined' && window.matchMedia(QUERY).matches;
+
 export default function useNarrowViewport() {
-  const [narrow, setNarrow] = useState(
-    () => typeof window !== 'undefined' && window.matchMedia(QUERY).matches
-  );
+  const [narrow, setNarrow] = useState(isNarrowViewport);
   useEffect(() => {
     const mq = window.matchMedia(QUERY);
     const onChange = (e) => setNarrow(e.matches);

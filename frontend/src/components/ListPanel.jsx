@@ -27,6 +27,7 @@ import lazyWithReload from '../utils/lazyWithReload';   // T1138
 // ListPanel -- into 1.2 MB of designer code.
 const GuardedConfigPanel = lazyWithReload(() => import('./GuardedConfigPanel'), 'widget_config');
 import { pushHostWidgetCtx } from '../state/hostWidgetCtx';   // T2448 p2, T2450: a stack, panels nest
+import useDrillColumns from '../hooks/useDrillColumns';
 import { DRILL_LIST_DEFAULTS } from '../utils/drillListDefaults';
 import { readDrillScope, writeDrillScope } from '../utils/drillListScope';   // T1128 S3: one blob per SOURCE, not per drill
 
@@ -163,10 +164,9 @@ export default function ListPanel({ config, onClose, widgetId, onPatchLinkedTabl
   // not the whole blob. `scopeCtx` is the only place the multi-ness enters; a
   // single-source drill (and every chart drill) resolves to its blob unchanged.
   const scopeCtx = { isMulti, activeTab, firstKey: sourceKeys[0] ?? '' };
-  const curListTable = readDrillScope(listTable, scopeCtx);
-
   // Filters for linked Table widget
   const linkedFilters = isMulti ? (sources[activeTab]?.filters ?? {}) : (config.filters ?? {});
+  const curListTable = useDrillColumns(readDrillScope(listTable, scopeCtx), { tableId, filters: linkedFilters, field: isMulti ? '' : config.field });   // T2508
   // T1128 S2: what the list actually queries = inherited AND the drill's own.
   // Keyed on the SHAPE of both halves, not their identity: `linkedFilters` is
   // rebuilt on every render (it reads through `sources[activeTab]`), so an
@@ -311,7 +311,7 @@ export default function ListPanel({ config, onClose, widgetId, onPatchLinkedTabl
               document. tableKey follows the ACTIVE tab on a multi-source drill. */}
           {widgetId && <DrillPanelPdf widgetId={widgetId} tableId={tableId} lt={curListTable} user={user} editMode={editMode} />}
           <button
-            onClick={handleClose}
+            onClick={handleClose} title="Close" aria-label="Close"
             className="p-1.5 rounded-lg hover:bg-surface-2 text-fg-faint ml-1"
           >
             <X size={16} />

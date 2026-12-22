@@ -4,6 +4,7 @@
 // HEADING_OPTS lives in utils/textSizes.js (already centralized) -- not duplicated here.
 // RL_STYLES was dead (canvas styles live in InterfaceCanvas) and was removed, not moved.
 import { NAV_SECTIONS as NAV_SECTION_DEFS } from '../widgetConfig/navConfig';
+import { startNumberFormat } from '../../utils/numberLocale';   // T2505
 
 // T1141 S2 (the maintainer, 2026-08-23): `visible_when` stops being a section-only axis.
 // Every element that has Access gets Visible too -- the rule is the same on both,
@@ -142,7 +143,7 @@ function defaultConfig(type) {
   if (type === 'section_header') return { title: 'Section', headingSize: 'lg', align: 'left', titleMode: 'visible' };
   if (type === 'text')           return { title: 'Heading', description: '', headingSize: 'lg', align: 'left' };
   if (type === 'linked')         return { fieldId: '', display: 'list', visibleFields: [] };
-  if (type === 'stat')           return { fieldId: '', stat: { aggregation: 'count_records', field: '', textSize: 'md', align: 'center', titleMode: 'visible' } };
+  if (type === 'stat')           return { fieldId: '', stat: { aggregation: 'count_records', field: '', textSize: 'md', align: 'center', titleMode: 'visible', ...startNumberFormat('startSeparator') } };
   if (type === 'tabs')           return { tabs: [] };
   if (type === 'buttons')        return { buttons: [] };
   if (type === 'history')        return {};

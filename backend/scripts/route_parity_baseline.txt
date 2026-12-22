@@ -20,10 +20,3 @@
 #     path that has become real, and must equally stop excusing one that no
 #     longer appears. A baseline that keeps its history stops meaning anything.
 
-# --- NOT OURS TO SERVE: a URL built for somebody else's host.
-/api/webhooks
-#     ^ frontend/src/components/automations/TriggerCard.jsx:41 --
-#       `(base || '') + '/api/webhooks/' + uid + '/'` builds the address of an
-#       EXTERNAL webhook receiver (n8n), shown to the user to paste elsewhere.
-#       The leading `base` is another host entirely; that this app has no such
-#       route is correct, not a defect.

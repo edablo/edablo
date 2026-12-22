@@ -51,6 +51,10 @@ class Cur:
                 self.rows = [PANEL, STALE]
         elif "database_rowhistory" in sql:
             self.rows = [DIRECT]
+        elif "django_content_type" in sql:                       # T2508: which fields are selects
+            self.rows = [(i,) for i in params[0] if i in (20, 21)]
+        elif "database_selectoption" in sql:
+            self.rows = [(20, 701, "Red", "red", 1), (21, 801, "New", "", 1), (21, 802, "Old", "", 2)]
         elif "database_field" in sql and "table_id = ANY" in sql:
             self.rows = [(5, 10, "Adviser")]
         elif "database_field" in sql:
@@ -146,6 +150,19 @@ BLOCKED.clear()
 BLOCKED[5] = {"field_10"}
 check("card: redacted", record()[1], {"redacted": True})
 check("stream: redacted", stream()[1], {"redacted": True})
+
+print("options of a deleted record (T2508)")
+from backend.history_links import name_links   # noqa: E402
+BLOCKED.clear()
+E = [{"changes": {"row": {"field_20": 701, "field_21": [801, 999], "field_30": 701, "field_10": []}}},
+     {"changes": {"field_20": {"old": 701, "new": {"id": 702, "value": "Kept"}}, "field_21": {"redacted": True}}}]
+name_links(Cur(), {"tenant_id": "x", "roles": []}, {5: E})
+R, U = E[0]["changes"]["row"], E[1]["changes"]
+check("single select: its name", R["field_20"], {"id": 701, "value": "Red"})
+check("multiple select: names, a deleted one says so", [i["value"] for i in R["field_21"]], ["New", "(deleted option)"])
+check("a number field with the same number stays a number", R["field_30"], 701)
+check("a change: number named, a stored name kept", (U["field_20"]["old"]["value"], U["field_20"]["new"]["value"]), ("Red", "Kept"))
+check("a hidden value stays hidden", U["field_21"], {"redacted": True})
 
 print("\n%d failed" % len(FAILS))
 sys.exit(1 if FAILS else 0)

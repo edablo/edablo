@@ -103,7 +103,13 @@ export default function Topbar({ onMenuClick }) {
     // the Sidebar menu seed.
     const cached = peekMenu();
     if (cached) resolve(cached);
-    getMenu().then(resolve).catch(() => {});
+    let alive = true;
+    const load = () => getMenu().then(d => { if (alive) resolve(d); }).catch(() => {});
+    load();
+    // T2494: a page renamed or moved to another section keeps its URL, so the path
+    // here went on showing the old section and name until the next navigation.
+    window.addEventListener('edablo:menu-changed', load);
+    return () => { alive = false; window.removeEventListener('edablo:menu-changed', load); };
   }, [location.pathname, isOwner, user, previewMode]);
 
 

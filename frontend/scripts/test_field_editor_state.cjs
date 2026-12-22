@@ -40,7 +40,7 @@ const R = require('./gate_report.cjs').makeReport();
 const ok = R.ok;
 
 // The ratchet. Lower it in the commit that earns it; never raise it.
-const CAP = 101;   // T2266: sortAlpha + locFlag + dateAllowance share one state
+const CAP = 100;   // T709: rollup function, separator and order share one state (useRollupAgg)
 
 const modal = read('components/FieldEditorModal.jsx');
 const prefill = read('components/fieldEditor/useFieldPrefill.js');

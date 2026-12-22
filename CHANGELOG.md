@@ -102,6 +102,8 @@ there is a new small service, `print-gate`; your data and `.env` stay as they ar
   start. The owner is told when a newer release exists (optional, can be switched off).
 - `backup.sh` and `restore.sh` for the database, the files, the settings and `.env`.
 - Optional fixes for Baserow, built on your server (`baserow-patch/`).
+- Rollup fields can join the linked values into one text, with a separator. With the image from
+  `baserow-patch/` you also choose the order: one or more fields of the linked table.
 - **Workspace → Integrations**: which outside services are connected, how to connect the
   others, a test of each one, and the addresses for n8n. Every setting is described in
   `.env.example`.

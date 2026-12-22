@@ -88,7 +88,6 @@ This window is for people with the developer right. It is used to try out sizes 
 | Shadow depth | A light and a dark value for each: menus and drop-downs 0.10 / 0.45, dialogs and drawers 0.25 / 0.60, widget cards 0.10 / 0.35, edge of frozen columns 0.07 / 0.30 |
 | Text size | Content and dialogs 14, default interface 12, labels 11 |
 | Icon size | Top bar 16, toolbars and menus 14, marks inside text 12 |
-| **Categorical tone** | Tries other shades for the colours of options and charts. It lasts only until you reload the page. |
 
 - A changed value has a colour. Hover it to read its state: **Default** or **Changed from the default**.
 - **Restore defaults** returns everything. **Close** hides the window.

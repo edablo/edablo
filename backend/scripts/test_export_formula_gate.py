@@ -32,15 +32,12 @@ check('csv: tab lead neutralised', c[8].startswith("'"), c[8])
 check('csv: HYPERLINK neutralised', c[9].startswith("'=HYPERLINK"), c[9])
 
 # ── p.1 XLSX
-try:
-    from openpyxl import load_workbook
-    data = E._write_xlsx(["=h"], [{"kind": "data", "cells": ["=1+1"], "chips": []}, {"kind": "data", "cells": [-5], "chips": []}], [""], "T")
-    ws = load_workbook(io.BytesIO(data)).active
-    check('xlsx: "=1+1" is a string cell, not a formula', ws["A2"].data_type == "s" and ws["A2"].value == "=1+1", (ws["A2"].data_type, ws["A2"].value))
-    check('xlsx: header "=h" is a string cell', ws["A1"].data_type == "s", ws["A1"].data_type)
-    check('xlsx: number -5 stays numeric', ws["A3"].data_type == "n" and ws["A3"].value == -5, (ws["A3"].data_type, ws["A3"].value))
-except ImportError:
-    print("SKIP xlsx: openpyxl missing")
+from openpyxl import load_workbook
+data = E._write_xlsx(["=h"], [{"kind": "data", "cells": ["=1+1"], "chips": []}, {"kind": "data", "cells": [-5], "chips": []}], [""], "T")
+ws = load_workbook(io.BytesIO(data)).active
+check('xlsx: "=1+1" is a string cell, not a formula', ws["A2"].data_type == "s" and ws["A2"].value == "=1+1", (ws["A2"].data_type, ws["A2"].value))
+check('xlsx: header "=h" is a string cell', ws["A1"].data_type == "s", ws["A1"].data_type)
+check('xlsx: number -5 stays numeric', ws["A3"].data_type == "n" and ws["A3"].value == -5, (ws["A3"].data_type, ws["A3"].value))
 
 # ── p.2 allowExport on scoped / record
 E.require_table_in_tenant = lambda t, ten: None

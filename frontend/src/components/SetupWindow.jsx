@@ -63,6 +63,7 @@ import { X, PanelLeft, PanelRight, Minimize2 } from 'lucide-react';
 import { readJSON, writeJSON } from '../utils/storage';
 import { ResizeHandle } from '../hooks/useModalResize';
 import startPointerDrag from '../utils/pointerDrag';
+import useNarrowViewport from '../hooks/useNarrowViewport';
 
 const TOP = 52;                 // app topbar height -- docks start below it
 const MIN_W = 300, MIN_H = 320; // float minimums (docks share MIN_W)
@@ -216,6 +217,10 @@ export default function SetupWindow({
   const expand = () => setGeo((g) => ({ ...g, railed: false }));
 
   const railed = !!railContent && geo.railed;
+  // T2192: on a phone neither a float nor a dock leaves room for the controls (a 300 px window half off a
+  // 390 px screen left the formula bar 72 px). There the window is the whole screen under the topbar. Only
+  // the drawing changes: the saved float / dock geometry stays what the user chose on a desktop.
+  const sheet = useNarrowViewport() && exclusive && !railed;
   // A FLOATING window hugs no edge, so its rail stays on the left, where every
   // other left-nav in the app lives -- there is nothing to be flush with.
   const side = geo.mode === 'dock-right' ? 'right' : 'left';
@@ -226,7 +231,7 @@ export default function SetupWindow({
   // drawer) can step aside instead of disappearing under it. Exclusive windows
   // only -- exactly one exists, so one writer owns the variable; cleared on
   // float, dock-left and unmount.
-  const dockRightW = exclusive && geo.mode === 'dock-right' ? (railed ? RAIL_W : geo.dockW) : 0;
+  const dockRightW = exclusive && !sheet && geo.mode === 'dock-right' ? (railed ? RAIL_W : geo.dockW) : 0;
   useEffect(() => {
     if (!dockRightW) return undefined;
     const root = document.documentElement;
@@ -235,7 +240,9 @@ export default function SetupWindow({
   }, [dockRightW]);
 
   const docked = geo.mode !== 'float';
-  const style = railed
+  const style = sheet
+    ? { left: 0, right: 0, top: TOP, bottom: 0, zIndex }
+    : railed
     ? { [geo.mode === 'dock-left' ? 'left' : 'right']: 0, top: TOP, bottom: 0, width: RAIL_W, zIndex }
     : geo.mode === 'dock-left'
     ? { left: 0, top: TOP, bottom: 0, width: geo.dockW, zIndex }
@@ -259,7 +266,7 @@ export default function SetupWindow({
           {typeof railContent === 'function' ? railContent(expand) : railContent}
         </div>
       ) : (<>
-      <div onPointerDown={onHeaderDown}
+      <div onPointerDown={sheet ? undefined : onHeaderDown}
       // T1051 S3: surface-2, not canvas. The rail and the title bar are the
       // window's CHROME -- one layer above the body, not the body itself. While
       // the panel was white, canvas chrome read fine; once the body became canvas
@@ -269,8 +276,8 @@ export default function SetupWindow({
         <span className="flex-1 min-w-0 truncate">{title}</span>
         {actions}
         <span className="w-px h-4 bg-line mx-0.5 shrink-0" />
-        {dockBtn('dock-left', PanelLeft, 'Dock left')}
-        {dockBtn('dock-right', PanelRight, 'Dock right')}
+        {!sheet && dockBtn('dock-left', PanelLeft, 'Dock left')}
+        {!sheet && dockBtn('dock-right', PanelRight, 'Dock right')}
         {railContent && (
           <button onClick={collapse} title="Collapse to icon rail"
             className="flex items-center justify-center w-6 h-6 rounded-lg text-fg-faint hover:bg-surface-2 hover:text-fg-muted transition-colors">
@@ -285,7 +292,7 @@ export default function SetupWindow({
         )}
       </div>
       <div className="flex flex-col flex-1 min-h-0 overflow-hidden">{children}</div>
-      {docked ? (
+      {sheet ? null : docked ? (
         <div onPointerDown={onDockEdgeDown} title="Resize"
           className={`edablo-drag-surface absolute top-0 w-1.5 h-full cursor-col-resize hover:bg-accent-tint/40 ${geo.mode === 'dock-left' ? 'right-0' : 'left-0'}`} />
       ) : (

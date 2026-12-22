@@ -1,0 +1,17 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* A film in the documentation and on the landing page (films.py, films.js). */
+.films { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 16px; max-width: 640px; margin: 1.2em 0; }
+.film { position: relative; border: 1px solid #d2d6dc; border-radius: 10px; overflow: hidden; background: #fff; }
+.film img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; }
+.film a, .md-typeset .film a { display: block; border: 0; color: inherit; text-decoration: none; }
+.film a:focus-visible { outline: 3px solid #f47c20; outline-offset: -3px; }
+.film-text { display: block; padding: 10px 14px 12px; color: #1c1d21; line-height: 1.35; }
+.film-text b, .film-text small { display: block; }
+.film-text small, .md-typeset .film-text small { margin-top: 3px; color: #5b6069; font-size: .85em; opacity: 1; }
+.film-play { position: absolute; left: 0; top: 0; width: 100%; aspect-ratio: 16 / 9; }
+.film-play::before { content: ""; position: absolute; left: 50%; top: 50%; width: 64px; height: 64px; margin: -32px 0 0 -32px; border-radius: 50%; background: #f47c20; box-shadow: 0 4px 18px rgba(28, 29, 33, .35); }
+.film-play::after { content: ""; position: absolute; left: 50%; top: 50%; margin: -13px 0 0 -8px; border: solid transparent; border-width: 13px 0 13px 21px; border-left-color: #1c1d21; }
+.film a:hover .film-play::before { background: #ff8a2e; }
+.film-soon img { filter: saturate(.55); opacity: .75; }
+.film iframe { display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; }
+.film-playing { grid-column: 1 / -1; }

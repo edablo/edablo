@@ -8,9 +8,8 @@
  * silently dropped. None of those raise anything; they just put the wrong week
  * on the board, and the dispatcher finds out from a person who showed up.
  *
- * Real function from source (imports stripped, isoAt inlined to match).
+ * Real function from source, with its real date helpers (src_module.cjs).
  */
-const fs = require('fs');
 const path = require('path');
 const NL = String.fromCharCode(10);
 const SRC = path.join(__dirname, '..', 'src');
@@ -21,12 +20,10 @@ function ok(label, cond, detail) {
   else { fail++; console.log('FAIL  ' + label + (detail !== undefined ? '  -- ' + detail : '')); }
 }
 
-const src = fs.readFileSync(path.join(SRC, 'widgets/Scheduler/copyWeek.js'), 'utf8')
-  .split(NL).filter(l => !l.startsWith('import ')).join(NL)
-  .replace(/^export /gm, '');
-const { weekCopyPayloads, WEEK_MS } = (new Function(
-  'const isoAt = ms => new Date(ms).toISOString();' + NL + src + NL +
-  'return { weekCopyPayloads, WEEK_MS };'))();
+const { requireExport } = require('./src_module.cjs');
+const MODULE = path.join(SRC, 'widgets/Scheduler/copyWeek.js');
+const weekCopyPayloads = requireExport(MODULE, 'weekCopyPayloads');
+const WEEK_MS = requireExport(MODULE, 'WEEK_MS');
 
 const T0 = Date.UTC(2026, 5, 8, 9, 0, 0);      // Mon 08:00 UTC
 const T1 = Date.UTC(2026, 5, 8, 12, 0, 0);
@@ -73,6 +70,12 @@ ok('an empty label is omitted, not written as an empty string',
 
 ok('an empty window yields no payloads (the caller shows a toast, not a request)',
    weekCopyPayloads([], F).length === 0);
+
+// T2508: Start and End without a time: dates seven days on, and the end is the LAST day.
+const day = { uidt: 'Date' };
+const local = (d) => new Date(2026, 5, d).getTime();
+const dates = weekCopyPayloads([{ start: local(8), end: local(11), key: 'Marek' }], { ...F, startF: day, endF: day });
+ok('plain dates are written as dates, a week later', dates[0].Start === '2026-06-15' && dates[0].End === '2026-06-17', JSON.stringify(dates[0]));
 
 console.log(NL + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

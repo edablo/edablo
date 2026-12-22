@@ -19,7 +19,7 @@
 //
 // Arithmetic lives in ./progressModel.js; this file only lays it out.
 import { buildProgress, progressLabel, progressBarPx, progressLegendLayout } from './progressModel';
-import { SERIES_COLORS } from '../../utils/categoricalColors';
+import { SERIES_COLORS, categoricalTone } from '../../utils/categoricalColors';
 import { SquareArrowOutUpRight } from 'lucide-react';
 import { useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -98,7 +98,7 @@ export default function ProgressBars({ ctx }) {
   const goJump = () => performPageJump(jump, navigate, rootRef.current);
   const p = progress || {};
   const barPx = progressBarPx(p.thickness);
-  const model = buildProgress(data, { roles: p.roles, sort: p.sort, colors, palette: SERIES_COLORS, doneValue: p.doneValue, doneColor: p.doneColor, otherColor: p.otherColor });
+  const model = buildProgress(data, { roles: p.roles, sort: p.sort, colors, palette: SERIES_COLORS, tone: categoricalTone, doneValue: p.doneValue, doneColor: p.doneColor, otherColor: p.otherColor });
   const labelMode = p.label || 'count';
   const legendPos = legend === 'hidden' ? 'hidden' : (legend === 'top' ? 'top' : 'bottom');
   const f = (numAxis && typeof numAxis.leftLabel === 'function') ? numAxis.leftLabel : String;

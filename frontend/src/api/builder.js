@@ -231,6 +231,8 @@ export const setAiProvenance = (tableId, rowId, fields = [], op = 'set') =>
  *  preview against the live schema. PUT writes the whole {rollups:[...]} sidecar
  *  and (re)generates the underlying Baserow Formula field for every entry. */
 export const getConditionalRollups = (tableId) => apiGet(`/api/raw/tables/${tableId}/conditional-rollups`);
+/** T709: {supported: true|false|null, reason} -- can this Baserow keep a joined rollup sorted? */
+export const getRollupSortSupport = (tableId) => apiGet(`/api/raw/tables/${tableId}/rollup-sort-support`);
 export const putConditionalRollups = (tableId, body) =>
   // Baserow recomputes the generated formula field across every row on save; on
   // a large table that runs well past the 15s default -> a false client "Request

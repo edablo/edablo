@@ -31,6 +31,7 @@ from .router_export import (_build_export,
 )
 from .observability.swallow import swallow, swallowed
 from .pdf_limits import dicts, doc_note, MAX_COLOR_RULES
+from .categorical_colors import categorical_tone   # T954
 from .pdf_common import hex_color, _REFLECT_COLORS, _PRINT_DRAFT, _PRINT_LOCALE
 from .chip_colors import ROW_BG_DIM_RATIO, mix_white
 
@@ -89,7 +90,7 @@ def _color_rule_sets(table_id, state, channel_rules, current, page_id, wid, prob
     if len(rules) > MAX_COLOR_RULES:      # each rule is a query over the table
         doc_note('Only the first %d of %d colour rules were applied' % (MAX_COLOR_RULES, len(rules)))
     for r in rules[:MAX_COLOR_RULES]:
-        where, color = r.get('where'), hex_color(r.get('color'))
+        where, color = r.get('where'), categorical_tone(hex_color(r.get('color')))
         if not where or not color or probe_fid is None:
             continue
         body = {'columns': [{'fieldId': probe_fid}], 'filters': where, 'groupBy': [],

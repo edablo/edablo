@@ -357,6 +357,9 @@
       "insertResult": "Wstaw wcześniejszy wynik {{ref}}",
       "fn": {
         "if": "if(warunek, wtedy, inaczej)",
+        "and": "and(a, b, ...) - wszystkie warunki spełnione",
+        "or": "or(a, b, ...) - co najmniej jeden warunek spełniony",
+        "not": "not(a) - warunek nie jest spełniony",
         "round": "round(liczba, miejsca po przecinku)",
         "abs": "abs(liczba) - wartość bez znaku",
         "greatest": "greatest(a, b, ...) - największa",

@@ -159,7 +159,7 @@
 1 answer router_import_presets.py::_norm_stored_preset  # a broken preset is not offered
 1 answer router_interface_publish.py::publish_interface  # the history entry is missing, the publish is done
 1 default router_interface_publish.py::publish_interface  # pages that could not be deleted stay
-1 continue router_map_tiles.py::finish  # a label layer that did not arrive: the picture is shown without those names
+2 default router_map_tiles.py::_esri_labels  # names that did not arrive: the picture is shown without them
 1 continue router_map_tiles.py::max_zoom_for  # a zoom limit
 1 answer router_map_tiles.py::upscale_quadrant  # no map picture for this square
 1 answer router_pdf.py::_master_detail_record  # a file name

@@ -13,6 +13,7 @@
 # geometry, and a bar with no axes shares nothing with it but the palette.
 
 from .router_export import _disp
+from .categorical_colors import categorical_tone   # T954
 from .pdf_common import _esc, hex_color, _PALETTE
 
 ROLES = ('done', 'total', 'skip')
@@ -80,11 +81,11 @@ def build_progress(data, progress=None, colors=None):
     grouped = bool((data.get('meta') or {}).get('grouped'))
 
     done_value = progress.get('doneValue')
-    done_color = hex_color(progress.get('doneColor'))
-    other_color = hex_color(progress.get('otherColor'))
+    done_color = categorical_tone(hex_color(progress.get('doneColor')))
+    other_color = categorical_tone(hex_color(progress.get('otherColor')))
 
     def pick(name, own, idx, role):
-        return (hex_color(colors.get(name)) or (done_color if role == 'done' else other_color)
+        return (categorical_tone(hex_color(colors.get(name))) or (done_color if role == 'done' else other_color)
                 or bar_tone(own) or _PALETTE[idx % len(_PALETTE)])
 
     def tally(segs):

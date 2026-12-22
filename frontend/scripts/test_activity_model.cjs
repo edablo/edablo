@@ -50,8 +50,15 @@ console.log('=== an UPDATE renders as field diffs ===');
   const r = describeEntry({ action: 'update', changes: { field_1: { redacted: true } } }, TITLES);
   ok('a masked field is counted', r.redactedCount === 1, r);
   ok('...and still names the field', r.diffs[0].name === 'Client');
-  ok('a field with no live title falls back to its key',
-     describeEntry({ action: 'update', changes: { field_9: { old: 1, new: 2 } } }, TITLES).diffs[0].name === 'field_9');
+  // T2508: never `field_9` on the screen -- but while the titles load, nothing is called deleted
+  const nine = (diff, titles = TITLES) => describeEntry({ action: 'update', changes: { field_9: diff } }, titles).diffs[0].name;
+  ok('a field with no live title is called deleted', nine({ old: 1, new: 2 }) === 'Deleted field');
+  ok('...a masked one hidden', nine({ redacted: true }) === 'Hidden field');
+  ok('...and without titles its key stays', nine({ old: 1, new: 2 }, null) === 'field_9' && nine({ old: 1, new: 2 }, {}) === 'field_9');
+  const gone = describeEntry({ action: 'delete', changes: { row: { field_1: 'Acme', field_9: 22861 } } }, TITLES);
+  ok('a deleted record leaves out the value of a deleted field', gone.diffs.length === 1 && gone.diffs[0].name === 'Client', gone);
+  ok('...and one with nothing else left says only that it happened',
+     describeEntry({ action: 'delete', changes: { row: { field_9: 1 } } }, TITLES).detail === 'none');
 }
 
 console.log('\n=== a CREATE/DELETE renders the row, new-only ===');

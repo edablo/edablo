@@ -42,12 +42,20 @@ const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
   s = ''; c = 0; step('round(', 'func'); step(H.fieldRef('a'), 'value'); step(',', 'comma'); step('2', 'digit'); step(')', 'close');
   ok('function with two arguments', s === "round(field('a'), 2)", s);
 
+  // T2192: a condition from clicks alone, and the text a Tab-reached button replaces
+  s = ''; c = 0; step('if(', 'func'); step(H.fieldRef('a'), 'value'); step('>=', 'op'); step('7', 'digit'); step(',', 'comma');
+  step('1', 'digit'); step(',', 'comma'); step('0', 'digit'); step(')', 'close');
+  ok('if() with a comparison', s === "if(field('a') >= 7, 1, 0)", s);
+  r = H.insertToken('1 + 22', 4, 6, H.fieldRef('a'), 'value');
+  ok('a selection is replaced', r.text === "1 + field('a')", r);
+  ok('every sign has a glyph', [...H.OPERATORS, ...H.COMPARISONS].every(o => H.OP_GLYPH[o]));
+
   // 2. messages -> keys
   const cases = [
     ['Unknown field: c', 'unknownInput'], ['Unexpected name: a', 'bareName'], ['Unexpected name: zz', 'unknownWord'],
     ["Expected ')'", 'unclosed'], ['Unexpected character: %', 'badChar'], ['Unexpected trailing input', 'trailing'],
     ['Unexpected token', 'incomplete'], ["mod() isn't supported in preview yet", 'unsupported'],
-    ['Not supported in the calculator', 'unsupported'], ['if() expects 3 arguments', 'arity'], ['weird', 'other'],
+    ['Not supported in the calculator', 'unsupported'], ['if() expects 3 arguments', 'arity'], ['round() expects 1-2 argument(s)', 'arity'], ['least() expects 1+ argument(s)', 'arity'], ['weird', 'other'],
   ];
   const keys = new Set(['extraClose', 'ok', 'syntax', 'insertInput', 'insertResult']);
   for (const [m, k] of cases) {

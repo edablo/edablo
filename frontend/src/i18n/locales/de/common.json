@@ -333,6 +333,9 @@
       "insertResult": "Früheres Ergebnis {{ref}} einfügen",
       "fn": {
         "if": "if(Bedingung, dann, sonst)",
+        "and": "and(a, b, ...) - alle Bedingungen sind erfüllt",
+        "or": "or(a, b, ...) - mindestens eine Bedingung ist erfüllt",
+        "not": "not(a) - die Bedingung ist nicht erfüllt",
         "round": "round(Zahl, Nachkommastellen)",
         "abs": "abs(Zahl) - Wert ohne Vorzeichen",
         "greatest": "greatest(a, b, ...) - der größte",

@@ -29,6 +29,9 @@ JS = ROOT / 'frontend' / 'src' / 'components' / 'sidebarColors.js'
 CHIP_JS = ROOT / 'frontend' / 'src' / 'utils' / 'chipColors.js'
 CHIP_PY = ROOT / 'backend' / 'chip_colors.py'
 RATIOS = ('CHIP_DIM_RATIO', 'ROW_BG_DIM_RATIO')
+# T954: the THIRD mirror -- the categorical tone, screen and paper.
+TONE_JS = ROOT / 'frontend' / 'src' / 'utils' / 'categoricalColors.js'
+TONE_PY = ROOT / 'backend' / 'categorical_colors.py'
 # T1179: the mirror used to live in pdf_render.py and this path was hard-coded
 # to it. The S2 split moved `_BG_TINTS` to pdf_common.py and the gate went hard
 # red for EVERY session on EVERY file -- not "palette drift" but "the file I was
@@ -91,6 +94,26 @@ def ratios_from_py(text):
     return out
 
 
+def tone_problems(js, py):
+    """The stored -> drawn table and the series order, compared as data."""
+    rows = re.findall(r"\['([a-z]+)',\s*'(#[0-9a-f]{6})',\s*'(#[0-9a-f]{6})'\]", js)
+    order = re.search(r"\.\.\.\[([^\]]*)\]\s*\.map\(n => HUES", js)
+    brand = re.search(r"BRAND_ORANGE = '(#[0-9a-f]{6})'", js)
+    if not rows or not order or not brand:
+        return ['cannot read HUES / SERIES_COLORS / BRAND_ORANGE out of categoricalColors.js']
+    ns = {}
+    exec(compile(py, 'categorical_colors.py', 'exec'), ns)   # our own data module, no imports
+    out = []
+    if {s: d for _n, s, d in rows} != ns['TONED']:
+        out.append('TONED differs from HUES')
+    drawn = {n: d for n, _s, d in rows}
+    if [brand.group(1)] + [drawn.get(n) for n in re.findall(r"'([a-z]+)'", order.group(1))] != ns['SERIES']:
+        out.append('SERIES differs from SERIES_COLORS')
+    if set(ns['TONED']) & set(ns['TONED'].values()) or brand.group(1) in ns['TONED']:
+        out.append('a drawn colour (or brand orange) is itself mapped, so toning twice would change it')
+    return out
+
+
 def stray_mixes(root):
     """Any OTHER backend file re-implementing the mix. The bug this gate was
     extended for was not a wrong number typed once -- it was a SECOND copy that
@@ -145,13 +168,16 @@ def main():
     drifted = [(n, r_js[n], r_py[n]) for n in RATIOS
                if n in r_js and n in r_py and abs(r_js[n] - r_py[n]) > 1e-9]
     strays = stray_mixes(ROOT)
+    tones = tone_problems(TONE_JS.read_text(encoding='utf-8'), TONE_PY.read_text(encoding='utf-8'))
 
-    if not (missing or extra or wrong or absent or drifted or strays):
+    if not (missing or extra or wrong or absent or drifted or strays or tones):
         print(f'check_palette_sync: OK -- {len(pal)} palette colours, _BG_TINTS in sync; '
               f'{len(RATIOS)} chip ratio(s) matched, one mix implementation'
               + gate_root.tag(ROOT))
         return 0
 
+    for t in tones:
+        print(f'TONE DRIFT: {t} (categoricalColors.js vs backend/categorical_colors.py)')
     for n in absent:
         print(f'MISSING ratio {n}: js={r_js.get(n, "-")} py={r_py.get(n, "-")} '
               f'(a ratio this gate cannot FIND is a mirror it cannot guard)')

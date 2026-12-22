@@ -66,7 +66,7 @@ function _hslToHex(h, s, l) {
 /** Fill colour for fraction t in [0,1], interpolated HSL from start->end along
  *  the shortest hue path. Invalid colours fall back to the traffic-light default. */
 export function progressFillColor(t, start, end) {
-  // T954: the stored per-field stops render in the active categorical tone.
+  // T954: the stored per-field stops render in the shared categorical tone.
   const a0 = categoricalTone(isHexColor(start) ? start : PROGRESS_DEFAULT.start);
   const b0 = categoricalTone(isHexColor(end)   ? end   : PROGRESS_DEFAULT.end);
   if (a0 === b0) return a0;

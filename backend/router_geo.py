@@ -18,6 +18,7 @@
 # lat/lng at 30 days while the panel stores coordinates permanently in the
 # record; only place IDs may be kept indefinitely.
 
+import contextvars
 import logging
 import os
 import re
@@ -27,7 +28,7 @@ from contextlib import contextmanager
 
 import requests
 from fastapi import APIRouter, Depends, HTTPException, Query
-from typing import Literal
+from typing import Literal, Optional
 
 from pydantic import BaseModel, Field
 
@@ -71,10 +72,33 @@ _PROVIDER_COOLDOWN = 30
 _log = logging.getLogger("edablo.geo")
 
 
+# T2505: the language of the answers follows the panel of the person who asks (`lang` on the
+# two routes): a Pole reads "Niemcy", somebody with an English panel "Germany". Without it,
+# or with GEO_LANGUAGE set by the operator, the server's own language, as before.
+_lang = contextvars.ContextVar("geo_language", default=LANG)
+_PANEL_LANGS = {"en": "en", "pl": "pl,en", "de": "de,en", "es": "es,en", "it": "it,en"}
+
+
+def _set_language(lang):
+    """Use the panel's language for this request; returns the ending of its cache keys
+    (empty for the server's own language, so the answers remembered so far stay in use)."""
+    want = _PANEL_LANGS.get(str(lang or "").strip().lower())
+    if not want or (os.environ.get("GEO_LANGUAGE") or "").strip():
+        want = LANG
+    _lang.set(want)
+    return "" if want == LANG else "|" + want[:2]
+
+
+def _photon_lang():
+    """Photon knows these; "default" = the local name, which is what a Polish panel gets."""
+    lang = _lang.get()[:2]
+    return lang if lang in ("en", "de") else "default"
+
+
 def _get(provider, url, params, timeout=8):
     pace(provider)
     r = requests.get(url, params=params, timeout=timeout,
-                     headers={"User-Agent": UA, "Accept-Language": LANG})
+                     headers={"User-Agent": UA, "Accept-Language": _lang.get()})
     r.raise_for_status()
     return r.json()
 
@@ -119,14 +143,14 @@ def _nominatim_reverse(lat, lng, key):
 
 def _locationiq_search(q, limit, key):
     rows = _get("locationiq", "https://us1.locationiq.com/v1/search",
-                {"key": key, "q": q, "format": "json", "limit": limit, "accept-language": LANG},
+                {"key": key, "q": q, "format": "json", "limit": limit, "accept-language": _lang.get()},
                 timeout=_PROVIDER_TIMEOUT)
     return [p for p in (_pt(r.get("display_name"), r.get("lat"), r.get("lon")) for r in rows or []) if p]
 
 
 def _locationiq_reverse(lat, lng, key):
     r = _get("locationiq", "https://us1.locationiq.com/v1/reverse",
-             {"key": key, "lat": lat, "lon": lng, "format": "json", "accept-language": LANG},
+             {"key": key, "lat": lat, "lon": lng, "format": "json", "accept-language": _lang.get()},
              timeout=_PROVIDER_TIMEOUT)
     return (r or {}).get("display_name") or None
 
@@ -139,13 +163,13 @@ def _geoapify_features(payload):
 
 def _geoapify_search(q, limit, key):
     data = _get("geoapify", "https://api.geoapify.com/v1/geocode/search",
-                {"text": q, "limit": limit, "lang": LANG[:2], "apiKey": key}, timeout=_PROVIDER_TIMEOUT)
+                {"text": q, "limit": limit, "lang": _lang.get()[:2], "apiKey": key}, timeout=_PROVIDER_TIMEOUT)
     return [p for p in (_pt(*row) for row in _geoapify_features(data)) if p]
 
 
 def _geoapify_reverse(lat, lng, key):
     data = _get("geoapify", "https://api.geoapify.com/v1/geocode/reverse",
-                {"lat": lat, "lon": lng, "lang": LANG[:2], "apiKey": key}, timeout=_PROVIDER_TIMEOUT)
+                {"lat": lat, "lon": lng, "lang": _lang.get()[:2], "apiKey": key}, timeout=_PROVIDER_TIMEOUT)
     for label, _la, _ln in _geoapify_features(data):
         if label:
             return label
@@ -251,7 +275,7 @@ def _guarded(provider, ck, fetch, cooldown, failed, where, busy_ok=False):
 def _photon_search(q, limit, key=None):
     if _PHOTON_URL.lower() == "off":
         return []
-    data = _get("photon", _PHOTON_URL + "/api/", {"q": q, "limit": limit, "lang": "default"},
+    data = _get("photon", _PHOTON_URL + "/api/", {"q": q, "limit": limit, "lang": _photon_lang()},
                 timeout=_PHOTON_TIMEOUT)
     rows = []
     for f in (data or {}).get("features") or []:
@@ -330,6 +354,7 @@ def geo_search(
     q: str = Query(..., min_length=2, max_length=200),
     limit: int = Query(5, ge=1, le=10),
     current=Depends(get_current_user),
+    lang: Optional[str] = None,
 ):
     """Forward geocoding: free-text address -> up to `limit` candidates.
 
@@ -343,11 +368,12 @@ def geo_search(
     then tells the user to type the address and press Enter."""
     _geo_rate.require(caller_key(current), "Too many address lookups. Wait a moment.")
     provider, key = _provider_for(current)
+    tail = _set_language(lang)
     typed = q.strip()
     failed = []
 
     def ask(text):
-        ck = "s|%s|%d|%s" % (provider, limit, text.lower())
+        ck = "s|%s|%d|%s" % (provider, limit, text.lower() + tail)
         def fetch():
             _charge_paid(provider, current)   # a miss only: a cache hit never gets here
             return _PROVIDERS[provider]["search"](text, limit, key)
@@ -355,7 +381,7 @@ def geo_search(
 
     def ask_prefix(text):
         # Optional by nature: Photon down must not turn a "no matches" into an error.
-        ck = "p|photon|%d|%s" % (limit, text.lower())
+        ck = "p|photon|%d|%s" % (limit, text.lower() + tail)
         return _guarded("photon", ck, lambda: _photon_search(text, limit),
                         _PHOTON_COOLDOWN, failed, "geo_search.prefix", busy_ok=True) or []
 
@@ -379,6 +405,7 @@ def geo_reverse(
     lat: float = Query(..., ge=-90, le=90),
     lng: float = Query(..., ge=-180, le=180),
     current=Depends(get_current_user),
+    lang: Optional[str] = None,
 ):
     """Reverse geocoding: coordinates -> one display label (or null)."""
     _geo_rate.require(caller_key(current), "Too many address lookups. Wait a moment.")
@@ -387,7 +414,7 @@ def geo_reverse(
     # T2010: building-level answers need a building-sized key -- 4 decimals is
     # ~11 m, so neighbours shared one remembered address. "r2" also retires the
     # street-level (zoom 17) entries cached before this change.
-    ck = "r2|%s|%s|%s" % (provider, la, ln)
+    ck = "r2|%s|%s|%s" % (provider, la, ln) + _set_language(lang)
     # T2336: provider down -> no label (the pin stands without a map address),
     # degraded=True, never a 502. The answer is not cached.
     failed = []

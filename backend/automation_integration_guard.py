@@ -26,6 +26,32 @@ def pin(wf_bot_integration, res, tenant_id, wf_id, wf_name) -> int:
                                    "saved. Try again in a moment.")
 
 
+AI_STEP_TYPE = "ai_agent"
+AI_INTEGRATION_NAME = "edablo-ai"
+
+
+def _ai_integration(br_j, res) -> int:
+    """T1760: the "AI prompt" step runs on an integration of type `ai`; the bot's
+    local_baserow one makes Baserow answer 500. One per application, created on
+    first use with empty settings, so provider, key and models come from the
+    server. It touches no tables, hence no bot identity."""
+    path = f"/api/application/{res['app_id']}/integrations/"
+    found = br_j(path)
+    for i in (found if isinstance(found, list) else []):
+        if i.get("type") == "ai" and i.get("name") == AI_INTEGRATION_NAME:
+            return int(i["id"])
+    made = br_j(path, "POST", {"type": "ai", "name": AI_INTEGRATION_NAME, "ai_settings": {}})
+    return int(made["id"])
+
+
+def pin_step(br_j, service, wf_bot_integration, res, tenant_id, wf_id, wf_name) -> int:
+    """pin() for one step: the AI step gets the AI integration, every other step
+    the workflow's bot. Same rule for both: set here, or 503."""
+    if service.get("type") != AI_STEP_TYPE:
+        return pin(wf_bot_integration, res, tenant_id, wf_id, wf_name)
+    return pin(lambda *_a: _ai_integration(br_j, res), res, tenant_id, wf_id, wf_name)
+
+
 def give_back_key(key, tenant_id) -> None:
     """Revoke an automation key minted for a node that was then not written."""
     from .router_automation_keys import revoke_key_by_value

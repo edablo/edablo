@@ -17,10 +17,13 @@ import portal from '../../utils/portal';
 import { DayCell } from './chips';
 import CalendarChip from './CalendarChip';
 import { useCalendarGrid } from './gridContext';
+import { categoricalText } from '../../utils/categoricalColors';
+import { useTheme } from '../../context/ThemeContext';
 import { DAY_ACTION_CLS, ymd, isWknd } from './constants';   // module constants: imported, not passed through a context
 
 export default function MonthGrid() {
   const { t } = useTranslation();
+  const isDark = useTheme().theme === 'dark';
   const {
     colTemplate, rowTemplate, visibleHeaders, visibleCells, byDay, maxChips,
     isMonth, cursor, effWeekendMode, todayKey, autoScrolls, rows, canDrop,
@@ -87,7 +90,7 @@ export default function MonthGrid() {
                     </span>
                   ) : <span />)}
                   {!collapsed && markLabel && (
-                    <span data-special-day className="flex-1 min-w-0 truncate px-1 text-2xs font-medium leading-none" style={{ color: markColor }}>{markLabel}</span>
+                    <span data-special-day className="flex-1 min-w-0 truncate px-1 text-2xs font-medium leading-none" style={{ color: categoricalText(markColor, isDark) }}>{markLabel}</span>
                   )}
                   <span className={'text-2xs leading-none flex items-center justify-center w-5 h-5 rounded-full ' + (k === todayKey ? 'bg-accent text-accent-fg font-semibold' : inMonth ? 'text-fg-2' : 'text-fg-faint')}>
                     {d.getDate()}

@@ -85,7 +85,7 @@ Choose **XS**, S, M, L or **XL**. XS shows one line of text, XL shows the most. 
 
 1. Click the sparkle **Describe what you want to see**.
 2. Write it in your words, for example "Equipment that should be back already, newest first". Click Ask or press **Ctrl+Enter**.
-3. Check the proposed view: the conditions, the sorting, the groups and the columns. A note lists the parts of your sentence that AI could not use.
+3. Check the proposed view: the conditions, the sorting, the groups and the columns. A note lists the parts of your sentence that AI could not use, for example **Sorting is switched off for this table**.
 4. Click Show to use it. Nothing is saved.
 
 If the designer allows own filters, you can keep it with "Save as my filter". A designer can also add it for everybody with "Add to page".
@@ -258,7 +258,7 @@ The line under the table shows the number of rows. It can also compute a total f
 ![Sum under Value and the list of calculations under Days](../../../screenshots/daily-table-totals.png)
 
 1. Move the mouse under a column and click **Summarize**.
-2. Choose the calculation. **Change summary** appears later in the same place.
+2. Choose the calculation. **Change summary** appears later in the same place. The result counts the rows you see: a filter and the search change it.
 
 | Calculation | Result | For |
 |---|---|---|

@@ -19,7 +19,7 @@ from .observability.swallow import swallow
 from .router_export import (_cell_chips, _disp, _field_map, _fid_int, _flatten_cell, _fmt_num,
                             _number_field_fmts, _select_option_colors,
 )
-from .pdf_images import _inline_image, _reset_doc_images, trust_row_files, _attachment_list, _is_image_file
+from .pdf_images import _inline_image, _reset_doc_images, trust_row_files, _attachment_list, pick_signature
 # T1440: _synth_linked_state moved to pdf_record_synth (see that module for why THIS
 # block and not the condition family). It is re-exported here on purpose: pdf_render
 # re-exports it onward under `# noqa: F401`, and _render_record_widget below resolves
@@ -481,8 +481,8 @@ def _render_signature(w, ctx):
     here: the `field` widget has drawn attachment images since T731, with the
     per-document cache and the download ceiling that go with it.
 
-    LAST image, not first. The widget appends in `append` mode and shows the most
-    recent one on screen (SignatureWidget `stored`), so first-image would print a
+    LAST signature, not first image. The widget appends and shows the most
+    recent one on screen (utils/signatureFile.js, twin: pick_signature), so first-image would print a
     signature that is real, in the right place, and not the one the reader is
     looking at -- the failure that leaves no trace. _inline_image resolves the
     FIRST file of whatever it is given, so the choice is made here and one dict
@@ -499,13 +499,13 @@ def _render_signature(w, ctx):
     if ctx.fmap[fid][0] not in ctx.record:
         return ''                             # T2493 (R2-69): hidden from this role -- not even that it is empty
     raw = ctx.record.get(ctx.fmap[fid][0])
-    shots = [f for f in _attachment_list(raw) if _is_image_file(f)]
+    shot = pick_signature(_attachment_list(raw))   # T2503: a photo beside it is not the signature
     # T1440: a bigger raster than the card budget, on purpose. At the default 128 px
     # the signature reached paper 27.7 x 5.3 mm -- measured, not guessed -- which is
     # present but not what a signature is for. 600 leaves the pad's own 420x140 PNG
     # untouched (thumbnail only shrinks), and one image per sheet cannot repeat the
     # document-size problem the 128 budget exists to prevent.
-    img = _inline_image(shots[-1], box=600) if shots else None
+    img = _inline_image(shot, box=600) if shot else None
     if not img:
         return _placeholder('Not signed')
     label = str(cfg.get('label') or '').strip()

@@ -42,7 +42,7 @@ import SmartPortal from './SmartPortal';
 import { MenuSurface, MenuItem, MenuSeparator } from './MenuPrimitives';
 import useEscapeKey from '../hooks/useEscapeKey';
 import { PageIdContext } from '../context/PageIdContext';
-import useSectionStatVisibility from '../hooks/useSectionStatVisibility';   // T1076
+import useSectionStatVisibility, { statHidesSection } from '../hooks/useSectionStatVisibility';   // T1076
 import { permsOf } from '../utils/roles';
 import useSeesPerms from '../hooks/useSeesPerms';   // T1141 role gate + T697 owner's Live view
 import SectionBadges from './SectionBadges';
@@ -96,7 +96,7 @@ const SECTION_HANDLE_CSS = `
 // shared with SectionNav — see the header comment there for the full reasoning.
 
 export default function SectionedCanvas({
-  view, editMode = false, onSectionLayoutSave,
+  view, editMode = false, sectionVerdicts = null, onSectionLayoutSave,
   selectedSectionId = null, onSelectSection,
   onConfigureWidget, onRemoveWidget, onDuplicateWidget, onCopyWidget, onEditFieldWidget = null, onSelectWidget, multiSelIds = null, multiSelSectionId = null, onToggleMultiSelect, onCopyFormat, onPasteFormat, formatClipboardType = null,
   onUpdateWidgetConfig, onUpdateWidgetViewTypeConfig, onInsertWidget,
@@ -132,12 +132,14 @@ export default function SectionedCanvas({
   // RecordLayoutEngine and passes them here already filtered, so gating on
   // recordCtx would double-answer; the map below simply finds nothing to hide.
   const _pageIdCtx = useContext(PageIdContext);
-  const statVerdicts = useSectionStatVisibility(sections, {
+  // T2494: the page asks for its own section strip too and hands the answers in.
+  const ownVerdicts = useSectionStatVisibility(sections, {
     pageId: recordCtx?.layoutId ? null : _pageIdCtx,
     hostTable: recordCtx?.tableId ?? null,
     hostRow: recordCtx?.rowId ?? null,
-    enabled: !editMode,
+    enabled: !editMode && !sectionVerdicts,
   });
+  const statVerdicts = sectionVerdicts ?? ownVerdicts;
   // T1141 S10: the same verdicts, one level down. Flattened across EVERY section
   // and computed here rather than inside renderSection, for the reason the
   // comment above gives about sections: a hook in the render map breaks the
@@ -278,8 +280,7 @@ export default function SectionedCanvas({
         // T1076: a page section hidden by its stat rule renders NOTHING -- not a
         // frame, not a header strip. Only `hide`; `collapse` falls through and is
         // handled by defaultCollapsed below, exactly as on the record side.
-        if (!editMode && (statVerdicts[sec?.id] === 'pending'
-                          || (statVerdicts[sec?.id] === false && header.visibleWhenMode !== 'collapse'))) return null;
+        if (!editMode && statHidesSection(sec, statVerdicts)) return null;
         const body = sec?.body ?? {};
         // T1136 S8: sections are composer-only (files migrated at the release;
         // the load/serve normalizers rewrite any resurrected legacy config).
@@ -400,7 +401,7 @@ export default function SectionedCanvas({
                 onContextMenu={editMode ? (e) => openSectionMenu(e, sec?.id, idx) : undefined}
                 title={editMode ? (sortable ? 'Click to configure · drag to reorder · right-click for more' : 'Click to configure · right-click to reorder') : undefined}
               >
-                <SectionHeader config={header} isCollapsed={isCollapsed} onToggle={collapsible ? (() => toggleCollapse(sec?.id)) : undefined} widgetId={sec?.id}
+                <SectionHeader config={header} isCollapsed={isCollapsed} onToggle={collapsible ? (() => toggleCollapse(sec?.id)) : undefined} widgetId={sec?.id} openOnTitle={!editMode}
                   record={recordCtx?.record} tableId={recordCtx?.tableId} rowId={recordCtx?.rowId} layoutId={recordCtx?.layoutId} recordWidgetId={recordCtx ? sec?.id : null}
                   onSectionFilters={secReporter} designPreview={editMode && typeof onSectionFilters === 'function'} />
               </div>

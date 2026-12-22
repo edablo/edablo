@@ -13,6 +13,7 @@ import { beginSchemaSave, endSchemaSave, enqueueSchemaSave } from '../../state/s
 import { registerSchemaUndo } from '../../state/schemaUndo';
 import { PROGRESS_DEFAULT } from '../../utils/progressColor';
 import { COMPUTED_TYPES, DATE_TYPES, _filterHasConditions } from './catalog';
+import { joinForEntry } from './rollupJoin';   // T709
 import { checkSaveImpact } from './saveImpact';   // T68 S6, T2475
 import { buildDefaultValueObj, buildAiFillObj, buildSelectStyleObj, applyFieldMetaEntry, applyProgressMeta } from './fieldMetaBuild';
 
@@ -31,7 +32,7 @@ export default function useFieldSave(ctx) {
     requiredCstr, richText, roleAccess, rollupFn, savedRef, selLinkPrev, setCrBroken, setDvLink,
     setError, setImpactWarn, setSaving, showNumberFormat, locFlag, checklistFlag, sortAlpha, ssDefault, tableId,
     targetFieldId, textDefault, throughFieldId, type, typeLocked, uniqueCstr, webhookSilent,
-    formulaText, selOptions, selFallback, dateAllowance, impactWarn,   // T981, T2266, T2475
+    formulaText, selOptions, selFallback, dateAllowance, impactWarn, joinCfg,   // T981, T2266, T2475, T709
   } = ctx;
 
   const buildPayload = () => {
@@ -150,7 +151,7 @@ export default function useFieldSave(ctx) {
       kind: type === 'count' ? 'count' : (type === 'lookup' ? 'lookup' : 'rollup'),
       linkFieldId: `field_${throughFieldId}`,
       targetFieldId: (type === 'rollup' || type === 'lookup') && targetFieldId != null ? `field_${targetFieldId}` : null,
-      agg: rollupFn,
+      agg: rollupFn, ...joinForEntry(type, rollupFn, joinCfg),
       filter: crFilter,
     };
     // T172: numeric display format for a number-result conditional rollup/count.
@@ -309,7 +310,7 @@ export default function useFieldSave(ctx) {
     // T9: a rollup/count/lookup WITH a filter -> generated formula field; a rollup
     // with a custom aggregation formula likewise can't be a native field.
     const _hasFilter = _filterHasConditions(crFilter);
-    const _hasCustomAgg = type === 'rollup' && aggFormula.trim() !== '';
+    const _hasCustomAgg = type === 'rollup' && (aggFormula.trim() !== '' || rollupFn === 'join');
     if ((type === 'rollup' || type === 'count' || type === 'lookup') && (_hasFilter || _hasCustomAgg)) {
       await saveConditionalRollup();
       return;

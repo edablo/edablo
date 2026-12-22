@@ -115,10 +115,11 @@ export const TOOL_WIDGET_HELP = {
   'calculator.syntax': {
     kb: 'docs/manual/en/widgets/calculator.md',
     tone: 'info',
-    short: "Example: field('a') * (field('b') + 2). Click a chip to insert an input, a button for + - * / ( ).",
+    short: "Example: field('a') * (field('b') + 2). Click a chip to insert an input, a button for a sign or a function.",
     long:
-      "An input is read as field('Label') -- the chips above the box insert it for you. Operators: + - * / " +
+      "An input is read as field('Label') -- the chips under the box insert it for you. Operators: + - * / " +
       'and brackets; comparisons = <> < > <= >= for if(). Numbers use a dot: 2.5. Functions: if(cond, then, else), ' +
+      "for example if(field('Days') >= 7, 10, 0); and(a, b, ...), or(a, b, ...), not(a) join conditions; " +
       "round(x, decimals), abs(x), greatest(a, b, ...), least(a, b, ...). Text goes in quotes: 'PLN'. " +
       'The check under the box runs the formula with sample numbers; a division by zero there is not an error.',
   },
@@ -193,10 +194,10 @@ export const TOOL_WIDGET_HELP = {
   'signature.mode': {
     kb: 'docs/manual/en/record-card/signature.md',
     tone: 'warn',
-    short: '"Replaces" drops the previous signature image from the record when a new one is saved.',
+    short: '"Replaces" drops the previous signature from the record when a new one is saved. Other files stay.',
     long:
       'Saving stores the drawing as a PNG in the attachment field. With "replaces the previous one" the ' +
-      'earlier signature image is removed from the record (other, non-image attachments in the field stay); ' +
+      'earlier signature is removed from the record; photos and other files in the field stay; ' +
       'with "is added next to the previous ones" every signature is kept. Saving does not wait for the ' +
       'record\'s Edit mode, but the field\'s Editable-by-roles rule still applies.',
   },

@@ -60,6 +60,7 @@ from .permissions import can_admin_workspace
 from .baserow_admin import _br_j
 from .automation_email_keys import collect_email_keys as _collect_email_keys, revoke_collected as _revoke_collected   # T1746/T2407/T2448
 from . import baserow_identity as _bid
+from .router_incoming_webhook import trigger_address
 from .tenant_context import tenant_app_id, hidden_table_ids   # T723 S0
 from . import audit, automation_formula_check as _afc, automation_integration_guard as _aig   # _afc: T2205; _aig: T2438
 from . import automation_url_guard as _aug, automation_table_guard as _atg   # T2407; T2459
@@ -292,12 +293,10 @@ class UpdateNodeReq(BaseModel):
 # -- workflow CRUD ------------------------------------------------
 @router.get("/meta")
 def automations_meta(current=Depends(get_current_user)):
-    """T144 S8 — deployment facts the editor needs at runtime. The HTTP
-    trigger's webhook lives on the BASEROW host, not the panel host, and the
-    frontend build has no reliable way to know it — the backend does
-    (BASEROW_URL is how it talks to the engine)."""
+    """T144 S8 — deployment facts the editor needs at runtime: where an HTTP
+    trigger is called from outside (T2504: trigger_address says which host)."""
     _require_workspace(current)
-    return {"baserowPublicUrl": (os.environ.get("BASEROW_URL") or "").rstrip("/")}
+    return trigger_address(current.get("tenant_id"))
 
 
 _LIST_WORKERS = 8
@@ -571,7 +570,7 @@ def update_node(wf_id: int, node_id: int, req: UpdateNodeReq,
         body["service"] = dict(req.service)
         # T206: every service write runs under THIS workflow's bot integration; T2438: a
         # failure refuses the write (503), the client's integration_id never reaches Baserow.
-        body["service"]["integration_id"] = _aig.pin(_wf_bot_integration, res, tenant, wf_id, wf.get("name"))
+        body["service"]["integration_id"] = _aig.pin_step(_br_j, req.service, _wf_bot_integration, res, tenant, wf_id, wf.get("name"))   # T1760: AI step
     if not body:
         raise HTTPException(status_code=400, detail="No fields to update")
     node = _br_j(f"/api/automation/node/{node_id}/", "PATCH", body,

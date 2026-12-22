@@ -76,3 +76,25 @@ def _apply_view_as(roles: str, role: str, current):
     if session is not None:
         auth.patch_session(session, {"view_as": clean or None})   # T2441 lock; T2457 no stale _pu written back
     return {"ok": True}
+
+
+@router.get("/api/view-as/users")
+def view_as_users(current = Depends(get_current_user)):
+    """T2506: whom "Preview as user" can show, for everybody who may build. The list of
+    accounts (/api/provision/users) stays the owner's: here only the name and the roles,
+    without the address, the last sign-in or 2FA. The preview is then a role set like any
+    other, judged by _apply_view_as and gate_roles.
+
+    `roles` is empty for a person without a role: they see nothing of the data, and an
+    empty set would mean "everything" to the preview, so the menu does not offer them."""
+    from .permissions_common import can_build
+    from .roles_pool import is_pool_role
+    from .tenant_manager import list_tenant_users
+    if not can_build(current):
+        raise HTTPException(status_code=403, detail="Owner or designer only")
+    out = []
+    for u in list_tenant_users(current.get("tenant_id")):
+        roles = u.get("roles") or [u.get("role")]
+        out.append({"name": u.get("name") or str(u.get("email") or "").split("@")[0],
+                    "roles": [x for x in roles if x and is_pool_role(x)]})
+    return {"users": out}

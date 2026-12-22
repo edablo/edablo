@@ -416,6 +416,7 @@ addresses for n8n in **Workspace → Integrations**. Step by step, with examples
 | Your own AI assistant (MCP) | profile `mcp`, `EDABLO_MCP_TOKEN`, `EDABLO_MCP_SECRET` ([section 5](#connect-your-ai-mcp)) | no assistant can connect |
 | E-mail: your SMTP server, or a webhook you run | `EDABLO_SMTP_HOST`, `_PORT`, `_USER`, `_PASSWORD`, `_FROM`; or `EDABLO_MAIL_WEBHOOK_URL` | you send invitation links yourself |
 | n8n and webhook buttons | `N8N_WEBHOOK_HOSTS`, `N8N_WEBHOOK_SECRET` | such buttons are refused |
+| Another program starts an automation | nothing: the HTTP trigger has an address on the panel, `/api/webhooks/<secret>/` ([manual](../docs/manual/en/automations/triggers.md#http-trigger)) | - |
 | Telegram security alerts | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_REPORT_CHAT_ID` | no alerts |
 | Error tracking (GlitchTip, Sentry) | `GLITCHTIP_BACKEND_DSN` | errors only in the log |
 
@@ -570,12 +571,13 @@ through the small service `print-gate`, which forwards in that direction only; G
 reaches neither the panel, nor the database, nor Baserow, nor the internet. Printing
 does not need them: the panel puts pictures and fonts into the page before sending it.
 
-**Baserow fixes** (optional, for many linked tables or many people writing at once). One
+**Baserow fixes** (optional: for many linked tables, for many people writing at once, and for
+sorted **Join text** rollups). One
 command builds Baserow with them on your server:
 
-    docker build -t baserow-edablo:2.4.1-p3 baserow-patch
+    docker build -t baserow-edablo:2.4.1-p4 baserow-patch
 
-then set `BASEROW_IMAGE=baserow-edablo:2.4.1-p3` in `.env` and run `docker compose up -d`.
+then set `BASEROW_IMAGE=baserow-edablo:2.4.1-p4` in `.env` and run `docker compose up -d`.
 Details and how to go back: [`baserow-patch/README.md`](baserow-patch/README.md).
 
 **Not included:** n8n, previews of Office files and of STEP files larger than 20 MB

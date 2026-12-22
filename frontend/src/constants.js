@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import { startNumberFormat } from './utils/numberLocale';
+
 // Accent color: resolves to runtime CSS vars set per-tenant by state/accentTheme
 // from the chosen sidebar colour. Inline style={{color: ACCENT}} etc. stay put and
 // become tenant-reactive for free; hex fallbacks live in index.css (:root/html.dark)
@@ -131,7 +133,11 @@ export const DEFAULT_WIDGET_CONFIG = {
 };
 
 // Fresh (never shared) seed config for `type`; {} for types with no defaults.
-export const defaultWidgetConfig = (type) => ({ ...(DEFAULT_WIDGET_CONFIG[type] ?? {}) });
+// T2505: a stat tile also starts with the number format of the designer's language; it counts
+// only where the field has none (effNumberFormat), and "Separator" in the setup replaces it.
+export const defaultWidgetConfig = (type) => ({
+  ...(DEFAULT_WIDGET_CONFIG[type] ?? {}), ...(type === 'stat' ? startNumberFormat('startSeparator') : {}),
+});
 
 // Grid layout constants — used by InterfaceCanvas and WidgetConfigPanel
 // ROW_HEIGHT: fixed row unit height - decoupled from column width (COLS=24 sets horizontal grid only)

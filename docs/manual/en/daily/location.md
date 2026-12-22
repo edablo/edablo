@@ -29,7 +29,7 @@ A text field becomes a location with one switch. See [Location: a text field wit
 
 | Part | What it does |
 |---|---|
-| Search box | Finds an address. The addresses come from OpenStreetMap. |
+| Search box | Finds an address. The addresses come from OpenStreetMap, with the names of countries in the language of your panel. |
 | **Coordinates (lat, lng)** | You can paste coordinates into the search box, for example 52.2297, 21.0122. A line appears with **Put pin here**. |
 | Mark "street" on a suggestion | **Building not on the map, pin on the street**. Move the pin to the right place yourself. |
 | Map | **Click the map or drag the pin** to set the place. Where the pin cannot be dragged, the hint is **Click the map to move the pin**. |

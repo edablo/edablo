@@ -27,7 +27,8 @@ import {
   ComposedChart, BarChart, Bar, Cell, LineChart, Line, PieChart, Pie, ScatterChart, Scatter,
   AreaChart, Area, FunnelChart, Funnel, LabelList, XAxis, YAxis, CartesianGrid, Tooltip, Legend,
 } from 'recharts';
-import { SERIES_COLORS } from '../../utils/categoricalColors';
+import { SERIES_COLORS, categoricalText } from '../../utils/categoricalColors';
+import { useTheme } from '../../context/ThemeContext';
 import { numericX, pieLabelsThatFit, pieOuterPct, scatterDots } from './chartMath';   // T2396
 import ProgressBars from './ProgressBars';   // T2169: plain blocks, no recharts element
 
@@ -38,6 +39,11 @@ const PALETTE = SERIES_COLORS;
 const FUNNEL_MARGIN = { top: 5, right: 5, bottom: 5, left: 5 };
 const FUNNEL_SHARE = 0.6;
 const FUNNEL_LABEL_GAP = 12;
+
+/** A number written in its slice's colour: on a dark card in the lighter text shade (T954). */
+function SliceText({ fill, ...rest }) {
+  return <text {...rest} fill={categoricalText(fill, useTheme().theme === 'dark')} />;
+}
 
 // T2396: the labels stand outside the ring, so a phone-wide chart needs room for them,
 // and two thin neighbours must not print on top of each other.
@@ -51,7 +57,7 @@ function pieLabelProps(pieData, { numAxis, labelWidth, boxW }) {
   return {
     outerPct,
     label: ({ x, y, textAnchor, index, fill, value }) => (shown.has(index)
-      ? <text x={x} y={y} textAnchor={textAnchor} dominantBaseline="central" fill={fill}>{textOf(value)}</text> : null),
+      ? <SliceText x={x} y={y} textAnchor={textAnchor} dominantBaseline="central" fill={fill}>{textOf(value)}</SliceText> : null),
     labelLine: ({ index, points, stroke }) => (shown.has(index)
       ? <polyline points={points.map((p) => p.x + ',' + p.y).join(' ')} stroke={stroke} fill="none" /> : null),
   };

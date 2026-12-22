@@ -279,7 +279,7 @@ function NavSub({ sub, sec, bestMatch, C, editMode, onClose, openCtx, renaming, 
   return <Link to={toPath(sub.url)} onClick={onClose} {...common}>{inner}</Link>;
 }
 
-export default function SidebarNav({ menu, open, toggle, collapsed, location, onClose, C, editMode = false }) {
+export default function SidebarNav({ menu, open, toggle, openSection, collapsed, location, onClose, C, editMode = false }) {
   const [popup, setPopup]   = useState(null); // { id, top, subsections, label }
   const closeTimer          = useRef(null);
   const navigate            = useNavigate();
@@ -331,7 +331,7 @@ export default function SidebarNav({ menu, open, toggle, collapsed, location, on
     onAddSub: () => {
       const id = genId();
       mutateSidebar(cfg => addSubIn(cfg, ctx.secId, { id }), 'Sidebar: add subsection')
-        .then(ok => { if (ok) setRenaming({ kind: 'sub', secId: ctx.secId, subId: id }); });
+        .then(ok => { if (ok) { openSection?.(ctx.secId); setRenaming({ kind: 'sub', secId: ctx.secId, subId: id }); } });   // T2507: a folded section has no row for the name field
     },
     // T878: plan the copy's ids BEFORE mutating, so the duplicate gets its own
     // pageId(s) and we know which source page each one must be seeded from.

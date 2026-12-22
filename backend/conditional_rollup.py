@@ -46,13 +46,16 @@ import json
 import re
 import secrets
 
+from . import rollup_join
+
 SCHEMA_VERSION = 1
 
 # Aggregations valid for kind="rollup". Mirrors the native rollup function set
 # (FieldEditorModal ROLLUP_FUNCTIONS / allowedRollupFns) so the SAME picker
 # drives native and conditional rollups. Each maps to a Baserow array function
 # (sum/avg/min/max/count/every/any all confirmed in baserow_formula_reference).
-ROLLUP_AGGS = ("sum", "avg", "min", "max", "count", "every", "any")
+# "join" is ours, not Baserow's: rollup_join.py (T709).
+ROLLUP_AGGS = ("sum", "avg", "min", "max", "count", "every", "any", "join")
 
 # Baserow backend filter operators we can compile to a formula boolean today.
 # Comparison ops -> infix; the rest are special-cased in _operator_expr. Any
@@ -597,8 +600,9 @@ def live_field_matches(live, formula, name, fmt):
     return True
 
 
-def build_formula(rollup, id_to_name, id_to_type):
+def build_formula(rollup, id_to_name, id_to_type, fields=None):
     """Compile one normalized rollup entry into a Baserow formula string.
+    `fields` ({field_id: raw REST field}) is needed by agg "join" only.
 
     Returns:
         {"formula": str|None, "broken": bool, "missingFields": [field_id,...],
@@ -631,6 +635,7 @@ def build_formula(rollup, id_to_name, id_to_type):
         target_name = id_to_name.get(target_id)
         if not target_name and target_id:
             missing.append(target_id)
+    missing += [k["fieldId"] for k in rollup.get("sort") or [] if not id_to_name.get(k["fieldId"])]
 
     missing = _dedup(missing)
     if missing:
@@ -659,11 +664,21 @@ def build_formula(rollup, id_to_name, id_to_type):
                 formula = _substitute_values(agg_formula.strip(), filtered)
             else:
                 agg = rollup.get("agg")
-                if agg not in ROLLUP_AGGS:
+                if agg == "join":
+                    values, marks, err = rollup_join.join_parts(   # T709
+                        rollup, fields or {}, lambda fid: _lookup(link_name, id_to_name[fid]))
+                    if err:
+                        return {"formula": None, "broken": False, "missingFields": [],
+                                "unsupportedOps": [], "requiredHelpers": [], "error": err}
+                    cond = _nest_binary("and", [cond] + marks)
+                    values = "filter(" + values + ", " + cond + ")" if cond else values
+                    formula = "join(" + values + ", " + _str_literal(rollup["separator"]) + ")"
+                elif agg not in ROLLUP_AGGS:
                     return {"formula": None, "broken": False, "missingFields": [],
                             "unsupportedOps": [], "requiredHelpers": [],
                             "error": "Unsupported aggregation '" + str(agg) + "'"}
-                formula = agg + "(" + filtered + ")"
+                else:
+                    formula = agg + "(" + filtered + ")"
 
     return {"formula": formula, "broken": False, "missingFields": [],
             "unsupportedOps": [], "error": None,
@@ -778,6 +793,8 @@ def _norm_rollup(it):
     af = it.get("aggFormula")
     if isinstance(af, str) and af.strip():
         out["aggFormula"] = af.strip()   # free-form rollup aggregation (`values` placeholder)
+    elif kind == "rollup" and agg == "join":   # T709
+        out.update(rollup_join.normalize(it, _norm_field_id))
     fmt = _norm_format(it.get("format"))
     if fmt:
         out["format"] = fmt   # T172: numeric display format
@@ -833,6 +850,7 @@ def validate(cfg):
                 errs.append("rollups[%d] a %s needs a target field (targetFieldId)" % (i, kind))
             if kind == "rollup" and it.get("agg") not in ROLLUP_AGGS:
                 errs.append("rollups[%d] aggregation must be one of %s" % (i, ", ".join(ROLLUP_AGGS)))
+        errs += ["rollups[%d] %s" % (i, e) for e in rollup_join.problems(it)]
         f = it.get("filter")
         if f is not None and not isinstance(f, dict):
             errs.append("rollups[%d] 'filter' must be a filter object" % i)

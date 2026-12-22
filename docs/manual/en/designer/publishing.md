@@ -76,7 +76,7 @@ With View-As you see your draft as a chosen role sees it. Use it before you publ
 | Control | What it does |
 |---|---|
 | **Apply preview** | Starts the preview with the checked roles. |
-| **Preview as user** | Opens a list of people. Only the owner gets the list. Choose one to take over all their roles. **Back** returns to the roles. |
+| **Preview as user** | Opens a list of people, for the owner and every designer. Choose one to take over all their roles. A person without a role is grey, with the hint **No role yet, so there is nothing to preview**. **Back** returns to the roles. |
 | **Viewing as** ... | The bar shows whose view you see. |
 | **Exit** | Ends the preview and returns to **Designer**. |
 

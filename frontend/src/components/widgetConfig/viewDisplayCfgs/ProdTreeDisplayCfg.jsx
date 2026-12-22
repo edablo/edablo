@@ -49,7 +49,13 @@ const DEPTHS = [
 const S = ({ v, o, opts }) => <Select density="form" className="w-full" value={v ?? ''} onChange={o} options={opts} />;
 const icoBtn = 'rounded-lg border border-line h-7 w-7 shrink-0 flex items-center justify-center text-fg-2 hover:bg-surface-2 disabled:opacity-40 cursor-pointer';
 
-function OperationRow({ op, i, n, fieldOpts, marker, onChange, onMove, onRemove }) {
+// T2505: the names Detect looks for, in the words set below ("Order field words").
+const orderFieldName = (words, k) => {
+  const w = (words && words[k]) || PT_ORDER_WORDS[k];
+  return k === 'sent' ? '<operation>' + w : w + '<operation>';
+};
+
+function OperationRow({ op, i, n, fieldOpts, marker, words, onChange, onMove, onRemove }) {
   const [pick, setPick] = useState(false);
   const label = op.label || fieldOpts.find(f => f.value === op.fieldId)?.label || '';
   return (
@@ -83,7 +89,8 @@ function OperationRow({ op, i, n, fieldOpts, marker, onChange, onMove, onRemove 
       </label>
       {isOrderOperation(op, op.label || fieldOpts.find(f => f.value === op.fieldId)?.label) && (
         <div className="space-y-1" data-pt-op-orderfields>
-          <div className="text-2xs text-fg-muted">Ordered when this field is filled · order status · order number (all optional; left empty, &quot;&lt;field&gt; wyslane&quot; and &quot;Status zamowienia &lt;field&gt;&quot; are found by name)</div>
+          <div className="text-2xs text-fg-muted">Ordered when this field is filled · order status · order number (all optional; left empty,
+            {' '}&quot;{orderFieldName(words, 'sent')}&quot;, &quot;{orderFieldName(words, 'status')}&quot; and &quot;{orderFieldName(words, 'number')}&quot; are found by name)</div>
           <div className="grid grid-cols-3 gap-1.5">
             <S v={op.sentFieldId || ''} o={v => onChange({ sentFieldId: v })} opts={fieldOpts} />
             <S v={op.orderStatusFieldId || ''} o={v => onChange({ orderStatusFieldId: v })} opts={fieldOpts} />
@@ -189,7 +196,7 @@ export default function ProdTreeDisplayCfg({ c, ch, fullBleed = false }) {
         <F label="Parent field" children={<S v={c.parentFieldId} o={v => ch({ parentFieldId: v })} opts={parentOpts} />}
           hint="The link from a row to the assembly it belongs to (a link to the same table)." />
         <F label="Assemblies are rows where" children={<S v={c.typeFieldId} o={v => ch({ typeFieldId: v })} opts={typeOpts} />} />
-        {c.typeFieldId && <F label="…equals" children={<FI value={c.assemblyValue} onChange={v => ch({ assemblyValue: v })} placeholder="e.g. ZL" />}
+        {c.typeFieldId && <F label="…equals" children={<FI value={c.assemblyValue} onChange={v => ch({ assemblyValue: v })} placeholder="e.g. Assembly" />}
           hint="A row that has children is an assembly too. Other rows are parts: they are counted inside their assembly, not drawn on their own." />}
         <F label="Name starts with" children={<S v={c.labelLeadFieldId} o={v => ch({ labelLeadFieldId: v })} opts={labelFieldOptions(fields, '— nothing —')} />}
           hint="A field in front of the name, e.g. the project code on a page over every project: B02 · 1.3.1 · HEB. Leave empty on a project card." />
@@ -212,7 +219,7 @@ export default function ProdTreeDisplayCfg({ c, ch, fullBleed = false }) {
         <F label="Operation marker" children={<Seg value={markerOf(c.opMarker)} onChange={v => ch({ opMarker: v })} options={MARKERS} />}
           hint="How an operation is marked in every view, on tabs, tiles and paper: its icon, its colour (e.g. the pallet colour on the hall) or its icon in its colour. Pick each one per operation below." />
         {ops.map((o, i) => (
-          <OperationRow key={o.id || i} op={o} i={i} n={ops.length} fieldOpts={fieldOpts} marker={markerOf(c.opMarker)}
+          <OperationRow key={o.id || i} op={o} i={i} n={ops.length} fieldOpts={fieldOpts} marker={markerOf(c.opMarker)} words={c.orderWords}
             onChange={p => patch(i, p)} onMove={d => move(i, d)} onRemove={() => setOps(ops.filter((_, j) => j !== i))} />
         ))}
         <F label="Finished when the status is" children={<FI value={c.doneValue} onChange={v => ch({ doneValue: v })} placeholder="any value" />}

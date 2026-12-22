@@ -91,6 +91,7 @@ from .router_templates       import router as templates_router
 from .router_public_form     import router as public_form_router
 from .router_public_links    import router as public_links_router
 from .router_public_upload   import router as public_upload_router
+from .router_incoming_webhook import router as incoming_webhook_router
 from .router_automation_keys import router as automation_keys_router
 from .router_automation_email import router as automation_email_router
 from .router_dev_stats       import router as dev_stats_router
@@ -552,6 +553,7 @@ app.include_router(pdf_router)                    # T45 /api/pdf/page (print the
 app.include_router(tokens_router)                 # T97 /api/tokens (owner-only self-service Baserow API tokens -> n8n)
 app.include_router(integrations_router, dependencies=_SINGLE_ONLY)          # T2357 /api/integrations (owner-only, self-hosted only: 404 on our servers)
 app.include_router(installation_router, dependencies=_SINGLE_ONLY)          # T2358 /api/installation (one company or many; 404 on our servers)
+app.include_router(incoming_webhook_router, dependencies=_SINGLE_ONLY)     # T2504 /api/webhooks/{uid} (no sign-in: an automation's HTTP trigger; self-hosted only)
 app.include_router(templates_router)               # T1542 /api/templates (page templates + apply; designer-gated, refuses a mapping the template's field types do not match)
 app.include_router(public_form_router)            # T831 /api/public-form (token-only) + the designer preview
 app.include_router(public_links_router)           # T2370 /api/public-links -- the SIGNED-IN, role-gated half (mint / list / revoke / fields)

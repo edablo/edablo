@@ -58,6 +58,7 @@ import ButtonsTab from './widgetConfig/ButtonsTab';
 import { flattenForPanel, applyEnvelopePatch, tableScopedReset } from './widgetConfig/envelopeMachinery';
 import { WCP_SECTIONS, NAV_AVAILABLE, NAV_DEFAULT } from './widgetConfig/navConfig';
 import { presetOf } from '../widgets/presets';   // T2169
+import { isNarrowViewport } from '../hooks/useNarrowViewport';
 import ConfigNavRail from './widgetConfig/ConfigNavRail';   // T1083: the rail lives in one file now
 import useSetupIssues from '../hooks/useSetupIssues';
 // T1464: the six widgets that offer "Open record" and need a layout to honour it.
@@ -301,7 +302,7 @@ export default function WidgetConfigPanel({widgetId,widgetType,config={},onUpdat
   }, [serverIssues, draft?.allowOpenRecord, draft?.recordLayoutId, widgetType]);
   const [confirmDel,setConfirmDel] = useState(false);
   const [clipCopied,setClipCopied]   = useState(false);
-  const [navCollapsed,setNavCollapsed] = useState(()=>readRaw('widgetNavCollapsed')==='true');
+  const [navCollapsed,setNavCollapsed] = useState(()=>readRaw('widgetNavCollapsed')==='true'||isNarrowViewport());   // T2192: a phone starts with icons only
   // T1295/T1296: mirrors the frame's own state. Owned by SetupWindow (it IS
   // geometry); read here for two reasons -- the click-away closer below, and
   // which side of the body the nav rail belongs on.

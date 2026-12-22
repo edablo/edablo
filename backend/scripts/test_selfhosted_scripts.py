@@ -751,7 +751,8 @@ sites = dict(re.findall(r"^(\S*\{\$EDABLO_DOMAIN\}) \{\n(.*?)^\}", caddyfile, re
 check("Caddyfile: /mcp only on the main address, not on the companies' addresses",
       "import mcp" in sites.get("{$EDABLO_DOMAIN}", "") and "import mcp" not in sites.get("*.{$EDABLO_DOMAIN}", "import mcp")
       and "mcp:8090" not in re.search(r"^\(edablo\) \{\n(.*?)^\}", caddyfile, re.S | re.M).group(1))
-check("Caddyfile: the secret of /mcp/<secret> is cut from the log", 'request>uri regexp "/mcp/[^/?]+"' in caddyfile)
+check("Caddyfile: the secrets of /mcp/<secret> and /api/webhooks/<secret> are cut from the log",
+      'request>uri regexp "(/mcp|/api/webhooks)/[^/?]+" "${1}/[hidden]"' in caddyfile)
 check("Caddyfile: form-action and Permissions-Policy, camera and position stay usable; frame-src keeps blob: for printing",
       "form-action 'self'" in caddyfile and "camera=(self), geolocation=(self)" in caddyfile and "frame-src 'self' blob:" in caddyfile)
 check("the https profile does not start without a domain", '[ -z "$$EDABLO_DOMAIN" ]' in service("caddy")

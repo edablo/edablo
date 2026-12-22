@@ -25,6 +25,7 @@ from .pdf_common import (
     _esc, _placeholder, hex_color, widget_config, widget_id_of, _widget_title,
     _REFLECT_COLORS, _STAT_STYLES,
 )
+from .categorical_colors import categorical_tone   # T954
 from .pdf_paint import _eval_color_rule, _rule_lum
 from .pdf_scope import stat_query
 from .router_export import _disp, _fid_int, _fmt_num
@@ -100,7 +101,7 @@ def _render_stat(w, state, current, page_id, host=None):
     # .stat-v; the tile tint is stashed for _widget_box to paint onto the whole cell.
     if _REFLECT_COLORS.get():
         rule = _eval_color_rule(value, cfg.get('colorRules'))
-        col = hex_color((rule or {}).get('color'))
+        col = categorical_tone(hex_color((rule or {}).get('color')))
         if col:
             vstyle += ';color:%s' % ('#6b7280' if _rule_lum(col) > 0.7 else col)
             if rule.get('applyBg', True):

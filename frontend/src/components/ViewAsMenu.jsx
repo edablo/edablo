@@ -85,9 +85,10 @@ export default function ViewAsMenu({ user, setPreviewMode }) {
 
   const openUsers = async () => {
     setView('users');
-    if (users === null) {
-      try { const d = await apiGet('/api/provision/users'); setUsers(d.users || []); }
-      catch { setUsers([]); }
+    if (!users) {
+      // T2506: names and roles, for the owner AND a designer (the accounts list is the owner's).
+      try { const d = await apiGet('/api/view-as/users'); setUsers(d.users || []); }
+      catch { setUsers(false); }   // false = could not read, which is not "nobody"
     }
   };
 
@@ -255,21 +256,23 @@ export default function ViewAsMenu({ user, setPreviewMode }) {
               <MenuLabel>Preview draft as user</MenuLabel>
               <div className="max-h-[260px] overflow-y-auto">
                 {users === null && <MenuNote>Loading…</MenuNote>}
+                {users === false && <MenuNote>Could not read the people. Open the list again.</MenuNote>}
                 {users && users.length === 0 && <MenuNote>No users.</MenuNote>}
-                {users && users.map(u => {
-                  const all = sortRoles((u.roles && u.roles.length) ? u.roles : (u.role ? [u.role] : []));   // T1868: picker order
+                {users && users.map((u, i) => {
+                  const all = sortRoles(u.roles || []);   // T1868: picker order
                   const ur  = all.filter(r => r && r !== 'owner');
                   const ownerUser = all.includes('owner');
                   // Owner user -> preview as everything (empty narrowing), same as the Owner option.
                   // Two lines is what `description` IS in the primitive; stacking
                   // them by hand with flex-col would fight the row's own layout,
                   // which puts children inside a single truncating span.
+                  // T2506: a person without a role sees no data; an empty set would preview everything.
                   return (
-                    <MenuItem key={u.row_id ?? u.email}
+                    <MenuItem key={i} disabled={!all.length}
                       onClick={() => applyPreview(ownerUser ? [] : ur)}
-                      title={`Preview as ${u.name || u.email}`}
-                      description={all.map(roleLabel).join(', ') || '—'}>
-                      {u.name || u.email}
+                      title={all.length ? `Preview as ${u.name}` : 'No role yet, so there is nothing to preview'}
+                      description={all.map(roleLabel).join(', ') || 'No role'}>
+                      {u.name}
                       {/* T1249: through roleLabel, like every other role render
                           site in this file and like the Users panel this list sits
                           next to. Raw slot ids are what roleLabel falls back to for

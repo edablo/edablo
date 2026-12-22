@@ -22,6 +22,7 @@ import useVisibleTabs from '../hooks/useVisibleTabs';   // T1749: a tab's own co
 import CopyLinkButton from '../components/CopyLinkButton';
 import PdfButton from '../components/PdfButton';
 import useWidgetConfigPersist from '../hooks/useWidgetConfigPersist';
+import useLayoutsManagerOpen from '../hooks/useLayoutsManagerOpen';
 import lazyWithReload from '../utils/lazyWithReload';   // T1138: a deploy can delete the chunk under an open tab
 import { SectionTablesContext, sectionTableIds } from '../context/SectionTablesContext';   // T2168
 // T1591: a reader opens none of these three; static imports put ~1.2 MB of designer code on every page. Lazy on the DOOR, never the panel behind it -- T1433 wants no unguarded panel importable.
@@ -38,6 +39,7 @@ import { useV3SectionCollapse } from '../hooks/useSectionCollapse';
 import useSectionCascade from '../hooks/useSectionCascade';
 import { usePreview }          from '../context/PreviewContext';
 import SectionNav from '../components/SectionNav';
+import useSectionStatVisibility, { statHidesSection } from '../hooks/useSectionStatVisibility';
 import MultiSelectToolbar from '../components/MultiSelectToolbar';
 import { writeClipboardWidgets } from '../utils/storage';
 import { showToast } from '../utils/toast';
@@ -177,22 +179,6 @@ export default function InterfacePage() {
   // next click.
   // T998 S4: no layout-lock state here. The canvases call useLayoutLock()
   // themselves, so nothing has to be threaded down from this page.
-  // T44 S10b: while the record-layouts manager is open (launched from the WCP
-  // "Manage layouts" gear), suppress the WCP's outside-click close -- otherwise
-  // clicking inside the manager dismisses the config panel and the user has to
-  // re-navigate back to the layout picker. Manager close re-enables it.
-  const [layoutsMgrOpen, setLayoutsMgrOpen] = useState(false);
-  useEffect(() => {
-    const open  = () => setLayoutsMgrOpen(true);
-    const close = () => setLayoutsMgrOpen(false);
-    window.addEventListener('edablo:open-record-layouts', open);
-    window.addEventListener('edablo:record-layouts-closed', close);
-    return () => {
-      window.removeEventListener('edablo:open-record-layouts', open);
-      window.removeEventListener('edablo:record-layouts-closed', close);
-    };
-  }, []);
-
   const {
     config, loading, saving, saveError, retrySave, clearSaveError,
     activeViewId, setActiveViewId, activeView,
@@ -211,12 +197,16 @@ export default function InterfacePage() {
   // restricted section stays on screen (a leak of the one thing the allowlist
   // was hiding) above a tab that scrolls to nothing. editMode is exempt in both
   // places, so the designer keeps navigating what they are restricting.
+  // T2494: the same for a section whose table count hides it: gone from the page, its
+  // name stayed in the strip. Asked once, here; the canvas gets the answers.
+  const sectionVerdicts = useSectionStatVisibility(activeView?.sections, { pageId, enabled: !editMode });
   const navSections = useMemo(
     () => (activeView?.sections ?? [])
         .filter(s => (s?.header?.title || '').trim() !== '')
         .filter(s => editMode || (canSeeByPerms(s?.header ?? {}, user) && !ownerHides(s?.header, user, false)))   // T697
+        .filter(s => editMode || !statHidesSection(s, sectionVerdicts))
         .map(s => ({ id: s.id, config: s.header ?? {} })),
-    [activeView, editMode, user]
+    [activeView, editMode, user, sectionVerdicts]
   );
   const { collapsed, toggle, expand, collapseAll, expandAll } = useV3SectionCollapse(activeView?.sections);
   // T1142: no seed and no per-section defaults here any more. The section HEADER
@@ -606,6 +596,9 @@ export default function InterfacePage() {
       setEditViewId(isData ? (resolveWidgetViews(w, widgetId, true, null).currentView?.viewId ?? null) : null);
     }
   }
+  const layoutsMgrOpen = useLayoutsManagerOpen(
+    configuring && { widgetId: configuring.widgetId, sectionId: configuring.sectionId, viewId: editViewId },
+    (was) => { openConfig(was.widgetId, was.sectionId); if (was.viewId) setEditViewId(was.viewId); });
 
   function openViewConfig(viewId) {
     const v = (config?.views ?? []).find(v => v.id === viewId);
@@ -727,7 +720,7 @@ export default function InterfacePage() {
              it -- which is exactly what a freshly created page IS. */
           <>
           {!pageHasWidgets && <EmptyPage editMode={editMode} missing={!!config?._missing} />}
-          {!(config?._missing && !editMode) /* T1809: nothing below "no longer exists" -- no 2nd empty text */ && <SectionedCanvas view={activeView} editMode={editMode} onSectionLayoutSave={onSectionLayoutSave}
+          {!(config?._missing && !editMode) /* T1809: nothing below "no longer exists" -- no 2nd empty text */ && <SectionedCanvas view={activeView} editMode={editMode} sectionVerdicts={sectionVerdicts} onSectionLayoutSave={onSectionLayoutSave}
             collapsed={collapsed} onToggleCollapse={toggle}
             selectedSectionId={configuringSection}
             onSelectSection={(id) => { setConfiguring(null); setConfiguringView(null); setConfiguringSection(id); setMultiSel({ sectionId: null, ids: new Set() }); }}

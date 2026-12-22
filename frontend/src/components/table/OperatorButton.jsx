@@ -27,14 +27,15 @@
 import { useState, useRef, useMemo, useCallback, useEffect } from 'react';
 import { Sparkles } from 'lucide-react';
 import SmartPortal from '../SmartPortal';
-import OperatorPanel from '../OperatorPanel';
+import OperatorPanel, { SORT_OFF } from '../OperatorPanel';
+import { showToast } from '../../utils/toast';
 import { useTableGridToolbar } from './TableGridContext';
 import { operatorViewFilters } from '../../utils/operatorView';   // T1833
 
 export default function OperatorButton({ widgetId, onAddUserTab = null, canDesignFilters = false }) {
   const {
     tableId, visibleCols, fieldTitlesRef,
-    setUserConditions, handleSortingChange, setUserGrouping,
+    setUserConditions, handleSortingChange, setUserGrouping, allowUserSort,
     // T1755 S3: the viewer's own saved sets. `offerSaving` below is a CONSTANT
     // true and that is the point -- it says "this host holds the store", which
     // is now a fact about the table regardless of the designer's switch. The
@@ -63,7 +64,8 @@ export default function OperatorButton({ widgetId, onAddUserTab = null, canDesig
     if (!view) return;
     // T1833: the ENVELOPE, never the bare list -- see utils/operatorView.js.
     if (view.conditions?.length) setUserConditions?.(operatorViewFilters(view));
-    if (view.sort?.length && handleSortingChange) {
+    if (view.sort?.length && !allowUserSort) showToast(SORT_OFF);   // T2508: from Ctrl+K, which cannot know
+    else if (view.sort?.length && handleSortingChange) {
       handleSortingChange(view.sort.map(s => ({ id: s.fieldId, desc: !!s.desc })));
     }
     if (view.group?.length && setUserGrouping) {
@@ -73,7 +75,7 @@ export default function OperatorButton({ widgetId, onAddUserTab = null, canDesig
     // ask to lose is a bigger surprise than a filter, and the toolbar has no
     // undo for it. It rides in the proposal so the review can SHOW what was
     // understood; applying it needs its own decision.
-  }, [setUserConditions, handleSortingChange, setUserGrouping]);
+  }, [setUserConditions, handleSortingChange, setUserGrouping, allowUserSort]);
 
   // T1755 S1b: the Ctrl+K palette cannot reach this widget's state, so it asks
   // the widget to apply the view itself. Same pattern as the AI fill modal's
@@ -104,7 +106,7 @@ export default function OperatorButton({ widgetId, onAddUserTab = null, canDesig
                      onClose={() => setOpen(false)}>
           <div data-dropdown-keep className="rounded-xl shadow-modal border border-line"
                style={{ background: 'var(--popover)', padding: 11 }}>
-            <OperatorPanel tableId={tableId} byId={byId}
+            <OperatorPanel tableId={tableId} byId={byId} allowSort={!!allowUserSort}
                            offerSaving savedFilters={saved || null}
                            canDesign={canDesignFilters} onAddToPage={onAddUserTab}
                            onShow={applyView} onClose={() => setOpen(false)} />

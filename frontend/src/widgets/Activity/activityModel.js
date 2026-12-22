@@ -30,10 +30,13 @@ export function sinceFor(window, now = Date.now()) {
   return new Date(now - w.hours * 3600 * 1000).toISOString();
 }
 
-/** Field key -> display name, falling back to the key itself (a field deleted
- *  since the entry was written has no live title; showing `field_9165` is worse
- *  than showing nothing, but losing the row entirely is worse still). */
-function nameOf(key, titles) {
+// No titles at all = they are still loading, so nothing can be said about a single key.
+const isGone = (key, titles) => !!titles && Object.keys(titles).length > 0 && !titles[key];
+
+/** Field key -> display name. A field without a live title was deleted since the entry
+ *  was written, or is hidden from this reader; T2508: say so, never `field_9165`. */
+function nameOf(key, titles, masked = false) {
+  if (isGone(key, titles)) return masked ? 'Hidden field' : 'Deleted field';
   return (titles && titles[key]) || key;
 }
 
@@ -66,12 +69,15 @@ export function describeEntry(entry, titles) {
 
   // create / delete / restore: the whole row sits under `row`.
   if (changes.row && typeof changes.row === 'object') {
-    const keys = Object.keys(changes.row).filter(k => isField(k) && !isEmpty(changes.row[k]));
+    // T2508: a value of a deleted field has no name left to put before it -- in the list of a
+    // whole record it says nothing, so it is left out.
+    const keys = Object.keys(changes.row).filter(k => isField(k) && !isEmpty(changes.row[k])
+      && (isMasked(changes.row[k]) || !isGone(k, titles)));
     if (!keys.length) return { kind, detail: 'none', diffs: [], redactedCount: 0 };
     const diffs = keys.map(k => {
       const v = changes.row[k];
       const redacted = isMasked(v);
-      return { key: k, name: nameOf(k, titles), diff: redacted ? { redacted: true } : { new: v } };
+      return { key: k, name: nameOf(k, titles, redacted), diff: redacted ? { redacted: true } : { new: v } };
     });
     return { kind, detail: 'row', diffs, redactedCount: diffs.filter(d => d.diff.redacted).length };
   }
@@ -83,7 +89,7 @@ export function describeEntry(entry, titles) {
   if (!named.length) return { kind, detail: 'none', diffs: [], redactedCount: 0 };
   const keys = named.filter(k => !isSame(changes[k]));
   if (!keys.length) return { kind, detail: 'same', diffs: [], redactedCount: 0 };
-  const diffs = keys.map(k => ({ key: k, name: nameOf(k, titles), diff: changes[k] }));
+  const diffs = keys.map(k => ({ key: k, name: nameOf(k, titles, isMasked(changes[k])), diff: changes[k] }));
   return {
     kind,
     detail: 'diff',

@@ -60,6 +60,7 @@ import { displayOrderIds } from '../utils/displayOrder';   // T1866
 import useRawAccess from '../hooks/useRawAccess';
 import useTableSortGroup from '../hooks/useTableSortGroup';
 import { useTableAggregations } from '../hooks/useTableAggregations';
+import useSearchScope from '../hooks/useSearchScope';
 import TableFooter from './table/TableFooter';
 import { TABLE_DEFAULT_COLUMN } from './table/constants';   // T1913
 import TableToolbar from './table/TableToolbar';
@@ -457,26 +458,6 @@ export default function TableGrid({
     scrollToCol, setInternalSearch,
   });
 
-  // Footer aggregations (Baserow Summarize). fieldId-keyed; same effectiveFilters as the grid.
-  const {
-    aggSelections, setAggSelection, aggResults, aggLoading, aggError,
-    rowCount: aggRowCount, refetchAgg,
-  // T1187: scopeRowIds goes in too, or the footer answers for the whole filtered
-  // table while the grid above it shows only the scoped rows (chart/stat drill,
-  // linked-records widget). The export path already threads it -- see
-  // useTableViewExport below -- this is the same scope reaching the same grid.
-  } = useTableAggregations({ tableId, effectiveFilters, enabled: !!showFooter, pageId, widgetId: actionWidgetId || widgetId, scopeRowIds });
-  // Refetch footer numbers on SSE row changes (debounced inside the hook).
-  // T1017: guard on the table too -- an untabled check re-ran /aggregate for
-  // this grid on every write to any OTHER widget's table on the same page.
-  // Since T1018 usePageSSE filters per subscriber, so this is the redundant
-  // second line rather than the only one; keeping it costs nothing.
-  useEffect(() => {
-    if (!showFooter || tableId == null) return;
-    if (Number(lastEvent?.table) !== Number(tableId)) return;
-    refetchAgg();
-  }, [lastEvent]); // eslint-disable-line
-
   // Leading column number mode: 'order' (display order 1,2,3…) or 'rowid' (DB id).
   // Persisted per-table. NOTE: read synchronously in useState init (no async/effect).
   const [leadColMode, setLeadColMode] = useState('order');
@@ -741,6 +722,25 @@ export default function TableGrid({
     brRows, sorting, globalFilter, internalSearch,
     collapseOverrides, collapseBaseline, filteredData,
   });
+  // Footer aggregations (Baserow Summarize). fieldId-keyed; same effectiveFilters as the grid.
+  const {
+    aggSelections, setAggSelection, aggResults, aggLoading, aggError,
+    rowCount: aggRowCount, refetchAgg,
+  // T1187: scopeRowIds goes in too, or the footer answers for the whole filtered
+  // table while the grid above it shows only the scoped rows (chart/stat drill,
+  // linked-records widget). The export path already threads it -- see
+  // useTableViewExport below -- this is the same scope reaching the same grid.
+  } = useTableAggregations({ tableId, effectiveFilters, enabled: !!showFooter, pageId, widgetId: actionWidgetId || widgetId, scopeRowIds: useSearchScope(internalSearch || globalFilter, treeCtl ? treeCtl.hitRows : table.getSortedRowModel().rows, scopeRowIds) });   // T2508: the searched rows only
+  // Refetch footer numbers on SSE row changes (debounced inside the hook).
+  // T1017: guard on the table too -- an untabled check re-ran /aggregate for
+  // this grid on every write to any OTHER widget's table on the same page.
+  // Since T1018 usePageSSE filters per subscriber, so this is the redundant
+  // second line rather than the only one; keeping it costs nothing.
+  useEffect(() => {
+    if (!showFooter || tableId == null) return;
+    if (Number(lastEvent?.table) !== Number(tableId)) return;
+    refetchAgg();
+  }, [lastEvent]); // eslint-disable-line
   const _visRowsSig = useRef('');
   useEffect(() => {
     if (!onVisibleRowsChange) return;

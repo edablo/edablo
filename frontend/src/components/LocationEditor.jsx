@@ -38,6 +38,7 @@ import portal from '../utils/portal';
 import { MapPin, Search, LocateFixed, X, ExternalLink, Type, Loader2, Trash2, Check } from 'lucide-react';
 import useEscapeKey from '../hooks/useEscapeKey';
 import useModalResize, { ResizeHandle } from '../hooks/useModalResize';
+import i18n from 'i18next';
 import { apiGet } from '../api/client';
 import { parseLocation, serializeLocation, parsePastedCoords, mapsHref } from '../utils/locationValue';
 // T1448: leaflet (150 kB raw / ~44 kB gz + 15 kB css) rode into EVERY page through
@@ -163,7 +164,7 @@ function useGeoSearch(query, coords, setError) {
     // replace its suggestions (measured on beta: the pick stored "Harta, ...").
     let live = true;
     const t = setTimeout(() => {
-      apiGet(`/api/geo/search?q=${encodeURIComponent(q)}&limit=5`, { noOfflineReport: true })
+      apiGet(`/api/geo/search?q=${encodeURIComponent(q)}&limit=5&lang=${i18n.language}`, { noOfflineReport: true })
         .then(d => { if (live) { setResults(d?.results ?? []); setNormalized(!!d?.normalized); setDegraded(!!d?.degraded); } })
         .catch(() => { if (live) { setResults([]); setNormalized(false); setDegraded(true); } })
         .finally(() => { if (live) setSearching(false); });
@@ -260,7 +261,7 @@ export default function LocationEditor({ raw, onCommit, onClose, autoFocus = tru
     setViewZoom(zoomTo);
     setMapLabel(null);
     const id = ++revRef.current;
-    apiGet(`/api/geo/reverse?lat=${la}&lng=${ln}`, { noOfflineReport: true })
+    apiGet(`/api/geo/reverse?lat=${la}&lng=${ln}&lang=${i18n.language}`, { noOfflineReport: true })
       .then(r => {
         if (id !== revRef.current) return;
         const label = r?.label ?? null;

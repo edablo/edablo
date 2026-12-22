@@ -7,11 +7,12 @@
 		ask http://panel:8080/api/installation/known-host
 	}
 	# There is no access log. An error (say, the MCP server is down) is logged with the
-	# address asked for, and /mcp/<secret> IS the key to somebody's data: the secret is cut.
+	# address asked for, and /mcp/<secret> IS the key to somebody's data, /api/webhooks/<secret>
+	# starts an automation: the secret is cut.
 	log default {
 		format filter {
 			wrap json
-			request>uri regexp "/mcp/[^/?]+" "/mcp/[hidden]"
+			request>uri regexp "(/mcp|/api/webhooks)/[^/?]+" "${1}/[hidden]"
 		}
 	}
 }

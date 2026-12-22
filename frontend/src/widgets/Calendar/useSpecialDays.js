@@ -20,11 +20,11 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { getBrFields, getBrTableData } from '../../api/baserow';
 import { usePageSSE } from '../../hooks/usePageSSE';
 import { EMPTY_OBJECT } from '../../utils/stableEmpty';
-import { SERIES_COLORS } from '../../utils/categoricalColors';
+import { SERIES_COLORS, categoricalTone } from '../../utils/categoricalColors';
 import { fieldByAnyId, overlapWhere } from './constants';
 import { normSpecialDays, specialDayFields, buildSpecialDayMap } from './specialDays';
 
-// Default marker colour = the series palette's red (tone-aware, same list the
+// Default marker colour = the series palette's red (same list the
 // colour swatches in the config offer), so an unset colour still reads "day off".
 const DEFAULT_COLOR = SERIES_COLORS[4];
 
@@ -73,7 +73,7 @@ export default function useSpecialDays({ specialDays, from, to, pageId, widgetId
   const isBlockedDay = useCallback((key) => blocks && !!key && !!marks[key], [blocks, marks]);
   return {
     dayMarks: marks,
-    markColor: sd ? (sd.color || DEFAULT_COLOR) : null,
+    markColor: sd ? categoricalTone(sd.color || DEFAULT_COLOR) : null,
     isBlockedDay,
     sdErr: failed ? t('calendar.specialDays.loadFailed') : null,
   };

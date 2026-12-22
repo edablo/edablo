@@ -105,8 +105,13 @@ check('Google unreachable: not offered, no 500', c.get('/api/map/layers').json()
 check('  asked again sooner than after a refusal', M.RETRY_DOWN < M.RETRY_REFUSED)
 
 print('-- Esri --')
-IMG, GREEN = picture((200, 30, 30)), picture((0, 160, 0, 255), 'PNG', 'RGBA')
-CLEAR = picture((0, 0, 0, 0), 'PNG', 'RGBA')
+IMG = picture((200, 30, 30))
+# One label tile of 512 px holds four of ours: names (green) only in its top left quarter.
+QUARTER = Image.new('RGBA', (512, 512), (0, 0, 0, 0))
+QUARTER.paste((0, 160, 0, 255), (0, 0, 256, 256))
+_b = io.BytesIO()
+QUARTER.save(_b, 'PNG')
+NAMES = _b.getvalue()
 CREDITS = '\ufeff' + json.dumps({'contributors': [
     {'attribution': 'GUGiK', 'coverageAreas': [{'zoomMin': 14, 'zoomMax': 23, 'score': 100, 'bbox': [49, 14, 55, 24]}]},
     {'attribution': 'Vantor', 'coverageAreas': [{'zoomMin': 14, 'zoomMax': 23, 'score': 80, 'bbox': [-80, -180, 80, 180]}]},
@@ -116,9 +121,11 @@ CREDITS = '\ufeff' + json.dumps({'contributors': [
 def esri(url):
     if '/attribution/' in url:
         return Resp(200, CREDITS.encode(), 'text/plain')
-    if 'Boundaries' in url:
-        return Resp(200, GREEN, 'image/png')
-    return Resp(200, CLEAR, 'image/png') if 'Transportation' in url else Resp(200, IMG)
+    if '/imagery/labels/' in url:
+        return Resp(200, NAMES, 'image/png')
+    if '/styles/arcgis/imagery' in url:
+        return Resp(200, b'{"version": 8}', 'application/json')
+    return Resp(200, IMG)
 
 
 h = start(esri, GOOGLE_MAP_TILES_API_KEY='G', ESRI_MAP_API_KEY='SECRET-e')
@@ -134,7 +141,14 @@ check('  counted for the workspace', M.tenant_tiles_today('a') == 1)
 r = c.get(TILE.replace('satellite', 'hybrid'))
 px = Image.open(io.BytesIO(r.content)).convert('RGB').getpixel((9, 9))
 check('hybrid: labels drawn over the picture', r.status_code == 200 and px[1] > 120 and px[0] < 60, px)
-check('  three Esri tiles, three counted', M.tenant_tiles_today('a') == 4, M.tenant_tiles_today('a'))
+check('  names from the 512 px tile one level up, row before column',
+      h.calls[-1][0].endswith('/static-basemap-tiles-service/v1/arcgis/imagery/labels/static/tile/17/42150/70600'), h.calls[-1][0])
+check('  picture and names: two counted', M.tenant_tiles_today('a') == 3, M.tenant_tiles_today('a'))
+r = c.get('/api/map/tiles/hybrid/18/141201/84300')
+px = Image.open(io.BytesIO(r.content)).convert('RGB').getpixel((9, 9))
+check('  the neighbour gets ITS quarter of the names', px[0] > 150 and px[1] < 80, px)
+r = c.get('/api/map/tiles/hybrid/0/0/0')
+check('  the whole world: level 0, no level above it', r.status_code == 200 and h.calls[-1][0].endswith('/static/tile/0/0/0'), h.calls[-1][0])
 
 h.answer = lambda url: Resp(404) if '/tile/20/' in url else esri(url)
 r = c.get('/api/map/tiles/satellite/20/564800/337200')
@@ -157,8 +171,14 @@ c.get('/api/map/layers')
 h.answer = lambda url: BAD
 check('key expires in use: 503, never the error text as a picture', c.get(TILE).status_code == 503)
 check('  and the next page no longer offers satellite', c.get('/api/map/layers').json()['satellite'] is False)
-h = start(lambda url: BAD if 'Reference' in url else esri(url), ESRI_MAP_API_KEY='SECRET-e')
-check('only the labels refused: the picture without them', c.get(TILE.replace('satellite', 'hybrid')).status_code == 200)
+NOPRIV = Resp(403, b'{"error":{"code":403,"message":"Permission missing."}}', 'application/json')
+h = start(lambda url: NOPRIV if '/labels/' in url else esri(url), ESRI_MAP_API_KEY='SECRET-e')
+check('only the labels refused: the picture without them', c.get(TILE.replace('satellite', 'hybrid')).content == IMG)
+c.get(TILE.replace('satellite', 'hybrid'))
+check('  and Esri is not asked for names again on every tile', sum('/labels/' in u for u, _p in h.calls) == 1)
+check('  satellite itself stays', c.get('/api/map/layers').json()['satellite'] is True)
+h = start(lambda url: Resp(401, BAD.content, 'application/json') if '/styles/' in url else esri(url), ESRI_MAP_API_KEY='SECRET-e')
+check('a dead key that still gets pictures: not offered', c.get('/api/map/layers').json()['satellite'] is False)
 
 print('-- the cap of a workspace holds for Esri --')
 h = start(esri, ESRI_MAP_API_KEY='SECRET-e')
@@ -183,7 +203,11 @@ row = lambda e: next(i for i in integrations.status(e) if i['id'] == 'satellite'
 check('Esri key alone is enough', row({'ESRI_MAP_API_KEY': 'x'})['state'] == 'on' and 'Esri' in row({'ESRI_MAP_API_KEY': 'x'})['using'])
 check('no key: the Esri one is asked for', row({})['missing'] == ['ESRI_MAP_API_KEY'])
 start(esri, ESRI_MAP_API_KEY='SECRET-e')
-check('Test: accepted', router_integrations._test_satellite({})[0] is True)
+good, text = router_integrations._test_satellite({})
+check('Test: accepted, nothing missing', good is True and 'labels' not in text, text)
+start(lambda url: NOPRIV if '/labels/' in url else esri(url), ESRI_MAP_API_KEY='SECRET-e')
+good, text = router_integrations._test_satellite({})
+check('Test: accepted, says which privilege the names need', good is True and 'Static basemap tiles' in text and 'SECRET' not in text, text)
 start(lambda url: BAD, ESRI_MAP_API_KEY='SECRET-e')
 good, text = router_integrations._test_satellite({})
 check('Test: refused, names Esri, no key', good is False and 'Esri' in text and 'SECRET' not in text, text)

@@ -56,7 +56,7 @@ Each rule under **Rules** on the **Data Source** tab has these settings:
 - **Re-check now** checks all rules at once.
 - Rules that fire are on top, the most severe first. Each has a mark: **Action** for red, **Watch** for amber, **Note** for info. A rule without a label is called **Alert**.
 - Click a rule, or press Enter on it, to see **Open the rows behind this number**: the filtered list of records.
-- The list starts without columns. In the Designer, open it once, right-click it, choose **Settings** and pick the **Columns**. Each rule keeps its own list.
+- The list starts with a few columns: the name, the fields of the rule, and the next ones of the table. To choose others, open it in the Designer, right-click it, choose **Settings** and pick the **Columns**. Each rule keeps its own list.
 
 ## Good to know
 

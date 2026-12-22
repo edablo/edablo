@@ -17,7 +17,7 @@ import { HelpTip } from '../../../help/HelpText';   // T1112: shared help regist
 import { F } from "../PanelPrimitives";
 import { getBrFields } from "../../../api/baserow";
 import { BR_HEX } from "../../../utils/chipColors";
-import { SERIES_COLORS } from "../../../utils/categoricalColors";
+import { SERIES_COLORS, categoricalTone } from "../../../utils/categoricalColors";
 import { canonChartFieldIds } from "../../../utils/chartFieldIds";   // T2214
 import ColorSwatchGrid from "../../ColorSwatchGrid";   // T1040: basic-color swatches instead of a raw RGB input
 
@@ -33,7 +33,7 @@ const cfgAccentHex = () => {
 // T1035: effective colour as the swatch (native picker, same primitive as
 // TableColorRulesEditor), Reset only when an override is stored.
 export function ColorRow({ label, value, fallback, onChange, onReset }) {   // T2169: also the progress panel's status rows
-  const eff = value || fallback;
+  const eff = categoricalTone(value || fallback);   // T954: shown as the chart draws it
   const [open, setOpen] = useState(false);
   return (
     <div className="py-1">

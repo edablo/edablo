@@ -28,7 +28,7 @@ We may decline a change that works but does not fit the product.
 You need Node 20, Python 3.13 and Docker.
 
     cd frontend && npm ci && npm run build && cd ..
-    pip install -r requirements.lock
+    pip install --no-deps -r requirements.lock
     docker build -t edablo:local .
 
 Then follow [selfhosted/README.md](selfhosted/README.md) with `EDABLO_IMAGE=edablo` and

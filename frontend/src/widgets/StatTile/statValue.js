@@ -8,6 +8,7 @@
 // for the tile; this file is a move, not a rewrite.
 
 import { fmtNumber } from '../../utils/numberFormat';
+import { categoricalTone, categoricalText } from '../../utils/categoricalColors';
 
 // T1344: ONE number formatter, and it is the grid's. Until now this file built
 // its own from Intl + string replaces, and the two disagreed on the character
@@ -39,7 +40,7 @@ export const fmtStatNum = (v, decimals = 2, separator = 'space_comma') => {
 // and the renderer disagreed about it in silence until T1344 made it visible.
 export const effNumberFormat = (config, fieldMeta) => ({
   decimals:  (config?.decimals  != null) ? config.decimals  : (fieldMeta?.decimalPlaces ?? 2),
-  separator: (config?.separator != null) ? config.separator : (fieldMeta?.separator     ?? 'space_comma'),
+  separator: (config?.separator != null) ? config.separator : (fieldMeta?.separator     ?? config?.startSeparator ?? 'space_comma'),
 });
 
 // First match wins -- the semantics the editor states out loud ("Numbers are
@@ -47,7 +48,14 @@ export const effNumberFormat = (config, fieldMeta) => ({
 // `otherwise` entry, or null. A null value (still loading) matches NOTHING on
 // purpose: it keeps a `hide` rule from flickering the tile or badge in and out
 // on every poll before a real number has arrived.
+// T954: the one gate for the tile, the section badge and the group chips, so the
+// stored colour is toned here and the three cannot differ.
 export function evalColorRules(val, rules) {
+  const r = matchColorRule(val, rules);
+  return r?.color ? { ...r, color: categoricalTone(r.color) } : r;
+}
+
+function matchColorRule(val, rules) {
   if (!rules?.length || val == null) return null;
   const num = Number(val);
   for (const r of rules) {
@@ -83,11 +91,12 @@ export const statLum = (hex) => {
 // stronger tint (20%), a 1px inner edge in the rule colour (an outline drawn
 // inward: no layout change, and unlike an inset box-shadow it does not knock out
 // the Card frame's drop shadow) and the ink darkened to ~70% (a 500 lands near
-// its 700). Dark keeps the pre-T1934 values exactly -- there the raw hue IS the
-// readable one.
+// its 700). Dark keeps the pre-T1934 tint; its ink is the
+// hue itself, in the lighter text shade of categoricalColors.
 export const statRuleInk = (hex, isDark) => {
   const c = (hex || '').replace('#', '');
-  if (isDark || c.length < 6) return hex;
+  if (isDark) return categoricalText(hex, true);   // T954: readable on a dark tile
+  if (c.length < 6) return hex;
   const ch = (i) => Math.round(parseInt(c.slice(i, i + 2), 16) * 0.7).toString(16).padStart(2, '0');
   return '#' + ch(0) + ch(2) + ch(4);
 };

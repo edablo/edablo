@@ -54,7 +54,7 @@ import { barTone } from './progressModel';
 import { autoLabelAngle, axisTopFor, axisPeak, PERCENT_AXIS, yBody, y2Body } from './chartMath';   // T2396
 import { buildChartRows } from './stackRows';   // T1190: stack arithmetic, guarded headlessly
 import { renderChartInner } from './chartInner';   // T1527: the chart TYPE dispatch (see that file)
-import { SERIES_COLORS } from '../../utils/categoricalColors';
+import { SERIES_COLORS, categoricalTone } from '../../utils/categoricalColors';
 import { ViewState } from '../../components/WidgetStates';   // T1491: one empty/loading box, not twenty-two copies
 import useReportChartHeight from './useReportChartHeight';   // T2169 S2: size the cell on a record card
 
@@ -62,8 +62,7 @@ import useReportChartHeight from './useReportChartHeight';   // T2169 S2: size t
 // brand orange as a literal (NOT var(--accent)) so recharts SVG fill resolves and a
 // blue tenant's accent never collides with a blue chart category.
 // T954: the list moved to utils/categoricalColors.js (SERIES_COLORS) -- same order,
-// same brand-orange lead, now shared with every other categorical palette and
-// subject to the tone switch. Still literal hexes, so recharts resolves them.
+// same brand-orange lead, now shared with every other categorical palette. Still literal hexes, so recharts resolves them.
 const PALETTE = SERIES_COLORS;
 // T1035: the DEFAULT fill for a single UNGROUPED series is the tenant accent
 // (the maintainer 2026-08-17), resolved to a literal hex at render time -- recharts SVG
@@ -655,8 +654,8 @@ export default function ChartWidget({ config = {}, viewNav, actionWidgetId = nul
   // (select groups, in option order) -> accent (ungrouped primary) -> palette.
   const isGrouped = !!(group && group.fieldId);
   const colorFor = (s, idx, primary = false) => {
-    if (colors && colors[s.name]) return colors[s.name];
-    if (primary && !isGrouped && barColor) return barColor;
+    if (colors && colors[s.name]) return categoricalTone(colors[s.name]);   // T954: stored hex, drawn in the shared tone
+    if (primary && !isGrouped && barColor) return categoricalTone(barColor);
     if (s.color) return chartType === 'scatter' ? barTone(s.color) : s.color;   // T2396: a pastel dot vanishes on white
     if (primary && !isGrouped) return accentHex();
     return PALETTE[idx % PALETTE.length];

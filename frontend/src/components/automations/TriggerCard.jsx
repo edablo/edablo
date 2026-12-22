@@ -26,7 +26,8 @@ const INTERVALS = ['MINUTE', 'HOUR', 'DAY', 'WEEK', 'MONTH'];
 
 // The engine serves an HTTP trigger at /api/webhooks/<uid>/ on the BASEROW
 // host (verified against the live URL resolver). The host comes from the
-// backend at runtime (GET /api/automations/meta — it knows BASEROW_URL);
+// backend at runtime (GET /api/automations/meta — it knows BASEROW_URL;
+// on a self-hosted installation the panel takes the call itself, T2504);
 // VITE_BASEROW_PUBLIC_URL, if set at build time, overrides. One fetch per
 // session, module-cached.
 let _metaBase = null;
@@ -37,7 +38,7 @@ function loadBaserowBase() {
   if (_metaBase != null) return Promise.resolve(_metaBase);
   if (!_metaPromise) {
     _metaPromise = apiGet('/api/automations/meta')
-      .then(r => { _metaBase = String(r?.baserowPublicUrl || '').replace(/\/+$/, ''); return _metaBase; })
+      .then(r => { _metaBase = String(r?.baserowPublicUrl || (r?.onPanel ? window.location.origin : '')).replace(/\/+$/, ''); return _metaBase; })
       .catch(() => { _metaPromise = null; return ''; });
   }
   return _metaPromise;

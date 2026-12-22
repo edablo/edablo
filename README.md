@@ -75,7 +75,7 @@ Then open the manual: [docs.edablo.com](https://docs.edablo.com).
 - **Bugs, questions, ideas:** [Issues](https://github.com/edablo/edablo/issues) and
   [Discussions](https://github.com/edablo/edablo/discussions).
 - **Security:** write privately to **security@edablo.com**, never in a public issue – see [SECURITY.md](SECURITY.md).
-- **Hosting, rollouts, commercial licence:** **contact@edablo.com**.
+- **Ask us about hosting**, a rollout or a commercial licence: **contact@edablo.com**.
 - To send a change, read [CONTRIBUTING.md](CONTRIBUTING.md); a contributor agreement
   ([CLA.md](CLA.md)) is needed. Be decent to each other: [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
 

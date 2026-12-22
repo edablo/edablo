@@ -333,6 +333,9 @@
       "insertResult": "Insert the earlier result {{ref}}",
       "fn": {
         "if": "if(condition, then, else)",
+        "and": "and(a, b, ...) - all conditions are true",
+        "or": "or(a, b, ...) - at least one condition is true",
+        "not": "not(a) - the condition is not true",
         "round": "round(number, decimals)",
         "abs": "abs(number) - value without its sign",
         "greatest": "greatest(a, b, ...) - the largest",

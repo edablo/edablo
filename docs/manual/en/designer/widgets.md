@@ -128,6 +128,8 @@ Double-click a widget, or right-click it and choose **Settings**. The window has
 | **Close** | Closes the window. **Esc** or a click outside does the same. A collapsed window stays open when you click outside. |
 | **Resize** | Drag any corner, or the inner edge of a docked window. The smallest size is 300 × 320 pixels. |
 
+On a phone the window fills the screen below the top bar, and the chapters start as icons. There is nothing to dock or drag there.
+
 Drag the window by its header. Drag the header of a docked window and it comes loose and floats under the pointer, so you can put it anywhere. Its place, its side and its size are remembered in this browser.
 
 ![The setup window docked to the right edge](../../../screenshots/setup-docked-right.png)

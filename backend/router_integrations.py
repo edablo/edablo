@@ -59,7 +59,11 @@ def _test_satellite(current):
                        "is on, and the key's restrictions allow this server's IP address.")
     except requests.RequestException as exc:
         return _unreachable("Esri" if esri else "Google Map Tiles", exc)
-    return True, "%s accepted the key. Satellite is now offered on every map." % ("Esri" if esri else "Google")
+    text = "%s accepted the key. Satellite is now offered on every map." % ("Esri" if esri else "Google")
+    if tiles.labels_refused():
+        text += (" The map \"Satellite + labels\" shows no names yet: add the privilege Static basemap tiles "
+                 "to the key at Esri, then generate the key again, because the change ends the old one.")
+    return True, text
 
 
 def _test_geocoding(current):

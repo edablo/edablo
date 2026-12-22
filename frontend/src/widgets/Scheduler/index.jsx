@@ -41,7 +41,7 @@ import WidgetHeader from '../../components/WidgetHeader';
 import WidgetActionButtons, { widgetActionButtons } from '../../components/WidgetActionButtons';   // T1446: the table's Buttons chapter, same strip
 import { HEADING_SIZE } from '../../utils/textSizes';
 import useNarrowViewport from '../../hooks/useNarrowViewport';   // T1458
-import { HOUR_MS, LANE_PX, ROW_PAD_PX, BLOCK_INSET_PX, BLOCK_H_PX, MIN_PLOT_PX, windowFor, stepAnchor, ticks, pctOf, blockGeometry, packLanes, dragDeltaMs, isoAt, resourceKeys, blockWidthPct, labelFitsInside, nextLeftPcts } from './schedulerMath';   // T1471: a percent floor buys no pixels
+import { DAY_MS, HOUR_MS, LANE_PX, ROW_PAD_PX, BLOCK_INSET_PX, BLOCK_H_PX, MIN_PLOT_PX, windowFor, stepAnchor, ticks, pctOf, blockGeometry, packLanes, dragDeltaMs, resourceKeys, blockWidthPct, labelFitsInside, nextLeftPcts } from './schedulerMath';   // T1471: a percent floor buys no pixels
 // T1404 step 2: the curated user-filter layer -- same shared pieces as the table,
 // gallery and tree; hidden/role gating, runtime state and T270 persistence live
 // in the hooks, this widget only decides what to DO with the conditions.
@@ -63,6 +63,7 @@ import { rowPaint, channelBlinkStyle } from '../../components/table/tableHelpers
 import { printableColorRules } from '../../utils/printState';   // T1420: the same rules, onto paper
 import { useTheme } from '../../context/ThemeContext';   // T1394: a background tint is theme-dependent
 import { cellText } from '../../utils/cellText';   // T1567: the one projection the table shows -- the maintainer 2026-09-06
+import { blockTimes, isDayField, minStepMs, readEnd, readStart, snapDelta, writeEnd, writeStart } from './dayDates';   // T2508: a date without a time = whole days
 import { hhmm } from '../../utils/timeOfDay';   // T1487: shared with the Timer
 import { SetupIssueStrip } from '../../components/WidgetStates';   // T1491: four copies of this strip appeared in one week
 
@@ -263,12 +264,12 @@ export default function SchedulerWidget({ config = {}, onHeightChange = null, fu
     const out = [];
     visibleRows.forEach(r => {
       const id = rid(r), mv = moves[id];
-      const s = Date.parse(mv?.start ?? r[startF.title]), e = endF ? Date.parse(mv?.end ?? r[endF.title]) : NaN;
+      const s = readStart(mv?.start ?? r[startF.title], startF), e = endF ? readEnd(mv?.end ?? r[endF.title], endF) : NaN;
       if (!isFinite(s)) return;
       const keys = mv?.resource !== undefined ? (mv.resource ? [mv.resource] : []) : resourceKeys(resF ? r[resF.title] : null);
       const label = cellText(labelF ? r[labelF.title] : '') || ('#' + id);
       const hasEnd = isFinite(e) && e > s;   // T1539: the 1h stand-in below must not read as a real end
-      (keys.length ? keys : [UNASSIGNED]).forEach(k => out.push({ id, key: k, start: s, end: hasEnd ? e : s + HOUR_MS, hasEnd, label, raw: r }));
+      (keys.length ? keys : [UNASSIGNED]).forEach(k => out.push({ id, key: k, start: s, end: hasEnd ? e : s + (isDayField(startF) ? DAY_MS : HOUR_MS), hasEnd, label, raw: r }));
     });
     return out;
   }, [visibleRows, moves, startF, endF, resF, labelF]);
@@ -364,7 +365,7 @@ export default function SchedulerWidget({ config = {}, onHeightChange = null, fu
     const onMove = (ev) => {
       const dx = ev.clientX - d.startX, dy = ev.clientY - d.startY;
       if (Math.abs(dx) > 3 || Math.abs(dy) > 3) d.moved = true;
-      d.deltaMs = dragDeltaMs(dx, d.width, win, scale);
+      d.deltaMs = snapDelta(dragDeltaMs(dx, d.width, win, scale), startF, endF);
       if (mode === 'move') {
         const rect = plot.getBoundingClientRect();
         const y = ev.clientY - rect.top;
@@ -394,11 +395,11 @@ export default function SchedulerWidget({ config = {}, onHeightChange = null, fu
     const resourceChanged = d.mode === 'move' && toKey !== b.key;
     if (!delta && !resourceChanged) return;
     const newStart = d.mode === 'move' ? b.start + delta : b.start;
-    const newEnd = Math.max(b.end + delta, newStart + (d.mode === 'resize' ? 15 * 60 * 1000 : 0));
+    const newEnd = Math.max(b.end + delta, newStart + (d.mode === 'resize' ? minStepMs(startF, endF) : 0));
     const payload = {}, items = [];
     const raw = b.raw;
-    if (d.mode === 'move' && delta) { payload[startF.title] = isoAt(newStart); items.push({ tableId, rowId: b.id, ft: startF.title, oldVal: raw[startF.title] ?? null, newVal: payload[startF.title] }); }
-    if (endF && (delta || d.mode === 'resize')) { payload[endF.title] = isoAt(newEnd); items.push({ tableId, rowId: b.id, ft: endF.title, oldVal: raw[endF.title] ?? null, newVal: payload[endF.title] }); }
+    if (d.mode === 'move' && delta) { payload[startF.title] = writeStart(newStart, startF); items.push({ tableId, rowId: b.id, ft: startF.title, oldVal: raw[startF.title] ?? null, newVal: payload[startF.title] }); }
+    if (endF && (delta || d.mode === 'resize')) { payload[endF.title] = writeEnd(newEnd, endF); items.push({ tableId, rowId: b.id, ft: endF.title, oldVal: raw[endF.title] ?? null, newVal: payload[endF.title] }); }
     let newResourceVal;
     if (resourceChanged) {
       const old = raw[resF.title];
@@ -407,7 +408,7 @@ export default function SchedulerWidget({ config = {}, onHeightChange = null, fu
       payload[resF.title] = newResourceVal;
       items.push({ tableId, rowId: b.id, ft: resF.title, oldVal: isLink ? (Array.isArray(old) ? old.map(x => x?.id ?? x) : []) : (old ?? null), newVal: newResourceVal });
     }
-    setMoves(m => ({ ...m, [b.id]: { start: isoAt(newStart), end: endF ? isoAt(newEnd) : undefined, resource: resourceChanged ? (toKey === UNASSIGNED ? '' : toKey) : undefined } }));
+    setMoves(m => ({ ...m, [b.id]: { start: writeStart(newStart, startF), end: endF ? writeEnd(newEnd, endF) : undefined, resource: resourceChanged ? (toKey === UNASSIGNED ? '' : toKey) : undefined } }));
     try {
       await patchBrRecord(tableId, b.id, payload, pageId, wid);
       undoStore.record(items, resourceChanged ? t('scheduler.undoReassign') : d.mode === 'resize' ? t('scheduler.undoResize') : t('scheduler.undoMove'),
@@ -502,7 +503,7 @@ export default function SchedulerWidget({ config = {}, onHeightChange = null, fu
                       <Fragment key={b.id + ':' + b.key}>
                       <div data-scheduler-block={b.id}
                         onPointerDown={e => beginDrag(e, b, 'move')} onMouseDown={e => e.stopPropagation()}
-                        title={b.label + ' · ' + hhmm(b.start) + ' – ' + hhmm(b.end)}
+                        title={b.label + ' · ' + blockTimes(b, startF, endF, hhmm)}
                         role={canOpen ? 'button' : undefined} tabIndex={canOpen ? 0 : undefined}
                         onKeyDown={canOpen ? (e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openBlock(b.id); } }) : undefined}
                         className={'absolute rounded-lg border px-1.5 text-2xs leading-tight flex items-center overflow-hidden select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ' + (b.preview ? 'opacity-70 ' : '') + (allowDragEdit ? 'cursor-grab ' : canOpen ? 'cursor-pointer ' : 'cursor-default ') + (paintBlock(b.raw) ? 'border-line text-fg' : 'border-accent/50 bg-accent-tint/25 text-fg')}

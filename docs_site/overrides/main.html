@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{# T2383: what a chat or a social network shows next to a shared link. Material writes the
+   canonical address and the description itself; the picture is one for the whole site. #}
+{% block extrahead %}
+  {{ super() }}
+  {% if page and page.canonical_url %}
+    {% set share_title = config.site_name if page.is_homepage else (page.title | striptags) ~ " - " ~ config.site_name %}
+    {% set share_text = page.meta.description if page.meta and page.meta.description else config.site_description %}
+    {% set share_image = config.site_url ~ "images/share.png" %}
+    {% set share_alt = "edablo: your own business tools, without code" %}
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="edablo">
+    <meta property="og:title" content="{{ share_title | e }}">
+    <meta property="og:description" content="{{ share_text | e }}">
+    <meta property="og:url" content="{{ page.canonical_url }}">
+    <meta property="og:image" content="{{ share_image }}">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="{{ share_alt }}">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="{{ share_title | e }}">
+    <meta name="twitter:description" content="{{ share_text | e }}">
+    <meta name="twitter:image" content="{{ share_image }}">
+    <meta name="twitter:image:alt" content="{{ share_alt }}">
+  {% endif %}
+{% endblock %}

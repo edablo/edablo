@@ -20,6 +20,7 @@ import contextvars as _cv
 
 from .collation import DEFAULT_LOCALE as _DEFAULT_LOCALE
 from . import filter_ops as _fops
+from .categorical_colors import SERIES
 from .observability.swallow import swallowed
 from .pdf_sanitize import sanitize_rich_html   # T2431
 from .router_export import (_fid_int,
@@ -27,8 +28,7 @@ from .router_export import (_fid_int,
 
 GRID_COLS = 24
 
-_PALETTE = ['#f47c20', '#3b82f6', '#10b981', '#a855f7', '#ef4444', '#14b8a6',
-            '#ec4899', '#eab308', '#0ea5e9', '#84cc16', '#f97316', '#8b5cf6']
+_PALETTE = SERIES   # T954
 
 # Section background tints -- MIRROR of the `sectionBg` column in
 # frontend/src/components/sidebarColors.js (print-safe 50-level tints).

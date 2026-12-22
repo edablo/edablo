@@ -41,14 +41,17 @@ The Calculator lets people type a few values and see results at once. You write 
 | Setting | What it does | Default |
 |---|---|---|
 | **Label** | The name of the result. | "Result 1", "Result 2" |
-| Formula | Click the buttons to build it: inputs, earlier results, numbers, the signs + - * / and brackets, and the functions below. It is checked while you type. "Formula OK" means it works. | empty |
+| Formula | Click the buttons to build it: inputs, earlier results, numbers, the signs + - * / and brackets, the comparisons = ≠ < > ≤ ≥, and the functions below. It is checked while you type. "Formula OK" means it works. | empty |
 | **Prefix** / **Suffix** | Text before and after the number, for example a currency. | empty |
 | **Decimals** | Digits after the decimal point, 0 to 6. | whole numbers without decimals, others with 2 |
-| **Number format** | The sign between thousands and before decimals, for example 1,000.00 or 1 000,00. The printed page uses the same. | **Space / comma (1 000,00)** |
+| **Number format** | The sign between thousands and before decimals, for example 1,000.00 or 1 000,00. The printed page uses the same. | the usual one in the language of your panel, for example **Comma / period (1,000.00)** in English |
 
 | Function | What it gives |
 |---|---|
-| if | One of two values, by a condition. Example: a lower price from 7 days on. |
+| if | One of two values, by a condition. Example: `if(field('Days') >= 7, 10, 0)` gives 10 from 7 days on, otherwise 0. |
+| and | True when all conditions are true. |
+| or | True when at least one condition is true. |
+| not | True when the condition is not true. |
 | round | The number rounded. |
 | abs | The number without its minus sign. |
 | greatest | The largest of the values. |

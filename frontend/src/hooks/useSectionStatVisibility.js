@@ -218,6 +218,10 @@ function useSectionStatVisibility(sections, { pageId = null, hostTable = null, h
   return verdicts;
 }
 
+/** Whether the answer takes the section off the screen: not answered yet, or "no" with the outcome Hide. */
+export const statHidesSection = (sec, verdicts) => verdicts?.[sec?.id] === 'pending'
+  || (verdicts?.[sec?.id] === false && sec?.header?.visibleWhenMode !== 'collapse');
+
 // T1500: the named export beside this default had no importer -- every caller
 // takes the default. Two ways in for one function meant two styles in the tree
 // and a false "unused" in every dead-code scan. T1348 removed sixteen of these;

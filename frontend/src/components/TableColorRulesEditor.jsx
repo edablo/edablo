@@ -37,7 +37,7 @@ import { SetupTile } from './widgetConfig/PanelPrimitives';
 import { getBrFields } from '../api/baserow';
 import { FieldTypeIcon } from '../utils/fieldTypeIcon';
 import { mixWithWhite, ROW_BG_DIM_RATIO } from '../utils/chipColors';
-import { CATEGORICAL_PALETTE, CATEGORICAL_BRAND } from '../utils/categoricalColors';
+import { CATEGORICAL_PALETTE, CATEGORICAL_BRAND, categoricalTone } from '../utils/categoricalColors';
 import { Toggle } from './widgetConfig/PanelPrimitives';   // T1492: the switch this file used to draw itself
 
 const PALETTE = [...CATEGORICAL_PALETTE, CATEGORICAL_BRAND,
@@ -72,7 +72,8 @@ function normList(channel) {
 // Background channel), so the picker is WYSIWYG instead of showing full
 // saturation while the row renders pastel. The stored/onChange value is always
 // the raw hue — only the on-screen preview is dimmed.
-function Swatch({ color, onChange, previewMix = false, blink = false, onBlink }) {
+function Swatch({ color: stored, onChange, previewMix = false, blink = false, onBlink }) {
+  const color = categoricalTone(stored);   // T954: shown as the row draws it
   const [open, setOpen] = useState(false);
   const btnRef = useRef(null);
   const preview = (c) => previewMix ? mixWithWhite(c, ROW_BG_DIM_RATIO) : c;
@@ -366,7 +367,7 @@ export default function TableColorRulesEditor({ colorRules = {}, onChange, table
       </div>
       <ChannelSection
         label="Left border"
-        icon={<BorderIcon color={border[0]?.color ?? BORDER_DEFAULT} />}
+        icon={<BorderIcon color={categoricalTone(border[0]?.color ?? BORDER_DEFAULT)} />}
         rules={border}
         defaultColor={BORDER_DEFAULT}
         onChange={list => onChange({ ...colorRules, leftBorder: list })}
@@ -379,7 +380,7 @@ export default function TableColorRulesEditor({ colorRules = {}, onChange, table
       />
       <ChannelSection
         label="Background colour"
-        icon={<BgIcon color={bg[0]?.color ?? BG_DEFAULT} />}
+        icon={<BgIcon color={categoricalTone(bg[0]?.color ?? BG_DEFAULT)} />}
         rules={bg}
         defaultColor={BG_DEFAULT}
         onChange={list => onChange({ ...colorRules, background: list })}

@@ -27,10 +27,13 @@
 // Hit zone: 48 px wide (the button), overflow:visible.
 // Visual line: 220 px wide, pointer-events:none — extends beyond the hit zone
 // so it looks the same as before but doesn't steal mouse events from neighbours.
+//
+// T2507: `shiftPx` moves the zone aside when a widget's lower right corner stands
+// under it (utils/insertZoneShift.js) -- the corner is the only place to resize from.
 import { useState } from 'react';
 import { Plus } from 'lucide-react';
 
-export default function InsertZone({ yPx, onClick, active = false, revealed = false }) {
+export default function InsertZone({ yPx, onClick, active = false, revealed = false, shiftPx = 0 }) {
   const [hovered, setHovered] = useState(false);
 
   return (
@@ -38,7 +41,7 @@ export default function InsertZone({ yPx, onClick, active = false, revealed = fa
       {/* Narrow hover/click zone — ~48 px centered on the + button */}
       <div
         style={{
-          position: 'absolute', left: '50%', transform: 'translateX(-50%)',
+          position: 'absolute', left: `calc(50% + ${shiftPx}px)`, transform: 'translateX(-50%)',
           top: -12, height: 24, width: 48,
           overflow: 'visible',
           display: 'flex', alignItems: 'center', justifyContent: 'center',

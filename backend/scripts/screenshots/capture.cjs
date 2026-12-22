@@ -190,6 +190,9 @@ async function localBuild(ctx) {
   const dist = path.resolve(process.env.SHOTS_DIST);
   const types = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.svg': 'image/svg+xml' };
   await ctx.route((u) => u.origin === HOST && u.pathname.startsWith('/panel'), (route) => {
+    // /panel/set-view-as is a POST (T2410): answered with index.html, the switch to Live never reloads.
+    // fallback, not continue: the guard that lets only a film's own saves through still sees it.
+    if (route.request().method() !== 'GET') return route.fallback();
     const rel = new URL(route.request().url()).pathname.replace(/^\/panel\/?/, '');
     const file = path.join(dist, rel);
     const hit = rel && file.startsWith(dist + path.sep) && fs.existsSync(file) && fs.statSync(file).isFile();

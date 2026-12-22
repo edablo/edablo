@@ -8,6 +8,7 @@ import math
 
 from .router_export import (_disp,
 )
+from .categorical_colors import categorical_tone   # T954
 from .pdf_common import _esc, hex_color, _PALETTE
 
 # ── T1363: the SECOND Y axis ─────────────────────────────────────────────────
@@ -326,14 +327,14 @@ def _series_fills(series, state, grouped):
     series) -> option chip hex from the aggregate (select groups) -> accent
     (ungrouped primary; literal hex shipped in the print state) -> _PALETTE."""
     ov = state.get('colors') if isinstance(state.get('colors'), dict) else {}
-    bar_color = hex_color(state.get('barColor'))
+    bar_color = categorical_tone(hex_color(state.get('barColor')))
     accent = hex_color(state.get('accent'), _PALETTE[0])
     fills = []
     left_seen = 0
     for i, s in enumerate(series):
         name = s.get('name') or ''
         primary = (s.get('axis') != 'right') and left_seen == 0
-        c, own = hex_color(ov.get(name)), hex_color(s.get('color'))
+        c, own = categorical_tone(hex_color(ov.get(name))), hex_color(s.get('color'))
         if not c and primary and not grouped:
             c = bar_color or own or accent
         if not c:

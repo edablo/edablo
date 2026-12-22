@@ -1,0 +1,21 @@
+{
+  "_": "Formulas the panel generates for a sorted 'join text' rollup (backend/conditional_rollup.py) and the order Baserow must read from them (patch p4). test_conditional_rollup.py checks the first half, the image build (test_sort_contract.py) the second. Change it in both places or in neither.",
+  "probe": "edablo_sort_version()",
+  "cases": [
+    {
+      "formula": "join(filter(lookup('Invoices', 'Title'), or('edablo-sort:desc' = 'edablo-sort:desc', lookup('Invoices', 'Date') = lookup('Invoices', 'Date'))), ', ')",
+      "fields": {"Title": "text", "Date": "date"},
+      "order": [["Date", "desc", false]]
+    },
+    {
+      "formula": "join(filter(lookup('Invoices', 'Title'), and(lookup('Invoices', 'Amount') > 5, and(or('edablo-sort:asc:text' = 'edablo-sort:asc:text', totext(lookup('Invoices', 'Status')) = totext(lookup('Invoices', 'Status'))), or('edablo-sort:desc' = 'edablo-sort:desc', lookup('Invoices', 'Amount') = lookup('Invoices', 'Amount'))))), '; ')",
+      "fields": {"Title": "text", "Amount": "number", "Status": "single_select"},
+      "order": [["Status", "asc", true], ["Amount", "desc", false]]
+    },
+    {
+      "formula": "join(filter(totext(lookup('Invoices', 'Amount')), and(or('edablo-sort:asc:text' = 'edablo-sort:asc:text', lookup('Invoices', 'Title') = lookup('Invoices', 'Title')), or('edablo-sort:asc' = 'edablo-sort:asc', lookup('Invoices', 'Paid') = lookup('Invoices', 'Paid')))), ', ')",
+      "fields": {"Title": "text", "Amount": "number", "Paid": "boolean"},
+      "order": [["Title", "asc", true], ["Paid", "asc", false]]
+    }
+  ]
+}

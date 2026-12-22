@@ -6,6 +6,7 @@ import { apiPost } from '../../api/client';
 import { Select } from '../../components/FieldPrimitives';
 import { NUMBER_SEPARATORS } from '../../components/fieldEditor/catalog';   // T2396: one list of number formats
 import { SetupGroup } from '../../components/widgetConfig/PanelPrimitives';
+import { startResultFormat } from '../../utils/numberLocale';   // T2505
 import FormulaBar from './FormulaBar';   // T2195: chips, operators, live check
 import { nameOf, sampleInputs, isFormulaError } from './formulaHelper';
 
@@ -57,7 +58,7 @@ function FormulaBox({ o, setOut, names, earlier, check }) {
   return (
     <>
       <textarea ref={boxRef} value={o.formula ?? ''} onChange={e => set(e.target.value)} rows={2} placeholder="field('Price') * field('Qty')" spellCheck={false}
-        onSelect={e => { e.currentTarget.dataset.caret = String(e.currentTarget.selectionStart); }}
+        onSelect={e => { e.currentTarget.dataset.caret = String(e.currentTarget.selectionStart); e.currentTarget.dataset.caretEnd = String(e.currentTarget.selectionEnd); }}
         aria-invalid={bad || undefined} data-calc-formula={o.key}
         className={'w-full rounded-lg border bg-surface px-2 py-1 font-mono text-xs text-fg focus:outline-none ' + (bad ? 'border-danger focus:border-danger' : 'border-line focus:border-accent')} />
       <FormulaBar value={o.formula ?? ''} onChange={set} boxRef={boxRef} names={names} earlier={earlier} check={check} />
@@ -97,7 +98,7 @@ export default function CalculatorConfig({ c, ch }) {
           </div>
         ))}
       </SetupGroup>
-      <SetupGroup label="Results" help="calculator.formulas" aux={<button type="button" onClick={() => ch({ outputs: [...outputs, { key: keyOf('result', taken), label: 'Result ' + (outputs.length + 1), formula: '' }] })} className="inline-flex items-center gap-1 text-xs text-accent"><Plus size={12} />Add</button>}>
+      <SetupGroup label="Results" help="calculator.formulas" aux={<button type="button" onClick={() => ch({ outputs: [...outputs, { key: keyOf('result', taken), label: 'Result ' + (outputs.length + 1), formula: '', ...startResultFormat() }] })} className="inline-flex items-center gap-1 text-xs text-accent"><Plus size={12} />Add</button>}>
         {outputs.length === 0 && <p className="text-2xs text-fg-faint">Formulas over the inputs, e.g. <code className="font-mono">field('Price') * field('Qty')</code>. A result may use an earlier result by its label.</p>}
         {outputs.map((o, n) => (
           <div key={o.key} className="rounded-lg border border-line p-2 space-y-1.5">

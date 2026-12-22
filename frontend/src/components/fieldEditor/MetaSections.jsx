@@ -14,11 +14,13 @@ import { Check } from './bits';
 import { lblCls, lblHeadCls, inputCls, REQUIRED_UI_TYPES, UNIQUE_UI_TYPES } from './catalog';
 import { Select } from '../FieldPrimitives';   // T1170: searchable past SEARCH_MIN
 import { progressFillColor, PROGRESS_PALETTE } from '../../utils/progressColor';
+import { categoricalTone } from '../../utils/categoricalColors';
 import { HelpTip, HelpNote } from '../../help/HelpText';   // T1112: shared help registry
 
 // Predefined-colour swatch row for the progress start/end pick. A current-colour
 // chip precedes the palette so an off-palette (custom) stored hex stays visible.
-function PaletteRow({ value, onPick }) {
+function PaletteRow({ value: stored, onPick }) {
+  const value = categoricalTone(stored);   // T954: shown as the bar draws it
   const cur = (value || '').toLowerCase();
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>

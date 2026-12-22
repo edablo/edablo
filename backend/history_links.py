@@ -16,7 +16,7 @@ the caller (router_audit._redact_changes); nothing here re-opens it.
 import re
 
 from .baserow_rows_common import _link_display_col, _display_label
-from .schema_lookup import link_meta_many
+from .schema_lookup import link_meta_many, select_options_many
 from .row_scope import row_scope_id_clause
 from .permissions import _field_meta_fields, blocked_cols_for_request
 from .widget_scope import picker_current
@@ -89,6 +89,46 @@ def apply_labels(changes, links, labels):
     return out
 
 
+def _option_cell(v, names):
+    """Pure. Option id(s) -> {id, value}; a value that already has its name stays."""
+    if isinstance(v, list):
+        return [_option_cell(i, names) for i in v]
+    if isinstance(v, int) and not isinstance(v, bool):
+        return {"id": v, "value": names.get(v) or "(deleted option)"}
+    return v
+
+
+def apply_options(changes, names_by_field):
+    """Pure. T2508: a deleted row is logged as the database row, where a select is the
+    number of its option. names_by_field = {field_id: {option_id: name}} for select fields."""
+    if not isinstance(changes, dict):
+        return changes
+    out = dict(changes)
+    if isinstance(out.get("row"), dict):
+        out["row"] = dict(out["row"])
+    for fid, holder, key in list(link_cells(out)):
+        if fid not in names_by_field:
+            continue
+        cell, names = holder[key], names_by_field[fid]
+        if isinstance(cell, dict):
+            holder[key] = dict(cell, **{s: _option_cell(cell[s], names) for s in ("old", "new") if s in cell})
+        else:
+            holder[key] = _option_cell(cell, names)
+    return out
+
+
+def _name_options(cur, entries, fids):
+    cur.execute("SELECT f.id FROM database_field f JOIN django_content_type c ON c.id = f.content_type_id "
+                "WHERE f.id = ANY(%s) AND c.model IN ('singleselectfield', 'multipleselectfield')", [fids])
+    names = {r[0]: {} for r in cur.fetchall()}
+    if not names:
+        return
+    for fid, options in select_options_many(cur, names).items():
+        names[fid] = {o[0]: o[1] for o in options}
+    for e in entries:
+        e["changes"] = apply_options(e.get("changes"), names)
+
+
 def _visible_labels(cur, table_id, fid, target, ids, current, fm, previewing):
     col, _ = _link_display_col(cur, target, fid, fm)
     if not col or col in blocked_cols_for_request(current, target):
@@ -114,6 +154,7 @@ def name_links(cur, current, by_table, previewing=False):
                 wanted[fid].extend(sides)
         if not wanted:
             continue
+        _name_options(cur, entries, list(wanted))
         links = {f: m[0] for f, m in link_meta_many(cur, list(wanted)).items()}
         if not links:
             continue
