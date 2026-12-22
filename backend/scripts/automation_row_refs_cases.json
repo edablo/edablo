@@ -1,0 +1,17 @@
+[
+  ["field of the trigger", "get('previous_node.5.field_9')", "get('previous_node.5.0.field_9')"],
+  ["row id", "get('previous_node.5.id')", "get('previous_node.5.0.id')"],
+  ["deeper path", "get('previous_node.5.field_9.0.value')", "get('previous_node.5.0.field_9.0.value')"],
+  ["double quotes and a space", "get( \"previous_node.5.field_9\")", "get( \"previous_node.5.0.field_9\")"],
+  ["inside a condition, twice", "and(equal(concat(get('previous_node.5.field_9'), ''), 'x'), equal(get('previous_node.5.id'), 1))", "and(equal(concat(get('previous_node.5.0.field_9'), ''), 'x'), equal(get('previous_node.5.0.id'), 1))"],
+  ["already numbered", "get('previous_node.5.0.field_9')", "get('previous_node.5.0.field_9')"],
+  ["another row number", "get('previous_node.5.1.field_9')", "get('previous_node.5.1.field_9')"],
+  ["all rows", "get('previous_node.5.*.field_9')", "get('previous_node.5.*.field_9')"],
+  ["the whole list, a loop source", "get('previous_node.5')", "get('previous_node.5')"],
+  ["another step, one row", "get('previous_node.8.field_9')", "get('previous_node.8.field_9')"],
+  ["a step whose number starts the same", "get('previous_node.55.field_9')", "get('previous_node.55.field_9')"],
+  ["result of a step", "get('previous_node.5.result')", "get('previous_node.5.result')"],
+  ["loop item", "get('current_iteration.5.item.id')", "get('current_iteration.5.item.id')"],
+  ["quoted text that looks like a reference", "'get(''previous_node.5.field_9'')'", "'get(''previous_node.5.field_9'')'"],
+  ["empty", "", ""]
+]

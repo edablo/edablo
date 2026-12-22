@@ -33,7 +33,7 @@ There is nothing to set up. Store the file in an attachment field and click it. 
 - Pictures, PDF, office documents, video, sound and text can be previewed too.
 - **Download** saves the file.
 
-More about adding, renaming and sharing files: [files](../daily/files.md).
+More about working with files: [files](../daily/files.md).
 
 ## Good to know
 

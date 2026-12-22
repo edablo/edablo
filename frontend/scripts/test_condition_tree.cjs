@@ -25,8 +25,8 @@ const SRC = path.join(__dirname, '..', 'src');
 
 const src = fs.readFileSync(path.join(SRC, 'components/automations/conditionTree.js'), 'utf8')
   .replace(/^export /gm, '');
-const { compileTree, parseTree, parseTreeAny, asSource, triggerVariables, nodeVariables, iterItemVariables, resultVariable, refsUsed, refExpr, refExprRowId, refExprItem, isVarValue, numericFields } =
-  new Function(src + '\n; return { compileTree, parseTree, parseTreeAny, asSource, triggerVariables, nodeVariables, iterItemVariables, resultVariable, refsUsed, refExpr, refExprRowId, refExprItem, isVarValue, numericFields };')();
+const { compileTree, parseTree, parseTreeAny, asSource, triggerVariables, nodeVariables, iterItemVariables, resultVariable, refsUsed, refExpr, refExprRowId, refExprItem, isVarValue, numericFields, firstRowRefs } =
+  new Function(src + '\n; return { compileTree, parseTree, parseTreeAny, asSource, triggerVariables, nodeVariables, iterItemVariables, resultVariable, refsUsed, refExpr, refExprRowId, refExprItem, isVarValue, numericFields, firstRowRefs };')();
 
 let pass = 0, fail = 0;
 const eq = (name, got, want) => {
@@ -159,9 +159,9 @@ const vars = triggerVariables(N, [
   { id: 'field_7', title: 'Amount', base_uidt: 'Number', uidt: 'Number' },
 ]);
 eq('variables', vars, [
-  { name: 'Row ID', type: 'Number', expr: refExprRowId(N), group: 'Trigger' },
-  { name: 'Status', type: 'SingleSelect', expr: refExpr(N, 9), group: 'Trigger' },
-  { name: 'Amount', type: 'Number', expr: refExpr(N, 7), group: 'Trigger' },
+  { name: 'Row ID', type: 'Number', expr: "get('previous_node.5.0.id')", group: 'Trigger' },
+  { name: 'Status', type: 'SingleSelect', expr: "get('previous_node.5.0.field_9')", group: 'Trigger' },
+  { name: 'Amount', type: 'Number', expr: "get('previous_node.5.0.field_7')", group: 'Trigger' },
 ]);
 eq('no trigger -> no variables', triggerVariables(null, []), []);
 
@@ -173,7 +173,7 @@ eq('nodeVariables group + exprs', nodeVariables(9, [{ id: 'field_4', title: 'Own
 eq('resultVariable', resultVariable(7, 'Summarize (step 3)'),
   [{ name: 'Result', type: 'Number', expr: "get('previous_node.7.result')", group: 'Summarize (step 3)' }]);
 eq('resultVariable no node', resultVariable(null, 'x'), []);
-eq('refsUsed', refsUsed(f(tree('and', [C('field_9', 'equal', { kind: 'var', expr: refExprRowId(N) })])), vars),
+eq('refsUsed', refsUsed(compileTree(tree('and', [C('field_9', 'equal', { kind: 'var', expr: refExprRowId(N, true) })]), { kind: 'node', id: N, list: true }, UIDT).formula, vars),
   ['Trigger → Row ID', 'Trigger → Status']);
 
 // ── T1055: which conditions can abort a run on a blank cell ─────────────────
@@ -276,6 +276,37 @@ eq('asSource(null)', asSource(null), null);
 eq('refExprItem', refExprItem(3, 'Due date'), "get('current_iteration.3.item.Due date')");
 eq('iterItemVariables skips unaddressable titles',
   iterItemVariables(12, ITER_FIELDS, 'Loop').map(v => v.name), ['Row ID', 'Index', 'Status', 'Amount']);
+
+// ── T2489: the trigger hands over a LIST of rows ────────────────────────────
+// (its values need the row number; every one-row step stays as it was)
+const TRIG = { kind: 'node', id: 5, list: true };
+const ONE = { kind: 'node', id: 5 };
+const everyOp = tree('and', [C('field_9', 'equal', 'Done'), C('field_9', 'not_equal', 'x'), C('field_9', 'contains', 'a'),
+  C('field_9', 'contains_not', 'b'), C('field_9', 'empty', ''), C('field_9', 'not_empty', ''), C('field_3', 'boolean', 'true'),
+  C('field_3', 'boolean', 'false'), C('field_7', 'higher_than', '3'),
+  C('field_9', 'equal', { kind: 'var', expr: "get('previous_node.5.0.field_4')" })]);
+const numbered = compileTree(everyOp, TRIG, UIDT).formula;
+const short = compileTree(everyOp, ONE, UIDT).formula;
+ok('trigger condition: every left side has the row number', !/previous_node\.5\.field_/.test(numbered), numbered);
+ok('one-row step condition: no row number on the left side', short.replace("get('previous_node.5.0.field_4')", '').indexOf('.5.0.') < 0, short);
+eq('trigger condition round-trips', bare(parseTree(numbered, TRIG)), bare(everyOp));
+eq('a condition saved in the short form still opens', bare(parseTree(short, TRIG)), bare(everyOp));
+eq('and is written back with the number', compileTree(parseTree(short, TRIG), TRIG, UIDT).formula, numbered);
+eq('a one-row step does not claim a numbered reference', parseTree("is_empty(concat(get('previous_node.5.0.field_9'), ''))", ONE), null);
+eq('one-row step variables keep their form', nodeVariables(9, [{ id: 'field_4', title: 'Owner' }], 'Get row').map(v => v.expr),
+  ["get('previous_node.9.id')", "get('previous_node.9.field_4')"]);
+
+// the same cases as backend/automation_row_refs.py
+const CASES = JSON.parse(fs.readFileSync(path.join(__dirname, '../../backend/scripts/automation_row_refs_cases.json'), 'utf8'));
+for (const [name, before, after] of CASES) {
+  eq('repair: ' + name, firstRowRefs(before, 5), after);
+  eq('repair twice: ' + name, firstRowRefs(firstRowRefs(before, 5), 5), after);
+}
+const OLD = "get('previous_node.5.field_9')", NEW = "get('previous_node.5.0.field_9')";
+eq('repair inside a service', firstRowRefs({ row_id: { formula: OLD, mode: 'simple' }, edges: [{ condition: { formula: OLD } }], filters: [
+  { value: OLD, value_is_formula: false }, { value: OLD, value_is_formula: true }], body: { formula: OLD, mode: 'raw' }, table_id: 5, x: null }, 5),
+{ row_id: { formula: NEW, mode: 'simple' }, edges: [{ condition: { formula: NEW } }], filters: [
+  { value: OLD, value_is_formula: false }, { value: NEW, value_is_formula: true }], body: { formula: OLD, mode: 'raw' }, table_id: 5, x: null });
 
 console.log((fail ? 'FAIL' : 'PASS') + ' condition tree — ' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

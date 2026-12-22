@@ -7,7 +7,7 @@ The Health Centre tells you that something in your panel is broken, and where. E
 
 Look for a warning triangle with a number in the top bar. It is there only while something is broken. No triangle means that nothing was found.
 
-- Only people with the switch **Designer** see it, also in **Live**. An owner who wants to see it switches **Designer** on for the own account in [Users](users.md).
+- Only people with the switch **Designer** see it, also in **Live**. An owner who wants to see it switches **Designer** on for their own account in [Users](users.md).
 - It is hidden while you preview a role with **View-As**.
 - It needs a wide screen. On a phone or a small tablet the triangle is not shown.
 

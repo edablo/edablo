@@ -15,6 +15,7 @@ import { F, IcoBtn, Ico } from "../PanelPrimitives";
 import SearchableSelect from "../../SearchableSelect";
 import { getBrFields } from "../../../api/baserow";
 import { FieldTypeIcon } from "../../../utils/fieldTypeIcon";
+import { isAttachmentField } from "../../../utils/fieldMeta";
 import Slot2FieldsCfg from "./Slot2FieldsCfg";
 
 function CardContentCfg({ c, ch, children }) {
@@ -32,7 +33,7 @@ function CardContentCfg({ c, ch, children }) {
   }, [tableId]);
   if (!tableId) return <div className="flex items-center justify-center h-20 text-xs text-fg-faint pt-3 border-t border-line">Select a data source in the Data tab first</div>;
 
-  const photoOpts = [{ value: '', label: '(none)' }, ...fields.filter(f => f.uidt === 'Attachment').map(f => ({ value: String(f.id), label: f.title, icon: <FieldTypeIcon uidt={f.uidt} baseUidt={f.base_uidt} size={12} /> }))];
+  const photoOpts = [{ value: '', label: '(none)' }, ...fields.filter(isAttachmentField).map(f => ({ value: String(f.id), label: f.title, icon: <FieldTypeIcon uidt={f.uidt} baseUidt={f.base_uidt} size={12} /> }))];
   // T68 S5: config referential integrity for miniature card fields. A slot that
   // references a deleted field dangles silently (the card skips it). C1 detection
   // against the live field list already loaded here (same truth as the shared

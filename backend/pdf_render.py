@@ -36,7 +36,7 @@
 
 from .permissions import is_widget_accessible as _perm_is_widget_accessible
 from .collation import DEFAULT_LOCALE as _DEFAULT_LOCALE   # T1111: fallback for print
-from .pdf_widget_scope import _find_page_widget, _record_surface_widget   # T1301: the widget resolvers live there now
+from .pdf_widget_scope import _find_page_widget, _record_surface_widget, drill_leads_to, require_section_prints   # T1301: the widget resolvers live there now
 # --- DATA LAYER REUSE (T27). Not a copy: the same functions the file export runs.
 
 # HOW THE SPLIT WAS VERIFIED, since a silent failure here is a blank or wrong
@@ -72,12 +72,14 @@ from .pdf_common import (                                    # noqa: F401
     _IMG_CACHE, _PALETTE, _PRINT_DRAFT, _PRINT_LOCALE, _PRINT_TZ,
     _REFLECT_COLORS, _STAT_STYLES, _OP_TO_BACKEND,
 )
+from .pdf_limits import PrintError, doc_notes_html   # T2493
+from .pdf_scope import as_int, bind_state   # T2493
 from .pdf_widget import (                             # noqa: F401
     render_widget, _render_view, _render_master_record,   # T1415 / T1481: BOTH dispatches live outside this file
 )
 from .pdf_chart import _render_chart                  # noqa: F401  (T1481)
 from .pdf_data import (                               # noqa: F401  (T1481)
-    _view_rows, _raw_cells, _photo_map, doc_tz, _PAGE_STATES,
+    _view_rows, _raw_cells, _photo_map, doc_tz, _PAGE_STATES, _HOST_RECORD,
 )
 from .pdf_svg import (                                    # noqa: F401
     _svg_bar, _svg_line, _svg_pie, _series_fills, _chart_legend,
@@ -343,7 +345,7 @@ def build_documents(page_cfg, page_id, current, view_id=None, section_id=None,
         view = next((v for v in views if str(v.get('id') or v.get('viewId')) == str(view_id)), None)
     view = view or (views[0] if views else None)
     if not view:
-        raise ValueError('Page has no view to print')
+        raise PrintError('Page has no view to print')
 
     secs = [s for s in (view.get('sections') or []) if isinstance(s, dict)]
     # T1141: a section the caller's roles exclude is dropped WHOLE, before its
@@ -359,7 +361,7 @@ def build_documents(page_cfg, page_id, current, view_id=None, section_id=None,
     if section_id:
         secs = [s for s in secs if str(s.get('id')) == str(section_id)]
         if not secs:
-            raise ValueError('Section not found on this page')
+            raise PrintError('Section not found on this page')
 
     # T1076 verify: the CONDITION, on the page path too. S3 wired
     # _section_condition into record_sections and stopped there, so a page
@@ -413,6 +415,7 @@ def build_documents(page_cfg, page_id, current, view_id=None, section_id=None,
                   # doc_title still drives the running header, the file name and the
                   # PDF Title metadata (T736).
                   + (''.join(body_parts) or _nothing_to_print(secs))   # T2171
+                  + doc_notes_html()   # T2493
                   + '</body></html>')
     # T745: the running header names the FULL PATH ("Prv / Panel Pracownika / View 1")
     # when the client sends it, so a printed sheet says where it came from.
@@ -453,6 +456,15 @@ def drill_panel_pdf_allowed(current, w, w_state=None) -> bool:
     return True
 
 
+def _drill_list_html(w, table_key, tbl_state, current, page_id):
+    tid = as_int(tbl_state.get('tableId') if tbl_state.get('tableId') is not None else table_key)
+    if not drill_leads_to(current, w, tid):
+        return _placeholder('Not printed — this list does not belong to the widget it was opened from')
+    synth = {'id': widget_id_of(w), 'type': 'table', 'config': {'tableId': tid}}
+    st, refused = bind_state(synth, tbl_state)
+    return refused or (_ctx_line(st) + _render_view(synth, st, current, page_id))
+
+
 def build_drill_documents(page_cfg, page_id, widget_id, table_key, current,
                           states=None, title=None, colors=False, draft=False,
                           crumb=None, locale=None, tz=None):
@@ -468,7 +480,7 @@ def build_drill_documents(page_cfg, page_id, widget_id, table_key, current,
     """
     _REFLECT_COLORS.set(bool(colors))
     _STAT_STYLES.set({})
-    _IMG_CACHE.set({})
+    _reset_doc_images(current)           # T2493 (R2-71): the fourth builder; it cleared the cache and kept the tenant and the render budget
     _PRINT_DRAFT.set(bool(draft))
     _PAGE_STATES.set(states if isinstance(states, dict) else {})
     _PRINT_TZ.set(doc_tz(tz, states))                   # T803, T2396
@@ -477,19 +489,20 @@ def build_drill_documents(page_cfg, page_id, widget_id, table_key, current,
 
     w = _find_page_widget(page_cfg, widget_id)
     if not isinstance(w, dict):
-        raise ValueError('Widget not found on this page')
+        raise PrintError('Widget not found on this page')
     if not _perm_is_widget_accessible(current, str(page_id), widget_id_of(w)):
-        raise ValueError('Widget not found on this page')       # same 404 as unseen
+        raise PrintError('Widget not found on this page')       # same 404 as unseen
     # The house rule (T782, the maintainer): what is excluded from print does not export.
     # A tile with Print=off keeps its drill off paper too -- the drill document IS
     # that tile, enlarged.
     if not widget_prints(w):
-        raise ValueError('This tile is excluded from print / PDF')
+        raise PrintError('This tile is excluded from print / PDF')
+    require_section_prints(page_cfg, widget_id_of(w), current, page_id, own_switch=True)     # T2493 (R2-76)
     w_state = states.get(widget_id_of(w)) or {}
     # T1929: the drill's own switch "Print / PDF of this list". The header icon
     # is hidden client-side; this is the half that makes it a rule.
     if not drill_panel_pdf_allowed(current, w, w_state):
-        raise ValueError('Print / PDF of this list is turned off')
+        raise PrintError('Print / PDF of this list is turned off')
 
     parts = []
     inner = _render_widget(w, states, current, str(page_id))
@@ -516,11 +529,10 @@ def build_drill_documents(page_cfg, page_id, widget_id, table_key, current,
         # resolved, role-gated and Print-gated above, so name it as the context
         # rather than leaving the gate nothing to resolve. This is not a loosening:
         # the id travels server-side, from a widget this request already passed.
-        if not tbl_state.get('actionWidgetId'):
-            tbl_state = {**tbl_state, 'actionWidgetId': widget_id_of(w)}
-        synth = {'id': str(table_key), 'type': 'table'}
-        parts.append('<div class="wg full">' + _ctx_line(tbl_state)
-                     + _render_view(synth, tbl_state, current, str(page_id)) + '</div>')
+        # T2493 (R2-65): and it is named ALWAYS, whatever the state says, on a table the
+        # tile shows or leads to -- the list used to print any table of the tenant.
+        parts.append('<div class="wg full">'
+                     + _drill_list_html(w, table_key, tbl_state, current, str(page_id)) + '</div>')
     else:
         parts.append(_placeholder('Not printed — the drill list state was not sent'))
 
@@ -534,7 +546,7 @@ def build_drill_documents(page_cfg, page_id, widget_id, table_key, current,
     index_html = ('<!DOCTYPE html><html><head><meta charset="utf-8"><style>' + _CSS
                   + (_MONO_CSS if not _REFLECT_COLORS.get() else '')
                   + '</style></head><body' + ('' if _REFLECT_COLORS.get() else ' class="mono"') + '>'
-                  + ''.join(parts)
+                  + ''.join(parts) + doc_notes_html()
                   + '</body></html>')
     header_html = _chrome_html('header', _esc((crumb or '').strip() or doc_title), '<span class="date"></span>')
     footer_html = _chrome_html('footer', '',
@@ -592,28 +604,35 @@ def build_widget_documents(page_cfg, page_id, widget_id, current,
     from_record = False
     if isinstance(w, dict):
         if not _perm_is_widget_accessible(current, str(page_id), widget_id_of(w)):
-            raise ValueError('Widget not found on this page')    # same 404 as unseen
+            raise PrintError('Widget not found on this page')    # same 404 as unseen
+        require_section_prints(page_cfg, widget_id_of(w), current, page_id)     # T2493 (R2-76)
     elif record_table_id is not None:
         w = _record_surface_widget(current, record_table_id, widget_id, draft)
         from_record = w is not None
     if not isinstance(w, dict):
-        raise ValueError('Widget not found on this page')
+        raise PrintError('Widget not found on this page')
     # The house rule (T782, the maintainer): what is excluded from print does not export.
     if not widget_prints(w):
-        raise ValueError('This widget is excluded from print / PDF')
+        raise PrintError('This widget is excluded from print / PDF')
 
     # A record-layout widget carries no id of its own (the layout keys the map by
     # it), so the state is looked up by the REQUESTED id -- widget_id_of would
     # return '' here and silently print the placeholder.
     w_state = states.get(str(widget_id) if from_record else widget_id_of(w)) or {}
     if from_record:
+        w = {**w, 'id': str(widget_id)}
         # The record surface's own renderer branch, verbatim: a `linked` widget IS
         # whatever view the user picked (ViewRouter), so it paints through
         # _render_view off the registered state -- one paint with the section and
         # record exports. No _synth_linked_state fallback: this button lives ON the
         # widget, so the widget is mounted and its state is registered.
-        inner = (_ctx_line(w_state) + _render_view(w, w_state, current, str(page_id))) if w_state \
-            else _placeholder('Not printed \u2014 this view was not open (its filters could not be reproduced)')
+        w_state, refused = bind_state(w, w_state)     # T2493 (R2-65)
+        tok = _HOST_RECORD.set(as_int(record_table_id))
+        try:
+            inner = refused or ((_ctx_line(w_state) + _render_view(w, w_state, current, str(page_id))) if w_state
+                                else _placeholder('Not printed \u2014 this view was not open (its filters could not be reproduced)'))
+        finally:
+            _HOST_RECORD.reset(tok)
     else:
         inner = _render_widget(w, states, current, str(page_id))
     doc_title = (title or _widget_title(w, w_state) or 'Export').strip() or 'Export'
@@ -644,7 +663,7 @@ def build_widget_documents(page_cfg, page_id, widget_id, current,
     index_html = ('<!DOCTYPE html><html><head><meta charset="utf-8"><style>' + _CSS
                   + (_MONO_CSS if not _REFLECT_COLORS.get() else '')
                   + '</style></head><body' + ('' if _REFLECT_COLORS.get() else ' class="mono"') + '>'
-                  + body
+                  + body + doc_notes_html()
                   + '</body></html>')
     header_html = _chrome_html('header', _esc((crumb or '').strip() or doc_title), '<span class="date"></span>')
     footer_html = _chrome_html('footer', '',

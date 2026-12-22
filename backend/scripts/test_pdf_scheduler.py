@@ -105,7 +105,7 @@ class _Ctx:
 _ST = {'kind': 'scheduler', 'fieldIds': ['f_lb'],
        'scheduler': {'lanes': LANES, 'blocks': BLOCKS,
                      'win': {'start': D, 'end': D + 86400000}, 'scale': 'day'}}
-out = pdf_record._render_record_widget({'type': 'linked', 'id': 'wLinked'}, _Ctx(_ST), 'p1')
+out = pdf_record._render_record_widget({'type': 'linked', 'id': 'wLinked', 'config': {'envelope': {'views': [{'viewId': 'v', 'type': 'scheduler'}]}}}, _Ctx(_ST), 'p1')
 ok('a scheduler in a linked widget is painted as a board',
    'Anna' in out and 'Bartek' in out, out[:160])
 ok('...and the blocks come with it, not just the lanes',

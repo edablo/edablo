@@ -13,7 +13,7 @@
 # geometry, and a bar with no axes shares nothing with it but the palette.
 
 from .router_export import _disp
-from .pdf_common import _esc, _PALETTE
+from .pdf_common import _esc, hex_color, _PALETTE
 
 ROLES = ('done', 'total', 'skip')
 ROLE_DEFAULT = 'total'
@@ -26,20 +26,17 @@ THICKNESS_DEFAULT = 'medium'
 
 
 def bar_px(thickness):
-    return THICKNESS.get(thickness) or THICKNESS[THICKNESS_DEFAULT]
+    return THICKNESS.get(str(thickness)) or THICKNESS[THICKNESS_DEFAULT]
 
 
 def bar_tone(hexcol):
     """MIRROR of progressModel.barTone: a chip-background-pale option colour keeps
     its hue at mid lightness; grey stays grey; strong colours pass unchanged."""
     import colorsys
-    s = str(hexcol or '')
-    if len(s) != 7 or not s.startswith('#'):
-        return hexcol
-    try:
-        r, g, b = (int(s[i:i + 2], 16) / 255.0 for i in (1, 3, 5))
-    except ValueError:
-        return hexcol
+    s = hex_color(hexcol)
+    if not s:
+        return ''
+    r, g, b = (int(s[i:i + 2], 16) / 255.0 for i in (1, 3, 5))
     h, l, s0 = colorsys.rgb_to_hls(r, g, b)
     if l <= 0.8:
         return hexcol
@@ -73,9 +70,9 @@ def _num(v):
 
 def build_progress(data, progress=None, colors=None):
     """(grouped, bars, legend) -- the same shapes as progressModel.buildProgress."""
-    progress = progress or {}
+    progress = progress if isinstance(progress, dict) else {}
     roles = progress.get('roles') or {}
-    colors = colors or {}
+    colors = colors if isinstance(colors, dict) else {}
     cats = data.get('categories') or []
     keys = data.get('categoryKeys') or []
     ccol = data.get('categoryColors') or []
@@ -83,12 +80,12 @@ def build_progress(data, progress=None, colors=None):
     grouped = bool((data.get('meta') or {}).get('grouped'))
 
     done_value = progress.get('doneValue')
-    done_color = progress.get('doneColor')
-    other_color = progress.get('otherColor')
+    done_color = hex_color(progress.get('doneColor'))
+    other_color = hex_color(progress.get('otherColor'))
 
     def pick(name, own, idx, role):
-        return (colors.get(name) or (done_color if role == 'done' else other_color)
-                or (bar_tone(own) if own else _PALETTE[idx % len(_PALETTE)]))
+        return (hex_color(colors.get(name)) or (done_color if role == 'done' else other_color)
+                or bar_tone(own) or _PALETTE[idx % len(_PALETTE)])
 
     def tally(segs):
         done = sum(s['value'] for s in segs if s['role'] == 'done')
@@ -165,7 +162,7 @@ def _track(x, y, w, h, segments, cid):
 
 def render_progress(data, state, wid='w'):
     """The `<div class="chart">` block for a progress-bar print state."""
-    progress = state.get('progress') or {}
+    progress = state.get('progress') if isinstance(state.get('progress'), dict) else {}
     mode = progress.get('label') or 'count'
     grouped, bars, legend = build_progress(data, progress, state.get('colors') or {})
     vw = 640

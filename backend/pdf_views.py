@@ -9,12 +9,14 @@
 from .router_export import (
     _build_export, _col_align, _disp, _field_map, _fid_int,
 )
-import datetime as _dt
-from .pdf_common import _esc, _placeholder, _cell_html, widget_config, widget_id_of, _PRINT_TZ, _PRINT_LOCALE, _REFLECT_COLORS, _PRINT_DRAFT
+from .pdf_common import _esc, _placeholder, _cell_html, widget_id_of, hex_color, _PRINT_TZ, _PRINT_LOCALE, _REFLECT_COLORS, _PRINT_DRAFT
 
+from .pdf_limits import (MAX_BLOCKS, MAX_CAL_DAYS, MAX_CARDS, MAX_TABLE_CELLS, MAX_TREE_DEPTH,
+                         as_dict, as_list, cut, dicts, doc_note, safe_float, safe_int)   # T2493
 from .pdf_paint import _build_row_paint, _paint_css
 from .pdf_images import _cell_files_html
-from .pdf_data import _raw_cells   # T1481: was a deferred import from the hub, inside _render_table
+from .pdf_data import _raw_cells, _HOST_RECORD   # T1481: was a deferred import from the hub, inside _render_table
+from .pdf_timeline import _render_timeline           # noqa: F401  (T2493: re-export)
 from .pdf_route import (                             # noqa: F401  (T1481: re-export, KL-546)
     _render_route, _js_round, _fmt_dist, _fmt_dur, _metres, _seconds, _leg_html, _planned_line,
 )
@@ -47,11 +49,7 @@ def _colgroup(col_models, cols, lead_pct=_LEAD_COL_PCT):
     lead = col_models[0] == '__rownum__'
     px = []
     for c in (cols or []):
-        try:
-            w = float((c or {}).get('width') or 0)
-        except (TypeError, ValueError):
-            w = 0.0
-        px.append(w if w > 0 else 0.0)
+        px.append(safe_float(c.get('width') if isinstance(c, dict) else 0, 0.0, 0.0, 10_000.0))
     if len(px) != ncol - (1 if lead else 0) or not any(px):
         return ''                       # widths absent or out of step -> equal columns
     avg = sum(px) / len(px)
@@ -85,7 +83,7 @@ def _colgroup(col_models, cols, lead_pct=_LEAD_COL_PCT):
 # ── table widget (the whole point of server-side rendering) ──────────────────
 def _render_table(w, state, current, page_id):
     wid = widget_id_of(w)
-    table_id = state.get('tableId') or ((w.get('shared') or {}).get('tableId')) or widget_config(w).get('tableId')
+    table_id = state.get('tableId')      # T2493: bind_state put the widget's own table here
     if table_id is None:
         return _placeholder('No table selected')
 
@@ -100,7 +98,8 @@ def _render_table(w, state, current, page_id):
         'rowNumbers':   state.get('rowNumbers') or 'none',
         'hierarchy':    state.get('hierarchy'),   # T2151: backend/export_tree.py
         'pageId':       page_id,
-        'widgetId':     state.get('actionWidgetId') or wid,
+        'widgetId':     wid,
+        'recordTableId': _HOST_RECORD.get(),   # T2493
         'dateDisplay':  True,          # T803: dates as the grid shows them, not ISO
         'tz':           _PRINT_TZ.get(),
         # T882: _build_export resolves the widget through the page config to gate
@@ -165,6 +164,8 @@ def _render_table(w, state, current, page_id):
     out.append('</tr></thead><tbody>')
 
     ncol = len(headers)
+    n_rows = len(rows)
+    rows, more = cut(rows, max(1, MAX_TABLE_CELLS // max(1, ncol)), 'rows')     # T2493 (R2-67)
     for er in rows:
         kind = er.get('kind')
         cells = er.get('cells') or []
@@ -202,7 +203,7 @@ def _render_table(w, state, current, page_id):
             a = aligns[ci] if ci < len(aligns) else 'left'
             if kind == 'data' and ch:
                 inner = ''.join(
-                    '<span class="chip" style="background:%s;color:%s">%s</span>' % (_esc(bg), _esc(fg), _esc(txt))
+                    '<span class="chip" style="background:%s;color:%s">%s</span>' % (hex_color(bg, '#edf0f4'), hex_color(fg, '#374151'), _esc(txt))
                     for (txt, bg, fg) in ch)
             elif kind == 'data' and ci in img_cols:
                 # T799: every file in the cell, not just the first -- the flattened
@@ -216,9 +217,9 @@ def _render_table(w, state, current, page_id):
             out.append('<td class="a-%s"%s>%s</td>' % (a, st, inner))
         out.append('</tr>')
     out.append('</tbody></table>')
-    if not rows:
+    if not n_rows:
         out.append('<div class="ph">No rows</div>')
-    return ''.join(out)
+    return ''.join(out) + more
 
 _CARD_LIMIT = 400          # cards on one printout; beyond this the document is unusable
 
@@ -226,13 +227,11 @@ def _card_fields(card):
     """The card's text slots, in render order. v2 = slot1 + slot2Fields; legacy =
     lines[].fields[] (MiniatureCard keeps both alive, so the printout must too)."""
     s1 = card.get('slot1FieldId')
-    s2 = [f.get('fieldId') for f in (card.get('slot2Fields') or []) if isinstance(f, dict) and f.get('fieldId')]
+    s2 = [f.get('fieldId') for f in dicts(card.get('slot2Fields')) if isinstance(f, dict) and f.get('fieldId')]
     if s1 or s2:
-        return s1, [(f.get('fieldId'), (f.get('label') or '')) for f in (card.get('slot2Fields') or [])
+        return s1, [(f.get('fieldId'), (f.get('label') or '')) for f in dicts(card.get('slot2Fields'))
                     if isinstance(f, dict) and f.get('fieldId')]
-    lines = card.get('lines') or []
-    flat = [(f.get('fieldId'), '') for ln in lines for f in (ln.get('fields') or [])
-            if isinstance(f, dict) and f.get('fieldId')]
+    flat = [(f.get('fieldId'), '') for ln in dicts(card.get('lines')) for f in dicts(ln.get('fields')) if f.get('fieldId')]
     return (flat[0][0] if flat else None), flat[1:]
 
 # T795/T802: card metrics on paper, derived from the SCREEN metrics the client
@@ -260,10 +259,7 @@ _CARD_CFG_PX = {'S': {'photoHeight': 64, 'minW': 150},
 
 def _card_photo_h(card):
     """px for --ph-h, or None when the view does not describe its photo box."""
-    try:
-        h = float(card.get('photoHeight') or 0)
-    except (TypeError, ValueError):
-        return None
+    h = safe_float(card.get('photoHeight'), 0.0, 0.0, 10_000.0)
     if h <= 0:
         return None
     return max(_PH_PRINT_MIN, min(_PH_PRINT_MAX, int(round(h * _CARD_PRINT_SCALE))))
@@ -273,10 +269,7 @@ def _card_min_w(card):
     drops a column. The COUNT is deliberately not computed here: auto-fill lets
     Chromium measure the widget's real printed box, so the widget's span and the
     page orientation are honoured without the renderer knowing either."""
-    try:
-        w = float(card.get('minW') or 0)
-    except (TypeError, ValueError):
-        return None
+    w = safe_float(card.get('minW'), 0.0, 0.0, 10_000.0)
     if w <= 0:
         return None
     return max(_MINW_PRINT_MIN, min(_MINW_PRINT_MAX, int(round(w * _CARD_PRINT_SCALE))))
@@ -342,33 +335,30 @@ def _render_tree(rows, tree, card, photos, paint=None):
     PX_MAP-sized thumbnail needs a CSS change in pdf_common, and a wrong photo
     size is cheaper than a wrong row order.
     """
-    meta = tree.get('rows') or {}
-    rh = tree.get('rowHeight')
-    try:
-        rh = int(rh)
-    except (TypeError, ValueError):
-        rh = 2
-    labels = tree.get('labels') or {}
+    meta = as_dict(tree.get('rows'))
+    rh = safe_int(tree.get('rowHeight'), 2)
+    labels = as_dict(tree.get('labels'))
+    rows, more = cut([r for r in rows if r.get('kind') == 'data'], MAX_CARDS, 'records')     # T2493 (R2-67)
     # Screen falls back to the field title for an untouched label; paper does
     # not (_card_fields). The client resolves labels; paper obeys rowHeight.
     card2 = dict(card or {})
-    s2 = [f for f in (card.get('slot2Fields') or []) if isinstance(f, dict)]
+    s2 = [f for f in dicts(card.get('slot2Fields')) if isinstance(f, dict)]
     card2['slot2Fields'] = ([dict(f, label=(f.get('label') or labels.get(str(f.get('fieldId')), ''))) for f in s2]
                             if rh >= 1 else [dict(f, label='') for f in s2])
     out = []
     for r in rows:
         if r.get('kind') != 'data':
             continue
-        m = meta.get(str(r.get('rowid'))) or meta.get(r.get('rowid')) or {}
+        m = as_dict(meta.get(str(r.get('rowid'))) or meta.get(r.get('rowid')))
         path = bool(m.get('path'))
-        depth = max(0, int(m.get('depth') or 0))
+        depth = safe_int(m.get('depth'), 0, 0, MAX_TREE_DEPTH)      # deeper rows stay, at the deepest indent
         # A path row keeps its muting and gets NO rule colour -- T1394's decision, mirrored.
         html = _card_html(r, card2, photos, compact=(rh == 0), paint=(None if path else paint))
         out.append('<div class="tr-row%s" style="margin-left:%dpx"%s>%s</div>'
                    % (' tr-path' if path else '', depth * 14, ' data-tree-path="1"' if path else '', html))
     if not out:
         return _placeholder('No records')
-    return '<div class="tree">%s</div>' % ''.join(out)
+    return '<div class="tree">%s</div>%s' % (''.join(out), more)
 
 
 def _render_kanban(rows, kb, card, photos, paint=None):
@@ -388,15 +378,17 @@ def _render_kanban(rows, kb, card, photos, paint=None):
         key = (r['val'].get(stack_fid) or '').strip() or '__none__'
         buckets.setdefault(key, []).append(r)
 
-    out = []
+    out, left = [], MAX_CARDS       # T2493 (R2-67): one budget for the whole board, and a column says what it left out
     for c in cols:
         key = str(c['key'])
         cards = buckets.get(key, [])
         label = c.get('label') or ('Uncategorized' if key == '__none__' else key)
         cnt = (' <span class="cnt">(%d)</span>' % len(cards)) if kb.get('showCount') is not False else ''
+        shown, more = cut(cards, min(_CARD_LIMIT, left), 'cards')
+        left -= len(shown)
         out.append('<div class="kb-col"><div class="kb-h">%s%s</div>%s</div>'
                    % (_esc(label), cnt,
-                      ''.join(_card_html(r, card, photos, compact=True, paint=paint) for r in cards[:_CARD_LIMIT])
+                      (''.join(_card_html(r, card, photos, compact=True, paint=paint) for r in shown) + more)
                       or '<div class="ph">—</div>'))
     return '<div class="kb" style="grid-template-columns:repeat(%d,1fr)">%s</div>' % (len(cols), ''.join(out))
 
@@ -425,6 +417,24 @@ def _cal_ev_vars(cal):
 # case table shared with the screen's copy. See backend/calendar_spans.py.
 from .calendar_spans import _MAX_SPAN_DAYS, _day_key, _span_keys, _span_seg   # noqa: F401
 from .pdf_special_days import _special_day_css, _special_day_label   # T2151
+
+
+def _iso_day(v):
+    import datetime as _dt
+    try:
+        return isinstance(v, str) and len(v) == 10 and bool(_dt.date.fromisoformat(v))
+    except ValueError:
+        return False
+
+
+def _cap_events(buckets):
+    """T2493 (R2-75): at most MAX_BLOCKS events in one calendar, whole days first."""
+    left, total = MAX_BLOCKS, sum(len(v) for v in buckets.values())
+    for k in sorted(buckets):
+        buckets[k] = buckets[k][:left]
+        left -= len(buckets[k])
+    if total > MAX_BLOCKS:
+        doc_note('Only the first %d of %d calendar events are printed' % (MAX_BLOCKS, total))
 
 
 def _render_calendar(rows, cal, paint=None, photo_fetch=None, special=None):
@@ -505,7 +515,7 @@ def _render_calendar(rows, cal, paint=None, photo_fetch=None, special=None):
             legacy = (r.get('chips') or {}).get(cal.get('colorByFieldId'))
             if legacy:
                 _txt, bg, fg = legacy[0]
-                style += 'background:%s;color:%s;' % (_esc(bg), _esc(fg))
+                style += _paint_css((hex_color(bg), hex_color(fg), None))
         # T291: label thumbnail, same side as on screen. The text keeps its own
         # ellipsis span; .cal-e turns flex only when an image is present so the
         # plain-text path renders byte-identically to before.
@@ -518,7 +528,7 @@ def _render_calendar(rows, cal, paint=None, photo_fetch=None, special=None):
         return '<div class="%s"%s>%s</div>' % (cls, (' style="%s"' % style) if style else '', inner)
 
     scale = cal.get('scale')
-    days = [d for d in (cal.get('days') or []) if isinstance(d, str)]
+    days = [d for d in as_list(cal.get('days')) if _iso_day(d)][:MAX_CAL_DAYS]
     if scale and scale != 'month' and days:
         title_fid = cal.get('titleFieldId')
         dayset = set(days)
@@ -537,6 +547,7 @@ def _render_calendar(rows, cal, paint=None, photo_fetch=None, special=None):
                                 days[0], days[-1]):
                 if k in dayset:
                     by_key.setdefault(k, []).append(r)
+        _cap_events(by_key)
         wd = ('Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun')
         # T298: thumbnails for the events that will actually print (no per-day cap
         # on the strip), fetched in ONE call.
@@ -579,10 +590,10 @@ def _render_calendar(rows, cal, paint=None, photo_fetch=None, special=None):
         return ('<div style="%s">' % _cal_ev_vars(cal)
                 + '<div class="cal-t">' + _esc(span) + '</div>' + ''.join(tables) + '</div>')
 
-    cur = cal.get('cursor') or {}
+    cur = as_dict(cal.get('cursor'))
     today = _dt.date.today()
-    y = int(cur.get('y') or today.year)
-    m = int(cur.get('m') if cur.get('m') is not None else today.month - 1) + 1   # cursor.m is 0-based (JS)
+    y = safe_int(cur.get('y') or today.year, today.year, 1900, 2200)      # T2493 (R2-75)
+    m = safe_int(cur.get('m'), today.month - 1) + 1   # cursor.m is 0-based (JS)
     if not 1 <= m <= 12:
         m = today.month
 
@@ -607,6 +618,7 @@ def _render_calendar(rows, cal, paint=None, photo_fetch=None, special=None):
             if _from <= k <= _to:
                 by_day.setdefault(int(k[8:10]), []).append(r)
 
+    _cap_events(by_day)
     title_fid = cal.get('titleFieldId')
     # T744: the day-cell chip budget mirrors the widget's own row-height setting
     # (SIZE_CHIPS in Calendar/index.jsx). 'auto' grows the row and hides NOTHING,
@@ -648,250 +660,3 @@ def _render_calendar(rows, cal, paint=None, photo_fetch=None, special=None):
     return ('<div style="%s"><div class="cal-t">%s %d</div>'
             '<table class="cal"><thead><tr>%s</tr></thead><tbody>%s</tbody></table></div>'
             % (_cal_ev_vars(cal), _MONTHS[m - 1], y, head, ''.join(body)))
-
-
-# ── the timeline, in four steps ──────────────────────────────────────────────
-# T1481: _render_timeline was 200 lines, the longest function in the print stack,
-# and its four steps were separated only by blank lines and a comment. They are
-# separated by NAME now, in the order the Gantt is actually built: rows become
-# dated bars, the state becomes a frame, visible bars become swimlanes, and the
-# edges become arrows between bars already placed. Nothing moved but the lines --
-# test_pdf_timeline.py passes unchanged, which is the whole claim.
-
-
-def _tl_date(v):
-    """A date cell -> date, or None. Timeline values arrive as text."""
-    try:
-        return _dt.date.fromisoformat(str(v or '')[:10])
-    except ValueError:
-        return None
-
-
-def _tl_pct(v):
-    """A progress cell -> 0..100, or None."""
-    try:
-        return max(0.0, min(100.0, float(str(v).replace('%', '').replace(',', '.').strip() or 0)))
-    except (TypeError, ValueError):
-        return None
-
-
-def _timeline_bars(rows, tl, paint):
-    """The dated rows as bars, before any geometry. -> (bars, unscheduled_count).
-    A row with no start is COUNTED as unscheduled rather than dropped, and an End
-    before its Start is kept and flagged (`bad`) -- hiding it would hide the data
-    error the person holding the paper needs to see."""
-    sf, ef = tl.get('startFieldId'), tl.get('endFieldId')
-    lab, grp = tl.get('labelFieldId'), tl.get('groupFieldId')
-    prog = tl.get('progressFieldId')   # T1322: 0-100 -> the bar's left share, darker
-    bars, unsched = [], 0
-    for r in rows:
-        if r['kind'] != 'data':
-            continue
-        s = _tl_date(r['val'].get(sf))
-        if s is None:
-            unsched += 1
-            continue
-        e = _tl_date(r['val'].get(ef)) if ef else None
-        bad = bool(e and e < s)
-        milestone = bool(ef) and e is None
-        p = paint(r.get('rowid'), r.get('chips')) if paint else None
-        bars.append({'id': str(r.get('rowid')), 's': s, 'e': (s if (e is None or bad) else e), 'bad': bad, 'ms': milestone,
-                     'label': (r['val'].get(lab) or r['val'].get(sf) or ''), 'group': (r['val'].get(grp) or ''),
-                     'bg': (p[0] if p else None), 'progress': _tl_pct(r['val'].get(prog)) if prog else None})
-    return bars, unsched
-
-
-def _timeline_frame(tl, bars):
-    """The window the bars are laid into -> (start_date, days). From the SCREEN
-    when the print state carries one, else the data's own span: an old bundle
-    still prints, it simply scales to its rows the way it did before T1321."""
-    import datetime as _dt
-    win = tl.get('window') or {}
-    ws = _tl_date(win.get('start'))
-    wd = int(win.get('days') or 0)
-    if ws is None or wd <= 0:
-        lo = min(b['s'] for b in bars) if bars else _dt.date.today()
-        hi = max(b['e'] for b in bars) if bars else lo
-        ws, wd = lo, max(1, (hi - lo).days + 1)
-    return ws, wd
-
-
-def _timeline_lanes(visible, grp, groups_cfg):
-    """Bars grouped into swimlanes in the SCREEN's order -> [('header', label,
-    count, collapsed) | ('bar', bar)]. Groups the screen did not list (a value
-    that arrived after the print state was built) go alphabetical after it, and
-    "No group" is always last. No group field -> one line per bar, no headers."""
-    if not grp:
-        return [('bar', b) for b in visible]
-    lanes = []
-    by_key = {}
-    for b in visible:
-        by_key.setdefault(b['group'], []).append(b)
-    # The screen's order (its "No group" lane is keyed '__none__'); groups the
-    # screen did not list (a value that arrived after the print state was
-    # built) go alphabetical after it; "No group" always last.
-    keys = []
-    for g in groups_cfg:
-        k = '' if g.get('key') == '__none__' else (g.get('label') or '')
-        if k in by_key and k not in {kk for kk, _ in keys}:
-            keys.append((k, bool(g.get('collapsed'))))
-    listed = {kk for kk, _ in keys}
-    keys += [(k, False) for k in sorted(k for k in by_key if k != '' and k not in listed)]
-    if '' in by_key and '' not in listed:
-        keys.append(('', False))
-    for k, collapsed in keys:
-        lanes.append(('header', ('No group' if k == '' else k), len(by_key[k]), collapsed))
-        if not collapsed:
-            lanes.extend(('bar', b) for b in by_key[k])
-    return lanes
-
-
-def _timeline_deps(edges, pos, row_h):
-    """The dependency arrows -> [<path>]. Predecessor end to successor start,
-    elbowed, and only between two bars that are BOTH placed: an arrow to a bar
-    outside the window would point at nothing."""
-    out = []
-    for pred, succ in edges:
-        a, c = pos.get(str(pred)), pos.get(str(succ))
-        if not a or not c:
-            continue
-        x1, y1, x2, y2 = a[1], a[2], c[0], c[2]
-        if x2 - x1 >= 6:
-            mx = x1 + max(6.0, (x2 - x1) / 2.0)
-            d = 'M%.1f,%.1f H%.1f V%.1f H%.1f' % (x1, y1, mx, y2, x2)
-        else:
-            dy = row_h / 2.0 if y2 >= y1 else -row_h / 2.0
-            d = 'M%.1f,%.1f H%.1f V%.1f H%.1f V%.1f H%.1f' % (x1, y1, x1 + 6, y1 + dy, x2 - 6, y2, x2)
-        out.append('<path d="%s" fill="none" stroke="#6b7280" stroke-width="0.8" marker-end="url(#tlarr)"/>' % d)
-    return out
-
-def _render_timeline(rows, tl, paint=None):
-    """T1321: the Gantt as the screen shows it. The client's print state carries
-    the FRAME -- window (start, days, zoom), axis ticks, the Today line, swimlane
-    order with collapsed state, dependency edges -- and this lays the fetched rows
-    into it: bars clamped at the window edges, milestones (an End field but no
-    End) as diamonds, an End before its Start flagged, labels beside bars too
-    short to hold them, arrows predecessor-end -> successor-start, and a footer
-    counting what the frame does not show (unscheduled / outside the window /
-    collapsed). Pre-T1321 this scaled to the data's whole span (one year-long row
-    squashed a project to 5% of the width) with no ticks, no Today, no lanes.
-    Falls back to the data span when the state carries no window (old bundles)."""
-    import datetime as _dt
-    if not tl.get('startFieldId'):
-        return _placeholder('Timeline has no start field')
-    grp = tl.get('groupFieldId')          # the lanes are decided here, the bars in _timeline_bars
-
-    bars, unsched = _timeline_bars(rows, tl, paint)
-    if not bars:
-        return _placeholder('No dated records' + (' (%d unscheduled)' % unsched if unsched else ''))
-
-    ws, wd = _timeline_frame(tl, bars)
-    axis = tl.get('axis') or []
-    today_pct = tl.get('todayPct')
-    groups_cfg = tl.get('groups') or []
-    edges = tl.get('edges') or []
-    row_h = {'S': 13, 'M': 16, 'L': 20}.get(str(tl.get('rowHeight') or 'M'), 16)
-
-    W, LEFT, HEAD = 760, 0, 14
-    def x_of(day):
-        return LEFT + (W - LEFT) * ((day - ws).days / wd)
-
-    # Geometry per bar (screen rule: end inclusive, clamp at the edges, hide what
-    # lies wholly outside the window).
-    visible, outside = [], 0
-    for b in bars:
-        x1, x2 = x_of(b['s']), x_of(b['e'] + _dt.timedelta(days=1))
-        if x2 <= LEFT or x1 >= W:
-            outside += 1
-            continue
-        b['clampL'], b['clampR'] = x1 < LEFT, x2 > W
-        b['x1'], b['x2'] = max(LEFT, x1), min(W, x2)
-        visible.append(b)
-    visible.sort(key=lambda b: b['s'])
-
-    lanes = _timeline_lanes(visible, grp, groups_cfg)
-
-    collapsed_n = sum(c for kind, *rest in lanes if kind == 'header' and rest[2] for c in [rest[1]])
-    shown = [l for l in lanes if l[0] == 'bar']
-    if len(shown) > _CARD_LIMIT:
-        cut = len(shown) - _CARD_LIMIT
-        keep, n = [], 0
-        for l in lanes:
-            if l[0] == 'bar':
-                n += 1
-                if n > _CARD_LIMIT:
-                    continue
-            keep.append(l)
-        lanes = keep
-        outside += cut
-
-    y = HEAD + 6
-    pos = {}
-    out = []
-    # axis ticks + gridlines
-    acc = 0.0
-    for t in axis:
-        xp = LEFT + (W - LEFT) * acc / 100.0
-        out.append('<line x1="%.1f" y1="%d" x2="%.1f" y2="__H__" stroke="#e5e7eb" stroke-width="0.5"/>' % (xp, HEAD, xp))
-        out.append('<text x="%.1f" y="%d" class="tk">%s</text>' % (xp + 2, HEAD - 4, _esc(str(t.get('label') or ''))))
-        acc += float(t.get('widthPct') or 0)
-    if not axis:
-        out.append('<text x="0" y="%d" class="tk">%s</text>' % (HEAD - 4, _esc(ws.isoformat())))
-        out.append('<text x="%d" y="%d" class="tk" text-anchor="end">%s</text>' % (W, HEAD - 4, _esc((ws + _dt.timedelta(days=wd - 1)).isoformat())))
-    for l in lanes:
-        if l[0] == 'header':
-            _, label, count, collapsed = l
-            out.append('<rect x="0" y="%d" width="%d" height="%d" fill="#f3f4f6"/>' % (y, W, row_h))
-            out.append('<text x="4" y="%d" class="tk" font-weight="bold">%s  %d%s</text>'
-                       % (y + row_h - 4, _esc(str(label))[:60], count, ' (collapsed)' if collapsed else ''))
-            y += row_h
-            continue
-        b = l[1]
-        col = b['bg'] or '#94a3b8'
-        cy = y + row_h / 2.0
-        if b['ms']:
-            cx = b['x1'] + min(6.0, (b['x2'] - b['x1']) / 2.0)
-            r = row_h * 0.32
-            out.append('<polygon points="%.1f,%.1f %.1f,%.1f %.1f,%.1f %.1f,%.1f" fill="%s"/>'
-                       % (cx, cy - r, cx + r, cy, cx, cy + r, cx - r, cy, col))
-            pos[b['id']] = (cx - r, cx + r, cy)
-            lx = cx + r + 3
-            out.append('<text x="%.1f" y="%.1f" class="tk" fill="#374151">%s</text>' % (lx, cy + 3, _esc(str(b['label']))[:60]))
-        else:
-            w = max(2.0, b['x2'] - b['x1'])
-            out.append('<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" rx="%s" fill="%s"%s/>'
-                       % (b['x1'], y + 2, w, row_h - 4, '0' if (b['clampL'] or b['clampR']) else '3', col,
-                          ' stroke="#dc2626" stroke-width="1"' if b['bad'] else ''))
-            pos[b['id']] = (b['x1'], b['x2'], cy)
-            if b.get('progress'):
-                out.append('<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" rx="3" fill="#000" fill-opacity="0.18"/>'
-                           % (b['x1'], y + 2, w * b['progress'] / 100.0, row_h - 4))
-            text = _esc(str(b['label']))[:60] + (' (end before start)' if b['bad'] else '')
-            if w >= len(text) * 4.6 + 8:        # fits inside at 8px (tk)
-                out.append('<text x="%.1f" y="%.1f" class="tk" fill="#111827">%s</text>' % (b['x1'] + 4, cy + 3, text))
-            else:
-                out.append('<text x="%.1f" y="%.1f" class="tk" fill="#374151">%s</text>' % (b['x2'] + 3, cy + 3, text))
-        y += row_h
-    H = y + 12
-    # today line
-    if today_pct is not None:
-        try:
-            tx = LEFT + (W - LEFT) * float(today_pct) / 100.0
-            out.append('<line x1="%.1f" y1="%d" x2="%.1f" y2="%d" stroke="#dc2626" stroke-width="1"/>' % (tx, HEAD, tx, y))
-            out.append('<circle cx="%.1f" cy="%d" r="2" fill="#dc2626"/>' % (tx, HEAD))
-        except (TypeError, ValueError):
-            pass
-    out += _timeline_deps(edges, pos, row_h)
-    svg = ''.join(out).replace('__H__', str(y))
-    notes = []
-    if unsched:
-        notes.append('%d unscheduled' % unsched)
-    if outside:
-        notes.append('%d outside this window' % outside)
-    if collapsed_n:
-        notes.append('%d in collapsed groups' % collapsed_n)
-    foot = ('<div class="tk" style="font-size:8px;color:#6b7280;margin-top:2px">%s</div>' % _esc(' · '.join(notes))) if notes else ''
-    return ('<div class="chart"><svg viewBox="0 0 %d %d" preserveAspectRatio="xMidYMid meet">'
-            '<defs><marker id="tlarr" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="5" markerHeight="5" orient="auto">'
-            '<path d="M0,0 L6,3 L0,6 z" fill="#6b7280"/></marker></defs>%s</svg>%s</div>'
-            % (W, H, svg, foot))

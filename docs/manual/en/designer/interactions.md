@@ -20,7 +20,9 @@ How strict it is:
 
 ## Viewer toolbar
 
-These tools are for tables and lists. Kanban has **Search**, **Filter** and **Group**, and they are on from the start. In other views they are off until you switch them on.
+These tools are for tables and lists. Kanban has **Search**, **Filter** and **Group**, and they are on from the start. A tree has its own search and row height. Other views do not have them.
+
+The table says where a tool is available. In a new table **Search**, **Sort**, **Filter** and **Group** are on and the rest is off. In a new list all of them are off.
 
 | Switch | What people can do | Table | List |
 |---|---|---|---|
@@ -30,7 +32,7 @@ These tools are for tables and lists. Kanban has **Search**, **Filter** and **Gr
 | **Sort** | Choose the order. | Yes | Yes |
 | **Filter** | Add their own conditions with the filter button. | Yes | Yes |
 | **Group** | Group the records by fields. | Yes | Yes |
-| **Save own filters** | Keep a set of filters under a name in their account. See [User filters](user-filters.md#filters-that-people-save-themselves). It works in a table and in a list. | No | No |
+| **Save own filters** | Keep a set of filters under a name in their account. See [User filters](user-filters.md#filters-that-people-save-themselves). It works in a table and in a list. | Yes | Yes |
 | **Fill handle (selection mode)** | Select cells and drag the small square to copy a value down, as in a spreadsheet. | Yes | No |
 | **Summary footer** | See a row with sums and counts under the table. | Yes | No |
 
@@ -41,7 +43,7 @@ Everything that people choose here is only for them. Your settings stay the star
 | Switch | What people can do | Default |
 |---|---|---|
 | **Import (CSV / XLSX / XLS)** | Load a file into the table. See [Import](../database/import.md). | Off |
-| **Export (CSV / XLSX)** | Download the rows as a file. | On |
+| **Export (CSV / XLSX)** | Download the rows as a file. | Off; on in a pivot |
 | **File name (empty = table name + date)** | The name of the exported file. You can insert the name of the view and of the widget with the plus button. The preview under the box ends in .csv / .xlsx, because the file is a spreadsheet, not a PDF. | Empty |
 | **Export PDF** | Print the widget or save it as PDF. Its settings are in [Print and export](print-export.md). | Off |
 | **Print / PDF of this list** | Only for the list that opens from a number or a chart. Shows the printer in its header. When it is off, the server refuses the print as well. | On |

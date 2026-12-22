@@ -12,6 +12,7 @@ import json
 
 from .observability.swallow import swallowed
 from .pdf_common import _placeholder, widget_id_of, _PRINT_LOCALE
+from .pdf_limits import MAX_CHART_PX, safe_int
 from .pdf_svg import (_svg_bar, _svg_line, _svg_area, _svg_scatter, _svg_funnel,
                       _svg_pie, _series_fills, _chart_legend)
 from .pdf_progress import bar_tone, render_progress   # T2169
@@ -36,7 +37,7 @@ def _render_chart(w, state, current, page_id):
     if not cats or not series:
         return _placeholder('No chart data')
 
-    ctype = (state.get('chartType') or 'bar').lower()
+    ctype = str(state.get('chartType') or 'bar').lower()
     # T2169: the progress bar has no axes and its own block (bar + legend with
     # counts), so it answers before the axis-chart geometry below is computed.
     if ctype == 'progress':
@@ -47,9 +48,9 @@ def _render_chart(w, state, current, page_id):
         series = [dict(s, color=bar_tone(s['color'])) if s.get('color') else s for s in series]
     fills = _series_fills(series, state, grouped)
 
-    horizontal = (state.get('orientation') or 'vertical').lower() == 'horizontal'
-    stacked = (state.get('stacking') or 'none').lower() != 'none'
-    vw, vh = 640, max(220, int(state.get('heightPx') or 260))
+    horizontal = str(state.get('orientation') or 'vertical').lower() == 'horizontal'
+    stacked = str(state.get('stacking') or 'none').lower() != 'none'
+    vw, vh = 640, safe_int(state.get('heightPx') or 260, 260, 220, MAX_CHART_PX)      # T2493 (R2-67)
 
     # T1527: every type the screen offers has an arm here, and the `else` is now
     # reachable only by a type that does not exist. It used to catch `scatter`, which

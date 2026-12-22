@@ -76,14 +76,14 @@ check('valToField({formula:true}) -> advanced', eq(G.valToField({ text: 'today()
 check('valToField coerces non-string text', eq(G.valToField({ text: 5, formula: false }), { text: '5', advanced: false }));
 
 // ---- {{trigger}} substitution ------------------------------------------------
-const REF = "get('previous_node." + G.TRIGGER_TOKEN + ".id')";
-check('subText substitutes the token', G.subText(REF, 42) === "get('previous_node.42.id')");
+const REF = "get('previous_node." + G.TRIGGER_TOKEN + ".0.id')";
+check('subText substitutes the token', G.subText(REF, 42) === "get('previous_node.42.0.id')");
 check('subText substitutes every occurrence',
   G.subText(G.TRIGGER_TOKEN + '/' + G.TRIGGER_TOKEN, 7) === '7/7');
 check('subField leaves plain literals verbatim',
   eq(G.subField({ text: G.TRIGGER_TOKEN, advanced: false }, 7), { text: G.TRIGGER_TOKEN, advanced: false }));
 check('subField substitutes inside formulas',
-  G.subField({ text: REF, advanced: true }, 7).text === "get('previous_node.7.id')");
+  G.subField({ text: REF, advanced: true }, 7).text === "get('previous_node.7.0.id')");
 
 // ---- triggerToDraft ----------------------------------------------------------
 check('periodic trigger defaults', eq(G.triggerToDraft({ type: 'periodic' }),
@@ -106,7 +106,7 @@ check('http draft kind/method/bodyType', httpDraft.kind === 'http' && httpDraft.
 check('http url literal untouched', eq(httpDraft.url, { text: 'https://x.example/hook', advanced: false }));
 check('http header formula substituted', httpDraft.headers[0].key === 'X-Row' &&
   httpDraft.headers[0].value.advanced === true &&
-  httpDraft.headers[0].value.text === "get('previous_node.5.id')");
+  httpDraft.headers[0].value.text === "get('previous_node.5.0.id')");
 check('http bodyType default', G.actionToDraft({ type: 'http_request', url: 'u' }, 1).bodyType === 'none');
 
 const updDraft = G.actionToDraft({
@@ -118,7 +118,7 @@ const updDraft = G.actionToDraft({
   ],
 }, 5);
 check('update draft kind/subtype/tableId', updDraft.kind === 'row' && updDraft.subtype === 'update' && updDraft.tableId === 853);
-check('update rowId formula substituted', updDraft.rowId.advanced === true && updDraft.rowId.text === "get('previous_node.5.id')");
+check('update rowId formula substituted', updDraft.rowId.advanced === true && updDraft.rowId.text === "get('previous_node.5.0.id')");
 check('update mappings enabled + ids kept', updDraft.mappings.length === 2 &&
   updDraft.mappings.every(m => m.enabled === true) && updDraft.mappings[0].fieldId === 8497);
 check('update literal mapping untouched', eq(updDraft.mappings[1].value, { text: 'Done', advanced: false }));
@@ -134,7 +134,7 @@ const updSvc = G.draftToService(updNode, updDraft);
 check('svc echoes upsert type', updSvc.type === 'local_baserow_upsert_row');
 check('svc table_id numeric', updSvc.table_id === 853);
 check('svc row_id formula verbatim + versioned', eq(updSvc.row_id,
-  { formula: "get('previous_node.5.id')", version: G.FORMULA_VERSION, mode: 'simple' }));
+  { formula: "get('previous_node.5.0.id')", version: G.FORMULA_VERSION, mode: 'simple' }));
 check('svc mapping advanced verbatim', eq(updSvc.field_mappings[0],
   { field_id: 8497, enabled: true, value: { formula: 'today()', version: G.FORMULA_VERSION, mode: 'simple' } }));
 check('svc mapping literal quoted', updSvc.field_mappings[1].value.formula === "'Done'");
@@ -155,21 +155,21 @@ const delSvc = G.draftToService(
   { type: 'local_baserow_delete_row', service: { type: 'local_baserow_delete_row' } },
   G.actionToDraft({ type: 'local_baserow_delete_row', tableId: 9, rowId: { text: REF, formula: true } }, 3));
 check('delete svc row-only', delSvc.table_id === 9 && !('field_mappings' in delSvc) &&
-  delSvc.row_id.formula === "get('previous_node.3.id')");
+  delSvc.row_id.formula === "get('previous_node.3.0.id')");
 
 const httpSvc = G.draftToService({ type: 'http_request', service: { type: 'http_request' } }, httpDraft);
 check('http svc literal url quoted', httpSvc.url.formula === "'https://x.example/hook'");
-check('http svc header formula verbatim', httpSvc.headers[0].value.formula === "get('previous_node.5.id')");
+check('http svc header formula verbatim', httpSvc.headers[0].value.formula === "get('previous_node.5.0.id')");
 
 // Router edge conditions are RAW formula strings — never auto-quoted.
 const routerSvc = G.draftToService({ type: 'router', service: { type: 'router' } }, {
   kind: 'router', defaultLabel: 'Else',
-  edges: [{ uid: 'u-1', label: 'Done', order: null, formula: "get('previous_node.5.field_8496') = 'Done'" }],
+  edges: [{ uid: 'u-1', label: 'Done', order: null, formula: "get('previous_node.5.0.field_8496') = 'Done'" }],
 });
 check('router svc type + default label', routerSvc.type === 'router' && routerSvc.default_edge_label === 'Else');
 check('router edge uid kept + condition raw', routerSvc.edges[0].uid === 'u-1' &&
   eq(routerSvc.edges[0].condition,
-    { mode: 'simple', version: G.FORMULA_VERSION, formula: "get('previous_node.5.field_8496') = 'Done'" }));
+    { mode: 'simple', version: G.FORMULA_VERSION, formula: "get('previous_node.5.0.field_8496') = 'Done'" }));
 
 const perSvc = G.draftToService({ type: 'periodic', service: { type: 'periodic' } },
   G.triggerToDraft({ type: 'periodic', interval: 'WEEK', hour: 6, minute: 15 }));

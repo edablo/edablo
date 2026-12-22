@@ -39,7 +39,7 @@ A kanban board shows records as cards in columns. Each column is one value of a 
 
 | Setting | What it does | Default |
 |---|---|---|
-| **Photo (top of card)** | A picture across the top of the card. **Remove** takes it away. | **(none)** |
+| **Photo (top of card)** | A picture across the top of the card: an attachment field, or one looked up from a linked table. **Remove** takes it away. | **(none)** |
 | **Row 1 — big value** | The title of the card. | **(primary field)** |
 | Rows 2 and 3 | More fields with their names. They work as described in [cards](cards.md#what-a-card-shows). | empty |
 

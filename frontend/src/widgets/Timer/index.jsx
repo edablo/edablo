@@ -382,7 +382,7 @@ export default function TimerWidget({ config = {}, widgetId = null, actionWidget
               // flex-1's `flex-basis:0%` wins over h-9 on the main axis, so the note
               // field collapsed to the height of its own text (22 px on an iPhone,
               // 36 everywhere else). The select beside it already says sm:w-56.
-              className="sm:flex-1 h-9 rounded-lg border border-line bg-surface px-3 text-sm text-fg placeholder:text-fg-faint focus:border-accent focus:outline-none" />}
+              className="sm:flex-1 min-w-0 h-9 rounded-lg border border-line bg-surface px-3 text-sm text-fg placeholder:text-fg-faint focus:border-accent focus:outline-none" />}
             {running && !nextMode && (
               <button type="button" onClick={() => { setNextMode(true); setNote(''); setLinkId(''); }} disabled={busy}
                 data-timer-switch="1" title={t('timer.startNextTitle')}

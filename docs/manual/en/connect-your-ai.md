@@ -105,9 +105,9 @@ claude.ai connects to an address on the internet and cannot send a token with it
    docker compose logs mcp
    ```
 
-   The log says `one token, secret address /mcp/<secret>`.
+   The log says `one token, secret address /mcp/<secret>`. A warning that `EDABLO_MCP_ALLOWED_HOSTS` is not set is expected here.
 
-3. The address of your connector is `https://<your address>/mcp/<the random text>`. With the `https` profile Caddy already passes `/mcp` on. With your own reverse proxy, send `/mcp` and everything under it to port 8090 of the server (`EDABLO_MCP_BIND`, `EDABLO_MCP_HOST_PORT`).
+3. The address of your connector is `https://<your address>/mcp/<the random text>`. With the `https` profile Caddy already passes `/mcp` on. With your own reverse proxy, send `/mcp` and everything under it to port 8090 of the server (`EDABLO_MCP_BIND`, `EDABLO_MCP_HOST_PORT`). In an installation for many companies `/mcp` answers only on the main address (`EDABLO_DOMAIN`), not on the addresses of the companies.
 
 4. In claude.ai open **Settings → Connectors → Add custom connector**, give it a name and paste the address. Leave the OAuth fields empty.
 
@@ -218,7 +218,7 @@ Changing many records always takes these two steps, whatever the setting.
 
 Open **Workspace → API access**, find the token under **Personal tokens** and click **Revoke**. The next request with it is refused. See [API access](administration/api-access.md#personal-tokens).
 
-To stop the MCP server itself, take `mcp` out of `COMPOSE_PROFILES` and run `docker compose up -d --remove-orphans`.
+To stop the MCP server itself, take `mcp` out of `COMPOSE_PROFILES` and run `docker compose --profile mcp rm -sf mcp`.
 
 ## Stay safe
 

@@ -28,9 +28,14 @@
 # font set -- no @font-face base64 needed); header/footer .pageNumber/.totalPages/
 # .date placeholders substitute correctly; printBackground paints chip fills.
 
+import logging
 import os
 
 import requests
+
+from .pdf_limits import MAX_HTML_CHARS, PrintError
+
+log = logging.getLogger('edablo.pdf_gotenberg')
 
 # Container is published on the host loopback (docker ps: 127.0.0.1:3200->3000).
 # Overridable so a rebuilt server / another deployment can repoint it without a code change.
@@ -72,6 +77,8 @@ def html_to_pdf(index_html: str, header_html: str = "", footer_html: str = "",
     index.html (own <style> required) and are clipped to the top/bottom margins
     declared here -- hence the deliberately roomy _M_TOP/_M_BOTTOM.
     """
+    if len(index_html) > MAX_HTML_CHARS:                    # T2493 (R2-67)
+        raise PrintError('This document is too large to print. Narrow the filter or print one section')
     files = [("files", ("index.html", index_html.encode("utf-8"), "text/html"))]
     if header_html:
         files.append(("files", ("header.html", header_html.encode("utf-8"), "text/html")))
@@ -99,10 +106,11 @@ def html_to_pdf(index_html: str, header_html: str = "", footer_html: str = "",
     try:
         resp = requests.post(GOTENBERG_URL + _ROUTE, files=files, data=data, timeout=_TIMEOUT)
     except Exception as exc:                                    # container down / network
-        raise PdfServiceError(f"PDF service unreachable: {exc}") from exc
+        log.warning('gotenberg unreachable: %s', exc)       # T2493 (R2-71): the address stays in the log
+        raise PdfServiceError('The PDF service is not answering. Try again in a moment') from exc
     if resp.status_code != 200:
-        detail = (resp.text or "")[:300].strip()
-        raise PdfServiceError(f"PDF service returned {resp.status_code}: {detail}")
+        log.warning('gotenberg %s: %s', resp.status_code, (resp.text or '')[:300].strip())
+        raise PdfServiceError('The PDF service could not make this document')
     if not resp.content:
         raise PdfServiceError("PDF service returned an empty document")
     return resp.content

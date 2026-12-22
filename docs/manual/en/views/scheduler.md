@@ -23,7 +23,7 @@ A scheduler is a planning board. Each row is a resource, such as a person or a m
 | **Table** | The table whose records become blocks. In a data widget it is on the **Data Source** tab. Changing it clears the fields below. | not set |
 | **Resource (rows)** | One row for each value: a single select field or a link field. Required. | not set |
 | **Start time** | When the block begins. A date field with time. Required. | not set |
-| **End time** | When the block ends. Without it, a block has a fixed width and cannot be resized: 15 minutes in the day scale, one hour in the week scale and one day in the month scale. | not set |
+| **End time** | When the block ends. Without it, a block is drawn one hour long and cannot be resized. | not set |
 | **Block label** | The text on the block. | primary field |
 
 **Board** holds the time scale and the rules for moving blocks:
@@ -63,7 +63,7 @@ The capacity is for the whole period on screen. If people often switch between w
 - Drag a block sideways to change the time, or up and down to change the resource. Each drag is one undo step.
 - Drag the right edge of a block: **Drag to change the end**.
 - Moves snap to 15 minutes in the day scale, 1 hour in the week scale and 1 day in the month scale. The shortest block is 15 minutes.
-- **Copy week** creates the same blocks one week later, for every resource on screen. One undo removes them. It shows only if dragging is allowed for you.
+- **Copy week** creates the same blocks one week later, for every resource on screen. Only the times, the resource and the text on the block are copied; other fields stay empty. One undo removes them. It shows only if dragging is allowed for you.
 - A click opens the record. With the keyboard, go to a block with Tab and press Enter or Space.
 
 ## Good to know
@@ -71,4 +71,4 @@ The capacity is for the whole period on screen. If people often switch between w
 - Blocks of one resource that overlap are drawn under each other, and the row gets taller. So you see a double booking at once.
 - Dragging works with a mouse. On a phone or tablet, a tap opens the block.
 - New blocks cannot be drawn on the board. Use a [button](../designer/buttons.md) or a table next to it.
-- If the resource field has no values, the board is empty.
+- If the resource field has no values, the board shows only the row for records without a resource. When that row is switched off, the board is empty.

@@ -46,7 +46,7 @@ Also on this tab:
 - The toolbar also shows the number of top records and of all records.
 - **Open the record** by clicking its row.
 - The **Row height** button changes the height for you only. **Reset to default** returns to the designer's choice.
-- Search shows the matches and the path to them. Rows of the path are not matches, so they get no colour rule.
+- Search looks at every field the row shows. It shows the matches and the path to them. Rows of the path are not matches, so they get no colour rule.
 
 ![Searching in a tree, with the Row height menu open](../../../screenshots/daily-tree-search.png)
 

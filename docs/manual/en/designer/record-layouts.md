@@ -53,7 +53,7 @@ Click **Design**. The designer opens from the right with the title **Design layo
 ### Place the parts
 
 1. Move the pointer to the place where you want something and click **+**. The header at the top has its own button with the text **Header — click + to add a field or widget**. It takes only fields and text.
-2. Choose a field of the table, or a widget: section header, text, buttons, stat, stages, signature, history or comments. You can also create a new field.
+2. Choose a field of the table, or a widget: section header, text, buttons, stat, stages, tabs, signature, history or comments. You can also create a new field.
 3. Drag it to its place. Drag an edge to change the size. The card has 24 columns. A new field is 12 columns wide, which is half of the card.
 
 | To do this | Do that |
@@ -222,7 +222,7 @@ The server checks these rules.
 
 | Control | What it does |
 |---|---|
-| **Previous record**, **Next record** | Go to the neighbor in the list that you came from. The numbers show the place, for example 3/12. |
+| **Previous record**, **Next record** | Go to the neighbour in the list that you came from. The numbers show the place, for example 3/12. |
 | **Copy link to this record** | Copies an address that opens this card. If you came through other cards, they are part of the address. The other person must have access. |
 | **Print or save this record as PDF** | Opens the PDF preview. Off until the designer switches it on. |
 | **Restore default width** | Returns to the width that the designer chose. |

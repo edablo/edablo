@@ -63,9 +63,13 @@ In this order it:
 
 It prints no secret and sends nothing anywhere: it downloads Docker images, and Docker's
 packages when it installs Docker. Run again, it only starts and checks an installation that
-already has a `.env`. The questions can be answered in advance, e.g.
-`EDABLO_ADMIN_EMAIL=you@example.com EDABLO_DOMAIN=panel.example.com`; the head of the script
-lists them all. The steps below do the same by hand.
+already has a `.env`. The questions can be answered in advance; the head of the script lists
+the names. They go in front of `sh`, not of `curl`:
+
+    curl -fsSL https://edablo.com/install.sh | EDABLO_ADMIN_EMAIL=you@example.com EDABLO_DOMAIN=panel.example.com sh
+
+Everything is then in `~/edablo`: go there (`cd ~/edablo`) for every command in the sections
+below. Skip 2.1 to 2.4, which do the same by hand, and sign in as section 3 says.
 
 **2.1 Docker** (Ubuntu / Debian; see docs.docker.com for others):
 
@@ -148,7 +152,7 @@ receives `PG_PASS`, the superuser's password. To see the role:
 
     docker compose exec postgres psql -U baserow -d baserow -c "\du edablo_panel"
 
-Invite your team in **Workspace → Users**. Without an [e-mail webhook](#integrations) copy the
+Invite your team in **Workspace → Users**. Without [e-mail set up](#integrations) copy the
 invitation link there and send it yourself.
 
 ## 4. HTTPS
@@ -604,7 +608,7 @@ outside customers and for money. In return:
   ([TRADEMARKS.md](../TRADEMARKS.md)).
 
 The licence text decides, not this summary. If the AGPL does not suit you, ask for a
-commercial licence: open an issue in this repository on GitHub.
+commercial licence: **contact@edablo.com**.
 
 ### Install for many companies
 
@@ -636,8 +640,8 @@ opens it, and only for companies that exist. Behind your own reverse proxy, send
 
 In the operator's panel open **Customers → Add customer**: the company's name, its address
 (the part before your domain) and the e-mail of its owner. The panel creates the company's
-database and workspace and invites the owner. With an [e-mail webhook](#integrations) the
-invitation is sent; without one, copy the link shown and send it yourself. The owner sets
+database and workspace and invites the owner. With [e-mail set up](#integrations) the
+invitation is sent; without it, copy the link shown and send it yourself. The owner sets
 a password and then invites the company's own users.
 
 The same screen suspends a company (nobody can sign in, data stay) and shows what each

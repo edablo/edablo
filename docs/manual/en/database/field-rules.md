@@ -4,7 +4,7 @@
 
 Rules keep your data correct. A field can start with a value, refuse an empty cell, accept only some dates, or be closed for some roles. You set the rules in the [field window](fields.md#the-edit-field-window).
 
-Settings with the word **(everywhere)** work in all tables, forms and record cards. The server checks them when it saves, so nobody can go around them in another screen.
+Settings with the word **(everywhere)** work in all tables, forms and record cards. The server checks them when somebody saves in the panel, so nobody can go around them in another screen. A [data token](../administration/api-access.md) writes straight into the database, past these rules.
 
 ## Default values
 

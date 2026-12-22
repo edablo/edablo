@@ -42,7 +42,8 @@ A link replaces copying. When the phone number of a customer changes, you correc
 | Add, change and delete a field | Yes | Yes | No |
 | Decide which roles see or edit a field | Yes | No | No |
 | Decide which roles see a table | Yes | No | No |
-| Add a database, change the order of tables | Yes | No | No |
+| Change the order of tables | Yes | Yes | No |
+| Add a database | Yes | No | No |
 | Work with records | Yes | Yes | As the pages and [permissions](../administration/permissions.md) allow |
 
 ## Two kinds of settings on a field

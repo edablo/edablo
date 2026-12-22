@@ -88,3 +88,10 @@ export function pieOuterPct(boxW, labelW) {
   if (!boxW || boxW >= 480) return 78;
   return Math.max(45, Math.min(78, Math.floor(((boxW / 2 - labelW - 24) / (boxW / 2)) * 100)));
 }
+
+// T2494: a sum without its value field cannot be asked for (the server answers 400, and the designer
+// saw a red error between the two choices). Until the field is chosen the chart keeps counting, and
+// an unfinished second measure is not drawn.
+const measureReady = (m) => !m || !m.agg || m.agg === 'count' || !!m.fieldId;
+export const yBody = (y) => (measureReady(y) ? { fieldId: (y && y.fieldId) || undefined, agg: (y && y.agg) || 'count', label: (y && y.label) || undefined } : { agg: 'count' });
+export const y2Body = (y2) => (y2 && y2.agg && measureReady(y2) ? { fieldId: y2.fieldId || undefined, agg: y2.agg, label: y2.label || undefined } : undefined);

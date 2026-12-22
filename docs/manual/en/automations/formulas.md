@@ -22,7 +22,11 @@ A formula calculates a value while the automation runs. You use it to take value
 
 The number of a step in **Variables** is the number shown on its card. The trigger has no number.
 
-A picked value looks like `get('previous_node.12.field_34')`. Do not change these numbers by hand.
+A picked value looks like `get('previous_node.12.field_34')`, and a value of the trigger row like `get('previous_node.12.0.field_34')`. Do not change these numbers by hand.
+
+**A value of the trigger row is the value of the first row.** When many rows change at once, only the first one is read. To handle every row, use [Iterate on items](actions.md#iterate-on-items).
+
+If an older automation has the trigger values without the `0`, they come out empty. Open it in the editor and publish it again: the editor adds the `0` by itself.
 
 ### Operators
 
@@ -62,7 +66,7 @@ If AI is [switched on](../administration/ai.md), click **Ask AI**, describe what
 
 | Function | What it gives | Example |
 |---|---|---|
-| `get('previous_node.<node>.field_<id>')` | Takes a value from an earlier step. Insert it with Variables, do not type it. |  |
+| `get('previous_node.<node>.field_<id>')` | Takes a value from an earlier step. For the trigger row there is a `0` before `field`. Insert it with Variables, do not type it. |  |
 
 ### Conditions
 

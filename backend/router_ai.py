@@ -30,6 +30,7 @@ from .ai_gate import require_ai               # T1753 S4: the one permission gat
 from .deps import get_current_user
 from .pg import pg_connect
 from .row_access import require_row_access, visible_ids   # T2371
+from .automation_row_refs import first_row_refs   # T2489
 from .permissions import blocked_cols_for_request   # T2412
 from .table_reach import require_table_reachable
 from .tenant_context import require_table_in_tenant
@@ -58,7 +59,7 @@ from .ai_common import _fetch_schema, _canon_option, _schema_cache, visible_fiel
 _FORMULA_DEFAULT_MODEL = ai_settings.MODEL_SONNET  # override via AI_FORMULA_MODEL (T2120: quality over cost)
 # T1753 S7 -- prompt version; bump it when the prompt text changes.
 # Why, and what pins it: backend/scripts/test_ai_evals.py, section 1.
-FORMULA_PROMPT_VERSION = 2
+FORMULA_PROMPT_VERSION = 3
 
 _FORMULA_MAX_DESC = 600
 
@@ -198,18 +199,20 @@ def formula_assist(req: FormulaAssistReq, current=Depends(get_current_user)):
 # ════════════════════════════════════════════════════════════════
 
 
-def _automation_var_catalog(node_id, fields):
-    lines = ["- Row ID  ->  get('previous_node." + str(node_id) + ".id')"]
+def _automation_var_catalog(node_id, fields, is_list=True):
+    # T2489: a row trigger hands over a LIST -> `.0`, its first row; a single-row step does not.
+    node = str(node_id) + (".0" if is_list else "")
+    lines = ["- Row ID  ->  get('previous_node." + node + ".id')"]
     for f in fields:
         line = ("- " + f["title"] + "  [" + f["uidt"] + "]  ->  get('previous_node."
-                + str(node_id) + ".field_" + str(f["fid"]) + "')")
+                + node + ".field_" + str(f["fid"]) + "')")
         if f["options"]:
             line += "  options: " + ", ".join(f["options"][:40])
         lines.append(line)
     return "\n".join(lines)
 
 
-def _automation_formula_prompt(table_name, node_id, fields, target, current_formula=""):
+def _automation_formula_prompt(table_name, node_id, fields, target, current_formula="", is_list=True):
     edit_block = ""
     if current_formula:
         edit_block = (
@@ -229,15 +232,16 @@ def _automation_formula_prompt(table_name, node_id, fields, target, current_form
         "\nRespond with ONLY a JSON object, no prose and no markdown code fences:\n"
         '{ "formula": "<the Baserow formula>", "explanation": "<one short sentence in the user\'s language>" }\n\n'
         "CRITICAL — this is an AUTOMATION formula, not a field formula:\n"
-        "- There is NO field('...') here. The row that fired the trigger is read through its NODE, with "
-        "get('previous_node.<node>.field_<id>') exactly as listed below. Copy those tokens verbatim.\n"
+        "- There is NO field('...') here. The row is read through its NODE, with get('previous_node...') "
+        "exactly as listed below. Copy those tokens verbatim, including the row number when there is one "
+        "(.0 = the first row).\n"
         "- get(...) returns TEXT. Coerce it with concat(x, '') before comparing with text, and with "
         "add(x, 0) before comparing with a number — totext() and tonumber() DO NOT EXIST here and a "
         "formula that uses them cannot be saved at all.\n"
         "- Return the formula exactly as it should be saved — no surrounding quotes, no leading '='.\n\n"
         + AUTOMATION_FORMULA_SYNTAX +
-        '\nVARIABLES (the trigger row, table "' + table_name + '"):\n'
-        + _automation_var_catalog(node_id, fields)
+        '\nVARIABLES (' + ("the trigger row" if is_list else "the row of an earlier step") + ', table "' + table_name + '"):\n'
+        + _automation_var_catalog(node_id, fields, is_list)
     )
 
 
@@ -245,6 +249,7 @@ class AutomationFormulaReq(BaseModel):
     description: str
     tableId: Optional[int] = None
     triggerNodeId: Optional[int] = None
+    rowIsList: bool = True         # T2489: False = a step that hands over ONE row
     currentFormula: str = ""
     target: str = "value"          # 'value' | 'condition'
 
@@ -272,12 +277,15 @@ def automation_formula_assist(req: AutomationFormulaReq, current=Depends(get_cur
     text = call_messages(
         model,
         _automation_formula_prompt(table_name, int(req.triggerNodeId), fields, target,
-                                   (req.currentFormula or "").strip()[:4000]),
+                                   (req.currentFormula or "").strip()[:4000], req.rowIsList),
         [{"role": "user", "content": desc}],
         max_tokens=700, service="AI",
         feature="automation-formula-assist", current=current,    # T1753 S3
     )
-    return _parse_assist_json(text)
+    out = _parse_assist_json(text)
+    if req.rowIsList:                                            # T2489
+        out["formula"] = first_row_refs(out["formula"], req.triggerNodeId)
+    return out
 
 
 @router.get("/formula-functions")

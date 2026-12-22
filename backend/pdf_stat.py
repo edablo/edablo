@@ -22,39 +22,37 @@ from fastapi import HTTPException
 
 from .observability.swallow import swallow
 from .pdf_common import (
-    _esc, _placeholder, widget_config, widget_id_of, _widget_title,
+    _esc, _placeholder, hex_color, widget_config, widget_id_of, _widget_title,
     _REFLECT_COLORS, _STAT_STYLES,
 )
 from .pdf_paint import _eval_color_rule, _rule_lum
-from .router_export import _disp, _fmt_num
+from .pdf_scope import stat_query
+from .router_export import _disp, _fid_int, _fmt_num
 
 _HEADING_PX = {'xs': 12, 'sm': 14, 'md': 18, 'lg': 22, 'xl': 28, '2xl': 34, '3xl': 40}
 
 
-def _render_stat(w, state, current, page_id):
+def _render_stat(w, state, current, page_id, host=None):
+    """`host` = (table, row) of the record card the tile sits on. T2493: without it a card
+    tile printed the number over the WHOLE linked table, not over the record's own rows."""
     from .router_stat import get_stat, get_stat_multi        # local: avoid import cycle
     wid = widget_id_of(w)
     cfg = widget_config(w)
-    q = state.get('query') or {}
+    mode, q = stat_query(w, state, host)      # T2493 (R2-65): table, field and formula from the setup
     value, field_meta = None, None
-    if state.get('mode') != 'multi' and not str(q.get('tableId') or '').strip():
+    if mode is None:
         # T2481: a tile nobody pointed at a table yet. Nothing to ask the server and
         # nothing went wrong -- reporting it as an error filled GlitchTip (#394).
         return _placeholder('Stat not configured')
     try:
-        if state.get('mode') == 'multi':
+        if mode == 'multi':
             resp = get_stat_multi(
-                body={'sources': q.get('sources') or {}, 'formula': q.get('formula') or 'A',
-                      'pageId': page_id, 'widgetId': wid},
+                body={**q, 'pageId': page_id, 'widgetId': wid},
                 current=current)
             value = (json.loads(resp.body) or {}).get('value')
         else:
             resp = get_stat(
-                tableId=str(q.get('tableId') or ''),
-                aggregation=str(q.get('aggregation') or 'count_records'),
-                field=str(q.get('field') or ''),
-                where=str(q.get('where') or ''),
-                filters=str(q.get('filters') or ''),
+                **q,
                 pageId=page_id, widgetId=wid,
                 # THIRD occurrence of the same trap (T1111 pivot export, T1076
                 # section rule, now every printed stat tile). get_stat is a
@@ -67,7 +65,8 @@ def _render_stat(w, state, current, page_id):
                 # printed blank on every print route (page, section, widget,
                 # drill) while the screen showed the number. An in-process caller
                 # of a decorated endpoint owns its WHOLE signature.
-                hostTable=None, hostRow=None, linkField=None,
+                hostTable=str(host[0]) if host else None, hostRow=str(host[1]) if host else None,
+                linkField=(cfg.get('hostLinkFieldId') or None) if host else None,
                 current=current)
             data = json.loads(resp.body) or {}
             value, field_meta = data.get('value'), data.get('fieldMeta')
@@ -76,14 +75,14 @@ def _render_stat(w, state, current, page_id):
         # fault: the tile prints what the screen shows, GlitchTip hears nothing.
         # Anything else (400 = we built a bad request, 5xx) is still reported.
         if exc.status_code not in (403, 404):
-            swallow('pdf_render._render_stat', widget_id=wid, mode=state.get('mode'),
+            swallow('pdf_render._render_stat', widget_id=wid, mode=mode,
                     status=exc.status_code)
         return _placeholder('Value unavailable')
     except Exception:
         # T1117: the placeholder is a fine fallback, the SILENCE was not -- this is
         # the except that turned the T1101 signature change into a blank box in
         # every printed tile with nothing in the journal to say why.
-        swallow('pdf_render._render_stat', widget_id=wid, mode=state.get('mode'))
+        swallow('pdf_render._render_stat', widget_id=wid, mode=mode)
         return _placeholder('Value unavailable')
 
     if value is None:
@@ -101,8 +100,8 @@ def _render_stat(w, state, current, page_id):
     # .stat-v; the tile tint is stashed for _widget_box to paint onto the whole cell.
     if _REFLECT_COLORS.get():
         rule = _eval_color_rule(value, cfg.get('colorRules'))
-        if rule and rule.get('color'):
-            col = rule['color']
+        col = hex_color((rule or {}).get('color'))
+        if col:
             vstyle += ';color:%s' % ('#6b7280' if _rule_lum(col) > 0.7 else col)
             if rule.get('applyBg', True):
                 bg = '#ffffff' if col == '#ffffff' else (col + '22')
@@ -122,3 +121,28 @@ def _render_stat(w, state, current, page_id):
     desc_html = ('<div class="stat-d">' + _esc(desc) + '</div>') if desc else ''
     return ('<div class="stat" style="%s"><div class="stat-v" style="%s">%s</div>%s%s</div>'
             % (sstyle, vstyle, _esc(txt), title_html, desc_html))
+
+
+def _render_record_stat(w, ctx, page_id):
+    """T2493: a stat tile on a record card counts the rows linked to THIS record. Its
+    setup keeps the tile under config.stat and the link field beside it, with no table of
+    its own -- the table is the link's target, as on the screen (StatRecordWidget). The
+    print used to drop the record and take the table from the browser."""
+    from .router_stat import _record_scope_ids               # deferred: router_stat imports the print's conditions
+    cfg = widget_config(w)
+    tile = dict(cfg.get('stat') or {}) if isinstance(cfg.get('stat'), dict) else {}
+    link = str(cfg.get('fieldId') or '')
+    if not tile.get('multiAgg'):
+        fid = _fid_int(link)
+        if fid is None or fid not in ctx.fmap:
+            return _placeholder('Stat not configured')
+        if ctx.fmap[fid][0] not in ctx.record:
+            return ''                                        # the link is hidden from this role
+        try:
+            tile['tableId'] = _record_scope_ids(ctx.table_id, ctx.row_id, link)[0]
+        except HTTPException:                                # not a link any more: the screen says "no data"
+            return _placeholder('Value unavailable')
+        tile['hostLinkFieldId'] = link
+    state = ctx.states.get(str(widget_id_of(w) or ''))
+    return _render_stat({**w, 'config': tile}, state if isinstance(state, dict) else {}, ctx.current, page_id,
+                        host=(ctx.table_id, ctx.row_id))

@@ -72,7 +72,7 @@ def registry_entry(src, wtype):
     label = re.search(r"label: '([^']+)'", body)
     icon = re.search(r"icon: '(<svg.*?</svg>)'", body)
     return (label.group(1) if label else wtype.replace("_", " ").capitalize(),
-            icon.group(1) if icon else "")
+            icon.group(1).replace("fillRule", "fill-rule").replace("clipRule", "clip-rule") if icon else "")   # React's names mean nothing in plain HTML
 
 
 # The data widget is a copy of the table entry in the registry; on the page it needs its own name.

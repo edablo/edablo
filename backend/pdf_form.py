@@ -33,6 +33,7 @@ from .router_recordform import normalize_record_forms
 from .tenant_context import require_table_in_tenant
 from .tenant_paths import record_forms_dir
 from .pdf_common import _esc, _placeholder, widget_config, _PRINT_DRAFT
+from .pdf_limits import safe_int
 from .pdf_record import _RecordCtx, _pdf_roles, record_sections, _render_record_section
 
 
@@ -76,11 +77,7 @@ def render_wizard_html(form, ctx, roles, step, page_id=None):
     secs = record_sections(form, roles, ctx, page_id)
     if not secs:
         return _placeholder('Nothing to print')
-    try:
-        step = int(step)
-    except (TypeError, ValueError):
-        step = 0
-    step = min(max(step, 0), len(secs) - 1)
+    step = safe_int(step, 0, 0, len(secs) - 1)      # T2493: Infinity raised here
     body = ''.join(p for p in (_render_record_section(s, ctx, page_id) for s in secs) if p)
     return '<div class="wizard">%s%s</div>' % (step_bar_html(secs, step), body)
 
@@ -91,7 +88,7 @@ def _render_wizard(w, state, current, page_id):
     cfg = widget_config(w)
     state = state if isinstance(state, dict) else {}
     try:
-        tid = int(state.get('tableId') or cfg.get('tableId') or 0)
+        tid = int(cfg.get('tableId') or 0)      # T2493 (R2-65): the setup's table and form, not the state's
     except (TypeError, ValueError):
         tid = 0
     if not tid:
@@ -100,7 +97,7 @@ def _render_wizard(w, state, current, page_id):
         require_table_in_tenant(tid, current.get('tenant_id'))
     except Exception:   # noqa: BLE001 -- the guard raises HTTPException; on paper that is a placeholder (T1300: named substitution)
         return swallowed('pdf_form._render_wizard', _placeholder('Form not available'), table_id=tid)
-    form_id = str(state.get('formId') or cfg.get('formId') or '')
+    form_id = str(cfg.get('formId') or '')
     ns = interface_namespace(current, _PRINT_DRAFT.get())
     path = os.path.join(record_forms_dir(current.get('tenant_id'), ns), '%d.json' % tid)
     forms_cfg = {}

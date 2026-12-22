@@ -62,6 +62,8 @@ for tid in ('', None, '  '):
           'Stat not configured' in out and not calls and not swallowed, out[:120])
 
 calls.clear(); swallowed.clear()
+# T2493: the table is the WIDGET's; the one the browser names no longer counts.
+W['config'] = {'tableId': 1990}
 out = pdf_stat._render_stat(W, {'query': {'tableId': '1990'}}, {'tenant_id': 'sandbox'}, 'pg')
 check("404 from get_stat (table gone) -> placeholder, nothing reported",
       'Value unavailable' in out and len(calls) == 1 and not swallowed, repr(swallowed))

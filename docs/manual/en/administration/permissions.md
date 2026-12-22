@@ -20,7 +20,7 @@ In the examples a fictional company, Northfield Rentals, has the roles Office, Y
 
 **Designer** and **Developer** are not roles. They are switches on one account, next to the roles. A person can be Driver and Designer at the same time.
 
-An owner does not get **Designer** automatically. An owner who wants to build pages switches it on for the own account in **Workspace → Users**.
+An owner does not get **Designer** automatically. An owner who wants to build pages switches it on for their own account in **Workspace → Users**.
 
 ## A person with several roles
 
@@ -256,10 +256,10 @@ The table Deliveries has 500 rows. The role Driver has this setup:
 | Address | Visible, cannot be changed | Visible, a change is refused | **Can be changed** |
 | Invoices | Not there | Refused | **All rows** |
 | A delivery of another driver | Not found | Not found | **Visible and can be changed** |
-| Delete a delivery | No button | See the note | Refused, because **Delete** is not ticked |
+| Delete a delivery | No button | Refused, because no page of the role offers **Delete** | Refused, because **Delete** is not ticked |
 | Who stands in the history | Anna | Anna | The name of the token |
 
-Note on deleting: rights such as **Delete** belong to a widget. A token does not work through a widget, so a widget right does not stop it: a personal token of the kind data can delete rows its person can reach. If a program must only read, make the fields read-only for its role with **Editable by roles**, and write down that it may not delete. If deleting must be impossible, use a data token without **Delete**, limited to the tables the program needs.
+Note on deleting: a personal token of an ordinary role can add, delete, import and bulk edit rows only in a table where a widget or a button that the person can open offers it. When **Delete** is off everywhere for the role, the token cannot delete either. Tokens of owners and designers are not limited this way. If a program must only read, also make the fields read-only for its role with **Editable by roles**.
 
 ### Automation keys
 

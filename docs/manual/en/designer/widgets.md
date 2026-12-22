@@ -130,7 +130,9 @@ Double-click a widget, or right-click it and choose **Settings**. The window has
 
 Drag the window by its header. Drag the header of a docked window and it comes loose and floats under the pointer, so you can put it anywhere. Its place, its side and its size are remembered in this browser.
 
-![The setup window docked to the right edge](../../../screenshots/setup-docked-right.png) Only one setup window is open at a time. The header shows the type and the title of the widget, or **untitled**. For the header of a section, the type is **Page section**.
+![The setup window docked to the right edge](../../../screenshots/setup-docked-right.png)
+
+Only one setup window is open at a time. The header shows the type and the title of the widget, or **untitled**. For the header of a section, the type is **Page section**.
 
 The arrow in the chapter list, **Collapse**, shrinks the names to icons. **Expand** shows them again.
 
@@ -150,7 +152,7 @@ A grey chapter is not available for this type. Hover a chapter to read what it i
 | **Title & frame** | Title, description, frame, PDF export | [Below](#title--frame) |
 | **Access** | Which roles see the widget. The server enforces it. **Hide from owner in Live** only tidies the owner's own screen. | [Access and visibility](visibility.md) |
 | **Visible** | A condition that shows or hides the widget | [Access and visibility](visibility.md) |
-| **Buttons** | Buttons in the toolbar and on each row | [Buttons](buttons.md) |
+| **Buttons** | Buttons in the toolbar and for selected rows | [Buttons](buttons.md) |
 | **Badges** | Small counters in a section header | [Badges](badges.md) |
 | **Columns** | Which fields a table shows, in which order | [Columns](columns.md) |
 | **Metrics** | The numbers in a chart or a pivot | [Chart](../widgets/chart.md), [Pivot](../widgets/pivot.md) |
@@ -268,7 +270,7 @@ Group **Frame and export**:
 
 | Setting | What it does | Default |
 |---|---|---|
-| **Frame** | **None**: no frame. **Border**: a thin line. **Card**: a raised box with a shadow. | None |
+| **Frame** | **None**: no frame. **Border**: a thin line. **Card**: a raised box with a shadow. | None; **Border** for a new stat tile |
 | **Background** | A light colour behind the widget. The crossed circle means **No background**. Only for data widgets, stat tiles, texts and images. | No background |
 | **Include in PDF export** | Off means that the widget is missing from the PDF of the page. The screen does not change. | On |
 
@@ -308,9 +310,9 @@ The group **Grid** sets the lines and the fixed columns:
 
 | Setting | What it does | Default |
 |---|---|---|
-| **Row numbers** | The first narrow column with the number of the row. | On |
+| **Row numbers** | The first narrow column with the number of the row. | Off in a new table |
 | **Horizontal lines** | Lines between rows. | On |
-| **Vertical lines** | Lines between columns. | On |
+| **Vertical lines** | Lines between columns. | Off in a new table |
 | **Freeze columns** (screen readers say **Frozen columns**) | How many columns stay in place when you scroll to the side, from 0 to 6. With 0, only the first column stays, and only on a narrow screen. | 0 |
 
 You can also freeze columns from the header of a column in the table.

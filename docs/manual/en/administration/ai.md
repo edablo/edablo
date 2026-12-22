@@ -101,7 +101,7 @@ AI never changes your pages or tables by itself. It prepares a proposal and a pe
 
 | Button or part | What it does |
 |---|---|
-| **Undo this proposal** | Takes the change back. Rows that people added to a new table are protected: then it is not removed. Work done after the proposal is never overwritten. A record edited since keeps its values. An option that records use now stays in the field. After a field type change, only cells nobody edited since get their earlier value back. Above the button you see, per field, how many cells go back and how many edited cells are kept. For a type change applied before 18 December 2026 the type goes back but no values are written: use **Download backup**. |
+| **Undo this proposal** | Takes the change back. Rows that people added to a new table are protected: then it is not removed. Work done after the proposal is never overwritten. A record edited since keeps its values. An option that records use now stays in the field. After a field type change, only cells nobody edited since get their earlier value back. Above the button you see, per field, how many cells go back and how many edited cells are kept. |
 | **Last attempt** | Shows what worked and what failed |
 | **Undo the applied steps** | After a failure: takes back the part that worked |
 | **Apply again** | After a failure where no finished steps are on record: runs the whole proposal again from the first step. You tick a box to confirm that you checked the data. |

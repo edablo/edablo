@@ -31,6 +31,8 @@ import datetime as _dt
 from .pdf_common import (
     _esc, _placeholder, _unsupported_placeholder, widget_config, widget_id_of, _PRINT_TZ,
 )
+from .observability.swallow import swallow
+from .pdf_limits import MAX_LINES, as_dict, cut, dicts, safe_float, safe_int   # T2493
 from .pdf_paint import _build_row_paint, _paint_css   # T1413: one way to colour a printed row
 from .pdf_data import _view_rows   # T1481: the export matrix is a LEAF now, not a reach back into the hub
 from .router_export import _fmt_num, _disp
@@ -89,7 +91,7 @@ def _fmt_value(value, out):
         dec = 0 if float(n).is_integer() else 2
     sep = out.get('separator')   # T2396: '' = no thousands sign, absent = the old fixed format
     return _fmt_num(n, (str(out.get('prefix') or ''), str(out.get('suffix') or ''),
-                        int(dec), 'SPACE_COMMA' if sep is None else str(sep)))
+                        safe_int(dec, 2, 0, 10), 'SPACE_COMMA' if sep is None else str(sep)))
 
 
 def _fmt_input(value):
@@ -117,7 +119,8 @@ def _render_calculator(w, state, current, page_id):
     # never touched -- added to the config after the page was opened -- falls
     # back to its designer default rather than dropping out of the row and
     # turning every formula that reads it into "Unknown field".
-    typed = state.get('values') or {}
+    typed = {k: (v[:2000] + '…' if isinstance(v, str) and len(v) > 2000 else v)
+             for k, v in as_dict(state.get('values')).items()}
     row, shown = {}, []
     for i in inputs:
         label = str(i.get('label') or i.get('key') or '').strip()
@@ -141,8 +144,9 @@ def _render_calculator(w, state, current, page_id):
             formulas.append(CalcFormula(key=key[:64],
                                         formula=str(o.get('formula') or '')[:2000],
                                         label=str(o.get('label') or '')[:120]))
-        except ValueError as exc:            # a config the widget itself could not evaluate
-            bad.append((key, str(exc)))
+        except ValueError:                   # a config the widget itself could not evaluate
+            swallow('pdf_instruments._render_calculator', widget_id=widget_id_of(w), key=key)
+            bad.append((key, 'This formula could not be read'))      # T2493 (R2-71)
     results = evaluate(row, formulas) if formulas else {}
 
     html = []
@@ -217,11 +221,13 @@ def _render_scanner(w, state, current, page_id):
         return _placeholder('Not printed — nothing had been scanned on screen')
     out = ['<div class="scan">']
     if hit:
-        n = hit.get('count') or 0
+        n = safe_int(hit.get('count'), 0, 0)
+        records, more = cut(dicts(hit.get('records')), MAX_LINES, 'records')
         out.append('<div class="sc-row sc-hit"><span class="sc-code">%s</span><span class="sc-st">%s</span></div>'
                    % (_esc(hit.get('code') or ''),
                       _esc('1 match' if n == 1 else '%d matches' % n if n else 'no match')))
-        out.extend(_scan_record(r) for r in (hit.get('records') or []) if isinstance(r, dict))
+        out.extend(_scan_record(r) for r in records)
+        out.append(more)
     if recent:
         out.append('<div class="sc-cap">Recent scans</div>')
         for r in recent:
@@ -254,8 +260,9 @@ def _render_timer(w, state, current, page_id):
         clock being wrong.
     """
     tm = (state or {}).get('timer') or {}
-    cols = tm.get('cols') or {}
+    cols = as_dict(tm.get('cols'))
     rows, _groups = _view_rows(state, current, page_id, widget_id_of(w))
+    rows, more = cut(rows, MAX_LINES, 'entries')
     if not rows:
         return _placeholder('Not printed — nothing was logged on screen for this day')
 
@@ -291,8 +298,9 @@ def _render_timer(w, state, current, page_id):
                    % (' tmr-live' if live else '', (' style="%s"' % css) if css else '', _esc(label),
                       (_esc(link) + ' · ') if link and link != label else '', _esc(when),
                       _esc(span or ('—' if not end and not live else ''))))
-    secs = tm.get('totalSeconds')
-    if isinstance(secs, (int, float)):
+    out.append(more)
+    secs = safe_float(tm.get('totalSeconds'), None)
+    if secs is not None:
         out.append('<div class="tmr-total">Total today: %s</div>' % _esc(_fmt_span(secs)))
     out.append('</div>')
     return ''.join(out)
@@ -316,7 +324,10 @@ def _sched_dt(ms):
         tz = ZoneInfo(name) if name else None
     except Exception:                      # noqa: BLE001
         tz = None                          # silent-ok: an unknown tz name prints UTC, never nothing
-    return _dt.datetime.fromtimestamp(ms / 1000.0, tz or _dt.timezone.utc)
+    try:
+        return _dt.datetime.fromtimestamp(ms / 1000.0, tz or _dt.timezone.utc)
+    except (OverflowError, OSError, ValueError):       # T2493: a time outside the calendar, or NaN
+        return None
 
 
 def _sched_when(ms):
@@ -375,8 +386,7 @@ def _sched_rows(state, w, current, page_id):
     function, because the hub imported this module -- "cycle-safe by
     construction", which was true and still cost a cycle nobody could see at
     import time."""
-    rows, _grouped = _view_rows(state, current, page_id,
-                                state.get('actionWidgetId') or widget_id_of(w))
+    rows, _grouped = _view_rows(state, current, page_id, widget_id_of(w))
     return {str(r.get('rowid')): r for r in (rows or []) if r.get('kind') == 'data'}
 
 
@@ -415,12 +425,12 @@ def _render_scheduler(w, state, current, page_id):
     for b in blocks:
         per_lane.setdefault(str(b.get('key')), []).append(b)
     out = ['<div class="sched">']
-    win = sc.get('win') or {}
+    win = as_dict(sc.get('win'))
     out.append('<div class="sd-win">%s &mdash; %s</div>'
                % (_esc(_sched_when(win.get('start'))), _esc(_sched_when(win.get('end')))))
     for ln in lanes:
         mine = sorted(per_lane.get(str(ln.get('key')), []),
-                      key=lambda b: (b.get('lane') or 0, b.get('start') or 0))
+                      key=lambda b: (safe_float(b.get('lane')), safe_float(b.get('start'))))
         out.append('<div class="sd-lane"><div class="sd-name%s">%s</div>'
                    % (' sd-un' if ln.get('unassigned') else '', _esc(str(ln.get('label') or ''))))
         if not mine:
@@ -572,7 +582,7 @@ def _alert_num(v):
     a different claim about the same measurement."""
     if v is None:
         return '—'
-    if isinstance(v, bool) or not isinstance(v, (int, float)):
+    if isinstance(v, bool) or not isinstance(v, (int, float)) or safe_float(v, None) is None:
         return str(v)
     dec = 0 if float(v).is_integer() else 2
     return _fmt_num(v, ('', '', dec, 'space_comma'))

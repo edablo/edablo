@@ -49,7 +49,7 @@ In the folder you find:
 
 The program can only download copies. It cannot read or change anything else in edablo, it does not need your key, and it cannot open the copies. The list under the button shows each program and its last contact. **Stop this program** cuts it off, for example when the computer is lost. To remove it from a computer, open the `.cmd` file again and type `R`.
 
-When no copy was downloaded for 3 days, every owner gets an e-mail. Between 2:00 and 4:45 (Warsaw time) the server makes its own backups, so a copy set for that time is made right after.
+When no copy was downloaded for 3 days, every owner gets an e-mail. Between 2:00 and 4:45 (Warsaw time) no daily copy starts. A copy set for that time is made right after.
 
 ## What is inside
 

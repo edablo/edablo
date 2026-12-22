@@ -11,7 +11,7 @@ Snapshots let you look at the past. Recovery brings lost data back.
 | Can it restore rows | Only the owner, with **Also restore data to this point** | Yes |
 | Where it exists | Everywhere | Hosted service only |
 
-Neither screen can be given to another role. While a designer browses a snapshot, tables and fields closed for the designer's roles stay closed. The list of structure changes can still show their names.
+Neither screen can be given to another role. A designer sees all data in a snapshot, like the owner.
 
 ## Snapshots
 
@@ -60,7 +60,7 @@ A small mark next to a field says what putting it back costs:
 **Restore to this point** without the data option brings back the fields only:
 
 - A deleted field comes back with its values.
-- A field added after the snapshot is removed. It goes to the trash with its values for 72 hours, so it can come back.
+- A field added after the snapshot is removed. It goes to the trash with its values, so it can come back for some time: 30 days on your own server, unless you changed `BASEROW_TRASH_HOURS`.
 - A select field gets its old options back. Options added since stay, so no cell loses its value.
 - No row is added, changed or removed. Everything typed after the snapshot stays.
 
@@ -111,7 +111,7 @@ Set how often under **Automatic snapshots** and click **Save**.
 | **Weekly** | Makes one snapshot each week | |
 | Keep last | How many automatic ones to keep, 1 to 50. The oldest is deleted first. | 10 |
 
-Snapshots you made by hand are never deleted by themselves. Each snapshot needs disk space, about as much as the rows.
+Snapshots you made by hand are never deleted by themselves. You can keep up to 50; then delete one before you make another. Each snapshot needs disk space, about as much as the rows.
 
 **A snapshot is not a backup.** It is in the same database on the same server. For a copy on your own computer use [My copy](my-copy.md).
 

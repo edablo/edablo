@@ -15,7 +15,7 @@ Actions are the steps after the trigger. They run one after another. Press **Add
 | **Update many rows** | Changes a list of rows in one step | **Update many rows** |
 | **Get single row** | Reads one row for later steps | **Get row** |
 | **List multiple rows** | Reads many rows for later steps | **List rows** |
-| **Summarize field** | Calculates one number from a table | **Aggregate rows** |
+| **Summarize field** | Calculates one number from a table | **Aggregate rows**, in the list of automations **Aggregate** |
 | **Send an HTTP request** | Calls another program | **HTTP request** |
 | **Send email (edablo)** | Sends a mail with the mail service of the panel | **Send email** |
 | **Send an email (SMTP)** | Greyed out. It needs another mail service that is not set up. Use the one above. | **Send email** |

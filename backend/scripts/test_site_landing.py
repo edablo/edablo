@@ -42,6 +42,14 @@ check("self-hosting guide", build.doc_url("selfhosted/README.md"), "https://docs
 check("no preview link on the page", "/docs-preview/" in page, False)
 check("no link into the repository's files instead of the docs", "github.com/edablo/edablo/blob/" in page or "github.com/edablo/edablo/tree/" in page, False)
 check("GitHub button points at the project", 'href="https://github.com/edablo/edablo"' in page, True)
+check("no public demo at the start: nothing links to demo.edablo.com (the maintainer 2026-12-22)", "demo.edablo.com" in page, False)
+check("'Watch the video' jumps to the video section of the page",
+      '<a class="btn" href="#video">Watch the video</a>' in page and page.count('id="video"') == 1, True)
+with open(os.path.join(ROOT, "site/style.css"), encoding="utf-8") as handle:
+    css = handle.read()
+check("light only, also in a browser set to dark",
+      "color-scheme: only light;" in css and '<meta name="color-scheme" content="only light">' in page and "prefers-color-scheme" not in css, True)
+check("React's attribute names do not reach the plain HTML", "fillRule" in page or "clipRule" in page, False)
 check("the demo video is on the page, muted, no autoplay, poster first",
       bool(re.search(r'<video[^>]*src="img/demo\.mp4"', page)) and "autoplay" not in page and 'poster="img/demo-poster.png"' in page
       and 'preload="none"' in page and all(os.path.isfile(os.path.join(ROOT, "site/img", f)) for f in ("demo.mp4", "demo-poster.png")), True)

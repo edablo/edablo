@@ -283,7 +283,7 @@ When you paste a filter into such a place, conditions that it cannot use are lef
 
 - The filter runs on the server, before anything else. A record that does not match is not in the widget, not in its totals, not in the export and not in the PDF.
 - You can filter by a field that is not shown as a column.
-- A widget with several views has one common filter, and each view can have more. All of them must match. See [Views](views.md).
+- A widget with several views has one common filter, which works in every view. See [Views](views.md).
 - A section can also have a filter. It is added to the filters of its widgets. See [Sections](sections.md).
 - A list that opens from a number or a chart shows the inherited filters, but people cannot change them. What they add can only narrow the list.
 - What people choose in [user filters](user-filters.md) is always added on top.

@@ -21,12 +21,19 @@ import json
 from .observability.swallow import swallowed
 from .router_export import _build_export, _disp, _field_map, _fid_int
 from .pdf_common import _PRINT_DRAFT, _PRINT_LOCALE, _PRINT_TZ
-from .pdf_images import _inline_image
+from .pdf_images import _inline_image, trust_row_files
+from .tenant_context import require_table_in_tenant
 
 # T297: the page's print states, document-scoped. Set once per document by the
 # build_* entry points in pdf_render; read by any painter that needs a sibling
 # widget's state (a master_detail cell reaching its record layout, above all).
 _PAGE_STATES = _cv.ContextVar('pdf_page_states', default=None)
+
+# T2493: the table of the record card whose widgets are being painted, or None on a page.
+# Set by the server around each card widget. The export gate (T2455) finds a card widget
+# only by its card's table, and the print never named it -- so every role but the owner
+# got 403 on a record card with a linked list.
+_HOST_RECORD = _cv.ContextVar('pdf_host_record', default=None)
 
 
 def _doc_tz(states):
@@ -70,7 +77,8 @@ def _view_rows(state, current, page_id, wid):
     The fieldId->column mapping is deterministic: _build_export walks body['columns']
     in order and drops ids that are not live fields, so filtering the request the same
     way reproduces its column order exactly."""
-    tid = int(state.get('tableId'))
+    tid = int(state.get('tableId') or 0)
+    require_table_in_tenant(tid, (current or {}).get('tenant_id'))   # T2493 (R2-65): before anything is read about the table
     fmap = _field_map(tid)
     req = [f for f in (state.get('fieldIds') or []) if _fid_int(str(f)) in fmap]
     if not req:
@@ -90,6 +98,7 @@ def _view_rows(state, current, page_id, wid):
         'dateDisplay':  True,          # T803: cards / calendar labels read this matrix too
         'tz':           _PRINT_TZ.get(),
         'draft':        _PRINT_DRAFT.get(),   # T882: resolve the widget in the printed namespace
+        'recordTableId': _HOST_RECORD.get(),  # T2493
     }
     if isinstance(state.get('scopeRowIds'), list):
         body['scopeRowIds'] = state['scopeRowIds']
@@ -129,7 +138,7 @@ def _raw_cells(table_id, fids, rowids, current, page_id, wid):
         resp = get_table_data(table_id=str(table_id), limit=0, fields=','.join(str(f) for f in fids),
                               filters='', row_ids=','.join(str(i) for i in ids),
                               pageId=page_id, widgetId=wid, current=current)
-        rows = json.loads(resp.body).get('list', [])
+        rows = trust_row_files(json.loads(resp.body).get('list', []))   # T2493: read by the server, for this document
     except Exception:   # T1511: empty cells here are indistinguishable from empty VALUES
         return swallowed('pdf_render._raw_cells', {}, table_id=table_id)
     fmap = _field_map(int(table_id))

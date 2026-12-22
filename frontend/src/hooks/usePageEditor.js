@@ -7,6 +7,7 @@ import { useDraft } from '../context/DraftContext';
 import { usePageHistory } from './usePageHistory';
 import { loadPageConfig } from '../state/pageConfigPrefetch';   // T1580: builds the URL and takes the prefetch when it matches
 import { registerPageSaveFlush } from '../state/pendingPageSave';
+import { createPageSaveQueue } from '../state/pageSaveQueue';
 import { widgetEditLabel, batchStep, movedStep, layoutOf, findWidget, widgetNames, sectionName, widgetName, humanType } from '../utils/undoLabels';
 import { signalInterfaceDirty } from '../state/interfaceDirty';
 import { COLS, defaultWidgetConfig } from '../constants';
@@ -100,7 +101,8 @@ export function usePageEditor(pageId, editMode = false, user = null, initialView
   const [config, setConfig]             = useState(null);
   // T1767: the revision this browser last WROTE (or adopted from a conflict).
   // null = we have not written yet, so the config's own _rev is the base.
-  const revRef = useRef(null);
+  // T2494: kept per page id: a write of page A may end after page B was opened.
+  const revRef = useRef({});
   // T1534 S3: the page's kiosk flag reaches Layout from HERE, the place that
   // loads the config, and NOT from the settings panel that edits it.
   // ⚠ It lived in PageSettingsLauncher until this commit, and that made the whole
@@ -136,7 +138,7 @@ export function usePageEditor(pageId, editMode = false, user = null, initialView
         // T1767: reset on a fresh load. Both pages count revisions separately,
         // so A's number is a VALID-looking base for B -- carrying it across would
         // refuse or wave through depending only on which page was saved more.
-        revRef.current = null;
+        revRef.current[pageId] = null;
         setConfig(data);
         // T970: a ?view= deep-link picks the starting view -- but only if that
         // view exists on THIS page and passes the same permission predicate the
@@ -213,7 +215,10 @@ export function usePageEditor(pageId, editMode = false, user = null, initialView
     showToast(msg, 'error');
   }, []);
 
-  const save = useCallback(async (updated) => {
+  // T2494: the latest page and its waiting write, one for both ways of saving.
+  const [saveQueue] = useState(() => createPageSaveQueue(600));
+
+  const write = useCallback(async (updated) => {
     // T862: client mirror of the server's identity guard. A config belonging to
     // ANOTHER page must never leave the browser -- the server refuses it with 409
     // anyway, but by then the foreign config is already in state and painted on
@@ -229,9 +234,10 @@ export function usePageEditor(pageId, editMode = false, user = null, initialView
       // after our own first save every later autosave would be stale against
       // ourselves. revRef holds only revisions the server gave US, so a save by
       // anyone else still leaves us behind and is still caught.
-      const body = revRef.current == null ? updated : { ...updated, _rev: revRef.current };
+      const rev = revRef.current[pageId];
+      const body = rev == null ? updated : { ...updated, _rev: rev };
       const res = await apiPost(`/api/page-config/${pageId}`, body);
-      if (res && typeof res._rev === 'number') revRef.current = res._rev;
+      if (res && typeof res._rev === 'number') revRef.current[pageId] = res._rev;
       registerPage?.(pageId, pageId, true);
       // Light the interface Publish badge on EVERY page/widget config save
       // (column & Interactions toggles, layout edits, …) — not only after a
@@ -245,18 +251,14 @@ export function usePageEditor(pageId, editMode = false, user = null, initialView
     catch (err) { reportSaveFailure(err); return false; }   // never rejects -- see note above
     finally { setSaving(false); }
   }, [pageId, registerPage, reportSaveFailure]);
-
-  const latestConfigRef = useRef(null);
-  const saveTimerRef    = useRef(null);
+  const save = useCallback((updated) => saveQueue.save(updated, write), [saveQueue, write]);
 
   // Debounced save: batches rapid config changes (column toggles, role changes)
   // into one HTTP request after 600ms of inactivity.
   const debouncedSave = useCallback((cfg) => {
     if (cfg == null) return; // guard: never save undefined/null (React may defer updater)
-    latestConfigRef.current = cfg;
-    if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
-    saveTimerRef.current = setTimeout(() => { save(latestConfigRef.current); }, 600);
-  }, [save]);
+    saveQueue.later(cfg, save);
+  }, [save, saveQueue]);
 
   // Flush a pending debounced save NOW (cancel the timer, write immediately).
   // Bridged to the interface Publish control via registerPageSaveFlush so a
@@ -271,16 +273,10 @@ export function usePageEditor(pageId, editMode = false, user = null, initialView
   // caller decide. A page whose LAST save failed reports not-ok even with an
   // empty queue -- the draft on disk is stale either way.
   const flushNow = useCallback(async () => {
-    if (saveTimerRef.current) {
-      clearTimeout(saveTimerRef.current);
-      saveTimerRef.current = null;
-      if (latestConfigRef.current != null) {
-        try { await save(latestConfigRef.current); } catch { /* unreachable: save() reports and resolves (T830 S1) -- kept as belt and braces */ }
-      }
-    }
+    try { await saveQueue.flush(save); } catch { /* unreachable: save() reports and resolves (T830 S1) -- kept as belt and braces */ }
     const err = saveErrorRef.current;
     return err ? { ok: false, status: err.status } : { ok: true };
-  }, [save]);
+  }, [save, saveQueue]);
 
   // Only the owner's editing session has pending saves worth flushing; gating on
   // editMode keeps a read-only instance from clobbering the editing registrant.
@@ -291,25 +287,24 @@ export function usePageEditor(pageId, editMode = false, user = null, initialView
 
   // Cancel any pending debounced save when the editor switches pages. Without
   // this, a save queued for page A (still in the 600ms debounce, or held in
-  // latestConfigRef for the publish-flush) could fire AFTER navigation and POST
+  // the queue for the publish-flush) could fire AFTER navigation and POST
   // page A's config to page B's URL -- silently clobbering an unrelated page (a
   // Faktury table once overwrote the Przeglad dashboard exactly this way).
   // Dropping the queue on pageId change guarantees a pending edit can only ever
   // target the page it was made on. The server rejects any pageId/body mismatch
   // and keeps a rotational history of every overwrite as backstops.
   useEffect(() => () => {
-    if (saveTimerRef.current) { clearTimeout(saveTimerRef.current); saveTimerRef.current = null; }
-    latestConfigRef.current = null;
-  }, [pageId]);
+    saveQueue.drop();
+  }, [pageId, saveQueue]);
 
   const configRef = useRef(null);
   useEffect(() => { configRef.current = config; }, [config]);
 
-  // T834 S1: the banner's Retry. A rejected save never clears latestConfigRef,
+  // T834 S1: the banner's Retry. A rejected save stays the queue's latest,
   // so the edit the user lost is still in memory and retry re-POSTs exactly
   // that; the live config is the fallback for failures that came from a
   // non-debounced call site (drag/resize, undo, structural ops).
-  const retrySave = useCallback(() => save(latestConfigRef.current ?? configRef.current), [save]);
+  const retrySave = useCallback(() => save(saveQueue.latest() ?? configRef.current), [save, saveQueue]);
   const clearSaveError = useCallback(() => { saveErrorRef.current = null; setSaveError(null); }, []);
 
   // T1678: the page undo/redo subsystem lives in usePageHistory.js. It moved

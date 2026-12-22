@@ -71,7 +71,7 @@ def fake_owned(tid, names):
 file_tokens.owned_names = fake_owned
 
 def render(cfg, current={'tenant_id': 't1'}):
-    pdf_images._reset_doc_images()
+    pdf_images._reset_doc_images(current)
     calls.clear()
     return pdf_images._render_image({'id': 'w', 'type': 'image', 'config': cfg}, current)
 

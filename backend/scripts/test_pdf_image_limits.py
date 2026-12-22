@@ -68,8 +68,8 @@ check("pdf_images reads the shared constant",
 check("the ceiling is a real number, not None", isinstance(MAX_DECODE_PIXELS, int)
       and MAX_DECODE_PIXELS > 0)
 
-# An oversized image returns its ORIGINAL bytes rather than decoding: the same
-# escape hatch the except branch uses, so the picture still prints.
+# T2493 (R2-68): an oversized image is refused. It used to return its ORIGINAL bytes,
+# which only handed the same decode to the print service.
 _FAKE = b"\x89PNG\r\n\x1a\n" + b"x" * 64
 
 
@@ -78,6 +78,7 @@ class _BigImage:
     read before the refusal, which is the property under test."""
 
     size = (20000, 20000)          # 400 Mpx
+    format = 'PNG'
 
     def thumbnail(self, *a, **k):
         raise AssertionError("thumbnail() must not be reached past the ceiling")
@@ -104,8 +105,13 @@ try:
     _orig_open = _PILImage.open
     _PILImage.open = lambda *a, **k: _BigImage()
     out, mime = PI._shrink_image(_FAKE, "image/png")
-    check("over the ceiling -> original bytes, thumbnail() never called",
-          out == _FAKE and mime == "image/png")
+    check("over the ceiling -> no bytes at all, thumbnail() never called", out == b"")
+    _PILImage.open = _orig_open
+    import io as _io
+    _b = _io.BytesIO()
+    _PILImage.new("L", (9000, 6000), 128).save(_b, format="JPEG")      # 54 Mpx, a phone photo
+    out, mime = PI._shrink_image(_b.getvalue(), "image/jpeg")
+    check("a JPEG over the ceiling still prints (reduced-scale decode)", 0 < len(out) < 20000 and mime == "image/jpeg", len(out))
     _PILImage.open = lambda *a, **k: _SmallImage()
     _SmallImage.decoded = False
     out2, mime2 = PI._shrink_image(_FAKE, "image/png")

@@ -15,6 +15,7 @@
 # two independent contexts: one half of the document would read a default the
 # other half never wrote, and nothing would raise.
 import html as _html
+import re
 import contextvars as _cv
 
 from .collation import DEFAULT_LOCALE as _DEFAULT_LOCALE
@@ -153,6 +154,17 @@ def _widget_title_html(w, state=None, title=None):
             % (px, weight, align, _esc(t)))
 
 
+_HEX6 = re.compile(r'#[0-9a-fA-F]{6}')
+
+
+def hex_color(v, fallback=''):
+    """T2493 (R2-63/66/74): the ONE rule for a colour that lands in a style or an SVG
+    attribute -- #rrggbb or `fallback`. A colour out of a print state is text a browser
+    wrote; `red" onload=...` is one too. Every stored colour that prints is #rrggbb
+    (measured over 925 page and layout files), so nothing real is lost."""
+    return v if isinstance(v, str) and _HEX6.fullmatch(v) else fallback
+
+
 def _placeholder(msg):
     return '<div class="ph">' + _esc(msg) + '</div>'
 
@@ -285,7 +297,7 @@ def _cell_html(row, fid):
     ch = (row['chips'] or {}).get(fid)
     if ch:
         return ''.join('<span class="chip" style="background:%s;color:%s">%s</span>'
-                       % (_esc(bg), _esc(fg), _esc(txt)) for (txt, bg, fg) in ch)
+                       % (hex_color(bg, '#edf0f4'), hex_color(fg, '#374151'), _esc(txt)) for (txt, bg, fg) in ch)
     return _esc((row['val'] or {}).get(fid) or '')
 
 def _record_header_html(layout, ctx):

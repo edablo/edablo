@@ -14,6 +14,7 @@ import re
 import contextvars as _cv
 
 from .image_limits import MAX_DECODE_PIXELS
+from .pdf_limits import doc_note, reset_doc_notes   # T2493
 from .baserow_client import br_host_headers   # T1347
 from .observability.swallow import swallowed
 from .pdf_common import _esc, _placeholder, widget_config, _IMG_CACHE   # T1481: _render_image moved here
@@ -36,6 +37,58 @@ _MEDIA_MAX_BYTES = 30 * 1024 * 1024
 _DOC_TENANT = _cv.ContextVar('pdf_doc_tenant', default=None)
 
 _PHOTO_LIMIT = 80          # inlined images per document (each is a fetch + base64)
+_PHOTO_NOTE = 'Some pictures are not printed — one document holds at most %d different ones' % _PHOTO_LIMIT
+
+# T2493 (R2-64): WHOSE file is it? The media host answers any name it knows, whatever
+# workspace the file belongs to, so the name alone must earn the picture. Two ways to:
+#   * it arrived in a ROW the server read for this document (tenant guard, role strip
+#     and row rule already applied) -- trust_row_files() writes it down, per document;
+#   * it is in the workspace's file ledger (uploads through the panel).
+# The ledger alone is not enough: Baserow files that came with the data are not in it
+# (measured on northwind: 17 of 24 775). Everything else -- a form draft naming a file it
+# never uploaded, a hand-made state -- is refused inside _inline_image / _inline_thumb.
+_ROW_FILES = _cv.ContextVar('pdf_row_files', default=None)
+
+# What may follow `data:`. Anything else a cell claims about its file is not believed.
+_IMAGE_MIMES = frozenset(('image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/bmp',
+                          'image/tiff', 'image/avif', 'image/svg+xml'))
+
+
+def _image_mime(v):
+    m = str(v or '').split(';')[0].strip().lower()
+    return m if m in _IMAGE_MIMES else 'image/jpeg'
+
+
+def _media_name(v):
+    """`v` when it is a Baserow media file name, else None."""
+    n = str(v or '')
+    return n if _VALID_MEDIA_NAME.fullmatch(n) and '..' not in n else None
+
+
+def trust_row_files(value):
+    """Remember every file inside values the SERVER fetched (a row, a list of rows, one
+    cell). Never call it with anything out of a request. A file is told from a person
+    or an option by what only a file carries: a display name is free text, and a user
+    may call themselves like somebody else's file."""
+    seen = _ROW_FILES.get()
+    if seen is None:
+        seen = set()
+        _ROW_FILES.set(seen)
+    stack = [value]
+    while stack:
+        x = stack.pop()
+        if isinstance(x, list):
+            stack.extend(x)
+        elif isinstance(x, dict):
+            if isinstance(x.get('name'), str) and any(k in x for k in ('mime_type', 'is_image', 'visible_name')):
+                seen.add(x['name'])
+            else:
+                stack.extend(v for v in x.values() if isinstance(v, (dict, list)))
+    return value
+
+
+def _may_print_file(name):
+    return name in (_ROW_FILES.get() or ()) or _tenant_owns({'tenant_id': _DOC_TENANT.get()}, name)
 
 def _unwrap_file(v):
     """T291: mirror the widget's resolveImageSrc value shapes -- a native attachment
@@ -71,14 +124,20 @@ def _shrink_image(data, mime, box=128):
         # (~178 Mpx), so a 150-Mpx PNG in an attachment field decoded to roughly
         # 600 MB inside this process the moment somebody pressed Print. The
         # thumbnail ROUTE has refused that since T1297; printing did not, on the
-        # very same file. Shared ceiling now (image_limits), and over it we return
-        # the original bytes -- the same escape hatch the except branch below uses,
-        # so an oversized image still prints, just without our downscale.
+        # very same file. Shared ceiling now (image_limits).
+        # T2493 (R2-68): over it the picture is REFUSED. Handing on the original bytes
+        # only moved the same decode into the print service. A JPEG first gets the
+        # decoder's own reduced scale (draft: up to 1/8 per side, nothing is decoded),
+        # so a phone's 48-200 Mpx photo still prints; the ceiling then judges what
+        # would really be decoded.
+        if im.format == 'JPEG':
+            im.draft('RGB', (box, box))
         _w, _h = im.size
         if _w * _h > MAX_DECODE_PIXELS:
-            _log.warning('[pdf_images] over the decode ceiling: %d px > %d, printing '
-                         'the original bytes', _w * _h, MAX_DECODE_PIXELS)
-            return data, mime
+            _log.warning('[pdf_images] over the decode ceiling: %d px > %d, not printed',
+                         _w * _h, MAX_DECODE_PIXELS)
+            doc_note('A picture is not printed — it has too many pixels')
+            return b'', mime
         im.thumbnail((box, box))
         if im.mode not in ('RGB', 'L'):
             from PIL import Image as _I
@@ -93,7 +152,7 @@ def _shrink_image(data, mime, box=128):
         # (an OSError), a ValueError, or the bomb guard. A NameError/TypeError in
         # THIS code must not be laundered into "original bytes" -- that shape hid
         # T1297 for three weeks.
-        return data, mime
+        return data, _image_mime(mime)
 
 def _inline_image(val, box=128):
     """T731: ONE image resolver for every print path -- card photos, calendar label
@@ -113,12 +172,12 @@ def _inline_image(val, box=128):
     key = src = mime = None
     if isinstance(f, dict):
         fn = f.get('name')
-        if fn and not (_VALID_MEDIA_NAME.match(str(fn)) and '..' not in str(fn)):
+        if fn and not _media_name(fn):
             _log.warning('[pdf_images] refused a media name that is not a Baserow file name')   # T2431
             return None
         if fn and (f.get('is_image') or str(f.get('mime_type') or '').startswith('image/')):
             from .router_baserow import _br_internal_url
-            key, mime = ('%s@%d' % (fn, box)), (f.get('mime_type') or 'image/jpeg')
+            key, mime = ('%s@%d' % (fn, box)), _image_mime(f.get('mime_type'))
             src = '%s/media/user_files/%s' % (_br_internal_url().rstrip('/'), fn)
     elif isinstance(f, str) and f.startswith(('http://', 'https://')):
         # T1340: this URL is a FIELD VALUE, so it is whatever a user typed -- a
@@ -149,7 +208,12 @@ def _inline_image(val, box=128):
         _IMG_CACHE.set(cache)
     if key in cache:
         return cache[key]
+    if mime is not None and not _may_print_file(fn):       # T2493: before the budget, before the fetch
+        _log.warning('[pdf_images] refused a file that is not this workspace\'s')
+        cache[key] = None
+        return None
     if len(cache) >= _PHOTO_LIMIT:
+        doc_note(_PHOTO_NOTE)
         return None
     # T1340: computed OUTSIDE the try, because the except branch reads it and the
     # first statement in the try can itself raise.
@@ -184,7 +248,7 @@ def _inline_image(val, box=128):
         data, m = _shrink_image(raw, mime or ct.split(';')[0], box) if raw else (b'', '')
         # A typed address whose bytes Pillow could not turn into a JPEG is not printed:
         # "the original bytes" is an escape hatch for OUR attachments only.
-        if raw and (_ours or data is not raw):
+        if raw and data and (_ours or data is not raw):
             cache[key] = 'data:%s;base64,%s' % (m, base64.b64encode(data).decode('ascii'))
         else:
             # T1340: countable, because "the picture is missing from the printout" is
@@ -226,6 +290,8 @@ def _reset_doc_images(current=None):
     DOCUMENT. Reset through ONE call, so a new entry point can never remember to clear
     the first and forget the second. T2458: and whose document it is."""
     _DOC_TENANT.set((current or {}).get('tenant_id'))
+    _ROW_FILES.set(set())
+    reset_doc_notes()
     _IMG_CACHE.set({})
     _THUMB_RENDERS.set(0)
 
@@ -238,7 +304,7 @@ def _inline_thumb(f):
     Shares the per-document cache with _inline_image (so _PHOTO_LIMIT counts these too)
     under a `thumb:` prefix -- the same file can legitimately be inlined as a picture
     from one path and as a thumbnail from another."""
-    name = str(f.get('name') or '').strip()
+    name = _media_name(f.get('name'))
     if not name:
         return None
     cache = _IMG_CACHE.get()
@@ -248,7 +314,11 @@ def _inline_thumb(f):
     key = 'thumb:' + name
     if key in cache:
         return cache[key]
+    if not _may_print_file(name):                          # T2493
+        cache[key] = None
+        return None
     if len(cache) >= _PHOTO_LIMIT:
+        doc_note(_PHOTO_NOTE)
         return None
     cache[key] = None                    # negative by default: ONE attempt per file
     try:
@@ -262,6 +332,7 @@ def _inline_thumb(f):
         if res is None:
             n = _THUMB_RENDERS.get()
             if n >= _THUMB_RENDER_LIMIT:
+                doc_note('Some document previews are not printed — print again in a moment')
                 return None
             _THUMB_RENDERS.set(n + 1)
             res = ensure_thumbnail(name, mime, label, tenant_id=_DOC_TENANT.get())
@@ -275,7 +346,9 @@ def _inline_thumb(f):
                 data = fh.read()
         if media != 'image/svg+xml':
             data, media = _shrink_image(data, media)
-        cache[key] = 'data:%s;base64,%s' % (media, base64.b64encode(data).decode('ascii'))
+            if not data:
+                return None
+        cache[key] = 'data:%s;base64,%s' % (_image_mime(media), base64.b64encode(data).decode('ascii'))
     except Exception:
         pass                             # already negative-cached above
     return cache[key]
@@ -396,7 +469,7 @@ def _render_image(w, current=None):
         # tenant's Baserow file name included. Print it only when the printing
         # tenant owns that name (file_tokens.owned_names, the same ledger the config
         # GET signs by). No requester, or the ledger cannot answer -> not owned.
-        if _VALID_MEDIA_NAME.match(fn) and '..' not in fn and _tenant_owns(current, fn):
+        if _media_name(fn) and _tenant_owns(current, fn):
             src = _inline_image({'name': fn, 'is_image': True,
                                  'mime_type': cfg.get('mimeType') or 'image/png'}, box=_WIDGET_IMAGE_BOX)
     elif mode == 'url' and str(cfg.get('src') or '').strip():

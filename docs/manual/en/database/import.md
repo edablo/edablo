@@ -187,12 +187,12 @@ If the import stops after it created fields, for example because a field could n
 
 | Button | What it does |
 |---|---|
-| Undo import | Deletes the rows that this import added and puts the old values back into the records it updated. Fields that this import created are deleted too: they go to the trash and can be brought back for 72 hours. Ctrl+Z does the same, and Ctrl+Y brings everything back. The button says **Undoing the import…** while it works. If a rule or a role does not allow it, nothing is undone and you see the reason. |
+| Undo import | Deletes the rows that this import added and puts the old values back into the records it updated. Fields that this import created are deleted too: they go to the trash and can be brought back from [Recently deleted fields](editor-tools.md#recently-deleted-fields) while they are listed there. Ctrl+Z does the same, and Ctrl+Shift+Z brings everything back. The button says **Undoing the import…** while it works. If a rule or a role does not allow it, nothing is undone and you see the reason. |
 | Undo import (delete table) | After a [new table from a file](#a-new-table-from-a-file): deletes the whole new table. This is only in the summary, not on Ctrl+Z. |
-
-Undo first checks the table on the server. If somebody changed it after the import, for example in another tab, through the API or with a connector, nothing is deleted at once. You see what changed: rows that were added, changed or deleted in the new table, fields that were added to it, or rows whose values in the new fields were edited. **Undo anyway** then deletes it all, with these changes. **Keep** leaves everything as it is. Ctrl+Z does not ask: it shows the same message and changes nothing.
 | **Import another file** | Starts again with the same table. |
 | **Done** or **Close** | Closes the window. |
+
+Undo first checks the table on the server. If somebody changed it after the import, for example in another tab, through the API or with a connector, nothing is deleted at once. You see what changed: rows that were added, changed or deleted in the new table, fields that were added to it, or rows whose values in the new fields were edited. **Undo anyway** then deletes it all, with these changes. **Keep** leaves everything as it is. Ctrl+Z does not ask: it shows the same message and changes nothing.
 
 ## Good to know
 

@@ -55,7 +55,7 @@ You can change the size of the window in its corner. **Ctrl+Z** brings back a de
 | Control | What it does |
 |---|---|
 | Arrow keys, or the arrows at the sides | Go to the next or the previous file. |
-| Small pictures at the bottom | Jump to a file. |
+| Small pictures on the left | Jump to a file. |
 | **Zoom in**, **Zoom out** | Change the size of a picture. The mouse wheel, two fingers and the slider do the same. |
 | **Reset zoom** | Returns to the normal size. A double click does the same. |
 | **Search (Ctrl+F)** | Searches in a text file. **Next match** (**Enter**) and **Previous match** (**Shift+Enter**) jump between the places. |
@@ -64,7 +64,7 @@ You can change the size of the window in its corner. **Ctrl+Z** brings back a de
 | **Download all files** | Saves **All** files of the field. The button in the question is called **Download all**. |
 | **Close** or **Esc** | Closes the preview. |
 
-The header shows the name, the size and the date of the file.
+The bar at the bottom shows the name, the size and the date of the file.
 
 ## 2D drawings
 
@@ -84,7 +84,7 @@ Turn the wheel to zoom, and drag to move the drawing.
 
 1. Click **Measure distance**.
 2. Click two points. The distance appears between them. You can measure again and again.
-3. **Esc** or a click on the button ends measuring.
+3. **Esc** cancels the measurement you have started. Pressed again, it removes all measurements. A click on the button ends measuring.
 
 | Setting | What it does |
 |---|---|
@@ -124,7 +124,7 @@ STEP files and other 3D models open as a model that you can turn.
 
 1. Click **Measure distance**.
 2. Click two points on the model. The distance appears.
-3. **Clear** removes the measurements. **Esc** ends measuring.
+3. **Clear** removes the measurements. **Esc** cancels a measurement you have started.
 
 The points attract the mouse. Switch each kind on or off under Snap: **Vertex** (corner), **Midpoint** (middle of an edge), **Centre** (middle of a hole or a round edge) and **Edge** (any point on an edge).
 

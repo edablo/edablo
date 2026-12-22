@@ -302,13 +302,14 @@ export default function ConditionRow(
         }
       };
       return (
-        <div className="flex gap-1 w-full min-w-0">
+        // T2494: wraps -- in the narrow step panel the value kept 38 px and "Won" showed as a green edge
+        <div className="flex flex-wrap gap-1 w-full min-w-0">
           <select value={asVar ? 'var' : 'literal'} onChange={e => setMode(e.target.value)}
             className={SEL + ' shrink-0 text-2xs'} style={{ width: '88px' }}>
             <option value="literal">value</option>
             <option value="var">variable</option>
           </select>
-          <div className="flex-1 min-w-0">
+          <div className="flex-1 min-w-[7rem]">
             {asVar ? (
               <Select density="inline" className="flex-shrink-0 w-full"
                 value={asVar.expr}

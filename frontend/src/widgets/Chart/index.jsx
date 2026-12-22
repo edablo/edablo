@@ -51,7 +51,7 @@ import { HEADING_SIZE } from '../../utils/textSizes';
 import { fieldOptionsMap } from '../../utils/fieldOptionsMap';   // T1474: ten widgets built this map themselves
 import { fmtNumber, renderNumberAffix } from '../../components/table/columnHelpers';   // T1183: the grid's OWN number rendering
 import { barTone } from './progressModel';
-import { autoLabelAngle, axisTopFor, axisPeak, PERCENT_AXIS } from './chartMath';   // T2396
+import { autoLabelAngle, axisTopFor, axisPeak, PERCENT_AXIS, yBody, y2Body } from './chartMath';   // T2396
 import { buildChartRows } from './stackRows';   // T1190: stack arithmetic, guarded headlessly
 import { renderChartInner } from './chartInner';   // T1527: the chart TYPE dispatch (see that file)
 import { SERIES_COLORS } from '../../utils/categoricalColors';
@@ -408,11 +408,10 @@ export default function ChartWidget({ config = {}, viewNav, actionWidgetId = nul
           limit: (x && x.limit) || undefined,
           filter: xDimWhere,
         },
-        y: { fieldId: (y && y.fieldId) || undefined, agg: (y && y.agg) || 'count', label: (y && y.label) || undefined },
+        y: yBody(y),
+        y2: y2Body(config.y2),
       };
       if (group && group.fieldId) body.group = { fieldId: group.fieldId, filter: gDimWhere };
-      const y2c = config.y2;
-      if (y2c && y2c.agg) body.y2 = { fieldId: y2c.fieldId || undefined, agg: y2c.agg, label: y2c.label || undefined };
       if (_scoped) body.scopeRowIds = scopeRowIds;
       if (chartType === 'scatter') body.sparse = true;   // T2396: no dot where no record is
       return apiPost('/api/baserow/tables/' + tableId + '/chart-aggregate', body);
@@ -474,10 +473,10 @@ export default function ChartWidget({ config = {}, viewNav, actionWidgetId = nul
         limit: (x && x.limit) || undefined,
         filter: xDimWhere,
       },
-      y: { fieldId: (y && y.fieldId) || undefined, agg: (y && y.agg) || 'count', label: (y && y.label) || undefined },
+      y: yBody(y),
+      y2: y2Body(config.y2),
     };
     if (group && group.fieldId) body.group = { fieldId: group.fieldId, filter: gDimWhere };
-    if (config.y2 && config.y2.agg) body.y2 = { fieldId: config.y2.fieldId || undefined, agg: config.y2.agg, label: config.y2.label || undefined };
     if (_scoped) body.scopeRowIds = scopeRowIds;
     if (chartType === 'scatter') body.sparse = true;
     return {

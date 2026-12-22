@@ -157,11 +157,11 @@ The window has three chapters: **Title & frame**, **Access** and **Visible**.
 |---|---|---|
 | **Label** | The name on the tab, with an icon in front. **Remove icon** (the bin) takes the icon away. | "View 1", "New view" |
 | **Copy link** (under **Page actions**) | Shows a button at the top right that copies the address of this tab. | On |
-| PDF button (under **Page actions**) | Lets people save the tab as a PDF. Paper direction, colours, roles and the file name are explained in [Print and export](print-export.md). | Off |
+| PDF button (under **Page actions**) | Lets people save the tab as a PDF. Paper direction, colours, roles and the file name are explained in [Print and export](print-export.md). | On |
 | **Access** | Which roles see the tab: "Who can see this view". Other roles do not see the tab at all. | All roles |
 | **Visible** | Shows the tab only when a number meets a condition. See [Access and visibility](visibility.md#a-page-tab). | Always |
 
-Page actions belong to the tab. If you want a PDF button on every tab, switch it on in each of them.
+Page actions belong to the tab. If you do not want a PDF button, switch it off in each tab.
 
 ## Page settings
 

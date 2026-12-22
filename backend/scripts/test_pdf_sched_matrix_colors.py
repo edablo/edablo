@@ -159,7 +159,8 @@ for label, painter, widget, state, box in (
 # a table, found no `columns`, and printed "No visible columns".
 for label, wid, state, wanted in (('scheduler', 'w_sched', SCHED_STATE, 'Line 1'),
                                   ('matrix', 'w_mx', MATRIX_STATE, 'Todo')):
-    linked = {'id': wid, 'type': 'linked', 'config': {}}
+    linked = {'id': wid, 'type': 'linked', 'config': {'envelope': {      # T2493: its own table and view
+        'shared': {'tableId': state.get('tableId')}, 'views': [{'viewId': 'v', 'type': label}]}}}
     ctx = PRec._RecordCtx(55, 7, {}, {}, {wid: state}, CURRENT)
     orig = PI._view_rows
     PI._view_rows = lambda st, cur, pid, w: (ROWS, False)

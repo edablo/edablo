@@ -24,6 +24,7 @@ import { F, Toggle } from "../PanelPrimitives";
 import SearchableSelect from "../../SearchableSelect";
 import { getBrFields } from "../../../api/baserow";
 import { FieldTypeIcon } from "../../../utils/fieldTypeIcon";
+import { isAttachmentField } from "../../../utils/fieldMeta";
 import Slot2FieldsCfg from "./Slot2FieldsCfg";
 import { stackColumnLayout, toggleHidden } from "../../../widgets/Kanban/columnLayout";
 import { brHex, textOnBg } from "../../table/columnHelpers";
@@ -67,7 +68,7 @@ function KanbanDisplayCfg({c,ch}){
 
   const selectFields=fields.filter(f=>f.uidt==='SingleSelect');
   const stackOpts=[{value:'',label:'(auto: first single select)'},...selectFields.map(f=>({value:String(f.id),label:f.title,icon:<FieldTypeIcon uidt={f.uidt} baseUidt={f.base_uidt} size={12}/>}))];
-  const photoOpts=[{value:'',label:'(none)'},...fields.filter(f=>f.uidt==='Attachment').map(f=>({value:String(f.id),label:f.title,icon:<FieldTypeIcon uidt={f.uidt} baseUidt={f.base_uidt} size={12}/>}))];
+  const photoOpts=[{value:'',label:'(none)'},...fields.filter(isAttachmentField).map(f=>({value:String(f.id),label:f.title,icon:<FieldTypeIcon uidt={f.uidt} baseUidt={f.base_uidt} size={12}/>}))];
   const titleOf=(id)=> fields.find(f=>String(f.id)===String(id))?.title ?? ('#'+id);
   // T68: stale "Stack by" ref -- a field was chosen but is no longer a live
   // single-select (deleted or type-changed). Only flag once the schema loaded

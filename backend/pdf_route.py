@@ -14,11 +14,11 @@
 # tests reach them exactly where they always did.
 
 import datetime as _dt
-
-import re
+import math
 
 from .observability.swallow import swallowed
-from .pdf_common import _esc, _placeholder, _cell_html, _PRINT_TZ
+from .pdf_common import _esc, _placeholder, _cell_html, hex_color, _PRINT_TZ
+from .pdf_limits import MAX_STOPS, as_dict, cut, dicts, safe_float   # T2493
 from .pdf_paint import _paint_css
 from .pdf_map import route_map_data_uri   # T1406: the route's map, composited server-side
 
@@ -29,7 +29,7 @@ def _js_round(x):
 
 def _fmt_dist(m):
     """routeLinks.fmtDistance, mirrored: under 950 m in metres, under 10 km one decimal, else whole km."""
-    if not isinstance(m, (int, float)) or isinstance(m, bool):
+    if not isinstance(m, (int, float)) or isinstance(m, bool) or not math.isfinite(m):
         return ''
     if m < 950:
         return '%d m' % _js_round(m)
@@ -38,7 +38,7 @@ def _fmt_dist(m):
 
 def _fmt_dur(sec):
     """routeLinks.fmtDuration, mirrored: minutes under an hour, else 'h h MM min'."""
-    if not isinstance(sec, (int, float)) or isinstance(sec, bool):
+    if not isinstance(sec, (int, float)) or isinstance(sec, bool) or not math.isfinite(sec):
         return ''
     mins = _js_round(sec / 60.0)
     if mins < 60:
@@ -50,13 +50,15 @@ def _metres(obj, m_key, km_key):
     """The publisher speaks km/min (T1396 4e116313), the response m/s: accept either, format in metres/seconds."""
     v = obj.get(m_key)
     if v is None and obj.get(km_key) is not None:
-        v = obj[km_key] * 1000.0
+        v = safe_float(obj[km_key], None)
+        v = v * 1000.0 if v is not None else None
     return v
 
 def _seconds(obj, s_key, min_key):
     v = obj.get(s_key)
     if v is None and obj.get(min_key) is not None:
-        v = obj[min_key] * 60.0
+        v = safe_float(obj[min_key], None)
+        v = v * 60.0 if v is not None else None
     return v
 
 def _leg_html(leg):
@@ -95,9 +97,6 @@ def _planned_line(ms):
     return '<div class="rt-planned">Planned %s</div>' % _esc(dt.strftime('%-d %b %Y, %H:%M'))
 
 
-_HEX = re.compile(r'^#[0-9a-fA-F]{6}$')
-
-
 def _legend_html(groups):
     """T2151: what the pin colours mean (RouteLegend.jsx): the map printed in colour
     has to say what the colours are. [{kind, title, opts: [{title, color}]}]."""
@@ -107,8 +106,8 @@ def _legend_html(groups):
     for g in groups:
         ring = g.get('kind') == 'ring'
         items = []
-        for o in (g.get('opts') or []):
-            if not isinstance(o, dict) or not _HEX.match(str(o.get('color') or '')):
+        for o in dicts(g.get('opts'))[:100]:
+            if not hex_color(o.get('color')):
                 continue
             dot = ('border:2px solid %s' if (ring and both) else 'background:%s') % o['color']
             items.append('<span style="display:inline-flex;align-items:center;gap:3px;margin-right:8px">'
@@ -145,16 +144,18 @@ def _render_route(rows, route, field_ids=None, paint=None):
     No plan on screen = no print state = the widget is a placeholder, never an
     unplanned list called a route.
     """
-    legs = [l for l in (route.get('legs') or []) if isinstance(l, dict)]
+    legs = dicts(route.get('legs'))
+    stops = dicts(route.get('stops'))
     arriving = {str(l.get('to')): l for l in legs}
-    nmap = {str(s.get('rowid')): s.get('n') for s in (route.get('stops') or []) if isinstance(s, dict)}
-    fills = {str(s.get('rowid')): s.get('fill') for s in (route.get('stops') or []) if isinstance(s, dict) and _HEX.match(str(s.get('fill') or ''))}
+    nmap = {str(s.get('rowid')): s.get('n') for s in stops}
+    fills = {str(s.get('rowid')): s.get('fill') for s in stops if hex_color(s.get('fill'))}
     # Field ids: explicit in `route` when given, else the contract's fieldIds as the
     # publisher orders them -- [label, location]; a lone id is the Location field.
     fids = [str(f) for f in (field_ids or []) if f]
     label_fid = str(route.get('labelFieldId') or (fids[0] if len(fids) >= 2 else ''))
     loc_fid = str(route.get('locationFieldId') or (fids[-1] if fids else ''))
-    start, end = route.get('start') or {}, route.get('end') or {}
+    start, end = as_dict(route.get('start')), as_dict(route.get('end'))
+    rows, more = cut([r for r in rows if r.get('kind') == 'data'], MAX_STOPS, 'stops')     # T2493 (R2-68)
     points = bool(route.get('points'))   # T2126: pins only -- no start, numbers, legs or totals
     out = [_planned_line(route.get('computedAt'))]
     _map = route_map_data_uri(route)          # T1406: '' without geometry -> the list alone, as before
@@ -187,12 +188,13 @@ def _render_route(rows, route, field_ids=None, paint=None):
                       ('<div class="rt-ad">%s</div>' % _esc(addr)) if addr else '', _leg_html(arriving.get(rid))))
     if n == 0:
         return _placeholder('No stops')
+    out.append(more)
     closing = arriving.get('end')
     if closing:
         lbl = 'Back to start' if end.get('mode') == 'same' else (end.get('label') or end.get('address') or 'End')
         out.append('<div class="rt-row rt-end"><span class="rt-flag">End</span><div class="rt-tx"><div class="rt-lb">%s</div>%s</div></div>'
                    % (_esc(lbl), _leg_html(closing)))
-    totals = dict(route.get('totals') or {}, **{k: route[k] for k in ('total_distance_m', 'total_duration_s') if route.get(k) is not None})
+    totals = dict(as_dict(route.get('totals')), **{k: route[k] for k in ('total_distance_m', 'total_duration_s') if route.get(k) is not None})
     tot = _fmt_dist(_metres(totals, 'total_distance_m', 'km'))
     if tot:
         tsec = _seconds(totals, 'total_duration_s', 'min')

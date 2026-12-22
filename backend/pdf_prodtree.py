@@ -12,7 +12,8 @@
 
 import re
 
-from .pdf_common import _esc, _placeholder
+from .pdf_common import _esc, _placeholder, hex_color
+from .pdf_limits import MAX_CHIPS, cut, dicts, safe_int
 
 _STATUS_STYLE = {
     'done': 'color:#9ca3af;border:1px solid #e5e7eb;',
@@ -20,12 +21,10 @@ _STATUS_STYLE = {
     'ready': 'color:#111827;border:1.5px dashed #374151;background:#f3f4f6;',   # paper has no tenant accent: a dark dashed frame
     'waiting': 'color:#4b5563;border:1px solid #e5e7eb;',
 }
-_MAX_GROUPS = 2000   # a ceiling on what one widget may put on paper
 
 
 def _hex(v):
-    s = str(v or '')
-    return s if len(s) == 7 and s[0] == '#' and all(c in '0123456789abcdefABCDEF' for c in s[1:]) else '#9ca3af'
+    return hex_color(v, '#9ca3af')
 
 
 # T2250 round 4: an operation's icon arrives as DATA -- [[tag, {attr: value}], ...], the
@@ -33,8 +32,9 @@ def _hex(v):
 # rebuilt here from a whitelist, so no markup from the browser reaches the PDF renderer.
 _ICON_TAGS = {'path', 'circle', 'rect', 'line', 'polyline', 'polygon', 'ellipse'}
 _ICON_ATTRS = {'d', 'cx', 'cy', 'r', 'rx', 'ry', 'x', 'y', 'width', 'height', 'x1', 'y1', 'x2', 'y2', 'points'}
-_ICON_VALUE = re.compile(r'^[0-9A-Za-z .,\-]{0,4000}$')
+_ICON_VALUE = re.compile(r'^[0-9A-Za-z .,\-]{0,4000}')
 _ICON_MAX_PARTS = 40
+_ICON_MAX_CHARS = 8000       # a lucide icon is under 1000; without a picture the colour bar prints
 
 
 def _icon_svg(node, color):
@@ -42,12 +42,12 @@ def _icon_svg(node, color):
         return ''
     parts = []
     for el in node[:_ICON_MAX_PARTS]:
-        if not (isinstance(el, list) and len(el) == 2 and el[0] in _ICON_TAGS and isinstance(el[1], dict)):
+        if not (isinstance(el, list) and len(el) == 2 and isinstance(el[0], str) and el[0] in _ICON_TAGS and isinstance(el[1], dict)):
             continue
         attrs = ''.join(' %s="%s"' % (k, v) for k, v in el[1].items()
-                        if k in _ICON_ATTRS and isinstance(v, str) and _ICON_VALUE.match(v))
+                        if k in _ICON_ATTRS and isinstance(v, str) and _ICON_VALUE.fullmatch(v))
         parts.append('<%s%s/>' % (el[0], attrs))
-    if not parts:
+    if not parts or sum(map(len, parts)) > _ICON_MAX_CHARS:
         return ''
     return ('<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9" viewBox="0 0 24 24" fill="none" '
             'stroke="%s" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" '
@@ -67,10 +67,7 @@ def _mark(c):
 
 
 def _int(v):
-    try:
-        return max(0, int(v))
-    except (TypeError, ValueError):
-        return 0
+    return safe_int(v, 0, 0)
 
 
 def _chip(c):
@@ -82,14 +79,15 @@ def _chip(c):
 
 def render_prodtree(state):
     pt = state.get('prodtree') if isinstance(state.get('prodtree'), dict) else {}
-    groups = [g for g in (pt.get('groups') or []) if isinstance(g, dict)][:_MAX_GROUPS]
+    groups = dicts(pt.get('groups'))         # bounded, and the cut announced, by pdf_limits.cap_state
     if not groups:
         return _placeholder('Production tree — nothing to print (open the page and print from there)')
     summary = pt.get('summary') if isinstance(pt.get('summary'), dict) else {}
     out = ['<div style="font-size:8pt;color:#4b5563;margin-bottom:4px">%d can start now · %d of %d steps done</div>'
            % (_int(summary.get('ready')), _int(summary.get('done')), _int(summary.get('nodes')))]
     for g in groups:
-        chips = ''.join(_chip(c) for c in (g.get('chips') or []) if isinstance(c, dict))
+        items, left_out = cut(dicts(g.get('chips')), MAX_CHIPS, 'steps')
+        chips = ''.join(_chip(c) for c in items) + left_out
         more = _int(g.get('more'))
         out.append('<div style="padding:2px 0 2px %dpx;border-bottom:1px solid #e5e7eb;page-break-inside:avoid">'
                    '<span style="display:inline-block;min-width:150px;font-size:9pt;font-weight:600">%s%s</span> %s</div>'

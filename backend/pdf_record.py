@@ -19,7 +19,7 @@ from .observability.swallow import swallow
 from .router_export import (_cell_chips, _disp, _field_map, _fid_int, _flatten_cell, _fmt_num,
                             _number_field_fmts, _select_option_colors,
 )
-from .pdf_images import _inline_image, _reset_doc_images, _attachment_list, _is_image_file
+from .pdf_images import _inline_image, _reset_doc_images, trust_row_files, _attachment_list, _is_image_file
 # T1440: _synth_linked_state moved to pdf_record_synth (see that module for why THIS
 # block and not the condition family). It is re-exported here on purpose: pdf_render
 # re-exports it onward under `# noqa: F401`, and _render_record_widget below resolves
@@ -28,10 +28,12 @@ from .pdf_images import _inline_image, _reset_doc_images, _attachment_list, _is_
 # no other reader here, and check_dead_imports said so on the first run.
 from .pdf_record_synth import _synth_linked_state, _SYNTH_COL_LIMIT   # noqa: F401
 from .pdf_conditions import _condition_hit, _widget_visible   # T1334
-from .pdf_stat import _render_stat               # T1342/T1481: the same painter the page path uses
+from .pdf_stat import _render_record_stat               # T1342/T1481: the same painter the page path uses
 from .pdf_select_modes import multi_select_html   # T2151
-from .pdf_common import (_unsupported_placeholder, _esc, _placeholder, _nothing_to_print, _render_text, widget_config, widget_id_of, widget_prints, _chrome_html, _ctx_line, _record_header_html, GRID_COLS, _BG_TINTS, _CSS, _MONO_CSS, _REFLECT_COLORS, _PRINT_LOCALE, _PRINT_TZ, _STAT_STYLES)
-from .pdf_data import doc_tz
+from .pdf_common import (_unsupported_placeholder, _esc, hex_color, _placeholder, _nothing_to_print, _render_text, widget_config, widget_id_of, widget_prints, _chrome_html, _ctx_line, _record_header_html, GRID_COLS, _BG_TINTS, _CSS, _MONO_CSS, _REFLECT_COLORS, _PRINT_LOCALE, _PRINT_TZ, _STAT_STYLES)
+from .pdf_data import doc_tz, _HOST_RECORD
+from .pdf_scope import bind_state   # T2493
+from .pdf_limits import PrintError, doc_notes_html, paint_guard   # T2493
 from .recordlayout_views import sections_to_show   # T684
 
 # T306 follow-up: hard ceiling on columns a SYNTHESIZED table may print. A widget
@@ -411,7 +413,7 @@ def _render_record_field(w, ctx):
         value_html = _multi
     elif chips:
         value_html = ''.join(
-            '<span class="chip" style="background:%s;color:%s">%s</span>' % (_esc(bg), _esc(fg), _esc(txt))
+            '<span class="chip" style="background:%s;color:%s">%s</span>' % (hex_color(bg, '#edf0f4'), hex_color(fg, '#374151'), _esc(txt))
             for (txt, bg, fg) in chips)
     else:
         # T731: an image attachment prints as the PICTURE, not as its file name --
@@ -494,7 +496,9 @@ def _render_signature(w, ctx):
     fid = _fid_int(str(cfg.get('fieldId') or ''))
     if fid is None or fid not in ctx.fmap:
         return _placeholder('Signature — no attachment field is set in the widget setup')
-    raw = (ctx.record or {}).get(ctx.fmap[fid][0])
+    if ctx.fmap[fid][0] not in ctx.record:
+        return ''                             # T2493 (R2-69): hidden from this role -- not even that it is empty
+    raw = ctx.record.get(ctx.fmap[fid][0])
     shots = [f for f in _attachment_list(raw) if _is_image_file(f)]
     # T1440: a bigger raster than the card budget, on purpose. At the default 128 px
     # the signature reached paper 27.7 x 5.3 mm -- measured, not guessed -- which is
@@ -625,6 +629,7 @@ def _render_stages(w, ctx):
     return '<div style="font-size:11px;line-height:1.6">' + ' &rarr; '.join(cells) + '</div>'
 
 
+@paint_guard      # T2493
 def _render_record_widget(w, ctx, page_id=None):
     # T1481: THE ONE deferred import in the print stack, and it is not debt.
     # pdf_widget dispatches a view, and one of its arms (master_detail) renders a
@@ -659,7 +664,10 @@ def _render_record_widget(w, ctx, page_id=None):
         # from the widget's OWN envelope (the per-section PDF exists for printing
         # one section alone). The snapshot, when present, still wins: it carries
         # the user's LIVE filters / sort / cursor, which the config cannot know.
-        st = ctx.states.get(str(widget_id_of(w) or '')) or _synth_linked_state(w, ctx)
+        st, refused = bind_state(w, ctx.states.get(str(widget_id_of(w) or '')) or {})   # T2493 (R2-65)
+        if refused:
+            return refused
+        st = st or _synth_linked_state(w, ctx)
         if not st:
             return _placeholder('Not printed — this linked view was not open')
         # T1420: scheduler and matrix are view types painted from the INSTRUMENT
@@ -667,9 +675,13 @@ def _render_record_widget(w, ctx, page_id=None):
         # their state fell through to _render_view, was read as a table with no
         # `columns`, and printed "No visible columns": a sentence about the wrong
         # thing (the view has lanes and blocks, not columns). KL-700's family.
-        if st.get('kind') in _INSTRUMENT_VIEW_KINDS:
-            return _ctx_line(st) + render_instrument(w, st.get('kind'), st, ctx.current, page_id)
-        return _ctx_line(st) + _render_view(w, st, ctx.current, page_id)   # T743
+        tok = _HOST_RECORD.set(ctx.table_id)      # T2493: the export gate finds a card widget by its card
+        try:
+            if st.get('kind') in _INSTRUMENT_VIEW_KINDS:
+                return _ctx_line(st) + render_instrument(w, st.get('kind'), st, ctx.current, page_id)
+            return _ctx_line(st) + _render_view(w, st, ctx.current, page_id)   # T743
+        finally:
+            _HOST_RECORD.reset(tok)
     if wtype == 'tabs':
         return _render_record_tabs(w, ctx)
     if wtype == 'text':
@@ -681,10 +693,9 @@ def _render_record_widget(w, ctx, page_id=None):
         # tile in a record layout is a NUMBER people print (leave left, hours owed);
         # it printed as nothing here only because this dispatch never grew the arm
         # its page twin has had all along. No state (never mounted, or a section
-        # printed while collapsed) is not a reason to drop it -- _render_stat is
-        # given {} and answers from the widget's own config, like the page path.
-        return _render_stat(w, ctx.states.get(str(widget_id_of(w) or '')) or {},
-                            ctx.current, page_id)
+        # printed while collapsed) is not a reason to drop it: the tile answers from
+        # its own setup.
+        return _render_record_stat(w, ctx, page_id)
     if wtype == 'signature':
         return _render_signature(w, ctx)             # T1440
     if wtype == 'stages':
@@ -773,6 +784,7 @@ def build_record_documents(layout, table_id, row_id, record, current,
     _PRINT_LOCALE.set(locale or _DEFAULT_LOCALE)        # T1111
     _PRINT_TZ.set(doc_tz(tz, states))                   # T2396: the header clock, as on a page print
     _reset_doc_images(current)           # T731/T799: image cache + thumb budget per DOCUMENT
+    trust_row_files(record)              # T2493: the caller read this row through get_table_data
     states = states if isinstance(states, dict) else {}
     tid = int(table_id)
     ctx = _RecordCtx(tid, row_id, record, _field_map(tid), states, current)
@@ -781,7 +793,7 @@ def build_record_documents(layout, table_id, row_id, record, current,
     if section_id:
         secs = [s for s in secs if str(s.get('id')) == str(section_id)]
         if not secs:
-            raise ValueError('Section not found in this record layout')
+            raise PrintError('Section not found in this record layout')
 
     # The modal's header canvas (headerGrid/headerWidgets) is where the designer puts
     # the record's identity (title field, status). Print it as an unframed lead block.
@@ -816,6 +828,7 @@ def build_record_documents(layout, table_id, row_id, record, current,
                   # view's label, not a repeat of anything below it.
                   + lead
                   + (''.join(body_parts) or _nothing_to_print(secs))   # T2171
+                  + doc_notes_html()   # T2493
                   + '</body></html>')
     # T745/T748: the running header names the FULL PATH the sheet came from. The
     # client sends the LOCATION ("Prv / Panel Pracownika / View 1"); the last two

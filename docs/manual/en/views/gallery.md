@@ -21,7 +21,7 @@ A gallery shows records as picture cards in a grid. Each card has a photo and a 
 |---|---|---|
 | **Card size** | The height of the photo: **S** is 64 px, **M** 128 px, **L** 256 px. The cards get wider too, and the number of columns adjusts by itself. | **M** |
 | **Widget height** | **Auto** grows with the content. **Fixed** scrolls inside the height you drag. **Fill** stretches to the bottom of the screen, where the page allows it. | **Auto** |
-| **Photo (top of card)** | The attachment field with the picture. | **(auto: first attachment)** |
+| **Photo (top of card)** | The attachment field with the picture, also one looked up from a linked table. | **(auto: first attachment)** |
 | **Add line** | Adds one line of text under the photo. | no lines |
 
 Each **Line** has its own settings:

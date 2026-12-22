@@ -91,10 +91,6 @@ The invitation opens the page **Set your password**. Type a password of at least
 
 After 5 wrong passwords within a minute the account is locked for 60 seconds. The same happens to a network address after 10 wrong attempts. Each further series doubles the wait, up to 15 minutes. A correct sign-in clears the count. Nobody can unlock it by hand, so wait for the time the screen shows.
 
-### The public demo
-
-The public demo of edablo shows its shared sign-in on the login screen in a box headed **Public demo - data resets every night**, with the email and password written out. Click **Fill in the demo sign-in** to put both into the form, then **Sign in**. Everybody uses the same account, so it cannot change its password, picture or two-factor sign-in, and it cannot sign out other sessions. The demo sends no email, calls no outside services, has the AI features and the satellite maps switched off and accepts files of up to 5 MB. A banner on every page repeats that all changes are wiped every night.
-
 ## Notifications
 
 The bell at the top collects messages for you. A red number shows how many are unread (**9+** for more than nine).

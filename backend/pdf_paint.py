@@ -29,8 +29,9 @@
 
 from .router_export import (_build_export,
 )
-from .observability.swallow import swallowed
-from .pdf_common import _esc, _REFLECT_COLORS, _PRINT_DRAFT, _PRINT_LOCALE
+from .observability.swallow import swallow, swallowed
+from .pdf_limits import dicts, doc_note, MAX_COLOR_RULES
+from .pdf_common import hex_color, _REFLECT_COLORS, _PRINT_DRAFT, _PRINT_LOCALE
 from .chip_colors import ROW_BG_DIM_RATIO, mix_white
 
 def _rule_lum(hex_str):
@@ -84,8 +85,11 @@ def _color_rule_sets(table_id, state, channel_rules, current, page_id, wid, prob
     rule (rule conditions + scopeRowIds only, see block comment). A rule that
     fails to query resolves to no rows rather than failing the document."""
     out = []
-    for r in (channel_rules or []):
-        where, color = (r or {}).get('where'), (r or {}).get('color')
+    rules = dicts(channel_rules)
+    if len(rules) > MAX_COLOR_RULES:      # each rule is a query over the table
+        doc_note('Only the first %d of %d colour rules were applied' % (MAX_COLOR_RULES, len(rules)))
+    for r in rules[:MAX_COLOR_RULES]:
+        where, color = r.get('where'), hex_color(r.get('color'))
         if not where or not color or probe_fid is None:
             continue
         body = {'columns': [{'fieldId': probe_fid}], 'filters': where, 'groupBy': [],
@@ -99,7 +103,8 @@ def _color_rule_sets(table_id, state, channel_rules, current, page_id, wid, prob
                                             locale=_PRINT_LOCALE.get())               # T1111
             out.append((color, {e.get('rowid') for e in ers
                                 if e.get('kind') == 'data' and e.get('rowid') is not None}))
-        except Exception:
+        except Exception:   # noqa: BLE001 -- one bad rule paints nothing; the document still prints
+            swallow('pdf_paint._color_rule_sets', table_id=table_id, widget_id=wid)
             continue
     return out
 
@@ -181,12 +186,12 @@ def _paint_css(p, border_px=3):
     """Inline style for a paint() result: background+text and/or left border."""
     if not p:
         return ''
-    bg, fg, bd = p
+    bg, fg, bd = (hex_color(c) for c in p)
     s = ''
     if bg:
-        s += 'background:%s;' % _esc(bg)
+        s += 'background:%s;' % bg
         if fg:
-            s += 'color:%s;' % _esc(fg)
+            s += 'color:%s;' % fg
     if bd:
-        s += 'border-left:%dpx solid %s;' % (border_px, _esc(bd))
+        s += 'border-left:%dpx solid %s;' % (border_px, bd)
     return s

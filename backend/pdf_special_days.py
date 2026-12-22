@@ -5,24 +5,23 @@
 # with the widget's own context, exactly the read useSpecialDays.js makes, so a role
 # that cannot read the marker table gets no marks here either.
 import json
-import re
 
 from fastapi import HTTPException
 
 from .calendar_spans import _span_keys
-from .pdf_common import _esc
+from .pdf_common import _esc, hex_color
 from .router_baserow import get_table_data
 from .router_export import _fid_int, _field_map, _flatten_cell
+from .tenant_context import require_table_in_tenant
 
 # SERIES_COLORS[4] in the default tone (Calendar/useSpecialDays.js DEFAULT_COLOR). Only
 # the record path without a client lands here; the client sends the colour it paints.
 DEFAULT_COLOR = '#ef4444'
-_HEX = re.compile(r'^#[0-9a-fA-F]{3,8}$')
 
 
 def _color(raw):
     # The value lands in a style attribute, and the screen's var(--x) means nothing on paper.
-    return raw if isinstance(raw, str) and _HEX.match(raw) else DEFAULT_COLOR
+    return hex_color(raw, DEFAULT_COLOR)
 
 
 def build_marks(rows, date_title, end_title, label_title, day_from, day_to):
@@ -46,6 +45,7 @@ def special_day_marks(cfg, day_from, day_to, current, page_id, widget_id):
     except (TypeError, ValueError):
         return {}, color
     try:
+        require_table_in_tenant(tid, (current or {}).get('tenant_id'))   # T2493 (R2-65): before anything is read about the table
         fmap = _field_map(tid)
         title = lambda key: (fmap.get(_fid_int(str(cfg.get(key) or ''))) or (None,))[0]
         date_t, end_t, label_t = title('dateFieldId'), title('endFieldId'), title('labelFieldId')

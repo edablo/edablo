@@ -84,7 +84,10 @@ export default function StepperWidget({
       <StepBar steps={steps.map((s) => s.label)} index={index} label="Record stage" />
       {index < 0 && (
         <ViewState className="text-2xs">
-          This record&apos;s value is not one of the stages — it was renamed or removed.
+          {/* T2494: a NEW record has no stage yet; nothing was renamed or removed */}
+          {record?.[field.title] == null || record[field.title] === ''
+            ? 'No stage chosen yet.'
+            : 'This record\'s value is not one of the stages — it was renamed or removed.'}
         </ViewState>
       )}
       {stages.length > 0 && (

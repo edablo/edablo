@@ -18,7 +18,7 @@
 # pdf_render._render_pivot needs to know it moved.
 """The pivot-view painter for the PDF renderer."""
 from .observability.swallow import swallowed
-from .pdf_common import _PRINT_DRAFT, _PRINT_LOCALE, _esc, _placeholder
+from .pdf_common import _PRINT_DRAFT, _PRINT_LOCALE, _esc, _placeholder, widget_id_of
 
 
 def _render_pivot(w, state, current, page_id):
@@ -30,10 +30,10 @@ def _render_pivot(w, state, current, page_id):
     from day one. Markup is self-contained (inline styles), independent of the
     table renderer's column machinery which has no meaning for a matrix."""
     body = dict(state.get('body') or {})
-    table_id = state.get('tableId') or body.get('tableId')
+    table_id = state.get('tableId')      # T2493: bind_state put the widget's own table here
     if not body or table_id is None:
         return _placeholder('Pivot state unavailable')
-    body['pageId'] = body.get('pageId') or page_id
+    body['pageId'], body['widgetId'] = page_id, widget_id_of(w)   # T2493 (R2-65): never the browser's word
     body['draft'] = _PRINT_DRAFT.get()
     from .router_pivot import _pivot_aggregate, _pivot_fmt_num, _pivot_group_rows, _pivot_at
     import json as _json
@@ -41,8 +41,8 @@ def _render_pivot(w, state, current, page_id):
         # T1111: the CORE, not the endpoint -- there is no Request in a print.
         resp = _pivot_aggregate(str(table_id), body, current, _PRINT_LOCALE.get())
         data = _json.loads(bytes(resp.body).decode('utf-8'))
-    except Exception as exc:
-        return swallowed('pdf_render._render_pivot', _placeholder('Pivot could not be rendered: %s' % _esc(str(exc)[:120])), table_id=table_id)
+    except Exception:      # T2493 (R2-71): the reason goes to the log, not onto the sheet
+        return swallowed('pdf_render._render_pivot', _placeholder('Pivot could not be rendered'), table_id=table_id)
     cats = data.get('categories') or []
     cols = data.get('metrics') or []
     totals = data.get('totals') or []

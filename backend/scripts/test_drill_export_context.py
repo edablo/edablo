@@ -110,15 +110,28 @@ def _run(states, page=PAGE):
 _run({k: dict(v) for k, v in STATES.items()})
 check("the drill list exports under the SPAWNING widget's id, not String(tableId)",
       seen.get("wid") == "w_stat", "widgetId sent to the export layer=%r" % seen.get("wid"))
-check("the synthetic widget keeps its own id (the registry key is unchanged)",
-      seen.get("synth_id") == "938", "synth id=%r" % seen.get("synth_id"))
+check("T2493: the list is painted as the spawning widget itself, bound to its table",
+      seen.get("synth_id") == "w_stat", "synth id=%r" % seen.get("synth_id"))
 
-# 2 -- a client-sent actionWidgetId is NOT overwritten.
+# 2 -- T2493 (R2-65): a client-sent actionWidgetId is dropped. It names on whose behalf
+# rows are read and exported; honouring it let a request borrow another widget's rights.
 st = {k: dict(v) for k, v in STATES.items()}
 st["938"]["actionWidgetId"] = "w_from_client"
 _run(st)
-check("an actionWidgetId already on the state is left alone",
-      seen.get("wid") == "w_from_client", "widgetId=%r" % seen.get("wid"))
+check("an actionWidgetId from the browser is ignored",
+      seen.get("wid") == "w_stat", "widgetId=%r" % seen.get("wid"))
+
+# 2b -- a table the tile does not read never prints.
+_run_ok = pdf_render.drill_leads_to
+pdf_render.drill_leads_to = lambda cur, w, tid: tid == 938
+try:
+    st = {k: dict(v) for k, v in STATES.items()}
+    st["938"]["tableId"] = "777"
+    html = _run(st)[0]
+    check("a drill list of a table the tile does not read is refused",
+          "does not belong to the widget" in html and not seen, seen)
+finally:
+    pdf_render.drill_leads_to = _run_ok
 
 # 3 -- the caller's own state dict is not mutated (states are shared per request).
 st2 = {k: dict(v) for k, v in STATES.items()}

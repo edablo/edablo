@@ -28,7 +28,7 @@ import { apiPost } from '../../api/client';
 import { refsUsed } from './conditionTree';
 
 export default function AutomationFormulaEditor({
-  value, onChange, variables, tableId, triggerNodeId, target = 'value',
+  value, onChange, variables, tableId, triggerNodeId, rowIsList = true, target = 'value',
   placeholder, minHeight, disabled,
 }) {
   const [aiOpen, setAiOpen] = useState(false);
@@ -49,6 +49,7 @@ export default function AutomationFormulaEditor({
       const r = await apiPost('/api/ai/automation-formula-assist', {
         tableId: tableId ?? null,
         triggerNodeId: triggerNodeId ?? null,
+        rowIsList,
         description: desc,
         currentFormula: String(value ?? ''),
         target,

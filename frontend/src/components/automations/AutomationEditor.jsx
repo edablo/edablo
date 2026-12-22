@@ -30,7 +30,7 @@ import { apiGet, apiPost, apiPatch, apiDelete } from '../../api/client';
 import { FORMULA_VERSION } from './formula';
 import { runToNodeStatus } from './runTrace';
 import { nodeKind, isRowTrigger, triggerRowFields, orderedIds, chainFrom, deriveTopology, serviceToDraft, draftToService } from './editorSerde';
-import { triggerVariables, nodeVariables, resultVariable, iterItemVariables, fileSources } from './conditionTree';
+import { triggerVariables, nodeVariables, resultVariable, iterItemVariables, fileSources, firstRowRefs } from './conditionTree';
 import { controlCls, nodeAction, ConditionField, AddActionMenu } from './StepCards';
 import StepCardBody from './StepCardBody';
 import TestRun from './TestRun';
@@ -54,6 +54,7 @@ export default function AutomationEditor({ workflowId, onClose, onSaved }) {
   const [nodes, setNodes] = useState([]);
   const [tables, setTables] = useState([]);
   const [name, setName] = useState('');
+  const nameEdited = useRef(false);   // T2494: a typed name is a draft too -- a reload after "Add action" must keep it
   const [drafts, setDrafts] = useState({});      // nodeId -> draft
   const [fieldsByTable, setFieldsByTable] = useState({}); // tableId -> fields[]
   const [loading, setLoading] = useState(true);
@@ -87,11 +88,15 @@ export default function AutomationEditor({ workflowId, onClose, onSaved }) {
     setError(null);
     try {
       const d = await apiGet(`/api/automations/${workflowId}`);
-      const ns = Array.isArray(d?.nodes) ? d.nodes : [];
+      const raw = Array.isArray(d?.nodes) ? d.nodes : [];
+      // T2489: an automation saved before the row number existed is repaired here
+      const root = raw.find(n => n.id === d?.workflow?.graph?.['0']);
+      const ns = isRowTrigger(root?.type) ? raw.map(n => ({ ...n, service: firstRowRefs(n.service, root.id) })) : raw;
       setWf(d?.workflow || null);
       setFlags({ aiAvailable: d?.aiAvailable });
       setNodes(ns);
-      setName((d?.workflow?.name) || '');
+      if (fresh === true) nameEdited.current = false;   // just saved
+      if (!nameEdited.current) setName((d?.workflow?.name) || '');
       // T144 S10 (E2E find): adding/removing a node reloads the workflow — the
       // drafts must NOT be rebuilt from the saved services wholesale, or every
       // unsaved edit (the trigger's table, a filter, an iterator's source…)
@@ -532,7 +537,7 @@ export default function AutomationEditor({ workflowId, onClose, onSaved }) {
       const tid = d?.tableId ?? n.service?.table_id ?? null;
       if (kind === 'trigger') {
         if (triggerIsRow && triggerTableId && (triggerVars || []).length) {
-          out.push({ key: 'n' + id, kind: 'node', id, tableId: triggerTableId, fields: triggerVars, label: 'Trigger row' });
+          out.push({ key: 'n' + id, kind: 'node', id, list: true, tableId: triggerTableId, fields: triggerVars, label: 'Trigger row' });
         }
         continue;
       }
@@ -560,7 +565,7 @@ export default function AutomationEditor({ workflowId, onClose, onSaved }) {
 
   // T1057 — File fields the CSV step can read, from every row-shaped producer.
   const fileSourcesFor = (targetId) => producerSources(targetId).filter(p => p.kind === 'node')
-    .flatMap(p => fileSources(p.id, p.fields, p.label, p.id === rootId));
+    .flatMap(p => fileSources(p.id, p.fields, p.label, p.list));
   const varsFor = (targetId) => {
     if (rootId == null) return null;
     const variables = upstreamOf(targetId).flatMap(producerVars);
@@ -721,7 +726,7 @@ export default function AutomationEditor({ workflowId, onClose, onSaved }) {
         <div className="flex items-center gap-2 px-4 py-3 border-b border-line">
           <Workflow size={18} style={{ color: ACCENT }} />
           <input className="flex-1 min-w-0 text-base font-semibold bg-transparent outline-none text-fg"
-            value={name} onChange={e => setName(e.target.value)} placeholder="Automation name" />
+            value={name} onChange={e => { nameEdited.current = true; setName(e.target.value); }} placeholder="Automation name" />
           {hasTrigger && (
             <TestRun workflowId={workflowId} onDemand={!!wf?.immediate_dispatch} runs={runs} loadRuns={loadRuns}
               onRun={setSelectedRunId} busy={busy} setMsg={setMsg} />

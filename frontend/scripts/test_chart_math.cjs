@@ -13,7 +13,7 @@ const load = (file, names) => new Function(
 let fail = 0;
 const ok = (name, cond, extra) => { if (!cond) fail += 1; console.log((cond ? '  ok  ' : 'FAIL  ') + name + (cond ? '' : ' => ' + JSON.stringify(extra))); };
 
-const M = load('widgets/Chart/chartMath.js', ['autoLabelAngle', 'numericX', 'pieLabelsThatFit', 'pieOuterPct', 'axisTopFor', 'axisPeak', 'scatterDots']);
+const M = load('widgets/Chart/chartMath.js', ['autoLabelAngle', 'numericX', 'pieLabelsThatFit', 'pieOuterPct', 'axisTopFor', 'axisPeak', 'scatterDots', 'yBody', 'y2Body']);
 const angle = (o) => M.autoLabelAngle({ lineH: 12, crowded: false, ...o });
 ok('a few short labels stay flat', angle({ count: 5, plotW: 600 }) === 0);
 ok('a wide chart with 12 months keeps the historic angle', angle({ count: 12, plotW: 900 }) === -25);
@@ -32,6 +32,9 @@ ok('all numbers -> a scale', JSON.stringify(M.numericX(['10', '2.5', 7])) === '[
 ok('one word -> categories', M.numericX(['10', 'Berlin']) === null);
 ok('an empty value -> categories', M.numericX(['10', '', '3']) === null);
 ok('months are not numbers', M.numericX(['2026-01', '2026-02']) === null);
+
+ok('a sum waits for its value field: until then the chart counts', JSON.stringify([M.yBody({ agg: 'sum', label: 'x' }), M.yBody({ agg: 'sum', fieldId: '7' }), M.yBody(null)]) === '[{"agg":"count"},{"fieldId":"7","agg":"sum"},{"agg":"count"}]');
+ok('an unfinished second measure is not asked for', M.y2Body({ agg: 'sum' }) === undefined && M.y2Body(null) === undefined && M.y2Body({ agg: 'count' }).agg === 'count');
 
 const fit = (v) => [...M.pieLabelsThatFit(v, 120)].sort();
 ok('balanced slices keep every label', fit([45, 11, 20]).length === 3, fit([45, 11, 20]));

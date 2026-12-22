@@ -88,7 +88,7 @@ empty = render({'Signature': []})
 check('an unsigned record says "Not signed"', 'Not signed' in empty, empty[:160])
 check('...and draws no picture', '<img' not in empty, empty[:160])
 none = render({})
-check('a missing value behaves the same as an empty one', 'Not signed' in none, none[:160])
+check('T2493: a column the role strip took out prints nothing, not even "Not signed"', none == '', none[:160])
 
 # 5. A non-image attachment is not a signature: the widget writes PNGs, and a
 #    stray PDF in the same column must not be drawn as one.

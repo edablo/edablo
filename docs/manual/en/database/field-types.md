@@ -61,7 +61,7 @@ Holds many lines. It can hold plain text or formatted text.
 | Setting | What it does | Default |
 |---|---|---|
 | **Enable rich text formatting** | Cells and cards get the editor with headings, lists and links. | Off |
-| **Display formatting as** | How formatted text is read. Shown only when formatting is on. | **Markdown** for a new field, **Auto-detect** for an old one |
+| **Display formatting as** | How formatted text is read. | **Markdown** for a new field, **Auto-detect** for an old one |
 | **Location field** | Same as for single line text. | Off |
 | **Checklist field** | The field holds a list of items to tick off. See [Checklist](field-display.md#checklist-a-long-text-with-items-to-tick). | Off |
 

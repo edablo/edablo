@@ -50,14 +50,18 @@
 # backend/assets/google_maps_logo.png) goes bottom left and Google's copyright
 # line for the printed frame bottom right, as on screen.
 import base64
+import functools
 import io
 import logging
 import math
 import os
+import tempfile
 import time
 
 from .geo_common import CACHE_ROOT, UA, pace, sweep_periodically
 from .observability.swallow import swallowed
+from .outbound_http import read_capped
+from .pdf_limits import MAX_STOPS, as_list, dicts
 
 _TILE = 256
 _TILE_URL = os.environ.get('OSM_TILE_URL') or 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
@@ -73,6 +77,7 @@ _CACHE_MAX_FILES, _CACHE_MAX_BYTES = 20000, 256 * 1024 * 1024
 # ever; a month also means a road that was redrawn upstream eventually shows up
 # on paper. The quota is what bounds the disk -- this is about being current.
 _TILE_TTL = 30 * 24 * 3600
+_TILE_MAX_BYTES, _TILE_MAX_PX = 2 * 1024 * 1024, 1024    # a tile is 256 or 512 px, tens of KB
 _LINE = (37, 99, 235)
 _PIN, _PIN_TXT = (17, 24, 39), (255, 255, 255)
 _START, _END = (22, 163, 74), (220, 38, 38)
@@ -187,9 +192,10 @@ def _fetch_tile(z, x, y):
         # the queue is long lands in the same place a dead tile server does --
         # a grey square, and the sheet still prints.
         pace('osm_tile')
-        r = requests.get(_TILE_URL.format(z=z, x=x, y=y), timeout=8, headers={'User-Agent': UA})
-        r.raise_for_status()
-        data = r.content
+        with requests.get(_TILE_URL.format(z=z, x=x, y=y), timeout=8, stream=True,
+                          headers={'User-Agent': UA, 'Accept-Encoding': 'identity'}) as r:
+            r.raise_for_status()
+            data = read_capped(r, _TILE_MAX_BYTES, 8)       # T2493 (R2-68)
     except Exception:   # noqa: BLE001 -- network/HTTP/timeout/pacing alike: the tile stays grey, the sheet still prints (T1300: named substitution)
         return swallowed('pdf_map._fetch_tile', None, z=z, x=x, y=y)
     try:
@@ -198,10 +204,15 @@ def _fetch_tile(z, x, y):
         # '<tile>.tmp', so two prints of the same route wrote to one file and
         # os.replace could publish a half-written tile (a grey square, but an
         # unexplained one).
-        tmp = '%s.%d.tmp' % (path, os.getpid())
-        with open(tmp, 'wb') as fh:
-            fh.write(data)
-        os.replace(tmp, path)
+        # T2493: ...and two THREADS of one process share the pid, so the name is unique.
+        fd, tmp = tempfile.mkstemp(prefix='%d.' % y, suffix='.tmp', dir=os.path.dirname(path))
+        try:
+            with os.fdopen(fd, 'wb') as fh:
+                fh.write(data)
+            os.replace(tmp, path)
+        except OSError:
+            os.unlink(tmp)
+            raise
     # silent-ok: the cache is an optimisation; a full disk must not fail the print
     except OSError:
         pass
@@ -209,6 +220,7 @@ def _fetch_tile(z, x, y):
     return data
 
 
+@functools.lru_cache(maxsize=8)
 def _font(size):
     from PIL import ImageFont
     for p in _FONT_PATHS:
@@ -239,7 +251,7 @@ def _rgb(value):
     return None
 
 
-def satellite_imagery(variant, tenant='print'):
+def satellite_imagery(variant, tenant=None):
     """The Google imagery provider for a printed map, or None (-> OSM).
 
     {'fetch': (z, x, y) -> bytes|None, 'viewport': (z, n, s, e, w) -> dict|None,
@@ -247,6 +259,9 @@ def satellite_imagery(variant, tenant='print'):
     daily brake is reached. `fetch` stops after _SAT_TILE_CAP Google requests."""
     from . import router_map_tiles as mt
     from .pdf_images import _DOC_TENANT
+    # T2493 (R2-68): counted on the workspace that prints. All prints shared one counter
+    # called 'print', so the per-workspace daily ceiling never saw them.
+    tenant = tenant or _DOC_TENANT.get() or 'print'
     if not mt.satellite_enabled(variant, _DOC_TENANT.get()):   # T2461: not for a public demo
         return None
     used = mt.tiles_today()
@@ -305,12 +320,12 @@ def render_route_map(geometry, stops, start=None, end=None, fetch=_fetch_tile, w
     the old shape rebuilt the same list twice (for the bounding box and again
     for the line) and validated nothing."""
     from PIL import Image, ImageDraw
-    line_pts = _thin([q for q in (_latlng(g) for g in (geometry or [])) if q])
+    line_pts = _thin([q for q in (_latlng(g) for g in _thin(as_list(geometry), _MAX_GEOM * 10)) if q])
     pins = []
-    for st in (stops or []):
-        q = _latlng((st.get('lat'), st.get('lng'))) if isinstance(st, dict) else None
+    for st in dicts(stops)[:MAX_STOPS]:          # the list below the map says what was cut
+        q = _latlng((st.get('lat'), st.get('lng')))
         if q:
-            pins.append((q, str(st.get('n') or ''), _rgb(st.get('fill')) or _PIN, _rgb(st.get('ring')), _rgb(st.get('ink')) or _PIN_TXT))
+            pins.append((q, str(st.get('n') or '')[:6], _rgb(st.get('fill')) or _PIN, _rgb(st.get('ring')), _rgb(st.get('ink')) or _PIN_TXT))
     ends = []
     for e, label, colour in ((start, 'S', _START), (end, 'E', _END)):
         q = _latlng((e.get('lat'), e.get('lng'))) if isinstance(e, dict) else None
@@ -361,7 +376,10 @@ def render_route_map(geometry, stops, start=None, end=None, fetch=_fetch_tile, w
             if not data:
                 continue
             try:
-                tile = Image.open(io.BytesIO(data)).convert('RGB')
+                tile = Image.open(io.BytesIO(data))
+                if max(tile.size) > _TILE_MAX_PX:      # T2493: the header is read, the pixels are not yet
+                    continue
+                tile = tile.convert('RGB')
             # silent-ok: a corrupt cached/served tile is a grey square, not a failed sheet
             except Exception:   # noqa: BLE001
                 continue

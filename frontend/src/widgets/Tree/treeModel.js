@@ -80,3 +80,15 @@ export function treeCard({ photoFieldId, photoSide, slot1FieldId, slot2Fields, l
   if (!photoFieldId && !slot1FieldId && !extras.length) return null;
   return { photoFieldId, photoSide, slot1FieldId: slot1FieldId || labelFieldId || primaryFieldId || '', slot2Fields: extras };
 }
+
+// T2494: the search looks at every value the row SHOWS. Before this it read only
+// the legacy label/extra pair, so a tree whose card shows the Name answered
+// "Nothing matches" to a name standing on the screen. `titles` = the shown fields.
+export function rowHasText(row, needle, titles, textOf) {
+  const s = String(needle ?? '').trim().toLowerCase();
+  return !!s && titles.some(k => k && String(textOf(row[k]) ?? '').toLowerCase().includes(s));
+}
+// The titles of the fields a row shows: the card's slots, else the legacy pair.
+export function shownTitles(card, schemaMap, labelF, extraF) {
+  return [labelF, extraF, schemaMap[card?.slot1FieldId], ...(card?.slot2Fields || []).map(x => schemaMap[x.fieldId])].map(f => f?.title).filter(Boolean);
+}

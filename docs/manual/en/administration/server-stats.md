@@ -1,7 +1,7 @@
 <!-- covers:  -->
 # Server stats
 
-Server stats is a small live window that shows how healthy the server is right now: how busy it is, how fast it answers, how much memory it uses, and whether anything is failing. It is a tool for the people who run the installation, not for everyday users.
+Server stats is a small live window that shows how healthy the server is right now: how busy it is, how fast it answers, how much memory it uses, and whether anything is failing. It is a tool for the developers of edablo on the hosted service. A self-hosted installation does not have it.
 
 ## Who sees it
 

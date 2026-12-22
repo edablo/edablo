@@ -39,8 +39,8 @@ Switching to **Multi** clears the filters of the tile, because each number then 
 | **Standard Deviation** | numbers | How far the values spread around the average. |
 | **Earliest Date**, **Latest Date** | dates | The first or the last date. |
 | **Date Range (days)**, **Date Range (months)** | dates | The time between the first and the last date. |
-| **Empty**, **Filled**, **Unique** | any field | How many records have no value, have a value, or how many different values there are. |
-| **Percent Empty**, **Percent Filled**, **Percent Unique** | any field | The same as a share of all records. |
+| **Empty**, **Filled**, **Unique** | numbers and dates | How many records have no value, have a value, or how many different values there are. |
+| **Percent Empty**, **Percent Filled**, **Percent Unique** | numbers and dates | The same as a share of all records. |
 
 ### Several numbers in one
 

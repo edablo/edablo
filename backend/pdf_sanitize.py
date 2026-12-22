@@ -55,6 +55,46 @@ _IMG_SRC_OK = re.compile(r'^data:image/(?:png|jpe?g|gif|webp);base64,[A-Za-z0-9+
 _NUM = re.compile(r'^\d{1,4}$')
 
 
+# T2493 (R2-70): sizes. A page of text may hold a table, a picture, deep lists -- not a
+# 40 000 px box, a cell across 9 999 columns or 100 000 nested tags, each of which costs
+# Chromium minutes. Too large a size loses the declaration, never the text.
+MAX_INPUT_CHARS = 10_000_000          # pictures ride inside the text as data: URIs
+MAX_IMG_CHARS = 6_000_000
+MAX_DEPTH = 64
+MAX_SPAN = 50
+MAX_IMG_SIDE = 2000
+_COLOUR = re.compile(r'#[0-9A-Fa-f]+|(?:rgba?|hsla?)\([^)]*\)')
+_SIZE = re.compile(r'(\d*\.?\d+(?:e-?\d+)?)([a-z%]*)', re.I)
+_UNIT_MAX = {'px': 2000, 'pt': 1500, 'pc': 125, 'em': 20, 'rem': 20, 'ex': 40, 'ch': 200, '%': 100,
+             'mm': 500, 'cm': 50, 'in': 20, 'vw': 100, 'vh': 100, 'vmin': 100, 'vmax': 100}
+_TEXT_MAX = {'px': 300, 'pt': 225, 'em': 20, 'rem': 20, '%': 1000, 'mm': 80, 'cm': 8, 'in': 3}
+
+
+def _size_ok(prop, val):
+    text = prop in ('font-size', 'line-height')
+    limits = _TEXT_MAX if text else _UNIT_MAX
+    for num, unit in _SIZE.findall(_COLOUR.sub(' ', val)):
+        ceiling = limits.get(unit.lower(), 10 if text else 1000)
+        if float(num) > ceiling:
+            return False
+    return True
+
+
+def _picture_ok(uri):
+    """A data: picture Chromium can decode without unpacking gigabytes."""
+    import base64
+    import io
+    from .image_limits import MAX_DECODE_PIXELS
+    if len(uri) > MAX_IMG_CHARS:
+        return False
+    try:
+        from PIL import Image
+        with Image.open(io.BytesIO(base64.b64decode(uri.split(',', 1)[1]))) as im:      # reads the header only
+            return im.width * im.height <= MAX_DECODE_PIXELS
+    except (ValueError, OSError, SyntaxError, Image.DecompressionBombError):
+        return False
+
+
 def _clean_style(value):
     out = []
     for decl in str(value or '').split(';'):
@@ -62,7 +102,7 @@ def _clean_style(value):
             continue
         prop, val = decl.split(':', 1)
         prop, val = prop.strip().lower(), val.strip()
-        if prop in _CSS_PROPS and val and len(val) <= 100 and _CSS_VALUE.match(val):
+        if prop in _CSS_PROPS and val and len(val) <= 100 and _CSS_VALUE.match(val) and _size_ok(prop, val):
             out.append('%s:%s' % (prop, val))
     return ';'.join(out)
 
@@ -82,16 +122,16 @@ def _clean_attrs(tag, attrs):
                 out.append(('href', v))
         elif tag == 'img' and name == 'src':
             # Only an inline picture: Chromium must not fetch anything while it prints.
-            if _IMG_SRC_OK.match(value.strip()):
+            if _IMG_SRC_OK.match(value.strip()) and _picture_ok(value.strip()):
                 out.append(('src', value.strip()))
         elif tag == 'img' and name in ('width', 'height'):
             if _NUM.match(value.strip()):
-                out.append((name, value.strip()))
+                out.append((name, str(min(int(value), MAX_IMG_SIDE))))
         elif tag == 'img' and name == 'alt':
             out.append(('alt', value))
         elif tag in ('td', 'th') and name in ('colspan', 'rowspan'):
             if _NUM.match(value.strip()):
-                out.append((name, value.strip()))
+                out.append((name, str(max(1, min(int(value), MAX_SPAN)))))
         elif name == 'align' and value.strip().lower() in ('left', 'center', 'right', 'justify'):
             out.append(('align', value.strip().lower()))
     return out
@@ -114,7 +154,11 @@ class _Sanitiser(HTMLParser):
             return
         clean = _clean_attrs(tag, attrs)
         if tag == 'img' and not any(n == 'src' for n, _ in clean):
+            if any((n or '').lower() == 'src' and _IMG_SRC_OK.match((v or '').strip()) for n, v in attrs):
+                self.out.append('<i>[picture too large or unreadable, not printed]</i>')
             return                                  # a picture we may not load is no picture
+        if tag not in _VOID and len(self.open) >= MAX_DEPTH:
+            return                                  # deeper than any text needs: the tag goes, its text stays
         a = ''.join(' %s="%s"' % (n, _escape(v, quote=True)) for n, v in clean)
         if tag in _VOID:
             self.out.append('<%s%s/>' % (tag, a))
@@ -170,5 +214,7 @@ def sanitize_rich_html(html_str) -> str:
     tags, no event handlers, inline CSS limited to plain values, links http(s) /
     mailto only, images only as data: URIs. Text is re-escaped."""
     p = _Sanitiser()
-    p.feed(str(html_str or ''))
-    return p.result()
+    src = str(html_str or '')
+    p.feed(src[:MAX_INPUT_CHARS])
+    note = '<p><i>[the rest of this text is too long to print]</i></p>' if len(src) > MAX_INPUT_CHARS else ''
+    return p.result() + note

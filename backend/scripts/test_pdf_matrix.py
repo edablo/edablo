@@ -91,7 +91,8 @@ class _Ctx:
 
 _ST = {'kind': 'matrix', 'fieldIds': ['f_lb', 'f_ex'],
        'matrix': {'rows': RL, 'cols': CL, 'cells': CELLS}}
-_LINKED = {'type': 'linked', 'id': 'wLinked'}
+# T2493: a state is painted only as a view the widget has
+_LINKED = {'type': 'linked', 'id': 'wLinked', 'config': {'envelope': {'views': [{'viewId': 'v', 'type': 'matrix'}]}}}
 out = pdf_record._render_record_widget(_LINKED, _Ctx(_ST), 'p1')
 ok('a matrix in a linked widget is painted as a matrix',
    'Warsztat' in out and 'Nowe' in out, out[:160])

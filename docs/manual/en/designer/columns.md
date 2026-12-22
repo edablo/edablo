@@ -58,7 +58,7 @@ These settings change the column in this view only. Other widgets stay as they a
 | Label (this view) | Another name in the header. Press **Enter** to accept. Leave it empty to use the display label or the name of the field. | Empty |
 | Show in this view | The same as the eye in the list. | |
 | Allow editing | The same as the pencil in the list. Calculated fields say "Read-only field". | |
-| **Freeze up to here** | This column and all columns to its left stay in place when people scroll sideways. It applies to everybody. | Only the first column |
+| **Freeze up to here** | This column and all columns to its left stay in place when people scroll sideways. It applies to everybody. | None; on a narrow screen the first column |
 | **Unfreeze from here** | Ends the freezing at this column. | |
 
 In the database area the freeze is remembered in your browser, and the first column has the note **Primary field — always visible**, because it cannot be hidden there. Freezing has no effect on the PDF.

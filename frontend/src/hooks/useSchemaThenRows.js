@@ -54,6 +54,11 @@
  * right answer for a window that has not moved -- that is the dedup the ticket
  * asks for, expressed as "say when it changed" rather than as a timer.
  *
+ * `wantFromSchema` (T2494) is the same idea for a COLUMN only the schema can name:
+ * the Gallery's "auto: first attachment" photo has no id in the config, so it was
+ * never requested and every card showed an empty photo box. A function of the
+ * schema, returning ids; held in a ref for the reason above.
+ *
  * `errText` exists because this string is what the USER reads, and the widgets
  * adopting this hook do not all say the same thing today (three say 'Failed to
  * load rows', three say 'Failed to load'). Defaulting it keeps the first three
@@ -82,7 +87,7 @@ export default function useSchemaThenRows({
   tableId, pageId, wid, wantFieldIds, where, lastEvent,
   setSchema, setRows, setErr, onRows, errText = 'Failed to load rows',
   rowIds = '', scopeEmpty = false, scopeRowIds,
-  whereFromSchema = null, whereKey = '',
+  whereFromSchema = null, whereKey = '', wantFromSchema = null,
 }) {
   // T1436: take the RAW prop as well, and derive the two fetch inputs here.
   //
@@ -111,6 +116,8 @@ export default function useSchemaThenRows({
   // function's identity, decides when to re-fetch.
   const whereFromSchemaRef = useRef(whereFromSchema);
   useEffect(() => { whereFromSchemaRef.current = whereFromSchema; });
+  const wantFromSchemaRef = useRef(wantFromSchema);
+  useEffect(() => { wantFromSchemaRef.current = wantFromSchema; });
 
   const reload = useCallback(() => {
     if (!tableId) { setRows(null); setSchema([]); return; }
@@ -131,7 +138,7 @@ export default function useSchemaThenRows({
         // (a print publisher, a saved view) is not handed a filter it never had.
         const extra = whereFromSchemaRef.current?.(sch) || '';
         const w = extra ? andWhereStrings([where, extra]) : where;
-        return getBrTableData(tableId, 0, rowFieldsParam(sch, wantFieldIds), w, pageId, wid, rowIds);
+        return getBrTableData(tableId, 0, rowFieldsParam(sch, [...(wantFieldIds || []), ...(wantFromSchemaRef.current?.(sch) || [])]), w, pageId, wid, rowIds);
       })
       .then(dr => {
         if (!dr || g !== gen.current) return;

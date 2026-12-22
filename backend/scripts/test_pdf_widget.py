@@ -39,6 +39,9 @@ I.render_instrument = stub('instrument')
 W.render_instrument = I.render_instrument          # the module bound the name at import; rebind for the stub
 W._render_text = stub('text')
 Wd = lambda wid, t, **c: {'id': wid, 'type': t, 'config': c}
+# T2493: a state is painted only as a view the widget has, so the routing cases use a widget with all of them.
+Wall = {'id': 'w', 'type': 'data', 'config': {},
+        'views': [{'viewId': t, 'type': t} for t in ('table', 'chart', 'scheduler', 'matrix', 'tree', 'timer')]}
 
 # 1. the hub's old name still answers, through the new module
 ok('pdf_render._render_widget delegates to pdf_widget.render_widget', R._render_widget(Wd('w', 'text'), {}, None, 'p') == '<text/>')
@@ -52,15 +55,15 @@ m = render_widget(Wd('w', 'map'), {}, None, 'p'); d = render_widget(Wd('w', 'dat
 ok('map without state: "no route was planned", not the generic view message', 'no route was planned' in m and 'was not open' not in m, m)
 ok('data widget without state: the generic view message', 'was not open' in d, d)
 # 4. a chart-shaped state inside a data widget goes to the chart painter, not the view painter
-calls.clear(); render_widget(Wd('w', 'data'), {'w': {'kind': 'chart'}}, None, 'p'); c1 = list(calls)
-calls.clear(); render_widget(Wd('w', 'data'), {'w': {'viewType': 'chart'}}, None, 'p'); c2 = list(calls)
+calls.clear(); render_widget(Wall, {'w': {'kind': 'chart'}}, None, 'p'); c1 = list(calls)
+calls.clear(); render_widget(Wall, {'w': {'viewType': 'chart'}}, None, 'p'); c2 = list(calls)
 ok('data widget with kind=chart -> _render_chart', c1 == ['_render_chart'], c1)
 ok('data widget with viewType=chart -> _render_chart', c2 == ['_render_chart'], c2)
 calls.clear(); out = render_widget(Wd('w', 'tree'), {'w': {'kind': 'view', 'viewType': 'tree'}}, None, 'p')
 ok('a view state -> _render_view (with the ctx line prefix)', calls == ['_render_view'] and out.endswith('<_render_view/>'), (calls, out))
 # 5. standalone pivot / chart / stat: their own no-state messages and painters
 ok('pivot no state', 'pivot state unavailable' in render_widget(Wd('w', 'pivot'), {}, None, 'p'))
-calls.clear(); render_widget(Wd('w', 'pivot'), {'w': {'x': 1}}, None, 'p'); ok('pivot -> _render_pivot', calls == ['_render_pivot'], calls)
+calls.clear(); render_widget(Wd('w', 'pivot'), {'w': {'viewType': 'pivot'}}, None, 'p'); ok('pivot -> _render_pivot', calls == ['_render_pivot'], calls)
 ok('chart no state', 'chart state unavailable' in render_widget(Wd('w', 'chart'), {}, None, 'p'))
 ok('stat no state', 'tile state unavailable' in render_widget(Wd('w', 'stat'), {}, None, 'p'))
 calls.clear(); render_widget(Wd('w', 'stat'), {'w': {'x': 1}}, None, 'p'); ok('stat -> _render_stat', calls == ['_render_stat'], calls)
@@ -69,11 +72,11 @@ calls.clear(); render_widget(Wd('w', 'image'), {}, None, 'p'); ok('image -> _ren
 calls.clear(); render_widget(Wd('w', 'wizard'), {'w': {'kind': 'wizard'}}, None, 'p'); ok('unknown/instrument type -> render_instrument', calls == ['instrument'], calls)
 ok('type is case-insensitive', render_widget(Wd('w', 'TEXT'), {}, None, 'p') == '<text/>')
 # 7. T1373 S2: a DATA widget whose active view is an instrument-backed view type prints through the registry
-calls.clear(); render_widget(Wd('w', 'data'), {'w': {'kind': 'scheduler', 'scheduler': {}}}, None, 'p')
+calls.clear(); render_widget(Wall, {'w': {'kind': 'scheduler', 'scheduler': {}}}, None, 'p')
 ok('data widget with a scheduler-kind state -> render_instrument, not the view path', calls == ['instrument'], calls)
-calls.clear(); render_widget(Wd('w', 'data'), {'w': {'kind': 'matrix', 'matrix': {}}}, None, 'p')
+calls.clear(); render_widget(Wall, {'w': {'kind': 'matrix', 'matrix': {}}}, None, 'p')
 ok('data widget with a matrix-kind state -> render_instrument (T1373 S3)', calls == ['instrument'], calls)
-calls.clear(); render_widget(Wd('w', 'data'), {'w': {'kind': 'view', 'viewType': 'tree'}}, None, 'p')
+calls.clear(); render_widget(Wall, {'w': {'kind': 'view', 'viewType': 'tree'}}, None, 'p')
 ok('data widget with a view-kind state still takes the view path', calls == ['_render_view'], calls)
 
 # 8. T1373 S4: with NO state, the wording follows the widget's DEFAULT VIEW TYPE, not its
@@ -104,15 +107,15 @@ ok('standalone map widget unchanged', 'no route was planned' in render_widget(Wd
 # type meant such a view fell through to the table renderer -- KL-700's shape,
 # one step away the moment timer joins the view types.
 calls.clear()
-r_inst = render_widget(Wd('w', 'data'), {'w': {'kind': 'timer', 'entries': []}}, None, 'p')
+r_inst = render_widget(Wall, {'w': {'kind': 'timer', 'entries': []}}, None, 'p')
 ok('a data widget whose STATE names an instrument goes to the instrument painter',
    'instrument' in calls and '_render_view' not in calls, str(calls) + ' -> ' + r_inst)
 calls.clear()
-r_vt = render_widget(Wd('w', 'data'), {'w': {'kind': 'view', 'viewType': 'timer'}}, None, 'p')
+r_vt = render_widget(Wall, {'w': {'kind': 'view', 'viewType': 'timer'}}, None, 'p')
 ok('...and viewType answers the same question when kind does not',
    'instrument' in calls and '_render_view' not in calls, str(calls) + ' -> ' + r_vt)
 calls.clear()
-r_tab = render_widget(Wd('w', 'data'), {'w': {'kind': 'view', 'viewType': 'table'}}, None, 'p')
+r_tab = render_widget(Wall, {'w': {'kind': 'view', 'viewType': 'table'}}, None, 'p')
 ok('an ordinary view still goes to the view renderer',
    '_render_view' in calls and 'instrument' not in calls, str(calls))
 

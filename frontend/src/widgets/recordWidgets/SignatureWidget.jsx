@@ -118,7 +118,8 @@ export default function SignatureWidget({ config = {}, record = null, schemaMap 
       if (!res.ok) throw await uploadError(res);   // T1556: say WHY, not just the number
       const brFile = await res.json();
       const keep = mode === 'append' ? files.map(f => ({ name: f.name, visible_name: f.visible_name ?? f.name })) : files.filter(f => !isImage(f)).map(f => ({ name: f.name, visible_name: f.visible_name ?? f.name }));
-      await onCommitField(field.title, [...keep, { name: brFile.name, visible_name: name }]);
+      // T2494: the whole file object, as the attachment field does -- its token lets the new picture show at once
+      await onCommitField(field.title, [...keep, { ...brFile, visible_name: name }]);
       clear(); setDrawing(false);
     } catch (e) {
       setErr(e?.message || t('signature.saveFailed'));

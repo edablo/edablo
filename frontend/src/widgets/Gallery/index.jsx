@@ -47,6 +47,7 @@
 import { useState, useEffect, useMemo, useCallback, useContext, useRef } from 'react';
 import { collatorCompare, sortBySetup } from '../../utils/sortingFns';   // T1090 S4: one collation for every label the user reads; T1836: one setup sort
 import { fieldOptionsMap } from '../../utils/fieldOptionsMap';   // T1474: ten widgets built this map themselves
+import { isAttachmentField } from '../../utils/fieldMeta';
 import { GalleryHorizontal, ChevronRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import useOpenRecord from '../../hooks/useOpenRecord';
@@ -121,6 +122,15 @@ function buildGalleryGroupTree(rows, levels, schemaMap, parentPath = '') {
   });
 }
 
+// The photo field: the configured field_XXXX (string keying, D3) when it shows attachments (a picked
+// Lookup too, as Kanban, T2396); otherwise the table's first Attachment. T2494: the row request asks
+// here as well, so the "auto" photo is really fetched.
+function photoFieldOf(list, photoFieldId) {
+  const cfg = (photoFieldId != null && photoFieldId !== '') ? list.find((f) => String(f.id) === String(photoFieldId)) : null;
+  if (cfg && (isAttachmentField(cfg) || cfg.uidt === 'Lookup')) return cfg;
+  return list.find((f) => f.uidt === 'Attachment') || null;
+}
+
 export default function GalleryWidget({ config = EMPTY_OBJECT, viewNav, actionWidgetId = null, widgetId = null, onHeightChange, scopeRowIds = null, fullBleed = false, onUnlinkRow = null, toolbarSlot = null, onTypeConfigChange = null }) {
   const emitOpenRecord = useOpenRecord();
   const {
@@ -176,6 +186,7 @@ export default function GalleryWidget({ config = EMPTY_OBJECT, viewNav, actionWi
   // table builds; single-select fields carry their options in the schema fetch.
   const userFilterFieldOptions = useMemo(() => fieldOptionsMap(schema.list ?? []), [schema]);
 
+  const photoField = useMemo(() => photoFieldOf(schema.list, photoFieldId), [photoFieldId, schema]);
 
   const whereStr = useMemo(
     () => andWhereStrings([toWhereString(filters), userFilterWhere]),
@@ -193,7 +204,7 @@ export default function GalleryWidget({ config = EMPTY_OBJECT, viewNav, actionWi
     // T795/T802: photoHeight and minW travel too -- the printout sizes its photo
     // box AND counts its columns from the SAME cardSize the screen uses
     // (CARD_CFG above), instead of one hard-coded height and a fixed four columns.
-    const card = { ...cardDefOf(config), photoSide: 'top', photoHeight: photoH, minW };   // gallery cards are photo-on-top
+    const card = { ...cardDefOf(config), photoFieldId: photoField ? String(photoField.id) : null, photoSide: 'top', photoHeight: photoH, minW };   // gallery cards are photo-on-top
     return {
       kind: 'view', viewType: 'gallery', tableId,
       filters: whereStr || '',
@@ -214,8 +225,8 @@ export default function GalleryWidget({ config = EMPTY_OBJECT, viewNav, actionWi
     // cardDefOf(config), not the print state's `card`: that one is scoped to its
     // callback, and printFieldIds reads only the field ids anyway -- the photo
     // geometry the print card adds is not a column.
-    () => printFieldIds(cardDefOf(config), [colorRules?.backgroundField, colorRules?.leftBorderField, ...cardActionFieldIds(cardActions)]),
-    [config, colorRules, cardActions]);
+    () => printFieldIds(cardDefOf(config), [colorRules?.backgroundField, colorRules?.leftBorderField, ...cardActionFieldIds(cardActions), ...[grouping].flat().map((g) => g?.fieldId), ...(setupSort || []).map((s) => s?.id)]),   // T2494: group and sort fields need not be on the card
+    [config, colorRules, cardActions, grouping, setupSort]);
 
   // T1449: schema first, then rows narrowed BY that schema -- the shape Tree,
   // Scheduler and Matrix already share (T1474). The two used to go in parallel,
@@ -228,6 +239,7 @@ export default function GalleryWidget({ config = EMPTY_OBJECT, viewNav, actionWi
   const reload = useSchemaThenRows({
     tableId, pageId, wid: actionWidgetId || widgetId,
     wantFieldIds, where: whereStr, lastEvent,
+    wantFromSchema: (sch) => { const p = photoFieldOf(sch, photoFieldId); return p ? [p.id] : []; },   // T2494: the "auto" photo
     rowIds: rowIdsParam, scopeEmpty: _scopeEmpty,
     setSchema: sch => setSchema({ list: sch, map: Object.fromEntries(sch.map(f => [f.id, f])) }),
     setRows, setErr, errText: 'Failed to load',
@@ -264,13 +276,6 @@ export default function GalleryWidget({ config = EMPTY_OBJECT, viewNav, actionWi
   } = useGroupCollapse({ grouping: activeGrouping, storageKey: groupCollapseKey });
   const anyCollapsed = anyGroupCollapsed(groupTree);
 
-  // Photo field: configured field_XXXX (string keying, D3) when it is a live
-  // Attachment field (or a picked Lookup of one, as Kanban, T2396); otherwise the table's first one.
-  const photoField = useMemo(() => {
-    const cfg = (photoFieldId != null && photoFieldId !== '') ? schema.map[String(photoFieldId)] : null;
-    if (cfg && (cfg.uidt === 'Attachment' || cfg.uidt === 'Lookup')) return cfg;
-    return schema.list.find((f) => f.uidt === 'Attachment') || null;
-  }, [photoFieldId, schema]);
 
   // Default: one always-visible main line with the primary field.
   const effectiveLines = useMemo(() => {

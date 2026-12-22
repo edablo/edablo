@@ -190,6 +190,9 @@ function ConditionField({ value, onChange, vars, sources }) {
   }, [valueStr, active?.key]);
 
   const tree = localTree !== null ? localTree : derivedTree;
+  // Ask AI describes ONE row to the model: the step this condition reads, or the trigger
+  // (a loop item is read by title, which that prompt does not know).
+  const aiStep = active?.kind === 'node' ? active : null;
   const simple = !forceAdvanced && tree != null;
 
   // uidt per field id — the compiler needs it to decide whether `is` compares as
@@ -271,7 +274,8 @@ function ConditionField({ value, onChange, vars, sources }) {
         </>
       ) : canFormula ? (
         <AutomationFormulaEditor value={String(value ?? '')} onChange={onChange}
-          variables={variables} tableId={active?.tableId ?? vars?.tableId} triggerNodeId={triggerNodeId} target="condition"
+          variables={variables} tableId={aiStep?.tableId ?? vars?.tableId} triggerNodeId={aiStep?.id ?? triggerNodeId}
+          rowIsList={aiStep ? !!aiStep.list : true} target="condition"
           minHeight={52} placeholder={"equal(concat(" + (variables[1]?.expr || variables[0]?.expr || '') + ", ''), 'Done')"} />
       ) : (
         <textarea className={textareaCls + ' font-mono text-xs min-h-[52px]'}

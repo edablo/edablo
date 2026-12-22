@@ -134,7 +134,7 @@ Status tabs narrow the list:
 |---|---|
 | **All** | Every operation, whatever its status. |
 | **Can start** | Operations that wait for nothing. |
-| **Waiting** | Operations that wait for an earlier one or for a part. |
+| **Waiting** | Operations that wait for an earlier one or for a part, and purchases that are not ordered yet. |
 | **Ordered** | Purchases on the way. |
 | **Delivered, to check** | Purchases that arrived. |
 | **Problem** | Purchases with a problem. |

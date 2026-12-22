@@ -26,6 +26,7 @@
 import json
 
 from .pdf_common import _backend_filter, widget_config, widget_id_of
+from .pdf_limits import doc_note
 from .pdf_views import _CARD_CFG_PX
 from .router_export import _fid_int, _field_map
 
@@ -171,6 +172,8 @@ def _synth_linked_state(w, ctx):
         if not cols:
             return None
         base['viewType'] = 'table'
+        if len(cols) > _SYNTH_COL_LIMIT:         # T2493: a print never drops a column silently
+            doc_note('A linked list that was not open on screen prints its first %d of %d columns' % (_SYNTH_COL_LIMIT, len(cols)))
         base['columns'] = [{'fieldId': f} for f in cols[:_SYNTH_COL_LIMIT]]
         base['groupBy'] = []
         base['aggregations'] = []

@@ -18,7 +18,7 @@ from urllib.parse import quote
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from .pdf_name_tokens import resolve_name_template, has_tokens
-from .observability.swallow import swallowed   # T1300
+from .observability.swallow import swallow, swallowed   # T1300
 
 from fastapi import APIRouter, Body, Depends, HTTPException, Request
 from fastapi.responses import Response
@@ -29,6 +29,8 @@ from .limits import PDF_USER_SLOTS, PDF_GLOBAL, caller_key   # T2406
 from .permissions import interface_namespace
 from .pageconfig_schema import normalize_page_config, is_v3
 from .pdf_gotenberg import PdfServiceError, html_to_pdf, is_available
+from .pdf_limits import PrintError   # T2493
+from .pdf_scope import as_int, bind_state   # T2493
 from .pdf_render import (build_documents, build_drill_documents, build_record_documents,
                          build_widget_documents)
 from .pdf_widget_scope import _find_page_widget, _record_surface_widget   # T1301
@@ -214,7 +216,7 @@ def _load_page(page_id: str, current, draft: bool = False, view_id=None) -> dict
     return cfg
 
 
-def _master_detail_record(body, current):
+def _master_detail_record(cfg, body, current):
     """(row, table_id) of the ONE master-detail cell that has a record selected.
 
     T763 S4: a page carrying a master-detail always has a record in front of the
@@ -231,19 +233,21 @@ def _master_detail_record(body, current):
     from .router_baserow import get_table_data
 
     states = body.get('widgetStates') if isinstance(body.get('widgetStates'), dict) else {}
-    hits = [st for st in states.values()
+    hits = [(wid, st) for wid, st in states.items()
             if isinstance(st, dict) and st.get('viewType') == 'master_detail'
             and st.get('tableId') is not None and st.get('selectedRowId') is not None]
     if len(hits) != 1:
         return None, None
-    st = hits[0]
-    try:
-        tid, rid = int(st['tableId']), int(st['selectedRowId'])
-    except (TypeError, ValueError):
+    wid, st = hits[0]
+    # T2493 (R2-72): the table is the widget's own, and the row is asked for on its behalf.
+    w = _find_page_widget(cfg, wid)
+    st, refused = bind_state(w, st) if w else ({}, 'no such widget')
+    tid, rid = as_int(st.get('tableId')), as_int(st.get('selectedRowId'))
+    if refused or tid is None or rid is None:
         return None, None
     try:
         resp = get_table_data(table_id=str(tid), limit=1, fields='', filters='', row_id=rid,
-                              pageId=body.get('pageId'), widgetId=None, current=current)
+                              pageId=body.get('pageId'), widgetId=str(wid), current=current)
         rows = json.loads(resp.body).get('list') or []
     except Exception:                        # noqa: BLE001 -- a file name is never worth a 500
         return swallowed("router_pdf._master_detail_record", (None, None), table_id=tid, row_id=rid)   # T1300: counted, not silent
@@ -322,6 +326,18 @@ def _resolve_names(body, row=None, table_id=None, record=None):
             resolve_name_template(raw_filename, row=row, fmap=fmap, names=names) or None)
 
 
+def _refusal(exc, body):
+    """T2493 (R2-71): the answer to a print that failed. Only sentences written for the
+    reader (PrintError, PdfServiceError) go out; anything else is logged and answered in
+    general words. "not found" stays a 404, indistinguishable from unseen."""
+    if isinstance(exc, PdfServiceError):
+        return HTTPException(status_code=502, detail=str(exc))
+    if isinstance(exc, PrintError):
+        return HTTPException(status_code=404 if 'not found' in str(exc).lower() else 400, detail=str(exc))
+    swallow('router_pdf.build', page_id=str(body.get('pageId') or ''), widget_id=str(body.get('widgetId') or ''))
+    return HTTPException(status_code=400, detail='This document could not be prepared for print')
+
+
 @router.post('/api/pdf/page')
 def pdf_page(request: Request, body: dict = Body(...), current=Depends(get_current_user), _slot=Depends(_pdf_slot)):
     """Body: {pageId, viewId?, sectionId?, orientation?: auto|portrait|landscape,
@@ -356,7 +372,7 @@ def pdf_page(request: Request, body: dict = Body(...), current=Depends(get_curre
 
     # T763 S4: field tokens on a page resolve against the master-detail's selected
     # record, when the page has exactly one. Without one, they simply have no value.
-    _md_row, _md_tid = _master_detail_record(body, current)
+    _md_row, _md_tid = _master_detail_record(cfg, body, current)
     doc_title_tpl, filename_tpl = _resolve_names(body, row=_md_row, table_id=_md_tid,
                                                  record=_md_row)
 
@@ -378,7 +394,7 @@ def pdf_page(request: Request, body: dict = Body(...), current=Depends(get_curre
     # to escape as a 500 instead of the 400 it is (pdf_map now drops such a
     # coordinate itself; this stays the backstop for every other painter).
     except (ValueError, OverflowError) as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
+        raise _refusal(exc, body) from exc
 
     landscape = auto_landscape if orientation == 'auto' else (orientation == 'landscape')
 
@@ -389,8 +405,8 @@ def pdf_page(request: Request, body: dict = Body(...), current=Depends(get_curre
     try:
         pdf = html_to_pdf(index_html, header_html, footer_html, landscape=landscape,
                           doc_title=fn[:-4] if fn.lower().endswith('.pdf') else fn)
-    except PdfServiceError as exc:
-        raise HTTPException(status_code=502, detail=str(exc)) from exc
+    except (PdfServiceError, PrintError) as exc:
+        raise _refusal(exc, body) from exc
 
     ascii_fn = (fn.encode('ascii', 'ignore').decode().strip()) or 'page.pdf'
     cd = 'attachment; filename="%s"; filename*=UTF-8\'\'%s' % (ascii_fn, quote(fn))
@@ -440,10 +456,7 @@ def pdf_drill(request: Request, body: dict = Body(...), current=Depends(get_curr
             tz=_print_tz(request),           # T2396
         )
     except (ValueError, OverflowError) as exc:
-        # 'not found' stays a 404 (indistinguishable from unseen, like the page
-        # route); the Print=off refusal is a 400 the client shows verbatim.
-        code = 404 if 'not found' in str(exc).lower() else 400
-        raise HTTPException(status_code=code, detail=str(exc)) from exc
+        raise _refusal(exc, body) from exc
 
     landscape = auto_landscape if orientation == 'auto' else (orientation == 'landscape')
 
@@ -452,8 +465,8 @@ def pdf_drill(request: Request, body: dict = Body(...), current=Depends(get_curr
     try:
         pdf = html_to_pdf(index_html, header_html, footer_html, landscape=landscape,
                           doc_title=fn[:-4] if fn.lower().endswith('.pdf') else fn)
-    except PdfServiceError as exc:
-        raise HTTPException(status_code=502, detail=str(exc)) from exc
+    except (PdfServiceError, PrintError) as exc:
+        raise _refusal(exc, body) from exc
 
     ascii_fn = (fn.encode('ascii', 'ignore').decode().strip()) or 'drill.pdf'
     cd = 'attachment; filename="%s"; filename*=UTF-8\'\'%s' % (ascii_fn, quote(fn))
@@ -524,10 +537,7 @@ def pdf_widget(request: Request, body: dict = Body(...), current=Depends(get_cur
             record_table_id=_rec_tid,        # T1275
         )
     except (ValueError, OverflowError) as exc:
-        # 'not found' stays a 404 (indistinguishable from unseen, like the page
-        # route); the Print=off refusal is a 400 the client shows verbatim.
-        code = 404 if 'not found' in str(exc).lower() else 400
-        raise HTTPException(status_code=code, detail=str(exc)) from exc
+        raise _refusal(exc, body) from exc
 
     landscape = auto_landscape if orientation == 'auto' else (orientation == 'landscape')
 
@@ -536,8 +546,8 @@ def pdf_widget(request: Request, body: dict = Body(...), current=Depends(get_cur
     try:
         pdf = html_to_pdf(index_html, header_html, footer_html, landscape=landscape,
                           doc_title=fn[:-4] if fn.lower().endswith('.pdf') else fn)
-    except PdfServiceError as exc:
-        raise HTTPException(status_code=502, detail=str(exc)) from exc
+    except (PdfServiceError, PrintError) as exc:
+        raise _refusal(exc, body) from exc
 
     ascii_fn = (fn.encode('ascii', 'ignore').decode().strip()) or 'export.pdf'
     cd = 'attachment; filename="%s"; filename*=UTF-8\'\'%s' % (ascii_fn, quote(fn))
@@ -645,7 +655,7 @@ def pdf_record(request: Request, body: dict = Body(...), current=Depends(get_cur
             view_id=body.get('viewId'),      # T684: the tab on screen; absent = every tab
         )
     except (ValueError, OverflowError) as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
+        raise _refusal(exc, body) from exc
 
     landscape = auto_landscape if orientation == 'auto' else (orientation == 'landscape')
     # T736: same as the page route -- name the file first, then stamp that name as
@@ -655,8 +665,8 @@ def pdf_record(request: Request, body: dict = Body(...), current=Depends(get_cur
     try:
         pdf = html_to_pdf(index_html, header_html, footer_html, landscape=landscape,
                           doc_title=fn[:-4] if fn.lower().endswith('.pdf') else fn)
-    except PdfServiceError as exc:
-        raise HTTPException(status_code=502, detail=str(exc)) from exc
+    except (PdfServiceError, PrintError) as exc:
+        raise _refusal(exc, body) from exc
 
     ascii_fn = (fn.encode('ascii', 'ignore').decode().strip()) or 'record.pdf'
     cd = 'attachment; filename="%s"; filename*=UTF-8\'\'%s' % (ascii_fn, quote(fn))

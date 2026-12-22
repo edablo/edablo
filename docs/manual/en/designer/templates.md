@@ -73,7 +73,7 @@ If you have no tables at all, the window offers a template that brings its own. 
 
 ### After it is ready
 
-The new pages are in the draft of your menu. Open them, change what you want, and [publish](publishing.md). New tables exist at once, but only the owner sees them at first. Open them for your roles as described in [Close a whole table](../administration/permissions.md#close-a-whole-table).
+The new pages are in the draft of your menu. Open them, change what you want, and [publish](publishing.md). New tables exist at once, but only the owner and the designers see them at first. Open them for your roles as described in [Close a whole table](../administration/permissions.md#close-a-whole-table).
 
 If something fails, the panel removes what it created. If it cannot remove a part, it shows you the list, so that you can delete it by hand. Only one template can be added at a time.
 

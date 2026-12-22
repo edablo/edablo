@@ -8,7 +8,6 @@ audit.py::_tenant::return None
 auto_snapshot.py::_prune::pass
 baserow_rows_common.py::_field_title_to_col::return {}
 baserow_rows_common.py::_strip_blocked_row::pass
-baserow_ws.py::_run_ws::pass
 comments_stream.py::push::return 0
 conditional_rollup.py::entry_unchanged::return False
 date_display.py::_zone::return None
@@ -26,7 +25,6 @@ observability/sentry_backend.py::_before_send::pass
 observability/sentry_backend.py::_detect_release::return None
 pdf_gotenberg.py::is_available::return False
 pdf_images.py::_inline_thumb::pass
-pdf_paint.py::_color_rule_sets::continue
 pdf_record.py::_record_title::pass
 pdf_record.py::field_meta::pass
 permissions_aisuggest.py::ai_suggest_enabled_for_request::return False
@@ -117,7 +115,6 @@ router_stat.py::_compute_source::pass
 router_stat.py::_eval_cond::pass
 router_stat.py::_eval_cond::pass
 router_stat.py::_fetch_number_field_meta::return None
-router_stat.py::_field_col_of::return None
 router_stat.py::_resolve_field_to_name::pass
 router_stat.py::_sql_filter_ids::return None
 router_stat.py::get_stat._parse_date::return None
@@ -125,7 +122,6 @@ router_stat.py::get_stat::pass
 router_tokens.py::_created_by::return None
 router_tokens.py::_registry_rows::return []
 router_tokens.py::_token_key::return None
-router_tokens.py::regenerate_token::pass
 router_twofa.py::login_2fa::pass
 tenant_manager.py::_registry_row_id::return None
 tenant_manager.py::add_extra_app_id::return False

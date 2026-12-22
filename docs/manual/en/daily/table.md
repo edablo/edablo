@@ -110,11 +110,11 @@ When rows are selected, a bar appears with the number of rows and the actions:
 
 - the cross clears the selection,
 - **Edit cells** changes one field in all of them, see [Change many rows](#change-many-rows),
-- buttons of the designer run for all selected rows. The panel asks first. Some buttons first ask for values, under the title **Set values**. A button can have a limit, for example "Select at most 50 rows".
+- buttons of the designer run for all selected rows. The panel asks first. A button without a name of its own is called **Set values**. A button can have a limit, for example "Select at most 50 rows".
 
 ### Menu of a row
 
-Right-click a row. On a touch screen, press it long. If several rows are selected, the menu works for all of them.
+Right-click a row. On a touch screen, press it long. If several rows are selected, duplicate, copy, edit cells and delete work for all of them.
 
 ![Menu of a row](../../../screenshots/daily-table-row-menu.png)
 
@@ -182,7 +182,7 @@ If the designer switched on the selection of cells, the table works like a sprea
 | **Enter** | Opens the editor of the selected cell. |
 | Arrow keys | Move to the next cell. |
 | **Shift** + arrow keys | Make the range bigger or smaller. |
-| **Shift** + drag with the mouse, or **Shift** + click | Selects a range. |
+| **Shift** + drag with the mouse | Selects a range. |
 | **Ctrl+C** | Copies the range. |
 | **Ctrl+V** | Pastes, starting at the top left cell of the selection. |
 | **Delete** | Clears the cells. |

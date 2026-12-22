@@ -287,9 +287,12 @@ The workflow receives who pressed what, and on which record:
   "tableName": "Orders",
   "rowId": 345,
   "actor": "anna@example.com",
-  "role": "office"
+  "role": "office",
+  "fields": { "Name": "New order" }
 }
 ```
+
+`fields` holds the values of the record. A few more keys are sent too, such as the time and the page.
 
 To start a workflow whenever data changes, without a button, use a [table webhook](webhooks.md).
 
@@ -323,7 +326,7 @@ The part **Addresses for your n8n workflows** at the end of the Integrations scr
 
 Names in the body are the names of the fields. The token may do what its person may do, and changes appear in the history under that person. Revoke it in [Workspace → API access](api-access.md).
 
-The **Data tokens** on that screen are tokens of Baserow itself. In a self-hosted installation Baserow is not reachable from outside, so they work only for programs in the same Docker network, with the host `http://baserow`.
+The tokens under **Baserow API token (for n8n)** on that screen are tokens of Baserow itself. In a self-hosted installation Baserow is not reachable from outside, so they work only for programs in the same Docker network, with the host `http://baserow`.
 
 ## Telegram alerts
 

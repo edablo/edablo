@@ -45,7 +45,7 @@ A card is 24 columns wide. The size is what a widget gets when you add it, in co
 | **Signature** | A pad to sign with a finger. In beta. See [Signature](signature.md). | 8 × 6 |
 | **Stages** | The progress of the record as steps. In beta. See [Stages](stages.md). | 24 × 6 |
 | **Section Header** | The title bar of a section. Each section has one, so you do not add it by hand. See [sections](../designer/sections.md). | 24 × 4 |
-| **Tabs** | Several groups of linked records in one place. Not in the **+** menu. See [Tabs](tabs.md). | 24 × 16 |
+| **Tabs** | Several groups of linked records in one place. See [Tabs](tabs.md). | 24 × 16 |
 
 All widgets on a card have the tabs **Title & frame**, **Access** and **Visible**. They work as on a page: see [widgets](../designer/widgets.md) and [visibility](../designer/visibility.md). More about designing cards: [record layouts](../designer/record-layouts.md).
 

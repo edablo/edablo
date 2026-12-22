@@ -64,7 +64,8 @@ AUTOMATION_FORMULA_SYNTAX = (
     "Automation formula syntax (this is the RUNTIME language, NOT the field "
     "formula language - the two share a parser and nothing else):\n"
     "- There is NO field('...'). Read data through the node it came from, e.g. "
-    "get('previous_node.<node>.field_<id>'), or inside a loop "
+    "get('previous_node.<node>.field_<id>'), for the trigger row "
+    "get('previous_node.<node>.0.field_<id>') (a trigger hands over a list, 0 = its first row), or inside a loop "
     "get('current_iteration.<iter>.item.<Field title>') - by TITLE there, not by id.\n"
     "- Comparisons: the operators = > >= < <= work. There is NO <> - write not_equal(a, b). "
     "Equality is also available as equal(a, b), and the ordering ones as greater_than, "
@@ -103,7 +104,8 @@ AUTOMATION_FORMULA_SYNTAX = (
 AUTOMATION_FORMULA_FUNCTIONS = [
     # ---- reading data ----
     {"name": "get", "signature": "get('previous_node.<node>.field_<id>')", "group": "reference",
-     "note": "Read a value produced by an earlier step. Inside a loop the current item is "
+     "note": "Read a value produced by an earlier step. For the trigger row add the row number: "
+             "get('previous_node.<node>.0.field_<id>'), 0 = the first row. Inside a loop the current item is "
              "get('current_iteration.<iter>.item.<Field title>') -- by TITLE, not by id."},
 
     # ---- logic ----

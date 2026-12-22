@@ -23,7 +23,7 @@ There are three ways to take data out of a page:
 | One section of a record card | **Interactions** tab of that section in the [layout designer](record-layouts.md). |
 | The list behind a number | Switch **Print / PDF of this list**. See [Interactions](interactions.md). |
 
-Each place has one switch, Export PDF. It is off at first. When it is on, people see a printer icon. A click opens a preview. From there they print or download.
+Each place has one switch, Export PDF. It is on for a page tab and for the list behind a number, and off everywhere else. When it is on, people see a printer icon. A click opens a preview. From there they print or download.
 
 ## Settings
 
@@ -35,6 +35,25 @@ Each place has one switch, Export PDF. It is off at first. When it is on, people
 | File name | The name of the file. See below. | All | Empty |
 | **Record header** | **Section only** prints just the section. **With header** adds the header of the record above it. | Section of a record card | **Section only** |
 | **Print button** | **PDF** opens the preview with one click. **PDF or labels** opens a small menu: the table, or a sheet of labels. | Widget | **PDF** |
+
+## Leaving a section out
+
+The section setting **Export** has two values, **Include** and **Exclude**. **Exclude** keeps the section out of the PDF of the page and out of the PDF of the record card. A widget in this section prints alone only if its own switch **Export PDF** is on. The list behind a number follows its own switch, **Print / PDF of this list**.
+
+A section that is hidden by a condition does not print at all.
+
+## Limits of one document
+
+A very large print is cut, and the document says so. You see a line such as "+ 500 more rows" under the widget, or "Only the first 200 of 250 columns are printed" at the end. Use a filter to print the rest.
+
+| What | At most |
+|---|---|
+| Columns of one table | 200 |
+| Cards on one board | 2000, and 400 in one column |
+| Rows of a tree | 2000 |
+| Stops of a route | 200 |
+
+If one widget cannot be drawn, its place says "Not printed", and the rest of the document prints as usual. A picture inside a text that is too large, or that cannot be read, is replaced by a short note.
 
 ## File names
 
@@ -135,7 +154,7 @@ The default size fits the usual A4 sheet with 24 labels.
 
 ## Export to CSV and Excel
 
-The export button stands in the toolbar of tables and pivots. It is on from the start. People choose CSV or Excel (XLSX).
+The export button stands in the toolbar of tables and pivots. In a pivot it is on from the start. In a new table you switch it on under **Interactions**. People choose CSV or Excel (XLSX).
 
 - The file has the columns, filters, sorting and search of the screen, and every matching row.
 - Excel files keep groups, colours of options and number formats.

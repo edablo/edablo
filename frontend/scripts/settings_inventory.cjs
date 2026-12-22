@@ -154,6 +154,7 @@ const NOT_A_SETTING = new Map([
     'Signing in', 'Activating', 'Cleaning', 'Opening', 'Rewinding', 'Replacing', 'Importing', 'Preparing', 'Duplicating', 'Switching...', 'Still copying', 'browsing',
     'creating', 'failed', 'Loading presets', 'Loading remaining rows', 'Removing imported rows', 'Reading', 'Saved', 'ERROR', 'could not count', 'field', 'Config']],
   ['a value in code that reads like a label', ['var(--fg)', 'count']],
+  ['only on a public demo server, which no installation of a reader is', ['Public demo - data resets every night', 'Fill in the demo sign-in']],
   ['internal type name, never on screen', ['SingleLineText', 'LinkToAnotherRecord', 'LongText', 'DateTime', 'multiple_select']],
   ['fragment of a longer sentence', ['(rows', 'of the', 'to confirm', 'used in', '(optional)', '(everywhere)', '(always)', '(inactive)', 'row', 'rows', 'lost', 'changed',
     'option', 'lines', 'fields', 'auto', 'Auto (', 'Edit cells (', 'Expand "', 'Linked (', 'Not on the map (', 'No address (', 'AI assistant (', '+ Add source (',

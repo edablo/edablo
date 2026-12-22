@@ -49,4 +49,4 @@ Draw in the box marked **Sign here** with a finger, a pen or the mouse.
 - The picture is saved with a white background.
 - Signing does not need the card to be in edit mode.
 - The rules that say who may edit the attachment field still apply.
-- With **replaces the previous one**, the older signature picture is removed. Other files in the field stay.
+- With **replaces the previous one**, every picture in the field is removed, also a photo. Files that are not pictures stay. So give signatures a field of their own.

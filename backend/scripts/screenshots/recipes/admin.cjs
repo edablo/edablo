@@ -183,7 +183,7 @@ async function flow(t) {
   const of = async (name) => Object.fromEntries((await t.get(`/api/baserow/tables/${t.tableNamed(name).id}/fields`)).fields.map((x) => [x.title, x.id]));
   const b = await of('Bookings'), d = await of('Service orders'), i = await of('Invoices'), c = await of('Customers');
   const bookings = t.tableNamed('Bookings').id, damage = t.tableNamed('Service orders').id;
-  const row = (name, path = '') => `get('previous_node.501.${b[name]}${path}')`;
+  const row = (name, path = '') => `get('previous_node.501.0.${b[name]}${path}')`;
   const returned = `equal(concat(${row('Status')}, ''), 'Returned')`, machine = row('Equipment');
   const set = (name, value) => ({ field_id: num(d[name]), enabled: true, value: formula(value) });
   return { b, d, i, c, row, returned, machine, bookings, damage,

@@ -88,7 +88,7 @@ export default function ActivityConfig({ c: config = {}, ch }) {
       </SetupGroup>
 
       <SetupGroup label="Only this person (optional)">
-        <input className={inp + ' w-full'} placeholder="login, e.g. jan"
+        <input className={inp + ' w-full'} placeholder="login, e.g. anna"
                value={config.actor ?? ''}
                onChange={e => ch({ actor: e.target.value.trim() })} />
       </SetupGroup>

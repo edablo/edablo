@@ -25,9 +25,9 @@ The Calculator lets people type a few values and see results at once. You write 
 
 | Setting | What it does | Default |
 |---|---|---|
-| **Label** | The name of the input. Formulas use it too. | empty |
+| **Label** | The name of the input. Formulas use it too. | "Input 1", "Input 2" |
 | Type | **Number** shows a box for a number. **Choice** shows a list. | **Number** |
-| **Default** | The value at the start. | empty |
+| **Default** | The value at the start. | 0 |
 | **Min** / **Max** | The allowed range of a number. A value outside it stops all results: "Results need every value within its range." | no limit |
 | **Step** | How much the arrows in the box add or take away. | |
 | Options | For **Choice**: the values, separated by commas. | empty |
@@ -40,7 +40,7 @@ The Calculator lets people type a few values and see results at once. You write 
 
 | Setting | What it does | Default |
 |---|---|---|
-| **Label** | The name of the result. | empty |
+| **Label** | The name of the result. | "Result 1", "Result 2" |
 | Formula | Click the buttons to build it: inputs, earlier results, numbers, the signs + - * / and brackets, and the functions below. It is checked while you type. "Formula OK" means it works. | empty |
 | **Prefix** / **Suffix** | Text before and after the number, for example a currency. | empty |
 | **Decimals** | Digits after the decimal point, 0 to 6. | whole numbers without decimals, others with 2 |

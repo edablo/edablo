@@ -110,9 +110,10 @@ check("an unprintable widget leaves a placeholder, not a hole",
 check("buttons stay silent (a control is not content)",
       pdf_record._render_record_widget({'id': 'w', 'type': 'buttons', 'config': {}}, _Ctx(), 'pg') == '')
 
+from backend import pdf_stat                                          # noqa: E402
 rec_src = inspect.getsource(pdf_record._render_record_widget)
 check("record stat widget prints through the page renderer, not a copy",
-      "_render_stat(" in rec_src)
+      "_render_record_stat(" in rec_src and "_render_stat(" in inspect.getsource(pdf_stat._render_record_stat))
 
 print("\n%s: %d passed, %d failed" % ('PASS' if not FAIL else 'FAIL', PASS, FAIL))
 sys.exit(1 if FAIL else 0)

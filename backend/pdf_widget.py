@@ -33,21 +33,24 @@
 # Order of the checks is part of the contract (T1414): the beta gate answers
 # BEFORE the type dispatch, so a view and an instrument gated off this channel
 # print the same placeholder; test_pdf_beta_placeholder.py asserts both.
+import contextvars as _cv
 import json
 import os
 
 from .observability.swallow import swallowed
 from .router_export import _field_map
-from .pdf_common import (_esc, _placeholder, _render_text, _ctx_line, widget_id_of, _active_view,
+from .pdf_common import (_placeholder, _render_text, _ctx_line, widget_id_of, _active_view,
                          _record_header_html, _PRINT_DRAFT,
 )
 from .pdf_instruments import render_instrument, _INSTRUMENTS
 from .pdf_data import _view_rows, _photo_map, _PAGE_STATES
 from .pdf_paint import _build_row_paint
 from .pdf_chart import _render_chart
-from .pdf_images import _render_image
+from .pdf_images import _render_image, trust_row_files
 from .pdf_pivot import _render_pivot
 from .pdf_prodtree import render_prodtree   # T2243
+from .pdf_limits import paint_guard   # T2493
+from .pdf_scope import bind_state   # T2493
 from .pdf_stat import _render_stat
 from .pdf_labels import render_labels, label_state   # T1530 / T2055
 from .pdf_special_days import special_day_marks   # T2151
@@ -89,12 +92,15 @@ def _view_type_for_placeholder(w):
     return ((cfg.get('_initViewType') or '').lower() if isinstance(cfg, dict) else '')
 
 
+@paint_guard      # T2493 (R2-71, R2-75)
 def render_widget(w, states, current, page_id):
     wtype = (w.get('type') or '').lower()
     wid = widget_id_of(w)
-    state = (states or {}).get(wid) or {}
+    state, refused = bind_state(w, (states or {}).get(wid) or {})     # T2493 (R2-65/73): the setup says what the widget is
+    if refused:
+        return refused
     if state.get('kind') == 'beta':   # T1414: gated off this channel, not merely absent -- BEFORE the type dispatch, so views and instruments answer alike
-        return _placeholder('Not printed — %s is in beta and is not available on this channel' % _esc(state.get('label') or 'this widget'))
+        return _placeholder('Not printed — %s is in beta and is not available on this channel' % str(state.get('label') or 'this widget')[:80])   # T2493 (R2-79): _placeholder escapes
 
     # T1373 S2: an instrument that is ALSO a view type (scheduler, later matrix) publishes the
     # same state as the standalone widget (kind = its instrument name; its painter fetches its
@@ -158,7 +164,25 @@ def render_widget(w, states, current, page_id):
     return render_instrument(w, wtype, state, current, page_id)   # T1399 (keeps T1342's placeholder)
 
 
-def _render_master_record(state, current, page_id):
+_MD_DEPTH = _cv.ContextVar('pdf_master_depth', default=0)
+_MAX_MD_DEPTH = 2
+
+
+def _render_master_record(w, state, current, page_id):
+    """T2493 (R2-72): a card inside a card inside a card ... A record layout may hold a
+    linked list shown as master-detail, whose record has a layout holding the first table
+    again; nothing ended that chain."""
+    depth = _MD_DEPTH.get()
+    if depth >= _MAX_MD_DEPTH:
+        return _placeholder('Not printed — a record inside a record inside a record. Open it and print it there')
+    tok = _MD_DEPTH.set(depth + 1)
+    try:
+        return _master_record_html(w, state, current, page_id)
+    finally:
+        _MD_DEPTH.reset(tok)
+
+
+def _master_record_html(w, state, current, page_id):
     """T297: a master_detail cell prints the SELECTED record through its record
     layout -- the list half is navigation chrome, the record IS the content the
     user is looking at. Same trust model as /api/pdf/record: the layout comes off
@@ -211,8 +235,8 @@ def _render_master_record(state, current, page_id):
 
     try:
         resp = get_table_data(table_id=str(tid), limit=1, fields='', filters='', row_id=rid,
-                              pageId=page_id, widgetId=None, current=current)
-        recs = json.loads(resp.body).get('list') or []
+                              pageId=page_id, widgetId=widget_id_of(w) or None, current=current)   # T2493 (R2-72): as the screen asks
+        recs = trust_row_files(json.loads(resp.body).get('list') or [])   # T2493
     except Exception:
         recs = []
     if not recs:
@@ -230,7 +254,7 @@ def _render_master_record(state, current, page_id):
 def _render_view(w, state, current, page_id):
     """Dispatch on the view the user is ACTUALLY looking at."""
     vt = str(state.get('viewType') or ('table' if state.get('kind') == 'table' else '')).lower()
-    wid = state.get('actionWidgetId') or widget_id_of(w)
+    wid = widget_id_of(w)      # T2493 (R2-65): on whose behalf rows are read is never the browser's word
 
     # T2055: the LABEL SHEET answers before ANY view painter, the table included.
     # It used to be checked further down, after `if vt in ('', 'table')` had
@@ -253,7 +277,7 @@ def _render_view(w, state, current, page_id):
     if vt == 'record_detail':
         return _placeholder('Record view — not printed here (use a PDF button on the record)')
     if vt == 'master_detail':
-        return _render_master_record(state, current, page_id)    # T297
+        return _render_master_record(w, state, current, page_id)    # T297
 
     rows, _grouped = _view_rows(state, current, page_id, wid)
     if not rows:

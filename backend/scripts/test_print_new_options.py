@@ -75,9 +75,10 @@ def fake_get(**kw):
     seen.update(kw)
     return Resp()
 S.get_table_data, S._field_map = fake_get, (lambda _t: {1: ('Date', 'date'), 2: ('Name', 'text')})
+S.require_table_in_tenant = lambda *_a: None      # T2493: the tenant check now runs first; test_pdf_state_scope covers it
 try:
     cfg = {'tableId': '9', 'dateFieldId': 'field_1', 'labelFieldId': 'field_2', 'color': 'var(--danger);x:y'}
-    m, col = S.special_day_marks(cfg, '2026-11-01', '2026-11-30', {'tenant_id': 1}, 'p', 'w')
+    m, col = S.special_day_marks(cfg, '2026-11-01', '2026-11-30', {'tenant_id': 't'}, 'p', 'w')
     ok('the marks come through the widget context', seen.get('pageId') == 'p' and seen.get('widgetId') == 'w', seen)
     ok('only the columns it reads', seen.get('fields') == 'field_1,field_2', seen.get('fields'))
     ok('marks resolved', m == {'2026-11-02': ['Off']}, m)

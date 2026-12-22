@@ -44,7 +44,7 @@ This chapter describes all settings. What is special about one type is in its ow
 | **Date grouping** | For a date field, or a formula that gives a date: one category for each **Day**, **Week**, **Month** or **Year**. | **Month** |
 | **Include empty records** | Adds a category "(empty)" for records without a value. | off |
 | **Top categories by value** | A number, for example 10. All records are counted, then only the largest categories are drawn. | "All" |
-| **Label angle** | How the texts under the axis are turned: **Auto**, **Horizontal**, 45° or **Vertical**. **Auto** turns them when there are more than 6 categories. Not for horizontal bars, pie and donut. | **Auto** |
+| **Label angle** | How the texts under the axis are turned: **Auto**, **Horizontal**, 45° or **Vertical**. **Auto** turns them when there are more than 6 categories or the texts do not fit. Not for horizontal bars, pie and donut. | **Auto** |
 | **Y axis label** | A text next to the axis, for example the unit. | empty |
 
 Texts under the axis are cut after 18 characters. Point at a bar to read the full text.

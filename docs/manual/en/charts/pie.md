@@ -29,6 +29,6 @@ All settings with their defaults are in [the chart widget](../widgets/chart.md).
 
 ## Good to know
 - Slice colours are assigned by position. You cannot set them.
-- Numbers stand next to the slices when there are at most 12 of them.
+- Numbers stand next to the slices when there are at most 12 of them. A number that would overlap a larger one is left out.
 - A second Y axis and **Group bars by** are not used.
 - **Click bar to see records** also works on a slice.

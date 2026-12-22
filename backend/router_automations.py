@@ -63,7 +63,7 @@ from . import baserow_identity as _bid
 from .tenant_context import tenant_app_id, hidden_table_ids   # T723 S0
 from . import audit, automation_formula_check as _afc, automation_integration_guard as _aig   # _afc: T2205; _aig: T2438
 from . import automation_url_guard as _aug, automation_table_guard as _atg   # T2407; T2459
-from . import automation_step_guard as _asg, automation_test_run as _atr   # T1057
+from . import automation_step_guard as _asg, automation_test_run as _atr, automation_row_refs as _arr   # T1057; _arr: T2489
 from .automation_table_guard import guard_service_table as _guard_service_table
 from .scoped_cache import ScopedTTLCache   # T2407
 
@@ -561,6 +561,7 @@ def update_node(wf_id: int, node_id: int, req: UpdateNodeReq,
     if req.label is not None:
         body["label"] = req.label
     if req.service is not None:
+        req.service = _arr.upgrade_service(req.service, wf, lambda: _br_j(f"/api/automation/workflow/{wf_id}/nodes/"))   # T2489
         _guard_service_table(req.service, tenant)   # isolation: table must be ours
         _atg.refuse_machine_target(req.service, tenant, wf_id, node_id)   # T2459: no writes to the registry
         _afc.refuse_unknown_functions(req.service)  # T2205: else a bare Baserow 500
@@ -665,7 +666,7 @@ from .pg import pg_connect                                             # noqa: E
 _NL_DEFAULT_MODEL = MODEL_SONNET   # override via AUTOMATION_NL_MODEL
 # T1753 S7 -- prompt version; bump it when the prompt text changes.
 # Why, and what pins it: backend/scripts/test_ai_evals.py, section 1.
-AUTOMATION_PROMPT_VERSION = 3
+AUTOMATION_PROMPT_VERSION = 4
 
 _NL_MAX_PROMPT = 2000
 _NL_MAX_TABLES = 40      # catalog caps -- keep the prompt bounded on big tenants
@@ -794,12 +795,12 @@ def _nl_stable_prompt(catalog_text: str) -> str:
         "RULES:\n"
         "- Use ONLY tableId / fieldId numbers from the catalog below. Never invent ids. Never write to READ-ONLY fields.\n"
         "- A row trigger exposes the triggering row. Reference its values ONLY inside a formula (formula=true) as "
-        "get('previous_node.{{trigger}}.field_<fieldId>') and its row id as get('previous_node.{{trigger}}.id'). "
-        "Keep the literal token {{trigger}} -- it is substituted with the real node id later.\n"
+        "get('previous_node.{{trigger}}.0.field_<fieldId>') and its row id as get('previous_node.{{trigger}}.0.id'). "
+        "The .0 (first row) is required: without it the value is empty. Keep the literal token {{trigger}} -- it is substituted with the real node id later.\n"
         "- \"the row that fired the trigger\" as an update/delete target -> "
-        "\"rowId\": {\"text\":\"get('previous_node.{{trigger}}.id')\",\"formula\":true}.\n"
+        "\"rowId\": {\"text\":\"get('previous_node.{{trigger}}.0.id')\",\"formula\":true}.\n"
         "- A branch \"formula\" is a raw formula STRING (no V wrapper), e.g. "
-        "get('previous_node.{{trigger}}.field_123') = 'Done'. Compare single/multi-select values against their "
+        "get('previous_node.{{trigger}}.0.field_123') = 'Done'. Compare single/multi-select values against their "
         "option labels as quoted strings. String literals use single quotes; escape an interior quote by doubling it ('').\n"
         "- Formulas may use Baserow functions (today(), now(), concat(), upper(), ...). Airtable functions do NOT exist.\n"
         "- The engine sees only the row's NEW values -- there is no previous/old value. If the user asks "
@@ -943,7 +944,7 @@ def _nl_normalize(raw, by_tid: dict):
     name = str(raw.get("name") or "").strip()[:80] or "AI draft"
     spec = {"name": name, "trigger": trigger, "actions": actions,
             "branches": branches, "elseActions": else_actions}
-    seen, dedup = set(), []
+    spec, seen, dedup = _arr.upgrade_value(spec, "{{trigger}}"), set(), []   # T2489: a model that dropped the row number
     for n in notes:
         if n not in seen:
             seen.add(n)

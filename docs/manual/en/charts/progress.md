@@ -10,12 +10,12 @@ A progress bar shows how many of how many records are done. It is one bar made o
 - You want one bar, or one bar for each project.
 
 ## Add it
-1. In **Add widget**, pick **Progress bar**. See [the designer](../designer.md).
+1. In **Add widget**, pick [Chart](../widgets/chart.md). See [the designer](../designer.md).
 2. Choose the table under **Data Source**, for example Work order parts.
-3. On the **Display** tab, set **Status field**.
+3. On the **Display** tab, set **Chart type** to **Progress bar**, then set **Status field**.
 4. Give each status a role, so that the bar knows what is done.
 
-You can also set **Chart type** to **Progress bar** in a [chart](../widgets/chart.md). **Chart type** stays at the top of the **Display** tab, so you can switch the widget back to any other chart at any time.
+**Chart type** stays at the top of the **Display** tab, so you can switch the widget back to any other chart at any time.
 
 ## What is counted
 ![Statuses with their colours and roles](../../../screenshots/setup-progress-statuses.png)
@@ -74,5 +74,4 @@ The tabs **Grouping** and **Sort** are not used. [Filters](../designer/filters.m
 - Statuses that you add to the field later start with the role **In total**. Check their role in the setup.
 - With one bar per group, the bars share the height of the widget. When they would get too thin, the list scrolls. Make the widget taller to see more bars at once.
 - Very pale option colours are drawn darker, so that the parts stay visible.
-- The progress bar is in beta. You may not find it in **Add widget** on every version of the app.
 - To draw a number inside a table as a bar, see [bars in a column](../views/table.md#bars-in-a-column).

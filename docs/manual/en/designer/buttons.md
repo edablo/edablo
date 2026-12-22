@@ -58,7 +58,7 @@ On section headers and record cards you can build menus.
 | **Buttons in this group** | The list of buttons under this heading. |
 | **Remove the group (its buttons stay in the dropdown)** | Deletes only the heading, not the buttons. |
 | **Remove the dropdown (its buttons stay, back on the bar)** | Deletes only the menu, not the buttons. |
-| **Place** | In the settings of a button: **On the bar**, or the name of a dropdown, to move it without dragging. |
+| **Place** | In the settings of a button: **On the bar**, or **In dropdown:** and the name of a menu, to move it without dragging. |
 
 Each button in a menu keeps its own roles and its own condition. A menu in which a person sees no button is not shown.
 
@@ -95,7 +95,7 @@ How to test:
 
 1. In n8n, open the workflow and click "Listen for test event". The hint of the button reminds you: **Fire the n8n TEST webhook (/webhook-test/…). Arm 'Listen for test event' in n8n first.** Without this step n8n does not listen.
 2. Click **Play test** in the panel. While it runs, the button reads **Testing…**, then you see the answer.
-3. If you read **Not an n8n /webhook/ URL — set an override below**, the panel cannot make the test address. Type it yourself.
+3. If you read **No test URL — not an n8n /webhook/ URL, set an override below**, the panel cannot make the test address. Type it yourself. With the mouse over it you read **Not an n8n /webhook/ URL — set an override below**.
 
 What is sent: the names of the page, widget and button, the table, the person and the role, the time, and on a record card also the number of the record and its fields. The test has the same data and one extra mark that says it is a test.
 

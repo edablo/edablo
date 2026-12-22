@@ -422,8 +422,10 @@ export default function KanbanWidget({ config = EMPTY_OBJECT, viewNav, actionWid
   // list means the two cannot drift apart about what this widget reads.
   const wantFieldIds = useMemo(
     () => printFieldIds(cardDefOf(config), [stackFieldId, swimlaneFieldId,
-                                           colorRules?.backgroundField, colorRules?.leftBorderField, ...cardActionFieldIds(cardActions)]),   // T1836
-    [config, stackFieldId, swimlaneFieldId, colorRules, cardActions]);
+                                           colorRules?.backgroundField, colorRules?.leftBorderField, ...cardActionFieldIds(cardActions),   // T1836
+                                           ...(setupSort || []).map((s) => s?.id),   // T2494: the sort field need not be on the card
+                                           viewState.groupBy?.stackFieldId, viewState.groupBy?.swimlaneFieldId]),   // nor the fields the reader groups by
+    [config, stackFieldId, swimlaneFieldId, colorRules, cardActions, setupSort, viewState.groupBy]);
 
   // T1449: schema first, then rows narrowed BY that schema -- the shape Tree,
   // Scheduler and Matrix already share (T1474). The two used to go in parallel,
@@ -436,6 +438,8 @@ export default function KanbanWidget({ config = EMPTY_OBJECT, viewNav, actionWid
   const reload = useSchemaThenRows({
     tableId, pageId, wid: actionWidgetId || widgetId,
     wantFieldIds, where: whereStr, lastEvent,
+    // T2494: no stack field chosen = the first single select (as stackField below): only the schema names it
+    wantFromSchema: (sch) => (stackFieldId ? [] : sch.filter((f) => f.uidt === 'SingleSelect').slice(0, 1).map((f) => f.id)),
     rowIds: rowIdsParam, scopeEmpty: _scopeEmpty,
     setSchema: sch => setSchema({ list: sch, map: Object.fromEntries(sch.map(f => [f.id, f])) }),
     setRows, setErr, errText: 'Failed to load',

@@ -41,6 +41,7 @@
 // A condition reads ONE producer, and the two kinds of producer are addressed
 // DIFFERENTLY by the engine:
 //   {kind:'node', id}          -> get('previous_node.<id>.field_<fieldId>')
+//   {kind:'node', id, list}    -> get('previous_node.<id>.0.field_<fieldId>')
 //   {kind:'iter', id, fields}  -> get('current_iteration.<id>.item.<Title>')
 // The loop item is keyed by USER FIELD TITLE, not by id (T144 S10, live E2E
 // finding), so an 'iter' source needs the field list to translate between the
@@ -88,9 +89,29 @@ const q = (s) => "'" + String(s ?? '').replace(/'/g, "''") + "'";
 const unq = (s) => String(s ?? '').replace(/''/g, "'");
 const genId = () => 'f' + Math.random().toString(36).slice(2, 7);
 
-export const refExpr = (nodeId, fieldId) =>
-  "get('previous_node." + nodeId + ".field_" + fieldId + "')";
-export const refExprRowId = (nodeId) => "get('previous_node." + nodeId + ".id')";
+// T2489 — a row trigger hands over a LIST of rows, so its values are read with a row
+// number: `.0`, the first row (the others need a loop). Without it the engine finds
+// nothing and says nothing. A step that hands over ONE row (Get single row, Create /
+// Update a row) is read without a number.
+const nodePath = (nodeId, isList) => "get('previous_node." + nodeId + (isList ? '.0' : '');
+export const refExpr = (nodeId, fieldId, isList) => nodePath(nodeId, isList) + '.field_' + fieldId + "')";
+export const refExprRowId = (nodeId, isList) => nodePath(nodeId, isList) + ".id')";
+
+// Automations saved before T2489 carry the trigger's references without the number.
+// Repaired when the editor opens them; backend/automation_row_refs.py does the same on
+// save. Both run over backend/scripts/automation_row_refs_cases.json.
+export function firstRowRefs(value, triggerId) {
+  if (triggerId == null) return value;
+  if (typeof value === 'string') {
+    const short = new RegExp("(\\bget\\(\\s*['\"]previous_node\\." + triggerId + "\\.)(?=(?:id|field_\\d+)[.'\"])", 'g');
+    return value.replace(short, '$10.');
+  }
+  if (Array.isArray(value)) return value.map(v => firstRowRefs(v, triggerId));
+  if (!value || typeof value !== 'object') return value;
+  // plain text, not a formula: a raw value, or a filter compared with a constant
+  if (value.mode === 'raw' || value.value_is_formula === false) return value;
+  return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, firstRowRefs(v, triggerId)]));
+}
 export const refExprItem = (iterId, title) =>
   "get('current_iteration." + iterId + '.item.' + title + "')";
 export const fieldNumId = (f) => Number(String(f?.id ?? f ?? '').replace(/^field_/, ''));
@@ -104,7 +125,7 @@ export function asSource(src) {
   if (src == null) return null;
   if (typeof src === 'number' || typeof src === 'string') return { kind: 'node', id: src };
   const kind = src.kind === 'iter' ? 'iter' : 'node';
-  if (kind === 'node') return { kind, id: src.id };
+  if (kind === 'node') return { kind, id: src.id, list: !!src.list };
   const titleById = {};
   const idByTitle = {};
   for (const f of (Array.isArray(src.fields) ? src.fields : [])) {
@@ -125,21 +146,22 @@ function leftRef(source, fieldId) {
     const title = source.titleById?.[String(fieldId)];
     return addressableTitle(title) ? refExprItem(source.id, title) : null;
   }
-  return refExpr(source.id, fieldId);
+  return refExpr(source.id, fieldId, source.list);
 }
 
 // The variable catalogue for ONE producer node: its row read through
-// get('previous_node.<id>.…'). Same shape for the trigger row, a Get-single-row
-// step and Create/Update-row steps (the engine returns the upserted row).
+// get('previous_node.<id>.…'). Same shape for a Get-single-row step and
+// Create/Update-row steps (the engine returns the upserted row); the trigger's
+// first row needs its number (`isList`).
 // `group` is the human label the pickers group under.
-export function nodeVariables(nodeId, fields, group) {
+export function nodeVariables(nodeId, fields, group, isList) {
   if (nodeId == null) return [];
   const g = group || 'Node ' + nodeId;
-  const out = [{ name: 'Row ID', type: 'Number', expr: refExprRowId(nodeId), group: g }];
+  const out = [{ name: 'Row ID', type: 'Number', expr: refExprRowId(nodeId, isList), group: g }];
   for (const f of (Array.isArray(fields) ? fields : [])) {
     const id = fieldNumId(f);
     if (!id || !f?.title) continue;
-    out.push({ name: f.title, type: String(f.base_uidt || f.uidt || ''), expr: refExpr(nodeId, id), group: g });
+    out.push({ name: f.title, type: String(f.base_uidt || f.uidt || ''), expr: refExpr(nodeId, id, isList), group: g });
   }
   return out;
 }
@@ -153,7 +175,7 @@ export function fileSources(nodeId, fields, group, isList) {
     .filter(f => String(f?.base_uidt || f?.uidt || '') === 'Attachment')
     .map(f => ({
       label: group + ': ' + f.title,
-      expr: "get('previous_node." + nodeId + (isList ? '.0' : '') + '.field_' + fieldNumId(f) + ".0')",
+      expr: nodePath(nodeId, isList) + '.field_' + fieldNumId(f) + ".0')",
     }));
 }
 
@@ -194,7 +216,7 @@ export function resultVariable(nodeId, group, type = 'Number') {
 // The trigger row's catalogue (kept as a named wrapper — tests and older call
 // sites use it directly).
 export function triggerVariables(nodeId, fields) {
-  return nodeVariables(nodeId, fields, 'Trigger');
+  return nodeVariables(nodeId, fields, 'Trigger', true);
 }
 
 export const isVarValue = (v) => !!(v && typeof v === 'object' && v.kind === 'var' && v.expr);
@@ -344,11 +366,12 @@ function unwrapCall(s, name) {
 
 // The LEFT reference, per source kind. Both variants expose exactly two capture
 // groups — (source id, field id | field title) — so one set of shape templates
-// covers them.
+// covers them. A list source (the trigger) is recognised with and without the row
+// number, so a condition saved before T2489 still opens in the builder.
 function refRe(source) {
   return source.kind === 'iter'
     ? "get\\('current_iteration\\.(\\d+)\\.item\\.([^'.]+)'\\)"
-    : "get\\('previous_node\\.(\\d+)\\.field_(\\d+)'\\)";
+    : "get\\('previous_node\\.(\\d+)" + (source.list ? '(?:\\.0)?' : '') + "\\.field_(\\d+)'\\)";
 }
 
 // A right-hand-side VARIABLE may come from any node (T1056) — it is stored

@@ -82,7 +82,7 @@ KEEP = [
     ('<a href="mailto:biuro@example.com">mail</a>', None),
     ('<table><thead><tr><th>A</th></tr></thead><tbody><tr><td colspan="2">1</td></tr></tbody></table>', None),
     ('<p>line<br/>break</p><hr/>', None),
-    ('<img src="data:image/png;base64,iVBORw0KGgo=" alt="logo" width="120"/>', None),
+    ('<img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABAQAAAAA3bvkkAAAACklEQVR4nGNgAAAAAgABSK+kcQAAAABJRU5ErkJggg==" alt="logo" width="120"/>', None),
     ('Plain text &amp; ampersand &lt;tag&gt;', None),
 ]
 for html, expect in KEEP:

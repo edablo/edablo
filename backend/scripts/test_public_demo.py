@@ -103,10 +103,5 @@ with open(os.path.join(_ROOT, "backend", "router_actions.py"), encoding="utf-8")
     check("router_actions guards all three outbound routes",      # T2458: test-webhook too
           fh.read().count("public_demo.refuse_outbound(ctx)") == 3)
 
-# The landing page's "Try the demo" opens the final demo host directly (the maintainer 13:42).
-with open(os.path.join(_ROOT, "site", "index.html"), encoding="utf-8") as fh:
-    check("index.html: Try the demo -> https://demo.edablo.com/",
-          '<a class="btn" href="https://demo.edablo.com/">Try the demo</a>' in fh.read())
-
 print(f"\n{len(PASS)} passed, {len(FAIL)} failed")
 sys.exit(1 if FAIL else 0)

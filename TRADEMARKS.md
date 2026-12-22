@@ -36,4 +36,5 @@ On your own server the line also stands under public forms. A commercial licence
 
 ## Questions
 
-Open an issue in the edablo repository and describe what you want to do.
+Open an issue in the edablo repository and describe what you want to do. For a written permission
+write to contact@edablo.com.

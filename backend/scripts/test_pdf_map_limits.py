@@ -174,6 +174,16 @@ ok("a slow tile server stops costing time once the budget is spent",
 # ── the tile cache: a private temp name, and a quota ────────────────────────
 class _FakeResp:
     content = b'not-a-real-png-but-bytes'
+    headers = {}
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_a):
+        return False
+
+    def iter_content(self, _n):       # T2493: the body is read under a ceiling
+        yield self.content
 
     def raise_for_status(self):
         return None
@@ -183,7 +193,7 @@ hits = []
 fake_requests = types.ModuleType('requests')
 
 
-def _fake_get(url, timeout=None, headers=None):
+def _fake_get(url, timeout=None, headers=None, stream=False):
     hits.append(url)
     return _FakeResp()
 
@@ -209,8 +219,12 @@ try:
     os.replace = real_replace
     ok("a fetched tile lands in the cache", data == _FakeResp.content
        and os.path.exists(os.path.join(cache, '10', '5', '5.png')))
-    ok("the temp name carries the pid (two prints cannot share one .tmp)",
-       seen_tmp and str(os.getpid()) in os.path.basename(seen_tmp[-1]), seen_tmp)
+    os.replace = spy_replace
+    pm._fetch_tile(10, 5, 6), os.remove(os.path.join(cache, '10', '5', '6.png')), pm._fetch_tile(10, 5, 6)
+    ok("the temp name is unique (two prints, or two threads, cannot share one .tmp)",
+       len(seen_tmp) >= 3 and len(set(seen_tmp)) == len(seen_tmp), seen_tmp)
+    os.replace = real_replace
+    os.remove(os.path.join(cache, '10', '5', '6.png'))
     ok("no temp file is left behind",
        not [f for r, _d, fs in os.walk(cache) for f in fs if f.endswith('.tmp')])
     n_before = len(hits)

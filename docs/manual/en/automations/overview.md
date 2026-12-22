@@ -7,8 +7,8 @@ An automation is a chain: one **trigger** starts it, and then **actions** run on
 Examples at Northfield Rentals:
 
 - A booking gets the status Returned: add a check of the machine.
-- Every Monday at 7: send Office a mail with the number of unpaid invoices.
-- A booking form on your web page calls edablo: add a customer.
+- Every day at 7: send Office a mail with the number of unpaid invoices.
+- Another program calls edablo: add a customer.
 
 The owner and people with the switch **Designer** can open **Workspace → Automations**. Other roles cannot. An automation itself has no role: it can read and write everything. Changes in the history carry the name of the automation, so give it a clear name.
 

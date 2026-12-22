@@ -25,7 +25,7 @@ import WidgetHeader from '../../components/WidgetHeader';
 import WidgetActionButtons, { widgetActionButtons } from '../../components/WidgetActionButtons';   // T1388 S6: the table's Buttons chapter
 import ViewSwitcher from '../../components/ViewSwitcher';   // T1373 S1: as a VIEW of a data widget the tree carries the switcher itself, like every renderer
 import { HEADING_SIZE } from '../../utils/textSizes';
-import { parentIdsOf, buildTree, flatten, matchingIds, treeCard } from './treeModel';
+import { parentIdsOf, buildTree, flatten, matchingIds, treeCard, rowHasText, shownTitles } from './treeModel';
 import { collatorCompare } from '../../utils/sortingFns';   // one collation for every label the user reads
 import MiniatureCard from '../../components/MiniatureCard';   // T1381: the row's content is a card def
 import useCardActions, { CardQuickActions, cardActionFieldIds } from '../../hooks/useCardActions';   // T1836
@@ -252,7 +252,7 @@ export default function TreeWidget({ config = {}, widgetId = null, actionWidgetI
   // (role-masked, stripped server-side) yields null, which evalNode DROPS, so
   // "don't know" never becomes "false" and a section of the tree does not
   // vanish for one role and stay for another.
-  const searchHit = useMemo(() => { const s = q.trim().toLowerCase(); return s ? (r => labelOf(r).toLowerCase().includes(s) || (extraF && cellText(r[extraF.title]).toLowerCase().includes(s))) : null; }, [q, labelOf, extraF]);   // null = no search; shared by the view and the T2252 tab counts
+  const searchHit = useMemo(() => q.trim() ? (r => rowHasText(r, q, shownTitles(cardDef, schemaMap, labelF, extraF), cellText)) : null, [q, cardDef, schemaMap, labelF, extraF]);   // null = no search; shared by the view and the T2252 tab counts
   const leafOverride = useCallback((c) => (c?.field && !schemaMap[c.field]) ? null : undefined, [schemaMap]);
   // `keep` = hits + every ancestor (the family). `hits` = the rows that
   // actually satisfy the predicate. The difference is the PATH rows -- kept so

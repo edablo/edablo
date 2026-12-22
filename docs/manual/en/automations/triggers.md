@@ -23,7 +23,7 @@ The trigger starts the automation. Each automation has exactly one. Choose it wi
 | **Table** | The table to watch. Choose it at **Select a table**. | None, required |
 
 - They look at all fields. If only some fields matter, use [Watched fields change](#watched-fields-change).
-- An import or a bulk edit can bring many rows in one start. Use [Iterate on items](actions.md#iterate-on-items) to handle each of them.
+- An import or a bulk edit can bring many rows in one start. A value of the trigger row is then the value of the **first** row. Use [Iterate on items](actions.md#iterate-on-items) to handle each of them.
 - A person who fills in a new record slowly starts "created" with an almost empty row, and then "updated" several times. Let a status start the work, for example Status is Out.
 
 ## Watched fields change
@@ -59,6 +59,8 @@ The automation starts when a program sends a `POST` to its address.
 2. **Webhook URL** shows the address. **Copy URL** puts it on the clipboard.
 3. Enter it in the other program. Send the data as JSON.
 4. In later steps the data is under "Request data".
+
+On your own server the address starts with `http://baserow/`. It works only for programs in the same Docker network, for example an n8n you run next to edablo, because the database service is not open to the outside.
 
 ![The address of an incoming webhook](../../../screenshots/auto-trigger-http.png)
 

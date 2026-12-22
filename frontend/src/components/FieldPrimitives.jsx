@@ -90,7 +90,7 @@ export function Select({
     const empty = opts.find(o => o.value === '');
     return (
       <SearchableSelect
-        value={value ?? ''} onChange={onChange} options={opts}
+        value={cur ? cur.value : (value ?? '')} onChange={onChange} options={opts}
         size={density === 'form' ? 'md' : 'sm'}
         placeholder={empty ? empty.label : undefined}
         clearable={!!empty}

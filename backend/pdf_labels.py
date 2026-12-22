@@ -45,6 +45,8 @@ def _num(cfg, key, lo, hi):
         v = float(cfg.get(key, DEFAULTS[key]))
     except (TypeError, ValueError):
         v = DEFAULTS[key]
+    if v != v:                      # NaN passes float() and every comparison (T2493)
+        v = DEFAULTS[key]
     # Clamped rather than rejected: a nonsensical width is a slider dragged too
     # far, not an attack, and a sheet that refuses to print because a margin says
     # 900 helps nobody. The clamp is what the paper can actually hold.
