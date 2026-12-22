@@ -248,7 +248,7 @@ export const INVERSE_KINDS = ['row.delete', 'row.patch', 'table.delete_if_seed',
  * next Undo then fails on the menu too. Asking every inverse first turns that
  * into "nothing was changed, here is why".
  */
-export async function checkInverse(inv) {
+export async function checkInverse(inv, own = null) {
   const moved = (what) => { const e = new Error(`${what} was edited after the proposal; nothing was undone`); e.status = 409; return e; };
   const same = (a, b) => a == null || b == null || String(a) === String(b);
   try {
@@ -270,16 +270,24 @@ export async function checkInverse(inv) {
         return kept ? null : moved(`record ${inv.rowId} of table ${inv.tableId}`);
       }
       case 'table.delete_if_seed': {
+        // T2519: `own` = the records this same proposal created in the table and nobody
+        // touched since -- the undo deletes them first, so they do not count as "added".
         const now = await rowCount(inv.tableId);
-        if (now > (Number(inv.seeded) || 0)) {
-          return new Error(`table "${inv.name || inv.tableId}" has rows added since it was created; nothing was undone`);
+        const mine = own?.rows?.[String(inv.tableId)] || 0;
+        if (now - mine > (Number(inv.seeded) || 0)) {
+          return new Error(`table "${inv.name || inv.tableId}" has rows added${own?.touched?.[String(inv.tableId)] ? ' or edited' : ''} since it was created; nothing was undone`);
         }
-        const added = await fieldsAddedSince(inv);
+        // T2519: fields the same proposal added (and the way back of its links) are its own.
+        const added = (await fieldsAddedSince(inv)).filter(f => !own?.fields?.has(Number(f.id)));
         return added.length
           ? new Error(`table "${inv.name || inv.tableId}" has ${added.length} field(s) added since it was created `
                     + `(${added.map(f => f.name || f.id).join(', ')}); nothing was undone`) : null;
       }
       case 'field.delete_if_empty': {
+        // T2519: a table holding ONLY this proposal's own untouched records -- its fields
+        // are empty once those records are deleted, which the undo does first.
+        const mine = own?.rows?.[String(inv.tableId)] || 0;
+        if (mine > 0 && !own?.touched?.[String(inv.tableId)] && (await rowCount(inv.tableId)) === mine) return null;
         const why = await fieldHoldsData(inv);
         return why ? new Error(`${why.message.replace(/^field\.create: /, '')}; nothing was undone`) : null;
       }

@@ -257,6 +257,12 @@ AUDIT_ACTIONS = {
                "carrying source='ai' and the origin (T2071), so listing this one in a "
                "row stream would count every AI change twice.",
     },
+    "ai_proposal.part_removed": {
+        "rows": False, "label": "AI proposal: part taken out",
+        "why": "T2519: a reviewer took one step out of a waiting proposal with linked steps "
+               "(POST /api/ai-builder/proposals/{id}/drop). Nothing in the data changes; the "
+               "line says who made the proposal smaller before it was applied.",
+    },
     "automation.create":      {"rows": False, "label": "Automation created"},
     "automation.delete":      {"rows": False, "label": "Automation deleted"},
     "automation.publish":     {"rows": False, "label": "Automation published"},

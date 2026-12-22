@@ -67,6 +67,8 @@ The mode **Help me build** is for owners and designers. Describe what you need: 
 | **Open** | Opens a proposal that is already decided |
 | **Review** | Stands above the chat when proposals wait for a decision |
 
+You can ask for a whole small app in one sentence: "We keep losing tools. Build us a table for them, who has which tool, and a page in the menu." The assistant then makes one proposal with the tables, fields, the page, the menu entry and a few example records, and you approve once. See [A whole small app in one proposal](ai.md#a-whole-small-app-in-one-proposal).
+
 Nothing changes until somebody applies it. After that, page changes are in the draft until you publish. The steps are in [AI proposals](ai.md#ai-proposals).
 
 ## Ask in a table

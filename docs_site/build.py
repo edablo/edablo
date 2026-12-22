@@ -160,8 +160,9 @@ def stage(problems):
     shutil.copyfile(HERE / "brand.css", STAGE / "stylesheets/brand.css")
     chapters = {staged_name(path) for _, pages in parts for _, path in pages}
     for name, film in films.load().items():
-        if film["chapter"] not in chapters:
-            problems.append(f"films.json: {name}: no chapter {film['chapter']}")
+        for chapter in [film["chapter"], *film.get("also", [])]:
+            if chapter not in chapters:
+                problems.append(f"films.json: {name}: no chapter {chapter}")
     shown = films_of_this_build()
     if shown:                                  # a site without films ships nothing for them
         (STAGE / "films").mkdir()
@@ -169,6 +170,7 @@ def stage(problems):
             shutil.copyfile(HERE / "films" / f"{name}.webp", STAGE / "films" / f"{name}.webp")
         for name in ("films.css", "films.js"):
             shutil.copyfile(HERE / name, STAGE / "films" / name)
+        (STAGE / "films.md").write_text(films.films_page(shown, os.environ.get(films.PREVIEW) == "1"), encoding="utf-8")
     for _, pages in parts:
         for _, repo_path in pages:
             target = STAGE / staged_name(repo_path)
@@ -181,6 +183,8 @@ def stage(problems):
             else:
                 target.write_text(convert(repo_path, problems), encoding="utf-8")
     index = convert(f"{MANUAL}/README.md", problems)
+    if shown:
+        index += "\n\n## Films\n\n[All films, and five to start with](films.md)\n"
     index += f"\n\n## The whole documentation in one file\n\n[Download the PDF]({PDF_NAME})\n"
     (STAGE / "index.md").write_text(index, encoding="utf-8")
     return parts
@@ -243,6 +247,8 @@ def build_pdf(parts, target):
 
 def mkdocs_config(parts):
     nav = [{"Home": "index.md"}]
+    if films_of_this_build():
+        nav.append({"Films": "films.md"})
     nav += [{part: [{title: staged_name(path)} for title, path in pages]} for part, pages in parts]
     config = {
         "site_name": "edablo documentation",

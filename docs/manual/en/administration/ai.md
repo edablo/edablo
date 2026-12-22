@@ -97,6 +97,23 @@ AI never changes your pages or tables by itself. It prepares a proposal and a pe
 | Reject | Says no. The field **Why?** is optional and says **(optional — the AI gets this as feedback)**. It reads your words and can do better next time. |
 | **Open the page** | Goes to the page in question |
 
+### A whole small app in one proposal
+
+When you ask for something that needs several things, the AI puts them into one proposal: new tables, their fields, links between them, a page, its menu entry and a few example records. You approve once.
+
+| Part or button | What it does |
+|---|---|
+| **One proposal:** | The line under the summary counts the whole, for example "2 new tables, 9 fields, 1 page, 5 example records" |
+| **What will change** | Every part on its own line, in the order it will be made |
+| **Take out** (**Take this part out of the proposal**) | Removes one part before you apply. The button is grey when a later part needs it, and the line **Stays in:** says which part |
+| Preview of a new page | A page on a table that does not exist yet has no picture before you apply. The page says so and lists its widgets. After applying, the preview is there |
+
+Everything is checked before anything is written: names, field types, links, your rights and the record limit of your plan. If one part fails while applying, everything this proposal already made is taken back and the proposal says which step failed and why. Nothing that existed before is touched.
+
+**Undo** takes the whole back in one click, also the example records. If somebody has added records to a new table or edited an example record, nothing is undone and the page says why. Delete such a table yourself in **Databases** if it should go.
+
+A new page arrives as a draft. Publishing stays your decision. Deleting a field, changing a field type and automations are never part of such a proposal.
+
 ### After applying
 
 | Button or part | What it does |

@@ -606,6 +606,36 @@ no_cut("record_layout", rl_widget("w_b", {"type": "buttons", "config": {}}, head
         {"buttonId": "b2", "label": "Tpl", "action": {"kind": "url", "urlSource": "template", "urlTemplate": "https://x/{field_101}"}},
         {"buttonId": "b3", "label": "Done", "action": {"kind": "setValues", "scope": "selected", "values": {}}}]}),
     "button url from a field / template, setValues on selected rows")
+# T2494: the form a model reaches for was accepted here and refused on every press
+def _set_values(v):
+    return b.validate_strict("record_layout", rl_widget("w_b", {"type": "buttons", "config": {}}, header={
+        "visible": True, "title": "A", "buttons": [{"buttonId": "b1", "label": "Done", "action": {
+            "kind": "setValues", "scope": "selected", "values": {"field_101": v}}}]}))
+for good in ("Returned", 3, True, None, {"mode": "dynamic", "src": "today"}):
+    r = _set_values(good)
+    check("setValues value %r -> accepted" % (good,), r["ok"], r["errors"])
+for bad in ({"mode": "static", "value": "Returned"}, {"mode": "dynamic", "src": "whenever"}, ["Returned"]):
+    r = _set_values(bad)
+    check("setValues value %r -> refused, naming the right form" % (bad,),
+          not r["ok"] and any("write the plain value itself" in e for e in r["errors"]), r["errors"])
+# T2494: a list button without scope is drawn nowhere; an option id in a filter matches no row
+_lb = lambda **act: b.validate_strict("table", _view_widget("table", {"buttons": [
+    {"buttonId": "b1", "label": "Done", "action": dict({"kind": "setValues", "values": {"field_1": "x"}}, **act)}]}))
+check("a list's setValues button with scope selected -> accepted", _lb(scope="selected")["ok"], _lb(scope="selected")["errors"])
+check("...without scope -> refused, naming the scope", any('"scope": "selected"' in e for e in _lb()["errors"]), _lb()["errors"])
+_opt = json.loads(json.dumps(OWNER))
+_opt["tables"]["501"]["fields"]["field_103"].update(model="singleselectfield", options=["Out", "Returned", "2026"])
+def _status_filter(v, op="single_select_equal", cat=_opt):
+    w = _view_widget("table", {})
+    w["shared"] = {"tableId": "501", "developerFilter": {"logicalOperator": "and", "conditions": [
+        {"id": "c", "type": "condition", "field": "field_103", "operator": op, "value": v}]}}
+    return b.validate_strict("table", w, cat)
+for v in ("Out", "2026", "{status}", ""):
+    check("select filter value %r -> accepted" % v, _status_filter(v)["ok"], _status_filter(v)["errors"])
+for v, op in (("10267", "single_select_equal"), (10267, "not_equal")):
+    r = _status_filter(v, op)
+    check("select filter by option id %r -> refused, naming the options" % v,
+          not r["ok"] and any("Out, Returned" in e for e in r["errors"]), r["errors"])
 # sandbox record_layouts/1456: the flat body without sections, still read and written
 flat = {"_v": 1, "tableId": 501, "layouts": [{"layoutId": "rl_flat", "name": "Flat", "default": True,
         "grid": [{"i": "w_f", "x": 0, "y": 0, "w": 12, "h": 4}],

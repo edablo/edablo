@@ -89,7 +89,9 @@ _KEYS = {
     # refuses (409) when they are no longer there. Read-only, never written back.
     "row.patch": ("kind", "tableId", "rowId", "restore", "applied", "pageId", "widgetId"),
     "table.delete_if_seed": ("kind", "tableId", "seeded", "name", "fields"),
-    "field.delete_if_empty": ("kind", "tableId", "fieldId", "name", "type"),
+    # T2519: relatedFieldId = the way back a link field put into the OTHER table (checked
+    # against the database when reported) -- the undo of that table does not call it foreign.
+    "field.delete_if_empty": ("kind", "tableId", "fieldId", "name", "type", "relatedFieldId"),
     "field.patch": ("kind", "tableId", "fieldId", "restore"),
     "page.delete_orphan": ("kind", "pageId", "rev"),
     "page.restore": ("kind", "pageId", "before", "rev"),
@@ -207,6 +209,9 @@ def _matches(inv, op, probe, floor):
         low = (floor or {}).get("field")
         if fid is None or low is None or fid <= int(low) or probe.field_table(fid) != _tid(t):
             return "fieldId %r is not a field this apply created in table %s" % (inv.get("fieldId"), _tid(t))
+        rel = inv.get("relatedFieldId")
+        if rel is not None and (_fid(rel) is None or probe.link_related(fid) != _fid(rel)):
+            return "relatedFieldId %r is not the way back of field %s" % (rel, fid)
     elif kind == "field.update":
         if _fid(inv.get("fieldId")) is None or _fid(inv.get("fieldId")) != _fid(t.get("fieldId", t.get("field_id"))):
             return "fieldId %r is not the field the op updated" % inv.get("fieldId")
@@ -552,6 +557,18 @@ class BaserowProbe:
         if tid is None or not self.table_in_tenant(tid):
             return 0
         return int(self._one('SELECT COUNT(*) FROM "database_table_%d" WHERE NOT trashed' % int(tid)) or 0)
+
+    def row_count_except(self, tid, own):
+        """T2519: live rows of the table other than `own` (row ids)."""
+        if tid is None or not self.table_in_tenant(tid):
+            return 0
+        return int(self._one('SELECT COUNT(*) FROM "database_table_%d" WHERE NOT trashed AND NOT (id = ANY(%%s))'
+                             % int(tid), ([int(x) for x in own],)) or 0)
+
+    def link_related(self, fid):
+        """T2519: the field a link field created in the other table, or None."""
+        v = self._one("SELECT link_row_related_field_id FROM database_linkrowfield WHERE field_ptr_id=%s", (int(fid),))
+        return int(v) if v is not None else None
 
     def rows_edited(self, tid):
         """T2456: live rows somebody changed after they were created -- a seed

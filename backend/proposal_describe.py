@@ -74,6 +74,8 @@ def show_value(v):
         return "(empty)"
     if isinstance(v, bool):
         return "yes" if v else "no"
+    if isinstance(v, str) and v.startswith("$row:"):   # T2519: a record an earlier step creates
+        return "the new record %s" % q(_cut(v[5:]))
     if isinstance(v, list):
         return ", ".join(show_value(x) for x in v[:8]) + (" …" if len(v) > 8 else "")
     if isinstance(v, dict):
@@ -800,7 +802,11 @@ def described(row, current, impact=None):
     cannot be built must not take the proposal down with it: [] and the page falls
     back to its own summary."""
     try:
-        return describe(row.get("proposal") or {}, row.get("description"), LiveNames(current), impact)
+        names, prop = LiveNames(current), row.get("proposal") or {}
+        from . import proposal_package   # T2519: steps that name what earlier steps make
+        if proposal_package.is_package(prop):
+            names = proposal_package.PackageNames(names, prop.get("ops") or [])
+        return describe(prop, row.get("description"), names, impact)
     except Exception:
         from .observability.swallow import swallowed
         return swallowed("proposal_describe.described", [], proposal=row.get("id"))

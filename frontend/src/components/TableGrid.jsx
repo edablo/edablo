@@ -82,6 +82,7 @@ import { useFieldSchemaOps } from './table/useFieldSchemaOps';
 import { useTableViewExport } from './table/useTableViewExport';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import SelectionBar from './table/SelectionBar';   // T2034
+import { selectionButtons as selectionButtonsOf } from './table/SelectionActions';
 import useSelectionBarOverhead from './table/useSelectionBarOverhead';   // T2034
 import useRenderItems from '../hooks/useRenderItems';   // T1385
 import useExcelImportSchema from '../hooks/useExcelImportSchema'; import { quietHover } from './table/scrollQuiet';   // T1385, T2239
@@ -207,7 +208,8 @@ export default function TableGrid({
   // handle has nowhere to render (bit the maintainer's Offers widget: showLeadCol=false
   // -> feature looked dead on plain widgets while linked records worked).
   const manualSortSelected = manualOrderReady && (sorting?.length === 1) && sorting[0]?.id === MANUAL_SORT_ID;
-  const treeOn = !!hierarchy?.parentFieldId, hasLeadCol = showLeadCol || allowCopy || allowDelete || allowBulkEdit || allowEnlarge || manualSortSelected || treeOn;   // T2085: the tree's chevron lives in the lead column
+  const canSelect = allowCopy || allowDelete || allowBulkEdit || selectionButtonsOf(selectionButtons).length > 0;   // T2494: a button for the selected rows brings the boxes itself
+  const treeOn = !!hierarchy?.parentFieldId, hasLeadCol = showLeadCol || canSelect || allowEnlarge || manualSortSelected || treeOn;   // T2085: the tree's chevron lives in the lead column
   const isRaw = freezePrimaryCol;   // T711: the prop's real meaning outside the pin itself (see useColumnFreeze call)
   // Header/column popover + modal UI state (T81 S3: relocated to one hook).
   const {
@@ -936,9 +938,7 @@ export default function TableGrid({
   // T1479 slice 5: fifty props each side, six of them dead -- see HeaderRow.jsx.
   const _headerCtx = {
     table, selectableRows: treeCtl ? treeCtl.hitRows : null,   // T2274: select-all = the hits
-    allowCopy,
-    allowDelete,
-    allowBulkEdit,
+    canSelect,
     allowEnlarge,
     allowFillHandle,
     gridLinesV,
@@ -1088,7 +1088,7 @@ export default function TableGrid({
     // from the zone's pixels, which is right only once the growth has finished.
     manualDrag: manualDragActive ? { onDrop: handleManualDrop } : null, scrollRef: scrollZoneRef, zoneGrows: !allowWindowed,
     cfgPageId: pageId, cfgWidgetId: actionWidgetId||widgetId, cfgViewId: viewScopeId, flashCells, table, displayItems, groupChips,
-    effectiveCols, colHidden, allowCopy, allowDelete, allowBulkEdit, allowPublicLink,
+    effectiveCols, colHidden, canSelect, allowCopy, allowDelete, allowBulkEdit, allowPublicLink,
     publicLinkActiveRowId: publicLinkRowId, allowEnlarge, onUnlink: onUnlinkRow, handleEnlargeRow,
     lastCheckedIdxRef, allowFillHandle, gridLinesH, gridLinesV, allowAdd, activeGrouping, colsReady,
     colorRules, schemaMapRef, rowPx, freshDupIdSet, freshDups, movedIds, pendingFilterRowId, hoveredRowId,
@@ -1225,7 +1225,7 @@ export default function TableGrid({
         <ScrollEdges edges={scrollEdges} />
       </div>
     </div>
-      {(allowCopy || allowDelete || allowBulkEdit) && selectedRows.size > 0 && (
+      {canSelect && selectedRows.size > 0 && (
         <SelectionBar count={selectedRows.size} allowBulkEdit={allowBulkEdit} onHeight={onSelectionBarHeight}
           onClear={() => setSelectedRows(new Set())} onBulkEdit={() => setBulkEditOpen(true)} actions={{ buttons: selectionButtons, tableId, widgetId: actionWidgetId, rowIds: selectedRows }} />
       )}

@@ -7,7 +7,7 @@
   },
   "language": {
     "heading": "Język interfejsu",
-    "desc": "Wybierz język menu, przycisków i komunikatów. To nie zmienia sposobu wyświetlania Twoich danych."
+    "desc": "Zmienia język systemowych menu, komunikatów i standardowych przycisków (np. Zapisz, Anuluj). Nazwy stron, pól i własnych przycisków zostają takie, jak je wpisano. Narzędzia projektanta są po angielsku."
   },
   "about": {
     "appVersion": "Wersja aplikacji",

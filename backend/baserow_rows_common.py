@@ -180,6 +180,11 @@ def _require_widget_op(current, pageId, widgetId, ops, recordTableId=None, table
             raise HTTPException(status_code=403,
                                 detail="Your role may not do this on this widget")
     if kind is None:
+        # T2519: example records of a proposal for a whole small app, in a table that
+        # same proposal just created -- judged from the stored proposal, not by a widget.
+        from .proposal_package import own_new_table
+        if not widgetId and own_new_table(current, table_id, ops):
+            return
         raise HTTPException(status_code=403,
                             detail="No access to this widget")
     if kind != 'widget':

@@ -315,17 +315,21 @@ def _probe(current):
     return proposal_inverse.BaserowProbe((current or {}).get("tenant_id"), ai_proposals._conn)
 
 
-def _table_beyond_seed(current, table_id, inv):
-    """Why the table is no longer what the proposal created (a sentence), or None."""
+def _table_beyond_seed(current, table_id, inv, own=(), own_fields=()):
+    """Why the table is no longer what the proposal created (a sentence), or None.
+    T2519: `own` = ids of the records the SAME proposal created in it (its stored
+    row.delete inverses, verified when it was reported applied) -- they go with the
+    table; a record anybody edited since still stops the delete (rows_edited)."""
     p = _probe(current)
-    rows, seeded = p.row_count(table_id), int(inv.get("seeded") or 0)
+    rows = p.row_count_except(table_id, own) if own else p.row_count(table_id)
+    seeded = int(inv.get("seeded") or 0)
     if rows > seeded:
         return "it has %d row(s) added since" % (rows - seeded)
     if p.rows_edited(table_id):
         return "its rows were edited since"
     born = inv.get("fields")
     if isinstance(born, list):
-        added = set(p.field_ids(table_id)) - {int(f) for f in born}
+        added = set(p.field_ids(table_id)) - {int(f) for f in born} - set(own_fields)
         if added:
             return "it has %d field(s) added since" % len(added)
     return None
@@ -356,7 +360,12 @@ def guard_table_delete(current, table_id, force=False, gate=None):
         raise HTTPException(403, "A connector token deletes a table only when undoing an "
                                  "applied proposal that created it, or while applying an "
                                  "approved high-risk proposal that deletes exactly this table.")
-    why = _table_beyond_seed(current, table_id, inv[0])
+    own = [int(d["rowId"]) for d in _inverses(row, "row.delete", tableId=table_id)
+           if str(d.get("rowId") or "").isdigit()]
+    # ... and the fields it added itself (their own inverses, and the way back of its links)
+    own_fields = {int(d[k]) for d in _inverses(row, "field.delete_if_empty")
+                  for k in ("fieldId", "relatedFieldId") if str(d.get(k) or "").isdigit()}
+    why = _table_beyond_seed(current, table_id, inv[0], own, own_fields)
     if why:
         raise HTTPException(403, "This table is no longer only what the proposal created (%s), so a "
                                  "connector token cannot delete it. Delete it in Raw Data if it "

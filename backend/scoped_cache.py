@@ -72,3 +72,10 @@ class ScopedTTLCache:
 def clear_all():
     for cache in _ALL:
         cache.clear()
+
+
+def clear_named(name):
+    """Empty the cache of this name, without importing the module that owns it."""
+    for cache in _ALL:
+        if cache.name == name:
+            cache.clear()

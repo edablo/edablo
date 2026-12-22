@@ -10,7 +10,7 @@
     "field": {"type": "string", "x-ref": "field", "x-role": "a filter condition", "description": "The field the rows are filtered on.", "x-pl": "Pole, po którym filtrowane są wiersze."},
     "fieldUidt": {"type": "string", "description": "Type of that field, so the editor offers the right operators.", "x-pl": "Typ tego pola, żeby edytor podpowiadał właściwe operatory."},
     "operator": {"type": "string", "minLength": 1, "description": "How the value is compared, e.g. equal, contains, date_is_after; only rows that pass are shown.", "x-pl": "Sposób porównania, np. equal, contains, date_is_after; widać tylko wiersze, które go spełniają."},
-    "value": {"type": ["string", "number", "boolean", "null", "array"], "items": {"type": "string"}, "description": "What the field is compared with; a date token such as today, or a list of ids for links and multi-selects.", "x-pl": "Z czym porównujemy pole; token daty, np. today, albo lista id dla linków i wielokrotnego wyboru."},
+    "value": {"type": ["string", "number", "boolean", "null", "array"], "items": {"type": "string"}, "description": "What the field is compared with: the NAME of an option for a single select (never its id); a date token such as today, or a list of ids for links and multi-selects.", "x-pl": "Z czym porównujemy pole: NAZWA opcji dla pojedynczego wyboru (nigdy jej id); token daty, np. today, albo lista id dla linków i wielokrotnego wyboru."},
     "_fieldLabel": {"type": "string", "readOnly": true, "description": "Cached field title, written by the editor to name a field that was later deleted.", "x-pl": "Zapamiętana nazwa pola, wpisywana przez edytor, żeby nazwać pole usunięte później."}
   }
 }

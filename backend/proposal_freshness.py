@@ -456,6 +456,12 @@ _CHECKS = {
 def assess_op(op, s):
     if not isinstance(op, dict):
         return _v(UNKNOWN, "not an op")
+    from .proposal_package import has_refs   # T2519
+    if has_refs(op):
+        # A step of a package that names what an earlier step makes: there is nothing
+        # to compare it with before that step ran. The package is checked whole when
+        # it takes the lock (router_ai_builder._package_preflight).
+        return _v(APPLICABLE)
     check = _CHECKS.get(op.get("kind"))
     if not check:
         return _v(UNKNOWN, "%s cannot be checked before applying" % op.get("kind"))

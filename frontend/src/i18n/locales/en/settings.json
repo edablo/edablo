@@ -7,7 +7,7 @@
   },
   "language": {
     "heading": "Interface language",
-    "desc": "Choose the language for menus, buttons, and messages. This does not change how your data is displayed."
+    "desc": "Changes the language of system menus, messages and standard buttons (e.g. Save, Cancel). Names of pages, fields and your own buttons stay as they were entered. Designer tools are in English."
   },
   "about": {
     "appVersion": "App version",

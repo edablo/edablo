@@ -73,7 +73,7 @@ import re
 from . import ai_output
 # x-format checks (location, hex, positive): leaf functions of one value each,
 # split out at the 900-line cap (T2264)
-from .builder_checks import CHECKS as _CHECKS
+from .builder_checks import CHECKS as _CHECKS, option_name_errors
 from .builder_formats import FORMATS as _FORMATS
 
 __all__ = [
@@ -487,6 +487,8 @@ def _semantic(value, schema, path, catalog, table, out):
                     _field_of_errors(value, key, sub, here, catalog, "%s.%s" % (path, key), out)
                     continue
                 f = _field_errors(value[key], sub, here, "%s.%s" % (path, key), out, value)
+                if f and sub.get("x-role") == "a filter condition":
+                    option_name_errors(f, value, path, out)
                 if f and f.get("link_table_id") and sub.get("x-ref") == "field":
                     linked = _table_entry(catalog, f["link_table_id"])
         for key, sub in props.items():

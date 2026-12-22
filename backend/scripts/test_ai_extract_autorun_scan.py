@@ -143,6 +143,31 @@ check("sourceKind=fields WITH context fields yields a spec",
       len(scan({"p": v3_page(ax=dict(AX, sourceKind="fields",
                                      contextFieldIds=["field_1"]))})) == 1)
 
+# --- T2494: Auto-run just published counts at once --------------------------
+with tempfile.TemporaryDirectory() as d:
+    from backend.atomic_json import write_json_atomic                 # noqa: E402
+    from backend.router_interface_publish import _atomic_swap_dir     # noqa: E402
+    live, draft = os.path.join(d, "live", "page_configs"), os.path.join(d, "draft", "page_configs")
+    for folder, auto in ((live, False), (draft, True)):
+        os.makedirs(folder)
+        with open(os.path.join(folder, "p.json"), "w", encoding="utf-8") as f:
+            json.dump(v3_page(ax=dict(AX, auto=auto)), f)
+    orig = tenant_paths.page_configs_dir
+    tenant_paths.page_configs_dir = lambda *a, **k: live
+    R._view_spec_cache.clear()
+    try:
+        check("Auto-run off: nothing, and the answer is remembered",
+              R._view_extract_specs("t2494", TID) == [] and len(R._view_spec_cache) == 1)
+        _atomic_swap_dir(draft, live)
+        check("Publish with Auto-run on: the next upload is read",
+              len(R._view_extract_specs("t2494", TID)) == 1)
+        write_json_atomic(os.path.join(live, "p.json"), v3_page(ax=dict(AX, auto=False)))
+        check("a page saved with Auto-run off stops it at once",
+              R._view_extract_specs("t2494", TID) == [])
+    finally:
+        tenant_paths.page_configs_dir = orig
+        R._view_spec_cache.clear()
+
 # --- the data root must travel with the thread -----------------------------
 print("T713 -- data-root override crosses the thread boundary")
 seen = {}

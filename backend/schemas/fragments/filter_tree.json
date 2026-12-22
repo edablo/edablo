@@ -20,7 +20,7 @@
           "field": {"type": "string", "x-ref": "field", "x-role": "a filter condition", "description": "The field the rows are filtered on (conditions only).", "x-pl": "Pole, po którym filtrowane są wiersze (tylko warunki)."},
           "fieldUidt": {"type": "string", "description": "Type of that field, so the editor offers the right operators.", "x-pl": "Typ tego pola, żeby edytor podpowiadał właściwe operatory."},
           "operator": {"type": "string", "minLength": 1, "description": "How the value is compared, e.g. equal, contains, date_is_after.", "x-pl": "Sposób porównania, np. equal, contains, date_is_after."},
-          "value": {"type": ["string", "number", "boolean", "null", "array"], "items": {"type": "string"}, "description": "What the field is compared with.", "x-pl": "Z czym porównujemy pole."},
+          "value": {"type": ["string", "number", "boolean", "null", "array"], "items": {"type": "string"}, "description": "What the field is compared with: the NAME of an option for a single select (never its id).", "x-pl": "Z czym porównujemy pole: NAZWA opcji dla pojedynczego wyboru (nigdy jej id)."},
           "logicalOperator": {"type": "string", "enum": ["and", "or"], "description": "How the conditions of this group are joined (groups only).", "x-pl": "Jak łączą się warunki tej grupy (tylko grupy)."},
           "conditions": {"type": "array", "items": {"x-use": "filter_condition"}, "description": "The conditions inside this group (groups only).", "x-pl": "Warunki wewnątrz grupy (tylko grupy)."},
           "_fieldLabel": {"type": "string", "readOnly": true, "description": "Cached field title, written by the editor.", "x-pl": "Zapamiętana nazwa pola, wpisywana przez edytor."}

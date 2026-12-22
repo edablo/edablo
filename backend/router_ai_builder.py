@@ -66,7 +66,7 @@ import time
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
 
-from . import ai_backup, ai_proposals, proposal_describe, proposal_freshness, proposal_supersede
+from . import ai_backup, ai_proposals, proposal_describe, proposal_freshness, proposal_supersede, proposal_package
 from . import sse as sse_manager
 from .builder_read import READ_KINDS as _READ_KINDS, BadTarget as _BadTarget, served as _served
 from .deps import get_current_user
@@ -414,9 +414,12 @@ async def propose_core(body, current, preview_url, data_only=False, row_labels=N
         supersedes = proposal_supersede.validate_ids(body.pop("supersedes", None))
     except ValueError as e:
         raise HTTPException(422, {"error": "proposal_rejected", "reasons": [str(e)], "applied": 0})
-    body = await _expand_partial(body, current)   # T2224: one section / widget -> whole op
+    body = await _expand_partial(proposal_package.fill_routes(body), current)   # T2224: one section / widget -> whole op
+    pkg = proposal_package.is_package(body)   # T2519: steps that name earlier steps, checked whole
     try:
-        norm = await run_in_threadpool(lambda: validate_proposal_semantic(body, LiveContext(current), source=src))
+        norm = await run_in_threadpool(lambda: (
+            proposal_package.check(body, LiveContext(current), source=src) if pkg
+            else validate_proposal_semantic(body, LiveContext(current), source=src)))
     except OpError as e:
         msg = str(e)
         reasons = [r[2:] for r in msg.split("\n") if r.startswith("- ")] or [msg]
@@ -432,7 +435,8 @@ async def propose_core(body, current, preview_url, data_only=False, row_labels=N
         _route_type_change(norm, current)
         impact = _impact_or_none(current, norm) if high_risk_op(norm) else None
         # T2248: facts that cannot be read later, stored with the row.
-        facts = proposal_describe.facts_or_none(norm, proposal_describe.LiveNames(current), befores, row_labels)
+        names = proposal_package.names_for(norm, proposal_describe.LiveNames(current))
+        facts = proposal_describe.facts_or_none(norm, names, befores, row_labels)
         return impact, facts, ai_proposals.create(
             tenant_id=_tenant(current), proposal=norm, source=src, description=facts, created_by=_login(current),
             token_id=_token_id(current), instance=(norm.get("origin") or {}).get("instance"), supersedes=supersedes)
@@ -457,6 +461,7 @@ async def propose_core(body, current, preview_url, data_only=False, row_labels=N
             "superseded": row.get("superseded") or [],
             "notSuperseded": row.get("notSuperseded") or [],
             "previewUrl": preview_url(row["id"]),
+            **({"package": norm["package"]} if pkg else {}),   # T2519: what the whole makes, in numbers
             "proposal": row["proposal"]}
 
 
@@ -514,7 +519,7 @@ def _with_owner(row, current):
     # (ids, before/after structure) stay inside.
     out["description"] = proposal_describe.public(proposal_describe.described(row, current))
     out["notes"] = _notes(row, current)
-    return out
+    return proposal_package.with_parts(out, row)   # T2519: which parts can still be taken out
 
 
 def _notes(row, current):
@@ -659,6 +664,9 @@ def set_status(pid: str, body: dict, current=Depends(get_current_user)):
             from . import proposal_approval   # T2476 (R2-43): a person approved it in the panel, or 403
             body = dict(body, confirm_name=proposal_approval.take(tid, pid))
         _count_usage(current, "apply")
+    if to == "applying":   # T2519: the whole package once more, as the person applying
+        from .router_ai_package import preflight
+        preflight(current, pid)
     needs_backup = False
     if to in ("applying", "undone"):
         if not tok:

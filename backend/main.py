@@ -64,6 +64,7 @@ from .router_usage           import router as usage_router     # T723 S8 /api/us
 from .router_ai_operator     import router as ai_operator_router   # T1755 /api/ai/operator
 from .router_builder         import router as builder_router       # T2069 /api/builder (strict AI-config check, writes nothing)
 from .router_ai_builder      import router as ai_builder_router    # T2072 /api/ai-builder (proposal store; executes nothing)
+from .router_ai_package      import router as ai_package_router    # T2519 /api/ai-builder/.../resolve + /drop (a whole small app in one proposal)
 from .router_ai_chat         import router as ai_chat_router       # T2107 /api/ai-builder/assistant (in-panel assistant)
 from .router_rawdata         import router as rawdata_router
 from .router_rawwebhooks     import router as rawwebhooks_router
@@ -531,6 +532,7 @@ app.include_router(usage_router, dependencies=_MULTI_ONLY)                  # T7
 app.include_router(ai_operator_router)            # T1755 Operator v0: sentence -> view proposal (end users, not only designers)
 app.include_router(builder_router)                # T2069 AI Builder A: validate a config against the builder contract
 app.include_router(ai_builder_router)             # T2072 AI Builder D: proposals proposed/applied/undone + model reads
+app.include_router(ai_package_router)             # T2519: names -> ids while a package is applied; take a part out
 app.include_router(ai_chat_router)                # T2107 AI Builder G2: assistant chat (SSE), threads, status
 app.include_router(rawdata_router)
 app.include_router(rawwebhooks_router)            # T28 /api/raw/*/webhooks (owner-only classic Baserow webhooks proxy)

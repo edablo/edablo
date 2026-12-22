@@ -604,6 +604,16 @@ def transition(tenant_id, pid, to, *, by, inverse_ops=None, error=None, reason=N
                     backup_field=_backup_field(tenant_id, pid, row[1]))   # T2434
             else:
                 inverse_ops = None   # failed on an `applied` row: its stored inverses stay
+    # T2519: a package that was (partly) resolved gets the ops as proposed back when it
+    # returns to `proposed` or is applied again -- names, not the ids of a run that is gone.
+    reset = None
+    if to in ("applying", "proposed"):
+        from . import proposal_package
+        cur_row = row if to == "applying" else _stored(tenant_id, pid)
+        if cur_row and isinstance(cur_row[1], dict) and isinstance(cur_row[1].get("template"), list):
+            reset = proposal_package.pristine(cur_row[1])
+            if to == "applying" and cur_row[0] in allowed_from:
+                floor = proposal_inverse.capture_floor(reset, probe)
     if to == "rejected" and not str(reason or "").strip():
         reason = "rejected"
     if release:
@@ -615,6 +625,9 @@ def transition(tenant_id, pid, to, *, by, inverse_ops=None, error=None, reason=N
     if floor is not None:
         sets.append("id_floor=%s::jsonb")
         args.append(json.dumps(floor))
+    if reset is not None:
+        sets.append("proposal=%s::jsonb")
+        args.append(json.dumps(reset, default=str))
     if to == "applied":
         sets.append("inverse_ops=%s::jsonb")
         args.append(json.dumps(inverse_ops, default=str))

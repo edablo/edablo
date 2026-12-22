@@ -13,6 +13,7 @@ import tempfile
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 sys.path.insert(0, os.path.join(ROOT, "docs_site"))
 import films  # noqa: E402  docs_site/films.py
+from hooks import slugify  # noqa: E402  docs_site/hooks.py
 
 failed = 0
 
@@ -30,9 +31,25 @@ def read(*parts):
 
 
 data = films.load()
-check("every film has its four entries", [n for n, f in data.items() if set(f) != {"title", "chapter", "length", "youtube"}], [])
+NEEDED, MAY = {"title", "chapter", "length", "youtube", "playlist"}, {"section", "also", "first"}
+
+
+def source(chapter):
+    """install.md is made from selfhosted/README.md (build.py)."""
+    return "selfhosted/README.md" if chapter == "install.md" else "docs/manual/en/" + chapter
+
+
+def anchors(chapter):
+    return {slugify(line.lstrip("#").strip()) for line in read(source(chapter)).splitlines() if re.match(r"#{2,4} ", line)}
+
+
+check("every film has its entries and no unknown one", [n for n, f in data.items() if not NEEDED <= set(f) <= NEEDED | MAY], [])
 check("every chapter exists in the manual",
-      [n for n, f in data.items() if not os.path.isfile(os.path.join(ROOT, "docs/manual/en", f["chapter"]))], [])
+      [(n, c) for n, f in data.items() for c in [f["chapter"], *f.get("also", [])] if not os.path.isfile(os.path.join(ROOT, source(c)))], [])
+check("every section is a heading of its chapter",
+      [(n, f["section"]) for n, f in data.items() if f.get("section") and f["section"] not in anchors(f["chapter"])], [])
+check("a film stands on a page only once", [n for n, f in data.items() if len({f["chapter"], *f.get("also", [])}) != 1 + len(f.get("also", []))], [])
+check("five films for a newcomer, in order", sorted(f["first"] for f in data.values() if "first" in f), [1, 2, 3, 4, 5])
 check("every recorded film has its picture",
       [n for n, f in data.items() if f["length"] and not os.path.isfile(os.path.join(films.PICTURES, n + ".webp"))], [])
 check("no picture without a film", [p for p in os.listdir(films.PICTURES) if data.get(p[:-5], {}).get("length", "") == ""], [])
@@ -50,11 +67,29 @@ check("no id: picture, title, length, coming soon, and nothing to click",
       ("coming soon" in soon, "1:30" in soon, "../films/empty.webp" in soon, "<a" in soon, "youtube" in soon.lower()), (True, True, True, False, False))
 check("with an id: a picture and a link, no player and nothing loaded from another server",
       ('data-film="abcDEF_-123"' in link, "<iframe" in link, re.findall(r'src="(https?:[^"]*)', link)), (True, False, []))
+private = films.film_html(ready, "x.webp", preview=True)
+check("preview, with an id: a click opens YouTube in a new tab, no player in the page",
+      ('target="_blank"' in private, "data-film" in private, "watch?v=abcDEF_-123" in private), (True, False, True))
 check("a title is escaped", "<b> title" in soon or "<b> title" in link, False)
 
 page = "<h1>T</h1>\n<p>Lead.</p>\n<h2>First</h2><p>x</p>"
 check("the films stand after the first paragraph", films.insert(page, ["F"]), '<h1>T</h1>\n<p>Lead.</p><div class="films">F</div>\n<h2>First</h2><p>x</p>')
 check("a chapter without a lead: right after the title", films.insert("<h1>T</h1><h2>A</h2><p>x</p>", ["F"]), '<h1>T</h1><div class="films">F</div><h2>A</h2><p>x</p>')
+check("a film of a section stands after the first paragraph of that section",
+      films.insert('<h1>T</h1><p>Lead.</p><h2 id="a">A</h2><p>x</p><h2 id="b">B<a href="#b">#</a></h2>\n<p>y</p><p>z</p>', ["F"], "b"),
+      '<h1>T</h1><p>Lead.</p><h2 id="a">A</h2><p>x</p><h2 id="b">B<a href="#b">#</a></h2>\n<p>y</p><div class="films">F</div><p>z</p>')
+try:
+    films.insert(page, ["F"], "gone")
+    check("a section that is gone stops the build", "accepted", "refused")
+except ValueError:
+    check("a section that is gone stops the build", True, True)
+two = {"one": {**ready, "playlist": "P"}, "two": {**ready, "chapter": "b/c.md", "also": ["a.md"], "section": "s", "playlist": "Q", "first": 1}}
+check("the films of a chapter: its own by section, borrowed ones at the top",
+      (films.of_chapter(two, "a.md"), films.of_chapter(two, "b/c.md")), ({"": ["one", "two"]}, {"s": ["two"]}))
+overview = films.films_page(two)
+check("the page with all films: newcomers first, then the playlists, each with its chapter",
+      (re.findall(r"^## (.+)$", overview, re.M), overview.count('href="b/c.html"')), (["New here? Start with these", "P", "Q"], 2))
+check("no film, no page", films.films_page({}), "")
 check("a chapter without a film is not touched", films.insert(page, []), page)
 
 with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as handle:

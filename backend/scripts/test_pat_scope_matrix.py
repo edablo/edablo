@@ -208,10 +208,13 @@ check("router_ai_builder is registered", len(aib) >= 8)
 # the assistant's channel -- no token scope may reach it, whatever the route itself says.
 APPROVE = "/api/ai-builder/proposals/{pid}/approve"
 check("the approve route is registered (T2476)", any(r.path == APPROVE for r in aib))
+# T2519: taking a part out of a package is a reviewer's click on the proposal's page.
+DROP = "/api/ai-builder/proposals/{pid}/drop"
+check("the drop route is registered (T2519)", any(r.path == DROP for r in aib))
 for r in aib:
     for m in r.methods:
         path = (r.path.replace("{pid}", "prp_0123456789ab"))
-        if r.path == APPROVE:
+        if r.path in (APPROVE, DROP):
             check(f"NO token scope reaches the approval: {m} {r.path}",
                   not any(pt.path_allowed(m, path, sc) for sc in pt.SCOPES)
                   and not pt.path_allowed_any(m, path))
@@ -263,6 +266,9 @@ with open(os.path.join(ROOT, "backend", "router_ai_builder.py"), encoding="utf-8
 check("_require_row falls back to _require (T2135)", "_require" in calls_of(src, "_require_row"))
 missing = ungated(src, also=("_require_row",))
 check("every /api/ai-builder route calls _require or _require_row (%s)" % (missing or "all"), not missing)
+with open(os.path.join(ROOT, "backend", "router_ai_package.py"), encoding="utf-8") as f:   # T2519
+    pkg_missing = ungated(f.read(), also=("_require_row",))
+check("every route of router_ai_package calls the gate (%s)" % (pkg_missing or "all"), not pkg_missing)
 with open(os.path.join(ROOT, "backend", "router_ai_chat.py"), encoding="utf-8") as f:
     chat_src = f.read()
 chat_missing = sorted(set(ungated(chat_src, "_gate")) & set(ungated(chat_src, "_require_role"))

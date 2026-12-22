@@ -55,6 +55,8 @@ import { assertHighRiskAlone, provenanceHeaders, proposalLabel, assertOpAllowed 
 import { outcomeUnknown } from './proposalProbe';
 import { EXECUTORS } from './proposalExecutors';
 import { unwind } from './proposalInverse';
+import { isPackage, opHasRefs, producedId } from './proposalPackage';
+import { resolveProposal } from '../api/aiBuilder';
 
 // The read-only half lives in proposalProbe.js (T2146), the executors in
 // proposalExecutors.js and the inverses in proposalInverse.js (T2153); callers
@@ -69,7 +71,7 @@ export { runInverse, runInverseOps } from './proposalInverse';
 // One undoStore step for `done` (execution order): Ctrl+Z takes it all back at
 // once. Grouped by proposalId so the history entry reads as the proposal, not as
 // N edits. The label names who proposed and at whose request (T2068 invariant 4).
-function recordStep(proposal, label, done, opsTotal) {
+function recordStep(proposal, label, done, opsTotal, { noRedo = false } = {}) {
   undoStore.recordAction({
     label,
     kind: 'proposal',
@@ -83,6 +85,8 @@ function recordStep(proposal, label, done, opsTotal) {
       }
     },
     redo: async () => {
+      // T2519: a redo would make NEW tables, and the later steps hold the ids of the old ones.
+      if (noRedo) throw new Error('This proposal built tables that later steps use; apply it again from its page instead of Redo.');
       for (const entry of done) await entry.redo();
     },
   });
@@ -101,8 +105,8 @@ function recordStep(proposal, label, done, opsTotal) {
  * (`unknown: true` on the entry and on the result).
  */
 export async function applyProposal(proposal, { label, executors = EXECUTORS, onProgress,
-                                                rollback = true } = {}) {
-  const ops = Array.isArray(proposal?.ops) ? proposal.ops : [];
+                                                rollback = true, resolve = resolveProposal } = {}) {
+  let ops = Array.isArray(proposal?.ops) ? proposal.ops : [];
   if (!ops.length) return { ok: true, applied: 0, rolledBack: 0, failedAt: null, error: null, stranded: [] };
 
   // The client re-checks the allowlist itself, before touching anything. The
@@ -113,13 +117,32 @@ export async function applyProposal(proposal, { label, executors = EXECUTORS, on
 
   const ctx = { headers: provenanceHeaders(proposal), proposalId: proposal?.id || null };
   const done = [];   // { op, undo, redo } in execution order
+  // T2519: a proposal whose steps name what earlier steps make. The SERVER puts the
+  // real ids in (it verifies each id reported here); this loop only asks and reports.
+  const pkg = isPackage(proposal);
+  const names = ops.map(op => op?.as ?? null);   // the server's answer carries them too; ours is the order
+  const bindings = {};
   for (let i = 0; i < ops.length; i++) {
-    const op = ops[i];
+    let op = ops[i];
     try {
+      if (pkg && opHasRefs(op)) {
+        if (!proposal?.id) throw new Error(`ops[${i}]: a step that names an earlier step needs a stored proposal`);
+        const res = await resolve(proposal.id, bindings);
+        if (!Array.isArray(res?.ops) || res.ops.length !== ops.length) throw new Error('the server returned no steps to run');
+        ops = res.ops;
+        op = ops[i];
+        if (opHasRefs(op)) throw new Error(`ops[${i}] ${op.kind}: what it builds on was not created`);
+        assertOpAllowed(op, i);
+      }
       const exec = executors[op.kind];
       if (!exec) throw new Error(`ops[${i}]: no executor for ${op.kind}`);
-      const { undo, redo, inverse = null } = await exec(op, ctx);
+      const { undo, redo, inverse = null, result } = await exec(op, ctx);
       done.push({ op, undo, redo, inverse });
+      if (pkg && names[i] != null) {
+        const id = producedId(op, result);
+        if (id == null) throw new Error(`ops[${i}] ${op.kind}: no id came back for "${names[i]}"`);
+        bindings[names[i]] = id;
+      }
       if (onProgress) onProgress({ index: i, total: ops.length, op });
     } catch (error) {
       // T2146: we stopped waiting; the server may have finished (outcomeUnknown).
@@ -134,7 +157,7 @@ export async function applyProposal(proposal, { label, executors = EXECUTORS, on
       if (outcomeUnknown(error)) {
         if (done.length) {
           recordStep(proposal, `${label || proposalLabel(proposal)} (stopped at step ${i + 1} of ${ops.length})`,
-                     done.slice(), ops.length);
+                     done.slice(), ops.length, { noRedo: pkg });
         }
         return { ok: false, unknown: true, applied: done.length, total: ops.length, rolledBack: 0,
                  kept: false, failedAt: i, error, stranded: [{ op, error, unknown: true }],
@@ -166,7 +189,7 @@ export async function applyProposal(proposal, { label, executors = EXECUTORS, on
     }
   }
 
-  recordStep(proposal, label || proposalLabel(proposal), done, ops.length);
+  recordStep(proposal, label || proposalLabel(proposal), done, ops.length, { noRedo: pkg });
 
   // T2073: the inverses as data, in execution order, for panel.ai_proposals.
   // `undoable` is false when any op has no data form (template/automation) --

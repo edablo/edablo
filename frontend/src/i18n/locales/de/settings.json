@@ -7,7 +7,7 @@
   },
   "language": {
     "heading": "Oberflächensprache",
-    "desc": "Wähle die Sprache für Menüs, Schaltflächen und Meldungen. Dies ändert nicht, wie deine Daten angezeigt werden."
+    "desc": "Ändert die Sprache der Systemmenüs, Meldungen und Standardschaltflächen (z. B. Speichern, Abbrechen). Namen von Seiten, Feldern und eigenen Schaltflächen bleiben so, wie sie eingegeben wurden. Die Designer-Werkzeuge sind auf Englisch."
   },
   "about": {
     "appVersion": "App-Version",

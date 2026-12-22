@@ -35,11 +35,14 @@ def _externalize(output, url, config):
 
 
 def on_page_content(html, page, config, files):
-    """The films of this chapter (films.json), after its first paragraph."""
-    shown = _films.shown(_films.load(), os.environ.get(_films.PREVIEW) == "1")
+    """The films of this chapter (films.json), at its top or under their heading."""
+    preview = os.environ.get(_films.PREVIEW) == "1"
+    shown = _films.shown(_films.load(), preview)
     base = "../" * page.file.src_uri.count("/")
-    return _films.insert(html, [_films.film_html(film, f"{base}films/{name}.webp")
-                                for name, film in shown.items() if film["chapter"] == page.file.src_uri])
+    for section, names in _films.of_chapter(shown, page.file.src_uri).items():
+        html = _films.insert(html, [_films.film_html(shown[name], f"{base}films/{name}.webp", preview)
+                                    for name in names], section)
+    return html
 
 
 def on_post_page(output, page, config):

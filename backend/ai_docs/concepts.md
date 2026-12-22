@@ -70,7 +70,10 @@ Start from what the person wants to **see or do**, not from the widget list:
 A proposal is a list of operations on the same routes the panel uses when a person clicks:
 `{summary, risk, ops:[{kind, method, endpoint, target, payload}]}`. The endpoint keeps its
 `{placeholders}`; the ids that fill them go in `target` (`tableId`, `rowId`, `pageId`,
-`templateId`). Worked examples: `edablo://docs/examples`.
+`templateId`). `method` and `endpoint` may be left out: EDABLO fills in the route of the kind
+(for `row.create`: `POST /api/baserow/tables/{table_id}/rows`, `target: {tableId}`, `payload` =
+`{"Field name": value}`). Only an automation step must name them. Worked examples:
+`edablo://docs/examples`.
 
 **The operations you may propose** (anything else is refused):
 
@@ -101,8 +104,24 @@ Rules the server checks, so learn them once:
 - **A new page is invisible until it is in the menu.** Put `page.create` and a `sidebar.save`
   that adds it in the SAME proposal; the menu payload is the whole menu - every section and entry
   that was there, plus yours. Menu entries sit under `subs`.
-- **A new table travels alone.** Its id exists only after it is created, so its fields come in
-  the next proposal, as `field.create` with the new `tableId`. Ask which columns first.
+- **A whole small app goes in ONE proposal.** A step may give what it makes a name with `"as"`
+  (`table.create`, `row.create`), and a LATER step points at it where an id would stand:
+  `"$table:tools"` (the table id as a number: `target.tableId`, `link_row_table_id`, a form or
+  card), `"$tableText:tools"` (the same id as text - what widgets on a page want in `tableId`),
+  `"$field:tools.Serial"` (the field `Serial` of that table as `field_<id>`, in pages, forms and
+  cards), `"$fieldId:tools.Serial"` (its bare number: `target.fieldId`), `"$row:laser"` (a record,
+  e.g. in a link cell: `["$row:laser"]`). The part before the dot is a name from `as` or the id
+  of an existing table, so a new field of an existing table can be used by a page of the same
+  proposal: `"$field:503.Due"`. So "tables, their fields, links between them, a page, its menu
+  entry and a few example records" is one proposal and one yes. Example records: `row.create`
+  with `target {"tableId": "$table:tools"}` and the payload keyed by field NAME
+  (`{"Tool": "Laser level", "Serial": "A-1"}`); your own connector creates them only in tables
+  the same proposal creates. A name is letters, digits, `_` or `-`; a step can only point
+  BACKWARDS. Everything is checked before anything is written (names, types, links, the rights
+  of whoever asks and of whoever applies, the plan's record limit); applied, it is all or
+  nothing - a step that fails takes back what the earlier steps made - and Undo takes the whole
+  back while nobody has added or edited records in it. Deleting, changing a field's type and
+  automations are not part of such a proposal. Ask which columns first.
 - **EDABLO's own field settings are `field_meta.save`, not `field.update`.** Baserow keeps a
   field's name, type and options; EDABLO keeps the rest per field: `location` (a text or long-text
   field shown as an address with a map pin - what a map widget reads; a map on a plain text column
@@ -251,7 +270,10 @@ Zacznij od tego, co ktoś chce **zobaczyć albo zrobić**, nie od listy widgetó
 Propozycja to lista operacji na tych samych trasach, których panel używa, gdy człowiek klika:
 `{summary, risk, ops:[{kind, method, endpoint, target, payload}]}`. Endpoint zachowuje
 `{placeholdery}`; identyfikatory, które je wypełniają, idą do `target` (`tableId`, `rowId`,
-`pageId`, `templateId`). Przykłady: `edablo://docs/examples`.
+`pageId`, `templateId`). `method` i `endpoint` można pominąć: EDABLO uzupełnia trasę danego
+rodzaju (dla `row.create`: `POST /api/baserow/tables/{table_id}/rows`, `target: {tableId}`,
+`payload` = `{"Nazwa pola": wartość}`). Tylko krok automatyzacji musi je podać. Przykłady:
+`edablo://docs/examples`.
 
 **Operacje, które możesz proponować** (wszystko inne jest odrzucane):
 
@@ -282,8 +304,24 @@ Reguły, które sprawdza serwer - naucz się ich raz:
 - **Nowej strony nie widać, dopóki nie ma jej w menu.** Daj `page.create` i `sidebar.save`, który
   ją dodaje, w TEJ SAMEJ propozycji; payload menu to całe menu - każda sekcja i wpis, które były,
   plus Twój. Wpisy menu leżą pod `subs`.
-- **Nowa tabela idzie sama.** Jej id istnieje dopiero po utworzeniu, więc pola przychodzą w
-  następnej propozycji, jako `field.create` z nowym `tableId`. Najpierw zapytaj, jakie kolumny.
+- **Cała mała aplikacja idzie w JEDNEJ propozycji.** Krok może nazwać to, co tworzy, przez `"as"`
+  (`table.create`, `row.create`), a PÓŹNIEJSZY krok wskazuje to tam, gdzie stałoby id:
+  `"$table:tools"` (id tabeli jako liczba: `target.tableId`, `link_row_table_id`, formularz albo
+  karta), `"$tableText:tools"` (to samo id jako tekst - tego chcą widgety strony w `tableId`),
+  `"$field:tools.Serial"` (pole `Serial` tej tabeli jako `field_<id>`, w stronach, formularzach
+  i kartach), `"$fieldId:tools.Serial"` (sam numer: `target.fieldId`), `"$row:laser"` (rekord,
+  np. w komórce linku: `["$row:laser"]`). Część przed kropką to nazwa z `as` albo id istniejącej
+  tabeli, więc nowe pole istniejącej tabeli może być użyte przez stronę z tej samej propozycji:
+  `"$field:503.Due"`. Czyli „tabele, ich pola, linki między nimi, strona, wpis w menu i kilka
+  przykładowych rekordów” to jedna propozycja i jedno „tak”. Rekordy przykładowe: `row.create`
+  z `target {"tableId": "$table:tools"}` i payloadem po NAZWACH pól
+  (`{"Tool": "Laser level", "Serial": "A-1"}`); własny connector tworzy je tylko w tabelach,
+  które tworzy ta sama propozycja. Nazwa to litery, cyfry, `_` albo `-`; krok wskazuje tylko
+  WSTECZ. Wszystko jest sprawdzane, zanim cokolwiek zostanie zapisane (nazwy, typy, linki,
+  uprawnienia proszącego i stosującego, limit rekordów planu); zastosowanie jest wszystko albo
+  nic - krok, który się nie uda, cofa to, co zrobiły wcześniejsze - a Undo cofa całość, dopóki
+  nikt nie dodał ani nie edytował w niej rekordów. Usuwanie, zmiana typu pola i automatyzacje
+  nie są częścią takiej propozycji. Najpierw zapytaj, jakie kolumny.
 - **Własne ustawienia pola w EDABLO to `field_meta.save`, nie `field.update`.** Baserow trzyma
   nazwę, typ i opcje pola; resztę EDABLO trzyma per pole: `location` (pole tekstowe albo długi
   tekst pokazywane jako adres z pinezką - to czyta widget mapy; mapa na zwykłej kolumnie tekstowej

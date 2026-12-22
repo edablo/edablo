@@ -18,7 +18,7 @@ example a monthly sales chart is a `chart`, not a `pivot`.
 
 Every new page comes as `page.create` together with a `sidebar.save` that lists it in the menu -
 a page nobody can reach is not finished. Two cases build structure instead of a page: a new field
-(`field.create`) and a new table (`table.create`, alone, because its fields need its id). One
+(`field.create`) and a new table (`table.create`; its fields, page and example records can ride in the same proposal by name - see "A whole small app" in concepts). One
 changes a field's EDABLO settings (`field_meta.save`): an address field becomes a location.
 Two build the widgets that need a particular field: a route map (`map`) on a Location field,
 and a hierarchy (`tree`) on a link from the table to itself. One gathers several thresholds on
@@ -40,8 +40,7 @@ miesięczny wykres sprzedaży to `chart`, nie `pivot`.
 
 Każda nowa strona przychodzi jako `page.create` razem z `sidebar.save`, który wpisuje ją do menu -
 strona, do której nikt nie trafi, nie jest skończona. Dwa przypadki budują strukturę zamiast
-strony: nowe pole (`field.create`) i nową tabelę (`table.create`, osobno, bo jej pola potrzebują
-jej id). Jeden zmienia ustawienia pola w EDABLO (`field_meta.save`): pole adresu staje się
+strony: nowe pole (`field.create`) i nową tabelę (`table.create`; jej pola, strona i przykładowe rekordy mogą iść w tej samej propozycji po nazwie - patrz „Cała mała aplikacja” w concepts). Jeden zmienia ustawienia pola w EDABLO (`field_meta.save`): pole adresu staje się
 lokalizacją. Dwa budują widgety, które potrzebują konkretnego pola: mapę trasy (`map`) na
 polu Lokalizacja i hierarchię (`tree`) na linku tabeli do samej siebie. Jeden zbiera kilka progów na jednej
 tablicy alertów (`alerts`).

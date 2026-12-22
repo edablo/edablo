@@ -167,6 +167,7 @@ _ALLOW_DESIGNER = (
     ("GET",    r"/api/ai-builder/proposals/last-applied"),
     ("GET",    r"/api/ai-builder/proposals/prp_[0-9a-f]{12}"),
     ("GET",    r"/api/ai-builder/proposals/prp_[0-9a-f]{12}/dependents"),   # T2102
+    ("POST",   r"/api/ai-builder/proposals/prp_[0-9a-f]{12}/resolve"),      # T2519: names of a package -> verified ids, own proposal, while applying
     ("GET",    r"/api/ai-builder/proposals/prp_[0-9a-f]{12}/overlaps"),     # T2247: read, later proposals with the same changes
     ("GET",    r"/api/ai-builder/proposals/prp_[0-9a-f]{12}/impact"),       # T2113: read, what a high-risk op would do
     ("GET",    r"/api/ai-builder/proposals/prp_[0-9a-f]{12}/backup"),       # T2113: read, data the token's user already reads

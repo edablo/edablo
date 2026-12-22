@@ -7,6 +7,7 @@ from builder_schema, which is why they live apart from it: a check is the place
 where a rule the JSON dialect cannot express (formulas that must evaluate, a
 default that must name an existing option) is written once.
 """
+from .filter_ops import canonical_op
 
 
 def _calculator_errors(cfg, path, out):
@@ -75,4 +76,44 @@ def _choice_dropdown_errors(dd, path, out):
                    % (path, dv, ", ".join(ids) or "(none)"))
 
 
-CHECKS = {"calculator": _calculator_errors, "choice_dropdown": _choice_dropdown_errors}
+def _button_values_errors(action, path, out):
+    """x-check button_values (T2494): what a setValues button writes, held to what
+    the press resolves (action_dynamic_values._resolve_dynamic_value). A model
+    reaches for {"mode": "static", "value": "Returned"}: it used to be accepted
+    here and then refused with a 422 on every press."""
+    if action.get("kind") != "setValues" or not isinstance(action.get("values"), dict):
+        return
+    from .action_dynamic_values import _DYNAMIC_SOURCES
+    for key, val in action["values"].items():
+        if val is None or isinstance(val, (str, int, float, bool)):
+            continue
+        if isinstance(val, dict) and val.get("mode") == "dynamic" and val.get("src") in _DYNAMIC_SOURCES:
+            continue
+        out.append('%s.values.%s: write the plain value itself (a text, a number, true/false, the name of an '
+                   'option), or {"mode": "dynamic", "src": one of %s}' % (path, key, ", ".join(_DYNAMIC_SOURCES)))
+
+
+def _type_config_errors(cfg, path, out):
+    """x-check type_config (T2494): a list has no record of its own, so a
+    setValues button is drawn there only with scope "selected" (utils/actionKinds.js)."""
+    for n, btn in enumerate(cfg.get("buttons") if isinstance(cfg.get("buttons"), list) else []):
+        action = btn.get("action") if isinstance(btn, dict) else None
+        if isinstance(action, dict) and action.get("kind") == "setValues" and action.get("scope") != "selected":
+            out.append('%s.buttons[%d].action.scope: a setValues button of a list needs "scope": "selected" -- it '
+                       'writes to the rows the reader ticks; without it the button is not shown' % (path, n))
+
+
+def option_name_errors(field, cond, path, out):
+    """A filter on a single select compares with the option's NAME. A number that
+    is no name is an option id: the filter would match no row, silently (T2494)."""
+    names = [str(o) for o in field.get("options") or []]
+    val = cond.get("value")
+    if field.get("model") != "singleselectfield" or not names or isinstance(val, (bool, list)):
+        return
+    if canonical_op(cond.get("operator")) in ("eq", "neq") and str(val).strip().isdigit() and str(val).strip() not in names:
+        out.append("%s.value: %r is no option of %r -- write the option's name, not its id: %s"
+                   % (path, val, field.get("title"), ", ".join(names[:20])))
+
+
+CHECKS = {"type_config": _type_config_errors, "calculator": _calculator_errors, "choice_dropdown": _choice_dropdown_errors,
+          "button_values": _button_values_errors}

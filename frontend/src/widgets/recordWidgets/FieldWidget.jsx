@@ -97,6 +97,17 @@ import { FIELD_SIZE, FIELD_LABEL_SIZE, GLYPH_SIZE, HEIGHT_SIZED_UIDTS, CHIP_WRAP
 // of the header for as long as the load took.
 const fieldsOnTheirWay = (config, schemaMap) => !!config.fieldId && !Object.keys(schemaMap ?? {}).length;
 
+// T2494: a rating in the card is set by one click on a sign, like the table cell -- no step into an editor first.
+function RatingBox({ field, value, glyphPx, minH, align, onCommit }) {
+  const side = align === 'center' ? 'justify-center' : align === 'right' ? 'justify-end' : 'justify-start';
+  return (
+    <div onMouseDown={e => e.stopPropagation()} onClick={e => e.stopPropagation()} style={{ minHeight: minH }}
+      className={`flex items-center rounded-lg px-1 py-1 border border-line bg-surface ${side}`}>
+      <FieldEditor field={field} value={value} glyphPx={glyphPx} onCommit={onCommit} />
+    </div>
+  );
+}
+
 export default function FieldWidget({ config = {}, record, schemaMap, editing = false, onCommitField, onActivate, fieldError, flashed = false, lmb = null, onAutoHeight, tableId = null, rowId = null, allowLinkEdit = false, isDesigner = false, noScroll = false, pageId = null, layoutId = null, recordWidgetId = null, formId = null, nsDraft = 0 }) {
   const readCtx = useContext(RecordReadContext);   // T2405: host page/widget for silent buttons
   const field = schemaMap?.[config.fieldId] ?? null;
@@ -790,8 +801,7 @@ export default function FieldWidget({ config = {}, record, schemaMap, editing = 
           // Editable = visible border + surface fill + pointer (single click toggles in
           // place, like the table cell). Read-only = a transparent border of identical
           // size, so the glyph never shifts a pixel between the two states. A role-locked
-          // checkbox (config.editable true but roleEditOk false -> canEdit false) falls
-          // here too and renders read-only.
+          // checkbox (config.editable true but roleEditOk false -> canEdit false) falls here too, read-only.
           <div className={`flex items-center ${valueAlign === 'center' ? 'justify-center' : valueAlign === 'right' ? 'justify-end' : 'justify-start'}`} style={{ minHeight: ctrlMinH }}>
             <span
               onMouseDown={canEdit ? e => e.stopPropagation() : undefined}
@@ -804,6 +814,7 @@ export default function FieldWidget({ config = {}, record, schemaMap, editing = 
             </span>
           </div>
         ) : canEdit && isChecklistField(displayField) ? (<ChecklistBox key={rowId ?? record?.id} value={displayVal} textCls={sizeCls} minH={ctrlMinH} fixed={longFixed} onCommit={v => { pendingRef.current = v; onActivate?.(); onCommitField?.(field.title, v); }} />
+        ) : canEdit && field.uidt === 'Rating' ? (<RatingBox field={displayField} value={displayVal} glyphPx={glyphPx} minH={ctrlMinH} align={valueAlign} onCommit={v => { pendingRef.current = v; onActivate?.(); onCommitField?.(field.title, v); }} />
         ) : canEdit && active ? (
           <div
             ref={activeWrapRef}

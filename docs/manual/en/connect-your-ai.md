@@ -1,6 +1,8 @@
 <!-- covers:  -->
 # Connect your AI (MCP)
 
+The assistant you already work with often knows your business: your words, your customers, how you work, what you decided last month. If you have worked with it for a while, it understands better which table and which page you need than an AI built into an app, which usually starts from nothing. What it remembers belongs to the assistant, not to edablo.
+
 Your own AI assistant can work in your edablo: find a record, change a date, attach a file, prepare a new page. The self-hosted package contains a small program for this, the **MCP server**. MCP is an open standard for giving an assistant tools. Claude Desktop, claude.ai, Claude Code and many other programs speak it.
 
 This chapter is for an installation on your own server. For an installation that we host, read [Claude connectors](claude-connectors.md).
@@ -202,6 +204,8 @@ These come on top of the data tools when `EDABLO_MCP_SCOPE=designer`.
 The designer tools work on the **draft** only. They cannot publish. You look at the result in Designer and click **Publish** yourself. See [Designer](designer.md).
 
 You can review a proposal in the conversation or on the screen **AI proposals**, where you see each change before it is applied. See [AI](administration/ai.md).
+
+A whole small app comes as one proposal: tables, their fields, links between them, a page, the menu entry and example records in the new tables. You say yes once, and `edablo_undo` takes the whole back. If a step fails, nothing of the proposal stays. Before the assistant builds new tables, edablo makes a data snapshot if the workspace has none from the last 48 hours, so the first such build can take a little longer. See [A whole small app in one proposal](administration/ai.md#a-whole-small-app-in-one-proposal).
 
 Changing the type of a field and deleting a field or a table are **high-risk** changes. They are off until the owner allows them in **Workspace → AI**. The assistant may apply them only when the owner has also switched on **The owner's designer connector may apply them itself**, only with the owner's own token, and only after a person approved the change in the panel: the assistant gives you a link to the proposal, you check what it removes, type the name and click **Approve for the assistant**. The approval lasts 15 minutes and one apply. The assistant cannot approve for you. edablo makes a copy of the data first.
 

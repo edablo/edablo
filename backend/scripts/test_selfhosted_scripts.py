@@ -797,6 +797,20 @@ check("Caddyfile: the secrets of /mcp/<secret> and /api/webhooks/<secret> are cu
       'request>uri regexp "(/mcp|/api/webhooks)/[^/?]+" "${1}/[hidden]"' in caddyfile)
 check("Caddyfile: form-action and Permissions-Policy, camera and position stay usable; frame-src keeps blob: for printing",
       "form-action 'self'" in caddyfile and "camera=(self), geolocation=(self)" in caddyfile and "frame-src 'self' blob:" in caddyfile)
+# T2518: without the type a browser may show the page as raw text (with nosniff it does), and the
+# CSP refuses an inline script, so the way back must be a plain refresh. Both kinds of address import (edablo).
+reconnect = re.search(r"^\thandle_errors 502 503 504 \{\n(.*?)^\t\}", re.search(
+    r"^\(edablo\) \{\n(.*?)^\}", caddyfile, re.S | re.M).group(1), re.S | re.M)
+reconnect = reconnect.group(1) if reconnect else ""
+check("Caddyfile: the Reconnecting page has a type, is not stored, comes back by itself and has no script",
+      'header @page Content-Type "text/html; charset=utf-8"' in reconnect
+      and 'header @page Cache-Control "no-store"' in reconnect and "respond @page `<!DOCTYPE html>" in reconnect
+      and '<meta http-equiv="refresh" content="3">' in reconnect and "Reconnecting" in reconnect
+      and "<script" not in reconnect, reconnect[:300])
+check("Caddyfile: programs (/api, /mcp) get the bare status, not the page",
+      "@page not path /api/* /mcp /mcp/*" in reconnect)
+check("Caddyfile: the page is there on the main address and on the companies' addresses",
+      len(sites) == 2 and all("import edablo" in b for b in sites.values()))
 check("the https profile does not start without a domain", '[ -z "$$EDABLO_DOMAIN" ]' in service("caddy")
       and "EDABLO_DOMAIN:-localhost" not in compose)
 check("baserow-patch checks SHA-256 and pins its base", "md5sum" not in read("baserow-patch/Dockerfile")

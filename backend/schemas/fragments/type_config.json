@@ -1,6 +1,7 @@
 {
   "type": "object",
   "additionalProperties": false,
+  "x-check": "type_config",
   "description": "Settings of one view; which keys matter depends on the view type (table, list, kanban, gallery, calendar).",
   "x-pl": "Ustawienia jednego widoku; które klucze mają znaczenie, zależy od typu widoku (table, list, kanban, gallery, calendar).",
   "x-props": [

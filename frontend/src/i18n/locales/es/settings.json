@@ -7,7 +7,7 @@
   },
   "language": {
     "heading": "Idioma de la interfaz",
-    "desc": "Elige el idioma de los menús, botones y mensajes. Esto no cambia cómo se muestran tus datos."
+    "desc": "Cambia el idioma de los menús del sistema, los mensajes y los botones estándar (p. ej., Guardar, Cancelar). Los nombres de páginas, campos y botones propios se mantienen tal como se escribieron. Las herramientas de diseño están en inglés."
   },
   "about": {
     "appVersion": "Versión de la app",

@@ -135,6 +135,7 @@ export default function TableBody() {
     allowCopy,
     allowDelete,
     allowBulkEdit,
+    canSelect,   // copy, delete, bulk edit or a button for the selected rows (TableGrid)
     allowPublicLink,
     publicLinkActiveRowId,
     onUnlink,
@@ -424,7 +425,7 @@ export default function TableBody() {
   // range selected fine while the selection guard was silently dead. Document capture
   // runs before any descendant's capture, so the guard belongs there and nowhere else.
   useEffect(() => {
-    if (!(allowCopy || allowDelete || allowBulkEdit)) return undefined;
+    if (!canSelect) return undefined;
     const onDown = (e) => {
       if (!e.shiftKey || !e.target?.closest?.('[data-row-select-cell]')) return;
       // Drop the anchor the previous plain click left behind BEFORE the default action
@@ -435,13 +436,13 @@ export default function TableBody() {
     };
     document.addEventListener('mousedown', onDown, true);
     return () => document.removeEventListener('mousedown', onDown, true);
-  }, [allowCopy, allowDelete, allowBulkEdit]);
+  }, [canSelect]);
 
   // Lead column (row numbers + row-op selection cell) is independent: it renders
   // when EITHER row numbers are requested (showLeadCol) OR a row operation needs
   // the selection cell. The two triggers are orthogonal — showLeadCol must work
   // on its own, without allowCopy/allowDelete/allowEnlarge.
-  const hasLeadCol = showLeadCol || allowCopy || allowDelete || allowBulkEdit || allowEnlarge;
+  const hasLeadCol = showLeadCol || canSelect || allowEnlarge;
   // T988 S2: a 1x1 selection is the cell CURSOR, not a range. The hover fill corner is
   // suppressed while a RANGE is up (a handle on every cell under a live rectangle would
   // be ambiguous), but suppressing it for the cursor too would mean that after any click
@@ -676,7 +677,7 @@ export default function TableBody() {
           widgetColConfig={widgetColConfig} richTextCols={richTextCols} statusColors={statusColors}
           selBounds={selBounds} brRows={brRows} brSourceId={brSourceId}
           patchCell={patchCell} commitCell={commitCell} getLabel={getLabel} getOptions={getOptions}
-          getCollaboratorOptions={getCollaboratorOptions} getLinkText={getLinkText} colAlign={colAlign} onPatch={onPatch} allowEnlarge={allowEnlarge} onExpandRow={handleEnlargeRow} bulkActive={(allowCopy||allowDelete||allowBulkEdit)&&selectedRows.size>0}
+          getCollaboratorOptions={getCollaboratorOptions} getLinkText={getLinkText} colAlign={colAlign} onPatch={onPatch} allowEnlarge={allowEnlarge} onExpandRow={handleEnlargeRow} bulkActive={canSelect&&selectedRows.size>0}
           isRowHovered={_isRowHovered}
           frozenLeft={_frozenLeft}
         />
@@ -711,7 +712,7 @@ export default function TableBody() {
             keyed off data-row-select-cell on the <td> below. */}
         <div onMouseDown={e=>e.stopPropagation()} onClick={e => {
             e.stopPropagation();
-            if ((allowCopy || allowDelete || allowBulkEdit) && e.target?.closest?.('[data-row-select-box]')) {   // T2044: only the square toggles; the rest of the cell = a row click
+            if (canSelect && e.target?.closest?.('[data-row-select-box]')) {   // T2044: only the square toggles; the rest of the cell = a row click
               if (e.shiftKey && lastCheckedIdxRef.current !== null) {
                 // Safety net for engines that extend on mouseup rather than mousedown: the
                 // anchor is already gone (cleared in onMouseDown), so this is a no-op in
@@ -727,7 +728,7 @@ export default function TableBody() {
             } else if (allowEnlarge) { handleEnlargeRow(_rowId); }
           }}
           style={cellBox({padding:`${CELL_INSET_Y}px 0`,justifyContent:item.tree?'flex-start':'center',height:'100%',cursor:allowEnlarge?'pointer':'default'})}>
-          {item.tree && <TreeToggle node={item.tree} onToggle={treeCtl.toggle} />}{(manualDrag && _isRowHovered) ? (<span draggable onDragStart={e=>{ dragIdRef.current=_rowId; try{ e.dataTransfer.setData('text/plain', String(_rowId)); }catch{ /* older engines */ } e.dataTransfer.effectAllowed='move'; }} onDragEnd={()=>{ dragIdRef.current=null; setDropMark(null); }} onClick={e=>e.stopPropagation()} className="text-2xs text-2xs" style={{cursor:'grab',lineHeight:0,display:'inline-flex'}} title="Drag to reorder"><GripVertical size={14} style={{color:'var(--fg-faint)'}}/></span>) : (allowCopy||allowDelete||allowBulkEdit) ? (<span data-row-select-box title={_isRowSelected ? 'Deselect row' : 'Select row'} style={{display:'inline-flex',alignItems:'center',justifyContent:'center',flexShrink:0,minWidth:_touchUI?32:22,height:_touchUI?32:22,cursor:'pointer'}}>{_isRowSelected?<CheckSquare size={14} fill="var(--accent)" stroke="white" strokeWidth={2.5}/>:_isRowHovered?<Square size={14} fill="none" stroke="var(--fg-faint)" strokeWidth={2}/>:<span style={{color:'var(--fg-faint)',userSelect:'none',lineHeight:1,whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis',minWidth:0}}>{_leadLabel}</span>}</span>) : <span style={{color:'var(--fg-faint)',userSelect:'none',lineHeight:1,whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis',minWidth:0}}>{_leadLabel}</span>}
+          {item.tree && <TreeToggle node={item.tree} onToggle={treeCtl.toggle} />}{(manualDrag && _isRowHovered) ? (<span draggable onDragStart={e=>{ dragIdRef.current=_rowId; try{ e.dataTransfer.setData('text/plain', String(_rowId)); }catch{ /* older engines */ } e.dataTransfer.effectAllowed='move'; }} onDragEnd={()=>{ dragIdRef.current=null; setDropMark(null); }} onClick={e=>e.stopPropagation()} className="text-2xs text-2xs" style={{cursor:'grab',lineHeight:0,display:'inline-flex'}} title="Drag to reorder"><GripVertical size={14} style={{color:'var(--fg-faint)'}}/></span>) : canSelect ? (<span data-row-select-box title={_isRowSelected ? 'Deselect row' : 'Select row'} style={{display:'inline-flex',alignItems:'center',justifyContent:'center',flexShrink:0,minWidth:_touchUI?32:22,height:_touchUI?32:22,cursor:'pointer'}}>{_isRowSelected?<CheckSquare size={14} fill="var(--accent)" stroke="white" strokeWidth={2.5}/>:_isRowHovered?<Square size={14} fill="none" stroke="var(--fg-faint)" strokeWidth={2}/>:<span style={{color:'var(--fg-faint)',userSelect:'none',lineHeight:1,whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis',minWidth:0}}>{_leadLabel}</span>}</span>) : <span style={{color:'var(--fg-faint)',userSelect:'none',lineHeight:1,whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis',minWidth:0}}>{_leadLabel}</span>}
           {allowEnlarge && <LeadExpandButton hovered={_isRowHovered} onOpen={() => handleEnlargeRow(_rowId)} label={expandLabel} />}
         </div>
       </td>

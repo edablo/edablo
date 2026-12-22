@@ -65,7 +65,7 @@ from .permissions_common import (gate_roles, effective_roles, can_design, can_ac
                                  _widget_perms, _iter_widgets_any, FieldMetaUnreadable,
                                  refuse_unreadable, gate_namespace)
 from .tenant_paths import page_configs_dir, sidebar_config_dir, record_layouts_dir, NS_LIVE
-from .scoped_cache import ScopedTTLCache
+from .scoped_cache import ScopedTTLCache, clear_named
 
 _TABLE_KEYS = ('tableId', 'linkRowTableId', 'filterTableId', 'linkTableId')
 _TTL = 30.0
@@ -81,6 +81,9 @@ def invalidate_access_caches():
     _cache.clear()
     from . import widget_scope   # noqa: PLC0415 -- import cycle otherwise
     widget_scope._cache.clear()
+    # T2494: the Auto-run list of AI Extract is read from the same pages. A file
+    # uploaded within 45 s of publishing Auto-run was not read at all.
+    clear_named('ai_fill_view_specs')
 
 
 def unrestricted(current):

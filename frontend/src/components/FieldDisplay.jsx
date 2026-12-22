@@ -288,6 +288,28 @@ export const stripMarkdown = s => String(s)
   .replace(/\n{3,}/g, '\n\n')
   .trim();
 
+// The signs of a rating: a plain row, or (with onPick) one button per sign.
+// T2494: a click on a sign sets the rating, the same one again clears it -- as in the table (RatingCell).
+function RatingSigns({ field, value, ratingStyle, glyphPx = 18, onPick = null }) {
+  const cur = parseInt(value) || 0;
+  const max = Math.min(parseInt(field?.max_value) || 5, 20);   // T2491: a bound; Baserow allows 10
+  const { Component: RIco, icoId, active, inactive } = resolveRatingStyle(ratingStyle ?? field?.ratingStyle);
+  const fill = CB_FILLED_IDS.has(icoId);
+  const sign = (n) => (
+    <RIco key={n} size={Math.round(glyphPx * 0.78)}
+      fill={n <= cur && fill ? active : 'none'}
+      stroke={n <= cur ? active : inactive}
+      strokeWidth={2} />
+  );
+  return (
+    <div className="flex items-center gap-0.5">
+      {Array.from({ length: max }, (_, i) => i + 1).map(n => (onPick
+        ? <button key={n} type="button" aria-label={`${n} / ${max}`} aria-pressed={n === cur} onClick={() => onPick(n === cur ? 0 : n)} className="leading-none">{sign(n)}</button>
+        : sign(n)))}
+    </div>
+  );
+}
+
 export function FieldValue({ field, value, checkboxStyle, ratingStyle, textCls = 'text-xs', glyphPx = 18, fitWidth = false, valueAlign = 'left', emptyDash = false, wrap = true, buttonDisabled = false, rowRef = null }) {
   // T829: Location — virtual type flagged in field_meta (enriched via applyFieldMeta).
   if (field?.location) return <LocationChip raw={value} textCls={textCls} emptyDash={emptyDash} />;
@@ -342,22 +364,7 @@ export function FieldValue({ field, value, checkboxStyle, ratingStyle, textCls =
       </span>
     );
   }
-  if (uidt === 'Rating' || field?.rating_lookup) {   // T310: lookup over Rating -> source glyphs + scale
-    const cur = parseInt(value) || 0;
-    const max = Math.min(parseInt(field.max_value) || 5, 20);   // T2491: a bound; Baserow allows 10
-    const { Component: RIco, icoId, active, inactive } = resolveRatingStyle(ratingStyle ?? field?.ratingStyle);
-    const fill = CB_FILLED_IDS.has(icoId);
-    return (
-      <div className="flex items-center gap-0.5">
-        {Array.from({ length: max }, (_, i) => i + 1).map(n => (
-          <RIco key={n} size={Math.round(glyphPx * 0.78)}
-            fill={n <= cur && fill ? active : 'none'}
-            stroke={n <= cur ? active : inactive}
-            strokeWidth={2} />
-        ))}
-      </div>
-    );
-  }
+  if (uidt === 'Rating' || field?.rating_lookup) return <RatingSigns field={field} value={value} ratingStyle={ratingStyle} glyphPx={glyphPx} />;   // T310: lookup over Rating -> source glyphs + scale
   if (uidt === 'SingleSelect') { const s = asStr(value); return <Badge label={s} color={colorOf(value)} />; }
   if (uidt === 'MultiSelect') {
     const vals = Array.isArray(value) ? value : String(value).split(',');
@@ -793,8 +800,7 @@ export function FieldEditor({ field, value, onChange, onCommit, checkboxStyle, t
     <NumberControl field={field} value={value} textCls={textCls} naked={naked}
       onChange={v => { onChange?.(v); onCommit?.(v); }} />
   );
-  if (uidt === 'Rating')
-    return <input type="text" inputMode="numeric" value={value ?? ''} onChange={e => onChange(e.target.value === '' ? null : parseFloat(e.target.value))} className={inputCls} style={{ textAlign: 'inherit' }} autoComplete="off" />;
+  if (uidt === 'Rating') return <RatingSigns field={field} value={value} glyphPx={glyphPx} onPick={v => { onChange?.(v); onCommit?.(v); }} />;
   if (uidt === 'LongText') {
     // T159: explicit markdown/html fields edit as RAW source (monospace);
     // WYSIWYG stays for auto/unset so it never rewrites hand-authored markup.

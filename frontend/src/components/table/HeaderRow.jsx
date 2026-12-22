@@ -110,9 +110,7 @@ export default function HeaderRow() {
   const {
   table,
   selectableRows = null,   // T2274: tree mode -> the HITS (path rows and search misses are not "all")
-  allowCopy,
-  allowDelete,
-  allowBulkEdit,
+  canSelect,   // copy, delete, bulk edit or a button for the selected rows (TableGrid)
   allowEnlarge = false,
   allowFillHandle,
   gridLinesV = true,
@@ -168,7 +166,7 @@ export default function HeaderRow() {
   };
   // Lead column is independent: it shows when row numbers are requested OR a
   // row operation (copy/delete/enlarge) needs the selection cell.
-  const hasLeadCol = showLeadCol || allowCopy || allowDelete || allowBulkEdit || allowEnlarge;
+  const hasLeadCol = showLeadCol || canSelect || allowEnlarge;
 
   // T128: header row height computed from ALL columns (not just the ones
   // currently inside the horizontal-virtualization window, `colWindow`) so it
@@ -210,7 +208,7 @@ export default function HeaderRow() {
               <tr key={hg.id} className="bg-canvas border-b border-line" style={{ height: headerRowHeight }}>
                                 {hasLeadCol && (() => {
                   const _thSt = {width:leadColWidth(hasLeadCol, allowEnlarge, treeOn),padding:0,background:'var(--canvas)', borderRight: allowFillHandle ? '1px solid var(--line)' : (gridLinesV ? '1px solid var(--surface-2)' : undefined), borderBottom: allowFillHandle ? '1px solid var(--line)' : undefined, borderTop: allowFillHandle ? '1px solid var(--line)' : undefined, ...(frozenColsMap ? { position:'sticky', left:0, zIndex:13 } : {})};
-                  if (!(allowCopy || allowDelete || allowBulkEdit)) return <th key="_cb" style={_thSt} className="border-b border-line"
+                  if (!canSelect) return <th key="_cb" style={_thSt} className="border-b border-line"
                     onContextMenu={onLeadColContextMenu ? e => { e.preventDefault(); e.stopPropagation(); const cx=e.clientX,cy=e.clientY; onLeadColContextMenu({getBoundingClientRect:()=>({width:0,height:0,x:cx,y:cy,top:cy,right:cx,bottom:cy,left:cx})}); } : undefined}
                     {...longPressProps(onLeadColContextMenu ? e => { const cx=e.clientX,cy=e.clientY; onLeadColContextMenu({getBoundingClientRect:()=>({width:0,height:0,x:cx,y:cy,top:cy,right:cx,bottom:cy,left:cx})}); } : null)}   /* T1346: lead-column menu by long-press */
                   ></th>;

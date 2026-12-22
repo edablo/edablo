@@ -142,6 +142,9 @@ async function execFieldCreate(op, ctx = {}) {
   if (fid == null) throw new Error('field.create: the server returned no field id');
   const inverse = { kind: 'field.delete_if_empty', tableId, fieldId: fid, name: created.name || null,
                     type: created.type || null };
+  // T2519: a link also puts a field into the OTHER table; named here so the undo of
+  // that table (same proposal) knows the field as this proposal's own.
+  if (created.link_row_related_field_id != null) inverse.relatedFieldId = created.link_row_related_field_id;
   return {
     result: created,
     inverse,

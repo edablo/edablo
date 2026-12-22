@@ -44,7 +44,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams, Link } from 'react-router-dom';
 import {
   Sparkles, Table2, Columns3, FileText, PanelLeft, LayoutTemplate, ClipboardList, Rows3,
-  Workflow, CircleHelp, ChevronLeft, AlertTriangle, Undo2, Eye, ShieldAlert, Download, Unlock, Check,
+  Workflow, CircleHelp, ChevronLeft, AlertTriangle, Undo2, Eye, ShieldAlert, Download, Unlock, Check, X,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { usePreview } from '../context/PreviewContext';
@@ -53,7 +53,8 @@ import { AI_PROPOSAL_EVENT } from '../hooks/useAppSSE';
 import { ProposedFormsContext } from '../context/ProposedFormsContext';
 import { getProposal, getProposalImpact, getProposalBackup, getProposalUndoPlan, proposalOverlaps } from '../api/aiBuilder';
 import { isHighRisk } from '../state/proposalOps';
-import { applyStored, approveStored, undoStored, rejectStored, releaseStored, supersedeStored, canApplyAgain, canUndo } from '../state/aiProposalActions';
+import { applyStored, approveStored, undoStored, rejectStored, releaseStored, supersedeStored, dropStored, canApplyAgain, canUndo } from '../state/aiProposalActions';
+import { packageLine } from '../state/proposalPackage';
 import { summarizeOps, previewablePages, previewableCards, landingPageId } from '../utils/proposalSummary';
 import { FieldTypeIconBr } from '../utils/fieldTypeIcon';
 import { canDesign, notPreviewing, previewRoles, roleLabel } from '../utils/roles';
@@ -68,6 +69,7 @@ import Spinner from '../components/Spinner';
 import { showToast } from '../utils/toast';
 import { ACCENT } from '../constants';
 
+const status0 = (row) => row?.status || '';
 const SOURCE_WORDS = { mcp: 'connector (your own Claude)', panel: 'panel', assistant: 'assistant in the panel' };
 const ICONS = {
   table: Table2, field: Columns3, page: FileText, menu: PanelLeft, layout: LayoutTemplate,
@@ -404,7 +406,15 @@ function ProposalPreviews({ ops, description, status, tables, user, setPreviewMo
   const tableName = (tableId) => tables?.find?.(t => String(t.id) === String(tableId))?.name;
   return (
     <ProposedFormsContext.Provider value={forms}>
-      {pages.map(pg => (
+      {pages.filter(pg => pg.pending).map(pg => (
+        <Card key={`pending-${pg.pageId}`} title={`Preview — ${pageName(pg)}`}>
+          <p className="text-xs text-fg-muted" data-proposal-preview-pending>
+            This page shows tables or fields that this same proposal creates, so there is no data to draw it from yet.
+            Its widgets are listed above; the preview appears here once the proposal is applied. It arrives as a draft.
+          </p>
+        </Card>
+      ))}
+      {pages.filter(pg => !pg.pending).map(pg => (
         <Card key={pg.pageId}
               title={`${status === 'proposed' ? 'Before / after' : 'Preview'} — ${pageName(pg)}`}
               right={canDesign(user) ? (
@@ -431,6 +441,35 @@ function ProposalPreviews({ ops, description, status, tables, user, setPreviewMo
       ))}
     </ProposedFormsContext.Provider>
   );
+}
+
+// T2519: a proposal for a whole small app -- the whole in one line, and one part taken
+// out before applying (only when no later part needs it; otherwise the reason).
+function PackageLine({ row, waiting }) {
+  const line = packageLine(row?.package || row?.proposal?.package);
+  if (!line) return null;
+  return (
+    <p className="text-sm text-fg font-medium" data-proposal-package style={{ overflowWrap: 'anywhere' }}>
+      One proposal: {line}. {waiting ? 'Applied together with one approval, or not at all.' : ''}
+    </p>
+  );
+}
+
+function TakeOut({ part, index, busy, onDrop }) {
+  if (!part) return null;
+  const needed = part.needed.length > 0;
+  return (
+    <button type="button" className="text-2xs ml-auto shrink-0" data-proposal-drop={index}
+            disabled={busy || needed} onClick={() => onDrop(index)} style={actionBtn(false, busy || needed)}
+            title={needed ? `Cannot be taken out: ${part.needed.join('; ')}` : 'Take this part out of the proposal'}>
+      <X size={12} /> Take out
+    </button>
+  );
+}
+
+function StaysIn({ part, index }) {
+  if (!part?.needed.length) return null;
+  return <p className="ml-6 text-2xs text-fg-muted" data-proposal-needed={index}>Stays in: {part.needed.join('; ')}.</p>;
 }
 
 export default function AiProposalPage() {
@@ -504,6 +543,8 @@ export default function AiProposalPage() {
     () => (served ? row.description : summarizeOps(ops, { tables, sidebarBefore })),
     [served, row, ops, tables, sidebarBefore]);
   const highRisk = useMemo(() => isHighRisk({ ops }), [ops]);
+  // T2519: which parts may still be taken out.
+  const parts = status0(row) === 'proposed' && Array.isArray(row?.parts) && row.parts.length === items.length ? row.parts : null;
 
   // T2113: read the impact NOW -- not what it was when the proposal was made --
   // and only while there is a decision to make: after apply the object is in the
@@ -561,6 +602,7 @@ export default function AiProposalPage() {
     if (!r.message) showToast(r.info ? `Proposal undone. ${r.info}` : 'Proposal undone', 'success');
     await reload();
   });
+  const onDrop = (i) => run(() => dropStored(row, i), async () => { showToast('Taken out of the proposal', 'success'); await reload(); });
   const onRelease = () => run(() => releaseStored(row), async () => { showToast('Proposal released', 'success'); await reload(); });
   const onSupersede = (by) => run(() => supersedeStored(row, by), async () => { showToast('Proposal closed as superseded', 'success'); await reload(); });
   const again = canApplyAgain(row);
@@ -605,6 +647,7 @@ export default function AiProposalPage() {
             {row.status_at && status !== 'proposed' ? ` · ${STATUS_COPY[status] || status} ${fmtWhen(row.status_at)}${row.status_by ? ` by ${row.status_by}` : ''}` : ''}
           </p>
           {row.summary && <p className="text-sm text-fg" style={{ overflowWrap: 'anywhere' }}>{row.summary}</p>}
+          <PackageLine row={row} waiting={status === 'proposed'} />
           <p className="text-2xs text-fg-muted flex items-center gap-2 flex-wrap" data-proposal-meta>
             <span>Source: {SOURCE_WORDS[row.source] || row.source || 'unknown'}</span>
             <span className="font-semibold rounded-full px-2 py-0.5" data-proposal-risk={row.risk || 'low'}
@@ -657,7 +700,9 @@ export default function AiProposalPage() {
                       {it.text}
                       {it.fieldType && <span className="text-2xs text-fg-muted"> · {it.fieldType.replace(/_/g, ' ')}</span>}
                     </span>
+                    <TakeOut part={parts?.[i]} index={i} busy={busy} onDrop={onDrop} />
                   </div>
+                  <StaysIn part={parts?.[i]} index={i} />
                   {it.details?.length > 0 && (
                     <ul className="ml-6 mt-1 text-xs text-fg-muted space-y-0.5 list-disc pl-4" data-proposal-change-details>
                       {it.details.map((d, j) => <li key={j} style={{ overflowWrap: 'anywhere' }}>{d}</li>)}

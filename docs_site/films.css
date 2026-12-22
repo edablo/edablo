@@ -15,3 +15,7 @@
 .film-soon img { filter: saturate(.55); opacity: .75; }
 .film iframe { display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; }
 .film-playing { grid-column: 1 / -1; }
+/* The page with all films, and the link from a film there to its chapter. */
+.films-all { max-width: none; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); }
+.films-all .film { display: flex; flex-direction: column; }
+.film a.film-chapter, .md-typeset .film a.film-chapter { margin-top: auto; padding: 0 14px 12px; color: #a84300; font-size: .85em; text-decoration: underline; }

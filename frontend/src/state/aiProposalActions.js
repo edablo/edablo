@@ -24,7 +24,7 @@
 //   release applying -> failed {release}       a lock nobody reported on (T2146)
 //   supersede proposed -> superseded {superseded_by}   a newer proposal carries it (T2247)
 import { friendlyError } from '../utils/friendlyError';
-import { setProposalStatus, proposalDependents, approveProposal } from '../api/aiBuilder';
+import { setProposalStatus, proposalDependents, approveProposal, dropProposalPart } from '../api/aiBuilder';
 import { applyProposal, describeResult, runInverseOps, outcomeUnknown } from './proposalApply';
 import { provenanceHeaders } from './proposalOps';
 import { landingPageId } from '../utils/proposalSummary';
@@ -78,6 +78,7 @@ export async function applyStored(row, { confirmName = '' } = {}) {
     await setProposalStatus(row.id, 'applying', confirmName ? { confirm_name: confirmName } : {},
                             confirmName ? { timeoutMs: 150_000, noOfflineReport: true } : undefined);
   } catch (e) {
+    if (e?.status === 409 && /^Not applied, nothing was changed/.test(e?.message || '')) return { ok: false, message: e.message };   // T2519
     if (e?.status === 409) return { ok: false, message: 'This proposal was already applied or picked up elsewhere (another tab or the connector). Reload to see its current state.' };
     if (e?.status === 400 && /confirm_name|exact name/i.test(e?.message || '')) {
       return { ok: false, message: 'The name you typed does not match the current name of the field or table. Nothing was changed.' };
@@ -199,6 +200,18 @@ export async function approveStored(row, { confirmName = '' } = {}) {
     }
     if (e?.status === 403 || e?.status === 409) return { ok: false, message: e?.message || 'Not approved' };
     return { ok: false, message: friendlyError(e, { fallback: 'Could not approve' }) };
+  }
+}
+
+// T2519: take one part out of a waiting proposal with linked steps. The server refuses
+// (409, with the reason) when a later step needs it, and checks the rest again.
+export async function dropStored(row, index) {
+  try {
+    await dropProposalPart(row.id, index);
+    return { ok: true, message: '' };
+  } catch (e) {
+    if (e?.status === 409 || e?.status === 403) return { ok: false, message: e?.message || 'This part cannot be taken out.' };
+    return { ok: false, message: friendlyError(e, { fallback: 'Could not take the part out' }) };
   }
 }
 

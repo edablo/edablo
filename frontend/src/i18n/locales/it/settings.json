@@ -7,7 +7,7 @@
   },
   "language": {
     "heading": "Lingua dell'interfaccia",
-    "desc": "Scegli la lingua per menu, pulsanti e messaggi. Questo non cambia il modo in cui vengono mostrati i tuoi dati."
+    "desc": "Cambia la lingua dei menu di sistema, dei messaggi e dei pulsanti standard (ad es. Salva, Annulla). I nomi di pagine, campi e pulsanti personalizzati restano come sono stati inseriti. Gli strumenti di progettazione sono in inglese."
   },
   "about": {
     "appVersion": "Versione app",

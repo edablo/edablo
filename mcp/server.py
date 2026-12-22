@@ -1630,6 +1630,13 @@ if SCOPE == "designer":
         page.section.save, page.widget.save, page.view.save. HIGH RISK, each alone in its
         proposal and only on the user's express wish: field.type_change, field.delete,
         table.delete, page.delete; the answer then carries `impact`: show all of it.
+        A WHOLE SMALL APP IN ONE PROPOSAL: a step may name what it makes ('as': 'tools' on
+        table.create / row.create) and a later step points at it instead of an id: '$table:tools'
+        (number), '$tableText:tools' (text: a page widget's tableId), '$field:tools.Serial'
+        (field_<id>), '$fieldId:tools.Serial' (number), '$row:laser'. So tables, their fields,
+        links between them, a page, the menu entry and example records (row.create, payload by
+        field NAME, only in tables of this proposal) travel together, on one yes: all or
+        nothing, one undo. Build it this way instead of several proposals in a row.
         edablo checks the WHOLE proposal: one bad op refuses it, with the reasons. When this
         proposal REPLACES an earlier one of yours that still waits, add supersedes: ['prp_...'].
         user_request = the user's words; only their sha256 is sent, never the text.
@@ -1769,6 +1776,31 @@ if SCOPE == "designer":
             body["inverse_ops"] = kept
         _api("POST", f"/api/ai-builder/proposals/{proposal_id}/status", body=body)
         _log("apply_failed", proposal=proposal_id)
+        if to == "failed" and kept and _B.is_package(prop):
+            # T2519: a package is all or nothing. A token may not delete a table or a field
+            # while the proposal is `applying`, so they stayed; now that they are stored with
+            # `failed`, they are undone like any undo. A refusal is reported with its reason.
+            h = _B.provenance_headers(dict(prop, id=proposal_id))
+            _cp = _B.CURRENT_PROPOSAL.set(proposal_id)
+            try:
+                back, left = _B.undo_all_or_nothing(_bapi, kept, h, proposal_id=proposal_id)
+            except Exception as e:  # noqa: BLE001 - the answer below says what stayed
+                back, left = 0, [{"kind": "undo", "reason": str(e)}]
+            finally:
+                _B.CURRENT_PROPOSAL.reset(_cp)
+            if not left:
+                _api("POST", f"/api/ai-builder/proposals/{proposal_id}/status",
+                     body={"to": "undone", "error": res["error"] + "; everything this proposal had made was taken back"})
+                return {"applied": False, "proposal_id": proposal_id, "error": res["error"],
+                        "nothing_remains": True, "rolled_back": res["rolledBack"] + back,
+                        "next": "Nothing stayed in the data: the step in `error` failed and everything this "
+                                "proposal had made was taken back. Correct the proposal and store a new one."}
+            return {"applied": False, "proposal_id": proposal_id, "error": err,
+                    "rolled_back": res["rolledBack"] + back, "preview": _proposal_url(proposal_id),
+                    "still_applied": [{"kind": x.get("kind"), "reason": x.get("reason")} for x in left],
+                    "next": "Some changes STAYED (`still_applied`, with the reasons). Tell the user so; "
+                            "edablo_undo takes them back once the reason is gone, or a person does it in "
+                            "the panel (link in `preview` > Undo)."}
         return {"applied": False, "proposal_id": proposal_id, "error": err,
                 "rolled_back": res["rolledBack"],
                 "still_applied": [{"kind": x.get("kind"), "reason": x.get("reason")} for x in res["stranded"]]}

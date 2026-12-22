@@ -307,8 +307,8 @@ def validate_op(op, index=0):
     if not _PATH_RE.match(path):
         raise OpError("%s: endpoint %r is not a local /api path" % (where, path))
     if not endpoint_allowed(kind, method, path):
-        raise OpError("%s: %s %s is not on the allowlist for %s"
-                      % (where, method, path, kind))
+        raise OpError("%s: %s %s is not on the allowlist for %s (allowed: %s)" % (where, method, path, kind,
+                      " | ".join("%s %s" % e for e in ALLOWED_OPS[kind])))
     target = op.get("target")
     if not isinstance(target, dict) or not target:
         raise OpError("%s: target must say WHAT the call acts on" % where)

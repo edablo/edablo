@@ -30,6 +30,14 @@ function fieldName(ctx, tableId, fieldId) {
 }
 
 // Every widget of every view of a page config, flat: [{type, title, tableId}].
+// T2519: a name for something an earlier step of the same proposal makes (state/proposalPackage.js
+// has the same test; repeated here because this file stays import-free for its node test).
+const REF = /^\$(table|tableText|field|fieldId|row):.+/s;
+const hasRefs = (v) => (typeof v === 'string' ? REF.test(v)
+  : Array.isArray(v) ? v.some(hasRefs)
+  : v && typeof v === 'object' ? Object.entries(v).some(([k, x]) => REF.test(k) || hasRefs(x)) : false);
+const opHasRefs = (op) => hasRefs(op?.target) || hasRefs(op?.payload);
+
 export function pageWidgets(cfg) {
   const out = [];
   for (const v of (Array.isArray(cfg?.views) ? cfg.views : [])) {
@@ -210,11 +218,14 @@ export function summarizeOps(ops, ctx = {}) {
 }
 
 // Ops whose payload is a whole page config -- these are what the preview renders.
+// T2519: `pending` = the page stands on a table or field an earlier step of the same
+// proposal makes, so there is nothing to draw it from until Apply.
 export function previewablePages(ops) {
   return (Array.isArray(ops) ? ops : [])
     .filter(op => (op?.kind === 'page.save' || op?.kind === 'page.create')
                   && op?.payload && Array.isArray(op.payload.views))
-    .map(op => ({ pageId: op.target?.pageId || op.payload.pageId, config: op.payload }));
+    .map(op => ({ pageId: op.target?.pageId || op.payload.pageId, config: op.payload,
+                  pending: hasRefs(op.payload) }));
 }
 
 // T2260: ops whose payload is a whole record-card envelope ({layouts:[...]}) --
@@ -222,7 +233,7 @@ export function previewablePages(ops) {
 export function previewableCards(ops) {
   return (Array.isArray(ops) ? ops : [])
     .filter(op => op?.kind === 'record_layout.save' && Array.isArray(op?.payload?.layouts)
-                  && (op.target?.tableId ?? op.target?.table_id) != null)
+                  && (op.target?.tableId ?? op.target?.table_id) != null && !opHasRefs(op))
     .map(op => ({ tableId: String(op.target.tableId ?? op.target.table_id), config: op.payload }));
 }
 

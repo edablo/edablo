@@ -47,6 +47,37 @@
 	@stored_bytes path /api/file* /api/thumbnail* /api/cad/derivative* /api/map/tiles/*
 	header @stored_bytes +Content-Security-Policy "sandbox"
 
+	# While the panel restarts (an update, a restart of the server) people see this page instead
+	# of an empty one, and it opens the panel again by itself: a plain refresh every 3 s, because
+	# the policy above refuses scripts inside a page. Caddy names no type by itself, so it is
+	# named here. Programs get the bare 502 as before: /api (the panel's calls, webhooks), /mcp.
+	handle_errors 502 503 504 {
+		@page not path /api/* /mcp /mcp/*
+		header @page Cache-Control "no-store"
+		header @page Content-Type "text/html; charset=utf-8"
+		respond @page `<!DOCTYPE html><html lang="en"><head>
+<meta charset="UTF-8"><meta http-equiv="refresh" content="3"><title>edablo</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{min-height:100vh;display:flex;align-items:center;justify-content:center;background:#f9fafb;font-family:system-ui,sans-serif}
+.wrap{text-align:center;padding:56px 48px;background:#fff;border-radius:20px;box-shadow:0 4px 24px rgba(0,0,0,.07);max-width:420px;width:90%}
+.logo{display:inline-flex;align-items:center;justify-content:center;width:56px;height:56px;background:#f47c20;border-radius:14px;color:#fff;font-size:1.6rem;font-weight:700;margin-bottom:32px}
+.bar{width:48px;height:3px;background:#f47c20;border-radius:2px;margin:0 auto 24px}
+.title{font-size:1.35rem;font-weight:700;color:#111827;margin-bottom:10px;letter-spacing:-.01em}
+.sub{font-size:.9rem;color:#6b7280;line-height:1.6;margin-bottom:36px}
+.dots{display:flex;gap:7px;justify-content:center}
+.dot{width:8px;height:8px;border-radius:50%;background:#f47c20;animation:pulse .8s ease-in-out infinite}
+.dot:nth-child(2){animation-delay:.16s}
+.dot:nth-child(3){animation-delay:.32s}
+@keyframes pulse{0%,100%{transform:translateY(0);opacity:.4}50%{transform:translateY(-8px);opacity:1}}
+</style>
+</head>
+<body><div class="wrap"><div class="logo">e</div><div class="bar"></div><div class="title">Reconnecting…</div>
+<div class="sub">This section is currently being updated.<br>Please check back shortly.</div>
+<div class="dots"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div></div>
+</body></html>` 503
+	}
+
 	handle /api/sse/* {
 		reverse_proxy panel:8080 {
 			flush_interval -1

@@ -228,6 +228,30 @@ export async function runInverse(inv, headers, { lenient = false } = {}) {
   }
 }
 
+// T2519: per table, how many records THIS proposal created that are still as it left
+// them (`rows`) and whether any was touched since (`touched`). Only for tables or
+// fields the same proposal created -- elsewhere a created record is judged on its own.
+async function ownRows(list) {
+  const all = Array.isArray(list) ? list : [];
+  const made = new Set(all.filter(i => i?.kind === 'table.delete_if_seed' || i?.kind === 'field.delete_if_empty')
+    .map(i => String(i.tableId)));
+  const rows = {}, touched = {};
+  const fields = new Set();
+  for (const inv of all) {
+    if (inv?.kind !== 'field.delete_if_empty') continue;
+    if (inv.fieldId != null) fields.add(Number(inv.fieldId));
+    if (inv.relatedFieldId != null) fields.add(Number(inv.relatedFieldId));
+  }
+  for (const inv of all) {
+    if (inv?.kind !== 'row.delete' || inv.rowId == null || !made.has(String(inv.tableId))) continue;
+    const k = String(inv.tableId);
+    let why;
+    try { why = await createdRowTouched(inv); } catch { why = 'could not be read'; }
+    if (why) touched[k] = true; else rows[k] = (rows[k] || 0) + 1;
+  }
+  return { rows, touched, fields };
+}
+
 /**
  * Run stored inverse_ops (execution order, as applyProposal returns them)
  * newest-first. Same report shape as a failed apply's rollback, so the review
@@ -237,8 +261,9 @@ export async function runInverse(inv, headers, { lenient = false } = {}) {
 export async function runInverseOps(list, headers, { precheck = false } = {}) {
   if (precheck) {
     const refused = [];
+    const own = await ownRows(list);
     for (const inv of (Array.isArray(list) ? list : [])) {
-      const why = await checkInverse(inv);
+      const why = await checkInverse(inv, own);
       if (why) refused.push({ op: { kind: inv?.kind }, error: why });
     }
     // Same report shape, rolledBack 0: the caller words "nothing was changed".

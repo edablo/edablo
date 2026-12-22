@@ -104,7 +104,7 @@ export const RECORD_WIDGET_TYPES = {
   signature: {
     label: 'Signature',
     description: 'Sign with a finger or the mouse; the PNG lands in an attachment field of this record',
-    defaultSize: { w: 8, h: 6 },
+    defaultSize: { w: 12, h: 10 },   // T2494: the pad (96 px) and its Save button; at 6 rows the button was out of sight
     icon: 'PenLine',
     reuse: false,
     beta: true,       // T1411: BETA -- offered only on the beta channel; delete this line to release it

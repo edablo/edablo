@@ -54,6 +54,18 @@ export function getProposalUndoPlan(id) {
   return apiGet(`${BASE}/${encodeURIComponent(id)}/undo-plan`);
 }
 
+/** T2519: while a proposal with linked steps is applied -- report which id a named step
+ *  produced ({name: id}); the answer carries the steps with real ids where names stood. */
+export function resolveProposal(id, bindings = {}) {
+  return apiPost(`${BASE}/${encodeURIComponent(id)}/resolve`, { bindings });
+}
+
+/** T2519: take one part (step `index`) out of a waiting proposal with linked steps.
+ *  409 with the reasons when a later step needs it. Answers the smaller proposal. */
+export function dropProposalPart(id, index) {
+  return apiPost(`${BASE}/${encodeURIComponent(id)}/drop`, { index });
+}
+
 /** to: 'applying' | 'applied' | 'failed' | 'proposed' | 'rejected' | 'undone' | 'superseded'.
  *  `opts` (T2146): timeoutMs / noOfflineReport for the one call that can be slow --
  *  `applying` of a high-risk proposal makes its backup under the lock. */

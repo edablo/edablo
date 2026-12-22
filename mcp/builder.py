@@ -29,7 +29,8 @@ import sys
 import time
 
 # Kinds this server applies. Others (rows, templates, automations) are valid in a
-# proposal, and are applied in the panel.
+# proposal, and are applied in the panel. One exception (T2519): example records
+# (row.create) in a table the SAME proposal creates -- see `unsupported`.
 SUPPORTED = ("table.create", "field.create", "field.update", "page.create", "page.save",
              "sidebar.save", "record_layout.save", "record_form.save", "field_meta.save",
              # one section / widget / view: the panel expands each into the whole-config
@@ -83,6 +84,83 @@ def _tid(t):
     return int(t.get("tableId", t.get("table_id")))
 
 
+# ---------------------------------------------------------------- a whole small app (T2519)
+# A step may name what an EARLIER step of the same proposal makes ("$table:tools",
+# "$field:tools.Serial", "$row:laser"). edablo puts the real ids in (POST .../resolve),
+# after it checked every id this server reports; nothing here turns a name into an id.
+_REF = re.compile(r"^\$(table|tableText|field|fieldId|row):.+", re.S)
+_META_KEY = re.compile(r"^(id|order|_.*|created.*|updated.*|last_modified.*)$", re.I)
+# What the proposal being undone made itself in its own tables: (rows per table that
+# nobody touched, tables with a touched row, field ids). Set by undo_all_or_nothing.
+OWN = contextvars.ContextVar("edablo_undo_own", default=None)
+
+
+def has_refs(v):
+    if isinstance(v, str):
+        return bool(_REF.match(v))
+    if isinstance(v, (list, tuple)):
+        return any(has_refs(x) for x in v)
+    if isinstance(v, dict):
+        return any(_REF.match(str(k)) or has_refs(x) for k, x in v.items())
+    return False
+
+
+def op_has_refs(op):
+    return has_refs(op.get("target")) or has_refs(op.get("payload"))
+
+
+def is_package(prop):
+    ops = (prop or {}).get("ops") or []
+    return isinstance((prop or {}).get("template"), list) or any(
+        isinstance(op, dict) and (op.get("as") is not None or op_has_refs(op)) for op in ops)
+
+
+def _own():
+    return OWN.get() or ({}, {}, set())
+
+
+def _cell(v):
+    return json.dumps(v, sort_keys=True, default=str) if v not in (None, "", []) else ""
+
+
+def _created_row_touched(api, inv):
+    """Why a record this proposal created has to stay (edited, linked, commented), or None."""
+    applied = inv.get("applied") if isinstance(inv.get("applied"), dict) else {}
+    if not applied:
+        return None
+    at = f"record {inv['rowId']} of table {inv['tableId']}"
+    try:
+        cur = api("GET", f"/api/baserow/tables/{inv['tableId']}/data/{inv['rowId']}") or {}
+    except Exception as e:  # noqa: BLE001
+        if "404" in str(e):
+            return None
+        return f"{at} could not be read ({e}): it stays"
+    if any(_cell(v) != _cell(cur.get(k)) for k, v in applied.items() if not _META_KEY.match(k)):
+        return f"{at} was edited or linked after the AI created it: it stays"
+    try:
+        c = api("GET", "/api/comments", params={"table_id": inv["tableId"], "row_id": inv["rowId"]}) or {}
+    except Exception as e:  # noqa: BLE001
+        return f"{at}: its comments could not be read ({e}): it stays"
+    return f"{at} has comments: it stays" if c.get("items") else None
+
+
+def own_rows(api, inverses):
+    """(rows, touched, fields) -- see OWN. Only for tables the same proposal created."""
+    made = {int(i["tableId"]) for i in inverses if i.get("kind") == "table.delete_if_seed"}
+    fields = {int(i[k]) for i in inverses if i.get("kind") == "field.delete_if_empty"
+              for k in ("fieldId", "relatedFieldId") if i.get(k) is not None}
+    rows, touched = {}, {}
+    for inv in inverses:
+        if inv.get("kind") != "row.delete" or inv.get("rowId") is None or int(inv["tableId"]) not in made:
+            continue
+        t = int(inv["tableId"])
+        if _created_row_touched(api, inv):
+            touched[t] = True
+        else:
+            rows[t] = rows.get(t, 0) + 1
+    return rows, touched, fields
+
+
 def _target_field(t):
     return _fid(t.get("fieldId", t.get("field_id")))
 
@@ -107,7 +185,7 @@ def _fields_added_since(api, inv):
     seed = inv.get("fields")
     if not isinstance(seed, list):
         return []
-    seed = {int(x) for x in seed}
+    seed = {int(x) for x in seed} | _own()[2]   # T2519: fields the same proposal added are its own
     r = api("GET", f"/api/raw/tables/{inv['tableId']}/schema") or {}
     return [f for f in (r.get("fields") or []) if int(f.get("id", -1)) not in seed]
 
@@ -148,9 +226,31 @@ def _field_create(api, op, h):
     created = api("POST", f"/api/raw/tables/{tid}/fields", body=op["payload"], headers=h) or {}
     if created.get("id") is None:
         raise RuntimeError("field.create: no field id came back")
-    return created, {"kind": "field.delete_if_empty", "tableId": tid, "fieldId": int(created["id"]),
-                     "name": created.get("name") or op["payload"].get("name"),
-                     "type": created.get("type") or op["payload"].get("type")}
+    inv = {"kind": "field.delete_if_empty", "tableId": tid, "fieldId": int(created["id"]),
+           "name": created.get("name") or op["payload"].get("name"),
+           "type": created.get("type") or op["payload"].get("type")}
+    if created.get("link_row_related_field_id") is not None:
+        # T2519: a link also puts a field into the OTHER table; the undo of that table (same
+        # proposal) then knows it as this proposal's own, not as "added later".
+        inv["relatedFieldId"] = int(created["link_row_related_field_id"])
+    return created, inv
+
+
+def _row_create(api, op, h):
+    """T2519: an example record, ONLY in a table the same proposal creates (`unsupported`
+    lets no other through). `applied` = the record right after the create: the undo
+    deletes it only while it still looks like that."""
+    tid = _tid(op["target"])
+    row = api("POST", f"/api/baserow/tables/{tid}/rows", body=op.get("payload") or {}, headers=h) or {}
+    rid = row.get("Id", row.get("id"))
+    if rid is None:
+        raise RuntimeError("row.create: no record id came back")
+    try:
+        cur = api("GET", f"/api/baserow/tables/{tid}/data/{rid}") or {}
+        applied = {k: v for k, v in cur.items() if not _META_KEY.match(k)}
+    except Exception:  # noqa: BLE001 - without the picture the undo deletes as before
+        applied = {}
+    return row, {"kind": "row.delete", "tableId": tid, "rowId": int(rid), "applied": applied}
 
 
 def _field_update(api, op, h):
@@ -320,6 +420,7 @@ def _page_gone(api, pid):
 
 
 EXECUTORS = {
+    "row.create": _row_create,   # T2519: only inside a package, in its own table
     "page.delete": _page_delete,
     "field.type_change": _field_type_change,
     "field.delete": _field_delete,
@@ -340,7 +441,12 @@ EXECUTORS = {
 def run_inverse(api, inv, h):
     """Run one inverse. Stranded = refused with a reason (the change stays)."""
     k = inv.get("kind")
-    if k == "table.delete_if_seed":
+    if k == "row.delete":   # T2519: a record somebody touched since stays, with the reason
+        why = _created_row_touched(api, inv)
+        if why:
+            raise Stranded(why)
+        api("DELETE", f"/api/baserow/tables/{inv['tableId']}/rows/{inv['rowId']}", headers=h)
+    elif k == "table.delete_if_seed":
         tid = inv["tableId"]
         now = _row_count(api, tid)
         if now > int(inv.get("seeded") or 0):
@@ -350,7 +456,9 @@ def run_inverse(api, inv, h):
         if added:
             raise Stranded(f'the table "{inv.get("name") or tid}" has {len(added)} fields added later '
                            f'({", ".join(str(f.get("name") or f.get("id")) for f in added)}): it stays')
-        api("DELETE", f"/api/raw/tables/{tid}", params={"force": "true"}, headers=h)
+        # never force=true: a token does not skip the snapshot check (48 h); edablo answers
+        # 409 without a fresh snapshot and the table stays, with that reason
+        api("DELETE", f"/api/raw/tables/{tid}", headers=h)
     elif k == "field.delete_if_empty":
         why = _field_holds_data(api, inv)
         if why:
@@ -425,15 +533,21 @@ def run_inverse(api, inv, h):
 def check_inverse(api, inv):
     """Would this inverse pass? No write. Stranded with the reason when not."""
     k = inv.get("kind")
+    rows, touched = _own()[:2]
     if k == "table.delete_if_seed":
-        now = _row_count(api, inv["tableId"])
-        if now > int(inv.get("seeded") or 0):
-            raise Stranded(f'the table "{inv.get("name") or inv["tableId"]}" has new rows')
+        # T2519: the untouched example records of the same proposal are deleted before it
+        t = int(inv["tableId"])
+        if _row_count(api, t) - rows.get(t, 0) > int(inv.get("seeded") or 0):
+            raise Stranded(f'the table "{inv.get("name") or t}" has new rows'
+                           + (" or example records somebody edited" if touched.get(t) else ""))
         added = _fields_added_since(api, inv)
         if added:
             raise Stranded(f'the table "{inv.get("name") or inv["tableId"]}" has fields added later: '
                            + ", ".join(str(f.get("name") or f.get("id")) for f in added))
     elif k == "field.delete_if_empty":
+        t = int(inv["tableId"])
+        if rows.get(t) and not touched.get(t) and _row_count(api, t) == rows[t]:
+            return   # T2519: only the proposal's own records hold values, and they go first
         why = _field_holds_data(api, inv)
         if why:
             raise Stranded(why)
@@ -487,14 +601,22 @@ def undo_all_or_nothing(api, inverses, h, proposal_id=None):
                             "reason": "later proposals build on what this one created; undo first: "
                                       + ", ".join(str(d.get("id")) for d in deps)})
             return 0, refused
-    for inv in inverses:
-        try:
-            check_inverse(api, inv)
-        except Exception as e:  # noqa: BLE001 - every refusal goes into the report
-            refused.append({"kind": inv.get("kind"), "reason": str(e)})
-    if refused:
-        return 0, refused
-    return unwind(api, inverses, h)
+    try:
+        own = own_rows(api, inverses)
+    except Exception:  # noqa: BLE001 - without it the check is only stricter
+        own = None
+    tok = OWN.set(own)
+    try:
+        for inv in inverses:
+            try:
+                check_inverse(api, inv)
+            except Exception as e:  # noqa: BLE001 - every refusal goes into the report
+                refused.append({"kind": inv.get("kind"), "reason": str(e)})
+        if refused:
+            return 0, refused
+        return unwind(api, inverses, h)
+    finally:
+        OWN.reset(tok)
 
 
 def unwind(api, inverses, h):
@@ -509,8 +631,21 @@ def unwind(api, inverses, h):
     return done, stranded
 
 
+def _own_table_row(prop, i, op):
+    """T2519: row.create is applied here only in a table THIS proposal creates: its target
+    is the name of a table.create step ($table:<name>)."""
+    if op.get("kind") != "row.create":
+        return False
+    tpl = prop.get("template") if isinstance(prop.get("template"), list) else prop.get("ops") or []
+    t = (tpl[i].get("target") or {}) if i < len(tpl) and isinstance(tpl[i], dict) else {}
+    ref = str(t.get("tableId", t.get("table_id")) or "")
+    names = {str(o.get("as")) for o in tpl if isinstance(o, dict) and o.get("kind") == "table.create" and o.get("as")}
+    return ref.startswith("$table:") and ref[len("$table:"):] in names
+
+
 def unsupported(prop):
-    return [op.get("kind") for op in prop.get("ops") or [] if op.get("kind") not in SUPPORTED]
+    return [op.get("kind") for i, op in enumerate(prop.get("ops") or [])
+            if isinstance(op, dict) and op.get("kind") not in SUPPORTED and not _own_table_row(prop, i, op)]
 
 
 def apply_ops(api, prop):
@@ -521,10 +656,30 @@ def apply_ops(api, prop):
     h = provenance_headers(prop)
     inverses = []
     ops = prop.get("ops") or []
+    # T2519: before a step that names an earlier one, edablo puts the real ids in (and
+    # checks every id reported here).
+    pkg = is_package(prop)
+    names = [op.get("as") for op in ops]
+    bindings = {}
     for i, op in enumerate(ops):
         try:
+            if pkg and op_has_refs(op):
+                res = api("POST", f"/api/ai-builder/proposals/{prop.get('id')}/resolve",
+                          body={"bindings": bindings}) or {}
+                if len(res.get("ops") or []) != len(ops):
+                    raise RuntimeError("edablo returned no steps to run")
+                ops = res["ops"]
+                op = ops[i]
+                if op_has_refs(op):
+                    raise RuntimeError("what this step builds on was not created")
             _result, inv = EXECUTORS[op["kind"]](api, op, h)
             inverses.append(inv)
+            if pkg and names[i] is not None:
+                made = (_result or {}).get("id") if op["kind"] == "table.create" else \
+                    (_result or {}).get("Id", (_result or {}).get("id"))
+                if made is None:
+                    raise RuntimeError(f'no id came back for "{names[i]}"')
+                bindings[str(names[i])] = int(made)
         except Exception as e:  # noqa: BLE001 - reported to the caller with the step number
             err = f"step {i + 1} ({op.get('kind')}): {e}"
             if getattr(e, "outcome_unknown", False):

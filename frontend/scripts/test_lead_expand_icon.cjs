@@ -33,9 +33,10 @@ const helpers = fs.readFileSync(path.join(SRC, 'table', 'tableHelpers.jsx'), 'ut
 ok('expand button rendered whenever allowEnlarge (not gated on hover)', /\{allowEnlarge && <LeadExpandButton hovered=\{_isRowHovered\} onOpen=\{\(\) => handleEnlargeRow\(_rowId\)\}(?: [a-zA-Z]+=\{[a-zA-Z]+\})* \/>\}/.test(body));
 ok('it opens the record and does not toggle the row selection', /onClick=\{e => \{ e\.stopPropagation\(\); onOpen\(\); \}\}/.test(helpers));
 ok('hidden at rest, shown on row hover, always on touch', /hovered \? 'opacity-100' : 'opacity-0 \[@media\(hover:none\)\]:opacity-100'/.test(helpers));
-ok('it sits beside the checkbox (selection branch untouched)', /\(allowCopy\|\|allowDelete\|\|allowBulkEdit\) \? \(<span data-row-select-box[^>]*>\{_isRowSelected\?<CheckSquare/.test(body));
+ok('it sits beside the checkbox (selection branch untouched)', /canSelect \? \(<span data-row-select-box[^>]*>\{_isRowSelected\?<CheckSquare/.test(body));
 // T2044: only the square toggles the selection; the rest of the lead cell is a row click.
-ok('T2044: selection toggles only when the click lands in data-row-select-box', /\(allowCopy \|\| allowDelete \|\| allowBulkEdit\) && e\.target\?\.closest\?\.\('\[data-row-select-box\]'\)/.test(body));
+ok('T2494: a button for the selected rows brings the boxes by itself', /const canSelect = allowCopy \|\| allowDelete \|\| allowBulkEdit \|\| selectionButtonsOf\(selectionButtons\)\.length > 0;/.test(grid));
+ok('T2044: selection toggles only when the click lands in data-row-select-box', /canSelect && e\.target\?\.closest\?\.\('\[data-row-select-box\]'\)/.test(body));
 ok('T2044: elsewhere in the lead cell -> open the record when allowed', /\} else if \(allowEnlarge\) \{ handleEnlargeRow\(_rowId\); \}/.test(body));
 ok('T2044: hit box 22 px, 32 px on touch', /minWidth:_touchUI\?32:22,height:_touchUI\?32:22/.test(body));
 ok('the old hover-only icon replacing the row number is gone', !/allowEnlarge&&_isRowHovered\?<Maximize2/.test(body));
