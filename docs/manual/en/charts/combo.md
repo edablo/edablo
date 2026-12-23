@@ -22,7 +22,7 @@ A combo chart shows two different measures on one chart, each with its own axis.
 - **Second Y axis (combo)**: **Aggregate** and **Value field**. **(none)** turns it off, and that is the default.
 
 **Display** tab, under **Second Y axis (combo)** (shown after the second measure is set):
-- **Y2 label**: the name of the right axis.
+- **Y2 label**: the name of the right axis. It is also the name in the legend. Without it, the legend shows a short word such as "avg".
 - **Y2 chart type**: **Line** (default), **Scatter** or **Bar**.
 
 All settings with their defaults are in [the chart widget](../widgets/chart.md).

@@ -27,7 +27,9 @@ import { useTableAccess, loadTableAccess, saveTableAccess, roleLabel, openTableA
 // The shield above the Workspace table list: loads the owner's map (it feeds
 // the lock badge on every row) and opens the all-tables overview.
 export function TableAccessButton({ tables }) {
-  useEffect(() => { loadTableAccess().catch(() => { /* badges are information, not a gate */ }); }, []);
+  // T2533: again whenever the list is refetched -- a new or duplicated table is born
+  // "Owner only", and the map loaded before it does not know it.
+  useEffect(() => { loadTableAccess().catch(() => { /* badges are information, not a gate */ }); }, [tables]);
   return (
     <button
       onClick={() => openTableAccessDialog(null, tables)}

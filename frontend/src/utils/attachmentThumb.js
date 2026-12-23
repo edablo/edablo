@@ -67,6 +67,13 @@ export function officeMimeFor(file) {
 }
 
 
+// T2531: previews a self-hosted installation has not switched on: "office" (Office files)
+// and "cad" (STEP over STEP_MAX_BYTES). From /api/auth/me; empty on our servers. Kept here,
+// not in React state, because every surface that shows a file asks through this module.
+let _previewsOff = [];
+export function setPreviewsOff(list) { _previewsOff = Array.isArray(list) ? list : []; }
+export const isPreviewOff = (kind) => _previewsOff.includes(kind);
+
 // Converted-PDF preview URL for an office document (rendered by iframe), or null.
 export function officePreviewUrl(file) {
   const m = officeMimeFor(file);
@@ -149,6 +156,9 @@ export function attachmentThumbUrl(file) {
   // Over the cap the answer is knowable here, so don't spend a request to be told it:
   // the caller renders the "too big" tile instead. [T1294]
   if (thumbTooBigMb(file)) return null;
+  // T2531: no service that could make the picture, so the cell shows the file's icon.
+  if (isPreviewOff('office') && officeMimeFor(file)) return null;
+  if (isPreviewOff('cad') && isStepAttachment(file) && file.size > STEP_MAX_BYTES) return null;
   const tok = fileTokenQS(file);
   const label = (file.visible_name || file.name || '').toLowerCase();
   const isPdf = file.mime_type === 'application/pdf' || label.endsWith('.pdf');

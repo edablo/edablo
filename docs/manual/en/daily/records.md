@@ -61,7 +61,7 @@ Changes save by themselves after a moment.
 
 ### Undo
 
-**Ctrl+Z** takes back your last change, and **Ctrl+Shift+Z** repeats it. The arrow buttons in the top bar do the same. Undo works for cells, rows, links, files and orders that you changed yourself.
+**Ctrl+Z** takes back your last change, and **Ctrl+Shift+Z** repeats it. The arrow buttons in the top bar do the same. Undo works for cells, rows, links, files and orders that you changed yourself. It does not take back a record that you made with a form: delete that record instead.
 
 ## Link records
 
@@ -69,7 +69,7 @@ A link connects this record with a record of another table, for example a bookin
 
 ![Picker with three linked bookings at the top](../../../screenshots/daily-link-picker.png)
 
-1. Click the link field. A window with a search box opens.
+1. Click the small chain icon in the link field. In a table it appears when you hover the cell. A window with a search box opens.
 2. Type any words from the name. Their order, capital letters and accents do not matter.
 3. Click a record to link it. Click a linked record to remove the link.
 4. If the field takes several records, click **Done** when you are ready.

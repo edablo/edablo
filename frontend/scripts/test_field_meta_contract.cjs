@@ -68,6 +68,7 @@ const EXEMPT = {
 // A key with no sample fails the test ON PURPOSE: adding one to the writer must
 // be a conscious decision about whether the reader carries it.
 const SAMPLES = {
+  transitions:         [{ role: 'role1', from: 'New', to: 'Done' }],   // T2538: written with Save changes
   displayLabel:        'Etykieta',
   linkReplacementText: 'Otworz',
   displayAsUrl:        true,

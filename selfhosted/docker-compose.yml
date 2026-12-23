@@ -51,6 +51,7 @@ x-panel: &panel
     BASEROW_INTERNAL_URL: http://baserow
     BASEROW_TRASH_HOURS: ${BASEROW_TRASH_HOURS:-720}
     GOTENBERG_URL: http://print-gate:3000
+    OFFICE_CONVERT_URL: http://office-gate:3000
     FILE_TOKEN_KEY: ${FILE_TOKEN_KEY:?set FILE_TOKEN_KEY in .env (openssl rand -hex 32)}
     FILE_TOKEN_ENFORCE: "1"
     # In .env for the service mcp only; the panel has no use for them.
@@ -69,6 +70,9 @@ x-panel: &panel
   pids_limit: 512
   volumes:
     - panel_data:/data
+    # Shared with the service cad, and nothing else is. Not under /data: restore.sh moves
+    # everything in there, and a mounted folder cannot be moved.
+    - cad_data:/cad
     - panel_tmp:/tmp
     - db_secret:/run/edablo-db:ro
   networks: [default, db]
@@ -157,8 +161,8 @@ services:
 
   panel:
     <<: *panel
-    # print: the way to the PDF service, through print-gate.
-    networks: [default, db, print]
+    # print, office: the way to the PDF service and to LibreOffice, each through its gate.
+    networks: [default, db, print, office]
     # Only "started" for Baserow: the panel itself waits for it (EDABLO_BOOTSTRAP_WAIT)
     # and says in its log what it is waiting for.
     depends_on:
@@ -266,6 +270,113 @@ services:
     pids_limit: 256
     logging: *logging
 
+  # Previews of Office files (Word, Excel, PowerPoint, OpenDocument, RTF). Profile `office`.
+  # The same image as gotenberg, with only its LibreOffice part switched on. It opens files
+  # from anybody, so it is alone on the network `office_render`, which has no way out: a
+  # document can reach neither the internet, nor the panel, nor Postgres, nor Baserow.
+  office:
+    image: ${GOTENBERG_IMAGE:-gotenberg/gotenberg:8.40.0}
+    <<: *hardened
+    profiles: [office]
+    networks: [office_render]
+    restart: unless-stopped
+    command:
+      - gotenberg
+      - --chromium-disable-routes
+      - --pdfengines-disable-routes
+      - --webhook-disable
+      - --api-disable-download-from
+      - --api-timeout=95s
+    mem_limit: ${OFFICE_MEMORY:-1g}
+    pids_limit: 512
+    cpu_shares: 512
+    logging: *logging
+
+  # The one-way door between the panel and LibreOffice, like print-gate.
+  office-gate:
+    image: ${CADDY_IMAGE:-caddy:2.11.9}
+    <<: *hardened
+    profiles: [office]
+    networks: [office, office_render]
+    restart: unless-stopped
+    user: "65534:65534"
+    read_only: true
+    tmpfs: ["/tmp:size=16m,mode=1777"]
+    environment: { HOME: /tmp, XDG_CONFIG_HOME: /tmp, XDG_DATA_HOME: /tmp }
+    command: ["caddy", "reverse-proxy", "--from", ":3000", "--to", "office:3000"]
+    mem_limit: 256m
+    pids_limit: 256
+    logging: *logging
+
+  # 3D view of STEP files over 20 MB: makes a lighter copy of each, once, one at a time.
+  # Profile `cad`. It takes jobs from the volume cad_data, which it shares with the panel;
+  # it sees no other data. A model that needs more memory than CAD_MEMORY fails alone, with
+  # a message, and the service goes on. README, "Previews of Office files and large models".
+  cad:
+    image: ${EDABLO_IMAGE:?set EDABLO_IMAGE in .env (see .env.example)}:${EDABLO_VERSION:-stable}-cad
+    <<: *hardened
+    profiles: [cad]
+    networks: [cad]
+    init: true
+    read_only: true
+    tmpfs: ["/tmp:size=64m,mode=1777"]
+    restart: unless-stopped
+    depends_on:
+      cad-gate: { condition: service_started }
+    environment:
+      BASEROW_URL: http://cad-gate:3000
+      CAD_DERIVATIVE_MAX_MB: ${CAD_DERIVATIVE_MAX_MB:-600}
+      CAD_DERIVATIVE_TIMEOUT_S: ${CAD_DERIVATIVE_TIMEOUT_S:-5400}
+      CAD_CACHE_MAX_MB: ${CAD_CACHE_MAX_MB:-5000}
+    # The same number twice = no swap: a model that is too big ends at once instead of
+    # slowing the whole server down.
+    mem_limit: ${CAD_MEMORY:-2g}
+    memswap_limit: ${CAD_MEMORY:-2g}
+    pids_limit: 256
+    cpu_shares: 256
+    volumes:
+      - cad_data:/cad
+    logging: *logging
+
+  # Hands the cad service the uploaded files it asks for by name, and nothing else of Baserow.
+  cad-gate:
+    image: ${CADDY_IMAGE:-caddy:2.11.9}
+    <<: *hardened
+    profiles: [cad]
+    networks: [db, cad]
+    restart: unless-stopped
+    user: "65534:65534"
+    read_only: true
+    tmpfs: ["/tmp:size=16m,mode=1777"]
+    environment: { HOME: /tmp, XDG_CONFIG_HOME: /tmp, XDG_DATA_HOME: /tmp }
+    command:
+      - sh
+      - -c
+      - |
+        cat > /tmp/Caddyfile <<'END'
+        {
+          admin off
+        }
+        :3000 {
+          @file {
+            method GET
+            path /media/user_files/*
+          }
+          handle @file {
+            reverse_proxy baserow:80 {
+              header_up Host baserow
+            }
+          }
+          handle {
+            respond 404
+          }
+        }
+        END
+        exec caddy run --config /tmp/Caddyfile --adapter caddyfile
+    mem_limit: 256m
+    pids_limit: 256
+    logging: *logging
+
   # Your own route server. Profile `routes`; ./routes.sh builds its map and switches it on
   # (README, "Your own route server"). No port is published: only the panel asks it.
   osrm:
@@ -338,6 +449,12 @@ networks:
     internal: true
   render:                            # print-gate -> gotenberg
     internal: true
+  office:                            # panel -> office-gate
+    internal: true
+  office_render:                     # office-gate -> office
+    internal: true
+  cad:                               # cad -> cad-gate
+    internal: true
 
 volumes:
   postgres_data:
@@ -346,6 +463,9 @@ volumes:
   db_secret:
   baserow_data:
   panel_data:
+  # Lighter copies of large STEP files, and the queue. Not part of a backup: they are made
+  # again when somebody opens the model.
+  cad_data:
   # Uploads on their way and other short-lived files; not part of a backup.
   panel_tmp:
   mcp_data:

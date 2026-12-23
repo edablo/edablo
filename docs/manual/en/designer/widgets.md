@@ -14,6 +14,7 @@ Everybody with the design right adds widgets: the owner and every designer.
 2. The **Add widget** window opens. Type in **Search widgets**, or look through the list.
 3. Click a widget. It appears at the place of the **+**, and its setup window opens.
 4. Choose the table under **Data Source**. Until then users would read "Select a data source".
+5. In a table, open **Columns** and switch on the columns. A new table widget shows none and says "No columns selected".
 
 ![Add widget window](../../../screenshots/screen-add-widget.png)
 
@@ -23,7 +24,6 @@ Everybody with the design right adds widgets: the owner and every designer.
 | Star | **Add to favourites** puts the widget in the group **Favourites** at the top. **Remove from favourites** takes it out. Drag favourites to change their order. The list is yours only, on every device. |
 | **Clipboard** | Appears when you copied widgets. Click **Paste** to add them here. |
 | **(standalone)** after a name | A widget of its own. The entry with the same name and no such word is a [view](views.md) of a data widget. |
-| Flask icon | The widget is still being tested. It is offered only on the beta channel, where that exists. |
 
 ### The widgets
 
@@ -36,7 +36,7 @@ Table, Cards, Calendar, Kanban, Timeline, Gallery, Tree, Scheduler, Matrix, Rout
 | **Text** | A [heading or a description](../widgets/text.md) that does not change | 4 × 4 |
 | **Image** | A [picture or a logo](../widgets/image.md) | 6 × 8 |
 | **Chart** | [Bars, lines, a pie](../widgets/chart.md) and other chart types | 12 × 20 |
-| **Progress bar** | A [chart that shows](../charts/progress.md) how many of how many are done. Beta. | 12 × 12 |
+| **Progress bar** | A [chart that shows](../charts/progress.md) how many of how many are done. | 12 × 12 |
 | **Pivot** | A [summary table](../widgets/pivot.md), for example months by category | 12 × 20 |
 | **Route map** | [Pins from an address field](../widgets/map.md) and a planned drive | 24 × 32 |
 | **Scanner** | Finds or adds a record by [barcode or QR code](../widgets/scanner.md) | 12 × 20 |
@@ -78,7 +78,7 @@ Right-click a widget for this menu. On a table, right-click the toolbar, because
 
 | Menu item | What it does |
 |---|---|
-| **Settings** | Opens the setup window. For most widgets a double-click does the same. |
+| **Settings** | Opens the setup window. A double-click does the same, but not in widgets that show records (except a gallery), because there a click works with the record. |
 | **Copy to clipboard** | Copies the widget with all its settings and its size. |
 | **Duplicate** | Adds the same widget directly below. |
 | **Copy formatting** | Remembers only the look: size, title style, frame, background, and the look of its type. |
@@ -111,7 +111,7 @@ Drag one selected widget to move the whole group, also to another section. The s
 
 ## The setup window
 
-Double-click a widget, or right-click it and choose **Settings**. The window has chapters on the left and the settings of the chosen chapter on the right. The window opens docked at the edge, at least 540 pixels wide; drag its edge to change that. Every change saves at once, and you see it on the page behind the window.
+Right-click a widget and choose **Settings**. If the widget shows records, for example a table or a board, right-click its toolbar, the empty strip at its top. Simple widgets, such as a text or a chart, also open with a double-click. The window has chapters on the left and the settings of the chosen chapter on the right. The first time it floats over the page. You can dock it to an edge; docked it is at least 540 pixels wide at first, and you can drag its edge to change that. Every change saves at once, and you see it on the page behind the window.
 
 ![Widget setup window](../../../screenshots/screen-widget-setup.png)
 
@@ -134,7 +134,7 @@ Drag the window by its header. Drag the header of a docked window and it comes l
 
 ![The setup window docked to the right edge](../../../screenshots/setup-docked-right.png)
 
-Only one setup window is open at a time. The header shows the type and the title of the widget, or **untitled**. For the header of a section, the type is **Page section**.
+Only one setup window is open at a time. The header shows the type of the widget and its title, if it has one. For the header of a section, the type is **Page section**.
 
 The arrow in the chapter list, **Collapse**, shrinks the names to icons. **Expand** shows them again.
 
@@ -353,6 +353,5 @@ The [Image](../widgets/image.md) widget has these settings under **Data Source**
 ## Good to know
 
 - The setup window of a widget uses the rights of a designer. A widget for another role is still visible to you in Designer. To check the result, use [View-As](publishing.md#preview-as-a-role).
-- A page can contain a widget that is still in beta, although this version of the app does not offer it. Its place then shows a note that it is still being tested and not available here yet. The setup is not lost.
 - On a phone, widgets stand in one column, from top to bottom and from left to right. Put the most important one first.
 - Very old pages can contain a table of an early type, with the setting **Load (records)**: how many records it loads, 200 by default. You cannot add this type any more.

@@ -46,7 +46,7 @@ If no lines are set, the card shows the primary field. If every line is set to *
 With grouping, **Expand all** and **Collapse all** open and fold all groups. A click on a group header folds that group. Your browser remembers which groups are folded.
 
 ## Good to know
-- A record without a picture shows a grey box.
+- A record without a picture shows an empty box with a picture icon.
 - If the table has no attachment field, the cards show text only.
 - On a touch screen, hover lines appear only when the record is opened.
 - If several files are attached to a record, the card shows the first one.

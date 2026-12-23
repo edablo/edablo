@@ -209,6 +209,7 @@ AUDIT_ACTIONS = {
     "field_roles.set":       {"rows": False, "label": "Field roles changed"},   # T2256
     "roles.set":             {"rows": False, "label": "Roles changed"},
     "interface.publish":     {"rows": False, "label": "Interface published"},
+    "interface.deleted_table_files_remove":     {"rows": False, "label": "Leftovers of a deleted table removed"},
     "record_layout.save":    {"rows": False, "label": "Record layout saved"},
     "sidebar.save":          {"rows": False, "label": "Menu saved"},
     "sidebar.unlinked_page_delete": {"rows": False, "label": "Unlinked page deleted"},

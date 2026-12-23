@@ -21,6 +21,7 @@ import { clipboardFilesWithTimestamp } from '../utils/clipboardFiles.js';
 import AttachmentSourceModal from './AttachmentSourceModal';
 import { useFlashCells } from '../hooks/useFlashCells';
 import { failedUploadNote, FRESH_MS } from '../utils/uploadTarget.js';   // T1959
+import { isPictureFile } from '../utils/pictureFile';   // T2536
 
 const EXT_CAT = {
   jpg:'image',jpeg:'image',png:'image',gif:'image',
@@ -98,7 +99,7 @@ function SortableRow({file,id,fresh,onDelete,onPreview,onStartRename,renaming,re
 function SortableThumb({file,id,fresh,thumbPx,showFileName,onDelete,onPreview,onStartRename,renaming,renameDraft,onRenameChange,onRenameCommit,onRenameCancel,deleteConfirm,onDeleteConfirm,onDeleteCancel}) {
   const [hov,setHov]=useState(false);
   const {attributes,listeners,setNodeRef,transform,transition,isDragging}=useSortable({id});
-  const isImage=file.is_image||(file.mime_type||'').startsWith('image/');
+  const isImage=isPictureFile(file);
   const thumbUrl=useAttachmentThumb(file)
     || (isImage ? imageProxyUrl(file, thumbPx) : null);
   const cat=catOf(file);const{bg,fg}=CAT_COLOR[cat];

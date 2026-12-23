@@ -83,4 +83,5 @@ The tab **Recent calls** lists the last messages of one webhook: the event, the 
 - **Test** sends made-up values, not a real row.
 - The people table of the workspace, with the accounts, cannot have webhooks.
 - In a self-hosted installation the address must be a public `https` address. See [Integrations](integrations.md#n8n).
+- If a call fails, it is tried again by itself, up to 8 times. So the receiver may get the same message twice and must cope with it.
 - The receiver answers fast and does long work afterwards. A slow receiver counts as failed.

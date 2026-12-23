@@ -163,8 +163,10 @@ def _render_route(rows, route, field_ids=None, paint=None):
         out.append('<div class="rt-map"><img src="%s" alt="Route map"/></div>' % _map)
     out.append(_legend_html(route.get('legend')))
     if route.get('engine') == 'local':
-        out.append('<div class="rt-note">Straight-line order (routing server unavailable) '
-                   '&mdash; distances are as the crow flies, no driving times.</div>')
+        out.append('<div class="rt-note">Straight-line order (%s) '
+                   '&mdash; distances are as the crow flies, no driving times.</div>'
+                   % ('the route service has no roads near a stop' if route.get('reason') == 'no_roads'
+                      else 'routing server unavailable'))
     if not points:
         out.append('<div class="rt-row rt-end"><span class="rt-flag">Start</span><div class="rt-tx"><div class="rt-lb">%s</div></div></div>'
                    % _esc(start.get('label') or start.get('address') or ''))

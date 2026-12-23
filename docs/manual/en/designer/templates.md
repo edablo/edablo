@@ -17,27 +17,27 @@ The window **Templates** shows a card for each one.
 
 | Control | What it does |
 |---|---|
-| All, Apps, Pages | Apps bring tables and several pages. Pages bring one page for tables that you already have or that the template adds. |
-| Category | **All categories**, Food & catering, Orders & production, Service, Warehouse, Team, Sales, Other. |
+| All, Apps, Pages | Apps bring tables and several pages. Pages bring one page for tables that you already have. |
+| Category | **All categories**, Food & catering, Orders & production, Service, Warehouse, Team, Sales. |
 | Preview on a card | Opens the details. |
 | **Close** | Closes the window. |
 
 The details show:
 
 - What you get, in a few sentences.
-- **Tables**: the tables and their fields.
+- **Tables**: the names of the tables.
 - **Pages**: the pages that it adds to the menu.
 - **What it needs from your workspace**: for example a table with a date field.
 - A live preview with sample data. Nothing in it is saved to your panel.
 
 **Back to all templates** returns to the list.
 
-![Details of a template for equipment rental](../../../screenshots/setup-template-detail.png)
+![Details of a template for warehouse stock](../../../screenshots/setup-template-detail.png)
 
 ## Use it
 
-1. In the details, click "Use this template".
-2. Choose where the data comes from.
+1. In the details, find the part "Use this template".
+2. Choose where the data comes from. A template of the kind Pages has no such choice: it always uses your own tables.
 3. Follow the steps below.
 
 ### Create new tables
@@ -73,7 +73,7 @@ If you have no tables at all, the window offers a template that brings its own. 
 
 ### After it is ready
 
-The new pages are in the draft of your menu. Open them, change what you want, and [publish](publishing.md). New tables exist at once, but only the owner and the designers see them at first. Open them for your roles as described in [Close a whole table](../administration/permissions.md#close-a-whole-table).
+The new pages are in the draft of your menu. If the menu has sections, look in the first one. Open them, change what you want, and [publish](publishing.md). New tables exist at once, but only the owner and the designers see them at first. Open them for your roles as described in [Close a whole table](../administration/permissions.md#close-a-whole-table).
 
 If something fails, the panel removes what it created. If it cannot remove a part, it shows you the list, so that you can delete it by hand. Only one template can be added at a time.
 

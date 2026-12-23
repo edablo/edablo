@@ -857,7 +857,7 @@ const RecordLayoutDesigner = forwardRef(function RecordLayoutDesigner({ tableId,
           isForm={isForm}
           lastKnownTitle={widget.config?.title || widget.config?.lastKnownTitle || null} />
         {Renderer
-          ? <Renderer config={widgetCfg} record={['field','linked','tabs','text','stages'].includes(widget.type) ? sampleRecord : null} schemaMap={schemaMap} flashed={!!flashedFields[widget.config?.fieldId]} lmb={sampleRecord?._lmb} tableId={tableId} rowId={(editableField || isHistory || isLinked || isStat) ? rowId : null} onHostFieldSet={isLinked ? hostFieldSet : undefined} pageId={widget.type === 'history' ? pageId : undefined} editing={isForm} onCommitField={editableField ? (isForm ? formPreviewCommit : commitField) : undefined} onActivate={editableField ? () => { setSelectedId(widget.id); setSetupId(widget.id); } : undefined} allowLinkEdit={editableField}
+          ? <Renderer config={widgetCfg} record={w.showsRecord ? sampleRecord : null} schemaMap={schemaMap} flashed={!!flashedFields[widget.config?.fieldId]} lmb={sampleRecord?._lmb} tableId={tableId} rowId={(editableField || isHistory || isLinked || isStat) ? rowId : null} onHostFieldSet={isLinked ? hostFieldSet : undefined} pageId={widget.type === 'history' ? pageId : undefined} editing={isForm} onCommitField={editableField ? (isForm ? formPreviewCommit : commitField) : undefined} onActivate={editableField ? () => { setSelectedId(widget.id); setSetupId(widget.id); } : undefined} allowLinkEdit={editableField}
               // T743: the grid key travels here too, in parity with
               // RecordLayoutEngine. Without it LinkedViewWidget fell back to
               // config.fieldId as its print-registry key -- three widgets of

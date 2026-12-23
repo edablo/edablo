@@ -13,7 +13,7 @@ from backend.scripts.skip_policy import skip_import   # noqa: E402
 
 for k in ("EDABLO_MODE", "EDABLO_SELF_HOSTED", "N8N_WEBHOOK_TENANTS", "N8N_WEBHOOK_HOSTS",
           "TENANT_WEBHOOK_DENY_IPS", "EDABLO_PUBLIC_URL", "BASEROW_PUBLIC_URL", "BASEROW_URL",
-          "PANEL_ROOT_DOMAIN", "EDABLO_DOMAIN"):
+          "PANEL_ROOT_DOMAIN", "EDABLO_DOMAIN", "TENANT_WEBHOOK_DENY_DOMAINS"):
     os.environ.pop(k, None)
 try:
     from fastapi import HTTPException
@@ -56,10 +56,13 @@ mail = AG.EMAIL_PATH
 ok("own address passes", step(f"'https://a.example.com{mail}'", "https://a.example.com"))
 ok("own address with the default port written out", step(f"'https://a.example.com:443{mail}'", "https://a.example.com"))
 ok("another port refused", not step(f"'https://a.example.com:5432{mail}'", "https://a.example.com"))
-ok("another port, our own domain", not step(f"'http://northwind.example.com:8083{mail}'", "https://northwind.example.com"))
-ok("http instead of https on our domain", not step(f"'http://northwind.example.com{mail}'", "https://northwind.example.com"))
+# the platform domain is set here: the one built in differs between the trees (T2551)
+os.environ["TENANT_WEBHOOK_DENY_DOMAINS"] = "ours.test"
+ok("another port, our own domain", not step(f"'http://app.ours.test:8083{mail}'", "https://app.ours.test"))
+ok("http instead of https on our domain", not step(f"'http://app.ours.test{mail}'", "https://app.ours.test"))
 ok("a trial on a port passes", step(f"'http://localhost:8080{mail}'", "http://localhost:8080"))
 ok("a trial: the neighbouring port refused", not step(f"'http://localhost:5432{mail}'", "http://localhost:8080"))
+os.environ.pop("TENANT_WEBHOOK_DENY_DOMAINS")
 
 # ── R2-21 ────────────────────────────────────────────────────────────────────
 print("R2-21 the server's own address is known without TENANT_WEBHOOK_DENY_IPS")

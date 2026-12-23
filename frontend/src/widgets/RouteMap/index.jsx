@@ -347,7 +347,8 @@ export default function RouteMapWidget({ config = {}, widgetId = null, actionWid
   // ── Render ─────────────────────────────────────────────────────────────────
   const actionButtons = widgetActionButtons(buttons);   // T1446
   const hasHeader = (titleMode !== 'off' && title) || (descriptionMode !== 'off' && description);
-  const engineNote = result?.engine === 'local' ? 'Straight-line order (routing server unavailable) — distances are as the crow flies.' : null;
+  const engineNote = result?.engine !== 'local' ? null   // T2542: two reasons, two sentences
+    : `Straight-line order (${result.reason === 'no_roads' ? 'the route service has no roads near a stop' : 'routing server unavailable'}) — distances are as the crow flies.`;
   // T1459: ONE spelling of the run's totals, read by the toolbar on a wide widget and
   // by the list header on a narrow one. Two copies of a number the driver acts on is
   // how they end up disagreeing.

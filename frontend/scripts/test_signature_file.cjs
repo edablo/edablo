@@ -31,6 +31,11 @@ const ok = (n, c, d) => { c ? pass++ : fail++; console.log((c ? 'PASS  ' : 'FAIL
   ok('replace: files that only look like a signature stay', m.keptFiles([alike, stolen, pdf, sig], 'replace').map(f => f.name).join() === [alike, stolen, pdf].map(f => f.name).join());
   ok('replace: every earlier signature goes', m.keptFiles([sig, sign('9')], 'replace').length === 0);
   ok('append: everything stays', m.keptFiles([p1, sig, p2], 'append').length === 3);
+  const photo = { ...p1, sig: 's1', exp: 99, mime_type: 'image/png', size: 5 };
+  ok('T2545: a kept file keeps its token and details', ['replace', 'append'].every(k => JSON.stringify(m.keptFiles([photo, sig], k)[0]) === JSON.stringify(photo)), m.keptFiles([photo], 'replace'));
+  const navSrc = require('fs').readFileSync(path.join(__dirname, '../src/components/recordDesigner/constants.js'), 'utf8');
+  const tabs = /^\s*signature:\s*\[([^\]]*)\]/m.exec(navSrc)?.[1] ?? '';
+  ok('T2545: the setup offers no empty Title & frame tab', /'data'/.test(tabs) && !/'display'/.test(tabs), tabs);
   ok('an empty field', m.keptFiles([], 'replace').length === 0 && m.keptFiles(null, 'replace').length === 0 && m.pickSignature([]) === null);
 
   ok('shown: the signature, not a photo added later', m.pickSignature([sig, p1, stolen]) === sig);

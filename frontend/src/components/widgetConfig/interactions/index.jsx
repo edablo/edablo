@@ -85,7 +85,9 @@ export const INTERACTIONS_BY_VIEW = {
 
   table: [
     { heading: 'User actions' },
-    { list: [{ ops: (ctx) => ctx.ua.filter(r => !(ctx.readOnly && (r.key === 'allowFillHandle' || r.key === 'allowExcelImport'))) },
+    // T2541: a drill list has no widget id to keep a viewer's own sets under, so no switch there (T776).
+    { list: [{ ops: (ctx) => ctx.ua.filter(r => !(ctx.readOnly && (r.key === 'allowFillHandle' || r.key === 'allowExcelImport'))
+                                         && !(ctx.isDrill && r.key === 'allowSavedFilters')) },
              { ops: (ctx) => (ctx.isDrill ? [ctx.PANEL_PDF_OP] : []) }] },   // T1929: drill lists only
     { heading: 'Row operations', pt: true },
     { list: [

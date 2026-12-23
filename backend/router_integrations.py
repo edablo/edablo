@@ -150,9 +150,23 @@ def _test_pdf(current):
     return False, "The PDF service does not answer. Is the gotenberg container running? (docker compose ps)"
 
 
+def _test_office(current):
+    from . import office_convert
+    if office_convert.is_available():
+        return True, "The Office preview service works."
+    return False, "The Office preview service does not answer. Are the containers office and office-gate running? (docker compose ps)"
+
+
+def _test_cad(current):
+    from . import cad_derivative
+    if cad_derivative.worker_alive():
+        return True, "The converter of large 3D models works."
+    return False, "The converter of large 3D models does not answer. Is the cad container running? (docker compose ps)"
+
+
 TESTS = {"satellite": _test_satellite, "geocoding": _test_geocoding, "routing": _test_routing,
          "ai": _test_ai, "mail": _test_mail, "n8n": _test_n8n, "telegram": _test_telegram,
-         "pdf": _test_pdf}
+         "pdf": _test_pdf, "office": _test_office, "cad": _test_cad}
 
 
 @router.post("/{integration}/test")

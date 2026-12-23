@@ -2,7 +2,7 @@
 <!-- settings: components/widgetConfig/ColumnsSection.jsx, components/widgetConfig/ColumnSettingsPopover.jsx, components/widgetConfig/CodeColumnCfg.jsx, components/widgetConfig/AddLinkedOverrideCfg.jsx, components/widgetConfig/LinkFilterModal.jsx, components/widgetConfig/LinkMiniatureBuilder.jsx -->
 # Columns
 
-Each field of a table is a column. On the **Columns** tab of the setup window you choose which columns a widget shows, in which order, and which of them people can edit. The gear next to a column opens its own settings.
+Each field of a table is a column. On the **Columns** tab of the setup window you choose which columns a widget shows, in which order, and which of them people can edit. The icon with two sliders next to a column opens its own settings.
 
 ![List of columns in the setup window of the table Fleet](../../../screenshots/setup-columns.png)
 
@@ -17,12 +17,13 @@ Each field of a table is a column. On the **Columns** tab of the setup window yo
 | Eye | Shows or hides one column. |
 | Pencil | Decides if people can change values here. The hint is **Unlock editing** for a locked column and **Lock editing** for an open one. Fields that are calculated, such as formulas, have no pencil. |
 | Crosshair, **Scroll to column** | Moves the table to this column, so that you find it in a wide table. |
-| Gear, **Column settings** | Opens the settings of the column. See below. |
+| Two sliders, **Column settings** | Opens the settings of the column. See below. |
 
 Shown columns stand at the top. Hidden ones are in their own list below. A hidden column that you switch on returns to its place in the order of the table.
 
 Good to know:
 
+- A new table widget shows no columns. Click **Show all**, or switch on the ones that you need.
 - A field that you add to the table later is hidden in this widget until you show it.
 - Hiding a column only tidies the screen. People can still find records by its value, and you can filter by it. To keep a value secret, limit the field itself with **Visible to roles**. See [field rules](../database/field-rules.md).
 - Even an unlocked column cannot be changed by a person whose role may not edit the field.
@@ -33,7 +34,7 @@ A column with a triangle has a problem. Red means that it points to something th
 
 ## Column settings
 
-Open them with the gear, or with a right-click on a column header in the table. The window has up to three parts.
+Open them with the icon with two sliders, or with a right-click on a column header in the table. The window has up to three parts.
 
 ![Settings of the number column Daily rate, shown as a bar with its value](../../../screenshots/setup-column-settings.png)
 

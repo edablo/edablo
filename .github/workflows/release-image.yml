@@ -3,6 +3,9 @@
 #   git tag v1.2.3         && git push origin v1.2.3          -> :1.2.3 and :stable
 #   git tag v1.2.3-beta.1  && git push origin v1.2.3-beta.1   -> :1.2.3-beta.1 and :beta
 #
+# Each comes as two images: the panel, and with "-cad" added to the tag the converter of large
+# 3D models (selfhosted/cad/Dockerfile, compose profile `cad`). Always both, from one commit.
+#
 # The number is the file VERSION (a beta adds its suffix); any other tag is refused. `stable`
 # also requires the commit to be on `main`.
 #
@@ -29,6 +32,11 @@ on:
       - 'requirements.lock'
       - 'mcp/requirements.lock'
       - '.github/workflows/release-image.yml'
+      - 'backend/cad_*.py'
+      - 'backend/compose_profiles.py'
+      - 'backend/office_convert.py'
+      - 'backend/scripts/cad_step_to_glb.py'
+      - 'backend/scripts/e2e_selfhosted_previews.py'
 
 permissions:
   contents: read
@@ -41,7 +49,7 @@ jobs:
   # Builds and tries the image. No right to write anything: this job runs the whole build.
   build:
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 75
     outputs:
       publish: ${{ steps.v.outputs.publish }}
       version: ${{ steps.v.outputs.version }}
@@ -88,6 +96,26 @@ jobs:
           fi
           { echo "publish=true"; echo "version=$tag"; echo "channel=$channel"; } >> "$GITHUB_OUTPUT"
 
+      # The text of the GitHub Release: what CHANGELOG.md says under this version. Taken before
+      # the build, so a stable tag without it publishes nothing at all.
+      - name: Release notes
+        if: steps.v.outputs.channel == 'stable'
+        shell: bash
+        env:
+          VERSION: ${{ steps.v.outputs.version }}
+        run: |
+          set -euo pipefail
+          notes="$RUNNER_TEMP/release-notes.md"
+          awk -v head="## [$VERSION]" 'index($0, head) == 1 { on = 1; next }
+            /^## / || /^\[[^]]+\]: / { on = 0 } on' CHANGELOG.md > "$notes"
+          grep -q '[^[:space:]]' "$notes" || { echo "::error::CHANGELOG.md has no text under ## [$VERSION]"; exit 1; }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: steps.v.outputs.channel == 'stable'
+        with:
+          name: release-notes
+          path: ${{ runner.temp }}/release-notes.md
+          retention-days: 1
+
       - name: Build
         shell: bash
         env:
@@ -98,6 +126,12 @@ jobs:
             --label org.opencontainers.image.version="$VERSION" \
             --label org.opencontainers.image.revision="$GITHUB_SHA" \
             -t "$IMAGE:$VERSION" .
+          docker build -f selfhosted/cad/Dockerfile \
+            --label org.opencontainers.image.source="https://github.com/$GITHUB_REPOSITORY" \
+            --label org.opencontainers.image.version="$VERSION" \
+            --label org.opencontainers.image.revision="$GITHUB_SHA" \
+            -t "$IMAGE:$VERSION-cad" .
+          docker images "$IMAGE"
 
       - name: The package is consistent
         run: python3 backend/scripts/test_selfhosted_package.py
@@ -134,12 +168,45 @@ jobs:
           echo "admin sign-in: $code"; [ "$code" = 200 ]
           docker compose down -v
 
-      - name: Keep the tested image for the next job
+      # T2531: the profiles `office` and `cad`: off, on, who reaches whom, too little memory.
+      - name: Optional previews on a real installation
+        shell: bash
+        env:
+          VERSION: ${{ steps.v.outputs.version }}
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install -q requests==2.34.2 python-docx==1.2.0 openpyxl==3.1.5 python-pptx==1.0.2 playwright==1.66.1
+          rm -rf "$RUNNER_TEMP/previews"; cp -r selfhosted "$RUNNER_TEMP/previews"; mkdir -p "$RUNNER_TEMP/shots"
+          cd "$RUNNER_TEMP/previews"
+          ./init-env.sh </dev/null
+          pw=$(openssl rand -hex 10)
+          sed -i -e 's|^EDABLO_ADMIN_EMAIL=.*|EDABLO_ADMIN_EMAIL=admin@example.com|' \
+                 -e "s|^EDABLO_ADMIN_PASSWORD=.*|EDABLO_ADMIN_PASSWORD=$pw|" \
+                 -e "s|^EDABLO_VERSION=.*|EDABLO_VERSION=$VERSION|" .env
+          code=0
+          E2E_INSTALL_DIR=$PWD E2E_ADMIN_PASSWORD=$pw E2E_OUT="$RUNNER_TEMP/shots" \
+            "$RUNNER_TEMP/venv/bin/python" "$GITHUB_WORKSPACE/backend/scripts/e2e_selfhosted_previews.py" || code=$?
+          if [ "$code" != 0 ]; then
+            docker compose --profile office --profile cad ps -a
+            docker compose --profile office --profile cad logs --tail 60 panel office office-gate cad cad-gate
+          fi
+          docker compose --profile office --profile cad down -v
+          exit "$code"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: always()
+        with:
+          name: previews-screenshots
+          path: ${{ runner.temp }}/shots
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Keep the tested images for the next job
         if: steps.v.outputs.publish == 'true'
         shell: bash
         env:
           VERSION: ${{ steps.v.outputs.version }}
-        run: docker save "$IMAGE:$VERSION" | gzip -1 > "$RUNNER_TEMP/image.tar.gz"
+        run: docker save "$IMAGE:$VERSION" "$IMAGE:$VERSION-cad" | gzip -1 > "$RUNNER_TEMP/image.tar.gz"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         if: steps.v.outputs.publish == 'true'
         with:
@@ -147,6 +214,37 @@ jobs:
           path: ${{ runner.temp }}/image.tar.gz
           retention-days: 1
           compression-level: 0
+
+  # The GitHub Release of a stable tag, after its image is out. The only job here that may
+  # write to the repository: it checks out nothing and builds nothing. The documentation
+  # workflow may have made the release already (it attaches the PDF): then the text is replaced.
+  release:
+    needs: [build, image]
+    if: needs.build.outputs.channel == 'stable'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: release-notes
+          path: ${{ runner.temp }}
+      - name: GitHub Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          text() {
+            gh release "$1" "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" \
+              --notes-file "$RUNNER_TEMP/release-notes.md" "${@:2}"
+          }
+          if gh release view "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            text edit
+          else
+            text create --verify-tag || text edit
+          fi
 
   # Pushes exactly the image tested above. The only job that may write packages: it checks out
   # nothing and builds nothing.
@@ -182,5 +280,9 @@ jobs:
           set -euo pipefail
           printf '%s' "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           docker tag "$IMAGE:${{ steps.v.outputs.version }}" "$IMAGE:${{ steps.v.outputs.channel }}"
+          docker tag "$IMAGE:${{ steps.v.outputs.version }}-cad" "$IMAGE:${{ steps.v.outputs.channel }}-cad"
+          # The panel's own tags last: whoever sees a new version finds its converter there too.
+          docker push "$IMAGE:${{ steps.v.outputs.version }}-cad"
+          docker push "$IMAGE:${{ steps.v.outputs.channel }}-cad"
           docker push "$IMAGE:${{ steps.v.outputs.version }}"
           docker push "$IMAGE:${{ steps.v.outputs.channel }}"

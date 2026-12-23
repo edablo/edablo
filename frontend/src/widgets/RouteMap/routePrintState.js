@@ -93,6 +93,7 @@ export function buildRoutePrintState({
       // 'local' means the routing server was unreachable: straight-line distances and
       // NO durations. Paper has to say so, or crow-flies kilometres read as road ones.
       engine: result.engine,
+      ...(result.reason ? { reason: result.reason } : {}),   // T2542: why the lines are straight
       // T1372: WHEN this run was planned, epoch ms -- present only while the run
       // is the saved one. It cannot appear beside a stale plan even in principle:
       // when rows have come or gone the widget does not restore, so there is no

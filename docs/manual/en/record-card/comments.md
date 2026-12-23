@@ -23,15 +23,17 @@ Comments cannot be added to a form.
 ![Mentioning a person in a comment](../../../screenshots/card-comments-mention.png)
 
 - **Title & frame**: your own title and description. The default title is **Comments**.
-- **Display**: how the widget looks.
 - **Access**: which roles see it.
 - **Visible**: show it only when the record matches a condition.
 
 ## On the card
 
+**Resolve**, **Edit** and **Delete** are icons next to a comment. Point at an icon to read its name.
+
 | Control | What it does |
 |---|---|
 | **Send** | Adds your comment. |
+| The bar above the text | Headings, lists, alignment and links. **AI** helps with the wording. |
 | **Resolve** / **Unresolve** | Marks a point as finished, or opens it again. Everybody who sees the comments can do it. |
 | **Edit** | Changes your own comment. **Cancel** keeps the old text. |
 | **Delete** | Removes your own comment. The owner can delete any comment. |

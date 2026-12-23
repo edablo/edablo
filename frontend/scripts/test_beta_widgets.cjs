@@ -75,11 +75,12 @@ ok('timeline view type is released (T2125)', !/timeline[\s\S]{0,120}beta:\s*true
 // about which widget is flagged, which is the very trap the page-widget check
 // three lines up was rewritten to avoid. Named list, same reason: adding a beta
 // record widget now means editing this line, on purpose.
-const RECORD_BETA = ['signature', 'stages'];
+// T2556 (2026-12-23): `signature` and `stages` released to live by the maintainer's decision -- none left.
+const RECORD_BETA = [];
 const RECW_ENTRIES = entrySpans(recw);
 for (const t of RECORD_BETA)
   ok(`the ${t} record widget is marked beta`, /beta:\s*true/.test(RECW_ENTRIES[t] || ''), Object.keys(RECW_ENTRIES));
-ok('...and no OTHER record widget is', flagged(recw) === RECORD_BETA.length, flagged(recw));
+ok('no record widget is marked beta by accident', flagged(recw) === RECORD_BETA.length, flagged(recw));
 
 // ── the PICKER gates on the channel, both lists ────────────────────────────
 ok('picker reads the release channel', /useDbHealth/.test(picker) && /channel === 'beta'/.test(picker));
@@ -131,12 +132,17 @@ ok('and says why, instead of rendering nothing', /BetaWidgetNotice/.test(canvas)
 ok('the notice names the widget', /label=\{entry\.label\}/.test(canvas));
 
 // ── releasing a widget stays ONE deletion, which is the whole point ────────
-// T2125: no page widget carries the flag now, so the one-line contract is pinned on the record
-// registry, which still has a flag carrying the sentence.
-const line = (recw.match(/^.*beta:\s*true.*delete this line.*$/m) || [''])[0];
-ok('the flag sits on its own line, deletable alone', /^\s*beta:\s*true,/.test(line), line);
-ok('the line says what deleting it does', /delete this line to release/.test(line), line);
-
+// T2556: nothing carries the flag now, so there is no line to pin. What holds instead: the three
+// released last are there, whole, and pass the picker's own rule on the live channel.
+const { loadModule } = require('./src_module.cjs');
+const offeredOnLive = (meta) => !!meta && !!meta.label && !meta.beta;   // `offerable` with onBeta = false
+const { WIDGET_PRESETS } = loadModule(path.join(SRC, 'widgets/presets.js'));
+const progress = WIDGET_PRESETS.find((p) => p.key === 'progress');
+ok('live: the widget picker offers Progress bar, without the flask', offeredOnLive(progress), progress);
+ok('no preset is marked beta by accident', WIDGET_PRESETS.every((p) => !p.beta), WIDGET_PRESETS);
+for (const [t, label] of [['signature', 'Signature'], ['stages', 'Stages']])
+  ok(`live: the + menu of a record card offers ${label}, without the flask`,
+     new RegExp(`label: '${label}'`).test(RECW_ENTRIES[t] || '') && !/beta:/.test(RECW_ENTRIES[t]), RECW_ENTRIES[t]);
 
 // ── every beta VIEW TYPE is accounted for, by name ─────────────────────────
 // The old assertion was a regex for `timeline ... beta: true`, so the other four

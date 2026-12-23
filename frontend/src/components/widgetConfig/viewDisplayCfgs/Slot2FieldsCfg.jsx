@@ -85,7 +85,7 @@ function Slot2FieldsCfg({ fields, loaded, value, onChange, label = 'Rows 2â€“3 â
             ))}
           </SortableContext>
         </DndContext>
-        <SearchableSelect value="" onChange={addSlot2Field} options={[{ value: '', label: '+ add field' }, ...fields.filter(f => !slot2Fields.some(x => x.fieldId === String(f.id))).map(f => ({ value: String(f.id), label: f.title, icon: <FieldTypeIcon uidt={f.uidt} baseUidt={f.base_uidt} size={12} /> }))]} />
+        <SearchableSelect value="" onChange={addSlot2Field} placeholder="+ add field" options={fields.filter(f => !slot2Fields.some(x => x.fieldId === String(f.id))).map(f => ({ value: String(f.id), label: f.title, icon: <FieldTypeIcon uidt={f.uidt} baseUidt={f.base_uidt} size={12} /> }))} />
       </div>
     </F>
   );

@@ -78,7 +78,7 @@ Only settings that fit the type of the field are shown.
 
 | Setting | What it does | Default |
 |---|---|---|
-| **Chip style** | **Chip** colours only the value. **Filled** colours the whole box. | **Chip** |
+| **Chip style** | For single select fields: **Chip** colours only the value. **Filled** colours the whole box. | **Chip** |
 | **Display** > **Dropdown** | Shows the chosen value. A click opens the list. | chosen |
 | **Display** > **List** | Shows all options under each other, with the chosen ones marked. | |
 | **Display** > **Chips** | Shows all options next to each other. For multiple select fields. | |
@@ -96,7 +96,7 @@ Only settings that fit the type of the field are shown.
 | Card content | For cards: a picture and the fields to show. A preview is next to it. It works as in [cards](../views/cards.md#what-a-card-shows). | primary field |
 | **Picker filter** | Press **Set filter**. The hint says: **Narrow which records can be picked HERE (ANDed with the field's global picker filter)**. So both filters apply: this one and the one set in the field itself. | none |
 | **+ New record** | A button that creates a record in the other table and links it. **Inherit from field** follows the field, **Off in this place** hides the button, and **Only roles…** limits it. If it is switched off in **Edit field…**, you cannot turn it on here. | **Inherit from field** |
-| **AI suggest** | Suggests records to link. Owners and designers see this setting. See [AI](../administration/ai.md). | off |
+| **AI suggest** | Helps the search in the picker: when a search finds nothing, AI looks for records that fit. Each such search has a small cost. Owners and designers see this setting. See [AI](../administration/ai.md). | off |
 
 To show linked records as a table, a calendar or a chart, use [Linked records](linked.md).
 

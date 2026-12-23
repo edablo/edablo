@@ -23,6 +23,7 @@
 // pixel below still derives from ONE source -- that source is now a parameter.
 import { toWhereString } from '../../components/FilterControl/utils';
 import { imageProxyUrl, attachmentThumbUrl } from '../../utils/attachmentThumb';
+import { isPictureFile } from '../../utils/pictureFile';   // T2536
 
 export const SIZE_CHIPS = { S: 2, M: 3, L: 6 };
 // The thumbnail is the tallest thing in a chip, so it -- not the text -- sets
@@ -92,7 +93,7 @@ export function resolveImageSrc(v, depth = 0) {
   if (typeof v === 'object') {
     // A file object identifies itself by `name` (Baserow's internal file name).
     if (v.name) {
-      const isImg = v.is_image || (v.mime_type || '').startsWith('image/');
+      const isImg = isPictureFile(v);
       // The px hint only picks the branch inside imageProxyUrl (<=64 => the
       // ratio-preserving /api/thumbnail downscale). Every EVENT_SIZE is well
       // under that bound, so the URL -- and the cache entry -- is the same for

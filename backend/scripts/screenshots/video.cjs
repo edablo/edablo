@@ -596,7 +596,6 @@ async function story({ t, page, ctx, go, say, wait, glide, click, type, loaded, 
   await step('database', async () => {
     await flash('db-editor-toolbar.png', 'The database itself: tables and fields', 1500, 0.3, 0.3);
     await flash('db-table-access.png', 'Who may open each table', 1400, 0.5, 0.5);
-    await flash('admin-server-stats.png', 'And a live look at the server', 1500, 0.5, 0.5);
   });
 
   // ---- 9. build it yourself --------------------------------------------------------------------------------

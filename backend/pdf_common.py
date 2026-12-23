@@ -386,6 +386,8 @@ tr.tot td{background:#f3f4f6;font-weight:700;border-top:1px solid #9ca3af}
 .chart .ax{stroke:#9ca3af;stroke-width:1}
 .chart .gl{stroke:#e5e7eb;stroke-width:0.5}
 .chart .tk{font-size:8px;fill:#6b7280;font-family:'DejaVu Sans',sans-serif}
+.chart .pgl{display:flex;justify-content:space-between;gap:8px;font-size:9px;line-height:1.3;color:#374151;margin:3px 0 1px}   /* T2556 */
+.chart .pgl span{min-width:0;overflow-wrap:anywhere}.chart .pgl b{white-space:nowrap}
 .legend{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
 .legend .lg{font-size:9px;color:#374151;display:inline-flex;align-items:center;gap:3px}
 .legend i{width:8px;height:8px;border-radius:2px;display:inline-block}

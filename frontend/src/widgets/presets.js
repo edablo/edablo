@@ -12,7 +12,8 @@
  */
 export const WIDGET_PRESETS = [
   {
-    key: 'progress', type: 'chart', label: 'Progress bar', beta: true,
+    key: 'progress', type: 'chart', label: 'Progress bar',
+    // T2556 (2026-12-23): released to live by the maintainer's decision; `beta: true` after the label brings the gate back.
     // What makes a stored `chart` THIS preset. Read by presetOf() below and by
     // backend/scripts/check_beta_in_live.py (a beta preset published on a client
     // tenant is reported like a beta type) -- one declaration, two readers.

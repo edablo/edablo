@@ -53,7 +53,7 @@ const REC_NAV_AVAILABLE = {
   // a question that already has a strong one.
   tabs:           ['display', 'visibility', 'visible_when'],
   buttons:        ['display', 'visibility', 'visible_when'],
-  signature:      ['data', 'display', 'visibility', 'visible_when'],   // T1305: Data = the attachment field + mode
+  signature:      ['data', 'visibility', 'visible_when'],   // T1305: Data = the attachment field + mode; T2545: no 'display' -- it has no title, the tab was empty
   history:        ['display', 'visibility', 'visible_when'],
   // T1141 S6: `comments` is a registered, mountable widget (registry.js) that had
   // no entry here at all, so recNavAvailable's `?? ['display']` fallback answered

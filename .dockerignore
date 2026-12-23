@@ -30,6 +30,7 @@ docs/manual/en/images
 !selfhosted/README.md
 !selfhosted/backup.sh
 !selfhosted/baserow-patch
+!selfhosted/cad
 !selfhosted/db-setup.sh
 !selfhosted/docker-compose.yml
 !selfhosted/entrypoint.sh
@@ -43,6 +44,7 @@ docs/manual/en/images
 # needs exactly these files from it; backend/scripts/test_selfhosted_package.py fails
 # when the code starts importing another one.
 backend/scripts/*
+!backend/scripts/cad_step_to_glb.py
 !backend/scripts/dxf_thumb_render.py
 !backend/scripts/notification_scan.py
 !backend/scripts/automation_alert_scan.py

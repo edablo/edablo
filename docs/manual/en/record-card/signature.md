@@ -17,8 +17,6 @@ Signature is a pad on the card. A person signs with a finger or the mouse, and t
 2. In the record layout designer, press **+** and pick **Signature**.
 3. In **Data Source**, choose the **Attachment field**.
 
-Signature is in beta, so the **+** menu offers it only on the beta channel. Once it is on a card, it works for everybody.
-
 ## Main settings
 
 ![The setup of a signature pad](../../../screenshots/card-signature-setup.png)
@@ -31,7 +29,7 @@ Signature is in beta, so the **+** menu offers it only on the beta channel. Once
 | **Viewers may sign** | When off, the stored signature is shown but the pad is not. | on |
 | **Roles that can sign here** | Limits who may sign. | everybody |
 
-**Title & frame**, **Display**, **Access** and **Visible** work as on other widgets.
+**Access** and **Visible** work as on other widgets.
 
 ## On the card
 

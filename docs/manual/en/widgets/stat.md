@@ -27,8 +27,8 @@ A Stat Tile shows one big number: a count, a sum or an average of your records. 
 | **Type** > **Count** | Counts the records. | chosen |
 | **Type** > **Summary** | Works on one field. Choose **Field** and **Summary type**. | |
 | **Type** > **Multi** | Combines up to 8 numbers with a formula. See [several numbers in one](#several-numbers-in-one). | |
-| **Field** | The field to sum up. Number and date fields are on the list. Before you choose, it reads **— select field —**. If the field was deleted later, a warning appears. **Clear** removes it from the setup. | not set |
-| **Summary type** | What to calculate. See the next table. | the first for the field |
+| **Field** | The field to sum up. Number and date fields are on the list. Before you choose, it reads **— select —**. If the field was deleted later, a warning appears. **Clear** removes it from the setup. | not set |
+| **Summary type** | What to calculate. See the next table. Check it after you choose the field: a new tile can start with **Empty**, which counts records without a value. | |
 
 Switching to **Multi** clears the filters of the tile, because each number then has its own.
 
@@ -70,7 +70,7 @@ The setup shows the result of each source. **Recalculate** reads them again. If 
 
 ![Stat tile with a sparkline of the last months](../../../screenshots/feature-stat-sparkline.png)
 
-Both need a **Date field**. It says to which month a record belongs. The list reads **No date field** if the table has none, and then the comparison and the sparkline are not available.
+Both need a **Date field**. It says to which month a record belongs. Before you choose, it reads **— select field —**. The list reads **No date field** if the table has none, and then the comparison and the sparkline are not available.
 
 ![Goal, comparison and sparkline settings](../../../screenshots/setup-stat-compare.png)
 
@@ -119,6 +119,6 @@ Each can be limited to roles. The icons are in the top right corner of the tile.
 - The big number follows the filters, not the comparison period. To show only this month, add a filter.
 - The sparkline needs at least two periods with data and a tile about 8 grid rows tall. If you switch it on and see no line, make the tile taller. A lower tile keeps the number and cuts the rest from the bottom.
 - If the sparkline cannot be switched on, the setup says why: the date field is missing, or the summary type cannot be drawn over time.
-- If the two periods cannot be compared, for example because one has no data, the comparison shows nothing. It does not show a zero, because no data is not the same as zero.
+- If the two periods cannot be compared, for example an average with no data in one of them, the comparison shows nothing. A **Count** can always be compared: a period without records counts as 0.
 - The number covers only records that the person may read.
 - The tile updates when the data changes.

@@ -50,7 +50,7 @@ RUN apt-get update \
  && apt-get install -y --no-install-recommends poppler-utils libicu76 postgresql-client-17 \
  && rm -rf /var/lib/apt/lists/* \
  && useradd --uid 1000 --create-home edablo \
- && install -d -o edablo -g edablo /data
+ && install -d -o edablo -g edablo /data /cad /cad/cache /cad/queue /cad/work
 COPY --from=wheels /install /usr/local
 
 WORKDIR /app
@@ -87,7 +87,7 @@ ENV EDABLO_MODE=single \
     EDABLO_USAGE_STATE=/data/state/usage_collector.json \
     EDABLO_MAINTENANCE_FILE=/data/state/maintenance.json \
     EDABLO_GEO_CACHE_ROOT=/data/cache \
-    EDABLO_CAD_DIR=/data/cad \
+    EDABLO_CAD_DIR=/cad \
     USAGE_ALERT_WEBHOOK_URL="" \
     N8N_WEBHOOK_HOSTS="" \
     PYTHONUNBUFFERED=1 \

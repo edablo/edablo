@@ -30,7 +30,7 @@ FORMULA_SYNTAX = (
     "- and(a, b) and or(a, b) are BINARY - nest for three or more, e.g. and(a, and(b, c)). not(x) negates.\n"
     "- Comparisons: = <> > < >= <=.\n"
     "- Text functions: length, trim, upper, lower, left(text, n), right(text, n), contains(text, search), "
-    "search(needle, haystack) (returns position), split_part(text, delimiter, n), totext(x), "
+    "search(text, part) (position of part in text), split_part(text, delimiter, n), totext(x), "
     "regex_replace(text, pattern, replacement) where pattern is a REGEX and the replace is GLOBAL. "
     "There is NO MID, FIND or SUBSTRING - emulate them with left/right/search/split_part/regex_replace.\n"
     "- Number functions: tonumber(text), round(x, places), abs(x), and the operators + - * /.\n"
@@ -241,8 +241,8 @@ FORMULA_FUNCTIONS = [
      "note": "Last n characters of the text."},
     {"name": "contains", "signature": "contains(text, search)", "group": "text",
      "note": "True when text contains the search string."},
-    {"name": "search", "signature": "search(needle, haystack)", "group": "text",
-     "note": "Position of needle in haystack, 0 when absent. (There is no FIND, MID or SUBSTRING.)"},
+    {"name": "search", "signature": "search(text, part)", "group": "text",
+     "note": "Position of `part` in `text`, 0 when absent. (There is no FIND, MID or SUBSTRING.)"},
     {"name": "split_part", "signature": "split_part(text, delimiter, n)", "group": "text",
      "note": "The n-th piece (1-based) after splitting text on delimiter."},
     {"name": "totext", "signature": "totext(value)", "group": "text",

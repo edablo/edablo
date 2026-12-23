@@ -13,7 +13,7 @@ A table shows records as rows and fields as columns. People can edit cells in pl
 ## Add it
 1. In **Add widget**, pick **Table**. See [the designer](../designer.md).
 2. Choose the table under **Data Source**.
-3. On the **Columns** tab, choose and order the columns.
+3. On the **Columns** tab, choose and order the columns. A new table shows no columns ("No columns selected") until you switch some on. **Show all** switches on all of them.
 
 The table is also one of the views of a [data widget](data-widget.md).
 
@@ -38,8 +38,9 @@ The shared tabs (**Views**, **Data Source**, **Filters**, **Title & frame**, **B
 |---|---|---|
 | **Widget height** | **Auto** grows with the rows up to the height of the screen. **Fixed** keeps the height you drag at the bottom edge and scrolls inside. It gets smaller when there is less to show. **Fill** stretches to the bottom of the screen, where the page allows it. | **Auto** |
 | **Row height** | How many lines of text a row shows: **XS** 1, **S** 2, **M** 3, **L** 4, **XL** 6. | **XS** |
-| **Grid** > **Row numbers** | Numbers in front of the rows. | on |
-| **Grid** > **Horizontal lines** and **Vertical lines** | Lines between rows and columns. | on |
+| **Grid** > **Row numbers** | Numbers in front of the rows. | off |
+| **Grid** > **Horizontal lines** | Lines between the rows. | on |
+| **Grid** > **Vertical lines** | Lines between the columns. | off |
 | **Grid** > **Freeze columns** | How many first columns stay in place when you scroll sideways. | 0 |
 | **Hierarchy** | Shows rows as a tree. See [rows as a tree](#rows-as-a-tree). | off |
 
@@ -48,9 +49,10 @@ The shared tabs (**Views**, **Data Source**, **Filters**, **Title & frame**, **B
 
 Each switch can be limited to roles. The full list is in [interactions](../designer/interactions.md).
 
-- For reading: **Search**, **Sort**, **Filter**, **Group**, **Resize columns**, **Summary footer**.
+- For reading: **Search**, **Sort**, **Filter**, **Group**, **Row height**, **Resize columns**, **Summary footer**.
 - For exchange: **Import (CSV / XLSX / XLS)**, **Export (CSV / XLSX)** and **Export PDF**. See [print and export](../designer/print-export.md).
-- For editing: **Fill handle**, **Add row**, **Create record**, **Duplicating rows**, **Deleting rows** and **Bulk edit selected rows**.
+- For editing: **Fill handle (selection mode)**, **Add row**, **Create record**, **Duplicating rows**, **Deleting rows**, **Bulk edit selected rows** and **Manual order**.
+- For a public form: **Public form link (row menu)**. See [forms](../designer/forms.md).
 - **Open record details** shows an icon that opens the record card. It is off by default and needs a record layout.
 
 What each of these does on the page is in [working with a table](../daily/table.md).

@@ -28,13 +28,14 @@ Master detail shows a list of records on the left and the selected record on the
 | **Manage layouts** | Opens the list of layouts. See [record layouts](../designer/record-layouts.md). | |
 | **+ New layout** | Creates a layout for this table and opens it. | |
 | **List width (px)** | The width of the left side, from 200 to 800. | 360 |
+| **Widget height** | **Auto**, **Fixed** or **Fill**. See [widget height](../designer/widgets.md#widget-height). | **Auto** |
 | Cards | The content of the list: **Photo**, **Row 1 — big value** and more fields. See [what a card shows](../views/cards.md#what-a-card-shows). | primary field |
 
 ## Other tabs
 
 - **Filters**, **Grouping**, **Sort** and **Colours** shape the list. See [filters](../designer/filters.md), [grouping and sorting](../designer/grouping-sorting.md) and [colours](../designer/colors.md).
 - **User Filters** adds tabs and dropdowns above the list. See [user filters](../designer/user-filters.md).
-- **Interactions**: what people can do in the list: **Search**, **Sort**, **Filter**, **Group**, **Save own filters**, **Add row**, duplicating and deleting rows. See [interactions](../designer/interactions.md).
+- **Interactions**: what people can do in the list: **Search**, **Sort**, **Filter**, **Group**, **Save own filters**, **Add row**, **Create record**, duplicating and deleting rows. **Open record on card click** (on) opens the **Layout** you choose. There are also [quick actions](../views/cards.md#quick-actions). See [interactions](../designer/interactions.md).
 - **Buttons**, **Title & frame** and **Access** work as in other widgets. There is no **Visible** tab.
 
 What people can edit on the right depends on the widgets of the record layout. See [record card](../record-card/overview.md).

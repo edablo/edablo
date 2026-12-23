@@ -39,6 +39,11 @@ try:
 except Exception as exc:                       # noqa: BLE001 -- routed to the policy
     skip_import("test_signin_happy_path", exc)
 
+# The test's own workspace: neither our tenant id nor the public default (T2551).
+TENANT = "acme"
+HOST = TENANT + ".example.test"
+ACCOUNT = "%s:someone@example.com" % TENANT
+
 failures = []
 
 
@@ -51,7 +56,7 @@ def check(name, cond, detail=''):
 
 class FakeRequest:
     """Only what the sign-in path reads: headers and the peer address."""
-    def __init__(self, host="northwind.example.com", xff="9.9.9.9, 10.0.0.7"):
+    def __init__(self, host=HOST, xff="9.9.9.9, 10.0.0.7"):
         self.headers = {"host": host, "x-forwarded-for": xff}
         self.client = type("C", (), {"host": "10.0.0.7"})()
 
@@ -102,7 +107,7 @@ class Stubs:
 
 def fresh_guards():
     SIGN_IN_IP.passed("10.0.0.7")
-    SIGN_IN_ACCOUNT.passed("northwind:someone@example.com")
+    SIGN_IN_ACCOUNT.passed(ACCOUNT)
 
 
 # --------------------------------------------------------------------------
@@ -113,8 +118,8 @@ with Stubs(
     (router_auth, "tenant_login",
      lambda u, p, remember=False, tenant_id=None: (
          seen.update(remember=remember, tenant_id=tenant_id) or
-         ("TOKEN-123", "northwind", False, None))),
-    (tenant_context, "tenant_id_from_host", lambda host, include_inactive=False: "northwind"),
+         ("TOKEN-123", TENANT, False, None))),
+    (tenant_context, "tenant_id_from_host", lambda host, include_inactive=False: TENANT),
     (tenant_manager, "record_login", lambda login, ip, tenant_id=None: seen.update(ip=ip)),
 ):
     r = router_auth.login(FakeRequest(), username="someone@example.com",
@@ -122,7 +127,7 @@ with Stubs(
 
 check('it answers 200', r.status_code == 200, r.status_code)
 check('and says which tenant the session belongs to',
-      body_of(r).get("ok") is True and body_of(r).get("tenant_id") == "northwind", body_of(r))
+      body_of(r).get("ok") is True and body_of(r).get("tenant_id") == TENANT, body_of(r))
 ck = cookies_of(r)
 check('exactly ONE session cookie is written', len(ck) == 1, ck)
 one = ck[0] if ck else ""
@@ -135,7 +140,7 @@ check('Path=/ so one cookie covers the app', "path=/" in one.lower(), one)
 check('"Remember me" asks for the 30-day lifetime',
       "max-age=%d" % session_cookie.REMEMBER_MAX_AGE in one.lower(), one)
 check('the tenant came from the HOST, not from the form',
-      seen.get("tenant_id") == "northwind", seen)
+      seen.get("tenant_id") == TENANT, seen)
 check('remember reached the auth layer as a bool, not the string "on"',
       seen.get("remember") is True, seen)
 check('the last-login stamp used the hop Caddy wrote, not the claimed one',
@@ -145,8 +150,8 @@ check('the last-login stamp used the hop Caddy wrote, not the claimed one',
 print("\nwithout \"Remember me\"")
 fresh_guards()
 with Stubs(
-    (router_auth, "tenant_login", lambda u, p, remember=False, tenant_id=None: ("T2", "northwind", False, None)),
-    (tenant_context, "tenant_id_from_host", lambda host, include_inactive=False: "northwind"),
+    (router_auth, "tenant_login", lambda u, p, remember=False, tenant_id=None: ("T2", TENANT, False, None)),
+    (tenant_context, "tenant_id_from_host", lambda host, include_inactive=False: TENANT),
     (tenant_manager, "record_login", lambda *a, **k: None),
 ):
     r = router_auth.login(FakeRequest(), username="someone@example.com", password="right")
@@ -159,8 +164,8 @@ print("\nan account WITH a second factor -- the case a passing suite would hide"
 fresh_guards()
 with Stubs(
     (router_auth, "tenant_login",
-     lambda u, p, remember=False, tenant_id=None: (None, "northwind", False, "totp_required")),
-    (tenant_context, "tenant_id_from_host", lambda host, include_inactive=False: "northwind"),
+     lambda u, p, remember=False, tenant_id=None: (None, TENANT, False, "totp_required")),
+    (tenant_context, "tenant_id_from_host", lambda host, include_inactive=False: TENANT),
 ):
     r = router_auth.login(FakeRequest(), username="someone@example.com",
                           password="right", remember="on")
@@ -181,6 +186,8 @@ check('and carries the "remember me" the password step was given',
 print("\nthe second factor, answered correctly")
 fresh_guards()
 with Stubs(
+    # the second step compares the host's workspace with the challenge's (T2457)
+    (tenant_context, "tenant_id_from_host", lambda host, include_inactive=False: TENANT),
     (router_twofa, "get_tenant_user",
      lambda login, tenant_id: {"id": 7, "active": True, "must_reset": False}),
     (twofa, "verify_code", lambda tenant_id, uid, code: code == "123456"),

@@ -124,8 +124,24 @@ Choose English, German, Spanish, Italian or Polish. The language is yours only. 
 
 The panel switches to one column, and the sidebar opens from the menu button. **Close menu** hides it. Your company can also put up to 4 pages in a [bar at the bottom](designer/pages-and-menu.md#phone-thumb-bar). For the wide layout, tick **Desktop site** in your browser. Designing is a desktop task.
 
+## Build your first app
+
+For the owner of a new panel. Do the steps in this order, because each one needs the one before it. The example is a small rental company.
+
+1. **Switch to Designer** in the top bar. You need the [design right](designer.md#turn-it-on). In **Live** the owner of such a panel does not see the group **Workspace** in the menu.
+2. **Make the tables.** Open **Workspace → Databases** and add **Equipment**, **Customers** and **Rentals**. See [Tables](database/tables.md#add-a-table).
+3. **Add the fields**, for example a daily price in **Equipment** and two dates in **Rentals**. See [Fields](database/fields.md#add-a-field).
+4. **Link the tables.** In **Rentals**, add one link to **Equipment** and one to **Customers**. See [Link tables together](database/overview.md#link-tables-together).
+5. **Type two or three records**, so that you see something on your page.
+6. **Open the tables for your team.** A new table is closed. See [Who can see a table](database/tables.md#who-can-see-a-table).
+7. **Make a page** with a table on it, and switch its columns on. See [Your first page](designer.md#your-first-page).
+8. **Publish.** Until then only designers see the page. See [Publishing](designer/publishing.md).
+
+To save the first hour, start from a [template](designer/templates.md): it brings the tables and the pages.
+
 ## Next steps
 
-- [Design your first page](designer.md)
+- [Plan your tables](database/overview.md#plan-your-tables)
+- [Design your first page](designer.md#your-first-page)
 - [Invite your team](administration/users.md)
 - [Data widget and views](views/data-widget.md)

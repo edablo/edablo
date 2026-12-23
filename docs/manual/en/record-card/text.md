@@ -28,6 +28,10 @@ Text shows your own words mixed with values from the record. For example, a sent
 - **Access** and **Visible**: who sees it and when. See [visibility](../designer/visibility.md).
 - Title, size, alignment and frame work as in the [Text widget](../widgets/text.md) on a page.
 
+### Conditions
+
+A condition shows a text only for some records: `{{if Deposit}} Deposit paid {{else}} No deposit {{end}}`. You can also write `{{if not Deposit}}`, `{{if Status = "Out"}}` and `{{if Status != "Out"}}`. More in [widgets](../designer/widgets.md).
+
 ### Functions for values
 
 A function stands after the field, behind a vertical line. You can use several, one after another. Example: `{{Machines | unique | sort | join(", ")}}` shows each machine once, in order, with commas between. **How tokens work** shows the list in the panel.

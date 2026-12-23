@@ -62,6 +62,7 @@ One set of tabs and drop-down lists in the header can filter many widgets at onc
 Good to know:
 
 - The filter works on every widget in this section that reads the chosen table. Widgets with another table are not changed, with one exception: see the next part.
+- To try it, use [View-As](publishing.md#preview-as-a-role) or **Live**. In Designer a click on the header opens the setup window, also a click on a drop-down list.
 - It is added to the filters of each widget. It never shows records that a widget filters out.
 - If you choose another table, the filters that you set up no longer fit. The window asks first. **Switch and clear** changes the table and removes the old tabs and lists. **Cancel** keeps everything.
 

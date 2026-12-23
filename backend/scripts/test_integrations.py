@@ -70,13 +70,13 @@ def item(e, id_):
 # -- 1. states ----------------------------------------------------------------
 check("an empty .env: off, or a free public server",
       states({}) == {"satellite": "off", "geocoding": "builtin", "routing": "builtin", "ai": "off", "mail": "off",
-                     "n8n": "off", "telegram": "off", "pdf": "off", "errors": "off"}, states({}))
+                     "n8n": "off", "telegram": "off", "pdf": "off", "office": "off", "cad": "off", "errors": "off"}, states({}))
 FULL = {"GOOGLE_MAP_TILES_API_KEY": "SECRET-g", "GEO_PROVIDER": "geoapify", "GEO_API_KEY": "SECRET-geo",
         "OSRM_URL": "http://osrm:5000/SECRET-path", "ANTHROPIC_API_KEY": "SECRET-a",
         "EDABLO_MAIL_WEBHOOK_URL": "https://user:SECRET-pw@n8n.example.com/webhook/SECRET-hook",
         "EDABLO_PUBLIC_URL": "https://panel.example.com/", "N8N_WEBHOOK_HOSTS": "n8n.example.com",
         "N8N_WEBHOOK_SECRET": "SECRET-n", "TELEGRAM_BOT_TOKEN": "SECRET-t", "TELEGRAM_REPORT_CHAT_ID": "SECRET-c",
-        "COMPOSE_PROFILES": "pdf,https", "GLITCHTIP_BACKEND_DSN": "https://SECRET-d@errors.example.com/1"}
+        "COMPOSE_PROFILES": "pdf,https, office,cad", "OFFICE_CONVERT_URL": "http://office-gate:3000", "GLITCHTIP_BACKEND_DSN": "https://SECRET-d@errors.example.com/1"}
 check("a full .env: everything on", set(states(FULL).values()) == {"on"}, states(FULL))
 check("a full .env: nothing missing", not any(i["missing"] for i in integrations.status(FULL)))
 out = json.dumps([integrations.status(FULL), integrations.addresses(FULL)])
@@ -112,7 +112,7 @@ check("main.py mounts the router behind that same gate",
 
 with env(EDABLO_MODE="single", **FULL):
     r = client.get("/api/integrations")
-    check("self-hosted: the owner gets the list", r.status_code == 200 and len(r.json()["items"]) == 9, r.text)
+    check("self-hosted: the owner gets the list", r.status_code == 200 and len(r.json()["items"]) == 11, r.text)
     check("...without a single value", "SECRET" not in r.text, r.text)
     owner, who = who, {"role": "manager", "user": {"email": "m@example.com", "role": "manager"}, "tenant_id": "main", "session": {}}
     check("self-hosted: anybody else is refused (list)", client.get("/api/integrations").status_code == 403)
@@ -128,7 +128,7 @@ with env(EDABLO_MODE="single", **FULL):
     requests.get = requests.post = boom
     requests.Session.request = lambda self, m, url, **kw: boom(url)
     try:
-        for name in ("satellite", "geocoding", "routing", "mail", "n8n", "telegram", "pdf"):
+        for name in ("satellite", "geocoding", "routing", "mail", "n8n", "telegram", "pdf", "office", "cad"):
             r = client.post("/api/integrations/%s/test" % name)
             check("%s unreachable: ok=false and no leak" % name,
                   r.status_code == 200 and r.json()["ok"] is False and "SECRET" not in r.text and len(r.json()["message"]) > 20, r.text)
@@ -147,7 +147,7 @@ with env(EDABLO_MODE="single", **FULL):
             return Answer
         requests.get = requests.post = good
         router_integrations._next.clear()
-        for name in ("routing", "mail", "n8n", "telegram", "pdf"):
+        for name in ("routing", "mail", "n8n", "telegram", "pdf", "office"):
             r = client.post("/api/integrations/%s/test" % name)
             check("%s answering: ok=true" % name, r.json().get("ok") is True, r.text)
         mail = next(v for k, v in sent.items() if "webhook" in k)

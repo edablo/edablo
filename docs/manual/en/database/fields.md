@@ -8,7 +8,7 @@ A field is one column of a table: a name, a price, a date, a link to a customer.
 
 ![Window for a new field with the list of types](../../../screenshots/field-new.png)
 
-1. Open the table in **Workspace → Databases**.
+1. Open the table in **Workspace → Databases**. With the design right you see **Workspace** only in **Designer** mode.
 2. Click the plus **Add field** at the right end of the column headers.
 3. Type the **Field name**.
 4. Choose the **Field type**. You can type in **Search types…**.
@@ -62,14 +62,15 @@ Right-click a column header, or press it long on a touch screen. In **Databases*
 
 | Action | What it does |
 |---|---|
-| Edit the field | Opens the [edit field window](#the-edit-field-window). |
-| Insert to the left or right | Adds a new field next to this one. |
-| Duplicate the field | See [Duplicate a field](#duplicate-a-field). |
-| Filter, sort, group by this field | Adds it to the open view. |
-| Dependencies | Shows [where the field is used](editor-tools.md#dependencies-of-a-field). |
-| Freeze up to here | Keeps the columns on the left in place while you scroll sideways. A second choice removes it. |
-| Set as primary | Makes this field the [primary field](#primary-field). Only in **Databases**. |
-| Delete the field | See [Delete a field](#delete-a-field). |
+| **Edit field…** | Opens the [edit field window](#the-edit-field-window). |
+| **Insert field left**, **Insert field right** | Adds a new field next to this one. |
+| **Duplicate field** | See [Duplicate a field](#duplicate-a-field). |
+| **Group by this field**, **Filter by this field**, **Sort A→Z**, **Sort Z→A** | Adds it to the open view. |
+| **Show dependencies…** | Shows [where the field is used](editor-tools.md#dependencies-of-a-field). |
+| **Freeze up to here** | Keeps the columns on the left in place while you scroll sideways. A second choice removes it. |
+| **Set as primary field** | Makes this field the [primary field](#primary-field). Only in **Databases**. |
+
+To delete one field, open it with **Edit field…**: see [Delete a field](#delete-a-field).
 
 On pages, this menu has the display settings of the column instead. See [Columns](../designer/columns.md).
 
@@ -146,7 +147,7 @@ Press **Ctrl+Z**, or click **Undo** in the message that appears. The old type an
 
 ## Delete a field
 
-1. Open the field and click **Delete field** at the bottom of the window. The column menu has the same action.
+1. Right-click the column header, choose **Edit field…** and click **Delete field** at the bottom of the window.
 2. Read the summary. It says which formulas, pages and automations use the field.
 3. Confirm with the second button, or click **Cancel**.
 

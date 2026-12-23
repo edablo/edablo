@@ -114,14 +114,14 @@ People often need a value that does not exist yet: a new option, or a new custom
 
 | Setting in **Select options** | What it does | Default |
 |---|---|---|
-| **Allow +New value from picker** | A person types a text that is not on the list and adds it as a new option. The button **Manage options** appears too. | Off |
-| **Roles allowed to add** | Which roles may do it. The server checks it. Only the owner sets it. | Everyone |
+| **Allow +New value from picker** | A person types a text that is not on the list and adds it as a new option. The panel then asks for a colour. The button **Manage options** appears too. | Off |
+| **Roles allowed to add** | Which roles may do it. The server checks it. Only the owner sets it. | All roles |
 
 With **Manage options** in the picker, people change the list without opening the field window:
 
 ![Window that changes the options of the field Category](../../../screenshots/field-manage-options.png)
 
-1. Click the button **Manage options** in the picker.
+1. Open the picker and click the small icon at its search box. Its hint is **Manage options**.
 2. Change names, drag options into another order, or choose an **Option colour**.
 3. **Add option** adds a new line at the end of the list.
 4. Click **Save**. **Cancel** or **Close** throws the changes away.
@@ -135,7 +135,7 @@ Options cannot be deleted here, because that would clear them in all records. De
 | **Allow +New record from picker** | The picker shows **New record**. The new record is linked at once. | Off |
 | **Form for new records** | The form that opens for the new record. | **— select —** |
 | **+ New form** | Opens the form designer to make a form for the linked table. | |
-| **Roles allowed to add** | Which roles may do it. Only the owner sets it. | Everyone |
+| **Roles allowed to add** | Which roles may do it. Only the owner sets it. | All roles |
 
 ![Setting that lets people add a booking while they fill an invoice](../../../screenshots/field-new-record-from-picker.png)
 
@@ -156,7 +156,7 @@ Example: In **Invoices**, the field **Booking** allows new records with the form
 
 A single select such as **Status** can work as a process. Then you decide who can move a record from which stage to which. Example: only the yard can move a booking from Reserved to Out.
 
-You set the rules in **Edit field**, in the section **Allowed stage moves** (it appears for a single select field), or in the setup of the **Stages** element on a record card, under **Who may move it**. See [Stages](../record-card/stages.md). Only the owner can change them. They belong to the field, so they work everywhere in the panel: in tables, boards and forms, and also for a personal token. A [data token](../administration/api-access.md) writes straight into the database, so these rules do not stop it.
+You set the rules in **Edit field**, in the section **Allowed stage moves** (it appears for a single select field), or in the setup of the **Stages** element on a record card, under **Who may move it**. See [Stages](../record-card/stages.md). Only the owner can change the rules. They belong to the field, so they work everywhere in the panel: in tables, boards and forms, and also for a personal token. A [data token](../administration/api-access.md) writes straight into the database, so these rules do not stop it.
 
 ![Rules for moving between stages in the setup of the Stages element](../../../screenshots/field-stage-moves.png)
 
@@ -168,7 +168,8 @@ Each rule has three parts:
 | From | **any stage**, one stage, or **new record (create)** for the stage in which a record may be born |
 | To | **— select —** until you choose a stage, **any stage**, or one stage |
 
-- **Add a move** adds a rule. **Remove this rule** deletes it. Each change is saved at once.
+- **Add a move** adds a rule. **Remove this rule** deletes it. In **Edit field** the rules are saved with **Save changes**, and **Cancel** leaves them as they were. In the setup of the **Stages** element each finished change is saved at once.
+- A rule without a target stage is not saved.
 - With no rules, everybody who can edit the field can choose any stage.
 - With the first rule, edablo adds two more: automations may do every move, and any role may create a record in the first stage. Change or remove them if they do not fit.
 - From then on, only moves on the list are accepted.

@@ -55,12 +55,18 @@ A person with the design right builds like the owner. The owner keeps only the t
 
 ## Your first page
 
+A page shows records from a table, so you need a table first. If you have none, start with [Build your first app](getting-started.md#build-your-first-app).
+
 1. Switch to **Designer**.
 2. Click the pencil **Edit sidebar** at the bottom of the menu. Click **Add section**, then **Add subsection**, and give both a name. A subsection is a page.
-3. Close the window. Click the new page in the menu.
-4. Hover over the empty area at the top of the section and click **+**. Pick **Table**.
-5. In the setup window, open **Data Source** and choose a table, for example Equipment.
-6. Click **Publish** in the top bar, then **Publish to all users**.
+3. Close the window. Click the new page in the menu. It already has one empty section, the box with the text "Page section — click to configure".
+4. Hover over the empty area below that box and click **+**. Pick **Table**.
+5. In the setup window, open **Data Source** and choose a table, for example Equipment. The widget now says "No columns selected".
+6. Open **Columns** and click **Show all**, or click the eye of each column that you want. See [Columns](designer/columns.md).
+7. To let people add records here, open **Interactions** and switch on **Add row**. See [Interactions](designer/interactions.md#row-operations).
+8. Close the window. Click **Publish** in the top bar, then **Publish to all users**.
+
+A new table is closed for your team. Open it, or they see an empty page: see [Who can see a table](database/tables.md#who-can-see-a-table). To check, choose a role under **View-As**.
 
 ## Add a widget
 
@@ -72,7 +78,7 @@ Hover over the gap between rows of widgets and click **+**. The **Add widget** w
 
 ![Widget setup window](../../screenshots/screen-widget-setup.png)
 
-Double-click a widget, or right-click it and choose **Settings**. For a table, right-click its toolbar. Changes save by themselves. The [setup window](designer/widgets.md#the-setup-window) has one chapter for each kind of setting.
+Right-click a widget and choose **Settings**. If it shows records, for example a table or a board, right-click its toolbar, the empty strip at its top. A double-click also works for simple widgets such as a text, a stat tile or a chart. Changes save by themselves. The [setup window](designer/widgets.md#the-setup-window) has one chapter for each kind of setting.
 
 ## Publish
 

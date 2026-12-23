@@ -2,7 +2,7 @@
 <!-- settings: components/AddDatabaseModal.jsx, components/TableDeleteModal.jsx, components/rawData/RawSidebarBits.jsx, components/rawData/RawTablesSidebar.jsx, components/rawData/TableAccessDialog.jsx, components/rawData/TrashedTablesButton.jsx, components/SchemaDiffModal.jsx, pages/RawDataPage.jsx -->
 # Tables
 
-A table is a list of things of one kind, for example **Equipment**. You manage tables in the list on the left of **Workspace → Databases**.
+A table is a list of things of one kind, for example **Equipment**. You manage tables in the list on the left of **Workspace → Databases**. If you do not see **Workspace** in the menu, switch to **Designer** in the top bar: people with the design right see it only there.
 
 ![List of tables with the menu of the table Equipment](../../../screenshots/db-tables-sidebar.png)
 
@@ -19,11 +19,11 @@ A table is a list of things of one kind, for example **Equipment**. You manage t
 2. Type a name that no other table has.
 3. Press **Enter** or click outside to create it. **Esc** cancels.
 
-The new table gets a few starter fields. Rename or delete those that you do not need.
+The new table opens at once. It has three starter fields, **Name**, **Notes** and **Active**, and two empty records. Rename or delete the fields that you do not need. Fill the two records or delete them: an empty one appears as "Unnamed row" when you link to this table.
 
 To make a table from a spreadsheet, click **From file** next to **New table** (**New table from a CSV or Excel file**). The table then gets the columns of the file as fields, with proposed types, and its rows as records. See [A new table from a file](import.md#a-new-table-from-a-file).
 
-**A new table is closed.** Only the owner sees it until the owner opens it for roles. This gives you time to set it up. The same holds for a copy of a table.
+**A new table is closed.** Only the owner and people with the design right see it, until the owner [opens it for roles](#who-can-see-a-table). This gives you time to set it up. The same holds for a copy of a table.
 
 ## Menu of a table
 
@@ -63,7 +63,7 @@ The list **Table access — which roles see which table** shows the current choi
 
 ## The table screen
 
-When a table is open, the top line shows its name, the number of fields and two numbers, **DB id** and **Table id**. Click a number to copy it. You need them only for the [API](../administration/api-access.md).
+When a table is open, the top line shows its name, the number of fields and two numbers, for example "DB 272" and "Table 2615". They are the **DB id** and the **Table id**. Click a number to copy it. You need them only for the [API](../administration/api-access.md).
 
 | Button | What it opens |
 |---|---|
@@ -97,7 +97,7 @@ Widgets, links, lookups and formulas that used the table stop working. Check [De
 
 1. Click **Recently deleted** under the list of tables. The panel **Recently deleted tables** opens.
 2. Find the table. You see how many fields it has and how much time is left.
-3. Click **Restore**. The table returns with its fields and records.
+3. Click **Restore**. The table returns with its fields and records. Its record layouts, forms and cards return too, unless somebody [removed them in the Publish window](../designer/publishing.md#publish).
 
 Tables stay there for 3 days on an installation that we host and for 30 days in a self-hosted installation, unless the person who runs your server set another time (`BASEROW_TRASH_HOURS`). After that only a snapshot or a backup has the data.
 

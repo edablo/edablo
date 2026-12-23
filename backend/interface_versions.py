@@ -388,6 +388,8 @@ def diff_draft_vs_live(tenant_id):
         draft_labels = _page_label_map_from_sdir(draft_sdir)
         live_labels  = _page_label_map_from_sdir(live_sdir)
 
+        from .gone_tables import gone_tables, held_back
+        gone = gone_tables(tenant_id)   # T2550: a deleted table's files are not part of a Publish
         pages, layouts, forms, cards, seen_pages = [], [], [], [], set()
         sidebar = False
 
@@ -395,7 +397,7 @@ def diff_draft_vs_live(tenant_id):
             draft_man = _dir_sha_manifest(interface_dir(tenant_id, sub, NS_DRAFT))
             live_man  = _dir_sha_manifest(interface_dir(tenant_id, sub, NS_LIVE))
             changed   = [k for k in (set(draft_man) | set(live_man))
-                         if draft_man.get(k) != live_man.get(k)]
+                         if draft_man.get(k) != live_man.get(k) and k not in held_back(gone, sub)]
             for fn in changed:
                 stem = fn[:-5] if fn.endswith(".json") else fn
                 if sub == "page_configs":
@@ -440,13 +442,16 @@ def detail_draft_vs_live(tenant_id, locale=None):
     pages showing a changed table). Read-only and best-effort: an unreadable tree
     yields [] and the dialog falls back to the file-level summary."""
     from .interface_diff import describe_changes
+    from .gone_tables import gone_tables
     try:
-        return describe_changes(
+        items = describe_changes(
             lambda sub: interface_dir(tenant_id, sub, NS_LIVE),
             lambda sub: interface_dir(tenant_id, sub, NS_DRAFT),
             _label_fn(_page_label_map_from_sdir(interface_dir(tenant_id, "sidebar_config", NS_DRAFT)),
                       _page_label_map_from_sdir(interface_dir(tenant_id, "sidebar_config", NS_LIVE))),
             locale)
+        gone = gone_tables(tenant_id)
+        return [it for it in items if it["kind"] not in ("layout", "form", "card") or it["id"] not in gone]   # T2550
     except (OSError, ValueError):
         swallow("interface_versions.detail_draft_vs_live", tenant=tenant_id)
         return []

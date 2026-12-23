@@ -20,6 +20,7 @@ from .xlsx_fit import fit_spreadsheet_width   # T2513
 from .atomic_json import write_bytes_atomic   # T2404
 from . import file_tokens as _ft
 from . import cad_derivative as _cad
+from . import compose_profiles, office_convert   # T2531
 from .scripts.dxf_thumb_render import EXIT_NO_GEOMETRY
 
 router = APIRouter()
@@ -320,7 +321,51 @@ def _fit_spreadsheet_width(data: bytes) -> bytes:
     return fit_spreadsheet_width(data, lambda _e: swallow("router_thumbnail._fit_spreadsheet_width"))
 
 
-def _ensure_office_pdf(name: str, data: bytes) -> str:
+# T2531: the format of a file whose name carries no extension, from the mime the frontend sends.
+_OFFICE_EXT_BY_MIME = {
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document": ".docx",
+    "application/msword": ".doc",
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": ".xlsx",
+    "application/vnd.ms-excel.sheet.macroenabled.12": ".xlsm",
+    "application/vnd.ms-excel": ".xls",
+    "application/vnd.openxmlformats-officedocument.presentationml.presentation": ".pptx",
+    "application/vnd.ms-powerpoint": ".ppt",
+    "application/vnd.oasis.opendocument.text": ".odt",
+    "application/vnd.oasis.opendocument.spreadsheet": ".ods",
+    "application/vnd.oasis.opendocument.presentation": ".odp",
+    "application/rtf": ".rtf", "text/rtf": ".rtf",
+}
+
+
+def _office_ext(*hints) -> str:
+    """The first of the given names / mimes that says which Office format this is."""
+    for h in hints:
+        h = (h or "").lower()
+        if h in _OFFICE_EXT_BY_MIME:
+            return _OFFICE_EXT_BY_MIME[h]
+        for ext in _OFFICE_EXTS:
+            if h.endswith(ext):
+                return ext
+    return ".docx"
+
+
+def _office_switched_off() -> bool:
+    return "office" in compose_profiles.previews_off()
+
+
+def _office_by_service(pdf_input: bytes, ext: str) -> bytes:
+    """T2531: the self-hosted way (compose profile `office`)."""
+    try:
+        return office_convert.to_pdf(pdf_input, ext, _OFFICE_TIMEOUT)
+    except TimeoutError:
+        raise HTTPException(504, "Office conversion timed out")
+    except office_convert.OfficeUnavailable as e:
+        log_answer("router_thumbnail.office", 503, str(e)); raise HTTPException(503, "The Office preview service does not answer")
+    except office_convert.OfficeRefused as e:
+        log_answer("router_thumbnail.office", 422, str(e)); raise HTTPException(422, "This document could not be converted")
+
+
+def _ensure_office_pdf(name: str, data: bytes, ext: str = "") -> str:
     """Convert office bytes -> PDF via unoserver and cache as {key}.preview.pdf.
     Idempotent; returns the cached path. 503 when unoserver isn't installed (the
     endpoint degrades gracefully, like a missing ezdxf -- never a boot failure).
@@ -336,6 +381,9 @@ def _ensure_office_pdf(name: str, data: bytes) -> str:
         if os.path.exists(dest):            # converted while we waited on the lock
             return dest
         pdf_input = _fit_spreadsheet_width(data)
+        if office_convert.url():
+            write_bytes_atomic(dest, _office_by_service(pdf_input, ext or _office_ext(name)))
+            return dest
         try:
             proc = subprocess.run(
                 [_UNOCONVERT, "--convert-to", "pdf", "-", "-"],
@@ -354,8 +402,8 @@ def _ensure_office_pdf(name: str, data: bytes) -> str:
     return dest
 
 
-def _render_office(data: bytes, dest: str, name: str):
-    pdf_path = _ensure_office_pdf(name, data)
+def _render_office(data: bytes, dest: str, name: str, ext: str = ""):
+    pdf_path = _ensure_office_pdf(name, data, ext)
     with open(pdf_path, "rb") as f:
         _render_pdf(f.read(), dest)          # PDF -> page-1 JPEG (shared path)
 
@@ -461,6 +509,8 @@ def ensure_thumbnail(name: str, mime_type: str = "", label: str = "", render: bo
                 if captured and os.path.exists(captured):
                     return (captured, cap_media, None)
         return None
+    if kind == "office" and _office_switched_off() and not os.path.exists(_office_pdf_path(name)):
+        return None   # T2531: no service, no picture; the cell shows the file's icon
     try:
         with _RENDER_SEM:
             if os.path.exists(dest):
@@ -474,7 +524,7 @@ def ensure_thumbnail(name: str, mime_type: str = "", label: str = "", render: bo
             elif render_kind == "dxf":
                 _render_dxf(data, dest)
             elif render_kind == "office":
-                _render_office(data, dest, name)
+                _render_office(data, dest, name, _office_ext(name, label, mime_type))
             else:  # image
                 # T1312: imported HERE, not at module scope. This router is imported by
                 # main.py at boot, so a top-level PIL import turns a missing/broken
@@ -538,8 +588,8 @@ def get_thumbnail(
         raise HTTPException(400, "Unsupported thumbnail type")
 
     res = ensure_thumbnail(name, mime_type, tenant_id=(current or {}).get("tenant_id"))
-    if res is None:                 # step, not warmed or captured yet (the only renderless kind)
-        raise HTTPException(404, "Thumbnail not captured yet")
+    if res is None:                 # step, not warmed or captured yet; office, switched off (T2531)
+        raise HTTPException(404, "No thumbnail of this file")
     path, media, raw = res
     headers = {
         "Cache-Control": "private, max-age=86400",
@@ -638,9 +688,11 @@ def get_office_preview(
 
     dest = _office_pdf_path(name)
     if not os.path.exists(dest):
+        if _office_switched_off():
+            raise HTTPException(404, "Previews of Office files are switched off on this installation")
         try:
             data = _fetch_media(name, 60 * 1024 * 1024)
-            _ensure_office_pdf(name, data)
+            _ensure_office_pdf(name, data, _office_ext(name, mime_type))
         except HTTPException:
             raise
         except urllib.error.HTTPError as e:

@@ -19,7 +19,7 @@ The table of parts needs these fields:
 1. In **Add widget**, pick **Production tree**. See [the designer](../designer.md).
 2. Choose the table of parts under **Data Source**.
 3. On the **Display** tab, set **Parent field** and **Assembly name**.
-4. Under **Operations**, press **Detect** or **Add**.
+4. Under **Operations**, press **Detect** or **Add**. Then check the order of the operations: **Detect** cannot know the order of your work. Move them with **Earlier** and **Later**.
 
 ## Structure
 ![The Structure settings of a production tree](../../../screenshots/setup-prodtree-structure.png)
@@ -110,7 +110,7 @@ Shown when at least one operation is an order. The states say which words in you
 | **Advanced view on open** | How much is open: **Top assembly only**, **One level open**, **Two levels open**, **Three levels open** or **Everything open**. | **One level open** |
 | **A click on an operation lists its records** | Opens the list of records behind an operation. | on |
 | **Open records with** | The record layout for a click on a name, a picture or a row. Without it, names cannot be clicked. | not set |
-| **Widget height** | **Auto** or **Fixed**. | **Auto** |
+| **Widget height** | **Auto**, **Fixed** or **Fill**. See [widget height](../designer/widgets.md#widget-height). | **Auto** |
 
 The [user filters](../designer/user-filters.md) tab adds more filters for people, such as a project status.
 

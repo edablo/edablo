@@ -15,7 +15,7 @@ Example: Northfield Rentals hires Anna as a driver.
 1. Click **Add user**, above the list on the right.
 2. Fill in the form.
 3. Click **Add user** at the bottom. **Cancel** closes the form without an account.
-4. You get a one-time invitation link. Send it, or let edablo mail it.
+4. The account exists now. If the installation can send mail, the invitation goes out at once. You also see the one-time link and can send it yourself.
 
 | Setting | What it does | Default |
 |---|---|---|
@@ -68,7 +68,7 @@ Changes are written with **Save**. The actions in the **Danger zone** work at on
 
 | Action | What it does |
 |---|---|
-| **New invite link** | Makes a link for a new password, valid 72 hours. Use it when somebody forgot the password and the installation sends no mail. |
+| **New invite link** | Makes a link for a new password, valid 72 hours. If the installation can send mail, the person gets it by mail too. Otherwise copy the link and send it yourself. |
 | **Deactivate user** | The person is signed out and cannot sign in. The last active owner cannot be deactivated. Personal tokens of the account stop too. Records, comments and history stay. |
 | **Reactivate user** | Opens the account again with the same roles and password. |
 | **Reset two-factor auth** | Shown when the person has two-factor sign-in. Removes it, for example after a lost phone. The person then signs in with the password only and sets it up again if the rule below names them. |

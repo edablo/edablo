@@ -19,9 +19,9 @@ The designer sets them on the **User Filters** tab of the setup window. What a p
 
 ## Filter tabs
 
-1. Switch on **Filter tabs** to show the row of tabs above the widget.
-2. Click **Add tab**. A tab with the name "New tab" appears.
-3. Open the tab with the arrow and add conditions, as in any [filter](filters.md).
+1. **Filter tabs** is on from the start. If somebody switched it off, switch it on.
+2. Click **Add tab**. A tab with the name "New tab" appears, and its settings are open.
+3. Add conditions, as in any [filter](filters.md).
 4. Type the name directly in the row.
 
 Each tab has these controls:
@@ -49,7 +49,7 @@ Counts work in the Table and Tree views. In other views the switches are grey.
 
 ## Filter dropdowns
 
-1. Switch on **Filter dropdowns** to show the drop-down lists.
+1. **Filter dropdowns** is on from the start. If somebody switched it off, switch it on.
 2. Click **Add dropdown** and choose a field. You can search the fields. A field can have one dropdown. Hidden columns and lookups work too.
 3. Choose the operator and, if you want, a value that is set from the start.
 
@@ -78,7 +78,7 @@ Open the dropdown. The part "Covers a period (one picked day)" has these setting
 
 | Setting | What it does | Default |
 |---|---|---|
-| **End date field** | The field with the last day. The field of the dropdown is the first day. A record matches when start, picked day and end are in this order. A record that starts or ends on the picked day matches too. | **— not a period (plain date filter) —**, which compares the date field as usual |
+| Ends at (**End date field**) | The field with the last day. The field of the dropdown is the first day. A record matches when start, picked day and end are in this order. A record that starts or ends on the picked day matches too. | **— not a period (plain date filter) —**, which compares the date field as usual |
 | **Workdays only (a Saturday or Sunday shows nothing)** | When a person picks a day of the weekend, the list is empty. | Off |
 
 ### Choice list
@@ -112,7 +112,7 @@ Exactly one option is chosen at any time.
 
 ## Filters that people save themselves
 
-People can save their own set of filters under a name. You allow it with the switch **Save own filters** on the [Interactions](interactions.md#viewer-toolbar) tab. It is off by default.
+People can save their own set of filters under a name. You allow it with the switch **Save own filters** on the [Interactions](interactions.md#viewer-toolbar) tab. It is off by default. The list that opens from a tile does not have this switch.
 
 ![Typing a name for an own set of filters above the bookings](../../../screenshots/daily-save-own-filter.png)
 

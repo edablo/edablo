@@ -68,7 +68,7 @@ function SortableTabItem({ id, tab, expandedTab, setExpandedTab, updateTab, dele
     ownerOnly: p.ownerOnly ? true : undefined,
   });
   return (
-    <SetupTile innerRef={setNodeRef} style={style} expanded={!isAll && expandedTab === id}
+    <SetupTile wrap innerRef={setNodeRef} style={style} expanded={!isAll && expandedTab === id}
       dim={tab.hidden === true ? 'opacity-50' : ''}
       header={<>
         <span {...attributes} {...listeners} className="text-fg-faint hover:text-fg-muted cursor-grab active:cursor-grabbing shrink-0" style={{lineHeight:0}}><GripVertical size={14}/></span>
@@ -87,7 +87,7 @@ function SortableTabItem({ id, tab, expandedTab, setExpandedTab, updateTab, dele
         <NameInput value={tab.label} onCommit={label => updateTab(id, {label})}
           placeholder={isAll ? ALL_TAB_LABEL : 'Tab name'}
           selectDefaults={isAll ? ALL_TAB_LABEL : NEW_TAB_LABEL}
-          className="text-xs text-fg-2"/>
+          className="text-xs text-fg-2 !min-w-[8rem]"/>
         {/* T1012 -> T1099: the role gate sits on the collapsed row itself, as the
             canonical RolePicker badge (X/Y, accent once restricted, popover to
             edit) -- no expand needed to see or change who sees the tab. 'All' has
@@ -153,7 +153,7 @@ function SortableDropItem({ id, drop, expandedDrop, setExpandedDrop, ops, fieldS
   });
   const fieldMeta = { title: drop.label, uidt: drop.fieldUidt ?? '', options: opts.map(v => typeof v === 'object' ? v : { title: v, color: null }) };
   return (
-    <SetupTile innerRef={setNodeRef} style={style} expanded={isExp}
+    <SetupTile wrap innerRef={setNodeRef} style={style} expanded={isExp}
       dim={drop.hidden === true ? 'opacity-50' : ''}
       header={<>
         <span {...attributes} {...listeners} className="text-fg-faint hover:text-fg-muted cursor-grab active:cursor-grabbing shrink-0" style={{lineHeight:0}}><GripVertical size={14}/></span>
@@ -170,7 +170,7 @@ function SortableDropItem({ id, drop, expandedDrop, setExpandedDrop, ops, fieldS
         <IconPickerButton onSelect={icon => updateDrop(id, {icon})}/>
         {drop.icon && <IconDisplay iconName={drop.icon} size={14} className="text-accent shrink-0"/>}
         {drop.icon && <button onClick={() => updateDrop(id, {icon: null})} title="Remove icon" className="shrink-0 flex items-center justify-center w-5 h-5 rounded-lg text-fg-faint hover:text-fg-muted hover:bg-surface-2 transition-colors"><Trash2 size={12}/></button>}
-        <NameInput value={drop.label} onCommit={label => updateDrop(id, {label})} placeholder="Dropdown label" className="text-xs text-fg-2"/>
+        <NameInput value={drop.label} onCommit={label => updateDrop(id, {label})} placeholder="Dropdown label" className="text-xs text-fg-2 !min-w-[8rem]"/>
         {/* T919: the funnel is an affordance, not a badge -- one click expands the row AND
             opens the condition editor, so "a filter lives here" and "show me that filter"
             are the same gesture. Expanding underneath is intended: it tells the designer

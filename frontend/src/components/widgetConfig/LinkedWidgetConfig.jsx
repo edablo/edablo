@@ -547,7 +547,7 @@ export default function LinkedWidgetConfig({ config = {}, schemaMap = {}, linkFi
 
   if (section === 'field') return (
     <div className="space-y-3">
-      <F label={isLookupLink ? 'Lookup field' : 'Linked field'}><SearchableSelect value={String(fieldId ?? '')} onChange={onChangeField} options={linkFieldOpts.map(o => (o.value === '' ? o : { ...o, value: String(o.value) }))} placeholder="Search field" /></F>
+      <F label={isLookupLink ? 'Lookup field' : 'Linked field'}><SearchableSelect value={String(fieldId ?? '')} onChange={onChangeField} options={linkFieldOpts.filter(o => o.value !== '').map(o => ({ ...o, value: String(o.value) }))} placeholder="Search field" /></F>
       {isLookupLink && (
         <p className="text-2xs text-fg-faint px-0.5 leading-snug">Read-only: renders the records reached through this lookup as a table. Linking is disabled.</p>
       )}
@@ -595,7 +595,7 @@ export default function LinkedWidgetConfig({ config = {}, schemaMap = {}, linkFi
   return (
     <div className="space-y-3">
       <F label={isLookupLink ? 'Lookup field' : 'Linked field'}>
-        <SearchableSelect value={String(fieldId ?? '')} onChange={onChangeField} options={linkFieldOpts.map(o => (o.value === '' ? o : { ...o, value: String(o.value) }))} placeholder="Search field" />
+        <SearchableSelect value={String(fieldId ?? '')} onChange={onChangeField} options={linkFieldOpts.filter(o => o.value !== '').map(o => ({ ...o, value: String(o.value) }))} placeholder="Search field" />
       </F>
 
       {!relatedTableId ? (

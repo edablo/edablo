@@ -421,6 +421,7 @@ function InteractionsTab({c,ch,widgetType,viewType,readOnly,isLinked,isDrill=fal
     VR.sort,
     VR.filter,
     VR.group,
+    VR.savedSets,     // T2541: the table's list is its own, so the row has to be named here too
     { key:'allowFillHandle',   permKey:'allowFillHandlePerms', icon:<Grid3x3 size={14}/>,   label:'Fill handle (selection mode)' },
     { key:'showFooter',        permKey:'showFooterPerms',      icon:<Sigma size={14}/>,     label:'Summary footer' },
     { key:'allowExcelImport',  permKey:'allowImportPerms',     icon:<FileUp size={14}/>,    label:'Import (CSV / XLSX / XLS)' },

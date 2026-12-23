@@ -10,7 +10,7 @@ const [out, width, height] = process.argv.slice(2);
 const root = path.join(__dirname, '..');
 const data = (file, type) => `data:${type};base64,${fs.readFileSync(path.join(root, file)).toString('base64')}`;
 const font = data('frontend/node_modules/@fontsource/inter/files/inter-latin-800-normal.woff2', 'font/woff2');
-const screen = data('site/img/view-kanban.png', 'image/png');
+const screen = data('docs/screenshots/view-kanban.png', 'image/png');
 const logo = fs.readFileSync(path.join(__dirname, 'img/logo.svg'), 'utf8').replace('viewBox="0 0 100 100"', 'viewBox="14 14 72 72"');
 const html = `<style>
 @font-face{font-family:I;src:url(${font});font-weight:800}*{box-sizing:border-box;margin:0}

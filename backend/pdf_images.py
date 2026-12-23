@@ -175,7 +175,7 @@ def _inline_image(val, box=128):
         if fn and not _media_name(fn):
             _log.warning('[pdf_images] refused a media name that is not a Baserow file name')   # T2431
             return None
-        if fn and (f.get('is_image') or str(f.get('mime_type') or '').startswith('image/')):
+        if fn and _is_image_file(f):
             from .router_baserow import _br_internal_url
             key, mime = ('%s@%d' % (fn, box)), _image_mime(f.get('mime_type'))
             src = '%s/media/user_files/%s' % (_br_internal_url().rstrip('/'), fn)
@@ -353,11 +353,19 @@ def _inline_thumb(f):
         pass                             # already negative-cached above
     return cache[key]
 
+_DRAWING_MIMES = frozenset({'image/vnd.dxf', 'image/vnd.dwg', 'image/x-dxf', 'image/x-dwg'})
+
+
 def _is_image_file(f):
     """Attachment that IS a picture (vs. one that merely HAS a thumbnail). Mirrors the
     cell's own test (AttachmentCell.Thumb) so the printout picks the same box."""
-    return bool(isinstance(f, dict)
-                and (f.get('is_image') or str(f.get('mime_type') or '').startswith('image/')))
+    if not isinstance(f, dict):
+        return False
+    mime = str(f.get('mime_type') or '').lower()
+    # T2536: a drawing has an image/* type on Linux (image/vnd.dxf) and is no picture.
+    if mime in _DRAWING_MIMES or str(f.get('visible_name') or f.get('name') or '').lower().endswith(('.dxf', '.dwg')):
+        return False
+    return bool(f.get('is_image') or mime.startswith('image/'))
 
 def _attachment_list(v):
     """Every attachment dict behind a cell value -- a native file list, or a

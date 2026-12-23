@@ -141,6 +141,7 @@
     "transition_unreadable": "Die aktuelle Stufe des Datensatzes konnte nicht gelesen werden, daher wurde die Änderung abgelehnt.",
     "transition_unavailable_from": "Aus „{{from}}“ für Ihre Rolle nicht verfügbar",
     "transition_unavailable": "Für Ihre Rolle nicht verfügbar",
+    "stamp_field_missing": "„{{label}}“ wurde nicht gespeichert: Das Feld fehlt oder Ihre Rolle kann es nicht sehen",
     "backend_generic": "{{message}}",
     "field_name_taken": "Ein Feld mit diesem Namen existiert bereits.",
     "table_not_found": "Tabelle nicht gefunden.",
@@ -310,6 +311,9 @@
     "openRows": "Die Zeilen hinter dieser Zahl öffnen",
     "withinLimits": "Im Rahmen",
     "setupEmpty": "Regeln in den Widget-Einstellungen anlegen: Tabelle, Filter, Zahl und Schwellwert.",
+    "chooseTable": "Wähle eine Tabelle in den Einstellungen",
+    "notChecked_one": "{{count}} von {{total}} Regeln wird nicht geprüft",
+    "notChecked_other": "{{count}} von {{total}} Regeln werden nicht geprüft",
     "needReaction_one": "{{count}} von {{total}} braucht eine Reaktion",
     "needReaction_other": "{{count}} von {{total}} brauchen eine Reaktion",
     "op": {

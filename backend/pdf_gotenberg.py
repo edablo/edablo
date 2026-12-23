@@ -54,14 +54,20 @@ class PdfServiceError(RuntimeError):
     """Gotenberg is unreachable or refused the document. Callers map this to 503/502."""
 
 
-def is_available() -> bool:
+def is_available(base: str = "") -> bool:
     """Cheap liveness probe -- lets the endpoint answer with a clear 503 instead of
     a stack trace when the container is down."""
     try:
-        r = requests.get(GOTENBERG_URL + "/health", timeout=_HEALTH_TIMEOUT)
+        r = requests.get((base or GOTENBERG_URL) + "/health", timeout=_HEALTH_TIMEOUT)
         return r.status_code == 200
     except Exception:
         return False
+
+
+def post_form(base: str, route: str, files, data=None, timeout=_TIMEOUT):
+    """The one place that sends a document to a Gotenberg container: this module's Chromium,
+    and the LibreOffice of a self-hosted installation (office_convert.py, T2531)."""
+    return requests.post(base + route, files=files, data=data, timeout=timeout)
 
 
 def html_to_pdf(index_html: str, header_html: str = "", footer_html: str = "",
@@ -104,7 +110,7 @@ def html_to_pdf(index_html: str, header_html: str = "", footer_html: str = "",
         data["metadata"] = _json.dumps({"Title": doc_title})
 
     try:
-        resp = requests.post(GOTENBERG_URL + _ROUTE, files=files, data=data, timeout=_TIMEOUT)
+        resp = post_form(GOTENBERG_URL, _ROUTE, files, data)
     except Exception as exc:                                    # container down / network
         log.warning('gotenberg unreachable: %s', exc)       # T2493 (R2-71): the address stays in the log
         raise PdfServiceError('The PDF service is not answering. Try again in a moment') from exc

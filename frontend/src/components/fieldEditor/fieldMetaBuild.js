@@ -91,7 +91,7 @@ export function applyFieldMetaEntry(existing, snap) {
   const { type, displayLabel, linkText, displayAsUrl, displayFieldId, roleAccess, editRoles,
     rangeObj, uniqueCstr, requiredCstr, cbStyle, ratStyle, sortAlpha, renderMode, maxFilesCfg, locationVal, checklistVal,
     dvObj, aiFillObj, plfObj, aanVal, anfVal, aaoVal, addRolesVal, webhookSilentVal,
-    progressStart, progressEnd, progressMax, selectStyleObj, dateAllowanceVal } = snap;
+    progressStart, progressEnd, progressMax, selectStyleObj, dateAllowanceVal, transitionsVal } = snap;
   if (displayLabel.trim()) existing.displayLabel = displayLabel.trim();
   else delete existing.displayLabel;
   // T175: link label applies to URL fields AND formula/text fields flagged Display as URL.
@@ -141,6 +141,8 @@ export function applyFieldMetaEntry(existing, snap) {
   else delete existing.webhookSilent;
   if (selectStyleObj) existing.selectStyle = selectStyleObj;   // T981
   else delete existing.selectStyle;
+  if (Array.isArray(transitionsVal) && transitionsVal.length) existing.transitions = transitionsVal;   // T2538
+  else if (transitionsVal === null) delete existing.transitions;   // undefined = not edited here, keep
   // Progress bar (numeric fields): per-field colours + max reference. Empty/invalid
   // == default appearance (key dropped), so the renderer falls back to red->green/100.
   if (isHexColor(progressStart)) existing.progressStart = progressStart; else delete existing.progressStart;

@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="https://edablo.com">Website</a> ·
-  <a href="https://edablo.com/">Demo video</a> ·
+  <a href="https://edablo.com/img/demo.mp4">Demo video</a> ·
   <a href="https://docs.edablo.com">Docs</a> ·
   <a href="LICENSE">AGPL-3.0</a>
 </p>
@@ -30,7 +30,7 @@ real work on it every day.
 
 ## What you get
 
-![A page built from widgets: tiles and charts over your own data](docs/screenshots/page-pg-ux-rap.png)
+![A page built from widgets: tiles and charts over your own data](docs/screenshots/page-nf-dashboard.png)
 
 - **Pages from widgets** – tables, kanban, charts, map, calendar and scheduler, stat tiles,
   forms, hierarchy and tree views. Drag, configure, publish.
@@ -51,7 +51,8 @@ real work on it every day.
 curl -fsSL https://edablo.com/install.sh | sh
 ```
 
-Needs Docker. The script asks a few questions, generates the secrets and starts everything;
+Needs an x86-64 Ubuntu or Debian server with 4 GB of RAM; the script offers to install Docker
+if it is missing. It asks a few questions, generates the secrets and starts everything;
 it is short and sends nothing anywhere, so [read it first](site/install.sh) if you like.
 Prefer to do it by hand? Follow [selfhosted/README.md](selfhosted/README.md).
 
@@ -66,6 +67,7 @@ Then open the manual: [docs.edablo.com](https://docs.edablo.com).
 | `backend/`, `auth.py`, `config.py` | the FastAPI server |
 | `app_templates/`, `templates/` | ready-made applications and pages |
 | `mcp/` | the MCP server for your own AI assistant |
+| `scripts/` | the checks that run before a pull request (`check.sh`) |
 | `docs/` | the manual (the in-app Help answers from it) and screenshots |
 | `docs_site/` | builds the documentation website and the PDF |
 | `site/` | the website edablo.com and the installer `install.sh` |

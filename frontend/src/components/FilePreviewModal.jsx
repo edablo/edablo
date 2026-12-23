@@ -15,9 +15,10 @@ import { ChevronLeft, ChevronRight, Download, X, File, FileText, ZoomIn, ZoomOut
 import useEscapeKey from '../hooks/useEscapeKey';
 import PdfViewer from './LazyPdfViewer.jsx';   // T1448: pdfjs loads when a PDF is opened, not on every page
 import LazyCadViewer from '../widgets/CadViewer/LazyCadViewer.jsx';
-import { useAttachmentThumb, officePreviewUrl } from '../utils/attachmentThumb.js';
+import { useAttachmentThumb, officePreviewUrl, isPreviewOff } from '../utils/attachmentThumb.js';
 import { readTextHead, TEXT_HEAD_BYTES } from '../utils/readTextHead';
 import { attachPinch } from '../utils/pinchZoom.js';   // T1337
+import { isDrawingType, isPictureFile } from '../utils/pictureFile';   // T2536
 
 const TEXT_EXTS = ['txt','log','md','csv','json','xml','yaml','yml','ini','env',
   'js','jsx','ts','tsx','py','sh','bash','sql','html','htm','css','conf','config'];
@@ -71,7 +72,8 @@ const extIsCad = name => {
 
 const MIME_CAT = (mime, name) => {
   if (!mime && !name) return 'other';
-  if (mime && mime.startsWith('image/')) return 'image';
+  if (mime && mime.startsWith('image/') && !isDrawingType(mime, name)) return 'image';
+  if (mime === 'image/vnd.dxf') return 'cad';   // T2536: also without .dxf in the name
   if (mime === 'application/pdf') return 'pdf';
   if ((name || '').toLowerCase().endsWith('.pdf')) return 'pdf';
   if (extIsCad(name)) return 'cad';
@@ -462,8 +464,12 @@ function PreviewContent({ file }) {
   );
 
   if (cat === 'office') {
+    if (isPreviewOff('office')) return <NoPreview label={label}
+      text="Previews of Office files are switched off in this installation. Download the file to open it."
+      hint="For the person who runs the server: add office to COMPOSE_PROFILES in .env. See Workspace, Integrations." />;
     const src = officePreviewUrl(file);
-    if (src) return <PdfViewer src={src} fileName={label} />;
+    if (src) return <PdfViewer src={src} fileName={label}
+      errorText="This document could not be shown. Download the file to open it." />;
   }
 
   if (cat === 'pdf') return <PdfViewer src={proxyUrl(file, true)} fileName={label} />;
@@ -486,14 +492,19 @@ function PreviewContent({ file }) {
 
   if (cat === 'text') return <TextPreview file={file}/>;
 
-  // other: epub, zip, docx, xlsx, ...
+  // other: epub, zip, ...
+  return <NoPreview label={label} text="No preview available" />;
+}
+
+function NoPreview({ label, text, hint }) {
   return (
-    <div style={{ display:'flex', flexDirection:'column', alignItems:'center',
+    <div data-no-preview="1" style={{ display:'flex', flexDirection:'column', alignItems:'center',
                   justifyContent:'center', gap:16, height:'100%' }}>
       <File size={64} strokeWidth={1.2} style={{ color:'#6b7280' }}/>
       <p className="text-sm" style={{ fontWeight:500, color:'#f3f4f6', textAlign:'center',
                   padding:'0 16px', wordBreak:'break-all' }}>{label}</p>
-      <p className="text-sm" style={{ color:'#9ca3af' }}>No preview available</p>
+      <p className="text-sm" style={{ color:'#9ca3af', textAlign:'center', padding:'0 16px' }}>{text}</p>
+      {hint && <p className="text-xs" style={{ color:'#9ca3af', textAlign:'center', padding:'0 16px', maxWidth:460 }}>{hint}</p>}
     </div>
   );
 }
@@ -664,7 +675,7 @@ export default function FilePreviewModal({ files = [], initialIndex = 0, onClose
         {files.length > 1 && (
           <div ref={stripRef} style={{ width:120, flexShrink:0, overflowY:'auto', background:'rgba(0,0,0,0.4)', padding:'8px 6px', display:'flex', flexDirection:'column', gap:5 }}>
             {files.map((f, i) => {
-              const isImg = f.is_image || (f.mime_type || '').startsWith('image/');
+              const isImg = isPictureFile(f);
               const imageSrc = isImg ? proxyUrl(f, true) : null;
               const active = i === idx;
               const fname = f.visible_name || f.name || 'File';

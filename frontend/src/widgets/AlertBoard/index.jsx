@@ -24,7 +24,7 @@ import WidgetHeader from '../../components/WidgetHeader';
 import { HEADING_SIZE } from '../../utils/textSizes';
 import { fmtNumber } from '../../components/table/columnHelpers';
 import { useTranslation } from 'react-i18next';   // T1447
-import { fires, OPS } from './alertModel';   // T1468: OPS carries the sentence form of each operator
+import { ruleState, boardSummary, OPS } from './alertModel';   // T1468: OPS carries the sentence form of each operator
 import { EMPTY_LIST } from '../../utils/stableEmpty';   // T1419 / KL-698: a literal [] default is a new reference per render -> the effect loops
 
 const SEV = {
@@ -110,16 +110,20 @@ export default function AlertBoardWidget({ config = {}, widgetId = null, actionW
   const items = useMemo(() => {
     const order = { red: 0, amber: 1, info: 2 };
     return rules.filter(r => r.key).map(r => {
-      const v = values[r.key];
-      const firing = v && v.error == null ? fires(v.value, r.op, r.threshold) : null;
-      return { rule: r, v, firing };
+      const v = r.tableId ? values[r.key] : undefined;   // the table was taken away: an old answer is not this rule's
+      const state = ruleState(r, v);
+      return { rule: r, v, state, firing: state === 'firing', unchecked: state === 'unset' || state === 'error' };
     }).sort((a, b) => {
-      const fa = a.firing ? 0 : 1, fb = b.firing ? 0 : 1;
+      const rank = (i) => (i.firing ? 0 : i.unchecked ? 1 : 2);   // T2549: a rule that checks nothing stands above the quiet ones
+      const fa = rank(a), fb = rank(b);
       if (fa !== fb) return fa - fb;
       return (order[a.rule.severity] ?? 2) - (order[b.rule.severity] ?? 2);
     });
   }, [rules, values]);
-  const firingCount = items.filter(i => i.firing).length;
+  const sum = boardSummary(items.map(i => i.state));
+  const firingCount = sum.firing;
+  // T2549: what a rule without an answer says instead of "Within limits".
+  const noAnswer = (r, v, state) => (state === 'unset' ? t('alertBoard.chooseTable') : (v?.error || ''));
 
   // T1403: an alert board is not a view over rows -- it is a set of OBSERVATIONS.
   // Each rule's number came from an aggregate this viewer ran at a moment in
@@ -142,13 +146,14 @@ export default function AlertBoardWidget({ config = {}, widgetId = null, actionW
       alerts: {
         firing: firingCount,
         total: items.length,
-        rules: items.filter(({ firing }) => firing || showQuiet).map(({ rule: r, v, firing }) => ({
+        unchecked: sum.unchecked,
+        rules: items.filter(({ firing, unchecked }) => firing || unchecked || showQuiet).map(({ rule: r, v, firing, state }) => ({
           key: r.key,
           label: r.label || r.key,
           severity: r.severity || 'info',
           firing: !!firing,
           value: v && v.error == null ? v.value : null,
-          error: v?.error || '',
+          error: noAnswer(r, v, state),
           op: r.op || '>',
           threshold: r.threshold,
           quietLabel: r.quietLabel || '',
@@ -186,7 +191,9 @@ export default function AlertBoardWidget({ config = {}, widgetId = null, actionW
       <div data-toolbar className="flex items-center gap-2 px-2.5 py-1.5 border-b border-line shrink-0 text-xs">
         {firingCount > 0
           ? <><BellRing size={14} className="text-danger" /><span className="font-medium text-fg" data-alert-summary="1">{t('alertBoard.needReaction', { count: firingCount, total: items.length })}</span></>
-          : <><CheckCircle2 size={14} className="text-fg-faint" /><span className="text-fg-muted" data-alert-summary="1">{items.length ? t('alertBoard.allQuiet') : t('alertBoard.noRules')}</span></>}
+          : sum.kind === 'unchecked'
+            ? <><AlertTriangle size={14} className="text-fg-faint" /><span className="text-fg-muted" data-alert-summary="1">{t('alertBoard.notChecked', { count: sum.unchecked, total: sum.total })}</span></>
+            : <><CheckCircle2 size={14} className="text-fg-faint" /><span className="text-fg-muted" data-alert-summary="1">{sum.kind === 'none' ? t('alertBoard.noRules') : sum.kind === 'pending' ? '…' : t('alertBoard.allQuiet')}</span></>}
         {busy && <Loader2 size={12} className="animate-spin text-fg-faint ml-1" />}
         {/* T1468: an action, dressed as one. Grey 10px lowercase text reads as a
             status line, not as a button -- it was the only text-link control among
@@ -202,21 +209,21 @@ export default function AlertBoardWidget({ config = {}, widgetId = null, actionW
       </div>
       <div className="flex-1 min-h-0 overflow-auto text-xs">
         {items.length === 0 && <div className="px-3 py-6 text-center text-fg-faint"><Bell size={26} className="mx-auto mb-2" />{t('alertBoard.setupEmpty')}</div>}
-        {items.map(({ rule: r, v, firing }) => {
-          if (!firing && !showQuiet) return null;
+        {items.map(({ rule: r, v, firing, unchecked, state }) => {
+          if (!firing && !unchecked && !showQuiet) return null;
+          const canOpen = state !== 'unset';   // T2549: no table, no rows behind it
           const sev = SEV[r.severity] || SEV.info;
           return (
-            <div key={r.key} role="button" tabIndex={0} onClick={() => open(r)} onKeyDown={e => { if (e.key === 'Enter') open(r); }}
-              data-alert-rule={r.key} data-alert-firing={firing ? '1' : '0'}
-              title={t('alertBoard.openRows')}
-              className={'flex items-center gap-2 px-2.5 py-2 border-b border-line border-l-2 cursor-pointer hover:bg-surface-2 ' + (firing ? sev.row : 'border-l-transparent')}>
-              {firing ? <BellRing size={14} className={'shrink-0 ' + sev.icon} /> : v?.error ? <AlertTriangle size={14} className="shrink-0 text-fg-faint" /> : <CheckCircle2 size={14} className="shrink-0 text-fg-faint" />}
+            <div key={r.key} {...(canOpen ? { role: 'button', tabIndex: 0, onClick: () => open(r), onKeyDown: e => { if (e.key === 'Enter') open(r); }, title: t('alertBoard.openRows') } : {})}
+              data-alert-rule={r.key} data-alert-firing={firing ? '1' : '0'} data-alert-state={state}
+              className={'flex items-center gap-2 px-2.5 py-2 border-b border-line border-l-2 ' + (canOpen ? 'cursor-pointer hover:bg-surface-2 ' : '') + (firing ? sev.row : 'border-l-transparent')}>
+              {firing ? <BellRing size={14} className={'shrink-0 ' + sev.icon} /> : unchecked ? <AlertTriangle size={14} className="shrink-0 text-fg-faint" /> : <CheckCircle2 size={14} className="shrink-0 text-fg-faint" />}
               <div className="min-w-0 flex-1">
                 <div className={'truncate ' + (firing ? 'font-medium text-fg' : 'text-fg-2')}>{r.label || r.key}</div>
-                <div className="text-2xs text-fg-faint truncate">{v?.error ? v.error : (firing ? fmtVal(v?.value) + ' ' + opText(t, r.op) + ' ' + fmtVal(r.threshold) : (r.quietLabel || t('alertBoard.withinLimits')))}</div>
+                <div className="text-2xs text-fg-faint truncate">{unchecked ? noAnswer(r, v, state) : state === 'pending' ? '…' : (firing ? fmtVal(v?.value) + ' ' + opText(t, r.op) + ' ' + fmtVal(r.threshold) : (r.quietLabel || t('alertBoard.withinLimits')))}</div>
               </div>
-              <span className={'shrink-0 rounded-lg px-2 h-6 inline-flex items-center text-2xs font-semibold tabular-nums ' + (firing ? sev.pill : 'bg-surface-2 text-fg-2')} data-alert-value={r.key}>{v ? fmtVal(v.value) : '…'}</span>
-              <ExternalLink size={12} className="shrink-0 text-fg-faint" />
+              <span className={'shrink-0 rounded-lg px-2 h-6 inline-flex items-center text-2xs font-semibold tabular-nums ' + (firing ? sev.pill : 'bg-surface-2 text-fg-2')} data-alert-value={r.key}>{state === 'unset' ? '—' : v ? fmtVal(v.value) : '…'}</span>
+              {canOpen && <ExternalLink size={12} className="shrink-0 text-fg-faint" />}
             </div>
           );
         })}

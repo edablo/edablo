@@ -18,6 +18,7 @@ import { fieldLabel } from '../utils/fieldMeta';   // T1347
 import { FieldValue, fieldRendersBlank } from './FieldDisplay';   // T1466: a blank slot 1 needs something to fall back to
 import { resolveProgressMode, placementProgress } from '../utils/progressColor';
 import { useAttachmentThumb, fileTokenQS, thumbTooBigMb } from '../utils/attachmentThumb.js';
+import { isPictureFile } from '../utils/pictureFile';   // T2536
 
 function firstPhoto(value) {
   return (Array.isArray(value) ? value : [])[0] || null;
@@ -26,7 +27,7 @@ function firstPhoto(value) {
 // Reactive photo <img>: reloads when a STEP client-capture for this file lands, so
 // a just-previewed part shows its thumbnail without a manual refresh. [T116-S7]
 function CardPhotoImg({ file, eager }) {
-  const isImage = file.is_image || (file.mime_type || '').startsWith('image/');
+  const isImage = isPictureFile(file);
   const stepThumb = useAttachmentThumb(file);
   // Over the render cap there is no thumbnail to wait for, and the raw fallback URL
   // below would be a guaranteed 404 whose failure is invisible (onError hides the img,

@@ -59,6 +59,13 @@ export function roleFor(roles, name, doneValue) {
   return isFinite(a) && isFinite(b) && a === b ? 'done' : PROGRESS_ROLE_DEFAULT;
 }
 
+/** T2556: the setup shows 100 while its number is not set, so an unset number IS 100. Only for a
+ *  status without a colour of its own: an option of a select field always has one, and its role is
+ *  set in the panel -- an option called "100" does not become Done by its name. Roles written by
+ *  hand for a number field (before T2217) also stay the whole answer. */
+export const DONE_VALUE_DEFAULT = 100;
+export const thresholdOf = (doneValue, own) => (own || (doneValue != null && String(doneValue).trim() !== '') ? doneValue : DONE_VALUE_DEFAULT);
+
 const num = (v) => { const n = Number(v); return isFinite(n) ? n : 0; };
 
 /**
@@ -112,7 +119,8 @@ export function buildProgress(data, opts = {}) {
   const grouped = !!(data && data.meta && data.meta.grouped);
   // T2217: a colour picked for one status wins; then the Done / other colour of the
   // panel; then the option's own colour; then the palette.
-  const roleIn = (name) => roleFor(roles, name, opts.doneValue);
+  const byHand = !!roles && Object.keys(roles).length > 0;
+  const roleIn = (name, own) => roleFor(roles, name, thresholdOf(opts.doneValue, own || byHand));
   const tone = opts.tone || ((c) => c);   // T954: passed in, this file stays import-free
   const pick = (name, own, idx, role) => tone(colors[name]
     || (role === 'done' ? opts.doneColor : opts.otherColor))
@@ -129,7 +137,7 @@ export function buildProgress(data, opts = {}) {
   if (!grouped) {
     const first = series[0];
     const segs = cats.map((c, i) => {
-      const role = roleIn(String(c));
+      const role = roleIn(String(c), catColors[i]);
       return {
         name: String(c), key: keys[i] != null ? keys[i] : null,
         value: num(first && first.data && first.data[i]),
@@ -139,7 +147,7 @@ export function buildProgress(data, opts = {}) {
     bars = [{ label: null, key: null, segments: segs.filter((s) => s.value > 0), ...tally(segs) }];
     legend = segs.map(({ name, key, value, color }) => ({ name, key, value, color }));
   } else {
-    const live = series.map((s, idx) => { const role = roleIn(s.name); return { s, idx, role, color: pick(s.name, s.color, idx, role) }; })
+    const live = series.map((s, idx) => { const role = roleIn(s.name, s.color); return { s, idx, role, color: pick(s.name, s.color, idx, role) }; })
       .filter((x) => x.role !== 'skip');
     bars = cats.map((c, i) => {
       const segs = live.map(({ s, role, color }) => ({ name: s.name, key: s.key != null ? s.key : null, value: num(s.data && s.data[i]), color, role }));

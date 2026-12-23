@@ -40,7 +40,7 @@ from .observability.swallow import swallowed
 # printed map's tile fetch (T1425) -- they used to be copied there by hand.
 from .geo_common import CACHE_ROOT, LANG, MIN_GAP, UA, PacingBusy, cached, pace
 from .route_order import (MAX_STOPS, best_order, insert_cheapest, local_drive, local_trip,
-                          matrix_from, nn_seed, parse_osrm_route, parse_osrm_trip)
+                          matrix_from, nn_seed, off_road, parse_osrm_route, parse_osrm_trip)
 
 router = APIRouter()
 
@@ -508,6 +508,11 @@ class RouteBody(BaseModel):
     stops: list[_Stop] = Field(..., max_length=MAX_STOPS)
 
 
+# T2542: the solver's answer for a run outside the area the routing server covers. A dict, so
+# it is cached like a plan: asking again for the same stops cannot find new roads.
+NO_ROADS = {"no_roads": True}
+
+
 def _ck_pt(p):
     """One point inside a cache key. Five decimals is ~1.1 m -- the precision
     /geo/reverse already keys on, and finer than any stop a human placed."""
@@ -524,7 +529,7 @@ def _route_ck(body: RouteBody, has_end):
     _cached is what bounds the disk. Naming the fields (instead of dumping the
     model) also means a field added to RouteBody later cannot silently join the
     key without someone deciding that it should."""
-    return "t|%s|%s|%s|%s|%s|%s|%s" % (
+    return "t2|%s|%s|%s|%s|%s|%s|%s" % (   # T2542: "t2" leaves the cached 0 m plans behind
         body.strategy,
         "round" if body.round_trip else "open",
         _ck_pt(body.start),
@@ -581,6 +586,14 @@ def _trip_seed(body: RouteBody, has_end, ids):
         return None
 
 
+def _osrm_line(points, order_ids):
+    """The drawn line and the legs of an ordered run. T2542: NO_ROADS when the server has no
+    roads near one of the points; the caller then answers with straight lines and says why."""
+    raw = _get("osrm", "%s/route/v1/driving/%s" % (_OSRM_URL, _pathstr(points)),
+               {"overview": "simplified", "geometries": "geojson"})
+    return dict(NO_ROADS) if off_road(raw) else parse_osrm_route(raw, order_ids)
+
+
 def _osrm_fit(body: RouteBody, has_end, ids):
     """Keep the given order and slot the stops it does not mention into their
     cheapest positions (T1372 S3). This is what "Fit in" does when rows have
@@ -603,10 +616,7 @@ def _osrm_fit(body: RouteBody, has_end, ids):
         return None
     ordered = [body.stops[i - 1] for i in idx]
     tail = [body.end] if has_end else ([body.start] if body.round_trip else [])
-    return parse_osrm_route(
-        _get("osrm", "%s/route/v1/driving/%s" % (_OSRM_URL, _pathstr([body.start] + ordered + tail)),
-             {"overview": "simplified", "geometries": "geojson"}),
-        [s.id for s in ordered])
+    return _osrm_line([body.start] + ordered + tail, [s.id for s in ordered])
 
 
 def _osrm_plan(body: RouteBody, has_end, ids):
@@ -633,10 +643,7 @@ def _osrm_plan(body: RouteBody, has_end, ids):
         return None
     ordered = [body.stops[i - 1] for i in idx]
     tail = [body.end] if has_end else ([body.start] if body.round_trip else [])
-    return parse_osrm_route(
-        _get("osrm", "%s/route/v1/driving/%s" % (_OSRM_URL, _pathstr([body.start] + ordered + tail)),
-             {"overview": "simplified", "geometries": "geojson"}),
-        [s.id for s in ordered])
+    return _osrm_line([body.start] + ordered + tail, [s.id for s in ordered])
 
 
 def _osrm_drive(body: RouteBody, has_end, order_ids):
@@ -648,10 +655,7 @@ def _osrm_drive(body: RouteBody, has_end, order_ids):
     by_id = {s.id: s for s in body.stops}
     ordered = [by_id[i] for i in order_ids]
     tail = [body.end] if has_end else ([body.start] if body.round_trip else [])
-    return parse_osrm_route(
-        _get("osrm", "%s/route/v1/driving/%s" % (_OSRM_URL, _pathstr([body.start] + ordered + tail)),
-             {"overview": "simplified", "geometries": "geojson"}),
-        list(order_ids))
+    return _osrm_line([body.start] + ordered + tail, list(order_ids))
 
 
 @router.post("/geo/route")
@@ -700,19 +704,22 @@ def geo_route(body: RouteBody, current=Depends(get_current_user)):
                 return _osrm_drive(body, has_end, body.order)
             return _osrm_plan(body, has_end, ids)
 
+    def straight(**why):
+        if body.order is not None:
+            by_id = {s["id"]: s for s in stops}
+            # Offline: keep the given order and append whatever it does not mention.
+            # Appending rather than guessing a cheap slot -- straight-line distances
+            # would place a newcomer confidently and probably wrongly, and the widget
+            # already tells the user this run is a fallback.
+            seq = list(body.order) + [i for i in ids if i not in set(body.order)]
+            return {**local_drive((body.start.lat, body.start.lng), [by_id[i] for i in seq], end), **why}
+        return {**local_trip((body.start.lat, body.start.lng), stops, end), **why}
+
     try:
         out = _cached(_route_ck(body, has_end), solve, ttl=_ROUTE_TTL)
         if out:
-            return out
+            return straight(reason="no_roads") if out.get("no_roads") else out   # T2542
     # silent-ok: routing server down -> local fallback below, marked engine=local
     except requests.RequestException:
         pass
-    if body.order is not None:
-        by_id = {s["id"]: s for s in stops}
-        # Offline: keep the given order and append whatever it does not mention.
-        # Appending rather than guessing a cheap slot -- straight-line distances
-        # would place a newcomer confidently and probably wrongly, and the widget
-        # already tells the user this run is a fallback.
-        seq = list(body.order) + [i for i in ids if i not in set(body.order)]
-        return local_drive((body.start.lat, body.start.lng), [by_id[i] for i in seq], end)
-    return local_trip((body.start.lat, body.start.lng), stops, end)
+    return straight()

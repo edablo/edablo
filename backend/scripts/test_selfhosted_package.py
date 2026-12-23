@@ -103,7 +103,7 @@ def check_defaults(env):
 
 # Files under backend/scripts that code opens by PATH but a container never reaches.
 HOST_ONLY = {
-    "cad_step_to_glb.py": "host-side CAD worker", "step_thumb_render.cjs": "host-side thumbnail job",
+    "step_thumb_render.cjs": "host-side thumbnail job",
     "release_gate.py": "our release", "edablo-deploy-dev": "our deploy", "edablo-measuring": "our deploy",
     "recovery_open.sh": "Recovery needs host machinery",
 }
@@ -239,7 +239,7 @@ def main():
     ok("the image carries the install files and the CHANGELOG, and nothing else from selfhosted/",
        "" not in let_in and (let_in == tracked or not tracked) and "\n!CHANGELOG.md\n" in ignore
        and ignore.index("\n**/.env*\n") < ignore.index("\n!selfhosted/.env.example\n")
-       and "COPY selfhosted ./selfhosted" in read("Dockerfile"), sorted(let_in ^ tracked))
+       and "COPY selfhosted ./selfhosted" in read("Dockerfile"), "\n      ".join(sorted(let_in ^ tracked)))
     # T2380: without the manual the Help button has nothing to answer from.
     ok("the image carries the user manual, without pictures",
        "\n!docs/manual/en\ndocs/manual/en/images\n" in ignore
@@ -286,6 +286,19 @@ def main():
     ok("the image's bases are named to the patch version, and its program can be started whatever the checkout's modes",
        all(re.search(r":\d+\.\d+\.\d+", b) for b in re.findall(r"^FROM (\S+)", docker, re.M))
        and "RUN chmod 0755 /usr/local/bin/edablo" in docker)
+    # T2531: the converter image: what it copies is there, in the context, and pinned like the rest.
+    cad = read("selfhosted/cad/Dockerfile")
+    lists = {f: read("selfhosted/cad/" + f) for f in ("requirements.lock", "package-lock.json")}
+    # The install script of our own servers is not public; there is nothing to compare with there.
+    ours = read("backend/scripts/edablo-cad-setup") if os.path.exists(os.path.join(ROOT, "INSTRUKCJA.md")) else None
+    ok("the converter's bases are the panel's", set(re.findall(r"^FROM (\S+)", cad, re.M)) <= set(re.findall(r"^FROM (\S+)", docker, re.M)))
+    if ours is not None:
+        ok("...its programs are the versions of our servers",
+           all(v in ours for v in re.findall(r"^[\w-]+==[\d.]+", lists["requirements.lock"], re.M) + ["gltfpack@1.3.0"]))
+    ok("...its programs are pinned, with hashes",
+       lists["requirements.lock"].count("--hash=sha256:") == 2 and "--require-hashes" in cad
+       and "gltfpack-1.3.0.tgz" in lists["package-lock.json"])
+    ok("...and it carries the notices", "THIRD_PARTY_NOTICES.md" in cad and "COPY licenses" in cad)
     ok("a new .env has an AI ceiling", re.search(r"^AI_MONTHLY_LIMIT_USD=\d+$", example, re.M) is not None)
     ok("the image reads the password file", 'PG_PASS=$(cat "$PG_PASS_FILE")' in read("selfhosted/entrypoint.sh"))
 

@@ -14,6 +14,7 @@ import os
 from urllib.parse import urlparse
 
 from . import mail_smtp
+from .compose_profiles import enabled as profile_on
 
 ON, OFF, PARTIAL, BUILTIN = "on", "off", "partial", "builtin"
 
@@ -89,12 +90,12 @@ def status(env=None):
     missing = [n for n, ok in (("TELEGRAM_BOT_TOKEN", bot), ("TELEGRAM_REPORT_CHAT_ID", chat)) if not ok]
     out.append(_item("telegram", ON if bot and chat else PARTIAL if bot or chat else OFF, missing, testable=bot and chat))
 
-    # The container is a Compose profile, not a variable the panel sees as on or off:
-    # `pdf` in COMPOSE_PROFILES (compose hands the whole .env to the panel).
-    if "pdf" in [p.strip() for p in _v(env, "COMPOSE_PROFILES").split(",")]:
-        out.append(_item("pdf", ON, (), "Gotenberg", True))
-    else:
-        out.append(_item("pdf", OFF, ("COMPOSE_PROFILES",)))
+    # These containers are Compose profiles, not variables the panel sees as on or off.
+    for id_, using in (("pdf", "Gotenberg"), ("office", "LibreOffice"), ("cad", "Open CASCADE")):   # T2531
+        if profile_on(id_, env):
+            out.append(_item(id_, ON, (), using, True))
+        else:
+            out.append(_item(id_, OFF, ("COMPOSE_PROFILES",)))
 
     on = bool(_v(env, "GLITCHTIP_BACKEND_DSN"))
     out.append(_item("errors", ON if on else OFF, () if on else ("GLITCHTIP_BACKEND_DSN",)))

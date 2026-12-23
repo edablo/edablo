@@ -60,6 +60,15 @@ function refusal(st, size) {
   if (st.status === 'failed') {
     return { title: 'The preview of this model could not be prepared', detail: `${st.error || 'Conversion failed'}. It will be tried again tomorrow.` };
   }
+  // T2531: self-hosted, where the converter is an optional service.
+  if (st.status === 'disabled') {
+    return { title: 'Large 3D models are switched off in this installation',
+      detail: `${mb(size)} MB. Models up to ${STEP_MAX_BYTES / (1024 * 1024)} MB open here; download this one. For the person who runs the server: add cad to COMPOSE_PROFILES in .env. See Workspace, Integrations.` };
+  }
+  if (st.status === 'down') {
+    return { title: 'The converter of large 3D models does not answer',
+      detail: `${mb(size)} MB. Try again in a few minutes, or download the file.` };
+  }
   // unavailable (converter not installed on this server), unknown_size, anything new
   return { title: 'File too large to preview', detail: `${mb(size)} MB — in-browser 3D preview is limited to ${STEP_MAX_BYTES / (1024 * 1024)} MB.` };
 }

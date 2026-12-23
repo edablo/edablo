@@ -633,17 +633,32 @@ def nets(name):
 
 names = re.findall(r"^  ([\w-]+):\n(?:    #.*\n)*    (?:image|<<)", compose[compose.index("\nservices:"):], re.M)
 check("the services were found", {"postgres", "baserow", "panel", "jobs", "mcp", "gotenberg", "print-gate", "caddy",
-                                  "osrm", "db-setup"} == set(names), names)
+                                  "office", "office-gate", "cad", "cad-gate", "osrm", "db-setup"} == set(names), names)
 xpanel = compose[compose.index("x-panel:"):compose.index("\nservices:")]
 check("jobs is on the default and the database network", "networks: [default, db]" in xpanel and "networks:" not in service("jobs"))
 where = {n: nets(n) for n in names if n != "jobs"} | {"jobs": {"default", "db"}}
 meets = lambda a: {b for b in where if b != a and where[a] & where[b]}
 check("gotenberg meets print-gate and nobody else (T2492)", meets("gotenberg") == {"print-gate"}, meets("gotenberg"))
 check("print-gate meets only the panel and gotenberg", meets("print-gate") == {"panel", "gotenberg"}, meets("print-gate"))
+# T2531: what opens files from anybody stands alone behind its gate.
+check("office meets office-gate and nobody else", meets("office") == {"office-gate"}, meets("office"))
+check("office-gate meets only the panel and office", meets("office-gate") == {"panel", "office"}, meets("office-gate"))
+check("cad meets cad-gate and nobody else", meets("cad") == {"cad-gate"}, meets("cad"))
 for n in ("postgres", "baserow"):
-    check(f"only the panel, jobs, db-setup and each other reach {n}",
-          meets(n) == {"postgres", "baserow", "panel", "jobs", "db-setup"} - {n}, meets(n))
-for net in ("db", "print", "render"):
+    check(f"only the panel, jobs, db-setup, cad-gate and each other reach {n}",
+          meets(n) == {"postgres", "baserow", "panel", "jobs", "db-setup", "cad-gate"} - {n}, meets(n))
+gate = service("cad-gate")
+check("cad-gate hands out uploaded files and nothing else", re.search(
+    r"@file \{\s+method GET\s+path /media/user_files/\*\s+\}\s+handle @file \{\s+reverse_proxy baserow:80", gate)
+    and re.search(r"handle \{\s+respond 404", gate) and gate.count("reverse_proxy") == 1)
+check("office: no Chromium, no webhooks, no downloads", all(
+    x in service("office") for x in ("--chromium-disable-routes", "--webhook-disable", "--api-disable-download-from")))
+check("cad sees its own volume only, and may not swap", re.findall(r"^      - (\S+)$", service("cad"), re.M) == ["cad_data:/cad"]
+      and "mem_limit: ${CAD_MEMORY:-2g}\n    memswap_limit: ${CAD_MEMORY:-2g}" in service("cad"))
+check("the panel keeps cad_data outside /data, which restore.sh moves", "- cad_data:/cad\n" in xpanel)
+check("both are off in a new installation", not {"office", "cad"} & set(
+    re.search(r"^COMPOSE_PROFILES=(.*)$", read(".env.example"), re.M).group(1).split(",")))
+for net in ("db", "print", "render", "office", "office_render", "cad"):
     check(f"the network {net} is internal (no internet)",
           re.search(rf"^networks:\n(?:.*\n)*?  {net}:.*\n    internal: true", compose, re.M) is not None)
 got = service("gotenberg")
@@ -659,7 +674,7 @@ for n in names:
     check(f"{n} cannot gain rights, and has a limit on processes",
           ("*hardened" in b or "no-new-privileges:true" in b) and "cap_drop" in b + compose[:compose.index("x-panel:")]
           and ("pids_limit" in b or n == "db-setup"))
-for n in ("panel", "jobs", "mcp", "gotenberg", "print-gate", "caddy"):
+for n in ("panel", "jobs", "mcp", "gotenberg", "print-gate", "office", "office-gate", "cad", "cad-gate", "caddy"):
     check(f"{n} has a memory ceiling", "mem_limit" in service(n) + (xpanel if "*panel" in service(n) else ""))
 check("the panel does not get the MCP server's token and secret",
       'EDABLO_MCP_TOKEN: ""' in xpanel and 'EDABLO_MCP_SECRET: ""' in xpanel)
@@ -856,6 +871,14 @@ for s in ("backup.sh", "restore.sh"):
     check(f"{s} parses", r.returncode == 0, r.stderr)
 r = subprocess.run(["bash", "-n", os.path.join(SH, "routes.sh")], capture_output=True, text=True)
 check("routes.sh parses", r.returncode == 0, r.stderr)
+
+# T2554: after the one-command install there is no folder "selfhosted": the README lies in
+# the installation folder, so every message that names it says where it really is.
+with open(os.path.join(ROOT, "site", "install.sh"), encoding="utf-8") as f:
+    printed = [l.strip() for l in f if "README.md, " in l or "README.md section" in l]
+printed = [l for l in printed if not l.startswith("#")]
+check("install.sh: the messages name the README in the installation folder",
+      len(printed) == 3 and all("$DIR/README.md" in l for l in printed), "\n      ".join(printed))
 
 shutil.rmtree(box, ignore_errors=True)
 # Repeated at the end: CI shows only the last lines of a failed test.

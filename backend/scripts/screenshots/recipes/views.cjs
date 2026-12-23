@@ -158,13 +158,16 @@ const recipes = {
 
   // ---- views/gallery.md
   'setup-gallery-display.png': async (t) => {
-    const f = await columns(t, 'Equipment');
+    const b = await columns(t, 'Bookings');   // the first demo gallery reads Bookings
     await configure(t, 'view:gallery', (v) => {
       Object.assign(v.typeConfig, { cardSize: 'M', lines: [
-        { size: 'main', visibility: 'always', fields: cells(f.Name) },
-        { size: 'small', visibility: 'hover', fields: cells(f['Inventory number'], f.State) }] });
+        { size: 'main', visibility: 'always', fields: cells(b.Equipment) },
+        { size: 'small', visibility: 'hover', fields: cells(b.Customer, b.Number) }] });
     });
-    return t.setup('view:gallery', 'view_display');
+    const win = await t.setup('view:gallery', 'view_display', { fit: false });
+    await win.getByText('Machine photo', { exact: true }).first().waitFor();   // the fields are loaded
+    await t.fit(win, pane(t));
+    return win;
   },
 
   // ---- views/data-widget.md
@@ -454,11 +457,13 @@ const recipes = {
   'card-linked-md-setup.png': async (t) => cut(t, await cardSetup(t, 'Customers', null, 'w_bk', 'Display')),
   'card-linked-pivot-setup.png': async (t) => cut(t, await cardSetup(t, 'Customers', null, 'w_piv', 'Metrics')),
   'card-linked-chart-setup.png': async (t) => {
-    const i = await columns(t, 'Invoices');
+    const b = await columns(t, 'Bookings');   // w_piv reads the customer's bookings
     await layout(t, 'Customers', (w) => { const x = w.w_piv; x.config.envelope.views = [linkedView(x, 'chart', { chartType: 'bar', orientation: 'vertical', stacking: 'none', legend: 'bottom',
-      x: { fieldId: i['Issued on'], fieldLabel: 'Issued on', dateBucket: 'month', sort: 'x', order: 'asc', includeEmpty: false, filter: null },
-      y: { agg: 'sum', fieldId: i['Gross'], fieldLabel: 'Gross', label: 'Gross' }, y2: null, group: null }, 'Chart')]; });
-    return cut(t, await cardSetup(t, 'Customers', null, 'w_piv', 'Display'));
+      x: { fieldId: b.From, fieldLabel: 'From', dateBucket: 'month', sort: 'x', order: 'asc', includeEmpty: false, filter: null },
+      y: { agg: 'sum', fieldId: b['Invoiced net'], fieldLabel: 'Invoiced net', label: 'Invoiced net' }, y2: null, group: null }, 'Chart')]; });
+    const win = await cardSetup(t, 'Customers', null, 'w_piv', 'Display');
+    await win.getByText('From', { exact: true }).first().waitFor();   // the X axis field, by its loaded name
+    return cut(t, win);
   },
   'card-field-form.png': async (t) => {
     await t.mode('design');

@@ -26,6 +26,7 @@ from fastapi import APIRouter, Body, Depends, HTTPException, Request
 
 from .admin_audit import admin_act, audited_routes   # T2443
 from .deps import get_current_user
+from .gone_tables import gone_tables, held_back, remove_files   # T2550
 from .interface_lock import interface_swap_lock   # T2427
 from .permissions import can_design
 from .tenant_paths import interface_dir, interface_publish_meta_path, NAMESPACED_SUBDIRS, NS_DRAFT, NS_LIVE
@@ -34,6 +35,7 @@ from .observability.swallow import swallow
 
 router = APIRouter(route_class=audited_routes(
     publish_interface=admin_act("interface.publish", "title", "force"),
+    remove_deleted_table_files=admin_act("interface.deleted_table_files_remove"),
 ))
 
 
@@ -85,7 +87,7 @@ def _swap_in_two_steps(staging: str, dst_dir: str, backup: str) -> None:
         raise
 
 
-def _atomic_swap_dir(src_dir: str, dst_dir: str, preserve: tuple = ()) -> None:
+def _atomic_swap_dir(src_dir: str, dst_dir: str, preserve: tuple = (), keep_files: tuple = ()) -> None:
     """Make dst_dir an exact copy of src_dir. Copy src -> a sibling staging dir, then
     exchange the two in one step and drop the old one (T2498: with two renames a page
     opened in between answered 500 or "no such page"). Only where the disk has no
@@ -97,7 +99,10 @@ def _atomic_swap_dir(src_dir: str, dst_dir: str, preserve: tuple = ()) -> None:
     rather than be replaced by src_dir's copy of them (T1517). Publish passes
     nothing and is unchanged; a version rollback passes ('.history',) so the
     Designer's undo bin belongs to the tree it lives in, not to whatever the
-    snapshot happened to freeze."""
+    snapshot happened to freeze.
+
+    `keep_files` (T2550) names files that stay as dst_dir has them, absent ones absent:
+    Publish passes the files of deleted tables, which it does not offer either."""
     parent = os.path.dirname(os.path.abspath(dst_dir))
     base = os.path.basename(os.path.normpath(dst_dir))
     # T2427: unique names. `{ms}.{pid}` collided for two swaps in the same
@@ -120,6 +125,12 @@ def _atomic_swap_dir(src_dir: str, dst_dir: str, preserve: tuple = ()) -> None:
         if os.path.exists(into):
             shutil.rmtree(into, ignore_errors=True)
         shutil.copytree(keep, into)
+    for name in keep_files:
+        have, into = os.path.join(dst_dir, name), os.path.join(staging, name)
+        if os.path.isfile(have):
+            shutil.copy2(have, into)
+        elif os.path.exists(into):
+            os.remove(into)
 
     try:
         if not os.path.exists(dst_dir):
@@ -155,10 +166,11 @@ def publish_interface(force: bool = Body(default=False, embed=True),
     published = []
     # T2427: one swap at a time per tenant (a second click waits, then gets a 409).
     with interface_swap_lock(tenant_id):
+        gone = gone_tables(tenant_id)
         for subdir in NAMESPACED_SUBDIRS:
             src = interface_dir(tenant_id, subdir, NS_DRAFT)   # ensures draft dir
             dst = interface_dir(tenant_id, subdir, NS_LIVE)    # ensures live dir
-            _atomic_swap_dir(src, dst)
+            _atomic_swap_dir(src, dst, keep_files=held_back(gone, subdir))
             published.append(subdir)
 
     # T1859 S2: pages whose section was deleted in the nav editor go NOW -- after
@@ -209,6 +221,15 @@ def publish_interface(force: bool = Body(default=False, embed=True),
             "page_deletes": page_deletes}
 
 
+@router.delete("/api/interface/deleted-tables/{table_id}")
+def remove_deleted_table_files(table_id: int, current=Depends(get_current_user)):
+    """T2550: drop what is left of a deleted table (record layouts, forms, cards) from draft
+    and live. Refused for a table that exists: its layouts are deleted in the designer."""
+    if not can_design(current):
+        raise HTTPException(status_code=403, detail="Interface design requires the designer capability")
+    return {"ok": True, "removed": remove_files(current.get("tenant_id"), table_id)}
+
+
 @router.get("/api/interface/status")
 def interface_status(request: Request, details: bool = False, current=Depends(get_current_user)):
     """Lightweight state for the Publish button: whether the resolved tenant has
@@ -234,6 +255,8 @@ def interface_status(request: Request, details: bool = False, current=Depends(ge
     # T2041: layouts/forms/cards are table ids -- give the dialog their names.
     out = {"namespaced": True, "draft_dirty": dirty, "changes": changes,
            "table_names": table_names_for(tid, [changes])}
+    if details:   # T2550: asked for by the open dialog, not by the badge
+        out["deleted_tables"] = [{"id": k, **g} for k, g in gone_tables(tid).items()]
     if details and dirty:
         from .collation import locale_from_headers
         loc = locale_from_headers(request.headers.get("x-collation-locale"),

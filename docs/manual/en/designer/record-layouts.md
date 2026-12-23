@@ -12,7 +12,7 @@ A table can have several layouts. For example, the office sees a booking with pr
 
 Open the window **Record layouts and forms** in one of two ways:
 
-- In the setup of a widget, on the **Interactions** tab, click the gear **Manage layouts**.
+- In the setup of a widget, on the **Interactions** tab, switch on the action that opens a record (in a table **Open record details**). Then click the icon with two sliders, **Manage layouts**.
 - In **Workspace → Databases**, choose a table and switch from Records to Layouts or Forms.
 
 ![Three record layouts of the table Bookings: the default one, one used in two places, and one that is not used yet](../../../screenshots/setup-record-layouts-list.png)
@@ -26,7 +26,7 @@ The window has two tabs, Layouts and [Forms](forms.md). Every change is saved at
 | Badge **used in** 2 | Counts the places that open this layout. Click it, **Where this is used**, to see the list of places. |
 | Badge **default** | The layout is also used where no layout is named. The hint **Why there is no usage count** explains that such places cannot be counted. |
 | Pointer icon | Chooses the layout for a click on a row. See below. |
-| **Design** | Opens the layout designer. |
+| **Design** (pencil) | Opens the layout designer. |
 | **Duplicate** | Makes a copy with the word "copy" after the name. Changes in the copy do not touch the original. |
 | **Delete** | Asks with **Click again to delete** before it deletes. If the layout is in use, a question lists up to 8 places. After that these places open nothing. |
 
@@ -36,6 +36,8 @@ If somebody else changed the same list at the same time, you see a message, and 
 
 ### Which layout opens
 
+A new table has one layout, **Default**, and it is empty. A record then opens with the text "No layout configured for this record yet." Design it first.
+
 1. A widget opens the layout that you set on its **Interactions** tab. See [Open a record](interactions.md#open-a-record).
 2. Places without a widget (the database area, the search, some links) open the layout with the pointer icon.
 3. If there is none, nothing opens.
@@ -44,7 +46,7 @@ Each table has at most one layout with the pointer. The hint reads **Open this l
 
 ## The designer
 
-Click **Design**. The designer opens from the right with the title **Design layout** and the name of the layout and the table. There is also a shorter way: in Designer mode, open any record. The open card is the designer.
+Click **Design**. The designer opens from the right with the title **Design layout**, the name of the layout and often the name of the table. There is also a shorter way: in Designer mode, open any record. The open card is the designer.
 
 - The card shows a real record: the one that you opened, or the first of the table.
 - Changes are saved by themselves. **Close** ends the work.
@@ -52,8 +54,8 @@ Click **Design**. The designer opens from the right with the title **Design layo
 
 ### Place the parts
 
-1. Move the pointer to the place where you want something and click **+**. The header at the top has its own button with the text **Header — click + to add a field or widget**. It takes only fields and text.
-2. Choose a field of the table, or a widget: section header, text, buttons, stat, stages, tabs, signature, history or comments. You can also create a new field.
+1. Move the pointer to the middle of a gap: below the section header, or between two parts. A line with **+** appears. Click it. The header at the top has its own button with the text **Header — click + to add a field or widget**. It takes only fields and text.
+2. Choose a field of the table, or a widget: text, buttons, stat, stages, tabs, history, comments or signature. You can also create a new field. The settings of the new part open at once.
 3. Drag it to its place. Drag an edge to change the size. The card has 24 columns. A new field is 12 columns wide, which is half of the card.
 
 | To do this | Do that |
@@ -69,7 +71,7 @@ A part can have a small mark: its field was deleted, its condition is broken, or
 
 ### Sections of a card
 
-A new section has the title **Section**, so type a better one. A new text has the title **Heading**, which you change in the same way. A layout needs at least one section. When two or more sections have a title, a bar with their names appears at the top of the card. Click a name to jump there.
+Click **Add section** below the last one. A section without a title shows a dashed line in Designer, with the word **Section**. Click it and type a title. A new text has the title **Heading**, which you change in the same way. A layout needs at least one section. When two or more sections have a title, a bar with their names appears at the top of the card. Click a name to jump there.
 
 Click the header of a section to open **Record section settings**. On a form the window is called **Form section settings** and has fewer tabs.
 
@@ -91,13 +93,15 @@ In Designer the bar with the views is above the sections. A card starts with one
 
 | To do this | Do that |
 |---|---|
-| Add a view | Click **+** at the end of the bar (the hint is **Add view**). The new view has one empty section. |
+| Add a view | Click **Add view** at the end of the bar. The new view has one empty section. |
 | Rename, duplicate or delete a view | Right-click its tab. A duplicate is independent: changing one view does not change the other. Deleting a view deletes its sections with their parts. **Ctrl+Z** brings them back. |
 | Change the order | Drag the tab. |
 | Hide a view from readers | Right-click its tab and choose **Hide view**. **Show view** brings it back. At least one view must stay visible. |
 | Move a section to another view | Open **Record section settings**, tab **Title & frame**, and choose another tab in **View** (the hint says **The view (tab) this section is on**). A tab without a name is listed as **Unnamed view**. The only section of a view cannot be moved. |
 
 Hiding a view is not a protection. It only tidies the card. To keep a section from a role, use **Access** of that section. When a role may see none of the sections of a view, the view is not shown to it, and the server does not send its name.
+
+A view stays in the bar also when conditions hide all its sections. It then shows "This layout is empty."
 
 Going to the next record keeps the open view. A button or a link that opens a card at a section opens the view with that section. The PDF of a record prints the view that is open. In Designer, and where no view is chosen, it prints all views that are not hidden, one after another.
 

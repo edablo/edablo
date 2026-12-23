@@ -23,7 +23,7 @@ const ok = (c, w) => { if (c) pass++; else fails.push(w); };
 
 // ── 1. the alert board says the comparison, not its storage key
 const alert = rd('widgets/AlertBoard/index.jsx');
-ok(/import \{ fires, OPS \} from '\.\/alertModel'/.test(alert), 'AlertBoard reads the operator labels from alertModel, not a second copy');
+ok(/import \{[^}]*\bOPS \} from '\.\/alertModel'/.test(alert), 'AlertBoard reads the operator labels from alertModel, not a second copy');
 ok(/const opLabel =/.test(alert), 'AlertBoard maps the stored key to its sentence form');
 ok(!/'Threshold ' \+ \(r\.op/.test(alert), "the raw key is gone from the rule line ('Threshold gt 0')");
 // T1447: the rule line now goes through opText(), which asks t() for the operator

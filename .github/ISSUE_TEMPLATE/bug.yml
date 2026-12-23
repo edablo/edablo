@@ -4,7 +4,7 @@ labels: [bug]
 body:
   - type: markdown
     attributes:
-      value: "Remove passwords, keys and personal data from logs and screenshots. A vulnerability? Use the Security tab instead."
+      value: "Remove passwords, keys and personal data from logs and screenshots. A vulnerability? Do not report it here: see SECURITY.md."
   - type: textarea
     id: what
     attributes: { label: What happened, description: "What you did, what you expected, what you got." }

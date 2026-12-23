@@ -19,11 +19,12 @@ If a place has no form chosen, nothing opens. If the chosen form was deleted, pe
 ## Make a form
 
 1. Open the window Record layouts and forms. See [Record layouts](record-layouts.md#the-list-of-layouts).
-2. Go to the tab Forms, click Add form and type a name.
-3. Click **Design**.
+2. Go to the tab Forms, click Add form, type a name and press **Enter**.
+3. Click the pencil **Design** in the row of the form. The form is empty.
 4. Click **+** and add the fields. Drag them to their places, as on a record card.
 5. Switch to **Preview** to try it. Saving in the preview makes a real record.
-6. [Publish](publishing.md).
+6. Close the form and choose it in the place that opens it, for example under **Create record** on the **Interactions** tab. A new form is not chosen by itself.
+7. [Publish](publishing.md).
 
 In the list, each form has two icons of its own: **Create a record with this form** opens it at once and makes a real record, and **Public link** makes an address for people outside. **Duplicate** and **Delete** work as for layouts.
 

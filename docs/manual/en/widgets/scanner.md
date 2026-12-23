@@ -52,7 +52,7 @@ The Scanner finds a record by its code. You can use the camera, a USB scanner or
 - A small label shows **Which decoder is reading the picture**.
 - A found record is shown as a card with **Open record**. **Dismiss** closes the card.
 - The card also shows the fields chosen in **Fields shown on a hit**. Values look the same as in a table.
-- If nothing matches, you see "No record carries this code." and the button **Add a row with this code**. After that, the message starts with **Added row for code**. You can undo it.
+- If nothing matches, you see "No record carries this code." and the button **Add a row with this code**. After that, the card reads "Added:" and the code. You can undo it: in the undo history the step starts with **Added row for code**.
 - **Recent scans** lists the last 20 codes. The list is empty again after you reload the page.
 
 ## Good to know

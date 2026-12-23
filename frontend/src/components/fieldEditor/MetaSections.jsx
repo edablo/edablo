@@ -245,7 +245,7 @@ export function PickerFilterSection({ type, linkTableId, linkFilter, setLinkFilt
 export function PanelDisplaySection({ type, name, displayLabel, setDisplayLabel,
   linkTableId, linkDisplayFields, displayFieldId, setDisplayFieldId,
   linkText, setLinkText, displayAsUrl, setDisplayAsUrl, canRoleAccess, roleAccess, onToggleRole,
-  editRoles, onToggleEditRole, transitionsTableId = null, transitionsFieldId = null, stageSteps = [] }) {
+  editRoles, onToggleEditRole, transitionsTableId = null, transitionsFieldId = null, transitionsRef = null, stageSteps = [] }) {
   return (
     <div style={{ borderTop: '1px solid var(--surface-2)', paddingTop: 12, display: 'flex', flexDirection: 'column', gap: 10 }}>
       <span className={lblHeadCls}>Panel display</span>
@@ -338,7 +338,7 @@ export function PanelDisplaySection({ type, name, displayLabel, setDisplayLabel,
       {canRoleAccess && type === 'single_select' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
           <span className={lblCls}>Allowed stage moves <span style={{ fontWeight: 400, textTransform: 'none' }}>(everywhere)</span></span>
-          <FieldTransitionsPanel tableId={transitionsTableId} fieldId={transitionsFieldId} steps={stageSteps} />
+          <FieldTransitionsPanel tableId={transitionsTableId} fieldId={transitionsFieldId} steps={stageSteps} pendingRef={transitionsRef} />
           <HelpNote id="field.transitions" />
         </div>
       )}

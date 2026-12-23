@@ -20,7 +20,7 @@ const path = require('path');
 const { loadModule } = require('./src_module.cjs');
 
 const M = loadModule(path.join(__dirname, '..', 'src', 'widgets', 'recordWidgets', 'stepperModel.js'));
-const { pathSteps, currentIndex, allowedTargets, transitionPatch } = M;
+const { pathSteps, currentIndex, allowedTargets, transitionPatch, resolveStamp } = M;
 
 let pass = 0, fail = 0;
 const ok = (l, c, d) => { c ? pass++ : fail++; console.log((c ? 'ok    ' : 'FAIL  ') + l + (c ? '' : '  -- ' + JSON.stringify(d))); };
@@ -124,8 +124,23 @@ ok('a move with nothing to move to writes nothing', transitionPatch({ fieldTitle
 {
   const fs = require('fs');
   const w = fs.readFileSync(path.join(__dirname, '..', 'src', 'widgets', 'recordWidgets', 'StepperWidget.jsx'), 'utf8');
-  ok('StepperWidget tells transitionPatch when the stamp column is a Date',
-     /transitionPatch\(\{[^}]*atIsDate:\s*atF\?\.uidt === 'Date'/.test(w));
+  ok('StepperWidget writes the RESOLVED stamp, never the stored ids',
+     /const st = resolveStamp\(stamp, schemaMap\)/.test(w) && /transitionPatch\(\{[^}]*stamp: st,[^}]*atIsDate: st\.atIsDate/.test(w));
+}
+// T2543: the setup stores ids, the server takes titles only.
+{
+  const map = { field_1: { id: 'field_1', title: 'Kto', uidt: 'SingleLineText' }, field_2: { id: 'field_2', title: 'Kiedy', uidt: 'DateTime' },
+    field_3: { id: 'field_3', title: 'Dzien', uidt: 'Date' }, field_4: { id: 'field_4', title: 'Tajne', _restricted: true } };
+  const J = JSON.stringify;
+  const a = resolveStamp({ byField: 'field_1', atField: 'field_2' }, map);
+  ok('stamp ids become live titles', a.byField === 'Kto' && a.atField === 'Kiedy' && !a.atIsDate && !a.missing.length, a);
+  const p = transitionPatch({ fieldTitle: 'Status', to: 'W toku', stamp: a, user, now: when });
+  ok('...so the patch names no field_<id> key', J(Object.keys(p)) === '["Status","Kto","Kiedy"]', p);
+  const b = resolveStamp({ byField: 'Kto', atField: 'Dzien' }, map);
+  ok('an old config with titles keeps working, and a date-only column is recognised', b.byField === 'Kto' && b.atField === 'Dzien' && b.atIsDate, b);
+  const c = resolveStamp({ byField: 'field_9', atField: 'field_4' }, map);
+  ok('a deleted or hidden column is named, not dropped in silence', J(c.missing) === '["Moved by","Moved at"]' && !c.byField && !c.atField, c);
+  ok('no stamp configured is not a problem to report', !resolveStamp(null, map).missing.length && !resolveStamp({ byField: '' }, map).missing.length);
 }
 
 console.log('\n' + pass + ' passed, ' + fail + ' failed');

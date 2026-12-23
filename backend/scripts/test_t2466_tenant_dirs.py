@@ -23,6 +23,9 @@ if _ROOT not in sys.path:
 
 from backend import tenant_paths as tp                  # noqa: E402
 
+# The test's own default workspace (T2551): ours and the public tree's differ.
+DEFAULT = tp.DEFAULT_TENANT = "alpha"
+
 FAILS = []
 
 
@@ -38,10 +41,10 @@ FILES = (".sessions.json", ".sessions.json.lock", ".sessions.json.revoked.json",
          ".beta-sessions.json", "demo-public-reset.log")
 for f in FILES:
     open(os.path.join(ROOT, f), "w").close()
-for d in ("_backup_t2105", "_runtime", "northwind", "demo-ux"):
+for d in ("_backup_t2105", "_runtime", DEFAULT, "demo-ux"):
     os.mkdir(os.path.join(ROOT, d))
 
-REGISTERED = {"northwind", "demo-ux", "fresh"}
+REGISTERED = {DEFAULT, "demo-ux", "fresh"}
 tp._is_registered = lambda t: t in REGISTERED
 HELPERS = [lambda t: tp.page_configs_dir(t, tp.NS_LIVE), lambda t: tp.sidebar_config_dir(t, tp.NS_DRAFT),
            tp.record_layouts_dir, tp.record_forms_dir, tp.manual_orders_dir, tp.field_meta_dir,
@@ -69,12 +72,12 @@ d = tp.page_configs_dir("demo-ux", tp.NS_LIVE)
 check("its folder is made on demand", os.path.isdir(d) and d == os.path.join(ROOT, "demo-ux", "live", "page_configs"), d)
 check("upper case is the same workspace", tp.page_configs_dir("Demo-UX") == d)
 check("registered, root missing: made", os.path.isdir(tp.field_meta_dir("fresh")))
-check("no id: the default workspace", os.path.isdir(tp.raw_views_dir("")) and tp.raw_views_dir("").startswith(os.path.join(ROOT, "northwind")))
+check("no id: the default workspace", os.path.isdir(tp.raw_views_dir("")) and tp.raw_views_dir("").startswith(os.path.join(ROOT, DEFAULT)))
 
 print("C. the listing")
 os.mkdir(os.path.join(ROOT, "Odd.Name"))
 before = tree()
-check("workspaces only", tp.tenant_dirs_on_disk(ROOT) == ["demo-ux", "northwind", "fresh"], tp.tenant_dirs_on_disk(ROOT))
+check("workspaces only", tp.tenant_dirs_on_disk(ROOT) == [DEFAULT, "demo-ux", "fresh"], tp.tenant_dirs_on_disk(ROOT))
 check("listing writes nothing", tree() == before)
 check("a missing root is an empty list", tp.tenant_dirs_on_disk(os.path.join(ROOT, "nope")) == [])
 

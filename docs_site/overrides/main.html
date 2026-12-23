@@ -1,10 +1,19 @@
 {% extends "base.html" %}
 {# T2383: what a chat or a social network shows next to a shared link. Material writes the
    canonical address and the description itself; the picture is one for the whole site. #}
+{# T2529: two pages with one name ("Buttons") say in the title which part they are (hooks.py). #}
+{% block htmltitle %}
+  {% if page and page.meta and page.meta.head_title %}
+    <title>{{ page.meta.head_title | e }} - {{ config.site_name }}</title>
+  {% else %}
+    {{ super() }}
+  {% endif %}
+{% endblock %}
+
 {% block extrahead %}
   {{ super() }}
   {% if page and page.canonical_url %}
-    {% set share_title = config.site_name if page.is_homepage else (page.title | striptags) ~ " - " ~ config.site_name %}
+    {% set share_title = config.site_name if page.is_homepage else ((page.meta.head_title if page.meta and page.meta.head_title else page.title) | striptags) ~ " - " ~ config.site_name %}
     {% set share_text = page.meta.description if page.meta and page.meta.description else config.site_description %}
     {% set share_image = config.site_url ~ "images/share.png" %}
     {% set share_alt = "edablo: your own business tools, without code" %}

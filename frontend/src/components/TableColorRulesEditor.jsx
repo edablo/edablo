@@ -177,9 +177,7 @@ function SortableRule({ rule, onColor, onConditions, onRemove, onBlink, tableId,
 // no rule matched). Stored as colorRules.<channel>Field / <channel>FieldLabel;
 // the label survives field deletion so the stale note can name what died.
 function ChannelFieldPicker({ fieldId, fieldLabel, onField, selectFields, fieldsLoaded }) {
-  // T276b: no '(none)' pseudo-option -- SearchableSelect FILTERS OUT options with
-  // value '' (line ~27), so it was invisible and the pick could never be undone.
-  // Clearing goes through the component's own `clearable` row instead.
+  // T276b: no '(none)' pseudo-option: clearing goes through `clearable`.
   const opts = selectFields.map(f => ({
     value: f.id, label: f.title,
     icon: <FieldTypeIcon uidt={f.uidt} baseUidt={f.base_uidt} size={12} />,

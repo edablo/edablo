@@ -2,7 +2,8 @@
 """Documentation website (MkDocs Material) and PDF from the sources in this repository.
 
 Sources: docs/manual/en (its README.md is the table of contents and gives the navigation),
-selfhosted/README.md (installation), CHANGELOG.md, NOTICE with LICENSE, TRADEMARKS.md and docs/screenshots.
+selfhosted/README.md (installation), docs_site/whats-new.md, CHANGELOG.md, NOTICE with LICENSE, TRADEMARKS.md and docs/screenshots.
+Every page gets its own description from descriptions.json, see descriptions.py.
 The sources are copied into one folder with their links rewritten; nothing in the
 repository is changed. Run it through docs_site/build.sh.
 The films of the chapters come from films.json, see films.py.
@@ -21,6 +22,7 @@ import markdown
 import yaml
 from weasyprint import CSS, HTML
 
+import descriptions
 import films
 from hooks import slugify
 
@@ -30,6 +32,7 @@ OUT = HERE / "_out"
 STAGE = OUT / "stage"
 MANUAL = "docs/manual/en"
 PDF_NAME = "edablo-manual.pdf"
+WHATS_NEW = "docs_site/whats-new.md"   # the bigger news; the website only, not the PDF
 SUPPORT = "Support and contact"
 MARK = ROOT / "frontend/public/favicon.svg"   # the same grid the application shows
 REPO_URL = os.environ.get("DOCS_REPO_URL", "https://github.com/edablo/edablo")
@@ -47,7 +50,7 @@ def staged_name(repo_path):
     """Where a file of the repository lands in the site, or None when it is not part of it."""
     fixed = {"selfhosted/README.md": "install.md", "CHANGELOG.md": "changelog.md",
              "LICENSE": "license.md", "TRADEMARKS.md": "trademarks.md",
-             f"{MANUAL}/README.md": "index.md"}
+             f"{MANUAL}/README.md": "index.md", WHATS_NEW: "whats-new.md"}
     if repo_path in fixed:
         return fixed[repo_path]
     if repo_path.startswith(MANUAL + "/"):
@@ -182,6 +185,7 @@ def stage(problems):
                                   f"```text\n{licence}```\n", encoding="utf-8")
             else:
                 target.write_text(convert(repo_path, problems), encoding="utf-8")
+    (STAGE / "whats-new.md").write_text(convert(WHATS_NEW, problems), encoding="utf-8")
     index = convert(f"{MANUAL}/README.md", problems)
     if shown:
         index += "\n\n## Films\n\n[All films, and five to start with](films.md)\n"
@@ -246,7 +250,7 @@ def build_pdf(parts, target):
 
 
 def mkdocs_config(parts):
-    nav = [{"Home": "index.md"}]
+    nav = [{"Home": "index.md"}, {"What's new": "whats-new.md"}]
     if films_of_this_build():
         nav.append({"Films": "films.md"})
     nav += [{part: [{title: staged_name(path)} for title, path in pages]} for part, pages in parts]
@@ -295,6 +299,14 @@ def mkdocs_config(parts):
     (OUT / "mkdocs.yml").write_text(text, encoding="utf-8")
 
 
+def check_descriptions(parts):
+    """A page without a description, and a description without a page, stop the build."""
+    pages = {"index.md", "whats-new.md", *(staged_name(path) for _, items in parts for _, path in items)}
+    if films_of_this_build():
+        pages.add("films.md")
+    return descriptions.problems(descriptions.load(), pages, optional={"films.md"})
+
+
 def check_share_tags(site):
     """Every page must carry what a shared link is previewed from (404.html is nobody's link)."""
     bad = []
@@ -314,6 +326,7 @@ def main():
     STAGE.mkdir(parents=True)
     problems = []
     parts = stage(problems)
+    problems += check_descriptions(parts)
     if problems:
         sys.exit("\n".join(problems))
     build_pdf(parts, STAGE / PDF_NAME)
@@ -326,6 +339,8 @@ def main():
     # GitHub Pages reads the custom domain from this file; without it every deploy drops the domain.
     (OUT / "site" / "CNAME").write_text(SITE_HOST + "\n", encoding="utf-8")
     (OUT / "site" / ".nojekyll").write_text("", encoding="utf-8")
+    (OUT / "site" / "robots.txt").write_text(f"User-agent: *\nAllow: /\n\nSitemap: {SITE_URL}sitemap.xml\n",
+                                             encoding="utf-8")
     print(f"site: {OUT / 'site'}\npdf:  {OUT / PDF_NAME}")
 
 

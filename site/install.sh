@@ -9,14 +9,17 @@
 #   1. checks the server: x86-64, memory, free disk; Ubuntu or Debian is what it knows best;
 #   2. on Ubuntu or Debian without Docker: installs Docker Engine and the Compose plugin from
 #      Docker's own apt repository (it asks first; EDABLO_INSTALL_PACKAGES=1 = yes);
+#      with little memory and little or no swap: offers to add a 2 GB swap file, /swapfile
+#      (it asks first; EDABLO_SWAP=1 = yes, 0 = no);
 #   3. downloads the release image and takes the installation files out of it
 #      (the folder `selfhosted` of the repository: compose files, backup, restore);
-#   4. asks five questions, creates .env with init-env.sh and generates every secret;
+#   4. asks five questions (a password that you type is asked twice), creates .env with
+#      init-env.sh and generates every secret;
 #      with a domain it checks that the domain points here and that ports 80 and 443 are free;
-#   5. starts the stack, waits until the panel says "installation ready" and checks that
-#      it answers (and, with a domain, that HTTPS answers);
-#   6. removes your password from .env (it is needed only to create the account) and prints
-#      the address to open and how the owner signs in.
+#   5. starts the stack, waits until the panel says "installation ready", removes your
+#      password from .env and from the running panel (it is needed only to create the
+#      account) and checks that the panel answers (and, with a domain, that HTTPS answers);
+#   6. prints the address to open and how the owner signs in.
 #
 # It sends nothing anywhere: no telemetry, no account, no sign-up. It downloads Docker
 # images, and Docker's packages when it installs Docker. No secret is ever printed. Running
@@ -26,7 +29,8 @@
 # Without questions (all optional; a variable that is set is not asked):
 #   EDABLO_DIR             where to install                       default: ~/edablo
 #   EDABLO_ADMIN_EMAIL     the owner's e-mail (sign-in name)
-#   EDABLO_ADMIN_PASSWORD  at least 8 characters; empty = a one-time link in the log
+#   EDABLO_ADMIN_PASSWORD  at least 8 characters, any of them except control characters
+#                          (tab, line end); empty = a one-time link in the log
 #   EDABLO_DOMAIN          a domain pointing at this server = HTTPS with Caddy;
 #                          empty = http://localhost:8080 only
 #   EDABLO_TENANT_NAME     your organisation                      default: My company
@@ -37,6 +41,8 @@
 #                          (other ports only behind a router that forwards 80 and 443)
 #   EDABLO_INSTALL_PACKAGES  1 = install Docker and missing tools with apt without asking,
 #                          0 = never install anything
+#   EDABLO_SWAP            below 6 GB of RAM and without 2 GB of swap: 1 = add /swapfile (2 GB)
+#                          without asking, 0 = do not; without a terminal the default is 0
 #   EDABLO_IMAGE, EDABLO_VERSION   another image, e.g. your own build (edablo, local)
 #   BASEROW_WORKERS        Baserow processes; default 3, or 2 below 6 GB of RAM
 #   EDABLO_SKIP_CHECKS=1   go on although the server is below the minimum (memory, disk)
@@ -55,12 +61,17 @@ main() {
   DIR="${EDABLO_DIR:-$HOME/edablo}"
 
   say "edablo installer"
+  # Said before anything is installed or downloaded. With an installation that is already
+  # there the variable is not used, so it is not judged.
+  [ -f "$DIR/.env" ] || check_variables
   check_system
   install_missing
   find_docker
   check_compose
+  offer_swap
 
   if [ -f "$DIR/.env" ]; then
+    FIRST_START=0
     say "There is already an installation in $DIR (it has a .env). Starting it;"
     say "nothing in .env and none of your files change."
     cd "$DIR"
@@ -80,8 +91,8 @@ main() {
     exit 0
   fi
   start
-  check_health
   forget_password
+  check_health
   finish
 }
 
@@ -129,13 +140,9 @@ check_system() {
   MEM_KB=${kb:-0}
   say "CPU       $cpus core(s)"
   say "Memory    $((MEM_KB / 1024)) MB"
-  swap=$(awk '/^SwapTotal:/ { print $2 }' /proc/meminfo 2>/dev/null || echo 1)
-  if [ "$MEM_KB" -gt 0 ] && [ "$MEM_KB" -lt 6000000 ] && [ "${swap:-1}" = 0 ]; then
-    warn "no swap. With 4 GB of RAM add 2 GB of it, now or later:"
-    say  "         sudo fallocate -l 2G /swapfile && sudo chmod 600 /swapfile"
-    say  "         sudo mkswap /swapfile && sudo swapon /swapfile"
-    say  "         echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab"
-  fi
+  # Empty when it cannot be read: then nothing is said about swap.
+  SWAP_KB=$(awk '/^SwapTotal:/ { print $2 }' /proc/meminfo 2>/dev/null || true)
+  [ -z "$SWAP_KB" ] || say "Swap      $((SWAP_KB / 1024)) MB"
   [ "$cpus" -ge 2 ] || warn "2 CPU cores are the minimum; with 1 the first start takes very long."
   # A "4 GB" server reports a little less than 4 GB: the line is drawn below that.
   if [ "$MEM_KB" -gt 0 ] && [ "$MEM_KB" -lt 3400000 ]; then
@@ -168,6 +175,7 @@ check_disk() {
 
 # ── 2. Docker and the tools ──────────────────────────────────────────────────
 SUDO=""
+GROUP_ADDED=0
 need_root() {
   if [ "$(id -u)" = 0 ]; then SUDO=""
   elif has sudo; then SUDO="sudo"
@@ -255,6 +263,7 @@ then run this again. Or let this installer do it: EDABLO_INSTALL_PACKAGES=1"
       # Membership of the group "docker" is as good as root on this server: it is what
       # Docker's own post-install steps do, and it takes effect at the next sign-in.
       $SUDO usermod -aG docker "$(id -un)" \
+        && GROUP_ADDED=1 \
         && say "Added $(id -un) to the group docker (from your next sign-in docker works without sudo)."
     fi
   fi
@@ -296,8 +305,12 @@ or follow https://docs.docker.com/engine/install/"
     DOCKER=docker
   elif [ "$(id -u)" != 0 ] && has sudo && sudo docker info >/dev/null 2>&1; then
     DOCKER="sudo docker"
-    say "Your user may not use Docker yet, so this installer uses sudo."
-    say "(sudo usermod -aG docker \$USER, then sign in again, removes the need.)"
+    if [ "$GROUP_ADDED" = 1 ]; then
+      say "Until you sign in again, docker needs sudo; this installer uses it."
+    else
+      say "Your user may not use Docker yet, so this installer uses sudo."
+      say "(sudo usermod -aG docker \$USER, then sign in again, removes the need.)"
+    fi
   else
     die "Docker is installed but does not answer (docker info failed). Is the service running?
     sudo systemctl start docker"
@@ -316,6 +329,97 @@ check_compose() {
     die "Docker Compose $v is too old; 2.20 or newer is needed (sudo apt-get install docker-compose-plugin)."
   fi
   say "Compose $v"
+}
+
+# ── swap ─────────────────────────────────────────────────────────────────────
+# A server with 4 GB of RAM and no swap can stop answering altogether, SSH included, when
+# several things need memory at once. This adds /swapfile (2 GB) after a yes. A swap or a
+# /swapfile that is already there is never changed. All or nothing: when a step fails, what
+# was made is removed again and the installation goes on without it.
+swap_by_hand() {
+  say "To add it yourself, now or later:"
+  say "    sudo fallocate -l 2G /swapfile && sudo chmod 600 /swapfile"
+  say "    sudo mkswap /swapfile && sudo swapon /swapfile"
+  say "    echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab"
+}
+
+offer_swap() {
+  [ "$MEM_KB" -gt 0 ] && [ "$MEM_KB" -lt 6000000 ] || return 0
+  # 2 GB of swap reports a little less than 2 GB: the line is drawn below that.
+  [ -n "$SWAP_KB" ] && [ "$SWAP_KB" -lt 1900000 ] || return 0
+  step "Swap"
+  say "This server has $((MEM_KB / 1024)) MB of memory and $((SWAP_KB / 1024)) MB of swap. With less than 2 GB of swap"
+  say "it can stop answering when edablo needs more memory for a moment."
+  if [ -e /swapfile ] || [ -L /swapfile ]; then
+    warn "/swapfile is already there, so this installer leaves it alone and adds no swap."
+    say  "         What is in use: swapon --show"
+    return 0
+  fi
+  # On a new installation the images still have to fit (check_disk asks for 10 GB).
+  need=4194304
+  [ -f "$DIR/.env" ] || [ "${EDABLO_SKIP_CHECKS:-}" = 1 ] || need=12582912
+  free=$(df -Pk / 2>/dev/null | awk 'NR == 2 { print $4 }')
+  if [ "${free:-0}" -lt "$need" ]; then
+    warn "no swap added: $((${free:-0} / 1048576)) GB free on /, and it takes $((need / 1048576)) GB (2 GB for the file, the rest to work)."
+    return 0
+  fi
+  if [ "$(id -u)" = 0 ]; then SUDO=""
+  elif has sudo; then SUDO="sudo"
+  else
+    warn "no swap added: that needs root, and there is no sudo here."
+    swap_by_hand
+    return 0
+  fi
+  if ! ask_yes EDABLO_SWAP "Add a 2 GB swap file (/swapfile, also after a restart)?"; then
+    warn "no swap added."
+    swap_by_hand
+    return 0
+  fi
+  if make_swap; then
+    say "Swap      2 GB added in /swapfile and written to /etc/fstab"
+  else
+    warn "no swap added: $SWAP_ERR"
+    say  "         Some file systems (btrfs, zfs) and containers (LXC, OpenVZ) do not allow a swap"
+    say  "         file; there, add swap the way your system or provider describes."
+    say  "         What was made has been removed. The installation goes on."
+  fi
+}
+
+# as_root COMMAND... -- its output is kept in SWAP_ERR, for the message when it fails
+as_root() { SWAP_ERR=$($SUDO "$@" 2>&1); }
+
+make_swap() {
+  # mkswap and swapon live in sbin, which `su` and some users do not have in PATH.
+  PATH="$PATH:/usr/sbin:/sbin"
+  # noclobber: the file is made here or not at all, so undo_swap removes only our own.
+  as_root sh -c 'umask 077; set -C; : >/swapfile' || { SWAP_ERR="cannot create /swapfile (${SWAP_ERR:-no permission})"; return 1; }
+  trap 'undo_swap; exit 130' INT TERM HUP
+  if as_root fallocate -l 2G /swapfile && as_root chmod 600 /swapfile \
+    && as_root mkswap /swapfile && as_root swapon /swapfile && swap_is_on && swap_in_fstab; then
+    trap - INT TERM HUP
+    return 0
+  fi
+  undo_swap
+  trap - INT TERM HUP
+  return 1
+}
+
+swap_is_on() {
+  awk '$1 == "/swapfile" { on = 1 } END { exit !on }' /proc/swaps 2>/dev/null && return 0
+  SWAP_ERR="the system does not list /swapfile as swap"; return 1
+}
+
+# One line in /etc/fstab, unless there is one. A last line without a line end is closed first:
+# otherwise ours would be glued to it and break both.
+swap_in_fstab() {
+  if awk '$1 == "/swapfile" { on = 1 } END { exit !on }' /etc/fstab 2>/dev/null; then return 0; fi
+  as_root sh -c '[ ! -s /etc/fstab ] || [ -z "$(tail -c 1 /etc/fstab)" ] || echo >>/etc/fstab
+    echo "/swapfile none swap sw 0 0" >>/etc/fstab'
+}
+
+undo_swap() {
+  $SUDO swapoff /swapfile >/dev/null 2>&1 || true
+  $SUDO rm -f /swapfile || true
 }
 
 # ── 3. the installation files ────────────────────────────────────────────────
@@ -380,24 +484,98 @@ ask_secret() {
   [ -n "$isset" ] && return 0
   open_tty
   if [ "$TTY" = none ]; then eval "$1="; return 0; fi
-  printf '%s: ' "$2" >/dev/tty
   stty -echo </dev/tty 2>/dev/null || true
-  read -r answer </dev/tty || answer=""
+  printf '%s: ' "$2" >/dev/tty
+  IFS= read -r answer </dev/tty || answer=""     # spaces at either end are part of it
   stty echo </dev/tty 2>/dev/null || true
   printf '\n' >/dev/tty
   eval "$1=\$answer"
 }
 
-# setenv KEY VALUE -- replaces the line KEY=... of .env, or adds it. A value with any
-# character outside the plain set is written in single quotes (.env.example, line 3).
-# The value travels in the environment, never on a command line (ps would show it).
-setenv() {
-  one_line "$1" "$2"
-  case "$2" in
-    *"'"*) die "$1 cannot contain a single quote (')." ;;
-    *[!A-Za-z0-9@._:/,+=-]*) val="'$2'" ;;
-    *) val=$2 ;;
+# *_problem VALUE -- prints why VALUE cannot be used; nothing = it can. Every printable
+# character can be saved (env_quoted). Characters are counted, not bytes: the panel counts
+# them, and a letter like the Polish "z" with a dot is two bytes.
+chars() { printf '%s' "$1" | LC_ALL=C tr -d '\200-\277' | wc -c; }
+CONTROL="it has a tab, a line end or another control character in it (arrow keys add them)"
+password_problem() {
+  case "$1" in *[[:cntrl:]]*) echo "$CONTROL"; return 0 ;; esac
+  [ "$(chars "$1")" -ge 8 ] || echo "it is too short (at least 8 characters)"
+}
+email_problem() {
+  case "$1" in
+    *[[:cntrl:]]*) echo "$CONTROL" ;;
+    *[[:space:]]*) echo "it has a space in it" ;;
+    *@*@*) echo "it has more than one @" ;;
+    ?*@?*.?*) ;;
+    *) echo "it is not an e-mail address (like name@example.com)" ;;
   esac
+}
+# Empty is allowed (the panel then takes its own default).
+name_problem() {
+  case "$1" in *[[:cntrl:]]*) echo "$CONTROL"; return 0 ;; esac
+  t=$(printf '%s' "$1" | sed 's/^ *//; s/ *$//')
+  [ -z "$t" ] || [ "$(chars "$t")" -ge 2 ] || echo "it is too short (at least 2 characters)"
+}
+# check_variable NAME CHECK -- a variable that is set and cannot be used stops the installer
+check_variable() {
+  eval "v=\${$1:-}"
+  [ -n "$v" ] || return 0
+  why=$($2 "$v")
+  [ -z "$why" ] || die "$1 cannot be used: $why."
+}
+check_variables() {
+  check_variable EDABLO_ADMIN_EMAIL email_problem
+  check_variable EDABLO_ADMIN_PASSWORD password_problem
+  check_variable EDABLO_TENANT_NAME name_problem
+}
+
+# The owner's password. Typed here, it is typed twice: nobody sees what was typed, and with
+# a typo in it the owner could not sign in. A value from the environment is taken as it is
+# (main() has already checked it).
+ask_password() {
+  while :; do
+    typed=1; [ -z "${EDABLO_ADMIN_PASSWORD+x}" ] || typed=0
+    ask_secret EDABLO_ADMIN_PASSWORD "Password, at least 8 characters (Enter = a one-time link instead)"
+    [ -n "$EDABLO_ADMIN_PASSWORD" ] || return 0
+    [ "$typed" = 1 ] && [ "$TTY" != none ] || return 0
+    why=$(password_problem "$EDABLO_ADMIN_PASSWORD")
+    if [ -n "$why" ]; then
+      say "That password cannot be used: $why."; unset EDABLO_ADMIN_PASSWORD; continue
+    fi
+    unset PASSWORD_AGAIN
+    ask_secret PASSWORD_AGAIN "The same password again"
+    [ "$PASSWORD_AGAIN" != "$EDABLO_ADMIN_PASSWORD" ] || { unset PASSWORD_AGAIN; return 0; }
+    say "The two passwords are not the same. Once more."
+    unset EDABLO_ADMIN_PASSWORD
+  done
+}
+
+# env_quoted VALUE -- VALUE as it is written in .env, so that docker compose and env-read.sh
+# read back exactly VALUE (checked against the real compose: e2e_env_password.py). Single
+# quotes, where everything stands for itself; but they cannot say a quote (Compose 2.20 keeps
+# the backslash of \', newer ones drop it) or an odd number of backslashes at the end. Such a
+# value goes in double quotes, with \ " and $ escaped. The value goes through pipes, never on
+# a command line.
+env_quoted() {
+  case "$1" in *[!A-Za-z0-9@._:/,+=-]*) ;; *) printf '%s' "$1"; return 0 ;; esac
+  if printf '%s\n' "$1" | awk '/\047/ || /(^|[^\\])(\\\\)*\\$/ { no = 1 } END { exit no }'; then
+    printf "'%s'" "$1"
+  else
+    printf '"%s"' "$(printf '%s' "$1" | sed 's/[\\"$]/\\&/g')"
+  fi
+}
+
+# setenv KEY VALUE -- replaces the line KEY=... of .env, or adds it. A value with any
+# character outside the plain set is written in single quotes (.env.example, line 3); the
+# owner's e-mail and password and the organisation's name may hold quotes and backslashes too
+# (env_quoted). The value travels in the environment, never on a command line (ps would show it).
+setenv() {
+  case "$1" in
+    EDABLO_ADMIN_EMAIL|EDABLO_ADMIN_PASSWORD|EDABLO_TENANT_NAME)
+      case "$2" in *[[:cntrl:]]*) die "$1 cannot be used: $CONTROL." ;; esac ;;
+    *) one_line "$1" "$2" ;;
+  esac
+  val=$(env_quoted "$2")
   (umask 077 && K=$1 V=$val awk 'BEGIN { k = ENVIRON["K"]; v = ENVIRON["V"] }
     index($0, k "=") == 1 { if (!done) print k "=" v; done = 1; next }
     { print }
@@ -420,16 +598,12 @@ configure() {
   say "Press Enter to take the value in [brackets]."
   while :; do
     ask EDABLO_ADMIN_EMAIL "Your e-mail (you sign in with it)" ""
-    case "$EDABLO_ADMIN_EMAIL" in *[[:space:]]*) ;; *?@?*.?*) break ;; esac
+    why=$(email_problem "$EDABLO_ADMIN_EMAIL")
+    [ -n "$why" ] || break
     [ "$TTY" = none ] && die "Set EDABLO_ADMIN_EMAIL to your e-mail address (there is no terminal to ask on)."
-    say "That is not an e-mail address."; unset EDABLO_ADMIN_EMAIL
+    say "That e-mail cannot be used: $why."; unset EDABLO_ADMIN_EMAIL
   done
-  while :; do
-    ask_secret EDABLO_ADMIN_PASSWORD "Password, at least 8 characters (Enter = a one-time link instead)"
-    [ -z "$EDABLO_ADMIN_PASSWORD" ] || [ "${#EDABLO_ADMIN_PASSWORD}" -ge 8 ] && break
-    [ "$TTY" = none ] && die "EDABLO_ADMIN_PASSWORD must be at least 8 characters."
-    say "Too short."; unset EDABLO_ADMIN_PASSWORD
-  done
+  ask_password
   while :; do
     ask EDABLO_DOMAIN "Domain pointing at this server, for HTTPS (Enter = localhost only, for now)" ""
     d=$(printf '%s' "$EDABLO_DOMAIN" | tr 'A-Z' 'a-z')
@@ -439,13 +613,15 @@ configure() {
     [ "$TTY" = none ] && die "EDABLO_DOMAIN \"$d\" is not a domain name (like panel.example.com)."
     say "That is not a domain name (like panel.example.com)."; unset EDABLO_DOMAIN
   done
-  ask EDABLO_TENANT_NAME "Name of your organisation" "My company"
+  while :; do
+    ask EDABLO_TENANT_NAME "Name of your organisation" "My company"
+    why=$(name_problem "$EDABLO_TENANT_NAME")
+    [ -n "$why" ] || break
+    say "That name cannot be used: $why."; unset EDABLO_TENANT_NAME
+  done
   ask EDABLO_LANGUAGE "Language of the first pages: en, pl, de, es, it" "en"
   case "$EDABLO_LANGUAGE" in en|pl|de|es|it) ;; *) die "EDABLO_LANGUAGE must be en, pl, de, es or it." ;; esac
   # Everything is checked before .env exists: one made halfway would count as an installation.
-  one_line EDABLO_ADMIN_EMAIL "$EDABLO_ADMIN_EMAIL"
-  one_line EDABLO_ADMIN_PASSWORD "$EDABLO_ADMIN_PASSWORD"
-  one_line EDABLO_TENANT_NAME "$EDABLO_TENANT_NAME"
   one_line EDABLO_IMAGE "$IMAGE"
   one_line EDABLO_VERSION "$VERSION"
   for k in EDABLO_PORT EDABLO_HTTP_PORT EDABLO_HTTPS_PORT; do
@@ -535,10 +711,13 @@ check_dns() {
 }
 
 # ── 5. start and check ───────────────────────────────────────────────────────
+FIRST_START=1
 start() {
-  step "Starting (the first start prepares the database: several minutes)"
+  if [ "$FIRST_START" = 1 ]; then step "Starting (the first start prepares the database: several minutes)"
+  else step "Starting"; fi
   $DOCKER compose up -d
   say "Waiting for \"installation ready\" in the panel's log..."
+  [ "$FIRST_START" != 1 ] || say "The first start usually takes about 6 minutes (4 GB of RAM, 2 CPU cores), longer on a slower server."
   i=0
   while [ $i -lt 180 ]; do                       # 180 x 10 s = 30 minutes
     if $DOCKER compose logs --no-color panel 2>/dev/null | grep -q "installation ready"; then
@@ -549,7 +728,7 @@ start() {
   done
   $DOCKER compose logs --no-color --tail 30 panel || true
   die "The panel is not ready after 30 minutes. The last lines of its log are above;
-    selfhosted/README.md, \"When something is wrong\", explains the usual causes."
+    $DIR/README.md, \"When something is wrong\", explains the usual causes."
 }
 
 # get URL [curl options] -- exit 0 when it answers 200
@@ -621,12 +800,16 @@ HTTPS_PENDING=0
 
 # The password in .env is used only to create the owner's account, which exists once the
 # panel says "installation ready" (backend/bootstrap.py reads it only on an empty
-# registry). Leaving it in a file is leaving it lying around.
+# registry). Leaving it in a file is leaving it lying around. The running panel got it from
+# .env too (docker inspect shows it), so the panel is made again without it; the health
+# check comes after that.
 PASSWORD_WAS_SET=0
 forget_password() {
   [ -n "$(env_val EDABLO_ADMIN_PASSWORD)" ] || return 0
   PASSWORD_WAS_SET=1
   setenv EDABLO_ADMIN_PASSWORD ""
+  $DOCKER compose up -d --no-deps panel >/dev/null 2>&1 \
+    || warn "the panel did not restart without your password. Do it with: cd $DIR && $DOCKER compose up -d"
 }
 
 finish() {
@@ -639,12 +822,14 @@ finish() {
     http://localhost*)
       say "           Sign-in works over HTTPS or on localhost only. From your own computer:"
       say "           ssh -L 8080:localhost:8080 $(id -un)@<this server>, then open http://localhost:8080"
-      say "           For HTTPS later: set EDABLO_DOMAIN in .env (selfhosted/README.md, section 4)." ;;
+      say "           For HTTPS later: set EDABLO_DOMAIN in .env ($DIR/README.md, section 4)." ;;
   esac
   if [ "$PASSWORD_WAS_SET" = 1 ]; then
     say "Sign in:   $email with the password you chose. It has been removed from .env"
     say "           (it was needed only to create the account). Turn on two-factor"
     say "           authentication in the panel."
+    say "           Cannot sign in? A one-time link to set a new password, no old one needed:"
+    say "           cd $DIR && $DOCKER compose exec panel edablo admin-link"
   elif $DOCKER compose logs --no-color panel 2>/dev/null | grep -q "SET THE PASSWORD"; then
     say "Sign in:   open the one-time link below and set the password of $email:"
     $DOCKER compose logs --no-color panel 2>/dev/null | grep -A1 "SET THE PASSWORD" | tail -2 | sed 's/^[^|]*| */           /'
@@ -654,7 +839,7 @@ finish() {
     say "           cd $DIR && $DOCKER compose exec panel edablo admin-link"
   fi
   say ""
-  say "Folder:    $DIR   (back up with ./backup.sh, update: selfhosted/README.md section 6)"
+  say "Folder:    $DIR   (back up with ./backup.sh, update: $DIR/README.md section 6)"
   say "Manual:    https://docs.edablo.com"
 }
 

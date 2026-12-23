@@ -72,7 +72,7 @@ A manual order lets people drag rows up and down. The order is saved and everybo
 
 1. On the **Interactions** tab, switch on **Manual order**.
 2. Under **Order**, choose which order to use. See [Interactions](interactions.md#manual-order).
-3. To make a new order, click the gear **Manage manual orders**. You need the right to design.
+3. To make a new order, click the icon with two sliders, **Manage manual orders**. You need the right to design.
 
 ![Two manual orders of the table Deliveries](../../../screenshots/setup-manual-orders.png)
 

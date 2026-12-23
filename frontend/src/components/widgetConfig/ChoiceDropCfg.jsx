@@ -43,12 +43,12 @@ function ChoiceRow({ ch, isDefault, first, tableId, onPatch, onDefault, onUp, on
   const n = ch.filters?.conditions?.length ?? 0;
   return (
     <div className="border border-line rounded-lg bg-surface">
-      <div className="flex items-center gap-1.5 px-2 py-1">
+      <div className="flex flex-wrap items-center gap-1.5 px-2 py-1">
         <button onClick={() => setOpen(o => !o)} className="text-fg-faint hover:text-fg-muted" style={{ lineHeight: 0 }}>
           <ChevronRight size={12} style={{ transform: open ? 'rotate(90deg)' : 'none', transition: 'transform 0.15s' }}/>
         </button>
         <InlineRename value={ch.label} onCommit={label => onPatch({ label })} placeholder="Option name"
-          selectDefaults={NEW_OPTION_LABEL} className="text-xs text-fg-2"/>
+          selectDefaults={NEW_OPTION_LABEL} className="text-xs text-fg-2 !min-w-[8rem]"/>
         <span className="text-xs text-fg-faint shrink-0">{n ? `${n} cond.` : 'no filter (all rows)'}</span>
         <button onClick={onDefault} title={isDefault ? 'Default option' : 'Set as default option'}
           className={'shrink-0 text-2xs font-medium uppercase tracking-wide px-1.5 py-0.5 rounded-lg whitespace-nowrap '
@@ -85,7 +85,7 @@ export default function SortableChoiceDropItem({ id, drop, expandedDrop, setExpa
     ownerOnly: p.ownerOnly ? true : undefined,
   });
   return (
-    <SetupTile innerRef={setNodeRef} style={style} expanded={isExp}
+    <SetupTile wrap innerRef={setNodeRef} style={style} expanded={isExp}
       dim={drop.hidden === true ? 'opacity-50' : ''}
       header={<>
         <span {...attributes} {...listeners} className="text-fg-faint hover:text-fg-muted cursor-grab active:cursor-grabbing shrink-0" style={{ lineHeight: 0 }}><GripVertical size={14}/></span>
@@ -95,7 +95,7 @@ export default function SortableChoiceDropItem({ id, drop, expandedDrop, setExpa
         <IconPickerButton onSelect={icon => updateDrop(id, { icon })}/>
         {drop.icon && <IconDisplay iconName={drop.icon} size={14} className="text-accent shrink-0"/>}
         {drop.icon && <button data-tap onClick={() => updateDrop(id, { icon: null })} title="Remove icon" className="shrink-0 flex items-center justify-center w-5 h-5 rounded-lg text-fg-faint hover:text-fg-muted hover:bg-surface-2 transition-colors"><Trash2 size={12}/></button>}
-        <InlineRename value={drop.label} onCommit={label => updateDrop(id, { label })} placeholder="Dropdown label" className="text-xs text-fg-2"/>
+        <InlineRename value={drop.label} onCommit={label => updateDrop(id, { label })} placeholder="Dropdown label" className="text-xs text-fg-2 !min-w-[8rem]"/>
         <span className="text-xs text-fg-faint shrink-0 inline-flex items-center gap-1"><ListChecks size={12}/>{choices.length} options</span>
         <RolePicker title="Visible to roles" value={perms} onChange={setPerms} helpId="filters.hiddenDropdown" />
         <button data-tap onClick={() => updateDrop(id, { hidden: !drop.hidden })}

@@ -42,7 +42,6 @@ export const RECORD_WIDGET_TYPES = {
     defaultSize: { w: 24, h: 6 },
     icon: 'Milestone',
     reuse: false,
-    beta: true,       // T1531: BETA until the maintainer confirms it on a real board
   },
   section_header: {
     label: 'Section Header',
@@ -107,7 +106,6 @@ export const RECORD_WIDGET_TYPES = {
     defaultSize: { w: 12, h: 10 },   // T2494: the pad (96 px) and its Save button; at 6 rows the button was out of sight
     icon: 'PenLine',
     reuse: false,
-    beta: true,       // T1411: BETA -- offered only on the beta channel; delete this line to release it
   },
 };
 

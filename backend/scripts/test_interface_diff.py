@@ -35,6 +35,7 @@ _DIR = tempfile.mkdtemp(prefix="ifdiff_")
 os.environ["PANEL_DATA_DIR"] = _DIR
 
 try:
+    from backend import gone_tables
     from backend import interface_diff as D
     from backend import interface_versions as IV
     from backend.tenant_paths import interface_dir, NS_DRAFT, NS_LIVE
@@ -42,6 +43,7 @@ except Exception as e:   # noqa: BLE001 -- a missing dependency is a skip, not a
     skip_import("test_interface_diff", e)
 
 TENANT = "t2165"
+gone_tables._files = lambda _t: {}   # T2550: no database here; deleted tables have test_gone_tables.py
 passed = failed = 0
 
 

@@ -32,7 +32,7 @@ export default function useFieldSave(ctx) {
     requiredCstr, richText, roleAccess, rollupFn, savedRef, selLinkPrev, setCrBroken, setDvLink,
     setError, setImpactWarn, setSaving, showNumberFormat, locFlag, checklistFlag, sortAlpha, ssDefault, tableId,
     targetFieldId, textDefault, throughFieldId, type, typeLocked, uniqueCstr, webhookSilent,
-    formulaText, selOptions, selFallback, dateAllowance, impactWarn, joinCfg,   // T981, T2266, T2475, T709
+    formulaText, selOptions, selFallback, dateAllowance, impactWarn, joinCfg, transitionsRef,   // T981, T2266, T2475, T709
   } = ctx;
 
   const buildPayload = () => {
@@ -479,9 +479,11 @@ export default function useFieldSave(ctx) {
           ? addRoles.filter(r => typeof r === 'string') : [];
         const _addRolesChanged = JSON.stringify([..._addRolesVal].sort())
           !== JSON.stringify([...(orig.addRoles || [])].filter(r => typeof r === 'string').sort());
-        if (_dlChanged || _ltChanged || _raChanged || _erChanged || _rngChanged || _unChanged || _reqChanged || _cbChanged || _ratChanged || _saChanged || _locChanged || _clChanged || _mfChanged || _dvChanged || _dfChanged || _aiChanged || _plfChanged || _aanChanged || _anfChanged || _aaoChanged || _addRolesChanged || _wsChanged || _progressChanged || _rmChanged || _dauChanged || _ssChanged || _pdChanged) {
+        // T2538: the stage moves edited in this window; undefined = not touched.
+        const _trVal = type === 'single_select' ? transitionsRef?.current?.value : undefined;
+        if (_trVal !== undefined || _dlChanged || _ltChanged || _raChanged || _erChanged || _rngChanged || _unChanged || _reqChanged || _cbChanged || _ratChanged || _saChanged || _locChanged || _clChanged || _mfChanged || _dvChanged || _dfChanged || _aiChanged || _plfChanged || _aanChanged || _anfChanged || _aaoChanged || _addRolesChanged || _wsChanged || _progressChanged || _rmChanged || _dauChanged || _ssChanged || _pdChanged) {
           try {
-            const fmNow = await getFieldMeta(tableId).catch(() => ({}));
+            const fmNow = await getFieldMeta(tableId).catch((e) => { if (_trVal !== undefined) throw e; return {}; });
             const _fKey = `field_${_metaFid}`;
             // T81-S0: the set-or-delete ladder lives in fieldMetaBuild.applyFieldMetaEntry.
             const existing = applyFieldMetaEntry({ ...(fmNow?.fields?.[_fKey] ?? {}) }, {
@@ -489,7 +491,7 @@ export default function useFieldSave(ctx) {
               rangeObj: _rangeObj, uniqueCstr, requiredCstr, cbStyle, ratStyle, sortAlpha, renderMode, maxFilesCfg, locationVal: _locVal, checklistVal: _clVal,
               dvObj: _dvObj, aiFillObj: _aiFillObj, plfObj: _plfObj,
               aanVal: _aanVal, anfVal: _anfVal, aaoVal: _aaoVal, addRolesVal: _addRolesVal,
-              webhookSilentVal: _wsVal, selectStyleObj: _ssObj, dateAllowanceVal: dateAllowance,
+              webhookSilentVal: _wsVal, selectStyleObj: _ssObj, dateAllowanceVal: dateAllowance, transitionsVal: _trVal,
               progressStart: _pProgCustom ? progressStart : null,
               progressEnd:   _pProgCustom ? progressEnd   : null,
               progressMax:   progressMax.trim() === '' ? null : Number(progressMax),
@@ -497,7 +499,11 @@ export default function useFieldSave(ctx) {
             const updatedFields = { ...(fmNow?.fields ?? {}), [_fKey]: existing };
             if (!Object.keys(existing).length) delete updatedFields[_fKey];
             await putFieldMeta(tableId, { fields: updatedFields });
-          } catch (_fme) { /* fail-open — field_meta is non-critical; Baserow field was saved */ }
+          } catch (_fme) {
+            // fail-open: the Baserow field was saved. Not for stage moves (T2538): a
+            // workflow that did not land must not look saved.
+            if (_trVal !== undefined) throw new Error('The allowed stage moves were not saved: ' + (_fme?.message || 'try again'));
+          }
         }
       }
       // T9: this field was a conditional rollup and the filter is now empty -> it

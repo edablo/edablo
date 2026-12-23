@@ -129,6 +129,11 @@ ok('badges stack right-1, right-7, right-13',
 ok('CONTROL: a fourth badge does not fall off the end into undefined',
    typeof badgeRightClass(3) === 'string');
 
+// T2556: these draw values of the record, so without the sample record they look empty.
+ok('field, linked, tabs, text, stages and signature get the sample record',
+   ['field', 'linked', 'tabs', 'text', 'stages', 'signature'].every((type) => describeDesignerWidget({ type }).showsRecord)
+   && !describeDesignerWidget({ type: 'buttons' }).showsRecord);
+
 // ------------------------------------------------------------------ robustness
 // The designer renders whatever the layout holds, including entries written by
 // older versions. None of these may throw.

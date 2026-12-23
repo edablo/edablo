@@ -16,7 +16,7 @@ import { baseGroupLabels } from '../../utils/tableGroups';  // T38-S4: tag table
 import { F, FS } from '../../components/widgetConfig/PanelPrimitives';
 import { DECIMAL_OPTS_CFG, SEPARATOR_OPTS_CFG } from '../../components/widgetConfig/DisplayTabs';
 import useConfigIntegrity from '../../hooks/useConfigIntegrity';
-import { statTileGroups } from './integrityRefs';
+import { statTileGroups, aggregationForField } from './integrityRefs';
 
 const NUMERIC_UIDTS = new Set(['Number', 'Currency', 'Decimal', 'Percent', 'Rating', 'Duration', 'AutoNumber', 'Year', 'Formula', 'Rollup', 'FormulaNumber']);
 const DATE_UIDTS    = new Set(['Date', 'DateTime', 'FormulaDate']);
@@ -177,8 +177,8 @@ export default function StatTileConfig({ c, ch, lockedTableId = null, hideMulti 
   function handleFieldChange(title) {
     const f  = fields.find(fld => fld.value === title);
     const o  = aggOptions(fieldCat(f?.uidt));
-    const ok = o.some(op => op.value === c.aggregation);
-    ch({ field: title, _fieldLabel: f?.label || null, ...(ok ? {} : { aggregation: o[0]?.value }) });
+    const agg = aggregationForField(c.field, c.aggregation, o);
+    ch({ field: title, _fieldLabel: f?.label || null, ...(agg === c.aggregation ? {} : { aggregation: agg }) });
   }
 
   const tableOpts = [{ value: '', label: '— select table —' }, ...tables];

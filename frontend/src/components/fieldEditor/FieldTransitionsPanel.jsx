@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // components/fieldEditor/FieldTransitionsPanel.jsx -- T1756
 //
-// The stage workflow of ONE field, with its own persistence. Two homes: the
+// The stage workflow of ONE field. Two homes: the
 // "Edit field…" dialog (where the rule lives) and the Stages widget's setup
 // chapter (where a designer configuring the widget looks for it). Same component,
 // so the two cannot drift -- the LinkFilterModal precedent (T1258).
@@ -23,35 +23,26 @@
 // the widget, and cannot today -- a real narrowing that comes with moving a rule
 // from interface config to data config. Read-only with the reason beats both
 // hiding the section (T1123) and offering a save that 403s.
-import { useCallback, useEffect, useRef, useState } from 'react';
+//
+// T2538: WHEN it saves depends on the home. The Stages setup has no Save button, so
+// there every finished change is stored at once. "Edit field…" has one, so there the
+// panel only leaves the result in `pendingRef` ({draft, value}) and useFieldSave
+// stores it with "Save changes" -- Cancel leaves the field as it was. A ref and not
+// a state of the modal, for the ratchet named above.
+import { useCallback, useEffect, useState } from 'react';
 import TransitionsEditor from './TransitionsEditor';
 import { getFieldMeta, putFieldMeta } from '../../api/builder';
 import { useAuth } from '../../context/AuthContext';
 import { isOwnerRole } from '../../utils/roles';
 import { EMPTY_LIST } from '../../utils/stableEmpty';   // KL-698: `steps = []` reaches a hook dep below
-import { TRANSITION_AUTOMATION, TRANSITION_CREATE } from '../../widgets/recordWidgets/stepperModel';
+import { nextDraft, storableRules } from './transitionsDraft';   // T2538
 
-/** The two rows a field gets when its FIRST rule is added (the maintainer, 2026-09-19).
- *  They are seeded as ORDINARY VISIBLE RULES, not as behaviour behind a flag:
- *   · the bot may move anything, so no existing automation breaks on the day the
- *     first rule is written -- and a designer who does not want that deletes the
- *     row they can see;
- *   · a record may be CREATED in the first stage, so forms and imports keep
- *     working, while creating straight into a later stage now needs saying so.
- *  Seeding on the first rule rather than on an empty list is what keeps "no rules
- *  = no workflow" true: a field nobody has configured gets nothing at all. */
-function seededDefaults(steps) {
-  const first = steps.length ? (steps[0].value ?? steps[0]) : '';
-  const out = [{ role: TRANSITION_AUTOMATION, from: '*', to: '*' }];
-  if (first) out.push({ role: '*', from: TRANSITION_CREATE, to: first });
-  return out;
-}
-
-export default function FieldTransitionsPanel({ tableId, fieldId, steps = EMPTY_LIST }) {
+export default function FieldTransitionsPanel({ tableId, fieldId, steps = EMPTY_LIST, pendingRef = null }) {
   const { user } = useAuth();
   const canWrite = isOwnerRole(user);
   const [envelope, setEnvelope] = useState(null);
   const [err, setErr] = useState(null);
+  const [draft, setDraft] = useState(() => pendingRef?.current?.draft ?? null);   // {key, rules}: the rows on screen once edited
   const key = fieldId ? `field_${String(fieldId).replace(/^field_/, '')}` : null;
 
   useEffect(() => {
@@ -59,11 +50,15 @@ export default function FieldTransitionsPanel({ tableId, fieldId, steps = EMPTY_
     if (!tableId) { setEnvelope(null); return undefined; }
     getFieldMeta(tableId)
       .then((d) => { if (alive) setEnvelope(d && typeof d === 'object' ? d : { fields: {} }); })
-      .catch(() => { if (alive) setEnvelope({ fields: {} }); });
+      .catch(() => {
+        // T2538: NOT an empty envelope -- saving over that would delete every rule of the table.
+        if (alive) { setEnvelope(null); setErr('Could not load the rules of this field. Open it again.'); }
+      });
     return () => { alive = false; };
   }, [tableId]);
 
-  const rules = (key && envelope?.fields?.[key]?.transitions) || null;
+  const stored = (key && envelope?.fields?.[key]?.transitions) || null;
+  const rules = draft && draft.key === key ? draft.rules : stored;
 
   const save = useCallback(async (next) => {
     if (!tableId || !key || !envelope) return;
@@ -78,27 +73,21 @@ export default function FieldTransitionsPanel({ tableId, fieldId, steps = EMPTY_
     try {
       await putFieldMeta(tableId, body);
     } catch (e) {
+      setEnvelope(envelope);   // not stored: the next change must try again
       // Said out loud: a rules editor that fails to save in silence is this
       // ticket's own failure mode one level up.
       setErr(e?.message || 'Could not save the rules for this field.');
     }
   }, [tableId, key, envelope]);
 
-  // The FIRST rule brings the two seeded rows with it (see seededDefaults).
-  // `steps` is read through a ref rather than named as a dependency: the caller
-  // builds it with `.map(...)`, so it is a fresh array every render, and a fresh
-  // reference in a dependency array is the KL-698 shape -- harmless in a
-  // useCallback, load-bearing the moment somebody moves this into an effect.
-  const stepsRef = useRef(steps);
-  stepsRef.current = steps;
-  const onChange = useCallback((next) => {
-    const had = Array.isArray(rules) && rules.length;
-    if (!had && Array.isArray(next) && next.length) {
-      save([...seededDefaults(stepsRef.current), ...next]);
-      return;
-    }
-    save(next);
-  }, [rules, save]);
+  const onChange = (next) => {
+    if (!envelope) return;   // still loading: what is stored is not known yet
+    const shown = { key, rules: nextDraft(rules, next, steps) };
+    const value = storableRules(stored, shown.rules, steps);
+    setDraft(shown);
+    if (pendingRef) { pendingRef.current = { draft: shown, value }; return; }
+    if (JSON.stringify(value) !== JSON.stringify(stored)) save(value);
+  };
 
   if (!tableId || !fieldId) {
     return <span className="text-2xs text-fg-faint leading-snug">Pick the stage field first — the rules belong to it.</span>;
@@ -108,6 +97,9 @@ export default function FieldTransitionsPanel({ tableId, fieldId, steps = EMPTY_
       <TransitionsEditor
         value={rules} onChange={onChange} steps={steps} readOnly={!canWrite}
         disabledNote="These rules live on the field, and only an owner may change a field's rules. Ask an owner, or open them under Edit field…." />
+      {Array.isArray(rules) && rules.some((r) => !r.to) && (
+        <span className="text-2xs text-fg-faint leading-snug" data-transition-unfinished="">Choose where the move goes. A rule without a target stage is not saved.</span>
+      )}
       {err && <span className="text-2xs text-danger leading-snug">{err}</span>}
     </div>
   );

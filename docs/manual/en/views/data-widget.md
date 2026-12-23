@@ -13,7 +13,7 @@ One widget can show the same table in several ways. For example, a table, a kanb
 1. In **Add widget**, pick the view you want first, for example **Table**. See [the designer](../designer.md).
 2. In the widget setup, choose the table under **Data Source**.
 3. Open the **Views** tab and press **+ Add view**.
-4. Pick the view type and set it up.
+4. Pick the view type and set it up. A new view gets a simple name, for example "List" for cards or "Grid" for a table. You can rename it.
 
 ## The Views tab
 ![The Views tab with three views and the menu of one view](../../../screenshots/setup-data-widget-views.png)
@@ -42,7 +42,7 @@ More about views: [views in the designer](../designer/views.md).
 | **Access** and **Visible** | Who sees the widget, and when. See [visibility](../designer/visibility.md). |
 
 ## Set for each view
-The group of tabs for the current view starts with **This view:**. Tabs that a view does not use stay on the list in grey.
+The tabs of the current view stand under the name of that view. At the top of each of them you read **This view:** and the name. Tabs that a view does not use stay on the list in grey.
 
 | View | Tabs |
 |---|---|

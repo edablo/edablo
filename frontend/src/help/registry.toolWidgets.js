@@ -99,8 +99,7 @@ export const TOOL_WIDGET_HELP = {
       'so a long project or client list becomes the handful that is actually current -- "only my open ' +
       'projects", "only this year". It is a filter on the CHOICES, not on the entries: rows already logged ' +
       'against a record that stops passing the conditions keep their link, keep showing it in the list under ' +
-      'the clock, and are not rewritten. The picker loads at most 200 records, so on a big table this filter ' +
-      'is also what makes the right one reachable at all.',
+      'the clock, and are not rewritten. The picker lists every record that passes.',
   },
   'calculator.formulas': {
     kb: 'docs/manual/en/widgets/calculator.md',

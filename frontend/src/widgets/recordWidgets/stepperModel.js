@@ -194,6 +194,24 @@ export function reachableTargets({ steps = [], value = null, roles = [], rules =
   }));
 }
 
+/** T2543: the setup stores a stamp column as a field ID ('field_123'); the write
+ *  needs its live TITLE (the server refuses any other key, T2439). An older
+ *  config may hold the title itself, so that is read too. A column that is gone,
+ *  or that this viewer may not see, is named in `missing` -- never dropped in
+ *  silence. */
+export function resolveStamp(stamp, schemaMap = {}) {
+  const find = (ref) => {
+    if (!ref) return null;
+    const f = schemaMap[String(ref)] || Object.values(schemaMap).find((x) => x && x.title === ref);
+    return f && f.title && !f._restricted ? f : null;
+  };
+  const by = find(stamp?.byField), at = find(stamp?.atField);
+  const missing = [];
+  if (stamp?.byField && !by) missing.push('Moved by');
+  if (stamp?.atField && !at) missing.push('Moved at');
+  return { byField: by?.title ?? null, atField: at?.title ?? null, atIsDate: at?.uidt === 'Date', missing };
+}
+
 /** The patch a transition writes: the field itself, plus the stamp WHEN the
  *  designer named the columns. Absent stamp config writes nothing extra -- the
  *  widget must work without it, so this returns a patch that is still valid. */

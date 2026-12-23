@@ -23,7 +23,7 @@ There is nothing to set up. Store the file in an attachment field and click it. 
 **3D models (for example STEP)**
 - Drag to rotate, scroll to zoom and right-drag to move.
 - Views: **Front**, **Back**, **Left**, **Right**, **Top**, **Bottom** and **Iso**.
-- **Measure distance**, **Section** (with **Flip side**), **Background**, **Show edges** and **Fit to view**.
+- **Measure distance**, **Section** (with **Flip side**), **Background**, **Show edges**, perspective on or off, and **Fit to view**.
 
 **2D drawings (DXF)**
 - **Measure distance**, **Fit to view** and **Layers**.
@@ -31,7 +31,8 @@ There is nothing to set up. Store the file in an attachment field and click it. 
 
 **Other files**
 - Pictures, PDF, office documents, video, sound and text can be previewed too.
-- **Download** saves the file.
+- In a text file, the magnifying glass searches the text.
+- **Download** saves the file. **All** saves all files of the field.
 
 More about working with files: [files](../daily/files.md).
 
@@ -39,6 +40,6 @@ More about working with files: [files](../daily/files.md).
 
 - Office documents and large STEP files are converted on the server before you see them.
 - A very large file may show **File too large to preview**.
-- A self-hosted installation does not preview Office files or STEP files larger than 20 MB. Download the file instead. Smaller STEP files open as usual.
+- On a self-hosted installation, previews of Office files and of STEP files larger than 20 MB are optional services. When they are switched off, the panel says so and you download the file. Smaller STEP files always open. See [Office previews](../administration/integrations.md#office-previews).
 - Of a text file larger than 2 MB, only the beginning is shown. **Download** gives you all of it.
 - For file types that cannot be shown, you see **No preview available** and can download the file.

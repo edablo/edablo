@@ -72,7 +72,7 @@ A column that has no field yet can get one. You see this only if you may change 
 | **Create field** | Next to a column that is skipped. The column becomes a new field with the column's name and a proposed type. |
 | **Create all missing fields (** number **)** | Above the list. Does the same for every column that is skipped. |
 | **New field name** | The name of the new field. You can change it. A name that the table already has, or that two new fields share, is marked and the import waits until you change it. |
-| **New field type** | The proposed type is marked with *. Hover the list to read why it was proposed. Choose another type if you want. |
+| **New field type** | The proposed type is marked with *. The reason stands below the list. Choose another type if you want. |
 | **X** (**Do not create - skip this column**) | Do not create the field. The column is skipped again. |
 
 Nothing is created before you click **Import**. If you close the window before that, the table stays as it was. The preview names the fields that **Import** will create.

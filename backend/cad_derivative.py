@@ -42,12 +42,14 @@ import time
 
 try:
     from .atomic_json import write_json_atomic          # imported as backend.cad_derivative
+    from .compose_profiles import previews_off
 except ImportError:                                     # run from a script / top-level import
     import sys
     _PKG_DIR = os.path.dirname(os.path.abspath(__file__))
     if _PKG_DIR not in sys.path:
         sys.path.insert(0, _PKG_DIR)
     from atomic_json import write_json_atomic
+    from compose_profiles import previews_off
 
 MB = 1024 * 1024
 
@@ -55,6 +57,13 @@ CAD_DIR = os.environ.get("EDABLO_CAD_DIR") or "/srv/edablo-cad"
 CACHE_DIR = os.path.join(CAD_DIR, "cache")
 QUEUE_DIR = os.path.join(CAD_DIR, "queue")
 WORK_DIR = os.path.join(CAD_DIR, "work")
+# T2531: where OpenCascade (py/) and gltfpack (node/) are. The same directory on our
+# servers; in the self-hosted converter image they are part of the image, not of the volume.
+TOOLS_DIR = os.environ.get("EDABLO_CAD_TOOLS") or CAD_DIR
+# T2531: self-hosted, the converter runs in a container of its own, so the panel cannot see
+# its tools. The worker touches this file (cad_convert_worker --watch) instead.
+HEARTBEAT = os.path.join(CAD_DIR, "worker.alive")
+HEARTBEAT_MAX_AGE_S = 120
 
 # Bump when the pipeline's OUTPUT changes for the same input (tessellation defaults,
 # gltfpack flags, a converter upgrade that alters geometry): every existing derivative
@@ -136,9 +145,26 @@ def toolchain_ready() -> bool:
     Where they are missing -- a rebuilt machine, a developer laptop -- the panel says
     "unavailable" and keeps offering the download, instead of queueing jobs nothing
     will ever run."""
-    return (os.path.isdir(os.path.join(CAD_DIR, "py", "OCP"))
-            and os.path.isdir(os.path.join(CAD_DIR, "node", "node_modules", "gltfpack"))
+    return (os.path.isdir(os.path.join(TOOLS_DIR, "py", "OCP"))
+            and os.path.isdir(os.path.join(TOOLS_DIR, "node", "node_modules", "gltfpack"))
             and os.path.isdir(QUEUE_DIR) and os.path.isdir(CACHE_DIR))
+
+
+def worker_alive() -> bool:
+    try:
+        return time.time() - os.path.getmtime(HEARTBEAT) < HEARTBEAT_MAX_AGE_S
+    except OSError:
+        return False
+
+
+def refusal():
+    """Why nothing can be converted here, or None. `disabled` / `down` exist only in a
+    self-hosted installation (the image sets EDABLO_SELF_HOSTED)."""
+    if os.environ.get("EDABLO_SELF_HOSTED") == "1":
+        if "cad" in previews_off():
+            return "disabled"
+        return None if worker_alive() else "down"
+    return None if toolchain_ready() else "unavailable"
 
 
 def read_state(name: str) -> dict:
@@ -220,8 +246,9 @@ def ensure(name: str, size_bytes, label: str = "", source: str = "view") -> dict
     s = cur["status"]
     if s in ("ready", "queued", "running"):
         return cur
-    if not toolchain_ready():
-        return {"status": "unavailable"}
+    why = refusal()
+    if why:
+        return {"status": why}
     try:
         size = int(size_bytes)
     except (TypeError, ValueError):
@@ -248,6 +275,29 @@ def ensure(name: str, size_bytes, label: str = "", source: str = "view") -> dict
     write_json_atomic(marker_path(name), {"name": name, "label": label})
     out = status(name)
     return out if out["status"] != "none" else {"status": "queued", "position": None}
+
+
+def trim_cache(max_bytes: int) -> int:
+    """T2531: keep the finished models under `max_bytes`, dropping the ones not opened for
+    the longest time. Self-hosted only: there is no nightly evict there. A dropped model is
+    converted again when somebody opens it."""
+    rows = []
+    for e in os.scandir(CACHE_DIR):
+        if e.name.endswith(".glb"):
+            st = e.stat()
+            rows.append((max(st.st_atime, st.st_mtime), st.st_size, e.name[:-4]))
+    total, removed = sum(r[1] for r in rows), 0
+    for _, size, key in sorted(rows)[:-1]:          # the newest always stays
+        if total <= max_bytes:
+            break
+        for ext in (".glb", ".json", ".jpg"):
+            try:
+                os.remove(os.path.join(CACHE_DIR, key + ext))
+            except FileNotFoundError:
+                pass
+        total -= size
+        removed += 1
+    return removed
 
 
 def prune_orphans(valid_names, dry: bool = False) -> int:

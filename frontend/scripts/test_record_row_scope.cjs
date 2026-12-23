@@ -70,7 +70,8 @@ const A = { id: 1, Steps: 'list A' }, B = { id: 2, Steps: 'list B' };
   }
   {
     const s = surface({ rowId: 1, state: A, mirror: A, refuse: () => {} });
-    await s.commit('Steps', 'list A2');
+    const said = await s.commit('Steps', 'list A2');
+    ok('commitField hands the reason of a refusal to its caller (Stages shows it, T2543)', said === 'no right', said);
     ok('a refusal on the same record: value back, mark on the field, no toast', s.state.Steps === 'list A' && s.fieldErrors.length === 1 && s.toasts.length === 0, J(s));
   }
   {

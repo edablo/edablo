@@ -65,7 +65,7 @@ Always check the preview before you save.
 | `upper(text)`, `lower(text)` | Capital or small letters | `upper(field('Code'))` |
 | `left(text, n)`, `right(text, n)` | First or last n characters | `left(field('Code'), 3)` |
 | `contains(text, part)` | Yes, if the part is in the text | `contains(field('Note'), 'urgent')` |
-| `search(part, text)` | Position of the part. 0 if it is not there. | `search('-', field('Code'))` |
+| `search(text, part)` | Position of the part in the text. 0 if it is not there. | `search(field('Code'), '-')` |
 | `split_part(text, sign, n)` | The n-th part between the signs. The first part is 1. | `split_part(field('Code'), '-', 2)` |
 | `totext(value)` | Any value as text | `totext(field('Days'))` |
 | `regex_replace(text, pattern, new)` | Replaces all places that match a pattern | `regex_replace(field('Phone'), '[^0-9]', '')` |

@@ -168,7 +168,7 @@ function LinkedRecordPicker({ currentLinks = [], field, brTableId, brFieldId, mu
     // composed in a create form) are what a DYNAMIC filter resolves against. They
     // go to the module, which sends them only while they can change the answer.
     const req = {
-      field, brTableId, brFieldId,
+      field, brTableId, brFieldId, linkTableId,   // T2532: linkTableId = whose edits make the list old
       pageId, widgetId, layoutId, recordWidgetId, formId, draft,
       keep: keepKey, rowId: parentRowId, ctx: ctxSer,
     };
@@ -189,7 +189,7 @@ function LinkedRecordPicker({ currentLinks = [], field, brTableId, brFieldId, mu
     } finally {
       if (mountedRef.current && gen === loadGenRef.current) setLoading(false);
     }
-  }, [field, pageId, widgetId, layoutId, recordWidgetId, formId, draft, keepKey, brTableId, brFieldId, parentRowId, ctxSer]);
+  }, [field, pageId, widgetId, layoutId, recordWidgetId, formId, draft, keepKey, brTableId, brFieldId, linkTableId, parentRowId, ctxSer]);
 
   const handleOpen = e => {
     // T988 S3: modifier+click only places the cell cursor. Both triggers below

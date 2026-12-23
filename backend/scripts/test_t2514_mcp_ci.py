@@ -179,7 +179,7 @@ for path in sorted(glob.glob(os.path.join(ROOT, ".github", "workflows", OURS))):
     check(f"{name}: actions pinned by commit, the version in a comment", not loose, loose)
 text = read(".github/workflows/release-image.yml")
 jobs = yaml.safe_load(text)["jobs"]
-writers = [j for j, v in jobs.items() if "write" in str(v.get("permissions"))]
+writers = [j for j, v in jobs.items() if "write" in str((v.get("permissions") or {}).get("packages"))]
 steps = str(jobs[writers[0]]["steps"]) if len(writers) == 1 else ""
 check("one job writes packages, and it neither checks out nor builds", steps and "actions/checkout" not in steps
       and "docker build" not in steps, writers)

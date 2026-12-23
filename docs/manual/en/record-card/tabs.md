@@ -19,7 +19,7 @@ Open the record card in the designer and click **+**, then choose **Tabs**. It i
 
 ![The setup of two tabs, Handovers and Invoices](../../../screenshots/card-tabs-setup.png)
 
-**Add tab** adds a tab at the end. **Remove tab** deletes one. For each tab:
+The tabs are set up in **Title & frame**. **Add tab** adds a tab at the end. **Remove tab** deletes one. For each tab:
 
 | Setting | What it does | Default |
 |---|---|---|

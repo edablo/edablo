@@ -75,8 +75,12 @@ export function describeDesignerWidget(widget, schemaMap = {}, opts = {}) {
         .filter(Boolean))]
     : [];
 
+  // Widgets that draw values of the record itself; the designer gives them its sample record.
+  // T2556: a signature said "No signature" on a signed record.
+  const showsRecord = ['field', 'linked', 'tabs', 'text', 'stages', 'signature'].includes(type);
+
   return {
-    widgetCfg,
+    widgetCfg, showsRecord,
     isFieldWidget, editableField, isLinked, isStat, isSectionHeader,
     isHistory, isAttachField, isTooltipField,
     interactive, selectsOnClick,

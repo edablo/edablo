@@ -36,7 +36,7 @@
 import { loginHref } from '../state/loginReturn';   // T1957
 // T2514: apiFetch, not a raw fetch: it sends the open snapshot, the draft flag and the
 // reader's alphabet (T1994: the server orders the candidates with it), and it gives up in time.
-import { apiFetch } from './client';
+import { apiFetch, tableWrites } from './client';
 
 const TTL = 60_000; // 60s, unchanged from the picker's own cache
 
@@ -45,13 +45,15 @@ const _scope = new Map();    // columnKey -> 'static' | 'row'
 const _inflight = new Map(); // cacheKey -> Promise<result>
 const _probe = new Map();    // columnKey -> Promise<result> (scope not yet known)
 
+// T2532: `writes` = tableWrites() of the LINKED table when the list was asked for. Your own
+// edit there (a new name, a new or deleted record) makes the list old at once, not after TTL.
 function readCache(key) {
   const e = _cache.get(key);
   if (!e) return null;
-  if (Date.now() - e.t > TTL) { _cache.delete(key); return null; }
+  if (Date.now() - e.t > TTL || e.writes !== tableWrites(e.linkTableId)) { _cache.delete(key); return null; }
   return e.data;
 }
-function writeCache(key, data) { _cache.set(key, { data, t: Date.now() }); }
+function writeCache(key, data, linkTableId, writes) { _cache.set(key, { data, t: Date.now(), linkTableId, writes }); }
 
 // Everything the server uses to resolve the scope EXCEPT the host row. Two rows
 // of one column share this; two widgets on one page do not (the developer filter
@@ -120,14 +122,15 @@ async function fetchIndex(req, withRow) {
 // Returns { data, scope, forRowKey } where forRowKey is the row this payload was
 // resolved for, or null when it does not depend on any row.
 async function runFetch(req, colKey, rowKey, withRow) {
+  const writes = tableWrites(req.linkTableId);
   const { data, scope } = await fetchIndex(req, withRow);
   _scope.set(colKey, scope);
   if (scope === 'static') {
-    writeCache(colKey, data);
+    writeCache(colKey, data, req.linkTableId, writes);
     return { data, scope, forRowKey: null };
   }
   if (withRow) {
-    writeCache(`${colKey}__${rowKey}`, data);
+    writeCache(`${colKey}__${rowKey}`, data, req.linkTableId, writes);
     return { data, scope, forRowKey: rowKey };
   }
   // We assumed the column was row-agnostic and the server says otherwise (the

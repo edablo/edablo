@@ -18,6 +18,7 @@ import useActions from '../hooks/useActions';
 import { isRunnableAction } from '../utils/actionKinds';
 import { isButtonHidden } from '../utils/buttonVisibility';
 import { normalizeBar, barItems } from '../utils/buttonBar';   // T2057 S3
+import { isReadDraft } from '../state/interfaceView';   // T2544
 import { useAuth } from '../context/AuthContext';
 import { canPressButton } from '../utils/roles';   // T2265
 
@@ -63,7 +64,9 @@ export default function RecordButtonStrip({
 
   // Designer preview marks its subtree so buttons resolve from draft (gated
   // server-side on can_design). Default false everywhere else.
-  const draftLayout = useContext(DraftLayoutContext);
+  // T2544: View-As and the Designer show the DRAFT card outside that preview too, so the
+  // button is looked up in the namespace the card was read from -- as page buttons are.
+  const draftLayout = useContext(DraftLayoutContext) || isReadDraft();
 
   // Record source (record-detail layout). Stable object so useActions' callback
   // identity holds across renders.

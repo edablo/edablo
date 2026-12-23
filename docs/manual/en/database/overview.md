@@ -30,8 +30,8 @@ A link replaces copying. When the phone number of a customer changes, you correc
 ## Link tables together
 
 1. Open the table **Bookings** and add a field of the type **Link to table**.
-2. Choose **Customers** as the linked table.
-3. Save. edablo adds a matching field in **Customers** by itself. There you see all bookings of a customer.
+2. Choose **Customers** as the linked table. Now the switch **Allow linking to multiple records** appears. It is on. Switch it off if a booking has only one customer.
+3. Save. edablo adds a matching field in **Customers** by itself, named after both sides, for example "Bookings - Customer". You can rename it. There you see all bookings of a customer.
 4. In **Bookings**, add a **Lookup** to show the phone number of the customer. In **Customers**, add a **Rollup** to add up the values of the bookings.
 
 ## Who may change what

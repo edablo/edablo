@@ -10,9 +10,9 @@ A progress bar shows how many of how many records are done. It is one bar made o
 - You want one bar, or one bar for each project.
 
 ## Add it
-1. In **Add widget**, pick [Chart](../widgets/chart.md). See [the designer](../designer.md).
+1. In **Add widget**, pick **Progress bar**. See [the designer](../designer.md). A [Chart](../widgets/chart.md) with the type **Progress bar** is the same thing.
 2. Choose the table under **Data Source**, for example Work order parts.
-3. On the **Display** tab, set **Chart type** to **Progress bar**, then set **Status field**.
+3. On the **Display** tab, set **Status field**.
 4. Give each status a role, so that the bar knows what is done.
 
 **Chart type** stays at the top of the **Display** tab, so you can switch the widget back to any other chart at any time.
@@ -48,7 +48,7 @@ In "A of B", A counts the **Done** statuses. B counts **Done** and **In total**.
 | **Legend** | The names of the statuses with their counts: **Above** the bar, **Below** it or **Hidden**. | **Below** |
 | **Legend layout** | **Row** puts the names next to each other, **Column** under each other, **2 columns** in two columns. | **Row** |
 | **Include records with no status** | One bar: also counts the records whose status field is empty, as a status of its own. With **One bar per** set, the label reads **Include records without a value in "One bar per"** and adds a bar for the records that have none. | Off |
-| **No data** | What to do when there is nothing to count: **Show** an empty bar, or **Hide** it. | **Show** |
+| **No data** | What to do when there is nothing to count: **Show** leaves the place with the words "No data to chart". **Hide** removes the bar; this works on a record card. | **Show** |
 
 ## One bar per group
 ![One progress bar for each order](../../../screenshots/feature-progress-grouped.png)
@@ -67,6 +67,8 @@ Set **One bar per**. Then **Bar order** appears:
 |---|---|---|
 | **Click bar to see records** | A click on a coloured part or on a name in the legend opens its records. | on |
 | **On click — go to page** | Opens another page. If both are on, the arrow icon **Go to page** does this. If the first one is off, a click on the bar does it. | off |
+
+**One bar per** and the **X axis** field of the other chart types are the same setting. If you change one and switch the type, the other has changed too.
 
 The tabs **Grouping** and **Sort** are not used. [Filters](../designer/filters.md) and [user filters](../designer/user-filters.md) work as in other charts.
 

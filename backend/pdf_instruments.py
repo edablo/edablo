@@ -554,7 +554,9 @@ def _render_alerts(w, state, current, page_id):
         return _placeholder('Not printed — no rules were on screen')
     firing = al.get('firing')
     total = al.get('total')
-    head = ('%s of %s need a reaction' % (firing, total)) if firing else 'All quiet'
+    unchecked = al.get('unchecked')   # T2549: a rule without a table, or whose check failed, is not quiet
+    head = (('%s of %s need a reaction' % (firing, total)) if firing
+            else ('%s of %s not checked' % (unchecked, total)) if unchecked else 'All quiet')
     out = ['<div class="alerts"><div class="al-sum%s">%s</div>'
            % (' al-hot' if firing else '', _esc(head))]
     for r in rules:

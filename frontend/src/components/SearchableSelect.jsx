@@ -32,10 +32,7 @@ import { ChevronDown, X } from 'lucide-react';
 import SmartPortal from './SmartPortal';
 import { MenuSurface, MenuItem, MenuLabel, MenuNote, MenuSeparator } from './MenuPrimitives';
 import { inputCls } from './fieldDensity';
-// T1248: the matcher moved to utils/textFold, unchanged in behaviour except
-// that stroke letters now fold too ('lukasz' finds 'Łukasz'). `matches` still
-// takes a STRING label -- option.icon is a React element and must never reach it.
-import { matches } from '../utils/textFold';
+import { pickerRows, boxText } from '../utils/pickerRows';
 
 
 export default function SearchableSelect({ value, onChange, options = [], placeholder = '— select —', className = '', size = 'md', clearable = false, invalid = false, title, disabled = false, ...rest }) {
@@ -48,17 +45,9 @@ export default function SearchableSelect({ value, onChange, options = [], placeh
   const inputRef = useRef(null);
   const rowsRef  = useRef([]);
 
-  useEffect(() => {
-    if (open) {
-      setQuery('');
-      setCursor(0);
-      setTimeout(() => inputRef.current?.focus(), 50);
-    }
-  }, [open]);
-
   const density   = size === 'sm' ? 'inline' : 'form';
-  const filtered  = options.filter(o => o.value !== '' && matches(o.label, query));
-  const selected  = options.find(o => o.value === value);
+  const filtered  = pickerRows(options, query, clearable);   // T2540
+  const selected  = options.find(o => o.value === (value ?? ''));
   const showClear = clearable && !query && value !== '' && value != null;
   // T38-S4: when options carry a `group` label (table picker grouped by base
   // for multi-base tenants) render them under group headers. No group for a
@@ -70,6 +59,16 @@ export default function SearchableSelect({ value, onChange, options = [], placeh
     ? filtered
     : [...filtered.filter(o => !o.group), ...groupNames.flatMap(g => filtered.filter(o => o.group === g))];
   rowsRef.current.length = ordered.length;
+  const pinned = !query && ordered[0]?.value === '' ? ordered[0] : null;   // T2540: see the list below
+
+  useEffect(() => {
+    if (open) {
+      // T2540: start on the current choice, so Enter right after opening changes nothing
+      const at = Math.max(0, ordered.findIndex(o => o.value === (value ?? '')));
+      setCursor(at);
+      setTimeout(() => { inputRef.current?.focus(); rowsRef.current[at]?.scrollIntoView({ block: 'nearest' }); }, 50);
+    }
+  }, [open]);   // eslint-disable-line react-hooks/exhaustive-deps -- on opening only
 
   const move = (delta) => {
     if (!ordered.length) return;
@@ -92,7 +91,7 @@ export default function SearchableSelect({ value, onChange, options = [], placeh
   const opt = (o) => {
     const i = ordered.indexOf(o);
     return (
-      <MenuItem key={o.value} active={o.value === value}
+      <MenuItem key={o.value} active={o.value === (value ?? '')}
         ref={el => { rowsRef.current[i] = el; }}
         className={i === cursor ? 'bg-canvas' : ''}
         iconNode={o.icon ? <span className="shrink-0 flex items-center">{o.icon}</span> : undefined}
@@ -122,13 +121,13 @@ export default function SearchableSelect({ value, onChange, options = [], placeh
         type="button"
         disabled={disabled}
         title={title || (selected?.label ?? '')}
-        onClick={() => { setMenuW(btnRef.current?.offsetWidth); setOpen(v => !v); }}
+        onClick={() => { setQuery(''); setMenuW(btnRef.current?.offsetWidth); setOpen(v => !v); }}
         {...rest}
         className={inputCls(density, trigger + ' text-left flex items-center justify-between gap-2 cursor-pointer disabled:opacity-50'
           + (invalid ? ' border-red-400 text-red-600' : ''))}>
         <span className={(invalid ? 'text-red-600' : selected?.value ? 'text-fg' : 'text-fg-faint') + ' truncate flex items-center gap-1.5 min-w-0 flex-1'}>
           {selected?.icon && <span className="shrink-0 flex items-center">{selected.icon}</span>}
-          <span className="truncate">{selected?.value ? selected.label : placeholder}</span>
+          <span className="truncate">{boxText(options, value, placeholder)}</span>
         </span>
         <ChevronDown size={16} className="text-fg-faint shrink-0" />
       </button>
@@ -158,22 +157,25 @@ export default function SearchableSelect({ value, onChange, options = [], placeh
               className={inputCls('inline', 'w-full')}
             />
           </div>
+          {/* T2540: the row that clears the field stands ABOVE the scrolling list -- the list opens
+              at the current choice, and in a long one that row was scrolled out of sight. */}
+          {showClear && (
+            <>
+              <MenuItem icon={X} className="hover:text-red-500"
+                onClick={() => { onChange(''); setOpen(false); }}>
+                Clear selection
+              </MenuItem>
+              <MenuSeparator />
+            </>
+          )}
+          {pinned && opt(pinned)}
           <div className="max-h-52 overflow-y-auto">
-            {showClear && (
-              <>
-                <MenuItem icon={X} className="hover:text-red-500"
-                  onClick={() => { onChange(''); setOpen(false); }}>
-                  Clear selection
-                </MenuItem>
-                <MenuSeparator />
-              </>
-            )}
             {ordered.length === 0
               ? <MenuNote className="text-center">No results</MenuNote>
               : groupNames.length === 0
-                ? ordered.map(opt)
+                ? ordered.filter(o => o !== pinned).map(opt)
                 : <>
-                    {filtered.filter(o => !o.group).map(opt)}
+                    {filtered.filter(o => !o.group && o !== pinned).map(opt)}
                     {groupNames.map(g => (
                       <div key={g}>
                         <MenuLabel className="pt-2">{g}</MenuLabel>

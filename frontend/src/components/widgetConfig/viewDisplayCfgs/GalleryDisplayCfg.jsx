@@ -68,7 +68,7 @@ function SortableLine({ id, ln, i, titleOf, fields, patchLine, removeLine, remov
         </div>
       ) : null)}
       <SearchableSelect value="" onChange={fid => addFieldToLine(i, fid)}
-        options={[{ value: '', label: '+ add field' }, ...fields.filter(f => !(ln.fields || []).some(x => String(x.fieldId) === String(f.id))).map(f => ({ value: String(f.id), label: f.title, icon: <FieldTypeIcon uidt={f.uidt} baseUidt={f.base_uidt} size={12} /> }))]} />
+        placeholder="+ add field" options={fields.filter(f => !(ln.fields || []).some(x => String(x.fieldId) === String(f.id))).map(f => ({ value: String(f.id), label: f.title, icon: <FieldTypeIcon uidt={f.uidt} baseUidt={f.base_uidt} size={12} /> }))} />
     </div>
   );
 }

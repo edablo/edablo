@@ -29,7 +29,7 @@ The Image widget shows a picture or a logo. You can upload a file or use a link 
 | **Image URL** | The address of the picture. Only for **Link**. | empty |
 | **Copy into edablo** | Saves the linked picture in edablo. A picture from another website shows only after this step. | |
 | **Remove image** | Takes the picture out of the widget. | |
-| **Alt text** | A short description of the picture. Screen readers read it aloud. | empty |
+| **Alt text** | A short description of the picture. Screen readers read it aloud. An uploaded file puts its file name here. Replace it with a real description. | empty |
 
 ![The Display tab of a picture](../../../screenshots/setup-image-display.png)
 

@@ -13,6 +13,7 @@ import { setRolesConfig } from "../utils/roles";   // T65: tenant role config ch
 import { isAnonymousRoute } from "../state/anonymousRoutes";   // T1651
 import { isLoginRoute, hadSession, forgetSession } from "../state/sessionHint";   // T1783
 import { useMeRefresh } from "../state/meRefresh";   // T1969
+import { setPreviewsOff } from "../utils/attachmentThumb";   // T2531
 import { setTelemetryUser } from "../observability/sentry";   // T2194: longtasks are reported for signed-in people only
 
 const AuthCtx = createContext(null);
@@ -37,7 +38,7 @@ export function AuthProvider({ children }) {
     // for why neither a 200-with-nobody nor the T1651 route list is the fix.
     if (isLoginRoute(window.location.pathname) && !hadSession()) { setUser(null); return; }
     getMe()
-      .then(u  => { setRolesConfig(u?.roles_config); syncInterfaceMode(u); setUser(u); })   // T58/T67: reconcile interface mode + read namespace before pages mount
+      .then(u  => { setRolesConfig(u?.roles_config); setPreviewsOff(u?.previews_off); syncInterfaceMode(u); setUser(u); })   // T58/T67: reconcile interface mode + read namespace before pages mount
       .catch(() => setUser(null));
   }, []);
 
@@ -56,7 +57,7 @@ export function AuthProvider({ children }) {
     window.location.href = "/panel/login";
   };
 
-  const applyUser = (u) => { setRolesConfig(u?.roles_config); syncInterfaceMode(u); setUser(u); };
+  const applyUser = (u) => { setRolesConfig(u?.roles_config); setPreviewsOff(u?.previews_off); syncInterfaceMode(u); setUser(u); };
 
   /** Po zalogowaniu: odśwież dane użytkownika z API. */
   const refreshUser = () =>

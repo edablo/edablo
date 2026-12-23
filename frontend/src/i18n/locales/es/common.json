@@ -141,6 +141,7 @@
     "transition_unreadable": "No se pudo leer la etapa actual del registro, por lo que se rechazó el cambio.",
     "transition_unavailable_from": "No disponible desde «{{from}}» para tu rol",
     "transition_unavailable": "No disponible para tu rol",
+    "stamp_field_missing": "«{{label}}» no se guardó: el campo no existe o tu rol no puede verlo",
     "backend_generic": "{{message}}",
     "field_name_taken": "Ya existe un campo con este nombre.",
     "table_not_found": "Tabla no encontrada.",
@@ -310,6 +311,9 @@
     "openRows": "Abrir las filas detrás de este número",
     "withinLimits": "Dentro de los límites",
     "setupEmpty": "Añade reglas en la configuración del widget: una tabla, un filtro, un número y un umbral.",
+    "chooseTable": "Elige una tabla en la configuración",
+    "notChecked_one": "{{count}} de {{total}} reglas no se comprueba",
+    "notChecked_other": "{{count}} de {{total}} reglas no se comprueban",
     "needReaction_one": "{{count}} de {{total}} necesita una reacción",
     "needReaction_other": "{{count}} de {{total}} necesitan una reacción",
     "op": {

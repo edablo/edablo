@@ -25,10 +25,14 @@ We may decline a change that works but does not fit the product.
 
 ## Setting up
 
-You need Node 20, Python 3.13 and Docker.
+You need git, Node 20, Python 3.13 with `venv`, and Docker (your user must be allowed to
+run it). Work in a virtual environment: current Ubuntu and Debian refuse a system-wide
+`pip install`.
 
     cd frontend && npm ci && npm run build && cd ..
-    pip install --no-deps -r requirements.lock
+    python3 -m venv ../edablo-venv && . ../edablo-venv/bin/activate    # outside the repository
+    pip install --no-deps --require-hashes -r requirements.lock
+    pip install --require-hashes -r mcp/requirements.lock    # the tests of the MCP server
     docker build -t edablo:local .
 
 Then follow [selfhosted/README.md](selfhosted/README.md) with `EDABLO_IMAGE=edablo` and

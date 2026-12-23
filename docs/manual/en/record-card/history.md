@@ -23,7 +23,6 @@ History cannot be added to a form.
 ![The setup of the history widget](../../../screenshots/card-history-setup.png)
 
 - **Title & frame**: your own title and description. The default title is **Activity**. The picture shows a card where it was renamed.
-- **Display**: how the widget looks.
 - **Access**: which roles see it.
 - **Visible**: show it only when the record matches a condition.
 

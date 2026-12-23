@@ -13,6 +13,10 @@ folder `licenses/`; in the Docker image both are under `/app`.
 | `backend/assets/fonts/` | DejaVu Sans | `licenses/DejaVu.txt` |
 | `backend/assets/google_maps_logo.png`, `frontend/src/components/googleMapsLogo.svg` | Google Maps logo | trademark of Google LLC; shown next to Google map tiles, as Google requires |
 | Docker image | Python packages | each its own, in `/usr/local/lib/python3.13/site-packages/*.dist-info` |
+| converter image (tag `-cad`) | cadquery-ocp 7.9.3.1.1, with Open CASCADE Technology inside | Apache-2.0; LGPL-2.1 |
+| converter image (tag `-cad`) | VTK 9.6.2 | BSD-3-Clause, text in `/opt/cad/py/vtk-*.dist-info` |
+| converter image (tag `-cad`) | gltfpack 1.3.0 (meshoptimizer) | MIT, text in `/opt/cad/node/node_modules/gltfpack` |
+| converter image (tag `-cad`) | Node.js | MIT and others, `/usr/share/doc/node/LICENSE` |
 | Docker image | Debian packages | each its own, in `/usr/share/doc/*/copyright` |
 
 ## npm packages
@@ -38,6 +42,25 @@ the Open CASCADE Exception 1.0 to it (`licenses/OCCT-LGPL-exception-1.0.txt`). W
   a STEP file is opened. You may replace it with your own build of the same interface:
   overwrite that file, or put your build in `frontend/node_modules/occt-import-js/dist/`
   and build the frontend again.
+
+## The converter of large STEP files (image tag `-cad`)
+
+An image of its own, used only with the compose profile `cad`. It runs as a separate
+program; the panel hands it a file and reads back the result.
+
+- **cadquery-ocp** 7.9.3.1.1 (<https://github.com/CadQuery/OCP>, Apache-2.0,
+  `licenses/Apache-2.0.txt`) is the Python binding of **Open CASCADE Technology** 7.9.3
+  (LGPL-2.1 with the exception named above; source: <https://github.com/Open-Cascade-SAS/OCCT>,
+  tag `V7_9_3`). We use both unmodified, as published on PyPI. The Open CASCADE libraries
+  are separate files in `/opt/cad/py/cadquery_ocp.libs`: you may replace them with your own
+  build. The same folder holds the libraries the package brings along, among them FreeImage,
+  used under the FreeImage Public License 1.0, and FreeType, fontconfig, OpenEXR, LibRaw,
+  libjpeg-turbo, libpng, libtiff, libwebp, OpenJPEG, Little CMS and the GCC runtime.
+- **VTK** 9.6.2 (<https://vtk.org>), needed by cadquery-ocp to load.
+- **gltfpack** 1.3.0 by Arseny Kapoulkine (<https://github.com/zeux/meshoptimizer>).
+
+The previews of Office files use the image `gotenberg/gotenberg` (MIT), which contains
+LibreOffice (MPL-2.0). We do not distribute it: your server fetches it from its publisher.
 
 ## Web fonts
 

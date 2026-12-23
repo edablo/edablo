@@ -154,7 +154,7 @@ The default size fits the usual A4 sheet with 24 labels.
 
 ## Export to CSV and Excel
 
-The export button stands in the toolbar of tables and pivots. In a pivot it is on from the start. In a new table you switch it on under **Interactions**. People choose CSV or Excel (XLSX).
+The export button stands in the toolbar of tables and pivots. In a pivot it is on from the start. In a new table you switch it on under **Interactions**. In a page from a template it can already be on. People choose CSV or Excel (XLSX).
 
 - The file has the columns, filters, sorting and search of the screen, and every matching row.
 - Excel files keep groups, colours of options and number formats.

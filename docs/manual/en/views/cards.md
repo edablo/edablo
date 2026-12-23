@@ -29,7 +29,7 @@ The same settings build the cards of a [tree](tree.md), of a [kanban board](kanb
 | **Rows 2–3 — labels + values** | More fields under the title, each with its name. Press **+ add field**, pick a field, then drag it to its place. | empty |
 | Own label | Type it in the box next to the name of the field. It changes only this card. | field name |
 | **Show as** (number fields) | **Value**, **Bar** or **Bar + value**. A bar has its own **Bar colour** and a maximum, **Bar max**. An empty maximum uses the one set in the field, or 100. | **Value** |
-| **Widget height** | **Auto** grows with the content up to the height of the screen. **Fixed** uses the height you drag at the bottom edge and scrolls inside. | **Auto** |
+| **Widget height** | **Auto** grows with the content up to the height of the screen. **Fixed** uses the height you drag at the bottom edge and scrolls inside. **Fill** stretches to the bottom of the screen, where the page allows it. | **Auto** |
 
 If nothing is chosen, the card shows the primary field. If a field on the card was deleted from the table, its line in the setup is crossed out and marked "(removed)". With the mouse over it you read **This field no longer exists** or **This field no longer exists — remove it.** Press the bin to take it off the card.
 

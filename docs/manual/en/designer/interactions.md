@@ -20,7 +20,7 @@ How strict it is:
 
 ## Viewer toolbar
 
-These tools are for tables and lists. Kanban has **Search**, **Filter** and **Group**, and they are on from the start. A tree has its own search and row height. Other views do not have them.
+These tools are for tables and lists. For a table, the group on the screen is called "User actions". Kanban has **Search**, **Filter** and **Group**, and they are on from the start. A tree has its own search and row height. Other views do not have them.
 
 The table says where a tool is available. In a new table **Search**, **Sort**, **Filter** and **Group** are on and the rest is off. In a new list all of them are off.
 
@@ -32,7 +32,7 @@ The table says where a tool is available. In a new table **Search**, **Sort**, *
 | **Sort** | Choose the order. | Yes | Yes |
 | **Filter** | Add their own conditions with the filter button. | Yes | Yes |
 | **Group** | Group the records by fields. | Yes | Yes |
-| **Save own filters** | Keep a set of filters under a name in their account. See [User filters](user-filters.md#filters-that-people-save-themselves). It works in a table and in a list. | Yes | Yes |
+| **Save own filters** | Keep a set of filters under a name in their account. See [User filters](user-filters.md#filters-that-people-save-themselves). | No | Yes |
 | **Fill handle (selection mode)** | Select cells and drag the small square to copy a value down, as in a spreadsheet. | Yes | No |
 | **Summary footer** | See a row with sums and counts under the table. | Yes | No |
 
@@ -43,7 +43,7 @@ Everything that people choose here is only for them. Your settings stay the star
 | Switch | What people can do | Default |
 |---|---|---|
 | **Import (CSV / XLSX / XLS)** | Load a file into the table. See [Import](../database/import.md). | Off |
-| **Export (CSV / XLSX)** | Download the rows as a file. | Off; on in a pivot |
+| **Export (CSV / XLSX)** | Download the rows as a file. | Off; on in a pivot and in pages from a template |
 | **File name (empty = table name + date)** | The name of the exported file. You can insert the name of the view and of the widget with the plus button. The preview under the box ends in .csv / .xlsx, because the file is a spreadsheet, not a PDF. | Empty |
 | **Export PDF** | Print the widget or save it as PDF. Its settings are in [Print and export](print-export.md). | Off |
 | **Print / PDF of this list** | Only for the list that opens from a number or a chart. Shows the printer in its header. When it is off, the server refuses the print as well. | On |
@@ -63,7 +63,7 @@ An export contains what the person sees: the same columns, filters, sorting and 
 
 **Add row** and **Create record** are separate. You can switch on one, both or none.
 
-With **Create record** you also choose the **Form**. Without a choice nothing opens. **+ New form** makes a new one, and the gear **Manage forms** opens the list. See [Forms](forms.md).
+With **Create record** you also choose the **Form**. Without a choice nothing opens. **+ New form** makes a new one, and the icon with two sliders, **Manage forms**, opens the list. See [Forms](forms.md).
 
 With **Public form link (row menu)** you choose a **Preset form**. It is then already chosen when people make a link, and they can still change it. With **Ask on each link** nothing is chosen and people pick the form every time. See [Public links](forms.md#a-link-for-one-record).
 
@@ -88,7 +88,7 @@ When it is on, two more settings appear:
 
 | Setting | What it does | Default |
 |---|---|---|
-| **Layout** | Which card opens. The list starts with **— select —** until you pick one. **+ New layout** makes a new one, and the gear **Manage layouts** opens the list. Without a layout nothing can open. If the chosen layout was deleted, a red message tells you. See [Record layouts](record-layouts.md). | Not set |
+| **Layout** | Which card opens. The list starts with **— select —** until you pick one. **+ New layout** makes a new one, and the icon with two sliders, **Manage layouts**, opens the list. Without a layout nothing can open. If the chosen layout was deleted, a red message tells you. See [Record layouts](record-layouts.md). | Not set |
 | **Opens at** | **Top of the record** shows the start of the card. Or choose a section: the card then scrolls to it and unfolds it. The hint says the same: **Open at section -- the record opens with this section expanded and scrolled to the top**, which helps with long cards. | **Top of the record** |
 
 In a matrix and in a scheduler, a click without movement opens the record, and a drag moves it.
@@ -186,7 +186,7 @@ Under **Order** you choose which order they change:
 | An order with a name | An extra order that you made for this table. |
 | **— select —** or **none yet** | Nothing is chosen. The second text means that the table has no orders of its own, so make one first. |
 
-The gear **Manage manual orders** opens the list of orders. See [Grouping and sorting](grouping-sorting.md#arrange-records-by-hand).
+The icon with two sliders, **Manage manual orders**, opens the list of orders. See [Grouping and sorting](grouping-sorting.md#arrange-records-by-hand).
 
 ## Linked lists on a record card
 

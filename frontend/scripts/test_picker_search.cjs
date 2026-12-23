@@ -40,7 +40,8 @@ const { fold, matches } = new Function(
 // The picker still calls matches(option.label, query) -- assert the import is
 // really wired, so deleting it there could never leave this guard green.
 const sel = fs.readFileSync(path.join(SRC, 'components/SearchableSelect.jsx'), 'utf8');
-if (!/from '\.\.\/utils\/textFold'/.test(sel) || !/matches\(o\.label, query\)/.test(sel)) {
+const rowsSrc = fs.readFileSync(path.join(SRC, 'utils/pickerRows.js'), 'utf8');   // T2540: the list is built there
+if (!/pickerRows\(options, query, clearable\)/.test(sel) || !/from '\.\/textFold\.js'/.test(rowsSrc) || !/matches\(o\.label, query\)/.test(rowsSrc)) {
   console.error('FAIL: SearchableSelect no longer uses the shared matcher'); process.exit(1);
 }
 
@@ -74,6 +75,26 @@ ok('whitespace query keeps the row', matches('Baza projektow', '   ') === true);
 // The threshold is a decision, not an accident: below it the native control stays.
 ok('SEARCH_MIN is a sane threshold', Number.isInteger(SEARCH_MIN) && SEARCH_MIN >= 2 && SEARCH_MIN <= 20);
 ok('SEARCH_MIN carries its reason',  /Search\.\.\.|noise/.test(prim.slice(Math.max(0, prim.indexOf('export const SEARCH_MIN') - 700), prim.indexOf('export const SEARCH_MIN'))));
+
+// T2540: the empty option clears the field, and says what "nothing chosen" means.
+const { pickerRows, boxText } = new Function('matches',
+  rowsSrc.replace(/^import .*$/m, '').replace(/export function/g, 'function') + NL + 'return { pickerRows, boxText };')(matches);
+const opts = [{ value: '', label: '(none)' }, { value: '1', label: 'Nonstop' }, { value: '2', label: 'End' }];
+const vals = r => r.map(o => o.value).join('|');
+ok('the empty option is in the list, first',         vals(pickerRows(opts, '')) === '|1|2');
+ok('while typing it goes after the real matches',    vals(pickerRows(opts, 'non')) === '1|');
+ok('it leaves when it does not match',               vals(pickerRows(opts, 'end')) === '2');
+ok('a clearable picker has its own clear row',       vals(pickerRows(opts, '', true)) === '1|2');
+ok('no empty option, no such row',                   vals(pickerRows(opts.slice(1), '')) === '1|2');
+ok('nothing chosen: the box reads the empty label',  ['', null, undefined].every(v => boxText(opts, v, 'PH') === '(none)'));
+ok('chosen: the box reads the choice',               boxText(opts, '2', 'PH') === 'End');
+ok('no empty option: the placeholder',               boxText(opts.slice(1), '', 'PH') === 'PH');
+ok('the box shows that text',                        /\{boxText\(options, value, placeholder\)\}/.test(sel));
+
+// The list opens at the current choice, so a clearing row inside the scrolling part is out of sight.
+const scroller = sel.indexOf('max-h-52 overflow-y-auto');
+ok('both clearing rows stand above the scrolling list', scroller > 0
+  && ['Clear selection\n', '{pinned && opt(pinned)}'].every(t => { const at = sel.indexOf(t); return at > 0 && at < scroller; }));
 
 console.log((fail === 0 ? 'PASS' : 'FAIL') + ': picker search — ' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail === 0 ? 0 : 1);

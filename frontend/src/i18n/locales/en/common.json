@@ -141,6 +141,7 @@
     "transition_unreadable": "Could not read this record's current stage, so the move was refused.",
     "transition_unavailable_from": "Unavailable from “{{from}}” for your role",
     "transition_unavailable": "Unavailable for your role",
+    "stamp_field_missing": "“{{label}}” was not saved: the field is missing or your role cannot see it",
     "backend_generic": "{{message}}",
     "field_name_taken": "A field with this name already exists.",
     "table_not_found": "Table not found.",
@@ -310,6 +311,9 @@
     "openRows": "Open the rows behind this number",
     "withinLimits": "Within limits",
     "setupEmpty": "Add rules in the widget setup: a table, a filter, a number and a threshold.",
+    "chooseTable": "Choose a table in the setup",
+    "notChecked_one": "{{count}} of {{total}} rules is not checked",
+    "notChecked_other": "{{count}} of {{total}} rules are not checked",
     "needReaction_one": "{{count}} of {{total}} needs a reaction",
     "needReaction_other": "{{count}} of {{total}} need a reaction",
     "op": {

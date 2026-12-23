@@ -2,7 +2,7 @@
 <!-- settings: pages/IntegrationsPage.jsx -->
 # Integrations
 
-Integrations are outside services that edablo can use: satellite maps, address search, routes, AI, e-mail, n8n, Telegram, PDF export and error tracking. All of them are optional. This chapter is for the person who runs a [self-hosted](../../../../selfhosted/README.md) installation.
+Integrations are outside services that edablo can use: satellite maps, address search, routes, AI, e-mail, n8n, Telegram, PDF export, previews of Office files and large 3D models, and error tracking. All of them are optional. This chapter is for the person who runs a [self-hosted](../../../../selfhosted/README.md) installation.
 
 ![Integrations screen with the state of each service](../../../screenshots/screen-integrations.png)
 
@@ -15,7 +15,7 @@ Open **Workspace → Integrations**. Only the owner can use it. It cannot be giv
 
 ## How to add a key
 
-1. On the server, open the file `.env` in the folder `selfhosted`.
+1. On the server, open the file `.env` in the installation folder. It is `~/edablo` after the installation with one command, or `selfhosted` in a copy of the repository.
 2. Fill in the setting named on the screen.
 3. Run `docker compose up -d`.
 4. Open **Workspace → Integrations** and press **Test**.
@@ -32,6 +32,8 @@ Keys stay in `.env`. The screen never shows them and you cannot type them there.
 | n8n | Free when you run it yourself | Webhook buttons are refused |
 | Telegram alerts | Free | No alerts |
 | PDF export | Free, included | No PDF export |
+| Office previews | Free, included, needs memory | Office files are downloaded |
+| Large 3D models | Free, included, needs memory and disk | STEP files over 20 MB are downloaded |
 | Error tracking | Free when you run GlitchTip yourself | Errors are only in the log |
 
 ## Satellite maps
@@ -120,7 +122,7 @@ When no route server answers, the map still orders the stops, by straight lines 
 
 ### Run your own
 
-The route server OSRM is part of the installation, switched off. It needs a road map of your area, which is built from free OpenStreetMap data. In the folder `selfhosted`:
+The route server OSRM is part of the installation, switched off. It needs a road map of your area, which is built from free OpenStreetMap data. In the installation folder:
 
 1. Find your area: a country, or one or more regions of it.
 
@@ -349,6 +351,28 @@ TELEGRAM_REPORT_CHAT_ID=your-chat-id
 ## PDF export
 
 The PDF service is part of the installation and is on by default. It is on when `COMPOSE_PROFILES` in `.env` contains `pdf`. It needs about 1.7 GB of disk and 280 MB of memory.
+
+## Office previews
+
+Word, Excel, PowerPoint, OpenDocument and RTF files open in the panel as PDF and show a small picture in tables and cards. The service is part of the installation and is **off** by default.
+
+1. In `.env` add `office` to `COMPOSE_PROFILES` and keep the names that are there, for example `COMPOSE_PROFILES=pdf,https,office`.
+2. Run `docker compose up -d`.
+3. Press **Test** at **Office previews**.
+
+It needs up to 1 GB of memory. It uses the same program image as PDF export, so with `pdf` switched on it takes no more disk; without it about 1.7 GB.
+
+## Large 3D models
+
+STEP files larger than 20 MB, up to 600 MB, open in 3D. The server makes a lighter copy of each model once. The service is **off** by default; smaller STEP files open without it.
+
+1. In `.env` add `cad` to `COMPOSE_PROFILES` and keep the names that are there, for example `COMPOSE_PROFILES=pdf,https,cad`.
+2. Run `docker compose up -d`.
+3. Press **Test** at **Large 3D models**.
+
+It needs about 1.4 GB of disk, and up to 5 GB for the finished models. Memory is used only while it converts, up to 2 GB. A server with 4 GB of memory needs 2 GB of swap first (the installer offers to add it; [by hand](../../../../selfhosted/README.md#1-server-requirements)); without it the whole server can stop answering. A model that needs more shows **The preview of this model could not be prepared**. If your server has more memory, raise the limit with `CAD_MEMORY` in `.env`: a model of 315 MB took 4 GB.
+
+Both services have no access to the internet or to your database. More for the person who runs the server: [self-hosted guide](../../../../selfhosted/README.md#previews-of-office-files-and-large-models).
 
 ## New versions of edablo
 

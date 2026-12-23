@@ -24,7 +24,7 @@ The Text widget shows a fixed heading or explanation on a page. It does not need
 | Setting | What it does | Default |
 |---|---|---|
 | **Title** | The heading, with an optional icon. | empty |
-| **Description** | The text itself. It supports simple formatting such as bold, italic and lists. | empty |
+| **Description** | The text itself. You can use bold, italic and links. | empty |
 | Size, alignment and visibility | For the title and the description separately. | |
 | **Frame** | None, Border or Card. | |
 | **Background** | The colour behind the text. | none |

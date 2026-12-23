@@ -72,7 +72,7 @@ Mark days from another table, such as public holidays or days when the depot is 
 - Click "+N more" to open **Show all events**, a list of everything on that day.
 - Drag an event to another day. Its time of day and its length stay the same.
 - With an end date, drag the edges of an event. The left edge is **Change the start date** and the right edge is **Change the end date**.
-- Right-click an event for **Open record**, **Duplicate** and **Delete**. **Delete** asks first. Press **Cancel** to keep the record. After deleting, you can still undo: the step is called **Delete event** in the undo history in the top bar.
+- Right-click an event for **Open record**, **Duplicate** and **Delete**. You see only what the designer turned on, and **Open record** needs a record layout. If nothing is on, no menu opens. **Delete** asks first. Press **Cancel** to keep the record. After deleting, you can still undo: the step is called **Delete event** in the undo history in the top bar.
 
 ## Good to know
 - The calendar loads only the records of the days on screen. There is no limit on how many records the table has.

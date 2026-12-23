@@ -47,6 +47,12 @@ ok('...and carries a permKey, so the designer gets the per-role level for free',
 ok('...and is actually rendered (in VIEWER_ROWS, not merely defined)',
    /VIEWER_ROWS\s*=\s*\[[^\]]*VR\.savedSets/.test(inter), inter.match(/VIEWER_ROWS\s*=\s*\[[^\]]*\]/)?.[0]);
 
+// T2541: the Table view builds its own list (`ua`), and the row was missing from it.
+ok('...and is in the list of the Table view too',
+   /const ua = \[[^\]]*?VR\.savedSets,/.test(inter), 'VR.savedSets is not in `ua`');
+ok('...but not offered in a drill list, which has no widget id to keep sets under',
+   /ctx\.isDrill && r\.key === 'allowSavedFilters'/.test(code('components/widgetConfig/interactions/index.jsx')));
+
 const WIDGETS = ['Scheduler', 'Matrix', 'Tree', 'Timer', 'RouteMap', 'Timeline'];
 for (const w of WIDGETS) {
   const s = code(`widgets/${w}/index.jsx`);

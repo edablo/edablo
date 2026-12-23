@@ -64,7 +64,7 @@ Everybody chooses their own theme. It is remembered in this browser and does not
 
 ![Appearance menu with the themes](../../../screenshots/daily-theme-picker.png)
 
-Click the sun or moon icon in the top bar. The menu **Appearance** opens.
+Click the icon with a screen in the top bar. The menu **Appearance** opens.
 
 | Choice | Look |
 |---|---|

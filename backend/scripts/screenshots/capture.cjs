@@ -228,7 +228,12 @@ async function shoot(page, loc, file, keys, title, pad = 0) {
   if (!wants(file)) return;
   const region = loc || page.locator('body');
   if (!(await settle(page, region))) failures.push(`${file}: still loading after 20 s`);
-  const text = await region.evaluate((el) => el.innerText + ' ' + [...el.querySelectorAll('input')].map((i) => i.value).join(' '));
+  const read = () => region.evaluate((el) => el.innerText + ' ' + [...el.querySelectorAll('input')].map((i) => i.value).join(' '));
+  // T2555: a setting shows "#field_123" until the field names are loaded, and for good when
+  // the field is not one of the widget's table. Wait for the first, refuse the second.
+  let text = await read();
+  for (const end = Date.now() + 15000; /#field_/.test(text) && Date.now() < end; text = await read()) await page.waitForTimeout(350);
+  if (/#field_/.test(text)) { failures.push(`${file}: shows a field id instead of its name -- not saved`); return; }
   const leak = (text.match(EMAIL) || []).filter((e) => !FICTIONAL.test(e));
   if (leak.length) { failures.push(`${file}: shows ${leak.length} address(es) outside the fictional domains -- not saved`); return; }
   if (DOMAIN !== 'example.com' && text.includes(DOMAIN)) { failures.push(`${file}: shows the address ${DOMAIN} -- not saved`); return; }

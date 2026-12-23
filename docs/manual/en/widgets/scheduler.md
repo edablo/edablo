@@ -39,4 +39,4 @@ How to move, resize and copy blocks is in [scheduler: on the page](../views/sche
 
 - Each drag can be undone.
 - On a phone or tablet, tap a block to open it. Dragging needs a mouse.
-- Without an **End time**, a block has a fixed width and cannot be resized.
+- Without an **End time**, a block is drawn one hour long (one day, if the start has no time) and cannot be resized.

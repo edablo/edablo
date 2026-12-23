@@ -51,6 +51,16 @@ def role_of(roles, name):
     return r if r in ROLES else ROLE_DEFAULT
 
 
+DONE_VALUE_DEFAULT = 100
+
+
+def threshold_of(done_value, own):
+    """T2556, MIRROR of progressModel.thresholdOf: an unset number is the 100 the setup shows,
+    except for a status with a colour of its own (an option of a select field) or roles
+    written by hand."""
+    return done_value if own or (done_value is not None and str(done_value).strip()) else DONE_VALUE_DEFAULT
+
+
 def role_for(roles, name, done_value=None):
     """T2217, MIRROR of progressModel.roleFor: an explicit role wins; otherwise a
     status whose name reads as the number `done_value` is Done."""
@@ -97,7 +107,7 @@ def build_progress(data, progress=None, colors=None):
         segs = []
         for i, c in enumerate(cats):
             name = str(c)
-            role = role_for(roles, name, done_value)
+            role = role_for(roles, name, threshold_of(done_value, roles or (ccol[i] if i < len(ccol) else None)))
             seg = {'name': name, 'value': _num(first[i] if i < len(first) else 0),
                    'color': pick(name, ccol[i] if i < len(ccol) else None, i, role), 'role': role}
             if seg['role'] != 'skip':
@@ -109,7 +119,7 @@ def build_progress(data, progress=None, colors=None):
 
     live = []
     for idx, s in enumerate(series):
-        r = role_for(roles, s.get('name') or '', done_value)
+        r = role_for(roles, s.get('name') or '', threshold_of(done_value, roles or s.get('color')))
         if r != 'skip':
             live.append((s, r, pick(s.get('name') or '', s.get('color'), idx, r)))
     bars = []
@@ -169,30 +179,20 @@ def render_progress(data, state, wid='w'):
     vw = 640
     bar_h = bar_px(progress.get('thickness'))
     cid = 'pg' + ''.join(ch for ch in str(wid) if ch.isalnum())[:24]
+    # T2556: name and count are page text, not text inside the drawing: a bar in half a column
+    # shrinks the drawing by half, and "2 of 4" came out at 3 pt.
     out = []
-    if not grouped:
-        b = bars[0]
+    for i, b in enumerate(bars if grouped else bars[:1]):
         lbl = progress_label(b['done'], b['total'], mode)
-        top = 20 if lbl else 2
-        if lbl:
-            out.append('<text x="%d" y="14" text-anchor="end" class="tk" font-weight="600">%s</text>' % (vw, _esc(lbl)))
-        out.append(_track(0, top, vw, bar_h, b['segments'], cid + '_0'))
-        vh = top + bar_h + 2
-    else:
-        row = 22 + bar_h
-        for i, b in enumerate(bars):
-            y = i * row
-            lbl = progress_label(b['done'], b['total'], mode)
-            out.append('<text x="0" y="%d" class="tk">%s</text>' % (y + 11, _esc(str(b['label'])[:60])))
-            if lbl:
-                out.append('<text x="%d" y="%d" text-anchor="end" class="tk" font-weight="600">%s</text>' % (vw, y + 11, _esc(lbl)))
-            out.append(_track(0, y + 15, vw, bar_h, b['segments'], '%s_%d' % (cid, i)))
-        vh = max(1, len(bars)) * row
+        name = str(b['label'])[:60] if grouped else ''
+        if name or lbl:
+            out.append('<div class="pgl"><span>%s</span><b>%s</b></div>' % (_esc(name), _esc(lbl or '')))
+        out.append('<svg viewBox="0 0 %d %d" preserveAspectRatio="xMidYMid meet">%s</svg>'
+                   % (vw, bar_h + 2, _track(0, 1, vw, bar_h, b['segments'], '%s_%d' % (cid, i))))
     pos = state.get('legend') or 'bottom'
     leg = ''
     if pos != 'hidden' and legend:
         leg = '<div class="legend">' + ''.join(
             '<span class="lg"><i style="background:%s"></i>%s %s</span>' % (it['color'], _esc(it['name']), _esc(_disp(it['value'])))
             for it in legend) + '</div>'
-    svg = '<svg viewBox="0 0 %d %d" preserveAspectRatio="xMidYMid meet">%s</svg>' % (vw, vh, ''.join(out))
-    return '<div class="chart">%s%s%s</div>' % (leg if pos == 'top' else '', svg, leg if pos != 'top' else '')
+    return '<div class="chart">%s%s%s</div>' % (leg if pos == 'top' else '', ''.join(out), leg if pos != 'top' else '')

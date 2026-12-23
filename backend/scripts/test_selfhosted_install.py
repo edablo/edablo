@@ -15,12 +15,18 @@ HTTP server for the health check. What is faked: docker and its answers.
   4. a service that is not running, a panel that does not answer: exit 1, said so;
   5. the domain: written as a URL it is cleaned up; a wrong one is refused;
   6. no Docker and no permission to install: nothing is installed, exit 1;
-  7. not x86-64: refused before anything else.
+  7. not x86-64: refused before anything else;
+  8. the swap file (T2557): asked for on a small server without swap, all or nothing, never
+     touching a swap or a /swapfile that is there. Paths and swap tools are stand-ins here;
+     the real swap is made in GitHub Actions (installer-swap.yml, e2e_install_swap.sh);
+  9. a password typed on a terminal is asked twice and never shown (T2559).
 The real thing, from a clean Ubuntu and Debian without Docker, is the ticket's run in an
 isolated systemd container; see T2388.
 """
 import os
+import pty
 import re
+import select
 import shutil
 import socket
 import stat
@@ -165,9 +171,16 @@ check("answers written to .env", e.get("EDABLO_ADMIN_EMAIL") == "owner@example.c
       and e.get("EDABLO_IMAGE") == "edablo" and e.get("EDABLO_VERSION") == "local", e)
 check("the owner's password is removed from .env after the start", e.get("EDABLO_ADMIN_PASSWORD") == "",
       "EDABLO_ADMIN_PASSWORD still set")
+log = calls.splitlines() if isinstance(calls, str) else list(calls)
+AGAIN = "compose up -d --no-deps panel"        # the running panel had the password from .env
+check("the panel is made again without the password, before the health check",
+      AGAIN in log and log.index(AGAIN) < next(i for i, c in enumerate(log) if c.startswith("compose ps -a")), log)
 check("the installer says the password was removed", "has been removed from .env" in out, out[-800:])
 leaked = [k for k in SECRETS if e.get(k) and e[k] in out] + (["password"] if PASSWORD in out else [])
 check("no secret in what the installer printed", not leaked, leaked)
+check("a first start says how long it usually takes", "usually takes about 6 minutes" in out, out[-900:])
+ADMIN_LINK = "compose exec panel edablo admin-link"
+check("the end says how to get in without the password", "Cannot sign in?" in out and ADMIN_LINK in out, out[-800:])
 check("the health check asked the panel", "/api/health answers" in out, out[-800:])
 check("all services checked", "Services  all running" in out, out[-800:])
 check("the stack was started", "compose up -d" in calls, calls)
@@ -177,6 +190,9 @@ check("ports checked before .env exists (nothing listens on the panel's port)", 
 before = env_file(d1)
 p, out, calls = run(d1, port=int(before["EDABLO_PORT"]))
 check("run again: exit 0", p.returncode == 0, out[-1500:])
+check("run again: the panel is not restarted, no word of a first start",
+      AGAIN not in calls and "first start" not in out, (calls, out[-900:]))
+check("run again: the way back in is still said", ADMIN_LINK in out, out[-800:])
 check("run again: says the installation exists", "There is already an installation" in out)
 check("run again: no secret regenerated", env_file(d1) == before)
 check("run again: nothing downloaded", "pull" not in calls, calls)
@@ -239,9 +255,6 @@ OK_MAIL = {"EDABLO_ADMIN_EMAIL": "o@example.com"}
 for what, extra in (
         ("a line end in the organisation", {"EDABLO_TENANT_NAME": "A\nEDABLO_BIND=0.0.0.0"}),
         ("a carriage return in the organisation", {"EDABLO_TENANT_NAME": "A\rB"}),
-        ("a quote in the organisation", {"EDABLO_TENANT_NAME": "Joe's"}),
-        ("a line end in the password", {"EDABLO_ADMIN_PASSWORD": "longenough\nPG_PASS=x"}),
-        ("a backslash at the end of the password", {"EDABLO_ADMIN_PASSWORD": "longenough\\"}),
         ("a line end in the domain", {"EDABLO_DOMAIN": "a.example.com\nb"}),
         ("BASEROW_WORKERS that is no number", {"BASEROW_WORKERS": "3; x"}),
         ("BASEROW_WORKERS 0", {"BASEROW_WORKERS": "0"}),
@@ -324,6 +337,292 @@ p, out, calls = run(os.path.join(box, "disk2"), path=fake_dir + os.pathsep + sma
 check("... and EDABLO_SKIP_CHECKS=1 goes on with a warning",
       p.returncode == 0 and "WARNING: Only 1 GB free" in out, out[-600:])
 
+# ── 8. the swap file ─────────────────────────────────────────────────────────
+# A copy of install.sh whose system paths lie in a folder of this test. Nothing here can
+# reach the swap or the fstab of the machine it runs on: that is checked first.
+SYSTEM = ("/proc/meminfo", "/proc/swaps", "/etc/fstab", "/swapfile")
+LINE = "/swapfile none swap sw 0 0"
+
+
+def swap_run(name, mem=4000000, swap=0, tty=None, fail="", fstab="/dev/sda1 / ext4 defaults 0 1\n",
+             existing=None, free_gb=50, sudo=True, again=False, **env_extra):
+    """One run on a server as described; returns (exit code, output, state of the server)."""
+    root = os.path.join(box, "swap-" + name)
+    path = {s: os.path.join(root, os.path.basename(s)) for s in SYSTEM}
+    if not again:
+        os.makedirs(root)
+        with open(path["/proc/meminfo"], "w") as f:
+            f.write(f"MemTotal: {mem} kB\nSwapTotal: {swap} kB\n")
+        with open(path["/proc/swaps"], "w") as f:
+            f.write("Filename Type Size Used Priority\n")
+        with open(path["/etc/fstab"], "w") as f:
+            f.write(fstab)
+        if existing is not None:
+            with open(path["/swapfile"], "w") as f:
+                f.write(existing)
+        copy = open(INSTALL, encoding="utf-8").read()
+        for s in SYSTEM:
+            copy = copy.replace(s, path[s])
+        with open(os.path.join(root, "install.sh"), "w", encoding="utf-8") as f:
+            f.write(copy)
+        tools = os.path.join(root, "bin")
+        os.makedirs(tools)
+        own = path["/swapfile"]
+        bodies = {
+            # refuses any path but the test's own
+            "fallocate": f'[ "$3" = {own} ] || exit 9\n[ "$FAIL_AT" = fallocate ] && {{ echo "not supported" >&2; exit 1; }}\necho data > "$3"\n',
+            "mkswap": f'[ "$1" = {own} ] || exit 9\n[ "$FAIL_AT" = mkswap ] && exit 1\necho swap > "$1"\n',
+            "swapon": f'[ "$1" = {own} ] || exit 9\n[ "$FAIL_AT" = swapon ] && {{ echo "swapon failed: Operation not permitted" >&2; exit 1; }}\n'
+                      f'[ "$FAIL_AT" = silent ] && exit 0\necho "$1 file 2097148 0 -2" >> {path["/proc/swaps"]}\n'
+                      f'sed -i "s/^SwapTotal:.*/SwapTotal: 2097148 kB/" {path["/proc/meminfo"]}\n',
+            "swapoff": f'[ "$1" = {own} ] || exit 9\nsed -i "\\|^$1 |d" {path["/proc/swaps"]}\n',
+            "df": f'printf "F 1024-blocks Used Available Capacity Mounted\\n/dev/x 1 1 {free_gb * 1048576} 1%% /\\n"\n',
+            "id": '[ "$1" = -u ] && echo 1000 || echo tester\n',
+        }
+        if sudo:
+            bodies["sudo"] = '[ "$1" = -n ] && shift\nexec "$@"\n'
+        for n, body in bodies.items():
+            with open(os.path.join(tools, n), "w") as f:
+                f.write("#!/bin/sh\n" + body)
+            os.chmod(os.path.join(tools, n), 0o755)
+    left = re.sub("|".join(re.escape(path[s]) for s in SYSTEM), "", open(os.path.join(root, "install.sh")).read())
+    if any(s in left for s in SYSTEM):
+        raise SystemExit("the copy of install.sh still names a real system path")
+    base = os.environ["PATH"] if sudo else bin_without("sudo", "docker")
+    env = {"PATH": os.pathsep.join([os.path.join(root, "bin"), fake_dir, base]), "HOME": box, "BOX": box,
+           "LOG": os.path.join(box, "docker.log"), "FILES_TAR": files_tar, "FAIL_AT": fail,
+           "EDABLO_DIR": os.path.join(root, "edablo"), "EDABLO_IMAGE": "edablo", "EDABLO_VERSION": "local",
+           "EDABLO_ADMIN_EMAIL": "o@example.com", "EDABLO_ADMIN_PASSWORD": "Swap-Test-1", "EDABLO_DOMAIN": "",
+           "EDABLO_TENANT_NAME": "Ab", "EDABLO_LANGUAGE": "en", "EDABLO_PORT": str(free_port()),
+           "EDABLO_INSTALL_PACKAGES": "0", "EDABLO_NO_START": "1"}
+    env.update(env_extra)
+    cmd = ["sh", os.path.join(root, "install.sh")]
+    if tty is None:
+        p = subprocess.run(["setsid"] + cmd, env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60)
+        code, out = p.returncode, p.stdout + p.stderr
+    else:                                        # a real terminal, and `tty` typed on it
+        pid, fd = pty.fork()
+        if pid == 0:
+            os.execvpe("sh", cmd, env)
+        os.write(fd, tty.encode())
+        raw = b""
+        while True:
+            try:
+                part = os.read(fd, 65536)
+            except OSError:
+                break
+            if not part:
+                break
+            raw += part
+        code, out = os.waitstatus_to_exitcode(os.waitpid(pid, 0)[1]), raw.decode(errors="replace")
+    state = {k: (open(v).read() if os.path.exists(v) else None) for k, v in path.items()}
+    return code, out.replace(root, ""), {
+        "file": state["/swapfile"], "on": path["/swapfile"] in state["/proc/swaps"],
+        "fstab": state["/etc/fstab"].replace(root, ""),
+        "mode": stat.S_IMODE(os.stat(path["/swapfile"]).st_mode) if state["/swapfile"] is not None else None}
+
+
+FSTAB = "/dev/sda1 / ext4 defaults 0 1\n"
+ASKS = "Add a 2 GB swap file"
+BY_HAND = "sudo mkswap /swapfile && sudo swapon /swapfile"
+UNTOUCHED = {"file": None, "on": False, "fstab": FSTAB, "mode": None}
+ADDED = {"file": "swap\n", "on": True, "fstab": FSTAB + LINE + "\n", "mode": 0o600}
+
+c, out, st = swap_run("yes", tty="\n")
+check("swap: a small server without swap is asked, Enter = yes: made, on, 600, in fstab",
+      c == 0 and ASKS in out and st == ADDED, (c, st, out[-900:]))
+c, out, st = swap_run("yes", tty="\n", again=True)
+check("swap: the second run asks nothing and changes nothing",
+      c == 0 and ASKS not in out and "==> Swap" not in out and st == ADDED, (c, st, out[-900:]))
+c, out, st = swap_run("no", tty="n\n")
+check("swap: no = nothing changes, the commands are printed, the installation goes on",
+      c == 0 and ASKS in out and st == UNTOUCHED and BY_HAND in out and "Prepared in" in out, (c, st, out[-900:]))
+c, out, st = swap_run("notty")
+check("swap: without a terminal nothing is made, the commands are printed",
+      c == 0 and st == UNTOUCHED and BY_HAND in out, (c, st, out[-900:]))
+c, out, st = swap_run("var1", EDABLO_SWAP="1")
+check("swap: EDABLO_SWAP=1 makes it without a terminal", c == 0 and st == ADDED, (c, st, out[-900:]))
+c, out, st = swap_run("var0", tty="\n", EDABLO_SWAP="0")
+check("swap: EDABLO_SWAP=0 is not asked, nothing changes", c == 0 and ASKS not in out and st == UNTOUCHED, (c, st, out[-900:]))
+c, out, st = swap_run("has", swap=2097148, EDABLO_SWAP="1")
+check("swap: 2 GB of swap already there: not a word, nothing changes",
+      c == 0 and "==> Swap" not in out and st == UNTOUCHED, (c, st, out[-900:]))
+c, out, st = swap_run("little", swap=524284, EDABLO_SWAP="1")
+check("swap: 512 MB is too little: the file is added next to it", c == 0 and st == ADDED, (c, st, out[-900:]))
+c, out, st = swap_run("big", mem=8000000, EDABLO_SWAP="1")
+check("swap: 8 GB of RAM: nothing offered", c == 0 and "==> Swap" not in out and st == UNTOUCHED, (c, st, out[-900:]))
+c, out, st = swap_run("file", existing="someone's", EDABLO_SWAP="1")
+check("swap: a /swapfile that is there but not in use is left alone",
+      c == 0 and st["file"] == "someone's" and not st["on"] and st["fstab"] == FSTAB
+      and "leaves it alone" in out, (c, st, out[-900:]))
+own_line = os.path.join(box, "swap-line", "swapfile") + " none swap sw 0 0\n"
+c, out, st = swap_run("line", fstab=FSTAB + own_line, EDABLO_SWAP="1")
+check("swap: a line that is already in fstab is not written twice", c == 0 and st == ADDED, (c, st, out[-900:]))
+for at, why in (("fallocate", "not supported"), ("mkswap", ""), ("swapon", "Operation not permitted"),
+                ("silent", "does not list")):
+    c, out, st = swap_run("fail-" + at, fail=at, EDABLO_SWAP="1")
+    check(f"swap: {at} fails: said why, everything removed, the installation goes on",
+          c == 0 and st == UNTOUCHED and "no swap added" in out and why in out and "Prepared in" in out, (c, st, out[-900:]))
+c, out, st = swap_run("disk", free_gb=11, EDABLO_SWAP="1")
+check("swap: 11 GB free on a new server: not made, so the images still fit",
+      c == 0 and st == UNTOUCHED and "11 GB free" in out, (c, st, out[-900:]))
+c, out, st = swap_run("nosudo", sudo=False, EDABLO_SWAP="1")
+if os.getuid() != 0:
+    check("swap: neither root nor sudo: nothing is made, the commands are printed",
+          c == 0 and st == UNTOUCHED and "needs root" in out and BY_HAND in out, (c, st, out[-900:]))
+c, out, st = swap_run("glue", fstab=FSTAB.rstrip("\n"), EDABLO_SWAP="1")
+check("swap: an fstab without a line end at the end does not get two entries on one line",
+      c == 0 and st == ADDED, (c, st, out[-900:]))
+
+# ── 9. the password typed on a terminal (T2559) ─────────────────────────────
+NEW, AGAIN_Q = "Password, at least 8 characters", "The same password again"
+
+
+def typed_run(name, answers, ask=(), **env_extra):
+    """A real terminal: every answer is typed only when its question is on the screen.
+    Returns (exit code, the whole screen, questions left unanswered, .env)."""
+    d = os.path.join(box, "typed-" + name)
+    env = {"PATH": fake_dir + os.pathsep + os.environ["PATH"], "HOME": box, "BOX": box,
+           "LOG": os.path.join(box, "docker.log"), "FILES_TAR": files_tar, "EDABLO_DIR": d,
+           "EDABLO_IMAGE": "edablo", "EDABLO_VERSION": "local", "EDABLO_ADMIN_EMAIL": "o@example.com",
+           "EDABLO_DOMAIN": "", "EDABLO_TENANT_NAME": "Ab", "EDABLO_LANGUAGE": "en",
+           "EDABLO_PORT": str(free_port()), "EDABLO_INSTALL_PACKAGES": "0", "EDABLO_SKIP_CHECKS": "1",
+           "EDABLO_SWAP": "0", "EDABLO_NO_START": "1"}
+    env.update(env_extra)
+    for name_of_variable in ask:                 # these are asked on the terminal
+        del env[name_of_variable]
+    pid, fd = pty.fork()
+    if pid == 0:
+        os.execvpe("sh", ["sh", INSTALL], env)
+    screen, seen, left = b"", 0, list(answers)
+    while True:
+        if not select.select([fd], [], [], 30)[0]:
+            os.kill(pid, 9)
+            break
+        try:
+            part = os.read(fd, 65536)
+        except OSError:
+            break
+        if not part:
+            break
+        screen += part
+        if left and left[0][0].encode() in screen[seen:]:
+            question, answer = left.pop(0)
+            seen = len(screen)
+            os.write(fd, (answer + "\n").encode())
+    code = os.waitstatus_to_exitcode(os.waitpid(pid, 0)[1])
+    return code, screen.decode(errors="replace"), left, env_file(d)
+
+
+c, out, left, e = typed_run("same", [(NEW, "Typed-Pass-1"), (AGAIN_Q, "Typed-Pass-1")])
+check("typed twice the same: goes on, that password is the one in .env",
+      c == 0 and not left and out.count(AGAIN_Q) == 1 and "not the same" not in out
+      and e.get("EDABLO_ADMIN_PASSWORD") == "Typed-Pass-1", (c, left, out[-900:]))
+check("a typed password is never on the screen", "Typed-Pass" not in out, out[-900:])
+c, out, left, e = typed_run("differ", [(NEW, "Typed-Pass-1"), (AGAIN_Q, "Typed-Pasa-1"),
+                                       (NEW, "Other-Pass-2"), (AGAIN_Q, "Other-Pass-2")])
+check("two different passwords: said so, asked from the start, the second pair is taken",
+      c == 0 and not left and "not the same" in out and out.count(NEW) == 2
+      and e.get("EDABLO_ADMIN_PASSWORD") == "Other-Pass-2", (c, left, out[-900:]))
+check("... and none of them is on the screen", "-Pas" not in out, out[-900:])
+c, out, left, e = typed_run("short", [(NEW, "short"), (NEW, "Long-Enough-3"), (AGAIN_Q, "Long-Enough-3")])
+check("too short: said why, asked again without asking to repeat it",
+      c == 0 and not left and "it is too short" in out and out.count(AGAIN_Q) == 1
+      and e.get("EDABLO_ADMIN_PASSWORD") == "Long-Enough-3", (c, left, out[-900:]))
+c, out, left, e = typed_run("empty", [(NEW, "")])
+check("Enter for a one-time link: nothing to repeat",
+      c == 0 and not left and AGAIN_Q not in out and e.get("EDABLO_ADMIN_PASSWORD") == "", (c, out[-900:]))
+FROM_VAR = "-".join(["From", "Variable", "1"])   # built: a literal here reads as a key to gitleaks
+c, out, left, e = typed_run("var", [], EDABLO_ADMIN_PASSWORD=FROM_VAR, PASSWORD_AGAIN="x")
+check("a password from the variable is not asked at all",
+      c == 0 and NEW not in out and AGAIN_Q not in out and e.get("EDABLO_ADMIN_PASSWORD") == FROM_VAR,
+      (c, out[-900:]))
+
+# T2559: what is typed or given arrives in .env exactly, as compose's reader sees it
+
+
+def env_read(d, key="EDABLO_ADMIN_PASSWORD"):
+    r = subprocess.run(["sh", "-c", '. "$1"; env_get "$3" "$2"', "sh",
+                        os.path.join(SH, "env-read.sh"), os.path.join(d, ".env"), key], capture_output=True, text=True)
+    return r.returncode, r.stdout
+
+
+BS, Q = chr(92), chr(39)          # a backslash and a single quote
+VALUES = (("spaces at both ends", "  two ends  "), ("an apostrophe", "Joe" + Q + "s kitchen"),
+          ("a backslash at the end", "longenough" + BS), ("a backslash in the middle", "long" + BS + "enough"),
+          ("a backslash before an apostrophe", "long" + BS + Q + "enough"),
+          ("two backslashes at the end", "longenough" + BS * 2),
+          ("quotes, dollar and hash", 'a"b $HOME #c ' + Q + "d" + Q + " ${X}"),
+          ("... and a backslash at the end", 'a"b $HOME ' + Q + BS),
+          ("Polish letters", "zażółć-gęślą"))
+for i, (what, value) in enumerate(VALUES):
+    c, out, left, e = typed_run("v%d" % i, [(NEW, value), (AGAIN_Q, value)])
+    got = env_read(os.path.join(box, "typed-v%d" % i))
+    check(f"typed, {what}: saved as typed", c == 0 and not left and got == (0, value), (c, left, got[0], out[-600:]))
+for i, (what, value) in enumerate(VALUES):
+    d = os.path.join(box, "given-%d" % i)
+    p, out, _ = run(d, EDABLO_ADMIN_EMAIL="o@example.com", EDABLO_ADMIN_PASSWORD=value, EDABLO_NO_START=1)
+    got = env_read(d)
+    check(f"from the variable, {what}: saved as given", p.returncode == 0 and got == (0, value), (got[0], out[-600:]))
+    check(f"... and not printed: {what}", value not in out)
+d = os.path.join(box, "given-full")
+p, out, _ = run(d, EDABLO_ADMIN_EMAIL="o@example.com", EDABLO_ADMIN_PASSWORD="end" + Q + "of-line" + BS)
+check("such a password is removed from .env after the start too",
+      p.returncode == 0 and env_read(d) == (0, "") and "has been removed" in out, out[-600:])
+
+TAB = "long" + chr(9) + "enough"
+for what, value, why in (("a tab", TAB, "control character"), ("a line end", "longenough" + chr(10) + "PG_PASS=x", "control character"),
+                         ("an arrow key", "longenough" + chr(27) + "[D", "control character"),
+                         ("7 characters", "seven77", "too short"), ("4 letters in 8 bytes", "żółć", "too short")):
+    d = os.path.join(box, "early")
+    p, out, calls = run(d, EDABLO_ADMIN_EMAIL="o@example.com", EDABLO_ADMIN_PASSWORD=value)
+    check(f"the variable with {what}: refused at once, before the server is looked at or anything is downloaded",
+          p.returncode == 1 and "EDABLO_ADMIN_PASSWORD cannot be used" in out and why in out and calls == ""
+          and "This server" not in out and not os.path.exists(d) and value not in out, (calls, out[-600:]))
+p, out, _ = run(d1, port=int(env_file(d1)["EDABLO_PORT"]), EDABLO_ADMIN_PASSWORD="short")
+check("with an installation already there the variable is not judged", p.returncode == 0, out[-600:])
+# (a tab typed at a terminal is a character of the line, not completion)
+c, out, left, e = typed_run("tab", [(NEW, TAB), (NEW, "No-Tab-Now-4"), (AGAIN_Q, "No-Tab-Now-4")])
+check("a tab typed: refused at the question, with the reason, asked again",
+      c == 0 and not left and "cannot be used" in out and "control character" in out
+      and e.get("EDABLO_ADMIN_PASSWORD") == "No-Tab-Now-4", (c, left, out[-900:]))
+
+# T2559: the owner's e-mail and the organisation's name are written like the password
+MAIL_Q, NAME_Q = "Your e-mail", "Name of your organisation"
+ASKED = ("EDABLO_ADMIN_EMAIL", "EDABLO_TENANT_NAME")
+NAMES = (("an apostrophe", "o" + Q + "brien@example.com", "O" + Q + "Brien & Sons"),
+         ("quotes, dollar, backslash", "a$b" + Q + "c@example.com", 'The "Best" $HOME #1 ' + BS))
+for i, (what, mail, name) in enumerate(NAMES):
+    c, out, left, _ = typed_run("n%d" % i, [(MAIL_Q, mail), (NEW, ""), (NAME_Q, name)], ask=ASKED)
+    d = os.path.join(box, "typed-n%d" % i)
+    got = (env_read(d, "EDABLO_ADMIN_EMAIL"), env_read(d, "EDABLO_TENANT_NAME"))
+    check(f"typed e-mail and name with {what}: saved as typed",
+          c == 0 and not left and got == ((0, mail), (0, name)), (c, left, got, out[-600:]))
+    d = os.path.join(box, "given-n%d" % i)
+    p, out, _ = run(d, EDABLO_ADMIN_EMAIL=mail, EDABLO_TENANT_NAME=name, EDABLO_NO_START=1)
+    got = (env_read(d, "EDABLO_ADMIN_EMAIL"), env_read(d, "EDABLO_TENANT_NAME"))
+    check(f"e-mail and name from the variables with {what}: saved as given",
+          p.returncode == 0 and got == ((0, mail), (0, name)), (got, out[-600:]))
+p, out, _ = run(os.path.join(box, "full-n"), EDABLO_ADMIN_EMAIL=NAMES[0][1], EDABLO_ADMIN_PASSWORD="Name-Test-5")
+check("a whole installation with O'Brien: exit 0, the last screen names the address",
+      p.returncode == 0 and NAMES[0][1] + " with the password" in out, out[-800:])
+
+c, out, left, e = typed_run("bad", [(MAIL_Q, "not-an-address"), (MAIL_Q, "a@b@example.com"), (MAIL_Q, "o@example.com"),
+                                    (NEW, ""), (NAME_Q, "X"), (NAME_Q, "A" + chr(27) + "[D"), (NAME_Q, "Fine Ltd")], ask=ASKED)
+check("a wrong e-mail and a wrong name: refused at the question with the reason, asked again",
+      c == 0 and not left and "not an e-mail address" in out and "more than one @" in out
+      and "at least 2 characters" in out and "control character" in out
+      and env_read(os.path.join(box, "typed-bad"), "EDABLO_TENANT_NAME") == (0, "Fine Ltd"), (c, left, out[-900:]))
+for key, value, why in (("EDABLO_ADMIN_EMAIL", "not-an-address", "not an e-mail address"),
+                        ("EDABLO_ADMIN_EMAIL", "a b@example.com", "a space"),
+                        ("EDABLO_TENANT_NAME", "X", "at least 2 characters"),
+                        ("EDABLO_TENANT_NAME", "Ab" + chr(10) + "EDABLO_BIND=0.0.0.0", "control character")):
+    d = os.path.join(box, "early-n")
+    p, out, calls = run(d, **{"EDABLO_ADMIN_EMAIL": "o@example.com", key: value})
+    check(f"{key}, {why}: refused at once, nothing downloaded or created",
+          p.returncode == 1 and f"{key} cannot be used" in out and why in out and calls == ""
+          and not os.path.exists(d), (calls, out[-600:]))
+
 # ── static ───────────────────────────────────────────────────────────────────
 src = open(INSTALL, encoding="utf-8").read()
 check("install.sh parses (sh -n)", subprocess.run(["sh", "-n", INSTALL]).returncode == 0)
@@ -331,6 +630,12 @@ check("install.sh never traces its commands (set -x would print every secret)",
       not re.search(r"^\s*set\s+-[a-z]*x", src, re.M))
 check("install.sh: everything runs from main() on the last line (a cut download runs nothing)",
       src.rstrip().endswith('main "$@"'))
+# T2559: the command the last screen names is one the image really has
+entry = open(os.path.join(SH, "entrypoint.sh"), encoding="utf-8").read()
+image = open(os.path.join(ROOT, "Dockerfile"), encoding="utf-8").read()
+check("`edablo admin-link` exists in the image",
+      re.search(r"^\s*admin-link\)\s+exec python3 -m backend\.bootstrap --admin-link", entry, re.M)
+      and "COPY selfhosted/entrypoint.sh /usr/local/bin/edablo" in image)
 init = open(os.path.join(SH, "init-env.sh"), encoding="utf-8").read()
 check("init-env.sh: no secret on a command line (ps shows command lines)",
       "ENVIRON[k[i]]" in init and not re.search(r"\|PG_PASS=\$\(", init))

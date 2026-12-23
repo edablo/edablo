@@ -22,7 +22,7 @@ import { BR_HEX } from "../../../utils/chipColors";
 import { SERIES_COLORS } from "../../../utils/categoricalColors";
 import { HelpTip } from "../../../help/HelpText";
 import { ColorRow } from "./ChartColorsCfg";
-import { PROGRESS_SORTS, PROGRESS_THICKNESS, PROGRESS_THICKNESS_DEFAULT, progressLegendLayout, roleOf, barTone } from "../../../widgets/Chart/progressModel";
+import { DONE_VALUE_DEFAULT, PROGRESS_SORTS, PROGRESS_THICKNESS, PROGRESS_THICKNESS_DEFAULT, progressLegendLayout, roleOf, barTone } from "../../../widgets/Chart/progressModel";
 
 const ROLE_OPTS = [{ value: 'done', label: 'Done' }, { value: 'total', label: 'In total' }, { value: 'skip', label: 'Skip' }];
 const LABEL_OPTS = [{ value: 'count', label: 'A of B' }, { value: 'percent', label: 'Percent' }, { value: 'none', label: 'None' }];
@@ -126,7 +126,7 @@ export default function ProgressDisplayCfg({ c, ch, fields, head = null }) {
       ) : isNumeric ? (
         <div className="space-y-1" data-progress-number>
           <F label="Done when the value is">
-            <FI type="number" value={p.doneValue == null ? '' : String(p.doneValue)} placeholder="100"
+            <FI type="number" value={p.doneValue == null ? '' : String(p.doneValue)} placeholder={String(DONE_VALUE_DEFAULT)}
               onChange={(v) => setP({ doneValue: v.trim() === '' || !Number.isFinite(Number(v)) ? undefined : Number(v) })} />
           </F>
           <ColorRow label="Done" value={p.doneColor} fallback={SERIES_COLORS[0]}

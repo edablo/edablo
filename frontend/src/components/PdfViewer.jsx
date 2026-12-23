@@ -29,7 +29,7 @@ const clampScale = (s) => Math.min(MAX_SCALE, Math.max(MIN_SCALE, s));
 // In-app PDF viewer (react-pdf / pdf.js). Replaces the native <iframe> so search,
 // thumbnails, zoom/fit/rotate/print and text selection work uniformly in every
 // browser, for PDFs and office->PDF previews alike. [T165]
-export default function PdfViewer({ src: givenSrc, data = null, fileName = 'document.pdf' }) {
+export default function PdfViewer({ src: givenSrc, data = null, fileName = 'document.pdf', errorText = 'Failed to load PDF.' }) {
   const src = safePdfSrc(givenSrc);   // T2491: '' for anything but our own blob: or /api/ address
   const [numPages, setNumPages] = useState(0);
   const [page, setPage] = useState(1);
@@ -430,7 +430,7 @@ export default function PdfViewer({ src: givenSrc, data = null, fileName = 'docu
         <Document file={fileProp} onLoadSuccess={onLoad} className="pdfv-doc"
           externalLinkTarget="_blank" externalLinkRel="noopener noreferrer"
           loading={<div style={{ margin: 'auto', color: '#9ca3af', padding: 20 }}>Loading PDF...</div>}
-          error={<div style={{ margin: 'auto', color: '#f87171', padding: 20 }}>Failed to load PDF.</div>}>
+          error={<div style={{ margin: 'auto', color: '#f87171', padding: 20 }}>{errorText}</div>}>
 
           {showThumbs && numPages > 0 && (
             <div ref={thumbsRef} style={{ width: 150, flex: '0 0 150px', overflowY: 'auto', background: '#171b26', padding: '10px 6px', borderRight: '1px solid #2b3240' }}>

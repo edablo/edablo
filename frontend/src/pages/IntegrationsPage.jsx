@@ -6,7 +6,7 @@
 // connect them. It never shows or takes a key: they live in the .env of the server
 // (backend/integrations.py sends names and states, nothing else).
 import { useEffect, useState } from 'react';
-import { BookOpen, Bot, ExternalLink, FileText, Mail, MapPin, MessageCircle, Plug, Route, Satellite, TriangleAlert, Workflow } from 'lucide-react';
+import { BookOpen, Bot, Box, ExternalLink, FileSpreadsheet, FileText, Mail, MapPin, MessageCircle, Plug, Route, Satellite, TriangleAlert, Workflow } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { ACCENT } from '../constants';
 import { useAuth } from '../context/AuthContext';
@@ -46,7 +46,13 @@ const ABOUT = {
     links: [['BotFather', 'https://t.me/BotFather']] },
   pdf: { Icon: FileText, label: 'PDF export', anchor: 'pdf-export',
     what: 'Saves pages and records as PDF, with a service included in the installation.',
-    off: 'Without it PDF export answers that it is not available.' },
+    off: 'Without it PDF export answers that it is not available. To switch it on, add pdf to COMPOSE_PROFILES.' },
+  office: { Icon: FileSpreadsheet, label: 'Office previews', anchor: 'office-previews',
+    what: 'Opens Word, Excel, PowerPoint and OpenDocument files in the browser, with a service included in the installation. Up to 1 GB of memory.',
+    off: 'Without it these files show an icon and are downloaded. To switch it on, add office to COMPOSE_PROFILES.' },
+  cad: { Icon: Box, label: 'Large 3D models', anchor: 'large-3d-models',
+    what: 'Opens STEP files larger than 20 MB, with a service included in the installation. Up to 2 GB of memory while it converts a model.',
+    off: 'Without it STEP files up to 20 MB open and larger ones are downloaded. To switch it on, add cad to COMPOSE_PROFILES.' },
   errors: { Icon: TriangleAlert, label: 'Error tracking', anchor: 'error-tracking',
     what: 'Sends server errors to your own GlitchTip or Sentry project.',
     off: 'Without it errors are only in the log of the panel.' },

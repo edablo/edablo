@@ -116,7 +116,7 @@ Opens a form for a new record.
 |---|---|
 | **Table (where the record is created)** | The table. The list starts with **Select table...**, and any table of your workspace can be used. |
 | **Form** | The form to open. Without a choice the button opens nothing. **+ New form** makes a new one and opens the designer of forms. |
-| **Manage forms** | The gear. Opens all forms of the table. |
+| **Manage forms** | The icon with two sliders. Opens all forms of the table. |
 
 On a record card, the form can link the new record to the open one. See [default values in forms](forms.md#fields-of-a-form).
 

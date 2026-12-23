@@ -12,6 +12,7 @@ import { Image as ImageIcon, FileText, FileSpreadsheet, FileType, File, Maximize
 import FilePreviewModal from './FilePreviewModal';
 import { useAttachmentThumb, imageProxyUrl, fileTokenQS, thumbTooBigMb } from '../utils/attachmentThumb.js';
 import useThumbGate from '../utils/thumbGate.js';
+import { isPictureFile } from '../utils/pictureFile';   // T2536
 
 const EXT_CAT = {
   jpg:'image', jpeg:'image', png:'image', gif:'image',
@@ -105,10 +106,16 @@ function TooBigTile({ file, capMb, w, h, onClick, bg, fg }) {
   );
 }
 
+// T2531: a picture the server could not give (404) leaves the file's icon, not an empty box.
+function useThumbOrIcon(url) {
+  const [failedUrl, setFailedUrl] = useState(null);
+  return [url === failedUrl ? null : url, () => setFailedUrl(url)];
+}
+
 function Thumb({ file, sizePx, onClick }) {
-  const isImage  = file.is_image || (file.mime_type || '').startsWith('image/');
-  const thumbUrl = useAttachmentThumb(file)
-    || (isImage ? imageProxyUrl(file, sizePx) : null);
+  const isImage  = isPictureFile(file);
+  const [thumbUrl, onThumbFailed] = useThumbOrIcon(useAttachmentThumb(file)
+    || (isImage ? imageProxyUrl(file, sizePx) : null));
   // T1004: the box mounts now, the request waits for the row to prove it was
   // looked at rather than scrolled past.
   const [thumbReady, onThumbSettled] = useThumbGate(thumbUrl);
@@ -138,7 +145,7 @@ function Thumb({ file, sizePx, onClick }) {
       {thumbReady && <img key={thumbUrl} src={thumbUrl} alt="" decoding="async" className="edablo-thumb-img"
         style={{ height:'100%', width:'auto', maxWidth: Math.round(thumbH * 10), objectFit:'contain', display:'block' }}
         onLoad={onThumbSettled}
-        onError={(e) => { e.currentTarget.style.display = 'none'; onThumbSettled(); }} />}
+        onError={() => { onThumbSettled(); onThumbFailed(); }} />}
     </div>
   );
   return (
@@ -157,9 +164,9 @@ function Thumb({ file, sizePx, onClick }) {
 // Thumb with hover strip for multiRow record-layout read mode
 function ThumbLayout({ file, sizePx, onClick, readOnly, onDelete, showFileName=false }) {
   const [hov, setHov] = useState(false);
-  const isImage = file.is_image || (file.mime_type || '').startsWith('image/');
-  const thumbUrl = useAttachmentThumb(file)
-    || (isImage ? imageProxyUrl(file, sizePx) : null);
+  const isImage = isPictureFile(file);
+  const [thumbUrl, onThumbFailed] = useThumbOrIcon(useAttachmentThumb(file)
+    || (isImage ? imageProxyUrl(file, sizePx) : null));
   const [thumbReady, onThumbSettled] = useThumbGate(thumbUrl);   // T1004
   const cat = catOf(file); const { bg, fg } = CAT_COLOR[cat];
   // Natural-ratio variant (see Thumb above): fixed height, image-driven width.
@@ -188,7 +195,7 @@ function ThumbLayout({ file, sizePx, onClick, readOnly, onDelete, showFileName=f
           : { width: tW, background: bg, color: fg, display: 'flex', flexDirection: 'column',
               alignItems: 'center', justifyContent: 'center', gap: 2 }),
       }}>
-        {thumbUrl && thumbReady && <img key={thumbUrl} src={thumbUrl} alt="" decoding="async" className="edablo-thumb-img" style={{ height:'100%', width:'auto', maxWidth: Math.round(tH * 10), objectFit:'contain', display:'block' }} onLoad={onThumbSettled} onError={(e) => { e.currentTarget.style.display = 'none'; onThumbSettled(); }} />}
+        {thumbUrl && thumbReady && <img key={thumbUrl} src={thumbUrl} alt="" decoding="async" className="edablo-thumb-img" style={{ height:'100%', width:'auto', maxWidth: Math.round(tH * 10), objectFit:'contain', display:'block' }} onLoad={onThumbSettled} onError={() => { onThumbSettled(); onThumbFailed(); }} />}
         {!thumbUrl && <><FileIcon cat={cat} size={Math.min(tH*(tooBigMb?0.28:0.4),24)}/><span style={{fontSize:Math.max(9,tH*0.16), /* edablo-lint-allow-font (dynamic scale) */ fontWeight:600,lineHeight:1}}>.{extOf(file)}</span>
           {tooBigMb && tH >= 72 && <span style={{fontSize:Math.max(9,tH*0.10), /* edablo-lint-allow-font (dynamic scale) */ lineHeight:1.15,textAlign:'center',opacity:0.85,padding:'0 4px'}}>Preview unavailable<br />file too big</span>}</>}
         {hov && (

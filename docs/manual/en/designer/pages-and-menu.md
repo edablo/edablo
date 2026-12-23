@@ -96,7 +96,7 @@ A hidden entry stays in your menu in Designer, faded, with the hint "Hidden — 
 - A click on a section opens its first page.
 - **Collapse menu** shrinks the menu to icons. **Expand menu** opens it again. When the menu is narrow, hover a section to see its pages.
 - On a phone the menu is behind the menu button. **Close menu** hides it again.
-- The owner and designers also see the group **Workspace** with Databases, Users and other tools. You cannot edit or remove this group. People without these rights do not see it.
+- The owner and designers also see the group **Workspace** with Databases, Users and other tools. People with the design right see it only in **Designer** mode, not in **Live**. You cannot edit or remove this group. People without these rights do not see it.
 
 ## Phone thumb bar
 

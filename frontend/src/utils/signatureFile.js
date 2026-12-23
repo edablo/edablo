@@ -13,6 +13,8 @@
 // Signatures from before T2503 carry no mark. They are kept, not removed.
 // Printed twin: backend/pdf_images.py::pick_signature.
 
+import { isPictureFile, isDrawingType } from './pictureFile.js';   // T2536
+
 const MARK = 12;
 const shaOf = f => /_([0-9a-f]{64})\.[a-z0-9]+$/i.exec(String(f?.name || ''))?.[1]?.toLowerCase() ?? null;
 
@@ -30,7 +32,7 @@ export function isPadSignature(f) {
   return !!mark && mark === shaOf(f)?.slice(0, MARK);
 }
 
-const isImage = f => !!f && typeof f === 'object' && (f.is_image === true || /^image\//.test(String(f.mime_type || '')) || /\.(png|jpe?g|webp|gif)$/i.test(String(f.visible_name || f.name || '')));
+const isImage = f => !!f && typeof f === 'object' && !isDrawingType(f.mime_type, f.visible_name || f.name) && (isPictureFile(f) || /\.(png|jpe?g|webp|gif)$/i.test(String(f.visible_name || f.name || '')));
 
 /** The picture the pad shows: the newest sure signature, then the newest named
  *  like one (before T2503), then the newest picture, as it always was. */
@@ -39,10 +41,11 @@ export function pickSignature(files) {
   return imgs.find(isPadSignature) ?? imgs.find(f => /^signature-/i.test(String(f.visible_name || ''))) ?? imgs[0] ?? null;
 }
 
-/** What stays in the field when a new signature is saved. */
+/** What stays in the field when a new signature is saved. T2545: the whole file objects -- the
+ *  card shows this list at once, and without sig/exp every other file of the field answered 403. */
 export function keptFiles(files, mode) {
   return (files || []).filter(f => mode === 'append' || !isPadSignature(f))
-    .map(f => ({ name: f.name, visible_name: f.visible_name ?? f.name }));
+    .map(f => ({ ...f, visible_name: f.visible_name ?? f.name }));
 }
 
 /** The name to show under the picture: without the mark. */

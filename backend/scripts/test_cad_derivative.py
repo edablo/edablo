@@ -211,6 +211,32 @@ class WorkerVerdictTest(unittest.TestCase):
         self.assertEqual(cd.queued_keys(), [])
         self.assertIn("interrupted twice", cd.status(NAME_A)["error"])
 
+    def test_the_download_waits_for_a_starting_file_server(self):
+        """T2531: after a reboot the worker is up before Baserow; a 502 there blocked the model for a day."""
+        from urllib.error import HTTPError, URLError
+        real, nap, wait = worker._download, worker.time.sleep, worker.SOURCE_WAIT_S
+        answers = [HTTPError("u", 502, "Bad Gateway", {}, None), URLError("refused"), 7]
+        gone = HTTPError("u", 404, "Not Found", {}, None)
+
+        def fake(name, dest):
+            a = answers.pop(0)
+            if isinstance(a, Exception):
+                raise a
+            return a
+        try:
+            worker._download, worker.time.sleep = fake, lambda s: None
+            self.assertEqual(worker._download_when_up(NAME_A, "x"), 7)
+            answers[:] = [gone, 7]
+            with self.assertRaises(HTTPError):
+                worker._download_when_up(NAME_A, "x")
+            self.assertEqual(answers, [7], "a missing file must not be asked for again")
+            worker.SOURCE_WAIT_S = 0
+            answers[:] = [URLError("refused")]
+            with self.assertRaises(worker.JobError):
+                worker._download_when_up(NAME_A, "x")
+        finally:
+            worker._download, worker.time.sleep, worker.SOURCE_WAIT_S = real, nap, wait
+
     def test_a_malformed_marker_is_dropped(self):
         key = "f" * 32 + f"-v{cd.PIPELINE_VERSION}"
         with open(os.path.join(cd.QUEUE_DIR, key), "w") as f:

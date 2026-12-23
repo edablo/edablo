@@ -15,6 +15,7 @@ import { DESIGNER_BLUE, DESIGNER_BLUE_LIGHT } from '../constants';
 import { useAuth } from '../context/AuthContext';
 import { canDesign } from '../utils/roles';
 import { apiGet, apiPost } from '../api/client';
+import DeletedTableFiles from './DeletedTableFiles';   // T2550
 import useEscapeKey from '../hooks/useEscapeKey';
 import { flushPendingPageSave } from '../state/pendingPageSave';
 import { showToast } from '../utils/toast';   // T1859: report page deletes
@@ -262,8 +263,8 @@ export default function InterfacePublishControls() {
 
   // T2165: the described change list of the draft, asked for only while the dialog is open.
   const [draftDetails, setDraftDetails] = useState(null);
-  // T2179: draft pages whose widgets have no data source -- warned, never blocked.
-  const [sourceless, setSourceless] = useState([]);
+  // T2179: draft widgets with no data source (a warning); T2550: what deleted tables left behind.
+  const [notes, setNotes] = useState({});
 
   const designerOfNamespaced = canDesign(user) && !!user?.interface_namespaced;
 
@@ -274,7 +275,7 @@ export default function InterfacePublishControls() {
       setDirty(!!s?.draft_dirty);
       setDraftChanges(s?.changes || null);
       if (withDetails) setDraftDetails(Array.isArray(s?.details) ? s.details : null);
-      if (withDetails) setSourceless(Array.isArray(s?.sourceless) ? s.sourceless : []);
+      if (withDetails) setNotes({ sourceless: s?.sourceless, deletedTables: s?.deleted_tables });
       if (s?.table_names) setTableNames(n => ({ ...n, ...s.table_names }));
     }).catch(() => {});
   }, []);
@@ -422,7 +423,7 @@ export default function InterfacePublishControls() {
                     </button>
                   </div>
                   {pubErr && <div className="text-2xs text-red-500 mb-2">{pubErr}</div>}
-                  <SourcelessWarning pages={sourceless} />
+                  <SourcelessWarning pages={notes.sourceless ?? []} />
                   {(() => {
                     if (draftDetails && draftDetails.length) {
                       return (
@@ -469,6 +470,7 @@ export default function InterfacePublishControls() {
                 </div>
               )}
 
+              <DeletedTableFiles tables={notes.deletedTables} onRemoved={() => refreshStatus(true)} />
               {/* Version history (newest-first; the newest entry == current live) */}
               <div className="text-2xs font-semibold text-fg-muted uppercase tracking-wide mb-2">Version history</div>
               {listLoading && <div className="text-xs text-fg-muted py-4 text-center">Loading…</div>}

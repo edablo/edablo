@@ -151,4 +151,3 @@ These views do not change your pages. For the rest of that screen, see [Tables](
 
 - A new data widget starts with one view of the type that you picked.
 - Views do not slow the page down. The panel loads only the view that is open.
-- A type that is still being tested is shown only on the beta channel. Elsewhere, people see another visible view instead.

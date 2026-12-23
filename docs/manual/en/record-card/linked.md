@@ -28,7 +28,6 @@ This widget shows the records that are linked to the record you are looking at. 
 | **Calendar**, **Kanban**, **Gallery**, **Tree**, **Matrix** | See [calendar](../views/calendar.md), [kanban](../views/kanban.md), [gallery](../views/gallery.md), [tree](../views/tree.md) and [matrix](../views/matrix.md). | **Sort**, **User Filters**, **Title & frame**, **Display**, **Colours**, **Interactions** |
 | **Timeline**, **Scheduler**, **Route map** | See [timeline](../views/timeline.md), [scheduler](../views/scheduler.md) and [route map](../views/route-map.md). | the same without **Sort** |
 | **Production tree** | See [production tree](../views/production-tree.md). | **User Filters**, **Title & frame**, **Display** |
-| **Record detail** | One linked record with its layout. See [record detail](../views/record-detail.md). | **Title & frame**, **Display** |
 | **Master detail**, **Pivot**, **Chart** | See [master detail](linked-master-detail.md), [pivot](linked-pivot.md) and [chart](linked-chart.md). | in their chapters |
 
 **Users can switch** lets people change between your views. How to rename, hide or copy a view is in [data widget](../views/data-widget.md#the-views-tab).
@@ -46,6 +45,7 @@ This widget shows the records that are linked to the record you are looking at. 
 | **Interactions** > **Picker filter** | Press **Set filter** to limit what can be picked. | none |
 | **Link picker** | How records look in the window where people pick one: a list or cards. | list |
 | **Picker card** | For cards: **From view** uses the card of the current view, **Custom** lets you choose the content. | **From view** |
+| **+ New record** and **AI suggest** | Work as on a [link field](field.md#link-fields). | |
 | **Widget height** | **Auto** grows with the content. **Fixed** scrolls inside the height you drag. | **Auto** |
 
 The other interactions of a view (add rows, delete, export and more) work as on a page: see [interactions](../designer/interactions.md).
@@ -56,6 +56,7 @@ The other interactions of a view (add rows, delete, export and more) work as on 
 - A record you create here is linked to the open record automatically.
 - **Unlink** removes the link and keeps the record. Deleting a row removes the record itself.
 - Linking and unlinking can be undone.
+- With **Users can switch**, the button for changing the view is in the bar above the data. A table without columns has no bar, so switch on its columns first.
 - A click opens the linked record if its table has a card layout that opens on row click.
 - If the name of the widget is shown only as an information icon, the icon reads **Field label**.
 
@@ -63,5 +64,4 @@ The other interactions of a view (add rows, delete, export and more) work as on 
 
 - With no links, the widget says "No linked records".
 - Views are not available on forms.
-- A view type marked as beta may not be available to your users yet.
 - Numbers about linked records: use [Stat](stat.md), [pivot](linked-pivot.md) or [chart](linked-chart.md).

@@ -6,6 +6,7 @@ and every documentation link points at its final page on docs.edablo.com (the ma
 import os
 import subprocess
 import sys
+from xml.etree import ElementTree
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 sys.path.insert(0, os.path.join(ROOT, "site"))
@@ -42,6 +43,9 @@ check("self-hosting guide", build.doc_url("selfhosted/README.md"), "https://docs
 check("no preview link on the page", "/docs-preview/" in page, False)
 check("no link into the repository's files instead of the docs", "github.com/edablo/edablo/blob/" in page or "github.com/edablo/edablo/tree/" in page, False)
 check("GitHub button points at the project", 'href="https://github.com/edablo/edablo"' in page, True)
+check("the orange button of the first screen jumps to the install command (the maintainer 2026-12-23)",
+      '<a class="btn btn-primary" href="#self-host">Install it on your server</a>' in page and page.count('id="self-host"') == 1
+      and page.index('id="self-host"') < page.index("curl -fsSL https://edablo.com/install.sh"), True)
 check("no public demo at the start: nothing links to demo.edablo.com (the maintainer 2026-12-22)", "demo.edablo.com" in page, False)
 check("'Watch the video' jumps to the video section of the page",
       '<a class="btn" href="#video">Watch the video</a>' in page and page.count('id="video"') == 1, True)
@@ -112,6 +116,60 @@ check("the page sells no hosting", [s for s in ("for a fee", "hosted by us", "We
 check("the offer of a commercial licence stays in the manual",
       "commercial licence" in open(os.path.join(ROOT, "docs/manual/en/support.md"), encoding="utf-8").read(), True)
 
+# The FAQ (T2526): the maintainer accepted this text on 2026-12-23, word for word.
+FAQ = [
+    ('Is edablo really free?',
+     'Yes. The self-hosted version is free, with no limit on users or records. You pay only for your server and, if you use AI, for your own Anthropic key.'),
+    ('May I use it in my business, or host it for my customers?',
+     'Yes, both, also for money. If you change edablo and others use your version, offer them its source code under the same licence, and give it your own name. The line "Built on edablo by EDAB Automation" stays. The licence text decides, not this summary.'),
+    ('Do I need to know how to program?',
+     'Not to build tables and pages: you do that in the browser. To install it you need a Linux server and one command.'),
+    ('What server do I need?',
+     'Linux on x86-64 with 2 CPU cores, 4 GB of RAM and 30 GB of disk to start. 8 GB of RAM is comfortable.'),
+    ('Do I need Baserow?',
+     'You do not install it yourself. It comes in the package as the database engine, and your team works in edablo.'),
+    ('Where is my data?',
+     'In the database on your own server. Some features ask outside services: AI sends the request and the data it needs to Anthropic, maps and address search use public map servers. The self-hosting guide lists them all and says which ones you can replace with your own or switch off.'),
+    ('Do I have to use AI, and what does it cost?',
+     'No. Without a key the AI features are off and everything else works. With your own key you pay Anthropic directly, and you can set a monthly limit.'),
+    ('Can I bring my data from Excel or Airtable?',
+     'Yes, from Excel and CSV files, with a preview before anything is written. From Airtable, export each table to CSV first. Links between tables can be imported too; attached files cannot, you add them by hand.'),
+    ('How do updates and backups work?',
+     'Nothing updates by itself. The owner sees a notice about a new version, reads the changelog, makes a backup and runs two commands. Scripts for backup, nightly backup and restore are included.'),
+    ('Where do I get help or report a security problem?',
+     'Questions and bugs: GitHub. Security problems: privately to security@edablo.com. Hosting or help with a rollout: contact@edablo.com.'),
+]
+faq_block = page[page.index('<section id="faq"'):page.index('<section id="hosting"')]
+plain = [(q, re.sub(r"<[^>]+>", "", a)) for q, a in re.findall(r"<h3>(.*?)</h3>\s*<p>(.*?)</p>", faq_block, re.S)]
+check("FAQ: the accepted questions and answers, word for word", plain, FAQ)
+check("FAQ: once, right above 'Rather not run a server?'",
+      (page.count('id="faq"'), page[page.index('<section id="faq"') + 1:].split("<section ")[1].startswith('id="hosting"')), (1, True))
+check("FAQ: the brand is written lowercase", "Edablo" in page, False)
+
+# What's new (T2526): a page of the documentation site, linked from the top and the foot of this one.
+check("What's new: linked from the header and the footer", page.count('href="https://docs.edablo.com/whats-new.html">What\'s new</a>'), 2)
+with open(os.path.join(ROOT, "docs_site/whats-new.md"), encoding="utf-8") as handle:
+    news = handle.read()
+first_entry = news.split("\n## ")[1]
+check("What's new: the first entry is edablo 1.0, not yet released, with the overview film",
+      (first_entry.startswith("edablo 1.0\n"), "Version 1.0.0 · not yet released" in first_entry, "\n[film:overview]\n" in first_entry), (True, True, True))
+with open(os.path.join(ROOT, "docs_site/build.py"), encoding="utf-8") as handle:
+    check("What's new: in the navigation of the documentation", '{"What\'s new": "whats-new.md"}' in handle.read(), True)
+mark = "<p>[film:overview]</p>"
+film = {"title": "T", "length": "1:00", "youtube": "abcDEF_-123", "chapter": "overview.md"}
+check("What's new: the marker becomes the film, or nothing in a build that hides it",
+      ('data-film="abcDEF_-123"' in build.films.place_marked(mark, {"overview": film}),
+       build.films.place_marked(mark, {"overview": dict(film, youtube="")})), (True, ""))
+
+# T2553: the copy button takes the command alone, and pictures come in the width a screen needs.
+with open(os.path.join(ROOT, "selfhosted/README.md"), encoding="utf-8") as handle:
+    command = re.search(r"^    (curl -fsSL https://edablo\.com/install\.sh \| sh)$", handle.read(), re.M).group(1)
+check("install: the text the button copies is the command of the self-hosting guide", re.findall(r"<span data-copy>(.*?)</span>", page), [command])
+check("install: the button's script is loaded and exists", 'src="copy.js"' in page and os.path.isfile(os.path.join(ROOT, "site/copy.js")), True)
+shots = build.page_shots(page)
+check("pictures: the first screen and seven tiles, each from docs/screenshots, none twice", (len(shots), len(set(shots)), shots[0]), (8, 8, build.HERO))
+check("pictures: only the first screen loads at once", len(re.findall(r'<img data-shot=[^>]*fetchpriority="high"', page)), 1)
+
 # A shared link gets a title, a text and a picture (crawlers need absolute addresses).
 from struct import unpack  # noqa: E402
 tags = dict(re.findall(r'<meta (?:property|name)="((?:og|twitter):[^"]+)" content="([^"]*)">', page))
@@ -140,5 +198,24 @@ check("docs site: the same tags, a title per page (docs_site/build.py checks eve
       [k for k in ("og:title", "og:description", "og:url", "og:image", "og:image:width", "og:image:height",
                    "og:image:alt", "twitter:card", "twitter:image") if f'"{k}"' not in docs_head] +
       ([] if "page.title" in docs_head else ["page.title"]), [])
+
+# Search engines (T2529 G2): robots.txt, sitemap.xml and structured data.
+import json  # noqa: E402
+with open(os.path.join(ROOT, "site/robots.txt"), encoding="utf-8") as handle:
+    robots = handle.read()
+check("robots.txt: everything may be read, the sitemap is at edablo.com",
+      ("Disallow" in robots, "Allow: /\n" in robots, f"Sitemap: {'https://edablo.com/'}sitemap.xml\n" in robots), (False, True, True))
+tree = ElementTree.parse(os.path.join(ROOT, "site/sitemap.xml")).getroot()
+check("sitemap.xml: the one public page, as its canonical address",
+      [e.text for e in tree.iter("{http://www.sitemaps.org/schemas/sitemap/0.9}loc")], ["https://edablo.com/"])
+blocks = re.findall(r'<script type="application/ld\+json">(.*?)</script>', page, re.S)
+check("structured data: one block that is JSON", len(blocks), 1)
+graph = {node["@type"]: node for node in json.loads(blocks[0])["@graph"]}
+check("structured data: the application and the FAQ", sorted(graph), ["FAQPage", "SoftwareApplication"])
+app = graph["SoftwareApplication"]
+check("structured data: no rating or review is made up", [k for k in ("aggregateRating", "review") if k in app], [])
+check("structured data: free, as the page says", (app["offers"]["price"], app["offers"]["priceCurrency"]), ("0", "USD"))
+check("structured data: the FAQ repeats the visible text exactly",
+      [(q["name"], q["acceptedAnswer"]["text"]) for q in graph["FAQPage"]["mainEntity"]], FAQ)
 
 sys.exit(1 if failed else 0)

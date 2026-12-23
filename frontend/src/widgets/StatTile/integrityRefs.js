@@ -26,6 +26,17 @@ export function aggRequires(aggregation) {
   return null;
 }
 
+/**
+ * T2546: the summary type after a field is picked. Before the first field the value is
+ * only the placeholder `count_empty` (it is what says "Summary" with nothing to sum), so
+ * the field takes the first type of its own list; a type chosen on purpose is kept.
+ */
+export function aggregationForField(prevField, prevAgg, options) {
+  const placeholder = !prevField && prevAgg === 'count_empty';
+  if (!placeholder && options.some(o => o.value === prevAgg)) return prevAgg;
+  return options[0]?.value;
+}
+
 // Multi-source fns: sum/avg/min/max need a numeric field; count works on any.
 export function fnRequires(fn) {
   return fn === 'count' ? null : 'numeric';

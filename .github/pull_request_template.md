@@ -5,5 +5,5 @@
 - [ ] `./scripts/check.sh` passes
 - [ ] a fix or feature comes with a test
 - [ ] no real names, addresses or keys (`python3 scripts/public_scan.py`)
-- [ ] help article and manual updated, if the user sees the change
+- [ ] manual (`docs/manual/en`) updated, if the user sees the change
 - [ ] I signed the [CLA](../CLA.md) (a bot asks in your first pull request)

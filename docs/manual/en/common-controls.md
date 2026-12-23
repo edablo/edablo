@@ -50,7 +50,7 @@ Bigger deletes open a question in the middle of the screen instead.
 
 | Control | How it works |
 |---|---|
-| Drop-down list | The text **— select —** means that nothing is chosen yet. Long lists have a search box at the top. |
+| Drop-down list | The text **— select —** means that nothing is chosen yet. Long lists have a search box at the top. If a setting may stay empty, the box and the first entry say what that means, for example **(none)** or **(primary field)**. Choose that entry, or **Clear selection**, to clear the setting. |
 | Row of buttons | Two to five choices side by side. The chosen one has the main colour of your panel. |
 | Switch | On or off. The change works at once. |
 | Number field | Type a number. If it is outside the allowed range, the panel changes it to the nearest allowed number. |

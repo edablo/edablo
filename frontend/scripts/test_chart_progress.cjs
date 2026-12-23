@@ -111,7 +111,11 @@ m = buildProgress(NUM, NUMOPTS);
 check('100 and 100.0 both read as done: 772 of 780', m.bars[0].done === 772 && m.bars[0].total === 780, m.bars[0]);
 check('done segments take the done colour', m.bars[0].segments.filter((s) => s.role === 'done').every((s) => s.color === '#00aa00'));
 check('every other segment takes the other colour', m.bars[0].segments.filter((s) => s.role !== 'done').every((s) => s.color === '#cccccc'));
-check('no done value: nothing is done', buildProgress(NUM, {}).bars[0].done === 0);
+// T2556: the setup shows 100 in the empty box; the bar used to answer 0 %.
+check('no done value: 100, as the empty box says', buildProgress(NUM, {}).bars[0].done === 772 && buildProgress(NUM, { doneValue: '' }).bars[0].done === 772);
+check('an option of a select called "100" is not done by its name',
+  buildProgress({ ...NUM, categoryColors: ['#aaaaaa', '#aaaaaa', '#aaaaaa', '#aaaaaa'] }, {}).bars[0].done === 0);
+check('no done value, one bar per group: the same', buildProgress({ categories: ['A'], series: [{ name: '100', data: [4] }, { name: '20', data: [6] }], meta: { grouped: true } }, {}).bars[0].done === 4);
 check('blank done value matches nothing (not 0)', roleFor(null, '0', '') === 'total' && roleFor(null, '0', null) === 'total');
 check('done value 0 is a real threshold', roleFor(null, '0', 0) === 'done');
 check('a non-numeric status name never matches', roleFor(null, 'Gotowe', 100) === 'total' && roleFor(null, '', 0) === 'total');

@@ -176,7 +176,7 @@ module.exports = async function manualPictures({ page, ctx, get, go, pages, sett
   const { t, end, held, broken } = await harness({ page, ctx, get, go, pages, settle, HOST });
 
   for (const [file, recipe] of recipes) {
-    if (file === 'admin-server-stats.png') continue;   // T2387: only the demo video shows it, the public docs do not
+    if (file === 'admin-server-stats.png') continue;   // T2387: a window of our own developers, not for the public docs
     if (!want(file)) continue;
     await attempt(file, async () => {
       await page.setViewportSize({ width: 1440, height: 900 });

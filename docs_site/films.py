@@ -90,6 +90,22 @@ def insert(page_html, blocks, section=""):
     return page_html[:cut] + films + page_html[cut:]
 
 
+def place_marked(page_html, films, preview=False, base=""):
+    """A paragraph "[film:name]" stands for that film, where the page wants it (What's new).
+    A build that does not show the film drops the paragraph; an unknown name stops the build."""
+    everything, visible = load(), shown(films, preview)
+
+    def one(match):
+        name = match.group(1)
+        if name not in everything and name not in films:
+            raise ValueError(f"films.json: no film {name}")
+        if name not in visible:
+            return ""
+        return f'<div class="films">{film_html(visible[name], f"{base}films/{name}.webp", preview)}</div>'
+
+    return re.sub(r"<p>\[film:([a-z0-9-]+)\]</p>", one, page_html)
+
+
 def films_page(films, preview=False):
     """The page "Films": the ones for a newcomer first, then every film by playlist. "" without films."""
     if not films:

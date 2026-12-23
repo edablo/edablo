@@ -32,11 +32,12 @@ Fields, required values, default values and texts are set in the form itself, no
 
 ## On the page
 
-- Each section of the form is one step. The section title names the step.
+- Each section of the form is one step. The section title names the step. A section without a title is called "Step 1", "Step 2" and so on. An empty section is an empty step, so delete sections you do not need.
 - **Next** checks the required fields of the current step. **Back** returns to the step before.
-- The last step sends the form.
+- On the last step, **Create** sends the form and **Clear form** empties it. After sending, the form is empty again and starts at the first step.
 
 ## Good to know
 
 - A form with one section has only one step.
 - If somebody leaves the page before the last step, nothing is saved.
+- To give the form to people without an account, use a [public link](../designer/forms.md#public-links).

@@ -185,6 +185,41 @@ try:
 finally:
     G._get = _saved_get
 
+# ── T2542: a run outside the road area is a straight-line run, never 0 m ──────
+# Measured on our own server: stops in Munich were moved 380 km to one Saxon road.
+def _osrm_answer(snap):
+    def _g(provider, url, params):
+        n = len(url.rsplit("/", 1)[1].split(";"))
+        if "/table/" in url:
+            m = [[0 if i == j else 10 * (abs(i - j)) for j in range(n)] for i in range(n)]
+            return {"code": "Ok", "durations": m, "distances": m}
+        if "/trip/" in url:
+            return {"code": "NoTrips"}
+        return {"code": "Ok", "waypoints": [{"distance": snap if i == n - 1 else 12.0} for i in range(n)],
+                "routes": [{"distance": 0, "duration": 0, "geometry": {"coordinates": [[13.2, 51.3], [13.2, 51.3]]},
+                            "legs": [{"distance": 0, "duration": 0}] * (n - 1)}]}
+    return _g
+
+
+_seen = []
+_saved_get, _saved_cached = G._get, G._cached
+try:
+    G._cached = lambda key, fetch, ttl=None: (_seen.append(fetch()), _seen[-1])[1]
+    for label, kw in (("optimised", {}), ("given order", {"order": (2, 1, 3)}),
+                      ("fit in", {"order": (2, 1), "insert_missing": True})):
+        G._get = _osrm_answer(380000.0)
+        far = G.geo_route(body(**kw), USER)
+        check("%s: a stop far from every road -> straight lines with real distances" % label,
+              far.get("engine") == "local" and far["total_distance_m"] > 1000, far)
+        check("%s: ...and the reason is said" % label, far.get("reason") == "no_roads", far)
+        check("%s: ...and the answer can be cached (not None)" % label, _seen[-1] is not None, _seen[-1])
+        G._get = _osrm_answer(800.0)
+        near = G.geo_route(body(**kw), USER)
+        check("%s: a farm 800 m from the road is routed as before" % label,
+              near.get("engine") == "osrm" and "reason" not in near, near)
+finally:
+    G._get, G._cached = _saved_get, _saved_cached
+
 print(f"{PASS} passed, {len(FAIL)} failed")
 for f in FAIL:
     print("FAIL: " + f)

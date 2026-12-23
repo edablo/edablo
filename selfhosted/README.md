@@ -5,6 +5,10 @@ edablo is a panel for your company's own data: tables, pages you design yourself
 This folder installs it on your server with Docker: the panel, Baserow (the database
 engine behind it) and Postgres. One installation serves one company, or [many companies of your own group](#9-one-company-or-many).
 
+The links to the manual and to other files work in the
+[repository](https://github.com/edablo/edablo/tree/main/selfhosted). On the server you have only the
+files of this folder.
+
 Contents: [requirements](#1-server-requirements) · [install](#2-install-on-a-fresh-server) ·
 [first sign-in](#3-first-start-and-first-sign-in) · [HTTPS](#4-https) · [AI](#5-ai-optional) ·
 [update](#6-update) · [backup and restore](#7-backup-and-restore) · [options](#8-options) ·
@@ -16,23 +20,35 @@ Contents: [requirements](#1-server-requirements) · [install](#2-install-on-a-fr
 | | Minimum | Comfortable |
 |---|---|---|
 | CPU | 2 cores, x86-64 | 4 cores |
-| RAM | 4 GB | 8 GB |
+| RAM | 4 GB and 2 GB of swap | 8 GB |
 | Disk | 30 GB SSD | 80 GB SSD plus your files |
 
 - Linux with Docker Engine 24 or newer and the Compose plugin 2.20 or newer.
 - Measured on an empty installation at rest, without PDF: about 2.4 GB of RAM with the
   default 3 Baserow workers, about 1.7 GB with 1; data and users add to it.
 - Most of the memory is Baserow: 0.4-0.7 GB for each of its 3 worker processes
-  (`BASEROW_WORKERS`). On a 4 GB server set it to `2` (the installer does) and add swap:
+  (`BASEROW_WORKERS`). On a 4 GB server set it to `2` and add swap. The
+  one-command installer sets the first and offers the second; by hand:
 
       sudo fallocate -l 2G /swapfile && sudo chmod 600 /swapfile
       sudo mkswap /swapfile && sudo swapon /swapfile
       echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
 
+  Do not skip the swap: a 4 GB server without it can stop answering altogether, SSH included,
+  when several things need memory at once (measured with the profiles `office` and `cad`).
+  On btrfs, zfs and in containers (LXC, OpenVZ) a swap file made this way does not work: add
+  swap the way your system or provider describes. To remove it later:
+
+      sudo swapoff /swapfile && sudo rm /swapfile
+      sudo sed -i '\|^/swapfile |d' /etc/fstab
+
 - **PDF export and printing** use a separate service (Gotenberg), **on by default**:
   about 1.7 GB of disk and 280 MB of RAM. To run without it, set `COMPOSE_PROFILES=`
   (empty, or only `https`) in `.env`; on a running installation also
   `docker compose --profile pdf rm -sf gotenberg print-gate`.
+- **Previews of Office files** and the **3D view of STEP files over 20 MB** are off by default
+  and need more: [what each takes](#previews-of-office-files-and-large-models). A 4 GB server runs
+  both only with the swap above; with many users or many large models take the comfortable one.
 - The images need several GB; updates keep the old ones until you remove them
   (`docker image prune`).
 - For HTTPS: a domain name pointing at the server, ports 80 and 443 open.
@@ -49,17 +65,24 @@ In this order it:
    (below that it stops and says why; `EDABLO_SKIP_CHECKS=1` goes on anyway);
 2. installs Docker Engine and the Compose plugin from Docker's own apt repository when the
    server has none, after asking (`EDABLO_INSTALL_PACKAGES=1` answers yes in advance, `0`
-   no). On other systems install Docker first (2.1 below);
+   no). On other systems install Docker first (2.1 below). With less than 6 GB of RAM and less
+   than 2 GB of swap it then offers to add a 2 GB swap file, `/swapfile`, that stays after a
+   restart (Enter = yes; `EDABLO_SWAP=1` answers yes in advance, `0` no). A swap or a
+   `/swapfile` you already have is never changed. If the file cannot be made, it removes what
+   it made, says so and goes on. Without a terminal and without `EDABLO_SWAP=1` it only prints
+   the commands;
 3. takes the files of this folder out of the release image into `~/edablo`;
-4. asks for your e-mail, a password, a domain for HTTPS (or none for now), your
-   organisation and language, and runs `init-env.sh`, which generates every secret. With a
+4. asks for your e-mail, a password (typed twice; any characters, spaces at the ends count too), a domain for HTTPS (or none for now), your
+   organisation and language (names such as O'Brien are fine), and runs `init-env.sh`, which generates every secret. With a
    domain it checks that ports 80 and 443 are free and whether the domain already points at
    the server;
-5. starts everything, waits for `installation ready`, then checks that every service runs,
+5. starts everything, waits for `installation ready` (the first time usually about 6 minutes
+   on 4 GB of RAM and 2 cores, longer on a slower server), removes your password from `.env` and
+   from the running panel (it is needed only to create the account), then checks that every service runs,
    that the panel answers `/api/health` and, with a domain, that HTTPS answers with a valid
    certificate (if the domain does not point here yet, it says so and Caddy keeps trying);
-6. removes your password from `.env` (it is needed only to create the account) and prints
-   the address and how to sign in.
+6. prints the address, how to sign in and how to get back in if the password does not work
+   (the `admin-link` command of section 3).
 
 It prints no secret and sends nothing anywhere: it downloads Docker images, and Docker's
 packages when it installs Docker. Run again, it only starts and checks an installation that
@@ -98,7 +121,7 @@ Fill in at least:
 | Variable | What |
 |---|---|
 | `EDABLO_ADMIN_EMAIL` | the e-mail you will sign in with |
-| `EDABLO_ADMIN_PASSWORD` | at least 8 characters; empty = a one-time link in the log instead |
+| `EDABLO_ADMIN_PASSWORD` | at least 8 characters; empty = a one-time link in the log instead. The installer takes any character except control characters (tab, line end) and writes it into `.env` for you; by hand, put a value with spaces, `$` or `#` in 'single quotes' |
 | `EDABLO_PUBLIC_URL` | the address people will open, e.g. `https://panel.example.com` |
 | `EDABLO_TENANT_NAME`, `EDABLO_LANGUAGE` | your organisation; `en`, `pl`, `de`, `es` or `it` |
 
@@ -115,18 +138,24 @@ changes, build the image in the root of the repository (the folder above `selfho
 
     docker build -t edablo:local .
 
-and set `EDABLO_IMAGE=edablo` and `EDABLO_VERSION=local` in `.env`.
+and set `EDABLO_IMAGE=edablo` and `EDABLO_VERSION=local` in `.env`. The profile `cad`
+([large 3D models](#previews-of-office-files-and-large-models)) has an image of its own; build it
+in the same folder, only when you use that profile:
+
+    docker build -f selfhosted/cad/Dockerfile -t edablo:local-cad .
 
 ## 3. First start and first sign-in
 
     docker compose up -d
     docker compose logs -f panel
 
-The first start takes several minutes (Baserow prepares an empty database). It is done
+The first start usually takes about 6 minutes on a server with 4 GB of RAM and 2 cores,
+longer on a slower one (Baserow prepares an empty database). It is done
 when the log says `installation ready`; press Ctrl+C to leave the log.
 
 Open `EDABLO_PUBLIC_URL` and sign in with the admin e-mail and password. If you left the
-password empty, the log shows a one-time link to set it. To get a new link later:
+password empty, the log shows a one-time link to set it. To get a new link later, also
+when the password you chose does not work:
 
     docker compose exec panel edablo admin-link
 
@@ -137,8 +166,8 @@ a tunnel from your computer, `ssh -L 8080:localhost:8080 you@your-server`, and b
 
 The password in `.env` is used only to create the account (the installer removes it
 afterwards by itself). Installed by hand: change it in the panel, turn on two-factor
-authentication, and then clear the line in `.env` (the panel's log reminds you at every start
-while it is there). A backup never contains it.
+authentication, then clear the line in `.env` and run `docker compose up -d`, so the running
+panel forgets it too (the panel's log reminds you at every start while it is there). A backup never contains it.
 
 **The database.** The panel connects to Postgres as its own role `edablo_panel`, which is
 **not a superuser**. It reads and writes the records, and creates only its own schemas
@@ -242,6 +271,8 @@ gets 401. Step by step, for each program:
 With an image you built yourself (2.4) there is nothing to pull, and `docker compose pull`
 ends with `pull access denied`. Instead of step 1 run `git pull` and `docker build -t
 edablo:local .` in the root of the repository; it also brings the new files of this folder.
+With the profile `cad` build its image again too (2.4). Building next to a running installation
+left 0.2 GB free on a 4 GB server without swap: add the swap first (section 1).
 
 Database migrations run by themselves at start. If one fails, the panel does not start and
 the last lines of its log say why. To go back: put the previous number in `EDABLO_VERSION`
@@ -423,6 +454,7 @@ addresses for n8n in **Workspace → Integrations**. Step by step, with examples
 | n8n and webhook buttons | `N8N_WEBHOOK_HOSTS`, `N8N_WEBHOOK_SECRET` | such buttons are refused |
 | Another program starts an automation | nothing: the HTTP trigger has an address on the panel, `/api/webhooks/<secret>/` ([manual](../docs/manual/en/automations/triggers.md#http-trigger)) | - |
 | Telegram security alerts | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_REPORT_CHAT_ID` | no alerts |
+| Previews of Office files, large 3D models | profiles `office`, `cad` ([below](#previews-of-office-files-and-large-models)) | these files are downloaded |
 | Error tracking (GlitchTip, Sentry) | `GLITCHTIP_BACKEND_DSN` | errors only in the log |
 
 **E-mail** needs no other program: enter your mail server in `.env`, run
@@ -533,6 +565,46 @@ this folder there (no `.env` needed) and run:
 Both folders must be of the same edablo release: a map works only with the version of OSRM
 that built it.
 
+### Previews of Office files and large models
+
+Two optional services. A new installation runs without them: Office files show an icon and
+are downloaded, STEP files up to 20 MB open in the browser and larger ones are downloaded.
+
+| Profile | What it adds | Disk | Memory |
+|---|---|---|---|
+| `office` | Word, Excel, PowerPoint, OpenDocument and RTF files open in the panel as PDF, with a small picture in tables and cards | none when `pdf` is on, else 1.7 GB | up to 1 GB |
+| `cad` | STEP files from 20 to 600 MB open in 3D, with measuring | about 1.4 GB, plus up to 5 GB for the models | up to 2 GB while it converts |
+
+To switch them on, add the names to `COMPOSE_PROFILES` in `.env`, keep what is there, and start:
+
+    COMPOSE_PROFILES=pdf,office,cad
+    docker compose up -d
+
+**Workspace → Integrations** shows both and tests them. Models prepared earlier open also after
+`cad` is switched off. To switch one off, take its name out and run:
+
+    docker compose --profile office rm -sf office office-gate      # or
+    docker compose --profile cad rm -sf cad cad-gate
+    docker compose up -d
+
+- **Large models** are converted one at a time, once each; the next person gets the model at
+  once. Memory depends on the model: a file of 76 MB took 1 GB and one and a half minutes, one of
+  315 MB took 4 GB and six minutes. The ceiling is 2 GB. For larger models raise it, on a server that has the memory:
+  `CAD_MEMORY=5g`. A model that needs more than the ceiling ends with a message; the
+  service, the panel and the other models go on.
+- **On a 4 GB server** with 2 GB of swap and 2 Baserow workers, both profiles and `pdf` on: a STEP
+  file of 60 MB was ready in one and a half minutes while people exported PDFs and opened Office
+  files, and nothing slowed down. One of 137 MB reached the 2 GB ceiling and ended with the message;
+  the rest went on. The same work without swap froze the server until it was restarted.
+- The finished models may take 5 GB of disk (`CAD_CACHE_MAX_MB`). The ones not opened for the
+  longest time go first and are made again when needed, so they are not part of a backup.
+- `OFFICE_MEMORY` (1 GB) is the ceiling of the Office service.
+- **Both open files from other people, so both are locked in.** Neither reaches the internet,
+  Postgres, the panel or its data. The converter gets the uploaded file it asks for by name, through
+  `cad-gate`, and nothing else of Baserow.
+- The image of the converter has the version of the panel with `-cad` added. Another mirror of the
+  images (`EDABLO_IMAGE`) needs both. Your own build: see 2.4.
+
 ### Other
 
 **Deleted data** can be restored for `BASEROW_TRASH_HOURS` (default 720 = 30 days).
@@ -549,14 +621,16 @@ it needs:
 |---|---|
 | Postgres | nothing outside; only the panel, `jobs`, `db-setup` and Baserow reach it |
 | Baserow | Postgres, and the internet (table webhooks, files added by address) |
-| panel, `jobs` | Postgres, Baserow, the internet; the panel also the PDF service |
+| panel, `jobs` | Postgres, Baserow, the internet; the panel also the PDF and Office services |
 | MCP server, Caddy, route server | the panel and the internet, not the database or Baserow |
-| Gotenberg (PDF) | nothing |
+| Gotenberg (PDF), Office previews | nothing |
+| converter of large models | uploaded files, through `cad-gate` |
 
 None of them can gain new rights (`no-new-privileges`); all but Baserow run without root's
 special rights except the few named in `docker-compose.yml`. The files of the panel and
 of the MCP server are read-only. Memory has ceilings, so that one service cannot take down the
-server: 2 GB for the panel (`PANEL_MEMORY`), 1 GB for the PDF service (`PDF_MEMORY`). Postgres and
+server: 2 GB for the panel (`PANEL_MEMORY`), 1 GB for the PDF service (`PDF_MEMORY`), 1 GB for Office previews (`OFFICE_MEMORY`), 2 GB for the
+converter of large models (`CAD_MEMORY`). Postgres and
 Baserow have none, because they need what your data needs.
 
 **Versions of the services.** Every image in `docker-compose.yml` names an exact version,
@@ -585,9 +659,8 @@ command builds Baserow with them on your server:
 then set `BASEROW_IMAGE=baserow-edablo:2.4.1-p4` in `.env` and run `docker compose up -d`.
 Details and how to go back: [`baserow-patch/README.md`](baserow-patch/README.md).
 
-**Not included:** n8n, previews of Office files and of STEP files larger than 20 MB
-(smaller STEP files open in the browser), self-service recovery from inside the panel
-(use `backup.sh` and `restore.sh`).
+**Not included:** n8n, self-service recovery from inside the panel (use `backup.sh` and
+`restore.sh`).
 
 **Licences** of the software inside the image: `THIRD_PARTY_NOTICES.md`, in the repository
 and in the image under `/app`.

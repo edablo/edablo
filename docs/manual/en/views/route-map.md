@@ -16,7 +16,8 @@ Map data © OpenStreetMap contributors.
 1. In **Add widget**, pick **Route map**. See [the designer](../designer.md). The tile **Route map (standalone)** is a different widget: see [map widget](../widgets/map.md).
 2. Choose the table under **Data Source**, for example Deliveries.
 3. On the **Display** tab, set **Address field**.
-4. Set the **Start** of the run, for example your depot.
+4. Set the **Start** of the run, for example your depot. A window opens: search for the address, pick a result or click the map, then press **Save**.
+5. Make the widget taller, so that the map and the list of stops fit.
 
 ## Display settings
 ![The address and run settings of a route map](../../../screenshots/setup-route-display.png)
@@ -33,7 +34,7 @@ Map data © OpenStreetMap contributors.
 
 | Setting | What it does | Default |
 |---|---|---|
-| **Start** | The address where the run begins. | not set |
+| **Start** | The place where the run begins. You choose it in a window with a search box and a map. | not set |
 | **End** | **Back to the start (round trip)**, **Another address** (type it below) or **Open — the run ends at the last stop**. | **Back to the start (round trip)** |
 | **Opens in** | The order the map opens with: **Fast (shortest time)** or **Short (shortest distance)**. | **Fast (shortest time)** |
 | **Manual order field** | A number field that stores your own order. With it, the map opens in **Manual**, and the order is visible in tables too. | **— none (designer keeps it with the page) —** |
@@ -61,9 +62,9 @@ The map itself:
 - **Optimize list** has the hint "**Put the best order into your manual order, then adjust it by hand**". Choose by driving time or by distance.
 - In **Manual**, drag a stop in the list: **Drag to change the order of the run**.
 - Click a stop: **Click to show on the map**. The icon next to it is **Open the record**.
-- The total of the run is **Road distance and driving time (OSRM)**. If the route service does not answer, the map draws straight lines and says so.
+- The total of the run is **Road distance and driving time (OSRM)**. If the route service does not answer, or has no roads within 5 km of a stop or of the start, the map draws straight lines and says so.
 - **Open in navigation** and **Open the whole run in Google Maps** send the stops to a navigation app. A long run is split into parts, because Google Maps takes at most 9 stops between the start and the end of one link. The links follow the mode that you see.
-- Each part of the way shows its distance and its driving time.
+- Each part of the way shows its distance and its driving time. The driving time needs road data for the area; with straight lines there is only a distance.
 - Every mode keeps its own run. If you look at **Fast** and go back to **Manual**, your order is still there.
 - The first point is marked **Start**.
 

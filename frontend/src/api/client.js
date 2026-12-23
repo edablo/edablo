@@ -324,6 +324,16 @@ function _xhrFetch(onProgress) {
     });
 }
 
+// T2532: how many row writes of this tab each table has had. A list kept in memory that
+// shows a table's records (the link picker's) compares the number it was loaded at.
+const _tableWrites = new Map();
+const tableWrites = (tableId) => _tableWrites.get(String(tableId)) ?? 0;
+function _noteTableWrite(path, method) {
+  if (!method || method === "GET") return;
+  const id = /^\/api\/baserow\/tables\/(\d+)\/(?!links\/|link-children|tab-counts|(chart-)?aggregate)/.exec(path)?.[1];   // links and POSTed reads change no record here
+  if (id) _tableWrites.set(id, tableWrites(id) + 1);
+}
+
 export async function apiFetch(path, options = {}) {
   const { headers: extraHeaders, timeoutMs, signal: extSignal, noOfflineReport = false, skipPreview = false, onUploadProgress, ...rest } = options;
   // T2294: while the template gallery shows a live preview, requests that name
@@ -428,6 +438,7 @@ export async function apiFetch(path, options = {}) {
     throw err;
   } finally {
     if (!armed) _disarm();
+    _noteTableWrite(path, rest.method);   // also after a failure: the server may have written it
   }
 }
 
@@ -505,3 +516,5 @@ export async function apiDelete(path, data = undefined, { headers } = {}) {
   }
   return _parseJson(res);
 }
+
+export { tableWrites };   // T2532, defined next to apiFetch

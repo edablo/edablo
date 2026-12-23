@@ -26,6 +26,7 @@ import AttachmentSourceModal from './AttachmentSourceModal';
 import ConfirmDelete from './ConfirmDelete';
 import { useFlashCells } from '../hooks/useFlashCells';
 import { failedUploadNote, FRESH_MS } from '../utils/uploadTarget.js';   // T1959
+import { isPictureFile } from '../utils/pictureFile';   // T2536
 
 // ── Helpers ────────────────────────────────────────────────────
 const EXT_CAT = {
@@ -105,7 +106,7 @@ const THUMB_W  = Math.round(THUMB_H / Math.sqrt(2)); // A4 box, icon placeholder
 // (landscape PDF -> wide tile); minWidth stabilises pre-load, maxWidth caps
 // pathologically wide files.
 function ThumbBox({ file, fresh, onDelete, readOnly, onPreview }) {
-  const isImage    = file.is_image || (file.mime_type || '').startsWith('image/');
+  const isImage    = isPictureFile(file);
   const stepThumb  = useAttachmentThumb(file);
   const thumbUrl   = isImage
     ? `/api/file?name=${encodeURIComponent(file.name)}&inline=true&mime_type=${encodeURIComponent(file.mime_type || '')}${fileTokenQS(file)}`
@@ -181,7 +182,7 @@ function ThumbBox({ file, fresh, onDelete, readOnly, onPreview }) {
 
 // ── ListRow (modal-sized) ─────────────────────────────────────────
 function ModalListRow({ file, fresh, onDelete, readOnly, onPreview }) {
-  const isImage    = file.is_image || (file.mime_type || '').startsWith('image/');
+  const isImage    = isPictureFile(file);
   const stepThumb  = useAttachmentThumb(file);
   const thumbUrl   = isImage
     ? `/api/file?name=${encodeURIComponent(file.name)}&inline=true&mime_type=${encodeURIComponent(file.mime_type || '')}${fileTokenQS(file)}`

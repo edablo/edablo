@@ -29,7 +29,7 @@ Each rule under **Rules** on the **Data Source** tab has these settings:
 |---|---|---|
 | **What needs a reaction (label)** | The text people read when the rule fires. | empty |
 | Severity | **Red — action**, **Amber — watch** or **Info**. It sets the colour and the order on the board. | **Red — action** |
-| Table | The table to check. Before you choose, it reads **— table —**. | not set |
+| Table | The table to check. Before you choose, it reads **— table —**. A rule without a table checks nothing, and the board says so: "Choose a table in the setup". | not set |
 | What to measure | **Count of rows**, or **Sum of**, **Average of**, **Minimum of** or **Maximum of** a field. The field list starts with **— field —**. | **Count of rows** |
 | Comparison | **is more than**, **is at least**, **is less than**, **is at most**, **equals** or **is not**. | **is more than** |
 | **Threshold** | The number to compare with. | 0 |
@@ -53,6 +53,7 @@ Each rule under **Rules** on the **Data Source** tab has these settings:
 ## On the page
 
 - The top line says how many rules need a reaction, or "All quiet". Next to it is the time of the last check.
+- "All quiet" means that every rule was checked. If a rule has no table, or its check failed, the top line says for example "1 of 3 rules is not checked". The rule itself says why, also when **Show quiet rules too** is off.
 - **Re-check now** checks all rules at once.
 - Rules that fire are on top, the most severe first. Each has a mark: **Action** for red, **Watch** for amber, **Note** for info. A rule without a label is called **Alert**.
 - Click a rule, or press Enter on it, to see **Open the rows behind this number**: the filtered list of records.

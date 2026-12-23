@@ -394,7 +394,7 @@ export default function FieldEditorModal({ tableId, fieldId = null, onClose, onS
   // look can be tried without saving. Nothing persists until Save; closing
   // without saving re-syncs the grid from server truth (unmount effect below).
   const previewEmittedRef = useRef(false);
-  const savedRef          = useRef(false);
+  const savedRef = useRef(false), transitionsRef = useRef(null);   // T2538: stage moves waiting for Save changes
   const emitStylePreview = (kind, style) => {
     if (kind === 'checkbox') setCbStyle(style); else setRatStyle(style);
     if (isEdit) {
@@ -429,7 +429,7 @@ export default function FieldEditorModal({ tableId, fieldId = null, onClose, onS
     requiredCstr, richText, roleAccess, rollupFn, savedRef, selLinkPrev, setCrBroken, setDvLink,
     setError, setImpactWarn, setSaving, showNumberFormat, locFlag, checklistFlag, sortAlpha, ssDefault, tableId,
     targetFieldId, textDefault, throughFieldId, type, typeLocked, uniqueCstr, webhookSilent,
-    formulaText, selOptions, selFallback, dateAllowance, impactWarn, joinCfg,   // T981, T2266, T2475, T709
+    formulaText, selOptions, selFallback, dateAllowance, impactWarn, joinCfg, transitionsRef,   // T981, T2266, T2475, T709
   });
 
   // E18-S3: role-access allowlist. T920: the picker hands back the WHOLE list
@@ -772,7 +772,8 @@ export default function FieldEditorModal({ tableId, fieldId = null, onClose, onS
                 linkText={linkText} setLinkText={setLinkText}
                 displayAsUrl={displayAsUrl} setDisplayAsUrl={setDisplayAsUrl}
                 canRoleAccess={canRoleAccess} roleAccess={roleAccess} onToggleRole={setRoleAccessList}
-                editRoles={editRoles} onToggleEditRole={setEditRolesList} transitionsTableId={tableId} transitionsFieldId={fieldId} stageSteps={selOptions.map(o => ({ value: o.value, label: o.value }))} />
+                editRoles={editRoles} onToggleEditRole={setEditRolesList} transitionsTableId={tableId} transitionsFieldId={fieldId} transitionsRef={transitionsRef}
+                stageSteps={options.filter(o => (o.value || '').trim()).map(o => ({ value: o.value.trim(), label: o.value.trim() }))} />
 
               <AiFillSection type={type} canRoleAccess={canRoleAccess}
                 aiEnabled={aiEnabled} setAiEnabled={setAiEnabled}

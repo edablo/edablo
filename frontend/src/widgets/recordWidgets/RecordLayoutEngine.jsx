@@ -87,7 +87,7 @@ import { isDefiniteWriteFailure } from '../../utils/optimisticSave';   // T1698 
 function noteKioskFieldFailure(e, ctx) {
   const { title, prev, value, patchVal, tableId, rowId, pageId, widgetId,
           setRecord, setFieldError, clearFieldError, shown, t } = ctx;
-  if (!isDefiniteWriteFailure(e)) return;
+  if (!isDefiniteWriteFailure(e)) return null;
   setRecord(r => (r ? { ...r, [title]: prev } : r));
   const msg = e?.fieldErrors?.[title] ?? e?.message ?? t('recordLayout.saveFailed');
   // T701: a mark on the field would sit on ANOTHER record once this one has left the screen.
@@ -103,6 +103,7 @@ function noteKioskFieldFailure(e, ctx) {
       clearFieldError(title);
     },
   });
+  return String(msg);   // T2543: the Stages widget names the refusal itself -- the refused column may not be on the card
 }
 
 // Link fields: the picker emits [{id,label}] but Baserow link_row PATCH needs plain
@@ -301,7 +302,7 @@ const RecordLayoutEngine = forwardRef(function RecordLayoutEngine({ tableId, row
           { ctx: { pageId, widgetId } });   // T1578: the sibling call twelve lines down already did this (T1432)
       }
     } catch (e) {   // T1698 (b)+(c) -- cala obsluga porazki stoi w helperze nad komponentem
-      noteKioskFieldFailure(e, { title, prev, value: v, patchVal, tableId, rowId: dispRowId, pageId, widgetId, setRecord: setOwnRecord, setFieldError, clearFieldError, shown, t });
+      return noteKioskFieldFailure(e, { title, prev, value: v, patchVal, tableId, rowId: dispRowId, pageId, widgetId, setRecord: setOwnRecord, setFieldError, clearFieldError, shown, t });
     }
   }, [tableId, dispRowId, pageId, widgetId, clearFieldError, setFieldError, markOwnPatch]);
   useImperativeHandle(ref, () => ({

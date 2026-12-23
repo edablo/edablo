@@ -297,6 +297,19 @@ def parse_osrm_route(payload, order_ids):
     }
 
 
+# T2542: a routing server with roads for a part of the world moves a point outside it to the
+# nearest road it knows -- 380 km away, measured -- and all stops land on one spot: 0 m. A real
+# address, a farm or a field is within a few hundred metres of a road.
+MAX_SNAP_M = 5000
+
+
+def off_road(payload):
+    """True when an OSRM /route answer moved a point further than MAX_SNAP_M from its place."""
+    return isinstance(payload, dict) and any(
+        isinstance(w, dict) and float(w.get("distance") or 0) > MAX_SNAP_M
+        for w in payload.get("waypoints") or [])
+
+
 def matrix_from(payload, key, size):
     """Pull `durations` or `distances` out of an OSRM /table answer, or None when
     the answer is the wrong shape or has an unreachable pair. A single null cell

@@ -22,16 +22,16 @@ import { rolesOf } from '../../utils/roles';
 import { useGrowToContent } from './useGrowToContent';   // T2396
 import StepBar from '../../components/StepBar';
 import { SetupIssueStrip, ViewState } from '../../components/WidgetStates';
-import { pathSteps, currentIndex, allowedTargets, transitionPatch, transitionsFor, reachableTargets } from './stepperModel';
+import { pathSteps, currentIndex, allowedTargets, transitionPatch, resolveStamp, transitionsFor, reachableTargets } from './stepperModel';
 
 export default function StepperWidget({
-  config = {}, record = null, schemaMap = {}, onCommitField = null, onAutoHeight = null, gridH = null,
+  config = {}, record = null, schemaMap = {}, rowId = null, onCommitField = null, onAutoHeight = null, gridH = null,
 }) {
   const { user } = useAuth();
   const { t } = useTranslation('common');
   const growRef = useGrowToContent(onAutoHeight, gridH);
   const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState(null);
+  const [err, setErr] = useState(null);   // {rowId, lines}: the widget is not remounted when the card moves to another record
 
   const { fieldId = '', transitions: legacyTransitions = null, stamp = null } = config;
   const field = fieldId ? schemaMap[String(fieldId)] : null;
@@ -60,8 +60,8 @@ export default function StepperWidget({
 
   const move = async (to) => {
     if (!onCommitField || busy) return;
-    const atF = stamp?.atField ? Object.values(schemaMap).find((f) => f && f.title === stamp.atField) : null;   // T2063
-    const patch = transitionPatch({ fieldTitle: field.title, to, stamp, user, atIsDate: atF?.uidt === 'Date' });
+    const st = resolveStamp(stamp, schemaMap);   // T2543: ids -> live titles; T2063: a date-only column
+    const patch = transitionPatch({ fieldTitle: field.title, to, stamp: st, user, atIsDate: st.atIsDate });
     if (!patch) return;
     setBusy(true); setErr(null);
     try {
@@ -73,9 +73,18 @@ export default function StepperWidget({
       // a refused stamp leaves the stage already moved. The action path (T1528
       // `setValues`) refuses WHOLLY and is the shape this wants; it needs a
       // multi-field commit on this surface, which does not exist yet.
-      for (const [title, value] of Object.entries(patch)) await onCommitField(title, value);
+      // T2543: commitField does not throw, it RETURNS the reason of a refusal.
+      const lines = [];
+      let moved = true;
+      for (const [title, value] of Object.entries(patch)) {
+        const refused = await onCommitField(title, value);
+        if (refused) lines.push(t('recordLayout.saveFailedWith', { reason: title + ': ' + refused }));
+        if (refused && title === field.title) { moved = false; break; }   // no move, so nothing to stamp
+      }
+      if (moved) st.missing.forEach((label) => lines.push(t('errors.stamp_field_missing', { label })));
+      if (lines.length) setErr({ rowId, lines });
     } catch (e) {
-      setErr(String(e?.message || e) || 'The move was refused.');
+      setErr({ rowId, lines: [String(e?.message || e)] });
     } finally { setBusy(false); }
   };
 
@@ -113,7 +122,11 @@ export default function StepperWidget({
           })}
         </div>
       )}
-      {err && <SetupIssueStrip error={err} />}
+      {err && err.rowId === rowId && (
+        <div role="alert" data-stage-error="" className="text-2xs text-danger leading-snug">
+          {err.lines.map((l) => <div key={l}>{l}</div>)}
+        </div>
+      )}
     </div>
   );
 }

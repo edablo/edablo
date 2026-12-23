@@ -60,6 +60,10 @@ q = paint({'firing': 0, 'total': 2, 'rules': RULES[1:3]})
 ok("all quiet says so", 'All quiet' in q and 'need a reaction' not in q)
 ok("all quiet is not marked hot", 'al-sum al-hot' not in q)
 
+# T2549: a rule that checks nothing is not quiet
+u = paint({'firing': 0, 'unchecked': 1, 'total': 2, 'rules': [RULES[2], RULES[3]]})
+ok("an unchecked rule keeps the summary from saying all quiet", '1 of 2 not checked' in u and 'All quiet' not in u)
+
 # empty / absent
 ok("no rules -> placeholder", 'ph' in paint({'firing': 0, 'total': 0, 'rules': []}))
 ok("no state -> placeholder", 'ph' in paint(None))

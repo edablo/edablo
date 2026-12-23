@@ -39,9 +39,11 @@ there is a new small service, `print-gate`; your data and `.env` stay as they ar
 
 - **Install with one command:** `curl -fsSL https://edablo.com/install.sh | sh`. The script
   checks Docker and Compose, takes the installation files out of the release image, asks
-  five questions, runs `init-env.sh`, starts everything and prints the address and how to
-  sign in. Run again, it only starts the existing installation. No telemetry. The manual
-  steps stay in `selfhosted/README.md`.
+  five questions (a typed password twice, any printable characters), runs `init-env.sh`, starts everything and prints the address
+  and how to sign in. Run again, it only starts the existing installation. No telemetry. The manual
+  steps stay in `selfhosted/README.md`. On a server with less than 6 GB of RAM and little or no
+  swap it offers to add a 2 GB swap file (`EDABLO_SWAP=1` or `0` answers in advance); how to
+  remove it: `selfhosted/README.md`, section 1.
 
 - **My copy.** The owner downloads the whole company (tables, attachments, pages, settings) as
   one file, encrypted with a key that is made in the browser and never reaches the server.
@@ -101,6 +103,11 @@ there is a new small service, `print-gate`; your data and `.env` stay as they ar
 - Interface in English, Polish, German, Spanish and Italian.
 - AI features on your own Anthropic API key, with an optional monthly cost ceiling
   (`AI_MONTHLY_LIMIT_USD`).
+- **Previews of Office files and a 3D view of large STEP files** (optional, off by default):
+  the compose profiles `office` and `cad`. Without them the panel says that they are switched
+  off and how to change that. Each runs alone, without a way to the internet or the database, and with
+  a memory ceiling (`OFFICE_MEMORY`, `CAD_MEMORY`). README: "Previews of Office files and
+  large models".
 - PDF export and printing (Gotenberg), optional HTTPS with an automatic certificate (Caddy).
 - Updates with `docker compose pull && docker compose up -d`; database migrations run at
   start. The owner is told when a newer release exists (optional, can be switched off).
@@ -122,5 +129,4 @@ there is a new small service, `print-gate`; your data and `.env` stay as they ar
 
 ### Not included
 
-- n8n, previews of Office files and of STEP files larger than 20 MB (smaller STEP files
-  open in the browser), self-service recovery from inside the panel.
+- n8n, self-service recovery from inside the panel.

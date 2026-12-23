@@ -401,23 +401,23 @@ export default function TimerWidget({ config = {}, widgetId = null, actionWidget
             </>)}
           </div>
         )}
-        {/* T1377: time you remembered afterwards, entered without the clock. */}
+        {/* T1377: time entered without the clock; the boxes above belong to it. T2547: the row wraps. */}
         {manual && !setupIssue && (
-          <div className="mt-2 flex items-center gap-2">
+          <div className="mt-2 flex flex-wrap items-center gap-2" data-timer-manual="1">
             <span className="text-2xs text-fg-faint uppercase tracking-wide shrink-0">Add</span>
-            {/* The boxes above belong to THIS entry while the form is open. */}
             <input type="time" value={manual.from} onChange={e => setManual({ ...manual, from: e.target.value })}
               className="h-9 rounded-lg border border-line bg-surface px-2 text-sm tabular-nums text-fg" />
             <span className="text-fg-faint">–</span>
             <input type="time" value={manual.to} onChange={e => setManual({ ...manual, to: e.target.value })}
               className="h-9 rounded-lg border border-line bg-surface px-2 text-sm tabular-nums text-fg" />
-            <button type="button" onClick={addManual} disabled={busy} data-timer-addsave="1"
-              className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 h-9 text-xs font-medium text-accent-fg hover:bg-accent-strong disabled:opacity-50">
-              {busy ? <Loader2 size={14} className="animate-spin" /> : <Plus size={14} />}Add
-            </button>
-            <button type="button" onClick={() => { setManual(null); if (running) persist(running); else { setNote(''); setLinkId(''); } }}
-              disabled={busy} title={t('timer.nevermind')}
-              className="rounded-lg border border-line px-2 h-9 text-fg-2 hover:bg-surface-2"><X size={14} /></button>
+            <div className="flex items-center gap-2 shrink-0">
+              <button type="button" onClick={addManual} disabled={busy} data-timer-addsave="1"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 h-9 text-xs font-medium text-accent-fg hover:bg-accent-strong disabled:opacity-50">
+                {busy ? <Loader2 size={14} className="animate-spin" /> : <Plus size={14} />}Add
+              </button>
+              <button type="button" onClick={() => { setManual(null); if (running) persist(running); else { setNote(''); setLinkId(''); } }}
+                disabled={busy} title={t('timer.nevermind')} className="rounded-lg border border-line px-2 h-9 text-fg-2 hover:bg-surface-2"><X size={14} /></button>
+            </div>
           </div>
         )}
         {(setupIssue || err) && (

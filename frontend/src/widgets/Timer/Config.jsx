@@ -49,8 +49,8 @@ export default function TimerConfig({ c, ch }) {
           {/* T1376: the picker is a link picker, so it gets the link picker's
               filter -- the same control the chart and the pivot use (T1109),
               conditions compiled against the TARGET table. Without it the list
-              is the whole table, cut at 200 rows, which on a project or client
-              table is a list nobody can pick from. Its own help entry, not the
+              is the whole table, which on a project or client table is a list
+              nobody wants to search. Its own help entry, not the
               pivot's: nothing here is aggregated, so the warning about totals
               moving would be false. Changing the link field drops the tree --
               conditions compiled against table A cannot survive a field now

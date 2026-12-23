@@ -248,11 +248,12 @@ export function InlineRename({value,onCommit,placeholder,className='',selectDefa
   );
 }
 
-export function SetupTile({expanded=false,header,dim='',innerRef,style,children}){
+// T2539: `wrap` lets a crowded header put its controls on a second line, so the name stays readable.
+export function SetupTile({expanded=false,header,dim='',innerRef,style,children,wrap=false}){
   return (
     <div ref={innerRef} style={style}
       className={'border border-line rounded-lg overflow-hidden ' + (expanded ? 'shadow-sm' : '')}>
-      <div className={'flex items-center gap-2 px-2 py-1.5 bg-surface hover:bg-surface-2 transition-colors ' + dim}>
+      <div className={'flex items-center gap-2 px-2 py-1.5 bg-surface hover:bg-surface-2 transition-colors ' + (wrap ? 'flex-wrap ' : '') + dim}>
         {header}
       </div>
       {expanded && children != null && (

@@ -11,7 +11,7 @@ You can add files in four ways:
 - Drop files from your computer onto the cell or the window.
 - Copy a picture and paste it with **Ctrl+V** into the window. A pasted screenshot gets a name with the date and time.
 - Click **Add attachment** and choose files from your device. On a phone you can take a photo.
-- In the same window, type a web address under "Add from URL" and click Add. edablo copies the file.
+- Click **Add attachment**. In the window that opens, type a web address under "Add from URL" and click Add. edablo copies the file.
 
 | Limit | Value |
 |---|---|
@@ -45,7 +45,7 @@ You can change the size of the window in its corner. **Ctrl+Z** brings back a de
 |---|---|
 | Pictures | Zoom from 100 % to 600 % and move the picture |
 | PDF | Turn pages, zoom, fit to the width or the page, rotate, search, print, use the full screen |
-| Word, Excel, PowerPoint, OpenDocument, RTF | Read it. edablo shows it as a PDF. Only on an installation that we host: a self-hosted installation does not preview Office files, you download them. |
+| Word, Excel, PowerPoint, OpenDocument, RTF | Read it. edablo shows it as a PDF. On a self-hosted installation this is an [optional service](../administration/integrations.md#office-previews). |
 | Video and sound | Play it |
 | Text, CSV, JSON, XML, program code | Read it and search in it |
 | Drawing DXF | Read, measure, hide layers. See [2D drawings](#2d-drawings). |
@@ -139,7 +139,7 @@ The points attract the mouse. Switch each kind on or off under Snap: **Vertex** 
 
 ### Large STEP files
 
-**Only on an installation that we host.** A self-hosted installation opens STEP files up to 20 MB in the browser and offers a download above that. It has no server preview.
+On a self-hosted installation the server part is an [optional service](../administration/integrations.md#large-3d-models). When it is off, files up to 20 MB open and larger ones show **Large 3D models are switched off in this installation**: download the file.
 
 | Size of the STEP file | What happens |
 |---|---|
@@ -151,7 +151,9 @@ The person who runs your server can set another upper limit.
 
 While the server works, a line shows the step: **reading the file**, **reading the model**, **building the geometry**, **meshing** (making the surfaces), **writing the preview**, **compressing** and **finishing**. Big models take several minutes. You can close the window and come back later. The next person gets the model at once.
 
-**The preview of this model could not be prepared** means that the server failed. It tries again the next day.
+**The preview of this model could not be prepared** means that the server failed, for example because the model needs more memory than the server allows. It tries again the next day.
+
+**The converter of large 3D models does not answer** means that this service is not running on your server at the moment. Try again in a few minutes. If it stays, tell the person who runs the server.
 
 ## Good to know
 
