@@ -118,6 +118,12 @@ export const i18nReady = i18next
     react: { useSuspense: false },       // we gate the initial render on i18nReady instead
   });
 
+/** The language the panel is shown in right now (T2559: sent with requests that
+ *  make the server write a mail -- it stores nobody's language itself). */
+export function uiLang() {
+  return i18next.language || resolveLang();
+}
+
 /** Change UI language: persist, update <html lang>, swap i18next resources. */
 export async function setLanguage(code) {
   const next = CODES.includes(code) ? code : DEFAULT_LANG;

@@ -34,10 +34,11 @@ def replace_waiting(tenant_id, pid, proposal, description):
         with conn, conn.cursor() as cur:
             ai_proposals._ensure(cur)
             cur.execute(f"UPDATE {ai_proposals.TABLE} SET proposal=%s::jsonb, description=%s::jsonb, ops_count=%s, "
-                        "page_ids=%s::jsonb WHERE id=%s AND tenant_id=%s AND status='proposed' RETURNING id",
+                        "risk=%s, page_ids=%s::jsonb WHERE id=%s AND tenant_id=%s AND status='proposed' RETURNING id",
                         (json.dumps(dict(proposal, id=pid), default=str),
                          json.dumps(description, default=str) if description is not None else None,
-                         len(proposal.get("ops") or []), json.dumps(ai_proposals.page_ids_of(proposal)), pid, tenant_id))
+                         len(proposal.get("ops") or []), proposal.get("risk") or "low",
+                         json.dumps(ai_proposals.page_ids_of(proposal)), pid, tenant_id))
             hit = cur.fetchone()
     finally:
         conn.close()

@@ -29,6 +29,7 @@ import useEscapeKey from '../hooks/useEscapeKey';
 import { rootDomain } from '../utils/rootDomain';
 import CustomerUsageCell from './CustomerUsageCell';   // T723 S7
 import CustomerLimitsModal from './CustomerLimitsModal';   // T2273
+import { uiLang } from '../i18n';
 
 // Name, subdomain and status: display only (T2276: the modal opens from the Edit button in Actions).
 const IdentityCells = ({ c, domain }) => (
@@ -111,7 +112,7 @@ export default function CustomersPanel() {
   const sendReset = async (c) => {
     setConfirmResetId(''); setErr(''); setNotice(''); setPendingId(c.tenant_id);
     try {
-      const res = await apiPost('/api/customers/send-reset', { tenant_id: c.tenant_id });
+      const res = await apiPost('/api/customers/send-reset', { tenant_id: c.tenant_id, lang: uiLang() });
       const to = (res?.recipients || []).join(', ');
       setNotice(`Reset link e-mailed to ${to || 'the customer\u2019s owner'} — you never see the link.`);
     } catch {
@@ -408,6 +409,7 @@ const AddCustomerModal = ({ onClose, onCreated, domain }) => {
         owner_email: email.trim(),
         owner_name: '',
         language,
+        lang: uiLang(),
         max_databases: Math.max(1, parseInt(maxDb, 10) || 1),
       });
       onCreated(res);   // unmounts this modal

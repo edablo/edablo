@@ -489,6 +489,7 @@ def invite_accept(token: str, req: InvitePasswordRequest, request: Request):
 # ── T35-S2: self-service password reset ("Forgot password") ──────────────────
 class ForgotPasswordRequest(BaseModel):
     email: str
+    lang: str | None = None     # T2559: language of the page that asked, for the mail
 
 
 # in-memory throttle: (tenant, email) and client IP -> [timestamps]. Process-local
@@ -535,14 +536,14 @@ def forgot_password(req: ForgotPasswordRequest, request: Request):
         # AFTER the answer. The lookup, the token and above all the mail took
         # time only for a real address, so the clock named the accounts.
         _RESET_POOL.submit(contextvars.copy_context().run,
-                           _mail_reset_link, host_tenant, email)
+                           _mail_reset_link, host_tenant, email, req.lang)
     return {"ok": True}
 
 
 _RESET_POOL = ThreadPoolExecutor(max_workers=2, thread_name_prefix="reset-mail")
 
 
-def _mail_reset_link(host_tenant: str, email: str) -> None:
+def _mail_reset_link(host_tenant: str, email: str, lang: str | None = None) -> None:
     """The account-dependent half of "Forgot password". Runs off the request, so
     a failure has nowhere to go but the log."""
     try:
@@ -562,7 +563,8 @@ def _mail_reset_link(host_tenant: str, email: str) -> None:
 
         token = invite_tokens.create_for_row(row_id, host_tenant, tid, fmap)
         mailer.send_reset_email(host_tenant, email, token,
-                                workspace_name=(get_tenant(host_tenant) or {}).get("name", ""))
+                                workspace_name=(get_tenant(host_tenant) or {}).get("name", ""),
+                                lang=lang)
     except Exception:
         swallow("router_auth._mail_reset_link", tenant=host_tenant)
 

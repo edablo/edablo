@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import useEscapeKey from '../hooks/useEscapeKey';
 import { showToast } from '../utils/toast';
+import { uiLang } from '../i18n';
 import { apiGet, apiPost, apiPatch, apiFetch } from '../api/client';
 import { roleLabel, sortRoles } from '../utils/roles';   // T1107: roles have no colour; T1847: chips in Edit user; T1868: one display order
 import { collatorCompare } from '../utils/sortingFns';   // T1248: the ONE alphabet this app sorts by
@@ -260,7 +261,7 @@ function UserModal({ type, user, tenantId, onClose, onDone, onInvite, currentAva
         if (!EMAIL_RE.test(em)) return showToast('Enter a valid email');
         if (!roles.length) return showToast('Pick at least one role');
         setBusy(true);
-        const res = await apiPost('/api/provision/user', { tenant_id: tenantId, email: em, roles, name: name.trim(), designer: designer || developer, developer });
+        const res = await apiPost('/api/provision/user', { tenant_id: tenantId, email: em, roles, name: name.trim(), designer: designer || developer, developer, lang: uiLang() });
         onInvite(em, res?.inviteToken, res?.emailed, res?.inviteUrl, res?.mailOff);
         return;
       } else if (isEdit) {
@@ -320,7 +321,7 @@ function UserModal({ type, user, tenantId, onClose, onDone, onInvite, currentAva
   const handleNewInvite = async () => {
     try {
       setBusy(true);
-      const res = await apiPost('/api/provision/user/new-invite', { email: user.email });
+      const res = await apiPost('/api/provision/user/new-invite', { email: user.email, lang: uiLang() });
       onInvite(user.email, res?.inviteToken, res?.emailed, res?.inviteUrl, res?.mailOff);
     } catch (e) { setBusy(false); showToast(e?.message || 'Action failed'); }
   };

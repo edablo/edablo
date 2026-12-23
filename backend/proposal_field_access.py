@@ -114,7 +114,8 @@ def reasons(ctx, o):
 
 
 def stamp(norm, current):
-    """The server's `before` and `newly` go into the target; an opening makes it `high`."""
+    """The server's `before` and `newly` go into the target (proposal_access.stamp, the only
+    caller, sets the risk)."""
     tenant = current.get("tenant_id")
     for op in ops_of(norm):
         tid, fid = _ids(op)
@@ -125,8 +126,6 @@ def stamp(norm, current):
         # plain numbers: the panel builds "field_<id>" from this text, and "072" would close nothing
         op["target"] = dict(tableId=int(tid), fieldId=int(fid), before={k: now[k] for k in want}, newly=newly(tenant, tid, fid, now, want))
         op["payload"] = {k: (v or None) for k, v in want.items()}     # [] is stored as "no list"
-    if widens(norm):
-        norm["risk"] = "high"
 
 
 def changed_since(tenant_id, op):
@@ -162,9 +161,41 @@ def guard(current, row, table_id, patch, was, link):
                                      "the proposal's page: " + link)
 
 
+def _reads(fid):
+    """Every field `fid` is computed from, through any number of formulas, and {field: table}."""
+    from .permissions_fields import _dependency_graph
+    edges, table_of, _by_table = _dependency_graph()
+    todo, seen = list(edges.get(fid, ())), set()
+    while todo:
+        d = todo.pop()
+        if d not in seen:
+            seen.add(d)
+            todo.extend(edges.get(d, ()))
+    return seen, table_of
+
+
+def _closed_by(done, fid):
+    """Roles that lost the sight of what `fid` is computed from through the EARLIER steps of
+    the same proposal. They saw the field when it was proposed, so its list gives them nothing new."""
+    from .proposal_access import ops_of as table_ops
+    out, (reads, table_of) = set(), _reads(fid)
+    for op in ops_of({"ops": done}):
+        if _ids(op)[1] in reads and "roleAccess" in _want(op):
+            out |= seen_by(((op.get("target") or {}).get("before") or {}).get("roleAccess")) - seen_by(_want(op)["roleAccess"])
+    for op in table_ops({"ops": done}):
+        if _tid(op.get("target") or {}) in {table_of.get(d) for d in reads}:
+            out |= seen_by((op.get("target") or {}).get("before")) - seen_by((op.get("payload") or {}).get("roles"))
+    return out
+
+
 def before_values(current, row, table_id, patch, was):
-    """While applying: the first write of an access list meets the list the person saw."""
-    for op in ops_of((row or {}).get("proposal")):
+    """While applying: the first write of an access list meets the list the person saw, and
+    (T2565) lets in no role the person was not told of: the list of a formula can be the same
+    while what it inherits was closed in the meantime."""
+    ops = ((row or {}).get("proposal") or {}).get("ops") or []
+    for i, op in enumerate(ops):
+        if not is_access(op):
+            continue
         tid, fid = _ids(op)
         if str(tid) != str(table_id):
             continue
@@ -175,6 +206,13 @@ def before_values(current, row, table_id, patch, was):
             refuse_switched_off(current, row)
             if canonical(was.get(path)) != canonical(((op.get("target") or {}).get("before") or {}).get(k)):
                 raise HTTPException(409, "Who may see or edit this field was changed after the proposal was made.")
+            if k == "roleAccess":
+                told = ((op.get("target") or {}).get("newly") or {}).get(k) or []
+                come = newly((current or {}).get("tenant_id"), tid, fid, {k: canonical(was.get(path))}, {k: v}).get(k, [])
+                more = set(come) - set(told)
+                if more and more - _closed_by(ops[:i], fid):
+                    raise HTTPException(409, "Who sees this field was changed after the proposal was made: "
+                                             "it would now open for more roles than the proposal says.")
 
 
 def way_back(row, table_id, patch, was):

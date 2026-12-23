@@ -861,6 +861,14 @@
     "failed": "Operazione non riuscita: riprova",
     "submit": "Salva la password e continua",
     "activating": "Attivazione…",
-    "saving": "Salvataggio…"
+    "saving": "Salvataggio…",
+    "checking": "Controllo del link…",
+    "about": "edablo è un pannello di lavoro: i dati del tuo team e le pagine costruite su di essi. Appena impostata la password, accederai automaticamente.",
+    "invalidTitle": "Link non valido o scaduto",
+    "invalidBody": "Chiedi al tuo amministratore di inviarti un nuovo link.",
+    "loadFailedTitle": "Impossibile aprire il link",
+    "tooMany": "Troppi tentativi. Attendi qualche minuto e riprova.",
+    "inactive": "Questo account non è attivo. Contatta il tuo amministratore.",
+    "backToSignIn": "Torna all’accesso"
   }
 }

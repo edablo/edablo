@@ -160,8 +160,24 @@ def stamp(norm, current):
             {k: v for k, v in op["target"].items() if k in ("tableId", "table_id")}
         op["target"]["before"] = roles_now(current.get("tenant_id"), tid) if tid is not None else list(OWNER_ONLY)
         op["payload"] = {"roles": canonical(op["payload"]["roles"])}
+    raise_risk(norm)
+
+
+def raise_risk(norm):
+    """An opening makes the proposal `high`; what its author wrote stays in `riskAsked`, so
+    that the mark goes away with the step that caused it (after_drop)."""
     if widens(norm):
+        norm.setdefault("riskAsked", norm.get("risk") or "low")
         norm["risk"] = "high"
+
+
+def after_drop(norm, stored):
+    """T2565: a part was taken out of a waiting package -- the risk of what is LEFT. The
+    access is not read again: `before` stays what the person was shown. A proposal stored
+    without `riskAsked` keeps its risk (nobody knows whose `high` it is)."""
+    if stored.get("riskAsked"):
+        norm["risk"] = stored["riskAsked"]
+    raise_risk(norm)
 
 
 def page_link(pid):

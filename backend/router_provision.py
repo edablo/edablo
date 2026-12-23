@@ -93,6 +93,7 @@ class ProvisionUserRequest(BaseModel):
     name: str = ""
     designer: bool = False      # T63 capability: may design the interface
     developer: bool = False     # T63 capability: code + deploy (dev tenant only)
+    lang: str | None = None     # T2559: the inviter's panel language, for the mail
 
 
 class PasswordChangeRequest(BaseModel):
@@ -308,7 +309,7 @@ def _do_provision_tenant(*, name, slug, subdomain="", owner_email,
                          owner_password="", owner_name="", branding="",
                          language="en", max_databases=1, created_by=None,
                          existing_app=None, owner_password_hash="",
-                         allow_reserved_subdomain=False):
+                         allow_reserved_subdomain=False, mail_lang=None):
     """Shared tenant-provisioning core (T83-S2). Creates the tenant's dedicated
     Baserow workspace + app, seeds its config and its OWN users table, writes the
     registry row (INCLUDING the reachable `subdomain` and the `max_databases`
@@ -461,11 +462,10 @@ def _do_provision_tenant(*, name, slug, subdomain="", owner_email,
     if invite_token:
         out["inviteToken"] = invite_token
         out["inviteUrl"] = mailer.invite_url(slug, invite_token)   # T1739: registry host
-        # T35: mail the link straight to the new owner (the EDABLO operator never
-        # learns the password). Best-effort -- on a mail failure the caller still
-        # gets inviteToken and can hand the link over manually.
+        # T35: mail the link to the new owner (the operator never learns the password);
+        # best-effort, inviteToken stays. T2559: inviter's language, not `language`.
         out["emailed"] = mailer.send_invite_email(   # first_owner: an EMPTY tenant, T1752 S6
-            slug, owner_email, invite_token, workspace_name=name, first_owner=True)
+            slug, owner_email, invite_token, workspace_name=name, first_owner=True, lang=mail_lang)
     return out
 
 
@@ -710,10 +710,9 @@ def provision_user(req: ProvisionUserRequest, current=Depends(get_current_user))
     except Exception as e:   # T2159: deferred to the first write; the reason reaches GlitchTip
         swallow("router_provision.provision_user.write_identity", tenant=target_tenant, reason=str(e)[:600])
 
-    # T35: mail the one-time link to the new user. Best-effort -- inviteToken is
-    # still returned, so the owner can copy the link if delivery failed.
+    # T35: mail the link. Best-effort -- inviteToken is returned for copying.
     emailed = mailer.send_invite_email(target_tenant, email, token,
-                                       workspace_name=(get_tenant(target_tenant) or {}).get("name", ""))
+                                       workspace_name=(get_tenant(target_tenant) or {}).get("name", ""), lang=req.lang)
 
     return {"ok": True, "email": email, "tenant_id": target_tenant,
             "role": roles[-1], "roles": roles, "inviteToken": token,
@@ -981,6 +980,7 @@ def set_user_avatar(email: str = Form(""), file: UploadFile = File(None),
 
 class UserDeleteRequest(BaseModel):
     email: str
+    lang: str | None = None     # T2559: new-invite only, the inviter's panel language
 
 
 @router.delete("/user/avatar")
@@ -1007,7 +1007,7 @@ def new_invite(req: UserDeleteRequest, current=Depends(get_current_user)):
     token = invite_tokens.create_for_row(rec["row_id"], rec["tenant_id"], tid, fmap)
     emailed = mailer.send_invite_email(
         rec["tenant_id"], rec["email"], token,
-        workspace_name=(get_tenant(rec["tenant_id"]) or {}).get("name", ""))
+        workspace_name=(get_tenant(rec["tenant_id"]) or {}).get("name", ""), lang=req.lang)
     return {"ok": True, "email": rec["email"], "inviteToken": token, "emailed": emailed, **mailer.mail_off(),
             "inviteUrl": mailer.invite_url(rec["tenant_id"], token)}   # T1739: registry host, not the caller's
 

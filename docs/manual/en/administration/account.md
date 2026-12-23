@@ -77,11 +77,13 @@ If two-factor sign-in is on, type the 6-digit code or a recovery code and click 
 2. Type your e-mail and click **Send reset link**.
 3. Open the link in the mail within 72 hours. The page **Set a new password** opens: type the new password twice and click **Set password & continue**.
 
+The mail is in the language of the page where you asked for it. A reset link that the platform owner sends to a company is in their panel language. All mails come in English, Polish, German, Spanish or Italian; any other language gets English.
+
 The screen gives the same answer for every address. It does not say whether an account exists. You can ask 3 times an hour. If the installation sends no mail, ask the owner for a link.
 
 ### The first sign-in
 
-The invitation opens the page **Set your password**. Type a password of at least 8 characters twice and click **Set password & continue**. You are signed in at once.
+The invitation opens the page **Set your password**. Type a password of at least 8 characters twice and click **Set password & continue**. You are signed in at once. The page, also in its error state, is shown in English, Polish, German, Spanish or Italian, after the language of the browser (or the one chosen earlier in this browser). The invitation mail is written in the panel language of the person who sent the invitation.
 
 **Link invalid or expired** means that the link is older than 72 hours, was already used, or was replaced by a newer one. Ask the owner for a new link. **Back to sign in** opens the normal page.
 

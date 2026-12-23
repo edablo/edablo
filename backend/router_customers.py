@@ -95,6 +95,9 @@ class AddCustomerRequest(BaseModel):
     # HR). Unknown values fall through to the English seed inside the core, so an
     # unexpected code degrades to today's behaviour rather than failing the tenant.
     language: str = "en"
+    # T2559: the panel language of the person adding the customer -- the invitation
+    # is written in it, whatever `language` the new company is seeded with.
+    lang: str | None = None
 
 
 @router.post("/api/customers")
@@ -116,6 +119,7 @@ def add_customer_ep(req: AddCustomerRequest, current=Depends(get_customers_princ
         owner_password="",          # invite flow: the owner sets their own password
         owner_name=req.owner_name,
         language=(req.language or "en").strip().lower(),
+        mail_lang=req.lang,
         max_databases=req.max_databases,
         created_by=(current.get("session") or {}).get("login"),   # T2286: names the actor in the alert
     )
@@ -265,7 +269,8 @@ def set_customer_plan_ep(req: SetPlanRequest, current=Depends(get_customers_prin
 
 
 class SendResetRequest(BaseModel):
-    tenant_id: str          # the ONLY input -- see _mask/recipient note below
+    tenant_id: str          # the ONLY input about WHO -- see _mask/recipient note below
+    lang: str | None = None  # T2559: language of the page the reset was asked from
 
 
 def _mask_email(email: str) -> str:
@@ -343,7 +348,8 @@ def send_customer_reset_ep(req: SendResetRequest, current=Depends(get_customers_
         # reset with no link in their inbox -- the customer locked out of their
         # own workspace by the recovery meant to let them in. An owner whose
         # mail did not go out keeps their current password untouched.
-        if not mailer.send_reset_email(target, u["email"], token, workspace_name=ws_name):
+        if not mailer.send_reset_email(target, u["email"], token, workspace_name=ws_name,
+                                       lang=req.lang):
             continue
         sent.append(_mask_email(u["email"]))
         if fmap.get("must_reset"):

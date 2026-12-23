@@ -159,7 +159,7 @@ Rules the server checks, so learn them once:
   `progressMax` (card entry, record field widget, table column) overrides it there and always wins - and the rest of the field-meta vocabulary. A setting that does not fit the field's
   type (`location` on a number) or a value the panel would drop is refused with the reason; so
   is a field hidden from the person. `roleAccess`, `editRoles`, `addRoles` (who may see, edit, add) go in
-  an op of their own and follow the rules of `table_access.save` below: the owner's connection only,
+  an op of their own and follow the rules of `table_access.save` above: the owner's connection only,
   a list of role ids that replaces the present one (`[]` = everyone), the table and field given by
   number (a field made in the same proposal gets its list in the next one), and giving any role more waits
   for the owner's click. `ai_fill`, `webhookSilent` and `transitions` (the stage workflow: which move, by which roles) are
@@ -388,12 +388,12 @@ Reguły, które sprawdza serwer - naucz się ich raz:
   `progressMax` miejsca (wpis kafelka, widżet pola karty rekordu, kolumna tabeli) nadpisują go tam i zawsze wygrywają - i reszta słownika field-meta. Ustawienie niepasujące do typu pola (`location` na
   liczbie) albo wartość, którą panel by wyrzucił, jest odrzucane z powodem; tak samo pole ukryte
   przed tą osobą. `roleAccess`, `editRoles`, `addRoles` (kto widzi, edytuje, dodaje) idą w osobnej
-  operacji i mają zasady `table_access.save` niżej: tylko połączenie właściciela, lista id ról
+  operacji i mają zasady `table_access.save` wyżej: tylko połączenie właściciela, lista id ról
   zastępuje obecną (`[]` = wszyscy), tabela i pole podane numerem (pole tworzone w tej samej
   propozycji dostaje listę w następnej), a danie roli czegoś więcej czeka na kliknięcie właściciela.
-  `ai_fill` i `webhookSilent` są tu zawsze odrzucane: ustawia je człowiek w ustawieniach pola w panelu - powiedz
-  to zamiast proponować. Większość ustawień zmienia tylko WŁAŚCICIEL; projektant zmienia wyłącznie
-  przejścia etapów - resztę trasa odrzuca, tak samo jak przy klikaniu. Nowe pole lokalizacji:
+  `ai_fill`, `webhookSilent` i `transitions` (etapy: które przejście i które role je robią) są tu zawsze
+  odrzucane: ustawia je człowiek w ustawieniach pola w panelu - powiedz to zamiast proponować.
+  Pozostałe ustawienia zmienia tylko WŁAŚCICIEL. Nowe pole lokalizacji:
   `field.create` (typ `text`) w jednej propozycji, potem `field_meta.save` z id nowego pola w
   następnej - op nie może wskazać tego, co tworzy wcześniejszy op tej samej propozycji. Cofnięcie
   przywraca dokładnie te ustawienia, które op zmienił.

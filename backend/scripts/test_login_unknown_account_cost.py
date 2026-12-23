@@ -71,7 +71,7 @@ sent = []
 done = threading.Semaphore(0)
 
 
-def _send(tenant, email, token, workspace_name=""):
+def _send(tenant, email, token, workspace_name="", lang=None):
     time.sleep(SLOW)                     # the mail webhook, slower than any lookup
     sent.append(email)
     done.release()

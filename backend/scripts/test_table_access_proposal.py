@@ -458,6 +458,135 @@ for later, want in ((["owner"], 409), (["role1"], 200)):
     st, d = call(lambda: api_as(TOKEN)("PUT", "/api/table-access/%d" % SHUT, {"roles": ["role1", "role2"]}))
     check("the same for a table (%s since): %s" % (later, want), st == want or (want == 409 and "changed since" in str(d)), (st, d))
 
+print("[6d] minor findings of the release review (T2565)")
+from backend import audit, proposal_package_store as store   # noqa: E402
+from backend.field_meta_schema import HUMAN_ONLY_KEYS   # noqa: E402
+
+
+def replace_waiting(t, pid, prop, desc):
+    ROWS[pid].update(proposal=dict(prop, id=pid), risk=prop["risk"], description=desc)
+    return copy.deepcopy(ROWS[pid])
+
+
+REAL_REPLACE, store.replace_waiting = store.replace_waiting, replace_waiting
+audit.log_change, rap._with_owner, rap._require = (lambda *a, **k: None), (lambda row, c: row), (lambda c: c)
+
+
+def drop(pid, i):
+    return call(lambda: rap.drop_part(pid, {"index": i}, OWNER))
+
+
+def call_inverse(inv):
+    """The connector's own refusal of one inverse, or ""."""
+    try:
+        builder.check_inverse(fapi, inv)
+    except builder.Stranded as e:
+        return str(e)
+    return ""
+
+
+from backend import ai_backup   # noqa: E402
+ai_backup._ensure_snapshot = lambda *a, **k: None   # preflight of new tables; no workspace to copy here
+THREE = NEWOPS + [op(OPEN, ["owner"])]
+reset()
+pid = propose(THREE)
+st, row = drop(pid, 1)
+check("without its only opening step a package is no longer high", st == 200 and row["risk"] == "low"
+      and row["proposal"]["risk"] == "low", row)
+check("...so a plain yes in the chat locks it", lock(pid, body={"to": "applying", "confirm": True})[0] == 200)
+pid = propose(THREE)
+st, row = drop(pid, 2)
+check("with an opening step left it stays high", st == 200 and row["risk"] == "high", row)
+check("...and still waits for the click", lock(pid)[0] == 403)
+st, row = drop(pid, 1)
+check("two parts taken out one after the other: low again", st == 200 and row["risk"] == "low", row)
+pid = propose(THREE, risk="medium")
+check("the author's own risk comes back, not a lower one", drop(pid, 1)[1]["risk"] == "medium")
+pid = propose(THREE)
+ROWS[pid]["proposal"].pop("riskAsked", None)
+check("a proposal stored before this change keeps its risk", drop(pid, 1)[1]["risk"] == "high")
+pid = propose(NEWOPS + [op(SHUT, ["role1"])])
+ta.set_table_roles(T, SHUT, ["role1", "role2"])
+st, row = drop(pid, 1)
+check("`before` stays what the person was shown", st == 200 and row["proposal"]["ops"][1]["target"]["before"] == ["owner"], row)
+check("an author cannot send riskAsked", "riskAsked" not in proposal.validate_proposal(
+    {"summary": "s", "risk": "high", "riskAsked": "low", "ops": [op(SHUT, [])]}))
+
+
+class Conn:
+    """Enough of a connection to see what replace_waiting writes."""
+    def __enter__(self): return self
+    def __exit__(self, *a): return False
+    def cursor(self): return self
+    def close(self): pass
+    def fetchone(self): return None
+    def execute(self, sql, args=()): SENT.append((sql, args))
+
+
+SENT = []
+saved, aip._conn, aip._ensure = (aip._conn, aip._ensure), Conn, lambda cur: None
+REAL_REPLACE(T, "prp_1", {"ops": [op(OPEN, ["owner"])], "risk": "medium"}, None)
+aip._conn, aip._ensure = saved
+check("the risk column is written with the smaller proposal",
+      "risk=%s" in SENT[-1][0] and "medium" in SENT[-1][1] and SENT[-1][0].count("%s") == len(SENT[-1][1]), SENT[-1])
+
+FORMULA = {"to": "applying", "confirm": True}
+reset()
+setf({"field_71": {"displayLabel": "P"}})
+pid = propose([fop(72, roleAccess=["role1"])])
+check("a first list on a formula everybody sees is low", ROWS[pid]["risk"] == "low")
+check("...locked", lock(pid, body=FORMULA)[0] == 200)
+setf({"field_71": {"roleAccess": ["role2"]}})
+res = builder.apply_ops(fapi, ROWS[pid]["proposal"])
+check("what it inherits was closed after the lock: the write is refused", not res["ok"] and "field_72" not in fields(OPEN), res)
+setf({"field_71": {"roleAccess": ["role2"]}})
+pid = propose([fop(72, roleAccess=["role1"])])
+call(lambda: rb.approve_proposal(pid, {}, OWNER))
+check("the same opening, shown and approved, is written", lock(pid)[0] == 200
+      and builder.apply_ops(fapi, ROWS[pid]["proposal"])["ok"] and fields(OPEN)["field_72"] == {"roleAccess": ["role1"]})
+setf({})
+pid = propose([fop(71, roleAccess=["owner"]), fop(72, roleAccess=["role1"])])
+lock(pid, body=FORMULA)
+res = builder.apply_ops(fapi, ROWS[pid]["proposal"])
+check("an earlier step of the same proposal that closes the source is not a surprise", res["ok"], res)
+setf({})
+pid = propose([fop(71, roleAccess=["role1"]), fop(72, roleAccess=["role1", "role2"])])
+lock(pid, body=FORMULA)
+check("...for the roles that step took it from", builder.apply_ops(fapi, ROWS[pid]["proposal"])["ok"])
+setf({})
+pid = propose([fop(72, roleAccess=["role1"]), fop(71, editRoles=["role1"])])
+lock(pid, body=FORMULA)
+setf({"field_71": {"roleAccess": ["owner"]}})
+check("...and only an earlier step that closes: another one excuses nothing",
+      not builder.apply_ops(fapi, ROWS[pid]["proposal"])["ok"])
+
+setf({"field_71": {"roleAccess": ["role1"]}})
+pid = propose([fop(71, roleAccess=["role1", "role2"])])
+call(lambda: rb.approve_proposal(pid, {}, OWNER))
+lock(pid)
+res = builder.apply_ops(fapi, ROWS[pid]["proposal"])
+check("the connector says itself what it wrote", res["inverse_ops"][0]["applied"] == {"roleAccess": ["role1", "role2"]}, res)
+inv = rb.set_status(pid, {"to": "applied", "inverse_ops": res["inverse_ops"]}, TOKEN)["inverse_ops"]
+setf({"field_71": {"roleAccess": ["role1", "role2", "role3"]}})
+back, why = builder.undo_all_or_nothing(fapi, inv, {})
+check("a list a person changed since: undo changes nothing and says so", back == 0 and "changed after" in why[0]["reason"]
+      and fields(OPEN)["field_71"]["roleAccess"] == ["role1", "role2", "role3"], why)
+meta = {"kind": "field_meta.restore", "tableId": OPEN, "fieldId": 71, "restore": {"displayLabel": "A"}, "applied": {"displayLabel": "B"}}
+for now, want in (("B", True), ("C", False)):
+    setf({"field_71": {"displayLabel": now}})
+    check("any other setting, now %s: undo %s" % (now, want), (call_inverse(meta) == "") is want)
+setf({"field_71": {"displayLabel": "C"}})
+check("an inverse from before `applied` is not refused for that", call_inverse({k: v for k, v in meta.items() if k != "applied"}) == "")
+check("a switched-off setting (null) compares with an absent one",
+      call_inverse(dict(meta, restore={"unique": True}, applied={"unique": None})) == "")
+
+DOCS = open(os.path.join(ROOT, "backend", "ai_docs", "concepts.md"), encoding="utf-8").read()
+REFUSED = HUMAN_ONLY_KEYS - set(pfa.KEYS)
+for lang, end in (("EN", "always refused"), ("PL", "zawsze")):
+    ends = [i for i in range(len(DOCS)) if DOCS.startswith(end, i) and "webhookSilent" in DOCS[max(0, i - 200):i]]
+    said = {k for k in HUMAN_ONLY_KEYS if ends and "`%s`" % k in DOCS[DOCS.rindex("`ai_fill`", 0, ends[0]):ends[0]]}
+    check("concepts %s names exactly the settings the code always refuses" % lang, len(ends) == 1 and said == REFUSED, (ends, said))
+
 print("[7] other connectors")
 for scope in personal_tokens.SCOPES if hasattr(personal_tokens, "SCOPES") else ("data", "designer", "backup"):
     want = scope == "designer"

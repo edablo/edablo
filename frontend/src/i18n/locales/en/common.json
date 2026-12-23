@@ -860,6 +860,14 @@
     "failed": "Failed — please try again",
     "submit": "Set password & continue",
     "activating": "Activating…",
-    "saving": "Saving…"
+    "saving": "Saving…",
+    "checking": "Checking your link…",
+    "about": "edablo is a work panel — your team’s data and the pages built on it. You will be signed in as soon as the password is set.",
+    "invalidTitle": "Link invalid or expired",
+    "invalidBody": "Ask your administrator to send you a new link.",
+    "loadFailedTitle": "Could not open the link",
+    "tooMany": "Too many attempts. Wait a few minutes and try again.",
+    "inactive": "This account is not active. Contact your administrator.",
+    "backToSignIn": "Back to sign in"
   }
 }

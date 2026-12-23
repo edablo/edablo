@@ -25,6 +25,7 @@ from urllib.parse import urlparse
 import requests
 from .public_errors import error_kind   # T2513
 from . import mail_smtp
+from .mail_texts import DEFAULT_LANG, TEXTS, mail_lang
 from .outbound_http import secret_headers, webhook_hosts   # T2443
 from .observability.swallow import swallow
 
@@ -245,11 +246,11 @@ def _one_line(value) -> str:
     return " ".join(str(value or "").split())[:120]
 
 
-_ONE_TIME = ("The link is valid for 72 hours and can be used once. "
-             "If you did not expect this e-mail, you can ignore it.")
+_ONE_TIME = TEXTS[DEFAULT_LANG]["one_time"]
 
 
-def _wrap(title: str, lead: str, url: str, cta: str, foot: str = _ONE_TIME) -> str:
+def _wrap(title: str, lead: str, url: str, cta: str, foot: str = _ONE_TIME,
+          hint: str = TEXTS[DEFAULT_LANG]["fallback_link"]) -> str:
     """Minimal, client-safe HTML (tables/inline styles only, no external assets).
 
     T2399: every value is escaped here, once -- a workspace name such as
@@ -266,8 +267,7 @@ def _wrap(title: str, lead: str, url: str, cta: str, foot: str = _ONE_TIME) -> s
         'style="background:#f47c20;color:#ffffff;text-decoration:none;'
         'padding:11px 20px;border-radius:10px;display:inline-block;font-weight:600">'
         f'{cta}</a></p>'
-        '<p style="margin:0 0 8px;color:#6b7280">If the button does not work, paste this '
-        'link into your browser:</p>'
+        f'<p style="margin:0 0 8px;color:#6b7280">{escape(hint)}</p>'
         f'<p style="margin:0 0 20px;word-break:break-all"><a href="{url}" '
         f'style="color:#f47c20">{url}</a></p>'
         f'<p style="margin:0;color:#6b7280;font-size:12px">{escape(foot)}</p>'
@@ -275,8 +275,52 @@ def _wrap(title: str, lead: str, url: str, cta: str, foot: str = _ONE_TIME) -> s
     )
 
 
+def _words(lang, ws: str):
+    """-> (the language code, say(key, **more)). A key with a "_ws" twin takes it
+    when the company has a name."""
+    code = mail_lang(lang)
+    table = TEXTS[code]
+
+    def say(key, **more):
+        full = key + "_ws" if ws and key + "_ws" in table else key
+        return table[full].format(ws=ws, **more)
+
+    return code, say
+
+
+def _mail_html(code: str, say, title: str, lead: str, url: str, cta: str) -> str:
+    return ('<div lang="%s">' % code
+            + _wrap(title, lead, url, cta, foot=say("one_time"), hint=say("fallback_link"))
+            + "</div>")
+
+
+def invite_message(url: str, workspace_name: str = "", first_owner: bool = False,
+                   lang: str = DEFAULT_LANG) -> dict:
+    """{subject, html, text} of the invitation in `lang`."""
+    ws = _one_line(workspace_name)
+    code, say = _words(lang, ws)
+    what = say("what_owner" if first_owner else "what_member")
+    lead = f"{say('created')} {what} {say('activate')}"
+    text = (f"{say('created')}\n\n{what}\n\n{say('invite_link_line', url=url)}\n\n"
+            f"{say('valid')}")
+    return {"subject": say("invite_subject"), "text": text,
+            "html": _mail_html(code, say, say("invite_title"), lead, url, say("invite_button"))}
+
+
+def reset_message(url: str, workspace_name: str = "", lang: str = DEFAULT_LANG) -> dict:
+    """{subject, html, text} of the password-reset mail in `lang`."""
+    ws = _one_line(workspace_name)
+    code, say = _words(lang, ws)
+    text = (f"{say('reset_lead_text')}\n\n{say('reset_link_line', url=url)}\n\n"
+            f"{say('reset_foot_text')}")
+    return {"subject": say("reset_subject"), "text": text,
+            "html": _mail_html(code, say, say("reset_title"), say("reset_lead"), url,
+                               say("reset_button"))}
+
+
 def send_invite_email(tenant_id: str, email: str, token: str,
-                      workspace_name: str = "", first_owner: bool = False) -> bool:
+                      workspace_name: str = "", first_owner: bool = False,
+                      lang: str = DEFAULT_LANG) -> bool:
     """New account: "set your password" link. Returns True when the webhook accepted.
 
     T1752 S6: the mail used to say only that an account exists and that a password
@@ -288,41 +332,20 @@ def send_invite_email(tenant_id: str, email: str, token: str,
     receives a tenant lands on the setup screen with nothing built yet, and telling
     them they will "see the pages prepared for you" would be a promise nobody has
     kept yet.
+
+    T2559: `lang` is the panel language of the person who invites.
     """
     url = invite_url(tenant_id, token)
     if not url:
         return False
-    ws = _one_line(workspace_name)
-    where = f" for {ws}" if ws else ""
-    subject = f"Your edablo account{where} — set your password"
-    what = ("edablo is a panel you build for your own data. After choosing a password "
-            "you will land on a short setup screen with three ways to begin."
-            if first_owner else
-            f"edablo is the panel {ws or 'your team'} uses for its work. After choosing a "
-            "password you will see the pages prepared for your role.")
-    lead = (f"An account has been created for you{where}. {what} "
-            "Set your password to activate it and sign in.")
-    text = (f"An account has been created for you{where}.\n\n{what}\n\n"
-            f"Set your password: {url}\n\n"
-            "The link is valid for 72 hours and can be used once.")
-    return send_email(email, subject, html=_wrap("Welcome to edablo", lead, url,
-                                                 "Set your password"), text=text)
+    return send_email(email, **invite_message(url, workspace_name, first_owner, lang))
 
 
 def send_reset_email(tenant_id: str, email: str, token: str,
-                     workspace_name: str = "") -> bool:
-    """Password reset (owner-forced or self-service "Forgot password")."""
+                     workspace_name: str = "", lang: str = DEFAULT_LANG) -> bool:
+    """Password reset (owner-forced or self-service "Forgot password"). T2559: `lang`
+    is the language of the page that asked for it."""
     url = invite_url(tenant_id, token)
     if not url:
         return False
-    ws = _one_line(workspace_name)
-    where = f" for {ws}" if ws else ""
-    subject = f"Reset your edablo password{where}"
-    lead = ("We received a request to reset the password for this account. "
-            "Choose a new password using the link below.")
-    text = ("We received a request to reset the password for this account.\n\n"
-            f"Choose a new password: {url}\n\n"
-            "The link is valid for 72 hours and can be used once. If you did not "
-            "request it, you can ignore this e-mail.")
-    return send_email(email, subject, html=_wrap("Reset your password", lead, url,
-                                                 "Choose a new password"), text=text)
+    return send_email(email, **reset_message(url, workspace_name, lang))

@@ -904,6 +904,14 @@
     "failed": "Nie udało się — spróbuj ponownie",
     "submit": "Ustaw hasło i przejdź dalej",
     "activating": "Aktywowanie…",
-    "saving": "Zapisywanie…"
+    "saving": "Zapisywanie…",
+    "checking": "Sprawdzanie linku…",
+    "about": "edablo to panel do pracy: dane Twojego zespołu i zbudowane na nich strony. Po ustawieniu hasła nastąpi od razu zalogowanie.",
+    "invalidTitle": "Link jest nieprawidłowy lub wygasł",
+    "invalidBody": "Poproś administratora o nowy link.",
+    "loadFailedTitle": "Nie udało się otworzyć linku",
+    "tooMany": "Zbyt wiele prób. Odczekaj kilka minut i spróbuj ponownie.",
+    "inactive": "To konto jest nieaktywne. Skontaktuj się z administratorem.",
+    "backToSignIn": "Wróć do logowania"
   }
 }

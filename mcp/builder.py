@@ -354,7 +354,8 @@ def _field_meta_save(api, op, h):
     tid, fid = _tid(op["target"]), _target_field(op["target"])
     before, saved = _write_meta_patch(api, tid, fid, op["payload"], h)
     restore = {k: before.get(k) for k in (op["payload"] or {})}   # None = the key was not there
-    return saved, {"kind": "field_meta.restore", "tableId": tid, "fieldId": fid, "restore": restore}
+    return saved, {"kind": "field_meta.restore", "tableId": tid, "fieldId": fid, "restore": restore,
+                   "applied": dict(op["payload"] or {})}
 
 
 # ---------------------------------------------------------------- who sees a table (T2562)
@@ -382,13 +383,19 @@ def _check_access_undo(api, inv):
                        "proposal's page in edablo (Undo)")
 
 
-def _check_field_access_undo(api, inv):
-    """T2562: a role list of a field comes back only when nobody changed it since and it opens nothing."""
+def _check_field_meta_undo(api, inv):
+    """The settings of a field come back only when nobody changed them since (T2565, as the
+    panel does), and a role list only when that opens nothing (T2562). An inverse stored
+    before `applied` was recorded has nothing to compare with."""
+    applied = inv.get("applied") if isinstance(inv.get("applied"), dict) else {}
     back = {k: v or [] for k, v in (inv.get("restore") or {}).items() if k in ("roleAccess", "editRoles", "addRoles")}
-    if not back:
+    if not back and not applied:
         return
     entry = ((api("GET", f"/api/field-meta/{inv['tableId']}") or {}).get("fields") or {}) \
         .get(f"field_{inv['fieldId']}") or {}
+    moved = [k for k, v in applied.items() if entry.get(k) != v]
+    if moved:
+        raise Stranded(f"field {inv['fieldId']} of table {inv['tableId']}: {', '.join(moved)} changed after it was applied")
     for k, old in back.items():
         now = entry.get(k) or []
         if now and (not old or set(old) - set(now) - {"owner"}):
@@ -611,7 +618,7 @@ def check_inverse(api, inv):
     elif k == "table_access.restore":
         _check_access_undo(api, inv)
     elif k == "field_meta.restore":
-        _check_field_access_undo(api, inv)
+        _check_field_meta_undo(api, inv)
     elif k == "page.restore_menu":
         if _page_gone(api, inv["pageId"]):
             raise Stranded(PAGE_GONE % inv["pageId"])

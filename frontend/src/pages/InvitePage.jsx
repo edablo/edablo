@@ -34,12 +34,11 @@ export default function InvitePage() {
   const navigate  = useNavigate();
   const { setUser } = useAuth();
 
-  const [phase, setPhase] = useState("loading");   // loading | ready | invalid
+  const [phase, setPhase] = useState("loading");   // loading | ready | invalid | tooMany | unavailable
   const [email, setEmail] = useState("");
   const [returning, setReturning] = useState(false);   // T2559: password reset, not an invite
-  // The invite screen is English; only the reset wording follows the language.
-  const { t: tc, i18n } = useTranslation("common");
-  const t = returning ? tc : i18n.getFixedT("en", "common");
+  // T2559: every state of this page follows the chosen or the browser's language.
+  const { t } = useTranslation("common");
   const [pw1, setPw1]     = useState("");
   const [pw2, setPw2]     = useState("");
   const [show1, setShow1] = useState(false);
@@ -51,7 +50,11 @@ export default function InvitePage() {
     let alive = true;
     getInvite(token)
       .then(d => { if (alive) { setEmail(d.email || ""); setReturning(!!d.returning); setPhase("ready"); } })
-      .catch(()  => { if (alive) setPhase("invalid"); });
+      .catch(err => {
+        if (!alive) return;
+        // Only a 404 says anything about the link itself.
+        setPhase(err?.status === 404 ? "invalid" : err?.status === 429 ? "tooMany" : "unavailable");
+      });
     return () => { alive = false; };
   }, [token]);
 
@@ -75,7 +78,10 @@ export default function InvitePage() {
       const target = await resolveFirstPage();
       navigate(target, { replace: true });
     } catch (err) {
-      setError(err?.message || t("setPassword.failed"));
+      // The server's sentences are English, so the status picks our own.
+      if (err?.status === 404) return setPhase("invalid");     // used or replaced meanwhile
+      setError(t(err?.status === 403 ? "setPassword.inactive"
+                 : err?.status === 429 ? "setPassword.tooMany" : "setPassword.failed"));
       setBusy(false);
     }
   };
@@ -85,23 +91,26 @@ export default function InvitePage() {
       <div className="bg-surface rounded-2xl shadow-sm border border-line w-full max-w-sm p-8">
 
         {phase === "loading" && (
-          <p className="text-sm text-fg-muted text-center py-8">Checking your invite…</p>
+          <p className="text-sm text-fg-muted text-center py-8">{t("setPassword.checking")}</p>
         )}
 
-        {phase === "invalid" && (
+        {(phase === "invalid" || phase === "tooMany" || phase === "unavailable") && (
           <div className="text-center py-4">
             <div className="w-12 h-12 rounded-full flex items-center justify-center mx-auto mb-3"
                  style={{ background: '#fef2f2', border: '1.5px solid #fecaca' }}>
               <AlertTriangle size={22} className="text-red-500" />
             </div>
-            <h1 className="text-lg font-semibold text-fg">Link invalid or expired</h1>
+            <h1 className="text-lg font-semibold text-fg">
+              {t(phase === "invalid" ? "setPassword.invalidTitle" : "setPassword.loadFailedTitle")}
+            </h1>
             <p className="text-sm text-fg-muted mt-1">
-              Ask your administrator to send you a new invite link.
+              {t(phase === "invalid" ? "setPassword.invalidBody"
+                 : phase === "tooMany" ? "setPassword.tooMany" : "setPassword.failed")}
             </p>
             <button onClick={() => navigate("/login", { replace: true })}
               className="mt-5 w-full text-accent-fg rounded-xl py-3 text-sm font-semibold hover:opacity-90 transition-opacity"
               style={{ background: ACCENT }}>
-              Back to sign in
+              {t("setPassword.backToSignIn")}
             </button>
           </div>
         )}
@@ -122,10 +131,7 @@ export default function InvitePage() {
                 unexplained "set your password" screen as a reason to close the
                 tab, so one sentence names the thing and the next screen. */}
             {!returning && (
-              <p className="text-xs text-fg-faint mt-2">
-                edablo is a work panel — your team’s data and the pages built on it.
-                You will be signed in as soon as the password is set.
-              </p>
+              <p className="text-xs text-fg-faint mt-2">{t("setPassword.about")}</p>
             )}
           </div>
 

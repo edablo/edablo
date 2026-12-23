@@ -861,6 +861,14 @@
     "failed": "No se pudo completar: inténtalo de nuevo",
     "submit": "Guardar contraseña y continuar",
     "activating": "Activando…",
-    "saving": "Guardando…"
+    "saving": "Guardando…",
+    "checking": "Comprobando el enlace…",
+    "about": "edablo es un panel de trabajo: los datos de tu equipo y las páginas creadas con ellos. En cuanto establezcas la contraseña, iniciarás sesión.",
+    "invalidTitle": "Enlace no válido o caducado",
+    "invalidBody": "Pide a tu administrador que te envíe un enlace nuevo.",
+    "loadFailedTitle": "No se pudo abrir el enlace",
+    "tooMany": "Demasiados intentos. Espera unos minutos y vuelve a intentarlo.",
+    "inactive": "Esta cuenta no está activa. Ponte en contacto con tu administrador.",
+    "backToSignIn": "Volver al inicio de sesión"
   }
 }

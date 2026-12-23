@@ -860,6 +860,14 @@
     "failed": "Fehlgeschlagen — bitte erneut versuchen",
     "submit": "Passwort speichern und weiter",
     "activating": "Wird aktiviert…",
-    "saving": "Wird gespeichert…"
+    "saving": "Wird gespeichert…",
+    "checking": "Link wird geprüft…",
+    "about": "edablo ist ein Arbeitspanel: die Daten Ihres Teams und die darauf aufgebauten Seiten. Sobald das Passwort festgelegt ist, werden Sie angemeldet.",
+    "invalidTitle": "Link ungültig oder abgelaufen",
+    "invalidBody": "Bitten Sie Ihren Administrator um einen neuen Link.",
+    "loadFailedTitle": "Der Link konnte nicht geöffnet werden",
+    "tooMany": "Zu viele Versuche. Warten Sie ein paar Minuten und versuchen Sie es erneut.",
+    "inactive": "Dieses Konto ist nicht aktiv. Wenden Sie sich an Ihren Administrator.",
+    "backToSignIn": "Zurück zur Anmeldung"
   }
 }

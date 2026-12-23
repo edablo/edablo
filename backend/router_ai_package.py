@@ -15,7 +15,7 @@ import copy
 from fastapi import APIRouter, Depends, HTTPException
 
 from .deps import get_current_user
-from . import ai_proposals, proposal_package, proposal_package_store
+from . import ai_proposals, proposal_access, proposal_package, proposal_package_store
 from . import sse as sse_manager
 from .proposal import LiveContext, OpError, validate_proposal_semantic
 from .router_ai_builder import (_login, _preview_url_static, _require, _require_row, _tenant,
@@ -232,6 +232,7 @@ def drop_part(pid: str, body: dict, current=Depends(get_current_user)):
         msg = str(e)
         reasons = [r[2:] for r in msg.split("\n") if r.startswith("- ")] or [msg]
         raise HTTPException(409, "This part cannot be taken out: " + "; ".join(reasons))
+    proposal_access.after_drop(norm, prop)   # T2565: without its only opening step it is no longer `high`
     desc = row.get("description")
     if isinstance(desc, list):
         desc = [d for i, d in enumerate(desc) if i != index]

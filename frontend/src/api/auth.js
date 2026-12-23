@@ -4,6 +4,7 @@
 
 import { apiFetch, apiGet, apiPut } from './client';
 import { rememberSession } from '../state/sessionHint';   // T1783
+import { uiLang } from '../i18n';
 
 /**
  * Pobiera dane zalogowanego użytkownika.
@@ -99,7 +100,8 @@ export async function getInvite(token) {
     noOfflineReport: true, timeoutMs: 0,
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data?.detail || "This invite link is invalid or has expired");
+  if (!res.ok) throw Object.assign(new Error(data?.detail || "This invite link is invalid or has expired"),
+                                   { status: res.status });
   return data;
 }
 
@@ -116,7 +118,8 @@ export async function acceptInvite(token, newPassword) {
     timeoutMs: 0,
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data?.detail || data?.error || "Failed to set password");
+  if (!res.ok) throw Object.assign(new Error(data?.detail || data?.error || "Failed to set password"),
+                                   { status: res.status });
   return data;
 }
 
@@ -129,7 +132,7 @@ export async function requestPasswordReset(email) {
   const res = await apiFetch("/api/auth/forgot-password", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ email }),
+    body: JSON.stringify({ email, lang: uiLang() }),
     noOfflineReport: true,
     timeoutMs: 0,
   });
