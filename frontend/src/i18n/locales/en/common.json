@@ -843,5 +843,23 @@
   "publicDemo": {
     "title": "Public demo",
     "body": "Everything here is made up, and all changes are wiped every night."
+  },
+  "setPassword": {
+    "inviteTitle": "Set your password",
+    "inviteIntro": "Welcome — choose a password to activate your account.",
+    "resetTitle": "Set a new password",
+    "resetIntro": "Choose a new password for your account.",
+    "email": "Email",
+    "newPassword": "New password (min 8 characters)",
+    "confirmPassword": "Confirm password",
+    "needed_one": "{{count}} more character needed",
+    "needed_other": "{{count}} more characters needed",
+    "mismatch": "Passwords do not match",
+    "match": "Passwords match",
+    "tooShort": "Password must be at least 8 characters",
+    "failed": "Failed — please try again",
+    "submit": "Set password & continue",
+    "activating": "Activating…",
+    "saving": "Saving…"
   }
 }

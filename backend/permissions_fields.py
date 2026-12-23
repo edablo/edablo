@@ -46,7 +46,7 @@ from .permissions_common import FieldMetaUnreadable, _field_meta_fields, coerce_
 
 
 
-def field_role_blocked_cols(table_id, roles, tenant_id=None):
+def field_role_blocked_cols(table_id, roles, tenant_id=None, if_open=False):
     """Set of field cols ('field_XXXX') whose field_meta.roleAccess excludes the
     user (T56: ``roles`` is a SET). 'owner' in roles -> none blocked; roleAccess
     empty/absent -> not blocked; otherwise blocked unless at least one of the
@@ -63,7 +63,10 @@ def field_role_blocked_cols(table_id, roles, tenant_id=None):
     dependency in another table is judged against THAT table's field_meta.
     A derived field with its OWN roleAccess is judged by that list alone (the
     designer's explicit decision wins over inheritance). The primary field is
-    deliberately not exempt."""
+    deliberately not exempt.
+
+    T2562: ``if_open`` answers for the day this table is open to the roles (a proposal
+    that opens it says what stays hidden). A description only, never a gate."""
     roleset = roles if isinstance(roles, set) else coerce_roles(roles)
     if 'owner' in roleset or not table_id:
         return set()
@@ -77,6 +80,8 @@ def field_role_blocked_cols(table_id, roles, tenant_id=None):
     # function behaves exactly as before (no extra I/O beyond one stat).
     from .table_access import hidden_tables
     hidden = hidden_tables(roleset, tenant_id)
+    if if_open:
+        hidden = set(hidden) - {tid}
 
     def direct_blocked(t):
         s = direct_cache.get(t)

@@ -885,5 +885,25 @@
   "publicDemo": {
     "title": "Publiczne demo",
     "body": "Wszystkie dane są zmyślone, a zmiany znikają każdej nocy."
+  },
+  "setPassword": {
+    "inviteTitle": "Ustaw hasło",
+    "inviteIntro": "Witaj — wybierz hasło, aby aktywować konto.",
+    "resetTitle": "Ustaw nowe hasło",
+    "resetIntro": "Wybierz nowe hasło do swojego konta.",
+    "email": "E-mail",
+    "newPassword": "Nowe hasło (min. 8 znaków)",
+    "confirmPassword": "Powtórz hasło",
+    "needed_one": "Brakuje jeszcze {{count}} znaku",
+    "needed_few": "Brakuje jeszcze {{count}} znaków",
+    "needed_many": "Brakuje jeszcze {{count}} znaków",
+    "needed_other": "Brakuje jeszcze {{count}} znaku",
+    "mismatch": "Hasła się różnią",
+    "match": "Hasła są takie same",
+    "tooShort": "Hasło musi mieć co najmniej 8 znaków",
+    "failed": "Nie udało się — spróbuj ponownie",
+    "submit": "Ustaw hasło i przejdź dalej",
+    "activating": "Aktywowanie…",
+    "saving": "Zapisywanie…"
   }
 }

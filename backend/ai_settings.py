@@ -81,7 +81,7 @@ DEFAULT_DATA_CHAT = False
 
 DEFAULTS = {"enabled": DEFAULT_ENABLED, "daily_calls": 0, "daily_tokens": 0,
             "user_daily_calls": 0, "features": {}, "high_risk_ops": DEFAULT_HIGH_RISK,
-            "high_risk_connector": False, "data_chat": DEFAULT_DATA_CHAT}
+            "high_risk_connector": False, "access_connector": False, "data_chat": DEFAULT_DATA_CHAT}
 
 
 def _path(tenant_id):
@@ -231,6 +231,7 @@ def load(tenant_id):
     cfg["enabled"] = raw.get("enabled", DEFAULT_ENABLED) is not False
     cfg["high_risk_ops"] = raw.get("high_risk_ops") is True
     cfg["high_risk_connector"] = raw.get("high_risk_connector") is True   # T2227
+    cfg["access_connector"] = raw.get("access_connector") is True   # T2562
     cfg["data_chat"] = raw.get("data_chat") is True
     for k in LIMIT_KEYS:
         cfg[k] = _int0(raw.get(k))
@@ -277,6 +278,7 @@ def save(tenant_id, cfg):
     clean = {"enabled": cfg.get("enabled", DEFAULT_ENABLED) is not False,
              "high_risk_ops": cfg.get("high_risk_ops") is True,
              "high_risk_connector": cfg.get("high_risk_connector") is True,   # T2227
+             "access_connector": cfg.get("access_connector") is True,   # T2562: who sees a table (proposal_access)
              "data_chat": cfg.get("data_chat") is True}
     for k in LIMIT_KEYS:
         clean[k] = _int0(cfg.get(k))

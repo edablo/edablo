@@ -26,7 +26,7 @@
 #
 # Pure: names come through a small object (LiveNames here, a fake in the test).
 
-from . import ai_backup
+from . import ai_backup, proposal_access, proposal_field_access, proposal_visibility
 from .select_options_plan import plan as option_plan   # T2302
 
 MAX_DETAILS = 12
@@ -283,6 +283,18 @@ class LiveNames:
             return swallowed("proposal_describe.table", None, table=tid)
         return None if not name or str(name).startswith("table ") else str(name)
 
+    def table_access(self, op):   # T2562
+        return proposal_access.facts(self.current.get("tenant_id"), op)
+
+    def role_labels(self):
+        from .roles_pool import active_slots
+        from .tenant_settings import load_tenant_roles
+        cfg = load_tenant_roles(self.current.get("tenant_id"))
+        return {r: (cfg.get(r) or {}).get("label") or r for r in active_slots(cfg)}
+
+    def field_access(self, op):
+        return proposal_field_access.facts(self.current.get("tenant_id"), op)
+
     def field(self, tid, fid):
         """{"name", "type"} of a field, or None."""
         try:
@@ -473,7 +485,7 @@ def _d_table_create(op, f, n):
     names = [str(x) for x in p.get("fields") or []] if isinstance(p.get("fields"), list) else []
     if names:   # T2517: born with these text fields and no rows
         text += " with the %s %s" % ("fields" if len(names) > 1 else "field", ", ".join(q(x) for x in names))
-    return {"icon": "table", "text": text, "details": [NEW_TABLE_CLOSED]}
+    return {"icon": "table", "text": text, "details": [] if f.get("opened") else [NEW_TABLE_CLOSED]}
 
 
 def _d_field_create(op, f, n):
@@ -516,6 +528,8 @@ def _d_field_update(op, f, n):
 
 
 def _d_field_meta(op, f, n):
+    if proposal_field_access.is_access(op):   # T2562
+        return proposal_field_access.describe(op, f, n)
     t, p = op.get("target") or {}, op.get("payload") or {}
     parts = ["%s off" % k if v is None or v is False else (k if v is True else "%s = %s" % (k, show_value(v)))
              for k, v in sorted(p.items())]
@@ -638,6 +652,7 @@ def _d_automation(op, f, n):
 
 
 DESCRIBERS = {
+    "table_access.save": proposal_access.describe,   # T2562
     "table.create": _d_table_create, "field.create": _d_field_create, "field.update": _d_field_update,
     "field_meta.save": _d_field_meta, "field.type_change": _d_type_change, "field.delete": _d_field_delete,
     "table.delete": _d_table_delete, "page.delete": _d_page_delete, "page.create": _d_page,
@@ -663,7 +678,7 @@ def render(op, facts, names):
     facts = facts if isinstance(facts, dict) else {}
     n = _N(names, facts)
     fn = DESCRIBERS.get((op or {}).get("kind"), _fallback)
-    item = dict(fn(op or {}, facts, n), kind=(op or {}).get("kind"))
+    item = dict(proposal_visibility.add(fn(op or {}, facts, n), facts.get("visibility")), kind=(op or {}).get("kind"))
     if item.get("details"):
         more = len(item["details"]) - MAX_DETAILS
         if more > 0:
@@ -674,6 +689,7 @@ def render(op, facts, names):
 # ── facts: gathered once, when the proposal is made ──────────────────────────
 
 _SKIND = {"page.save": "page", "record_layout.save": "record_layout"}
+_VISIBLE = ("page.create", "page.save", "sidebar.save", "record_layout.save", "record_form.save")
 
 
 def gather(op, names, before=None, label=None):
@@ -734,6 +750,15 @@ def gather(op, names, before=None, label=None):
                     if part.get("tableId"):
                         note_table(part["tableId"])
         facts["change"] = diff
+    if kind == proposal_access.KIND:   # T2562
+        facts["access"] = _safe(names.table_access, op)
+    if proposal_field_access.is_access(op):
+        facts["access"] = _safe(names.field_access, op)
+    if kind in _VISIBLE:   # T2562
+        roles = _safe(names.role_labels)
+        lines = proposal_visibility.changes(kind, before if isinstance(before, dict) else None, p, roles) if roles else []
+        if lines:
+            facts["visibility"] = lines
     if kind == "sidebar.save":
         facts["menu"] = menu_changes(before if isinstance(before, dict) else None, p)
     if snap:
@@ -746,6 +771,10 @@ def gather_all(proposal, names, befores=None, labels=None):
     befores, labels = befores or {}, labels or {}
     ops = (proposal or {}).get("ops") or []
     out = [gather(op, names, befores.get(i), labels.get(i)) for i, op in enumerate(ops)]
+    opened = proposal_access.opened_tables(ops)   # T2562: a new table the same proposal opens
+    for op, f in zip(ops, out):
+        if isinstance(op, dict) and op.get("kind") == "table.create" and op.get("as") in opened:
+            f["opened"] = True
     # T2260: a page this proposal ALSO puts in the menu is named by that entry,
     # not called unlisted because the draft menu does not have it yet.
     menu = {}

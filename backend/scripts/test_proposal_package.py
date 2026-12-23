@@ -235,9 +235,9 @@ both("a page naming a field hidden from this role",
      op("page.create", {"pageId": "x_new"}, page("938", "field_7013")),
      [op("page.create", {"pageId": "x_new"}, page("938", "field_7013"))], "field_7013")
 both("a setting only a person may change",
-     op("field_meta.save", {"tableId": 938, "fieldId": 7012}, {"roleAccess": {"driver": "edit"}}),
+     op("field_meta.save", {"tableId": 938, "fieldId": 7012}, {"ai_fill": {"enabled": True}}),
      [op("field_meta.save", {"tableId": "$table:tools", "fieldId": "$field:tools.Serial"},
-         {"roleAccess": {"driver": "edit"}})], "may not change")
+         {"ai_fill": {"enabled": True}})], "may not change")
 why = refused({"ops": [TOOLS, op("row.update", {"tableId": "$table:tools", "rowId": 1}, {"Tool": "x"})]})
 check("C a kind that may not point at an earlier step (row.update) is refused", why and "cannot point" in why, why)
 why = refused({"ops": [TOOLS, op("automation.create", {"automation": "new"},

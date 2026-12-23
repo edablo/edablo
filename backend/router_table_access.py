@@ -59,6 +59,8 @@ def put_table_access(table_id: str, body: dict = Body(...), current=Depends(get_
     unknown = [r for r in roles if not (isinstance(r, str) and r.strip().lower() in ROLE_POOL)]
     if unknown:
         raise HTTPException(422, "unknown role slot(s): %s" % ", ".join(map(str, unknown)))
+    from .pat_inverse_guard import guard_table_access   # T2562: a token only through its proposal
+    guard_table_access(current, tid, roles)
     try:
         set_table_roles(tenant_id, tid, roles, _actor(current))
     except TableAccessUnreadable as exc:

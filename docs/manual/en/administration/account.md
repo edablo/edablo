@@ -75,7 +75,7 @@ If two-factor sign-in is on, type the 6-digit code or a recovery code and click 
 
 1. Click **Forgot password?** below the sign-in button.
 2. Type your e-mail and click **Send reset link**.
-3. Open the link in the mail within 72 hours and choose a new password.
+3. Open the link in the mail within 72 hours. The page **Set a new password** opens: type the new password twice and click **Set password & continue**.
 
 The screen gives the same answer for every address. It does not say whether an account exists. You can ask 3 times an hour. If the installation sends no mail, ask the owner for a link.
 

@@ -68,13 +68,13 @@ check("a proposal that created nothing has no dependents",
       not ap.depends_on(ap.created_objects([{"kind": "sidebar.restore"}]), p2))
 
 print("[2] inverse ops contract (shared with state/proposalApply.js, T2073)")
-check("the fourteen kinds (nine of T2073 + three high-risk restores of T2113 + field_meta.restore of T2116"
+check("the fifteen kinds (T2562 table_access.restore, nine of T2073 + three high-risk restores of T2113 + field_meta.restore of T2116"
       " + page.restore_menu of T2228)",
       set(ap.INVERSE_KINDS) == {
     "row.delete", "row.patch", "table.delete_if_seed", "field.delete_if_empty", "field.patch",
     "page.delete_orphan", "page.restore", "sidebar.restore", "collection.restore",
     "field.restore_type", "field.restore_trashed", "table.restore_trashed", "field_meta.restore",
-    "page.restore_menu"})
+    "page.restore_menu", "table_access.restore"})
 # T2116: the panel's list and this one are the same set -- a kind the client
 # produces and the server refuses would make every such apply fail at `applied`.
 import re as _re  # noqa: E402

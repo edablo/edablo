@@ -57,9 +57,9 @@ def _in_publish(tenant_id, page_id, slots, draft_full, live_full):
     return set(_open_to(page_id, slots, draft_full)) - set(live) != set()
 
 
-def closed_in_draft(tenant_id, label_of):
+def closed_in_draft(tenant_id, label_of, changed_only=True):
     """[{id, label, tables: [{id, allowed, missing}]}] over the menu pages this
-    Publish touches: a widget shows the table to `missing`, and the table is not
+    Publish touches (all of them with changed_only=False, T2562): a widget shows the table to `missing`, and the table is not
     open to them. [] when every role sees what its pages show."""
     rules = access_rules(tenant_id)
     if not rules:
@@ -69,7 +69,7 @@ def closed_in_draft(tenant_id, label_of):
     out = []
     for pid in menu_page_ids(full):
         cfg = _load(os.path.join(page_configs_dir(tenant_id, NS_DRAFT), pid + ".json"))
-        if not isinstance(cfg, dict) or not _in_publish(tenant_id, pid, slots, full, live_full):
+        if not isinstance(cfg, dict) or (changed_only and not _in_publish(tenant_id, pid, slots, full, live_full)):
             continue
         missing = {}
         for role in _open_to(pid, slots, full):

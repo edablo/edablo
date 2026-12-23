@@ -269,10 +269,10 @@ async def live():
               "edablo_file_put", "edablo_file_remove"}
     check("CONTROL the data scope offers the 7 tools that change data", writes <= set(names), names)
     check("read-only mode offers none of them", not writes & set(ro) and "edablo_search" in ro, ro)
-    des = {"edablo_pages", "edablo_docs", "edablo_propose", "edablo_apply", "edablo_undo"}
+    des = {"edablo_access", "edablo_pages", "edablo_docs", "edablo_propose", "edablo_apply", "edablo_undo"}
     check("the data scope has no designer tool", not des & set(names), names)
     fixed = f"http://127.0.0.1:{P_DES}/mcp/{SECRET}"
-    check("CONTROL the designer scope has all five", des <= set(await tools(fixed, "")))
+    check("CONTROL the designer scope has all six", des <= set(await tools(fixed, "")))
     err, t = await call(f"http://127.0.0.1:{P_RO}/mcp", TOK["owner"], "edablo_update", {"table": "7", "id": 1, "values": {"Name": "B"}, "confirm": True})
     check("read-only mode: calling a write tool by name fails", err, t)
 

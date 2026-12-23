@@ -32,6 +32,9 @@ class Names:
     P = {"x_real": "Realizacja test"}
     O = {("938", "11"): ["W produkcji", "Zrealizowane"]}
 
+    def role_labels(self):   # T2562
+        return {"owner": "Owner", "role1": "Office"}
+
     def table(self, tid):
         return self.T.get(str(tid))
 

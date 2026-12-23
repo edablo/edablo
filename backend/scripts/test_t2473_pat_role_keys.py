@@ -38,6 +38,7 @@ def proposal(payload):
          "target": {"tableId": 100, "fieldId": 501}, "payload": payload}]}
 
 
+ROLE_KEYS = ("roleAccess", "editRoles", "addRoles")   # T2562: proposed alone; judged by proposal_field_access
 print("the proposal")
 for k, v in KEYS.items():
     for val in (v, None):
@@ -49,7 +50,11 @@ for k, v in KEYS.items():
         check("%s = %s refused, by name" % (k, "null" if val is None else "value"), k in got)
 check("an ordinary setting still passes", bool(validate_proposal(proposal({"location": True, "required": True}))))
 
+for k in ROLE_KEYS:
+    check("%s alone in its op has the right shape" % k, bool(validate_proposal(proposal({k: ["role1"]}))))
+
 print("the route")
+REAL_GUARD = G.guard_field_meta_put
 PATH = os.path.join(tempfile.mkdtemp(prefix="t2473_"), "100.json")
 RF._fm_path = lambda tid, tenant: PATH
 RF.require_table_in_tenant = lambda *a, **k: None
@@ -57,7 +62,8 @@ G.guard_field_meta_put = lambda *a, **k: None      # the proposal guard is judge
 START = {"_v": 1, "tableId": 100, "fields": {"field_501": {"displayLabel": "A", "roleAccess": ["role2"], "webhookSilent": True}}}
 
 
-def put(entry, pat):
+def put(entry, pat, real=False):
+    G.guard_field_meta_put = REAL_GUARD if real else (lambda *a, **k: None)
     with open(PATH, "w", encoding="utf-8") as f:
         json.dump(START, f)
     sess = {"login": "o@example.com"}
@@ -75,9 +81,9 @@ def put(entry, pat):
 BASE = START["fields"]["field_501"]
 for k, v in KEYS.items():
     new = dict(BASE, **{k: v}) if k != "webhookSilent" else {x: y for x, y in BASE.items() if x != k}
-    check("owner's token changes %s -> 403" % k, put(new, True) == 403)
+    check("owner's token changes %s -> 403" % k, put(new, True, real=k in ROLE_KEYS) == 403)
     check("...the owner in the panel -> 200", put(new, False) == 200)
-check("token drops roleAccess -> 403", put({"displayLabel": "A", "webhookSilent": True}, True) == 403)
+check("token drops roleAccess -> 403", put({"displayLabel": "A", "webhookSilent": True}, True, real=True) == 403)
 check("token drops the whole entry -> 403", put(None, True) == 403)
 check("token changes the label, the rest carried along -> 200", put(dict(BASE, displayLabel="B"), True) == 200)
 

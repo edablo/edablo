@@ -142,6 +142,12 @@ export function summarizeOps(ops, ctx = {}) {
                      text: `Settings of ${fieldName(ctx, t.tableId, t.fieldId)} in ${tableName(ctx, t.tableId)}: ${parts.join(', ')}` });
         break;
       }
+      case 'table_access.save': {   // T2562: the server's description names the roles
+        const roles = Array.isArray(p.roles) ? p.roles : [];
+        const who = !roles.length ? 'everyone in the workspace' : (roles.filter(r => r !== 'owner').join(', ') || 'only the owner');
+        items.push({ kind: op.kind, icon: 'access', tableId: t.tableId, text: `Who sees ${tableName(ctx, t.tableId)}: ${who}` });
+        break;
+      }
       // T2113: the high-risk ops say what is LOST, in the first words.
       case 'field.type_change': {
         const to = p.type || p.target_type || '?';

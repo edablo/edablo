@@ -143,8 +143,10 @@ def create_for_row(row_id: int, tenant_id: str = None, table_id: int = None,
 
 
 def peek(token: str, tenant_id: str = None) -> dict | None:
-    """Resolve a token to {row_id, email, tenant_id} if valid (present + not
-    expired), else None. Read-only. The HOST decides the tenant, and the token is
+    """Resolve a token to {row_id, email, tenant_id, returning} if valid (present +
+    not expired), else None. `returning` (T2559) picks the wording of the page:
+    the account was in use before, so the person is choosing a NEW password.
+    Read-only. The HOST decides the tenant, and the token is
     looked up among that tenant's own rows only, by its hash (or, for a link an older
     release minted, its plaintext). Expiry is part of the match."""
     tok = (token or "").strip()
@@ -167,12 +169,20 @@ def peek(token: str, tenant_id: str = None) -> dict | None:
     try:
         with closing(pg_connect(connect_timeout=5)) as conn:
             with conn.cursor() as cur:
+                # Not "has a password": an invited account gets an unusable random
+                # one at once. A first invite leaves must_reset set and no sign-in.
                 cur.execute(
-                    f"SELECT {fmap['email']} FROM database_table_{tid} "
+                    f"SELECT {fmap['email']}, {fmap.get('must_reset') or 'NULL'}, "
+                    f"{fmap.get('last_login') or 'NULL'} FROM database_table_{tid} "
                     f"WHERE id = %s AND NOT trashed LIMIT 1", (row_id,))
                 r = cur.fetchone()
     except Exception:
         return None
     if not r:
         return None
-    return {"row_id": row_id, "email": (r[0] or "").strip().lower(), "tenant_id": tkey}
+    email, must_reset, last_login = r
+    # must_reset alone is not enough: the operator's "send reset" (router_customers)
+    # sets it on accounts in use, and those have signed in.
+    returning = bool(last_login) or (bool(fmap.get("must_reset")) and not must_reset)
+    return {"row_id": row_id, "email": (email or "").strip().lower(), "tenant_id": tkey,
+            "returning": returning}

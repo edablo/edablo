@@ -843,5 +843,24 @@
   "publicDemo": {
     "title": "Demo pública",
     "body": "Todos los datos son inventados y los cambios se borran cada noche."
+  },
+  "setPassword": {
+    "inviteTitle": "Establece tu contraseña",
+    "inviteIntro": "Te damos la bienvenida: elige una contraseña para activar tu cuenta.",
+    "resetTitle": "Establece una nueva contraseña",
+    "resetIntro": "Elige una nueva contraseña para tu cuenta.",
+    "email": "Correo electrónico",
+    "newPassword": "Nueva contraseña (mín. 8 caracteres)",
+    "confirmPassword": "Confirmar contraseña",
+    "needed_one": "Falta {{count}} carácter",
+    "needed_many": "Faltan {{count}} caracteres",
+    "needed_other": "Faltan {{count}} caracteres",
+    "mismatch": "Las contraseñas no coinciden",
+    "match": "Las contraseñas coinciden",
+    "tooShort": "La contraseña debe tener al menos 8 caracteres",
+    "failed": "No se pudo completar: inténtalo de nuevo",
+    "submit": "Guardar contraseña y continuar",
+    "activating": "Activando…",
+    "saving": "Guardando…"
   }
 }

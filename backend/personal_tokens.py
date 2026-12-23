@@ -146,6 +146,8 @@ _ALLOW_DESIGNER = (
     ("PUT",    r"/api/record-layouts/\d+"),
     ("PUT",    r"/api/record-forms/\d+"),
     ("PUT",    r"/api/field-meta/\d+"),     # T2116 field_meta.save; pat_inverse_guard holds it to the proposal
+    ("GET",    r"/api/table-access"),       # T2562: read by the undo; the routes are owner-only
+    ("PUT",    r"/api/table-access/\d+"),   # T2562 table_access.save; pat_inverse_guard holds it to the proposal
     # inverses ONLY (conditional: seed-only table, empty field, orphan draft page)
     ("DELETE", r"/api/raw/tables/\d+"),
     ("DELETE", r"/api/raw/tables/\d+/fields/\d+"),
@@ -175,6 +177,7 @@ _ALLOW_DESIGNER = (
     ("POST",   r"/api/ai-builder/proposals/prp_[0-9a-f]{12}/status"),
     ("GET",    r"/api/ai-builder/pages"),
     ("GET",    r"/api/ai-builder/config"),
+    ("GET",    r"/api/ai-builder/access"),   # T2562: read, who sees what and why (the route is owner-only)
     ("GET",    r"/api/ai-builder/docs"),
     ("GET",    r"/api/ai-builder/docs/resource"),
 )

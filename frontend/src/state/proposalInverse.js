@@ -12,6 +12,7 @@ import { patchBrRecord, deleteBrRow } from '../api/baserow';
 import { apiGet, apiPost, apiPatch, apiPut, apiDelete } from '../api/client';
 import { getProposalBackup, getProposalUndoPlan } from '../api/aiBuilder';
 import { writeMetaPatch, fieldMetaChangedSince } from './proposalFieldMeta';
+import { writeTableRoles, tableAccessChangedSince } from './proposalAccess';
 import { outcomeUnknown, restoreDefinition, restoreValue, trashGone, fieldsAddedSince, fieldHoldsData,
          rowCount, checkInverse, optionsInUseDropped, createdRowTouched } from './proposalProbe';
 
@@ -161,6 +162,12 @@ export async function runInverse(inv, headers, { lenient = false } = {}) {
       const why = await fieldMetaChangedSince(inv);   // T2452
       if (why) throw why;
       return writeMetaPatch(inv.tableId, inv.fieldId, inv.restore || {}, h);
+    }
+    case 'table_access.restore': {   // T2562
+      const why = await tableAccessChangedSince(inv);
+      if (why) throw why;
+      if (!Array.isArray(inv.restore?.roles)) throw new Error('table_access.save: the access before this change is not recorded');
+      return writeTableRoles(inv.tableId, inv.restore.roles, h);
     }
     case 'field.patch': {
       // T2450: also on Ctrl+Z (no precheck): never drop an option cells use now.

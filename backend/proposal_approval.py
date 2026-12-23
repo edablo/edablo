@@ -35,7 +35,7 @@ def take(tid, pid):
         raise HTTPException(403, {"code": "approval_required", "preview": url,
                             "message": "Not applied: a high-risk proposal is applied by a connector "
                             "only after a person approved it in the panel. Ask the user to open %s, "
-                            "check what it removes and click \"Approve for the assistant\" "
+                            "check what it does and click \"Approve for the assistant\" "
                             "(good for %d minutes, one apply); then call again."
                             % (url, ai_proposals.APPROVAL_MINUTES)})
     return appr.get("name") or ""
@@ -60,8 +60,12 @@ def approve(pid, body, current):
     if effective_role(current) != "owner" and (row.get("created_by") or "") != rb._login(current):
         raise HTTPException(403, "A high-risk proposal is approved by a workspace owner or by the "
                                  "person whose assistant proposed it.")
-    ctx = rb.LiveContext(current)
-    if not ctx.high_risk_connector_enabled():
+    from . import proposal_access   # T2562: who sees a table has its own switch, and the owner alone decides
+    if proposal_access.governs(prop):
+        why = proposal_access.connector_refusal(current, pid)
+        if why:
+            raise HTTPException(403, why)
+    elif not rb.LiveContext(current).high_risk_connector_enabled():
         raise HTTPException(403, "Not approved: the connector may apply high-risk changes only when "
                                  "the owner allows it under Workspace > AI. Apply it on this page instead.")
     if row.get("status") not in ("proposed", "failed"):

@@ -66,7 +66,7 @@ import time
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
 
-from . import ai_backup, ai_proposals, proposal_describe, proposal_freshness, proposal_supersede, proposal_package
+from . import ai_backup, ai_proposals, proposal_describe, proposal_freshness, proposal_supersede, proposal_package, proposal_access
 from . import sse as sse_manager
 from .builder_read import READ_KINDS as _READ_KINDS, BadTarget as _BadTarget, served as _served
 from .deps import get_current_user
@@ -432,6 +432,7 @@ async def propose_core(body, current, preview_url, data_only=False, row_labels=N
 
     def _store():   # T2434: sync DB/file I/O off the event loop (also the validation above)
         _stamp_base_revs(norm, _tenant(current))
+        proposal_access.stamp(norm, current)   # T2562: access read now; opening = high
         _route_type_change(norm, current)
         impact = _impact_or_none(current, norm) if high_risk_op(norm) else None
         # T2248: facts that cannot be read later, stored with the row.
@@ -645,6 +646,8 @@ def set_status(pid: str, body: dict, current=Depends(get_current_user)):
             raise HTTPException(404, "No such proposal in this workspace")
         if not ai_proposals.token_may_drive(row, tok):
             raise HTTPException(403, ai_proposals.FOREIGN_TOKEN_MSG + _preview_url_static(pid))
+    if to == "applying":   # T2562: before an approval is used up
+        proposal_access.preflight(current, ai_proposals.get(tid, pid), tok)
     if to == "applying" and tok:
         if body.get("confirm") is not True:
             raise HTTPException(400, "Applying from a connector needs confirm: true -- "
@@ -652,13 +655,13 @@ def set_status(pid: str, body: dict, current=Depends(get_current_user)):
         if row.get("risk") == "high" or high_risk_op(row.get("proposal") or {}):
             # T2227: owner connector + both switches + a SEPARATE destructive confirm;
             # the typed name and the backup follow in _high_risk_gate as for the panel.
-            why = _token_high_risk_refusal(current, pid)
+            why = _token_high_risk_refusal(current, pid, row)
             if why:
                 raise HTTPException(403, why)
             if body.get("confirm_destructive") is not True:
                 raise HTTPException(400, {"code": "confirm_destructive", "message":
-                                    "This is a high-risk proposal (data will be lost or rewritten). "
-                                    "Show the user what it removes and the link to its page; a person "
+                                    "This is a high-risk proposal (data will be lost or rewritten, or somebody will see "
+                                    "more). Show the user what it does and the link to its page; a person "
                                     "approves it there. Then call again with confirm=true and "
                                     "confirm_destructive=true."})
             from . import proposal_approval   # T2476 (R2-43): a person approved it in the panel, or 403
@@ -748,10 +751,12 @@ def _preview_url_static(pid):
     return PREVIEW_PATH + pid
 
 
-def _token_high_risk_refusal(current, pid):
+def _token_high_risk_refusal(current, pid, row=None):
     """T2227: None when THIS token may apply / undo a high-risk proposal, else the 403
     sentence. Read NOW: both tenant switches (ai.json, default OFF) AND the token's user
     is the OWNER on the live role (demote them and the connector loses it)."""
+    if proposal_access.governs((row or {}).get("proposal") or {}):   # T2562: its own switch
+        return proposal_access.connector_refusal(current, pid)
     if not LiveContext(current).high_risk_connector_enabled():
         return ("High-risk proposals are applied and undone only from the panel: %s "
                 "(the owner can allow the designer connector under Workspace > AI)"
@@ -769,7 +774,7 @@ def _high_risk_gate(current, row, to, body):
     (T2146: the export itself moved behind the lock -- _backup_under_lock)."""
     pid = row["id"]
     if _token_id(current):
-        why = _token_high_risk_refusal(current, pid)   # T2227: owner connector + both switches
+        why = _token_high_risk_refusal(current, pid, row)   # T2227: owner connector + both switches
         if why:
             raise HTTPException(403, why)
     # T2146: `failed` may be applied again (when nothing of it is recorded) and undone.

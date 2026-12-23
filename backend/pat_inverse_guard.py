@@ -460,7 +460,9 @@ def refuse_human_only_keys(new_fields, old_fields):
     """T2473 (R2-41): whatever the proposal says and whoever owns the token, these
     settings change only from a person's session -- field meta has no draft."""
     from .field_meta_schema import HUMAN_ONLY_KEYS
-    held = sorted("%s.%s" % p for p in _fm_changed_pairs(new_fields, old_fields) if p[1] in HUMAN_ONLY_KEYS)
+    from .proposal_field_access import KEYS   # T2562: the role lists go through guard_field_meta_put
+    held = sorted("%s.%s" % p for p in _fm_changed_pairs(new_fields, old_fields)
+                  if p[1] in HUMAN_ONLY_KEYS and p[1] not in KEYS)
     if held:
         raise HTTPException(403, "A connector token may not change " + ", ".join(held)
                             + ". A person sets this in the panel.")
@@ -511,7 +513,42 @@ def guard_field_meta_put(current, table_id, new_fields, old_fields):
     inv = [{"field_%s.%s" % (_fid(d.get("fieldId")), k): v for k, v in (d.get("restore") or {}).items()}
            for d in _inverses(row, "field_meta.restore", tableId=table_id)]
     was = {"%s.%s" % (fk, k): (old_fields.get(fk) or {}).get(k) for fk, k in changed}
+    from . import proposal_access as pa, proposal_field_access as pfa   # T2562
+    if row.get("status") == "applying":
+        pfa.before_values(current, row, table_id, patch, was)
+    pfa.guard(current, row, table_id, patch, was, pa.page_link(row.get("id")))
     _bind_subset(current, row, "fm:%s" % table_id, patch, fwd, inv, before=lambda: was)
+    if row.get("status") == "applying":
+        pfa.way_back(row, table_id, patch, was)
+
+
+def guard_table_access(current, table_id, roles):
+    """PUT /api/table-access/{t} (T2562). For a PAT: only the list its driven proposal's
+    table_access.save op names (applying, and only while the access is still what the
+    person was shown), or a way back that opens nothing. Opening a table again is a
+    person's click on the proposal's page."""
+    if not _pat(current):
+        return
+    from . import proposal_access as pa
+    row = _driven(current, "changes who sees a table")
+    now = pa.roles_now((current or {}).get("tenant_id"), table_id)
+    sent = {"roles": pa.canonical(roles)}
+    ops = [op for op in _ops_of(row, pa.KIND) if str(_target_table(op)) == str(table_id)]
+    fwd = [{"roles": pa.canonical((op.get("payload") or {}).get("roles"))} for op in ops]
+    if row.get("status") == "applying":
+        if sent in fwd:
+            pa.refuse_switched_off(current, row)
+        if sent in fwd and not _used(current, row, "fwd:access:%s:" % table_id) and \
+                now != pa.canonical((ops[0].get("target") or {}).get("before")):
+            raise HTTPException(409, "Who may see this table was changed after the proposal was made.")
+    elif pa.opens(now, sent["roles"]):
+        raise HTTPException(403, "Undoing this opens the table again, and that is done by a person on "
+                                 "the proposal's page: " + pa.page_link(row.get("id")))
+    inv = [{"roles": pa.canonical((d.get("restore") or {}).get("roles"))}
+           for d in _inverses(row, pa.INVERSE, tableId=table_id)]
+    _bind_subset(current, row, "access:%s" % table_id, sent, fwd, inv, before=lambda: {"roles": now})
+    if sent not in fwd and {"roles": now} not in fwd and pa.opens(now, sent["roles"]):
+        raise HTTPException(409, "Who may see this table was changed since; it is not put back.")
 
 
 # ── T2147 (audit 2026-11-04, S-20): the BUILDING routes ──────────────────────

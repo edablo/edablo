@@ -59,7 +59,7 @@ MAX_REFS_DEPTH = 40
 # Kinds a package step may be when it carries a reference. Everything else that
 # names an earlier step is refused: a row.update of a row that does not exist
 # yet, an automation, a template.
-REF_KINDS = ("table.create", "field.create", "field_meta.save", "page.create", "page.save",
+REF_KINDS = ("table.create", "field.create", "field_meta.save", "table_access.save", "page.create", "page.save",
              "sidebar.save", "record_layout.save", "record_form.save", "row.create")
 AS_KINDS = ("table.create", "row.create")
 
@@ -581,13 +581,14 @@ def check(body, live, source=None, max_ops=50):
     its names (what is stored and later resolved), or ONE OpError listing every
     reason. `live` is a proposal.LiveContext (or a fake in tests)."""
     from .proposal import validate_proposal, _semantic_reasons
+    from .proposal_access import by_name
     ops = body.get("ops") if isinstance(body, dict) else None
     norm = validate_proposal(body, source=source, max_ops=max_ops)    # shape, allowlist, solo rule
     for op, raw in zip(norm["ops"], (body or {}).get("ops") or []):   # validate_op keeps known keys only
         if isinstance(raw, dict) and raw.get("as") not in (None, ""):
             op["as"] = raw["as"]
     plan = build_plan(ops)
-    reasons = list(plan.errors)
+    reasons = list(plan.errors) + by_name(norm["ops"])   # T2562
     if not reasons:
         def lookup(tid, field):
             for fid, f in (live.visible_fields(tid) or {}).items():

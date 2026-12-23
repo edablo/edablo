@@ -98,6 +98,9 @@ export const ALLOWED_OPS = {
   'field_meta.save': [
     ['PUT', '/api/field-meta/{table_id}'],
   ],
+  'table_access.save': [
+    ['PUT', '/api/table-access/{table_id}'],
+  ],
   'page.delete': [
     ['POST', '/api/sidebar/config/full'],
   ],
@@ -173,6 +176,9 @@ export function assertOpAllowed(op, index = 0) {
       throw new Error(`ops[${index}]: field_meta.save carries one field's settings, not the envelope`);
     }
     if (op.target?.fieldId == null) throw new Error(`ops[${index}]: field_meta.save needs target.fieldId`);
+  }
+  if (op.kind === 'table_access.save' && !Array.isArray(op.payload?.roles)) {   // T2562
+    throw new Error(`ops[${index}]: table_access.save needs payload.roles (a list; empty = everyone)`);
   }
   if (op.kind === 'field.type_change') {
     const p = op.payload || {};

@@ -31,6 +31,7 @@ The first line shows the budget of the month: the AI credits set for your compan
 | **AI features are available in this workspace** | The main switch. Off refuses every AI request, also those already built into widgets and fields. | Off |
 | **AI may propose high-risk structure changes** | Allows proposals that change the type of a field or delete a field or a table. Each one is a separate proposal. A person confirms it by typing the name, and a backup is made first. | Off |
 | The owner's designer connector may apply them itself | Works only together with the switch above. A connector with a designer token of an **owner** may then apply such a change, but only after a person approved it on the proposal's page with **Approve for the assistant** (the name typed; good for 15 minutes and one apply). A yes in the chat is not enough: an assistant cannot approve its own proposal. Tokens of other designers still need this panel. | Off |
+| **The owner's designer connector may change who sees a table or a field** | A connector with a designer token of an **owner** may then change [who sees a table](permissions.md#close-a-whole-table) and who may see or edit [a field](permissions.md#close-fields). Giving more people access always waits for the owner's click on **Approve for the assistant**. Taking access away is done after your yes in the chat. When this is off, the assistant can still prepare such a proposal and you apply it on its page. Works without the two switches above. | Off |
 | **Data assistant for all users** | Everybody who is signed in can ask the assistant about the data. It reads only what that person may open, and it uses the same budget. | Off |
 
 ### Daily budgets
@@ -90,10 +91,10 @@ AI never changes your pages or tables by itself. It prepares a proposal and a pe
 | Part or button | What it does |
 |---|---|
 | **Low risk** or **Medium risk** | How the AI itself rates the change. It is a hint, so read the changes anyway. |
-| **High risk** | Set by the panel when data could be lost, for example when a field type changes or a field or table is deleted |
+| **High risk** | Set by the panel when data could be lost, for example when a field type changes or a field or table is deleted, or when more people would see or edit something |
 | **Before you apply** | Warnings, for example that the page changed since the proposal was made |
 | Apply to draft | Writes the change. New tables and fields exist at once. Page changes go to the draft, and users see them after you [publish](../designer/publishing.md). |
-| Apply this change | The button for high risk. First **Type the exact name** of the field or table. The server makes a backup of the data, then applies. No publishing is needed. |
+| Apply this change | The button for high risk. First **Type the exact name** of the field or table. The server makes a backup of the data, then applies. No publishing is needed. A change of who sees a table or a field has the same button, without a name to type and without a backup. |
 | Reject | Says no. The field **Why?** is optional and says **(optional — the AI gets this as feedback)**. It reads your words and can do better next time. |
 | **Open the page** | Goes to the page in question |
 
@@ -113,6 +114,23 @@ Everything is checked before anything is written: names, field types, links, you
 **Undo** takes the whole back in one click, also the example records. If somebody has added records to a new table or edited an example record, nothing is undone and the page says why. Delete such a table yourself in **Databases** if it should go.
 
 A new page arrives as a draft. Publishing stays your decision. Deleting a field, changing a field type and automations are never part of such a proposal.
+
+### Who sees a table
+
+An AI can propose to open or close a table for roles. Only the owner can ask for it and apply it. One proposal can cover several tables, or a new table together with its page. For each table the proposal says:
+
+- who sees it before and after
+- which roles newly see it, or no longer see it, and how many people have them
+- how many records the table has
+- which hidden fields and record limits stay in force
+
+The same works for one field: who may see it, who may edit it, and who may add options or linked records in it.
+
+Nobody gets more access without your click. In the panel you click **Apply this change**. For an assistant in a chat you click **Approve for the assistant**: once for the whole proposal, good for 15 minutes and one apply.
+
+The change works at once. Pages in the same proposal go to the draft and need [publishing](../designer/publishing.md). If somebody changed the access after the proposal was made, it is refused and the AI makes a new one. **Undo this proposal** brings the former access back. When that opens a table again, only a person can do it, not the assistant.
+
+Which roles see a page, a tab, a section or a widget is part of the draft. A proposal that changes it says so, for example "Page "Orders": who sees it: every role (before: Office). NEW after Publish: Driver". It works for your team when you publish.
 
 ### After applying
 

@@ -77,7 +77,7 @@ check("every kind the contract accepts is either keyed or deliberately un-keyed"
       == {"row.update", "row.create", "page.save", "template.apply", "automation.node", "automation.create",
           "table.create", "field.create", "field.update", "page.create", "sidebar.save",
           "record_layout.save", "record_form.save", "field.type_change", "field.delete", "table.delete",
-          "field_meta.save", "page.delete"})
+          "field_meta.save", "page.delete", "table_access.save"})
 
 print("[3] covering")
 ka, kb = ps.op_key(SEC), ps.op_key(FLD)

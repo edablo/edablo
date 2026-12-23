@@ -29,6 +29,8 @@ from fastapi import HTTPException  # noqa: E402
 from backend import pat_inverse_guard as g  # noqa: E402
 from backend import provenance as prov  # noqa: E402
 from backend import ai_proposals as aip  # noqa: E402
+from backend import proposal_field_access as _pfa   # noqa: E402
+_pfa.refuse_switched_off = lambda *a: None   # T2562: owner + switch have their own test (test_table_access_proposal [6c])
 
 FAILS = []
 

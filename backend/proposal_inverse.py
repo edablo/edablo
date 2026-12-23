@@ -37,6 +37,8 @@
 #   -- T2116 --
 #   field_meta.save     field_meta.restore      tableId, fieldId; restore keys within the payload
 #                                                (value None = "the key was absent before")
+#   -- T2562 --
+#   table_access.save   table_access.restore    tableId; restore = the roles the SERVER read under the lock
 #   -- T2228 --
 #   page.delete         page.restore_menu       pageId; `before` = the draft menu, `rev` its revision
 #
@@ -102,6 +104,7 @@ _KEYS = {
     "table.restore_trashed": ("kind", "tableId", "name"),
     "field_meta.restore": ("kind", "tableId", "fieldId", "restore", "applied"),   # T2452: applied = what the op wrote, per key
     "page.restore_menu": ("kind", "pageId", "before", "rev"),   # T2228
+    "table_access.restore": ("kind", "tableId", "restore", "applied"),   # T2562: {"roles": [...]} each
 }
 
 # op kind -> the inverse kind its executor produces (proposalApply.js EXECUTORS,
@@ -121,6 +124,7 @@ INVERSE_OF = {
     "field.delete": "field.restore_trashed",
     "table.delete": "table.restore_trashed",
     "field_meta.save": "field_meta.restore",
+    "table_access.save": "table_access.restore",
     "page.delete": "page.restore_menu",   # T2228: the menu as it was; refused once Publish deleted the page
 }
 _RESOURCE = {"record_layout.save": "record-layouts", "record_form.save": "record-forms"}
@@ -173,7 +177,7 @@ def _matches(inv, op, probe, floor):
         return "not the inverse of %s" % kind
     if kind in ("row.update", "row.create", "field.create", "field.update",
                 "record_layout.save", "record_form.save",
-                "field.type_change", "field.delete", "table.delete", "field_meta.save"):
+                "field.type_change", "field.delete", "table.delete", "field_meta.save", "table_access.save"):
         if _tid(inv) is None or _tid(inv) != _tid(t):
             return "tableId %r is not the table op %s acts on" % (inv.get("tableId"), kind)
     if kind == "row.update":
@@ -234,6 +238,9 @@ def _matches(inv, op, probe, floor):
         if applied is not None and (not isinstance(applied, dict)
                                     or not set(applied) <= _payload_keys(op.get("payload"))):
             return "applied names settings the op did not change"
+    elif kind == "table_access.save":
+        if not isinstance(inv.get("restore"), dict) or not _restore_ok(inv, op):
+            return "restore must name only the roles of the table"
     elif kind in ("page.create", "page.save", "page.delete"):   # T2228: page.delete names its page too
         if not _page(t) or _page(inv) != _page(t):
             return "pageId %r is not the page the op wrote" % inv.get("pageId")
@@ -304,7 +311,7 @@ def snapshot_befores(tenant_id, proposal):
 
 
 # T2468: inverses that write back VALUES (`restore`), not a whole document.
-_VALUE_INVERSES = ("field.patch", "field_meta.restore", "row.patch")
+_VALUE_INVERSES = ("field.patch", "field_meta.restore", "row.patch", "table_access.restore")
 
 
 def _value_key(op):
@@ -316,6 +323,8 @@ def _value_key(op):
     if kind in ("field.update", "field_meta.save"):
         fid = _fid(t.get("fieldId", t.get("field_id")))
         return None if fid is None else "%s:%d:%d" % ("field" if kind == "field.update" else "fm", tid, fid)
+    if kind == "table_access.save":
+        return "ta:%d" % tid
     if kind == "row.update":
         rid = _int(t.get("rowId", t.get("row_id")))
         return None if rid is None else "row:%d:%d" % (tid, rid)
@@ -341,6 +350,8 @@ def snapshot_values(proposal, probe):
         key, kind = _value_key(op), op["kind"]
         if kind == "row.update":
             now = rows.get(_row_want(op))
+        elif kind == "table_access.save":
+            now = probe.table_access(_tid(op["target"]))
         else:
             if key not in read:
                 _k, tid, fid = key.split(":")
@@ -482,6 +493,13 @@ class BaserowProbe:
         from .router_recordform import _fm_path
         cfg = normalize_field_meta(read_json_or_empty(_fm_path(int(tid), self.tenant_id)), int(tid))
         return (cfg.get("fields") or {}).get("field_%d" % int(fid)) or {}
+
+    def table_access(self, tid):
+        """T2562: {"roles": [...]} of one table as stored now, or None outside the tenant."""
+        if not self.table_in_tenant(tid):
+            return None
+        from .proposal_access import roles_now
+        return {"roles": roles_now(self.tenant_id, tid)}
 
     def row_values(self, wanted):
         """T2468: {(tableId, rowId, pageId, widgetId): {title and field_N: value}} in

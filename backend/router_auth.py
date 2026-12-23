@@ -347,7 +347,8 @@ def _invite_failed(request):
 def invite_info(token: str, request: Request):
     """Public: validate an invite token and return the bound email so the
     set-password page can prefill it (read-only). 404 if invalid/expired. T54-S3:
-    the HOST decides which tenant's users table the token lives in."""
+    the HOST decides which tenant's users table the token lives in. T2559:
+    `returning` is told only to the holder of a valid link."""
     from . import invite_tokens
     from .tenant_context import request_host, tenant_id_from_host
     _invite_limit(request)
@@ -356,7 +357,7 @@ def invite_info(token: str, request: Request):
     if not info:
         _invite_failed(request)
         raise HTTPException(404, "This invite link is invalid or has expired")
-    return {"email": info["email"]}
+    return {"email": info["email"], "returning": bool(info.get("returning"))}
 
 
 @router.post("/invite/{token}")

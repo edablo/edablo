@@ -654,6 +654,7 @@ class AiSettingsIn(BaseModel):
     features: dict | None = None
     highRiskOps: bool | None = None   # T2113: AI may propose field type change / field, table delete
     highRiskConnector: bool | None = None   # T2227: an owner's designer connector may apply them
+    accessConnector: bool | None = None   # T2562: the owner's designer connector may change who sees a table
     dataChat: bool | None = None      # T2134: the assistant's "Ask" mode for every user
 
 
@@ -667,6 +668,7 @@ def _ai_settings_out(cfg):
             "features": cfg.get("features", {}),
             "highRiskOps": bool(cfg.get("high_risk_ops", ai_settings.DEFAULT_HIGH_RISK)),
             "highRiskConnector": cfg.get("high_risk_connector") is True,   # T2227
+            "accessConnector": cfg.get("access_connector") is True,   # T2562
             "dataChat": bool(cfg.get("data_chat", ai_settings.DEFAULT_DATA_CHAT))}
 
 
@@ -692,6 +694,8 @@ def ai_settings_write(req: AiSettingsIn, current=Depends(get_current_user)):
         merged["high_risk_ops"] = bool(req.highRiskOps)
     if req.highRiskConnector is not None:   # T2227
         merged["high_risk_connector"] = bool(req.highRiskConnector)
+    if req.accessConnector is not None:   # T2562
+        merged["access_connector"] = bool(req.accessConnector)
     if req.dataChat is not None:
         merged["data_chat"] = bool(req.dataChat)
     for wire, key in (("dailyCalls", "daily_calls"), ("dailyTokens", "daily_tokens"),

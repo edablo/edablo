@@ -164,6 +164,13 @@ class Structure:
             raise ReadError(str(e))
         return (cfg.get("fields") or {}).get("field_%d" % int(fid)) or {}
 
+    def table_access(self, tid):   # T2562
+        from .proposal_access import roles_now
+        try:
+            return roles_now(self.tenant_id, tid)
+        except Exception as e:
+            raise ReadError(str(e))
+
     def page_exists(self, page_id):
         from .router_pageconfig import page_missing
         try:
@@ -348,6 +355,19 @@ def _field_meta(op, s):
     return _v(DONE, "the field settings are already in place")
 
 
+def _table_access(op, s):   # T2562
+    tid, bad = _table_of(op, s)
+    if bad:
+        return bad
+    from .proposal_access import canonical
+    now = s.table_access(tid)
+    if now == canonical((op.get("payload") or {}).get("roles")):
+        return _v(DONE, "table %d already has this access" % tid)
+    if now != canonical((op.get("target") or {}).get("before")):
+        return _v(CONFLICT, "who may see table %d was changed after this proposal was made" % tid)
+    return _v(APPLICABLE)
+
+
 def _page_delete(op, s):
     pid = str((op.get("target") or {}).get("pageId") or (op.get("target") or {}).get("page_id") or "").strip()
     if not pid:
@@ -442,6 +462,7 @@ _CHECKS = {
     "table.delete": _table_delete,
     "table.create": _table_create,
     "field_meta.save": _field_meta,
+    "table_access.save": _table_access,
     "page.delete": _page_delete,
     "page.create": _page_create,
     "page.save": _whole_config,

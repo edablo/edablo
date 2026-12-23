@@ -33,6 +33,7 @@ import time
 # (row.create) in a table the SAME proposal creates -- see `unsupported`.
 SUPPORTED = ("table.create", "field.create", "field.update", "page.create", "page.save",
              "sidebar.save", "record_layout.save", "record_form.save", "field_meta.save",
+             "table_access.save",   # T2562: who sees a table; opening waits for a person's click
              # one section / widget / view: the panel expands each into the whole-config
              # kind above when it stores the proposal
              "record_layout.section.save", "page.section.save", "page.widget.save",
@@ -356,6 +357,45 @@ def _field_meta_save(api, op, h):
     return saved, {"kind": "field_meta.restore", "tableId": tid, "fieldId": fid, "restore": restore}
 
 
+# ---------------------------------------------------------------- who sees a table (T2562)
+def _roles_now(api, tid):
+    """The roles a table is open to now: [] = everyone, ["owner"] = the owner only."""
+    return list(((api("GET", "/api/table-access") or {}).get("tables") or {}).get(str(tid)) or [])
+
+
+def _table_access_save(api, op, h):
+    tid, roles = _tid(op["target"]), op["payload"]["roles"]
+    before = _roles_now(api, tid)
+    saved = api("PUT", f"/api/table-access/{tid}", body={"roles": roles}, headers=h)
+    return saved, {"kind": "table_access.restore", "tableId": tid, "restore": {"roles": before},
+                   "applied": {"roles": roles}}
+
+
+def _check_access_undo(api, inv):
+    now, back = _roles_now(api, inv["tableId"]), (inv.get("restore") or {}).get("roles")
+    if not isinstance(back, list):
+        raise Stranded(f"who saw table {inv['tableId']} before is not recorded")
+    if sorted(now) != sorted((inv.get("applied") or {}).get("roles") or []):
+        raise Stranded(f"who may see table {inv['tableId']} was changed after it was applied")
+    if now and (not back or set(back) - set(now) - {"owner"}):
+        raise Stranded(f"undoing this opens table {inv['tableId']} again: a person does that on the "
+                       "proposal's page in edablo (Undo)")
+
+
+def _check_field_access_undo(api, inv):
+    """T2562: a role list of a field comes back only when nobody changed it since and it opens nothing."""
+    back = {k: v or [] for k, v in (inv.get("restore") or {}).items() if k in ("roleAccess", "editRoles", "addRoles")}
+    if not back:
+        return
+    entry = ((api("GET", f"/api/field-meta/{inv['tableId']}") or {}).get("fields") or {}) \
+        .get(f"field_{inv['fieldId']}") or {}
+    for k, old in back.items():
+        now = entry.get(k) or []
+        if now and (not old or set(old) - set(now) - {"owner"}):
+            raise Stranded(f"undoing this opens field {inv['fieldId']} of table {inv['tableId']} again: a person "
+                           "does that on the proposal's page in edablo (Undo)")
+
+
 # ---------------------------------------------------------------- high risk
 # Safety does not live here. The panel gave the lock only to the owner, with both
 # switches of Workspace > AI on, after the typed name of the object, and it copied the
@@ -434,6 +474,7 @@ EXECUTORS = {
     "record_layout.save": _collection("record-layouts"),
     "record_form.save": _collection("record-forms"),
     "field_meta.save": _field_meta_save,
+    "table_access.save": _table_access_save,
 }
 
 
@@ -508,6 +549,8 @@ def run_inverse(api, inv, h):
             params=params, headers=h)
     elif k == "field_meta.restore":
         _write_meta_patch(api, inv["tableId"], inv["fieldId"], inv.get("restore") or {}, h)
+    elif k == "table_access.restore":
+        api("PUT", f"/api/table-access/{inv['tableId']}", body={"roles": inv["restore"]["roles"]}, headers=h)
     elif k == "field.restore_trashed":
         try:
             api("POST", f"/api/raw/tables/{inv['tableId']}/fields/{inv['fieldId']}/restore", body={}, headers=h)
@@ -565,6 +608,10 @@ def check_inverse(api, inv):
             raise Stranded(f"undoing the change of options: {e}")
     elif k == "field.restore_type":
         raise Stranded(TYPE_UNDO_PANEL)
+    elif k == "table_access.restore":
+        _check_access_undo(api, inv)
+    elif k == "field_meta.restore":
+        _check_field_access_undo(api, inv)
     elif k == "page.restore_menu":
         if _page_gone(api, inv["pageId"]):
             raise Stranded(PAGE_GONE % inv["pageId"])

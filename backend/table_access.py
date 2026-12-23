@@ -148,7 +148,9 @@ def set_table_roles(tenant_id, table_id, roles, actor=None) -> dict:
     drop a restriction somebody else added."""
     tid = int(table_id)
     clean = _clean_roles(roles)
-    if isinstance(roles, list) and "owner" in roles and not clean:
+    # T2562: compared the way _clean_roles reads it -- ["Owner"] must never be stored as [] (everyone)
+    if not clean and isinstance(roles, (list, tuple, set)) and \
+            any(isinstance(r, str) and r.strip().lower() == "owner" for r in roles):
         clean = ["owner"]   # "owner only" -- an explicit choice, not "everyone"
     path = path_for(tenant_id)
     with config_write_lock(path):   # T2512: two saves at once must not drop one of them

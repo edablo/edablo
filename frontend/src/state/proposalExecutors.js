@@ -9,6 +9,7 @@ import { patchBrRecord, addBrRow } from '../api/baserow';
 import { apiGet, apiPost, apiPatch, apiPut, apiDelete } from '../api/client';
 import { buildUrl } from './proposalOps';
 import { execFieldMetaSave } from './proposalFieldMeta';   // T2116
+import { execTableAccessSave } from './proposalAccess';   // T2562
 import { reading, rowHolds, rowCount, fieldIds, outcomeUnknown, createdRowSnapshot } from './proposalProbe';
 import { schemaOpts, rowOpts, runInverse } from './proposalInverse';
 
@@ -405,6 +406,8 @@ export const EXECUTORS = {
   'table.delete': execTableDelete,
   // T2116
   'field_meta.save': execFieldMetaSave,
+  // T2562
+  'table_access.save': execTableAccessSave,
   // T2228
   'page.delete': execPageDelete,
 };

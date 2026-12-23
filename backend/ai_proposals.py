@@ -76,6 +76,7 @@
 #   {kind:'field.restore_trashed', tableId, fieldId, name, type}                   T2113
 #   {kind:'table.restore_trashed', tableId, name}                                  T2113
 #   {kind:'field_meta.restore', tableId, fieldId, restore}                          T2116
+#   {kind:'table_access.restore', tableId, restore: {roles}, applied: {roles}}      T2562
 #   {kind:'page.restore_menu', pageId, before, rev}                                 T2228
 # executed newest-first, each conditional exactly as in state/proposalApply.js.
 #
@@ -139,7 +140,7 @@ INVERSE_KINDS = ("row.delete", "row.patch", "table.delete_if_seed", "field.delet
                  "field.patch", "page.delete_orphan", "page.restore", "sidebar.restore",
                  "collection.restore",
                  "field.restore_type", "field.restore_trashed", "table.restore_trashed",
-                 "field_meta.restore", "page.restore_menu")   # T2228
+                 "field_meta.restore", "page.restore_menu", "table_access.restore")   # T2228
 _MAX_INVERSE_BYTES = 2 * 1024 * 1024
 
 _ddl_lock = threading.Lock()

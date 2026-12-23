@@ -94,7 +94,7 @@ def op_key(op):
         return (kind, tid, name) if tid and name else None
     if kind in ("field.update", "field.type_change", "field.delete", "field_meta.save"):
         return (kind, tid, fid) if tid and fid else None
-    if kind == "table.delete":
+    if kind in ("table.delete", "table_access.save"):   # T2562
         return (kind, tid) if tid else None
     if kind == "row.update":
         rid = t.get("rowId", t.get("row_id"))

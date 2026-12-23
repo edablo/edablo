@@ -1568,6 +1568,22 @@ _HIGH_RISK_NEXT = (
     "edablo, checks it and clicks 'Approve for the assistant' (or applies it there). The approval "
     "lasts 15 minutes and one apply. After the user says they approved, call edablo_apply with "
     "confirm=true and confirm_destructive=true. edablo copies the data before the change.")
+# T2562: the same click, for a proposal that lets more people see a table
+_ACCESS_NEXT = (
+    "This proposal lets more people see or change data. Nothing was changed yet. Show the user the whole list "
+    "`will` (which table, before and after, who will see it, how many records) and the link `preview`. "
+    "You cannot confirm this yourself: the OWNER opens `preview` in edablo and clicks 'Approve for the "
+    "assistant' (15 minutes, one apply) or applies it there. One approval covers the whole "
+    "proposal. After the user says they approved, call edablo_apply with confirm=true and "
+    "confirm_destructive=true.")
+
+
+def _has_access(prop):
+    return any(isinstance(o, dict) and (o.get("kind") == "table_access.save" or (
+        o.get("kind") == "field_meta.save" and {"roleAccess", "editRoles", "addRoles"} & set(o.get("payload") or {})))
+        for o in (prop or {}).get("ops") or [])
+
+
 
 
 def _proposal_url(pid):
@@ -1611,6 +1627,20 @@ if SCOPE == "designer":
         return _api("GET", "/api/ai-builder/pages")
 
     @_tool(RO)
+    def edablo_access(table_id: int = 0, page: str = "", widget: str = "", role: str = "") -> dict:
+        """Who sees what in edablo, and WHY a role does not. Only with the OWNER's token.
+        Give ONE of: table_id (from edablo_tables) | page (an id from edablo_pages), with
+        widget = a widget id on that page | role (its id or name: every page and table of that
+        role). role next to a table or a page narrows the answer to that role. Without
+        arguments: the roles with the number of people in them, the tables limited to some
+        roles, and `mismatches` = pages that show a role a table closed to it. `reason` says
+        why; `afterPublish` = what changes when the draft is published. Use it for "why does X
+        not see this?" instead of guessing. It changes nothing."""
+        params = {k: v for k, v in (("table", int(table_id or 0) or None), ("page", (page or "").strip()),
+                                    ("widget", (widget or "").strip()), ("role", (role or "").strip())) if v}
+        return _api("GET", "/api/ai-builder/access", params=params)
+
+    @_tool(RO)
     def edablo_docs(uri: str = "", lang: str = "") -> dict:
         """The building guide of edablo written for an assistant (resources edablo://docs/*):
         concepts, widgets with the schema of their configuration, patterns, examples. Without
@@ -1630,6 +1660,13 @@ if SCOPE == "designer":
         page.section.save, page.widget.save, page.view.save. HIGH RISK, each alone in its
         proposal and only on the user's express wish: field.type_change, field.delete,
         table.delete, page.delete; the answer then carries `impact`: show all of it.
+        WHO SEES A TABLE: table_access.save, target {tableId}, payload {roles: [role ids from
+        edablo_access]}; [] = EVERYONE, ['owner'] = only the owner. Only the owner's token and
+        only on the user's express wish. The list REPLACES the present one. Several tables, or a
+        new table with its page, go in one proposal. Opening waits for one click of the owner
+        in edablo; closing needs a yes in the chat. It works at once, a page after Publish.
+        WHO SEES, EDITS OR ADDS ON A FIELD: field_meta.save with only roleAccess, editRoles or
+        addRoles (lists of role ids, the same rules).
         A WHOLE SMALL APP IN ONE PROPOSAL: a step may name what it makes ('as': 'tools' on
         table.create / row.create) and a later step points at it instead of an id: '$table:tools'
         (number), '$tableText:tools' (text: a page widget's tableId), '$field:tools.Serial'
@@ -1669,6 +1706,8 @@ if SCOPE == "designer":
         if r.get("impact"):
             out["impact"] = r["impact"]
             out["next"] = _HIGH_RISK_NEXT
+        elif r.get("risk") == "high" and _has_access(proposal):
+            out["next"] = _ACCESS_NEXT
         return out
 
     @_tool(MOD)
@@ -1702,7 +1741,8 @@ if SCOPE == "designer":
                     "summary": row.get("summary"),
                     "impact": imp.get("impact"), "will": imp.get("will"),
                     "high_risk_enabled": imp.get("highRiskEnabled"),
-                    "preview": _proposal_url(proposal_id), "next": _HIGH_RISK_NEXT}
+                    "preview": _proposal_url(proposal_id),
+                    "next": _ACCESS_NEXT if _has_access(prop) else _HIGH_RISK_NEXT}
         body = {"to": "applying", "confirm": confirm is True}
         if risky:
             body.update(confirm_destructive=True)   # T2476: the name comes from the person's approval
@@ -1737,14 +1777,19 @@ if SCOPE == "designer":
                  body={"to": "applied", "inverse_ops": res["inverse_ops"]})
             _log("apply", proposal=proposal_id, ops=len(res["inverse_ops"]), risk=row.get("risk"))
             note = "The changes are in the DRAFT. A person publishes in the panel. Undo: edablo_undo."
-            if risky:
+            if _has_access(prop):   # T2562
+                note = ("The access was changed; it works now, without Publish. Pages, menus and forms "
+                        "of this proposal are in the DRAFT. Undo: edablo_undo; undoing what was CLOSED opens it "
+                        "again, so a person does that on the proposal's page.")
+            elif risky:
                 note = ("A high-risk change was applied. The copy of the data is on the proposal's page "
                         "(Download backup). Undo: edablo_undo brings a deleted field or table back from the "
                         "trash; a changed field type is undone in the panel.")
-            if any(o.get("kind") == "table.create" for o in prop.get("ops") or []):   # T2561
+            if any(o.get("kind") == "table.create" for o in prop.get("ops") or []) and not _has_access(prop):   # T2561
                 note += (" TELL THE USER: a new table is visible only to the owner. Other people see "
                          "\"You have no access to this table\" until the owner opens it in the panel: Workspace > "
-                         "Databases, the table's menu, Who can see this table. You cannot change this.")
+                         "Databases, the table's menu, Who can see this table. On their wish you can propose it "
+                         "(table_access.save); the owner approves it with a click.")
             return {"applied": True, "proposal_id": proposal_id, "ops": len(res["inverse_ops"]),
                     "preview": _proposal_url(proposal_id), "note": note}
         kept = res.get("kept_inverse_ops") or []

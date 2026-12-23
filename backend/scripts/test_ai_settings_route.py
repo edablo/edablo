@@ -80,6 +80,7 @@ keys_out = set(re.findall(r'"(\w+)":', out_fn))
 check("the wire shape names the five keys the screens read",
       keys_out == {"enabled", "dailyCalls", "dailyTokens", "userDailyCalls", "features", "highRiskOps",
                    "dataChat",    # T2134: the Ask switch
+                   "accessConnector",   # T2562: the owner's connector may change who sees a table
                    "highRiskConnector"},   # T2227: the owner's connector applies high-risk ops
       sorted(keys_out))
 

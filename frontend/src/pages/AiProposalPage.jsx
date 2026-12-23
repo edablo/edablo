@@ -40,6 +40,7 @@
 //   failed, backup made      -> neither: applying again would replace the backup;
 //   applying, stale          -> Release (the tab that held the lock is gone).
 import { friendlyError } from '../utils/friendlyError';
+import { changesAccess } from '../state/proposalAccess';   // T2562
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams, Link } from 'react-router-dom';
 import {
@@ -72,7 +73,7 @@ import { ACCENT } from '../constants';
 const status0 = (row) => row?.status || '';
 const SOURCE_WORDS = { mcp: 'connector (your own Claude)', panel: 'panel', assistant: 'assistant in the panel' };
 const ICONS = {
-  table: Table2, field: Columns3, page: FileText, menu: PanelLeft, layout: LayoutTemplate,
+  access: Eye, table: Table2, field: Columns3, page: FileText, menu: PanelLeft, layout: LayoutTemplate,
   form: ClipboardList, row: Rows3, template: LayoutTemplate, automation: Workflow, other: CircleHelp,
 };
 
@@ -266,7 +267,7 @@ function ProposalDecision({
           )}
           <ProposalActions busy={busy} error={error}
             canApply={!previewing && (!highRisk || (nameOk && !switchOff && !!impact))}
-            applyLabel={highRisk ? 'Apply this change' : 'Apply to draft'} discardLabel="Reject" busyLabel="Applying…"
+            applyLabel={highRisk || changesAccess(ops) ? 'Apply this change' : 'Apply to draft'} discardLabel="Reject" busyLabel="Applying…"
             onApply={onApply} onDiscard={() => { setRejecting(true); setError(''); }} />
           {(highRisk || row.risk === 'high') && (
             <ConnectorApproval row={row} busy={busy} onApprove={onApprove}
@@ -378,6 +379,8 @@ function ProposalDecision({
       <p className="mt-3 text-2xs text-fg-muted">
         {highRisk
           ? 'This change acts on the data structure itself — it is not a draft and needs no publish.'
+          : changesAccess(ops)
+          ? 'Who may see or edit data changes at once, without Publish. Pages, menus and forms in this proposal go to the draft.'
           : 'Changes go to the draft only. Publish them with the Publish button once you have checked them.'}
       </p>
     </Card>
@@ -589,7 +592,7 @@ export default function AiProposalPage() {
     }
   }
   const onApply = () => run(() => applyStored(row, { confirmName: highRisk ? typed : '' }), async (r) => {
-    showToast(highRisk ? 'Change applied — a backup was made first' : 'Proposal applied to the draft', 'success');
+    showToast(highRisk ? 'Change applied — a backup was made first' : changesAccess(ops) ? 'Change applied' : 'Proposal applied to the draft', 'success');
     if (r.landing && !r.message) navigate(`/${encodeURIComponent(r.landing)}`);
     else await reload();
   });

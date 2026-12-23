@@ -95,7 +95,7 @@ def main():
     own_md = open(OWN_CHAPTER, encoding="utf-8").read()
     own_total = sum(map(len, own_code.values()))
     check(f"connect-your-ai.md lists the {own_total} tools of mcp/server.py, no more and no fewer",
-          own_total > 10 and len(own_code["designer"]) == 5 and described(own_md) == own_code,
+          own_total > 10 and len(own_code["designer"]) == 6 and described(own_md) == own_code,
           "; ".join(diff(described(own_md), own_code)))
     own_gone = described(re.sub(r"^\| `edablo_undo` .*\n", "", own_md, flags=re.M))
     check("control: a tool removed from connect-your-ai.md is noticed",

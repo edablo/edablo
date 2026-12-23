@@ -285,6 +285,27 @@ function check(name, cond) { console.log((cond ? 'PASS ' : 'FAIL ') + name); if 
           !o.refused && calls.some(c => c.method === 'PUT'));
   }
 
+  // ---- T2562: who sees a table -- the list replaces, undo only while nobody changed it ----
+  {
+    const map = (roles) => ({ tables: roles ? { 5: roles } : {} });
+    calls = []; answers = { 'GET /api/table-access': map(['owner']), 'PUT /api/table-access/5': (b) => ({ ok: true, ...b }) };
+    const ta = await applyProposal({ id: 'prp_ta', ops: [{ kind: 'table_access.save', method: 'PUT',
+      endpoint: '/api/table-access/{table_id}', target: { tableId: 5 }, payload: { roles: ['role1'] } }] });
+    const puts = () => calls.filter(c => c.method === 'PUT').map(c => c.url + JSON.stringify(c.body)).join('|');
+    check('T2562 table_access.save writes the list', ta.ok === true && puts() === '/api/table-access/5{"roles":["role1"]}');
+    check('T2562 its inverse is the list from before', JSON.stringify(ta.inverseOps) === JSON.stringify([
+      { kind: 'table_access.restore', tableId: 5, restore: { roles: ['owner'] }, applied: { roles: ['role1'] } }]));
+    calls = []; answers['GET /api/table-access'] = map(['role1']);
+    let o = await runInverseOps(ta.inverseOps, {}, { precheck: true });
+    check('T2562 undo puts the list back', !o.refused && puts() === '/api/table-access/5{"roles":["owner"]}');
+    calls = []; answers['GET /api/table-access'] = map(null);
+    o = await runInverseOps(ta.inverseOps, {}, { precheck: true });
+    check('T2562 access changed since -> 409, nothing written', o.refused && o.stranded[0].error.status === 409 && puts() === '');
+    calls = []; answers['GET /api/table-access'] = new Error('boom');
+    o = await runInverseOps(ta.inverseOps, {}, { precheck: true });
+    check('T2562 access unreadable -> refused, nothing written', o.refused && puts() === '');
+  }
+
   if (FAILS.length) { console.error(`\nFAIL test_proposal_inverse: ${FAILS.length}`); process.exit(1); }
   console.log('\nproposal inverse OK (format, order, conditions, 409, orphan rev)');
 })().catch(e => { console.error(e); process.exit(1); });

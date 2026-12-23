@@ -1,8 +1,8 @@
 ---
 resource: edablo://docs/concepts
 title: EDABLO concepts and rules for AI builders
-version: 1.10
-date: 2026-11-22
+version: 1.13
+date: 2026-12-23
 ---
 
 ## English
@@ -95,6 +95,7 @@ A proposal is a list of operations on the same routes the panel uses when a pers
 | `record_layout.save` / `record_form.save` | `PUT /api/record-layouts/{table_id}` / `.../record-forms/{table_id}` | `{"tableId": ...}` | `{"_v": 1, "tableId": ..., "layouts"/"forms": [...]}` |
 | `record_layout.section.save` | (filled in by EDABLO) | `{"tableId": ..., "sectionId": "...", "after"?: "<sibling section id>", "layoutId"?: "...", "remove"?: true}` | ONE section of the record card, as read with `section=` |
 | `field_meta.save` | `PUT /api/field-meta/{table_id}` | `{"tableId": 503, "fieldId": 304}` | ONE field's EDABLO settings, only the keys that change: `{"location": true}`; `null` switches a setting off. Never the table's whole envelope |
+| `table_access.save` | `PUT /api/table-access/{table_id}` | `{"tableId": 503}` | `{"roles": ["role1", "role2"]}` - WHO SEES THE TABLE, the whole new list; `[]` = everyone, `["owner"]` = only the owner. Owner's connection only |
 | `template.apply` | `POST /api/templates/{template_id}/apply` | `{"templateId": "..."}` | `{"pageId": "...", "mapping": {...}}` |
 
 Rules the server checks, so learn them once:
@@ -122,12 +123,30 @@ Rules the server checks, so learn them once:
   nothing - a step that fails takes back what the earlier steps made - and Undo takes the whole
   back while nobody has added or edited records in it. Deleting, changing a field's type and
   automations are not part of such a proposal. Ask which columns first.
-- **A table you create is visible only to the owner.** `table.create` always makes a closed table;
-  no operation, `payload` key or tool changes that - only the owner does, in the panel:
-  Workspace > Databases, the table's menu, "Who can see this table". Until then everybody else
-  reads "You have no access to this table" where a page shows it. Say so when you propose the
-  table and again after it is applied, and ask which roles should see it, so that the owner knows
-  what to choose.
+- **A table you create is visible only to the owner.** `table.create` always makes a closed table.
+  The owner opens it in the panel (Workspace > Databases, the table's menu, "Who can see this
+  table") or approves your `table_access.save`. Until then everybody else reads "You have no
+  access to this table" where a page shows it. Ask which roles should see it BEFORE you propose
+  the table; never decide that yourself.
+- **Who sees a table: `table_access.save`, only on the person's express wish.** Read
+  `edablo_access` first: it gives the role ids and the present access. The list you send REPLACES
+  the present one, so keep the roles that should stay. Several tables go in one proposal, and a
+  new table can travel with its access and its page (`"tableId": "$table:tools"`). OPENING a table
+  for anybody waits for a click of the owner on the proposal's page ("Approve for the assistant",
+  15 minutes, one apply, one click for all its tables); you cannot approve it. CLOSING needs a
+  plain yes in the chat. A workspace has this switched off until the owner turns it on
+  (Workspace > AI); a proposal still works then, the owner applies it on its page. Access works at
+  once, a page only after Publish - say both. Hidden fields stay hidden and record limits stay.
+  Undo closes again what was opened; opening again what was closed is a person's click.
+  Who sees a page, tab, section or widget (`visibleTo`) is part of the draft: change it with the
+  ordinary page and menu ops. The proposal names the roles, and it works after Publish.
+- **"Why does X not see this?" - read it, do not guess.** `edablo_access` (the owner's connection only)
+  says for a table, a page, a widget or a role who sees it and WHY a role does not: the table is
+  open to the owner only, the page is only for another role, the table is on no page of that role,
+  the draft is not published yet. For a role that does see a table it names the hidden fields and
+  the limits on records. `mismatches` lists pages that show a role a table closed to it - look
+  there after building a page. Give the reason in the person's words. It names roles and the
+  number of people in them, never the people: ask which role the person has.
 - **EDABLO's own field settings are `field_meta.save`, not `field.update`.** Baserow keeps a
   field's name, type and options; EDABLO keeps the rest per field: `location` (a text or long-text
   field shown as an address with a map pin - what a map widget reads; a map on a plain text column
@@ -139,8 +158,11 @@ Rules the server checks, so learn them once:
   same) and `progressMax` (> 0, default 100) - it is the DEFAULT for every bar of that field; a placement's own `barColor` /
   `progressMax` (card entry, record field widget, table column) overrides it there and always wins - and the rest of the field-meta vocabulary. A setting that does not fit the field's
   type (`location` on a number) or a value the panel would drop is refused with the reason; so
-  is a field hidden from the person. `roleAccess`, `editRoles`, `addRoles` (who may see, edit, add),
-  `ai_fill`, `webhookSilent` and `transitions` (the stage workflow: which move, by which roles) are
+  is a field hidden from the person. `roleAccess`, `editRoles`, `addRoles` (who may see, edit, add) go in
+  an op of their own and follow the rules of `table_access.save` below: the owner's connection only,
+  a list of role ids that replaces the present one (`[]` = everyone), the table and field given by
+  number (a field made in the same proposal gets its list in the next one), and giving any role more waits
+  for the owner's click. `ai_fill`, `webhookSilent` and `transitions` (the stage workflow: which move, by which roles) are
   always refused here: a person sets them in the field's settings in the panel - say so instead of
   proposing. Only an OWNER may change the other settings. To add a new
   location field: `field.create` (type `text`) in one proposal, then `field_meta.save` with the new
@@ -301,6 +323,7 @@ rodzaju (dla `row.create`: `POST /api/baserow/tables/{table_id}/rows`, `target: 
 | `record_layout.save` / `record_form.save` | `PUT /api/record-layouts/{table_id}` / `.../record-forms/{table_id}` | `{"tableId": ...}` | `{"_v": 1, "tableId": ..., "layouts"/"forms": [...]}` |
 | `record_layout.section.save` | (uzupełnia EDABLO) | `{"tableId": ..., "sectionId": "...", "after"?: "<id sąsiedniej sekcji>", "layoutId"?: "...", "remove"?: true}` | JEDNA sekcja karty rekordu, tak jak przeczytana z `section=` |
 | `field_meta.save` | `PUT /api/field-meta/{table_id}` | `{"tableId": 503, "fieldId": 304}` | ustawienia EDABLO JEDNEGO pola, tylko zmieniane klucze: `{"location": true}`; `null` wyłącza ustawienie. Nigdy cała koperta tabeli |
+| `table_access.save` | `PUT /api/table-access/{table_id}` | `{"tableId": 503}` | `{"roles": ["role1", "role2"]}` - KTO WIDZI TABELĘ, cała nowa lista; `[]` = wszyscy, `["owner"]` = tylko właściciel. Tylko połączenie właściciela |
 | `template.apply` | `POST /api/templates/{template_id}/apply` | `{"templateId": "..."}` | `{"pageId": "...", "mapping": {...}}` |
 
 Reguły, które sprawdza serwer - naucz się ich raz:
@@ -328,12 +351,31 @@ Reguły, które sprawdza serwer - naucz się ich raz:
   nic - krok, który się nie uda, cofa to, co zrobiły wcześniejsze - a Undo cofa całość, dopóki
   nikt nie dodał ani nie edytował w niej rekordów. Usuwanie, zmiana typu pola i automatyzacje
   nie są częścią takiej propozycji. Najpierw zapytaj, jakie kolumny.
-- **Tabelę, którą tworzysz, widzi tylko właściciel.** `table.create` zawsze robi tabelę zamkniętą;
-  nie zmienia tego żadna operacja, klucz w `payload` ani narzędzie - robi to tylko właściciel, w
-  panelu: Workspace > Databases, menu tabeli, „Who can see this table”. Do tego czasu wszyscy inni
-  czytają „Nie masz dostępu do tej tabeli” tam, gdzie strona ją pokazuje. Powiedz o tym, gdy
-  proponujesz tabelę, i jeszcze raz po zastosowaniu, i zapytaj, które role mają ją widzieć, żeby
-  właściciel wiedział, co wybrać.
+- **Tabelę, którą tworzysz, widzi tylko właściciel.** `table.create` zawsze robi tabelę zamkniętą.
+  Otwiera ją właściciel w panelu (Workspace > Databases, menu tabeli, „Who can see this table”)
+  albo zatwierdza Twoje `table_access.save`. Do tego czasu wszyscy inni czytają „Nie masz dostępu
+  do tej tabeli” tam, gdzie strona ją pokazuje. Zapytaj, które role mają ją widzieć, ZANIM
+  zaproponujesz tabelę; nigdy nie decyduj o tym sam.
+- **Kto widzi tabelę: `table_access.save`, tylko na wyraźne życzenie człowieka.** Najpierw odczytaj
+  `edablo_access`: podaje id ról i obecny dostęp. Lista, którą wysyłasz, ZASTĘPUJE obecną, więc
+  zostaw w niej role, które mają zostać. Kilka tabel idzie w jednej propozycji, a nowa tabela może
+  iść razem z dostępem i stroną (`"tableId": "$table:tools"`). OTWARCIE tabeli dla kogokolwiek czeka
+  na kliknięcie właściciela na stronie propozycji („Approve for the assistant”, 15 minut, jedno
+  zastosowanie, jedno kliknięcie na wszystkie tabele); Ty tego nie zatwierdzisz. ZAMKNIĘCIE wymaga
+  zwykłego „tak” w czacie. Dopóki właściciel tego nie włączy (Workspace > AI), jest to wyłączone;
+  propozycja i tak działa, tylko właściciel stosuje ją na jej stronie. Dostęp działa od razu,
+  strona dopiero po publikacji - powiedz jedno i drugie. Ukryte pola zostają ukryte, ograniczenia
+  rekordów też. Cofnięcie zamyka to, co otwarto; ponowne otwarcie zamkniętej tabeli to kliknięcie
+  człowieka. Kto widzi stronę, zakładkę, sekcję albo widget (`visibleTo`), należy do wersji
+  roboczej: zmieniaj to zwykłymi operacjami strony i menu. Propozycja nazywa role, a działa to
+  po publikacji.
+- **„Dlaczego X tego nie widzi?” - odczytaj to, nie zgaduj.** `edablo_access` (tylko połączenie
+  właściciela) mówi dla tabeli, strony, widgetu albo roli, kto to widzi i DLACZEGO rola nie widzi:
+  tabela otwarta tylko dla właściciela, strona tylko dla innej roli, tabeli nie ma na żadnej
+  stronie tej roli, wersja robocza nieopublikowana. Dla roli, która tabelę widzi, podaje ukryte
+  pola i ograniczenia rekordów. `mismatches` to strony, które pokazują roli zamkniętą dla niej
+  tabelę - zajrzyj tam po zbudowaniu strony. Podaj powód zwykłymi słowami. Narzędzie zna role i
+  liczbę osób w nich, nigdy osoby: zapytaj, jaką rolę ma ta osoba.
 - **Własne ustawienia pola w EDABLO to `field_meta.save`, nie `field.update`.** Baserow trzyma
   nazwę, typ i opcje pola; resztę EDABLO trzyma per pole: `location` (pole tekstowe albo długi
   tekst pokazywane jako adres z pinezką - to czyta widget mapy; mapa na zwykłej kolumnie tekstowej
@@ -345,8 +387,11 @@ Reguły, które sprawdza serwer - naucz się ich raz:
   takie same) i `progressMax` (> 0, domyślnie 100) - to DOMYŚLNY wygląd każdego paska tego pola; własne `barColor` /
   `progressMax` miejsca (wpis kafelka, widżet pola karty rekordu, kolumna tabeli) nadpisują go tam i zawsze wygrywają - i reszta słownika field-meta. Ustawienie niepasujące do typu pola (`location` na
   liczbie) albo wartość, którą panel by wyrzucił, jest odrzucane z powodem; tak samo pole ukryte
-  przed tą osobą. `roleAccess`, `editRoles`, `addRoles` (kto widzi, edytuje, dodaje), `ai_fill` i
-  `webhookSilent` są tu zawsze odrzucane: ustawia je człowiek w ustawieniach pola w panelu - powiedz
+  przed tą osobą. `roleAccess`, `editRoles`, `addRoles` (kto widzi, edytuje, dodaje) idą w osobnej
+  operacji i mają zasady `table_access.save` niżej: tylko połączenie właściciela, lista id ról
+  zastępuje obecną (`[]` = wszyscy), tabela i pole podane numerem (pole tworzone w tej samej
+  propozycji dostaje listę w następnej), a danie roli czegoś więcej czeka na kliknięcie właściciela.
+  `ai_fill` i `webhookSilent` są tu zawsze odrzucane: ustawia je człowiek w ustawieniach pola w panelu - powiedz
   to zamiast proponować. Większość ustawień zmienia tylko WŁAŚCICIEL; projektant zmienia wyłącznie
   przejścia etapów - resztę trasa odrzuca, tak samo jak przy klikaniu. Nowe pole lokalizacji:
   `field.create` (typ `text`) w jednej propozycji, potem `field_meta.save` z id nowego pola w

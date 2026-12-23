@@ -96,6 +96,8 @@ A role that is not ticked loses the table in lists, search, tiles, charts, expor
 
 A new table and a duplicated table are visible to owners and designers only, until you open them. The panel asks the owner when the table is made, and warns the designer in the [setup of a widget](../designer.md#a-table-that-your-team-cannot-see) and before a [publish](../designer/publishing.md#publish).
 
+An assistant connected with the owner's token can propose the same change. You check it and click once: see [Who sees a table](ai.md#who-sees-a-table).
+
 ### Close fields
 
 Both lists are in the window of the field: right-click the header of the column in **Databases** and choose **Edit field**.
@@ -186,6 +188,8 @@ The server really answers as that role, so an empty table is really empty for th
 The part **What a role sees** in [Roles](roles.md#what-a-role-sees) answers the same question as a list, table by table:
 
 ![What the role Driver can read, table by table](../../../screenshots/admin-roles-sight.png)
+
+You can also ask your own assistant. With the designer connector and the owner's token, ask "Why does the Driver not see the table Repairs?". It reads the same rules and names the reason, for example "the table is open only to Office" or "the page is not published yet". It knows the roles and how many people have each, not who they are. See [Connect your AI](../connect-your-ai.md#tools-of-the-designer-connector).
 
 ## Exports, PDF, search and live updates
 

@@ -90,6 +90,7 @@ from types import SimpleNamespace
 
 from .observability.swallow import swallowed
 from . import select_options_plan as _so   # T2302
+from .proposal_checks_flow import _automation_reasons, _template_reasons   # T2407
 
 __all__ = ["ALLOWED_OPS", "OpError", "validate_op", "validate_proposal",
            "endpoint_allowed", "KINDS", "RISKS", "NEVER_ALLOWED", "BUILD_KINDS",
@@ -205,6 +206,11 @@ ALLOWED_OPS = {
     "field_meta.save": [
         ("PUT", "/api/field-meta/{table_id}"),
     ],
+    # -- T2562: who sees a table (roles; [] = everyone). The route of the owner's own
+    #    dialog; opening makes the proposal `high` (proposal_access.py). ---------
+    "table_access.save": [
+        ("PUT", "/api/table-access/{table_id}"),
+    ],
     # -- T2228: a WHOLE page. Not a file delete: the executor takes the page's
     #    entry out of the DRAFT menu and queues the page for the next Publish
     #    (deletePagesOnPublish, T1859 S2) -- the same two steps the nav editor
@@ -242,7 +248,7 @@ def high_risk_op(prop):
 
 BUILD_KINDS = ("table.create", "field.create", "field.update", "page.create",
                "sidebar.save", "record_layout.save", "record_form.save",
-               "field_meta.save")
+               "field_meta.save", "table_access.save")
 
 # Routes that are on NO list, asserted as absences by the tests on BOTH sides
 # of the mirror (test_proposal_mirror.py, test_proposal_build_ops.py). Each is
@@ -346,7 +352,9 @@ def validate_op(op, index=0):
         if "fields" in payload or "_v" in payload:
             raise OpError("%s: field_meta.save carries ONE field's settings ({\"location\": true}), "
                           "not the table's envelope" % where)
-        human = sorted(k for k in payload if k in HUMAN_ONLY_KEYS)   # T2473 (R2-41)
+        from .proposal_field_access import KEYS, shape as field_access_shape
+        field_access_shape(payload, where)   # T2562: the role lists, under their own rules
+        human = sorted(k for k in payload if k in HUMAN_ONLY_KEYS and k not in KEYS)   # T2473 (R2-41)
         if human:
             raise OpError("%s: field_meta.save may not change %s -- a person sets this in the "
                           "field's settings in the panel" % (where, ", ".join(human)))
@@ -354,6 +362,9 @@ def validate_op(op, index=0):
         if unknown:
             raise OpError("%s: field_meta.save: unknown setting(s) %s (known: %s)"
                           % (where, ", ".join(unknown), ", ".join(sorted(KNOWN_ENTRY_KEYS - HUMAN_ONLY_KEYS))))
+    if kind == "table_access.save":   # T2562
+        from .proposal_access import shape
+        shape(payload, where)
     return {"kind": kind, "method": method, "endpoint": path, "target": target,
             "payload": payload, "undoHint": str(op.get("undoHint") or "") or None}
 
@@ -456,13 +467,13 @@ def _fid(v):
     s = str(v if v is not None else "").strip()
     if s.startswith("field_"):
         s = s[6:]
-    return int(s) if s.isdigit() else None
+    return int(s) if s.isdecimal() else None
 
 
 _TABLE_KINDS = ("row.update", "row.create", "field.create", "field.update",
                 "record_layout.save", "record_form.save",
                 "field.type_change", "field.delete", "table.delete",
-                "field_meta.save")
+                "field_meta.save", "table_access.save")
 
 
 def _row_field_reasons(ctx, o):
@@ -539,7 +550,9 @@ def _field_destructive_reasons(ctx, o):
 
 def _field_meta_op_reasons(ctx, o):
     """T2116: field settings -- the field, its type, and the values."""
-    return ["%s: %s" % (o.where, r) for r in _field_meta_reasons(ctx, o.tid, o.fields, o.target, o.payload)]
+    from . import proposal_field_access
+    return ["%s: %s" % (o.where, r) for r in _field_meta_reasons(ctx, o.tid, o.fields, o.target, o.payload)] \
+        or proposal_field_access.reasons(ctx, o)
 
 
 def _page_reasons(ctx, o):
@@ -604,40 +617,9 @@ def _page_delete_reasons(ctx, o):
     return []
 
 
-def _automation_reasons(ctx, o):
-    """T2407: automation.node / automation.create carried any payload with risk
-    `low`. The routes they call re-check at apply time (table in tenant, step
-    address); asking the same here refuses the proposal before a person is shown
-    it as harmless."""
-    payload = o.payload if isinstance(o.payload, dict) else {}
-    service = payload.get("service")
-    if not isinstance(service, dict):
-        return []
-    out = []
-    if service.get("table_id") is not None:
-        tid = _tid({"tableId": service.get("table_id")})
-        if tid is None or ctx.visible_fields(tid) is None:
-            out.append("%s: service.table_id is not a table of this tenant" % o.where)
-    if "url" in service:
-        from .automation_url_guard import StepUrlRefused, check_step_url, own_base_of
-        try:
-            check_step_url(service.get("url"), own_base=own_base_of(
-                (getattr(ctx, "current", None) or {}).get("tenant_id")))
-        except StepUrlRefused as exc:
-            out.append("%s: %s" % (o.where, exc))
-    return out
-
-
-def _template_reasons(ctx, o):
-    """T2407: every table a template mapping names must be the tenant's."""
-    payload = o.payload if isinstance(o.payload, dict) else {}
-    tables = (payload.get("mapping") or {}).get("tables") if isinstance(payload.get("mapping"), dict) else None
-    out = []
-    for key, raw in (tables.items() if isinstance(tables, dict) else []):
-        tid = _tid({"tableId": raw})
-        if tid is None or ctx.visible_fields(tid) is None:
-            out.append("%s: mapping table %r is not a table of this tenant" % (o.where, key))
-    return out
+def _table_access_reasons(ctx, o):   # T2562
+    from .proposal_access import reasons
+    return reasons(ctx, o)
 
 
 # kind -> the check that answers for it (T2153: was a chain of `if kind == ...`; the kinds
@@ -651,6 +633,7 @@ _KIND_CHECKS = {
     "field.type_change": _field_destructive_reasons,
     "field.delete": _field_destructive_reasons,
     "field_meta.save": _field_meta_op_reasons,
+    "table_access.save": _table_access_reasons,
     "page.create": _page_reasons,
     "page.save": _page_reasons,
     "page.delete": _page_delete_reasons,   # T2228
@@ -664,7 +647,8 @@ _KIND_CHECKS = {
 
 def _semantic_reasons(prop, ctx):
     """Every reason this normalised proposal must be refused, in op order."""
-    reasons = []
+    from .proposal_access import twice
+    reasons = twice(prop["ops"])
     tables = {}   # tid -> {fid: field} | None (not in tenant) -- memoised per proposal
 
     def fields_of(tid):

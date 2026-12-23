@@ -172,6 +172,7 @@ READS = {
     ("GET", r"/api/page-config/" + pt._PAGE), ("GET", r"/api/sidebar/config"),
     ("GET", r"/api/record-layouts/\d+"), ("GET", r"/api/record-forms/\d+"),
     ("GET", r"/api/comments"),   # T2452
+    ("GET", r"/api/table-access"),   # T2562: owner-only route, read by the undo
 }
 for entry in pt._ALLOW_DESIGNER:
     reason = ("op" if entry in op_routes else "inverse" if entry in inverse_routes
@@ -269,6 +270,9 @@ check("every /api/ai-builder route calls _require or _require_row (%s)" % (missi
 with open(os.path.join(ROOT, "backend", "router_ai_package.py"), encoding="utf-8") as f:   # T2519
     pkg_missing = ungated(f.read(), also=("_require_row",))
 check("every route of router_ai_package calls the gate (%s)" % (pkg_missing or "all"), not pkg_missing)
+with open(os.path.join(ROOT, "backend", "router_ai_access.py"), encoding="utf-8") as f:   # T2562
+    acc_src = f.read()
+check("the access report asks for a builder AND for the owner", not ungated(acc_src) and not ungated(acc_src, "require_owner"))
 with open(os.path.join(ROOT, "backend", "router_ai_chat.py"), encoding="utf-8") as f:
     chat_src = f.read()
 chat_missing = sorted(set(ungated(chat_src, "_gate")) & set(ungated(chat_src, "_require_role"))

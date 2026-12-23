@@ -197,6 +197,7 @@ These come on top of the data tools when `EDABLO_MCP_SCOPE=designer`.
 |---|---|
 | `edablo_docs` | Opens the building guide written for the assistant: widgets, settings and examples |
 | `edablo_pages` | Reads the draft of the menu, pages, record cards and forms |
+| `edablo_access` | Says which roles see a table, a page or a widget, and why a role does not. Owner's token only |
 | `edablo_propose` | Saves a proposal of changes. Nothing is changed yet |
 | `edablo_apply` | Applies a saved proposal after you say yes |
 | `edablo_undo` | Takes back a proposal this token applied |
@@ -208,6 +209,8 @@ You can review a proposal in the conversation or on the screen **AI proposals**,
 A whole small app comes as one proposal: tables, their fields, links between them, a page, the menu entry and example records in the new tables. You say yes once, and `edablo_undo` takes the whole back. If a step fails, nothing of the proposal stays. Before the assistant builds new tables, edablo makes a data snapshot if the workspace has none from the last 48 hours, so the first such build can take a little longer. See [A whole small app in one proposal](administration/ai.md#a-whole-small-app-in-one-proposal).
 
 Changing the type of a field and deleting a field or a table are **high-risk** changes. They are off until the owner allows them in **Workspace → AI**. The assistant may apply them only when the owner has also switched on **The owner's designer connector may apply them itself**, only with the owner's own token, and only after a person approved the change in the panel: the assistant gives you a link to the proposal, you check what it removes, type the name and click **Approve for the assistant**. The approval lasts 15 minutes and one apply. The assistant cannot approve for you. edablo makes a copy of the data first.
+
+You can also ask who should see a table, for example "Open the tables Tools and Repairs for the role Office". The same works for a field, for example "Hide the price from Drivers". The assistant proposes it and gives you a link. Only the owner's token can do this. More access always waits for the owner's click on **Approve for the assistant**, one click for all tables of the proposal. Less access needs only your yes in the chat. First switch on **The owner's designer connector may change who sees a table or a field** in **Workspace → AI**. Without it you apply the proposal on its page. See [Who sees a table](administration/ai.md#who-sees-a-table).
 
 ## How a change is made
 
@@ -245,7 +248,7 @@ To stop the MCP server itself, take `mcp` out of `COMPOSE_PROFILES` and run `doc
 | The address answers 502 | The profile `mcp` is not in `COMPOSE_PROFILES`, or the container is not running: `docker compose logs mcp` |
 | A table or a field is missing | The person's role does not allow it. Check [Roles](administration/roles.md) |
 | A person who is not the owner sees no table at all | A token reaches the tables of the pages on that person's menu, in the published interface. A new table is also the owner's alone until the owner opens it with **Who can see this table** |
-| People read **You have no access to this table** on a page that the AI made | A table that an AI proposal creates is visible only to the owner, like every new table. The AI cannot change it. The owner opens it in **Workspace → Databases**, menu of the table, **Who can see this table** |
+| People read **You have no access to this table** on a page that the AI made | A table that an AI proposal creates is visible only to the owner, like every new table. The owner opens it in **Workspace → Databases**, menu of the table, **Who can see this table**, or asks the assistant to propose it and approves with one click |
 | The designer tools are missing | Set `EDABLO_MCP_SCOPE=designer` and use a [designer token](designer-token.md) |
 | `AI features are turned off for this workspace` | The owner switches them on in **Workspace → AI**. The designer tools need it; the data tools do not |
 | A new page is not visible to others | It is in the draft. Open Designer and publish it |

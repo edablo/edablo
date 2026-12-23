@@ -96,6 +96,8 @@ You can review a proposal in two places: in the conversation, or on the screen *
 
 Changing the type of a field and deleting a field or a table are **high-risk** changes. They are off until the owner allows them in **Workspace → AI**. Then a person has to confirm the name of the thing to be changed, and edablo makes a copy of the data first. The connector may apply them only when the owner has also switched on **The owner's designer connector may apply them itself**, only with the owner's own token, and only after a person opened the proposal in the panel and clicked **Approve for the assistant** (15 minutes, one apply). A confirmation in the chat is not enough.
 
+The owner's connector can also propose who sees a table. Opening a table waits for the same click: see [Who sees a table](administration/ai.md#who-sees-a-table).
+
 ## How a change is made
 
 A change takes two steps when the connector asks for confirmation:

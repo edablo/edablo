@@ -89,7 +89,7 @@ export default function AiSettingsPage() {
   }
 
   const bad = draft ? BUDGETS.filter((b) => parseBudget(draft[b.key]) === null).map((b) => b.key) : [];
-  const dirty = !!draft && !!saved && BUDGETS.concat([{ key: 'enabled' }, { key: 'highRiskOps' }, { key: 'highRiskConnector' }, { key: 'dataChat' }])
+  const dirty = !!draft && !!saved && BUDGETS.concat([{ key: 'enabled' }, { key: 'highRiskOps' }, { key: 'highRiskConnector' }, { key: 'accessConnector' }, { key: 'dataChat' }])
     .some((f) => String(draft[f.key]) !== String(saved[f.key]));
 
   async function save() {
@@ -99,7 +99,8 @@ export default function AiSettingsPage() {
       // purpose: the PUT merges, so a screen that never displayed the per-feature
       // overrides cannot wipe them by saving.
       const body = { enabled: !!draft.enabled, highRiskOps: !!draft.highRiskOps,
-                     highRiskConnector: !!draft.highRiskConnector, dataChat: !!draft.dataChat };
+                     highRiskConnector: !!draft.highRiskConnector,
+                     accessConnector: !!draft.accessConnector, dataChat: !!draft.dataChat };
       for (const b of BUDGETS) body[b.key] = parseBudget(draft[b.key]);
       const out = await apiPut('/api/ai/settings', body);
       setSaved(out); setDraft({ ...out });
@@ -154,6 +155,16 @@ export default function AiSettingsPage() {
                   + 'history entry and the trash work as in the panel. Designer tokens of other users still need the panel.'}
                 on={!!draft.highRiskConnector}
                 set={(v) => setDraft({ ...draft, highRiskConnector: v })}
+              />
+              {/* T2562: who sees a table. Off = such a proposal waits and the owner applies
+                  it on its page. Opening always needs the owner's click there; closing
+                  is done after a yes in the chat. Independent of the two switches above. */}
+              <ToggleRow
+                label="The owner's designer connector may change who sees a table or a field"
+                hint={"Only a connector of a workspace OWNER. Giving more people access always waits for your click on the proposal's page. "
+                  + 'Taking access away is done after your yes in the chat. Off: the assistant can still prepare such a proposal, and you apply it on its page.'}
+                on={!!draft.accessConnector}
+                set={(v) => setDraft({ ...draft, accessConnector: v })}
               />
               {/* T2134: the assistant's Ask mode for EVERY user. Off by default. It
                   reads only what each user may already open, and counts against the

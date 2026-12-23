@@ -21,6 +21,7 @@
 import { getBrRecord } from '../api/baserow';
 import { apiGet } from '../api/client';
 import { fieldMetaChangedSince } from './proposalFieldMeta';
+import { tableAccessChangedSince } from './proposalAccess';
 
 // ---- T2146: an outcome the client does NOT know ------------------------------
 // A timeout, a 502-504 and a dropped connection all mean the same thing here:
@@ -231,6 +232,8 @@ export const INVERSE_KINDS = ['row.delete', 'row.patch', 'table.delete_if_seed',
   'field.restore_type', 'field.restore_trashed', 'table.restore_trashed',
   // T2116
   'field_meta.restore',
+  // T2562
+  'table_access.restore',
   // T2228
   'page.restore_menu'];
 
@@ -318,6 +321,8 @@ export async function checkInverse(inv, own = null) {
         const why = await fieldMetaChangedSince(inv);
         return why || null;
       }
+      case 'table_access.restore':   // T2562
+        return await tableAccessChangedSince(inv);
       case 'field.patch': {   // T2450
         const why = await optionsInUseDropped(inv);
         return why ? Object.assign(new Error(`${why.message}; nothing was undone`), { status: 409 }) : null;

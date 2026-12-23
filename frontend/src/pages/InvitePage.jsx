@@ -5,6 +5,7 @@
 
 import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { ACCENT } from "../constants";
 import { Eye, EyeOff, KeyRound, AlertTriangle, Check } from "lucide-react";
 import { getInvite, acceptInvite, getMe } from "../api/auth";
@@ -35,6 +36,10 @@ export default function InvitePage() {
 
   const [phase, setPhase] = useState("loading");   // loading | ready | invalid
   const [email, setEmail] = useState("");
+  const [returning, setReturning] = useState(false);   // T2559: password reset, not an invite
+  // The invite screen is English; only the reset wording follows the language.
+  const { t: tc, i18n } = useTranslation("common");
+  const t = returning ? tc : i18n.getFixedT("en", "common");
   const [pw1, setPw1]     = useState("");
   const [pw2, setPw2]     = useState("");
   const [show1, setShow1] = useState(false);
@@ -45,7 +50,7 @@ export default function InvitePage() {
   useEffect(() => {
     let alive = true;
     getInvite(token)
-      .then(d => { if (alive) { setEmail(d.email || ""); setPhase("ready"); } })
+      .then(d => { if (alive) { setEmail(d.email || ""); setReturning(!!d.returning); setPhase("ready"); } })
       .catch(()  => { if (alive) setPhase("invalid"); });
     return () => { alive = false; };
   }, [token]);
@@ -53,8 +58,8 @@ export default function InvitePage() {
   const submit = async e => {
     e.preventDefault();
     setError("");
-    if (pw1.length < 8) return setError("Password must be at least 8 characters");
-    if (pw1 !== pw2)    return setError("Passwords do not match");
+    if (pw1.length < 8) return setError(t("setPassword.tooShort"));
+    if (pw1 !== pw2)    return setError(t("setPassword.mismatch"));
     setBusy(true);
     try {
       const res = await acceptInvite(token, pw1);
@@ -70,7 +75,7 @@ export default function InvitePage() {
       const target = await resolveFirstPage();
       navigate(target, { replace: true });
     } catch (err) {
-      setError(err?.message || "Failed — please try again");
+      setError(err?.message || t("setPassword.failed"));
       setBusy(false);
     }
   };
@@ -110,27 +115,29 @@ export default function InvitePage() {
                  style={{ background: '#fff7ed', border: '1.5px solid #fed7aa' }}>
               <KeyRound size={20} style={{ color: ACCENT }} />
             </div>
-            <h1 className="text-lg font-semibold text-fg">Set your password</h1>
-            <p className="text-sm text-fg-muted mt-1">Welcome — choose a password to activate your account.</p>
+            <h1 className="text-lg font-semibold text-fg">{t(returning ? "setPassword.resetTitle" : "setPassword.inviteTitle")}</h1>
+            <p className="text-sm text-fg-muted mt-1">{t(returning ? "setPassword.resetIntro" : "setPassword.inviteIntro")}</p>
             {/* T1752 S6: the page asked for a password without ever saying what
                 the account is for. Someone who has never heard of edablo reads an
                 unexplained "set your password" screen as a reason to close the
                 tab, so one sentence names the thing and the next screen. */}
-            <p className="text-xs text-fg-faint mt-2">
-              edablo is a work panel — your team’s data and the pages built on it.
-              You will be signed in as soon as the password is set.
-            </p>
+            {!returning && (
+              <p className="text-xs text-fg-faint mt-2">
+                edablo is a work panel — your team’s data and the pages built on it.
+                You will be signed in as soon as the password is set.
+              </p>
+            )}
           </div>
 
           <form onSubmit={submit} className="space-y-3">
             <div>
-              <span className="block text-xs font-medium text-fg-muted mb-1">Email</span>
+              <span className="block text-xs font-medium text-fg-muted mb-1">{t("setPassword.email")}</span>
               <input type="email" value={email} readOnly disabled
                 className={inputCls + " opacity-70 cursor-not-allowed"} />
             </div>
 
             <div className="relative">
-              <input type={show1 ? "text" : "password"} placeholder="New password (min 8 characters)"
+              <input type={show1 ? "text" : "password"} placeholder={t("setPassword.newPassword")}
                 value={pw1} onChange={e => setPw1(e.target.value)} className={inputCls + " pr-11"}
                 autoFocus required autoComplete="new-password" />
               <button type="button" onClick={() => setShow1(v => !v)} tabIndex={-1}
@@ -140,7 +147,7 @@ export default function InvitePage() {
             </div>
 
             <div className="relative">
-              <input type={show2 ? "text" : "password"} placeholder="Confirm password"
+              <input type={show2 ? "text" : "password"} placeholder={t("setPassword.confirmPassword")}
                 value={pw2} onChange={e => setPw2(e.target.value)} className={inputCls + " pr-11"}
                 required autoComplete="new-password" />
               <button type="button" onClick={() => setShow2(v => !v)} tabIndex={-1}
@@ -151,14 +158,14 @@ export default function InvitePage() {
 
             {pw1.length > 0 && pw1.length < 8 && (
               <p className="text-xs text-amber-600">
-                {8 - pw1.length} more character{8 - pw1.length !== 1 ? "s" : ""} needed
+                {t("setPassword.needed", { count: 8 - pw1.length })}
               </p>
             )}
             {pw1.length >= 8 && pw2.length > 0 && pw1 !== pw2 && (
-              <p className="text-xs text-red-500">Passwords do not match</p>
+              <p className="text-xs text-red-500">{t("setPassword.mismatch")}</p>
             )}
             {pw1.length >= 8 && pw2 === pw1 && (
-              <p className="text-xs flex items-center gap-1" style={{ color: '#16a34a' }}><Check size={14} strokeWidth={2.5} /> Passwords match</p>
+              <p className="text-xs flex items-center gap-1" style={{ color: '#16a34a' }}><Check size={14} strokeWidth={2.5} /> {t("setPassword.match")}</p>
             )}
 
             {error && (
@@ -168,7 +175,7 @@ export default function InvitePage() {
             <button type="submit" disabled={busy}
               className="w-full text-accent-fg rounded-xl py-3 text-sm font-semibold hover:opacity-90 disabled:opacity-50 transition-opacity mt-2"
               style={{ background: ACCENT }}>
-              {busy ? "Activating…" : "Set password & continue"}
+              {t(busy ? (returning ? "setPassword.saving" : "setPassword.activating") : "setPassword.submit")}
             </button>
           </form>
         </>)}
