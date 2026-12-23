@@ -199,11 +199,16 @@ export default defineConfig({
             { priority: 22, name: 'vendor-zxing', test: (id) => dep(id) && id.includes('@zxing') },
             { priority: 20, name: 'vendor-richtext', test: (id) => dep(id) && (
                 id.includes('/marked/') || id.includes('dompurify')) },
-            // lucide-react: intentionally NO group (AUD-06). Forcing one dragged the
-            // full async icon map back into the static graph via the ~118 nominally
-            // imported icons. Left alone, the bundler splits it correctly: tree-shaken
-            // nominal icons stay with their importers, the full map becomes its own
-            // async chunk off the critical path.
+            // lucide-react: NO group over the whole package (AUD-06) -- that dragged the
+            // full async icon map (1700 icons) back into the static graph. But left
+            // entirely alone, every icon shared by two chunks became a FILE of its own:
+            // 55 such files at startup in September, 76 in December, each new lazy chunk
+            // adding more (T2525: 200 files loaded before the first screen, and the
+            // first API call 28 ms later for it). `minShareCount: 3` is what keeps AUD-06
+            // true: the async map reaches every icon once, one importer makes two, so only
+            // an icon used by at least two parts of the app is taken, and the map stays async.
+            { priority: 15, name: 'icons-shared', minShareCount: 3,
+              test: (id) => dep(id) && /lucide-react[\\/]dist[\\/]esm[\\/]icons[\\/]/.test(id) },
           ],
         },
       },

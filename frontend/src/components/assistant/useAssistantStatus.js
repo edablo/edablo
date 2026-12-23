@@ -54,13 +54,18 @@ export function blockedReason(st) {
   return null;
 }
 
-export default function useAssistantStatus(active) {
+/** `delayMs`: the Topbar button waits (T2525) -- it is an extra on every page, and its
+ *  read competed with the page's own data. The panel and the start screen ask at once. */
+export default function useAssistantStatus(active, delayMs = 0) {
   const st = useSyncExternalStore(
     (fn) => { _subs.add(fn); return () => _subs.delete(fn); },
     () => _state,
   );
   useEffect(() => {
-    if (active && !_state.loaded) refreshAssistantStatus();
-  }, [active]);
+    if (!active || _state.loaded) return undefined;
+    if (!delayMs) { refreshAssistantStatus(); return undefined; }
+    const h = setTimeout(() => { if (!_state.loaded) refreshAssistantStatus(); }, delayMs);
+    return () => clearTimeout(h);
+  }, [active, delayMs]);
   return st;
 }

@@ -58,6 +58,12 @@ async function recomputeAiCell(tableId, rowId, colId, ask, force = false) {
   }
 }
 
+// T2523: where the sign stands. A grid cell keeps 10 px free on each side
+// (tableHelpers CELL_PAD) and the drawn part of the 12 px icon is 10 px wide, so
+// one pixel past the edge puts it wholly inside that free strip: it never lies on
+// the value, however narrow the column. At right: 2 it covered the last digit.
+const CORNER = { cell: { top: 2, right: -1 }, field: { top: 4, right: 4 } };
+
 // T2194: the light half. A grid renders one of these in EVERY cell, and almost
 // no column is an ai_fill field -- for those the only possible output is the AI
 // mark (T1175), so they skip the translation hook, the dialog state and the
@@ -71,9 +77,8 @@ export default function AiFillOverlay(props) {
   const isAi = useAiComputed(tableId, rowId, colId);
   if (aiFill) return <AiFillOverlayActive {...props} isAi={isAi} />;
   if (!(isAi && showMark)) return null;
-  const corner = variant === 'cell' ? { top: 2, right: 2 } : { top: 4, right: 4 };
   return (
-    <div className="absolute z-20" style={{ ...corner, pointerEvents: 'none' }} title={markTitle || 'AI computed'}>
+    <div className="absolute z-20" style={{ ...CORNER[variant], pointerEvents: 'none' }} title={markTitle || 'AI computed'}>
       <AiComputedMark />
     </div>
   );
@@ -97,7 +102,7 @@ function AiFillOverlayActive({
       onConfirm={() => answer(true)} onCancel={() => answer(false)} /></span>
   );
   const st = useAiFillCell(tableId, rowId, colId, aiFill);
-  const corner = variant === 'cell' ? { top: 2, right: 2 } : { top: 4, right: 4 };
+  const corner = CORNER[variant];
 
   if (st?.running) {
     return (

@@ -14,7 +14,7 @@ Stages shows the record's progress as a row of steps. The current step is highli
 
 ## Add it
 
-Stages is in beta, so it works only on the beta channel. Add it with the **+** button inside a section of the card, then choose the **Stage field** in its setup. It is not offered on forms or in the strip at the top of the card. See [Record card](overview.md).
+Stages is in beta, so the **+** menu offers it only on the beta channel. Once it is on a card, it works for everybody, on the beta channel or not. Add it with the **+** button inside a section of the card, then choose the **Stage field** in its setup. It is not offered on forms or in the strip at the top of the card. See [Record card](overview.md).
 
 ## Main settings
 

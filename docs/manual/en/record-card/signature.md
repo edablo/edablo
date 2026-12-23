@@ -17,7 +17,7 @@ Signature is a pad on the card. A person signs with a finger or the mouse, and t
 2. In the record layout designer, press **+** and pick **Signature**.
 3. In **Data Source**, choose the **Attachment field**.
 
-Signature is in beta, so it is offered only on the beta channel.
+Signature is in beta, so the **+** menu offers it only on the beta channel. Once it is on a card, it works for everybody.
 
 ## Main settings
 

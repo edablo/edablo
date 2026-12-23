@@ -22,7 +22,7 @@ import InlineMd from '../../components/InlineMd';
 import { stripInlineMd } from '../../utils/inlineMd';
 import { SERIES_COLORS } from '../../utils/categoricalColors';
 import { useTranslation } from 'react-i18next';   // T1447
-import { fmtHistoryValue as _fmtVal } from '../../utils/historyValue';   // T1421: an attachment logs its NAME, not its storage id
+import { fmtHistoryValue as _fmtVal, snapshotMatches } from '../../utils/historyValue';   // T1421: an attachment logs its NAME, not its storage id
 
 const PAGE_SIZE = 30;
 
@@ -423,13 +423,7 @@ export default function HistoryWidget({ tableId, rowId, pageId = null, config = 
         }
       }
       const row = changes.row;
-      if (row && typeof row === 'object') {
-        for (const [fkey, val] of Object.entries(row)) {
-          if ((fieldTitles[fkey] || fkey).toLowerCase().includes(q)) return true;
-          if ((_fmtVal(val) || '').toLowerCase().includes(q)) return true;
-        }
-      }
-      return false;
+      return !!row && typeof row === 'object' && snapshotMatches(row, fieldTitles, q);
     });
   }, [entries, query, userMap, fieldTitles]);
 

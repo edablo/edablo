@@ -55,7 +55,7 @@ Each row shows the title, the author, the time and what changed. **Details** sho
 
 1. Find the version and click **Restore**.
 2. Choose the options:
-   - "Also reset my draft to this version": your draft becomes the same as the old version. All changes that were not published are lost. Without this option the draft stays as it is.
+   - "Also reset my draft to this version": your draft becomes the same as the old version. All changes that were not published are lost. Without this option the draft stays as it is. **It still holds the change you are taking back, so the next Publish makes that change live again.** Tick the option, or undo the change in the draft before you publish.
    - "Force refresh": as above.
 3. Click **Confirm restore** to make the old version live.
 

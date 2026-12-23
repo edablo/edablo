@@ -122,7 +122,9 @@ export function buildDynColumnDef(id, ctx) {
       // room the value needs to keep the column's bars ending level.
       if (_pmode === 'bar' || _pmode === 'barValue') return <ProgressBar value={n} max={fmt.max} start={fmt.start} end={fmt.end} label={_render} mode={_pmode} reserve={_progressReserve} />;
       // Plain numeric value -> right-aligned in the cell (numbers read better trailing).
-      return <span className="block w-full text-right tabular-nums">{_render}</span>;
+      // T2523: `truncate` HERE -- the "…" is drawn only by the block that holds the text.
+      // Without it a narrow column showed 2284.80 as "2284", which reads as an amount.
+      return <span className="block w-full truncate text-right tabular-nums">{_render}</span>;
     };
   } else if (uidt === 'FormulaBoolean') {
     cellFn = info => {

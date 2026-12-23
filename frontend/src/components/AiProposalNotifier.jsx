@@ -24,6 +24,7 @@ import { canDesign } from '../utils/roles';
 import { setPendingProposals } from '../state/aiProposalPending';   // T2150 (Ś-5)
 import { whoLine } from './AiProposalBits';
 import { AI_PROPOSAL_EVENT, CONNECTION_RESTORED } from '../hooks/useAppSSE';
+import { AFTER_BOOT_MS } from '../state/afterBoot';
 
 export const POLL_MS = 60000;
 
@@ -94,7 +95,7 @@ export default function AiProposalNotifier() {
     window.addEventListener(AI_PROPOSAL_EVENT, onProposal);
     window.addEventListener(CONNECTION_RESTORED, tick);
     document.addEventListener('visibilitychange', onVisible);
-    tick();
+    timer = setTimeout(tick, AFTER_BOOT_MS);   // T2525: the page's own requests go first
     return () => {
       stopped = true;
       if (timer) clearTimeout(timer);

@@ -250,8 +250,7 @@ function openCellLink(e) {
 }
 
 function truncatedTextClipped(td) {
-  const el = td.querySelector('.truncate');
-  return !!(el && el.scrollWidth > el.clientWidth);
+  return [...td.querySelectorAll('.truncate')].some(el => el.scrollWidth > el.clientWidth);   // T2523: a number is cut in its own inner block
 }
 
 

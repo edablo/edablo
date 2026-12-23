@@ -22,12 +22,13 @@ import { Sparkles } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { usePendingProposals, badgeText } from '../../state/aiProposalPending';
 import useAssistantStatus from './useAssistantStatus';
+import { AFTER_BOOT_MS } from '../../state/afterBoot';
 import { useAssistantOpen, toggleAssistant, isAssistantShortcut, SHORTCUT_LABEL } from './assistantState';
 
 export function useAssistantAudience() {
   const { user } = useAuth();
   const allowed = !!user;
-  const st = useAssistantStatus(allowed);
+  const st = useAssistantStatus(allowed, AFTER_BOOT_MS);
   const refused = st.error?.code === 'forbidden' || st.status?.reason === 'forbidden'
     || st.status?.reason === 'role' || st.status?.reason === 'disabled'
     || (st.status && !(st.status.modes || ['design']).length);

@@ -18,9 +18,9 @@ const fs = require('fs');
 const path = require('path');
 const NL = String.fromCharCode(10);
 const src = fs.readFileSync(path.join(__dirname, '..', 'src', 'utils', 'historyValue.js'), 'utf8');
-const { fmtHistoryValue, fmtFile, fmtSize, isFileValue } =
+const { fmtHistoryValue, fmtFile, fmtSize, isFileValue, snapshotMatches } =
   new Function(src.replace(/export function/g, 'function') + NL +
-    'return { fmtHistoryValue, fmtFile, fmtSize, isFileValue };')();
+    'return { fmtHistoryValue, fmtFile, fmtSize, isFileValue, snapshotMatches };')();
 
 let pass = 0, fail = 0;
 const eq = (label, got, exp) => { const ok = got === exp; ok ? pass++ : fail++;
@@ -78,6 +78,14 @@ ok('detects name+size', isFileValue({ name: 'x', size: 1 }));
 ok('a select option is not a file', !isFileValue({ id: 1, value: 'Nowe', color: 'blue' }));
 ok('a bare {name} is not a file', !isFileValue({ name: 'Zespol' }));
 ok('an array is not a file object', !isFileValue([{ visible_name: 'a.jpg' }]));
+
+// ── T2523: searching the snapshot of a created record ─────────────────────
+const T = { field_1: 'Signed on', field_2: 'Signed', field_3: 'Customer', field_4: 'Files' };
+const born = { field_1: null, field_2: false, field_3: 'Berger', field_4: [] };
+ok('empty fields and an unticked box do not answer by name', !snapshotMatches(born, T, 'signed') && !snapshotMatches(born, T, 'files'));
+ok('a filled field answers by name and by value', snapshotMatches(born, T, 'custom') && snapshotMatches(born, T, 'berger'));
+ok('a ticked box and a zero are values', snapshotMatches({ field_2: true }, T, 'signed') && snapshotMatches({ field_2: 0 }, T, 'signed'));
+ok('no snapshot, no answer', !snapshotMatches(null, T, 'signed'));
 
 console.log(NL + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

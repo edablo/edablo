@@ -23,6 +23,24 @@ def _no_value(v):
     return v is None or v is False or v == "" or v == []
 
 
+def refusal_text(errors):
+    """T2516: validate_write's {title: {code, params}} as one sentence for a copy of
+    many records (the single copy hands the codes to the panel to translate).
+    Every title here is a field the caller sees: strip() took the others out of the
+    payload, and only what is in the payload is judged."""
+    title, err = next(iter(errors.items()))
+    code = (err or {}).get("code")
+    if title == "_table":
+        return "Cannot copy: records of this table cannot be added by copying."
+    name = '"%s"' % str(title)[:50]
+    why = {"required": "%s is required and is empty in the record being copied.",
+           "not_unique": "%s must be unique, so a copy cannot repeat its value.",
+           "transition_not_allowed": "your role may not create a record with this value of %s."}.get(
+               code, "the value of %s is not accepted.")
+    more = len(errors) - 1
+    return "Cannot copy: " + why % name + (" (%d more fields refused.)" % more if more else "")
+
+
 class CopyRules:
     """left_out: field ids (field_<id>) the copy leaves empty; unseen: those of
     them whose NAME the caller may not learn; required: ids that may not be empty."""

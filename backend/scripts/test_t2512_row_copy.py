@@ -162,6 +162,43 @@ check("background copy: the rules of the request apply",
       payloads() and all("Price" not in p and "Status" not in p for p in payloads()), payloads())
 W._spawn_write_job = _spawn
 
+# T2516: a copy refused by the entry rules (a required value empty in the source) is
+# a 422 with a sentence, not a 502 with the raw dict. A real Baserow failure stays 502.
+_validate, _write = W.validate_write, W._br_as_user
+W.validate_write = lambda tid, p, *a, **k: {"Name": {"code": "required", "params": {}}} if p.get("Name") == "" else {}
+ROW["Name"] = ""
+rules()
+code, detail = many(TECH)
+check("T2516 many: an empty required value is a 422 sentence",
+      code == 422 and '"Name" is required' in str(detail) and "{" not in str(detail), (code, detail))
+check("T2516 many: ...and nothing was written", not SENT, SENT)
+code, detail = one(TECH)
+check("T2516 one record: 422 naming the field", code == 422 and "Name" in str(detail), (code, detail))
+rules(blocked={"field_1"}, required={"field_1"})
+code, detail = many(TECH)
+check("T2516 a field the role does not see is never named", "Name" not in str(detail if code != 200 else detail.get("errors")), (code, detail))
+rules()
+JOBS.clear()
+W._spawn_write_job = lambda kind, tid, cur, total, payload, runner, p=None, w=None: JOBS.append(runner) or {"job_id": 1}
+many(TECH, mode="async")
+errs = JOBS[0](lambda n: None, lambda: False)[0]["errors"] if JOBS else []
+check("T2516 background copy: the job carries the sentence",
+      errs and all('"Name" is required' in e["error"] and "{" not in e["error"] for e in errs), errs)
+W._spawn_write_job = _spawn
+W.validate_write = _validate
+ROW["Name"] = "Saw"
+
+
+def _down(*a, **k):
+    raise HTTPException(502, "Baserow 500: boom")
+
+
+W._br_as_user = _down
+rules()
+code, detail = many(TECH)
+check("T2516 CONTROL a real Baserow failure stays 502", code == 502, (code, detail))
+W._br_as_user = _write
+
 # Rules that will not read refuse; they are never read as "nothing is restricted".
 rules()
 if RC:

@@ -38,7 +38,7 @@ from .write_fairshare import heavy_write_slot
 from .observability.swallow import swallow, swallowed   # T1125; swallowed: T1511
 from .manual_order_gate import grants as _orders_rows, require_move as _require_move   # T2517
 from .bulk_guard import bulk_guard as _bulk_guard, bulk_create_open as _bulk_create_open, is_token as _is_token, SESSION_DUP_MAX as _SESSION_DUP_MAX   # T2402
-from .row_copy import copy_rules as _copy_rules   # T2512
+from .row_copy import copy_rules as _copy_rules, refusal_text as _copy_refusal   # T2512, T2516
 from .row_body_keys import ROW_META_KEYS as _ROW_META_KEYS, refuse_unknown_keys as _refuse_unknown_keys, before_row_id as _before_row_id   # T2439 p.1
 from .ai_cell_provenance import clear as _ai_prov_clear, fids_of as _ai_prov_fids   # T24 S2 override-wins bookkeeping
 
@@ -1225,7 +1225,7 @@ def _run_bulk_duplicate(tid, ids, current, pageId=None, widgetId=None,
                     payload = _dup_payload(rules.strip(row, fields_res), schema)   # T2512
                     verr = validate_write(tid, payload, current["tenant_id"], roles=_perm_gate_roles(current), current=current)   # T1756
                     if verr:
-                        errors.append({"id": rid, "error": str(verr)}); continue
+                        errors.append({"id": rid, "error": _copy_refusal(verr), "status": 422}); continue   # T2516
                     built.append((rid, payload))
                 except Exception as e:   # T2512: a refusal gives its sentence, not "422: ..."
                     errors.append({"id": rid, "error": public_text(e, "The server could not copy this", "router_baserow_write.duplicate"), "status": getattr(e, "status_code", None)})

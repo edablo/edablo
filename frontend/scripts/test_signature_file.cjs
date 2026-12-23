@@ -7,7 +7,7 @@ let pass = 0, fail = 0;
 const ok = (n, c, d) => { c ? pass++ : fail++; console.log((c ? 'PASS  ' : 'FAIL  ') + n + (c ? '' : '  => ' + JSON.stringify(d))); };
 (async () => {
   const m = await import(pathToFileURL(path.join(__dirname, '../src/utils/signatureFile.js')).href);
-  const when = new Date('2026-12-22T10:11:12Z');
+  const when = new Date(2026, 11, 22, 10, 11, 12);   // the clock of the person who signs (T2523)
   const stored = (c, visible_name) => ({ name: 'Uq' + c + '_' + c.repeat(64) + '.png', visible_name, is_image: true });
   const sign = (c, d = when) => { const f = stored(c); return { ...f, visible_name: m.signatureName(f, d) }; };
   const names = l => l.map(f => f.visible_name);
@@ -18,6 +18,10 @@ const ok = (n, c, d) => { c ? pass++ : fail++; console.log((c ? 'PASS  ' : 'FAIL
   ok('also fresh from the engine, without file details', m.isPadSignature({ name: sig.name, visible_name: sig.visible_name }));
   ok('no hash in the stored name = no mark, never a signature',
     m.signatureName({ name: 'x.png' }, when) === 'signature-2026-12-22-10-11-12.png' && !m.isPadSignature({ name: 'x.png', visible_name: sig.visible_name }));
+
+  process.env.TZ = 'Europe/Berlin';
+  const half = new Date('2026-12-22T23:30:05Z');
+  ok('T2523: the time in the name is local, also over midnight', m.signatureName({ name: 'x.png' }, half) === 'signature-2026-12-23-00-30-05.png', m.signatureName({ name: 'x.png' }, half));
 
   const p1 = stored('b', 'front.png'), p2 = stored('c', 'IMG_2.jpg');
   const alike = stored('d', 'signature-2026-12-22-10-11-12.png');      // old signature or a photo: not certain

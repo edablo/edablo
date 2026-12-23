@@ -96,6 +96,11 @@ with open(os.path.join(ROOT, build.FIELD_CHAPTER), encoding="utf-8") as handle:
 marks, listed = set(re.findall(r"\[(\d+)\]", beyond)), set(re.findall(r"^(\d+)\. \[", beyond, re.M))
 check("fields: every source number of the Baserow chapter is listed, and every listed one used", marks, listed)
 
+# the maintainer approved this sentence word for word (2026-12-23).
+check("the sentence about your own assistant stands on the page once, as approved", page.count(
+    "Build with the AI assistant you already work with: if it has worked with you for a while, "
+    "it often knows your business better than an AI that starts from nothing."), 1)
+
 # T2387: Server stats is a window of our own developers only -- not a page of the public documentation.
 manual = os.path.join(ROOT, "docs/manual/en")
 found = [os.path.relpath(os.path.join(d, f), ROOT) for d, _, names in os.walk(manual) for f in names

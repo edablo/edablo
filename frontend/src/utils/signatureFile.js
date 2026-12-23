@@ -19,7 +19,8 @@ const shaOf = f => /_([0-9a-f]{64})\.[a-z0-9]+$/i.exec(String(f?.name || ''))?.[
 /** The name a new signature is stored under; without a readable hash it gets no mark. */
 export function signatureName(file, when = new Date()) {
   const sha = shaOf(file);
-  const stamp = when.toISOString().slice(0, 19).replace(/[:T]/g, '-');
+  const two = n => String(n).padStart(2, '0');   // T2523: the clock of the person who signs, not UTC
+  const stamp = [when.getFullYear(), ...[when.getMonth() + 1, when.getDate(), when.getHours(), when.getMinutes(), when.getSeconds()].map(two)].join('-');
   return `signature-${stamp}${sha ? '-' + sha.slice(0, MARK) : ''}.png`;
 }
 

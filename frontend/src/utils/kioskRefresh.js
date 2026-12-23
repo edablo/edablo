@@ -83,3 +83,12 @@ export function normaliseKiosk(raw) {
   // laptop somebody also uses should be allowed to sleep.
   return { enabled: true, intervalS, keepAwake: raw.keepAwake !== false };
 }
+
+/**
+ * What the Kiosk switch stores (T2523). A page that is not a kiosk normalises to
+ * keepAwake: false, and saving that together with enabled: true switched the
+ * wake lock off for good, against the default above and the manual.
+ */
+export function switchKiosk(k, on) {
+  return on ? { ...k, enabled: true, keepAwake: true } : { ...k, enabled: false };
+}

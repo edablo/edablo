@@ -35,7 +35,7 @@ const SRC = path.join(__dirname, '..', 'src');
 // module being split or re-exported (T1661; the shape check_harness_anchor
 // exists to stop).
 const MODULE = path.join(SRC, 'utils', 'kioskRefresh.js');
-const { refreshDecision, normaliseKiosk, HELD_DIRTY, HELD_HIDDEN, HELD_EARLY, HELD_OFF,
+const { refreshDecision, normaliseKiosk, switchKiosk, HELD_DIRTY, HELD_HIDDEN, HELD_EARLY, HELD_OFF,
         MIN_INTERVAL_S, MAX_INTERVAL_S, DEFAULT_INTERVAL_S } =
   require('./src_module.cjs').loadModule(MODULE);
 
@@ -194,6 +194,14 @@ const variantB = (open) => !!open;
 ok('T1695: MUTATION -- variant (b) WOULD hold on a mere click, with nothing typed',
    variantB(true) === true
      && cellDirty(true, 'MINE-control-3754', 'MINE-control-3754') === false);
+
+// T2523: what the switch in Page settings stores, read back as the page reads it.
+const off = normaliseKiosk(null);
+ok('T2523: a page switched to kiosk keeps the screen awake', normaliseKiosk(switchKiosk(off, true)).keepAwake === true);
+ok('T2523: MUTATION -- the old patch {...k, enabled: true} did not', normaliseKiosk({ ...off, enabled: true }).keepAwake === false);
+const mine = { enabled: true, intervalS: 300, keepAwake: false };
+ok('T2523: switched off by hand it stays off', normaliseKiosk(mine).keepAwake === false && normaliseKiosk(mine).intervalS === 300);
+ok('T2523: switching kiosk off is no kiosk', normaliseKiosk(switchKiosk(mine, false)).enabled === false);
 
 console.log(`\n${R.pass} passed, ${R.fail} failed`);
 process.exit(R.fail ? 1 : 0);

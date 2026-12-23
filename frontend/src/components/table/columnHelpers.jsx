@@ -215,13 +215,16 @@ const parseDateInput = (text, fmt) => {
 // (record detail) and the card views (Miniatures/Gallery/Kanban) so the affix
 // style is consistent everywhere. Returns the plain number string (no wrapper)
 // when there is no affix.
+// T2523: plain inline text, never inline-flex. A flex box is ONE unbreakable piece
+// for text-overflow, so a narrow column cut "2284.80" to "2284" without the "…".
+// The flex box also dropped a space at the seam (prefix "€ "); the 2 px stand for it.
 const renderNumberAffix = (numStr, prefix, suffix) => {
   if (!prefix && !suffix) return numStr;
   return (
-    <span className="inline-flex items-baseline gap-0.5">
-      {prefix && <span className="text-2xs text-fg-faint leading-none">{prefix}</span>}
+    <span>
+      {prefix && <span className="text-2xs text-fg-faint leading-none mr-0.5">{String(prefix).trimEnd()}</span>}
       <span>{numStr}</span>
-      {suffix && <span className="text-2xs text-fg-faint leading-none">{suffix}</span>}
+      {suffix && <span className="text-2xs text-fg-faint leading-none ml-0.5">{String(suffix).trimStart()}</span>}
     </span>
   );
 };

@@ -69,3 +69,15 @@ export function fmtHistoryValue(v) {
   }
   return String(v);
 }
+
+/** Does the snapshot of a created or deleted record answer the search `q` (lower case)?
+ *  T2523: a field counts by its name only when it held something. The snapshot lists
+ *  EVERY column, so "signed" found "Record created" of each record of a table that has
+ *  a field "Signed on", long before anybody signed. An unticked box holds nothing. */
+export function snapshotMatches(row, titles, q) {
+  return Object.entries(row || {}).some(([key, val]) => {
+    const text = val === false ? null : fmtHistoryValue(val);
+    if (text === null) return false;
+    return String(titles?.[key] || key).toLowerCase().includes(q) || String(text).toLowerCase().includes(q);
+  });
+}

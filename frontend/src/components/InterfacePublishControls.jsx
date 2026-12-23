@@ -186,6 +186,11 @@ function RestoreConfirm({ versionId, onDone, onRestored }) {
                style={{ accentColor: DESIGNER_BLUE, width: 13, height: 13 }} />
         <span>Also reset my draft to this version (reload to see it in the editor).</span>
       </label>
+      <div className="text-2xs text-fg-2 mb-2 pl-5 leading-snug" data-restore-draft-note>
+        {resetDraft
+          ? 'Your draft becomes this version. Changes you have not published are lost.'
+          : 'Your draft stays as it is. It still holds the changes you are taking back now, and the next Publish makes them live again.'}
+      </div>
       <label className="flex items-center gap-2 text-2xs text-fg-muted mb-2 cursor-pointer select-none">
         <input type="checkbox" checked={force} onChange={e => setForce(e.target.checked)}
                style={{ accentColor: DESIGNER_BLUE, width: 13, height: 13 }} />

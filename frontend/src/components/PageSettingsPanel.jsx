@@ -28,7 +28,7 @@
 import { useState } from 'react';
 import SetupWindow from './SetupWindow';
 import { SetupGroup, ToggleRow, F, FI } from './widgetConfig/PanelPrimitives';
-import { normaliseKiosk, MIN_INTERVAL_S, MAX_INTERVAL_S } from '../utils/kioskRefresh';
+import { normaliseKiosk, switchKiosk, MIN_INTERVAL_S, MAX_INTERVAL_S } from '../utils/kioskRefresh';
 
 export default function PageSettingsPanel({ config, onPatchPage, onClose }) {
   const k = normaliseKiosk(config?.kiosk);
@@ -58,7 +58,7 @@ export default function PageSettingsPanel({ config, onPatchPage, onClose }) {
           <ToggleRow
             label="Kiosk mode"
             on={k.enabled}
-            set={(on) => patch({ enabled: on })}
+            set={(on) => patch(switchKiosk(k, on))}
             hint="Hides the sidebar, topbar and phone tab bar, and reloads the page on a timer. For a screen nobody is standing at."
           />
           {k.enabled && (

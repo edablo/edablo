@@ -61,16 +61,24 @@ if (preloaded.length < 3) {
 }
 
 let bytes = 0;
+let iconFiles = 0;   // T2525: preloaded files that hold ONE lucide icon and nothing else
+const MAX_ICON_FILES = 10;
 const found = [];
 for (const rel of preloaded) {
   const p = path.join(dist, rel);
   if (!fs.existsSync(p)) continue;
   const src = fs.readFileSync(p, 'utf8');
   bytes += fs.statSync(p).size;
+  if (src.length < 2048 && /\[\[\s*[`"'](path|circle|rect|line|polyline|polygon|ellipse)[`"']/.test(src)) iconFiles++;
   for (const f of FORBIDDEN) if (src.includes(f.marker)) found.push({ ...f, file: rel });
 }
 
-console.log('check_critical_path: ' + preloaded.length + ' preloaded script(s), ' + Math.round(bytes / 1024) + ' kB raw');
+console.log('check_critical_path: ' + preloaded.length + ' preloaded script(s), ' + Math.round(bytes / 1024) + ' kB raw, ' + iconFiles + ' single-icon file(s)');
+if (iconFiles > MAX_ICON_FILES) {
+  console.log('check_critical_path: ' + iconFiles + ' single-icon files at startup (limit ' + MAX_ICON_FILES
+    + ') -- the `icons-shared` group in vite.config.js stopped collecting them (T2525)');
+  process.exit(1);
+}
 if (!found.length) {
   console.log('check_critical_path: OK (nothing a reader never opens is preloaded)');
   process.exit(0);
