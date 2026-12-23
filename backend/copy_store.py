@@ -17,6 +17,7 @@ encryption must not share the interpreter with the people using the panel.
 from __future__ import annotations
 
 import base64
+import datetime
 import hashlib
 import hmac
 import io
@@ -29,6 +30,7 @@ import subprocess
 import sys
 import threading
 
+from . import copy_mail
 from .age_crypt import AgeError, AgeWriter, check_recipient
 from .copy_package import CopyError
 from .observability.swallow import swallow
@@ -196,11 +198,11 @@ def _row(r):
 
 
 def list_copies(tenant_id, limit=20):
+    fail_dead()
     conn = _conn()
     try:
         with conn, conn.cursor() as cur:
             ensure_tables(cur)
-            _fail_dead(cur)
             cur.execute(f"SELECT {', '.join(_COLS)} FROM panel.copies WHERE tenant_id = %s "
                         "ORDER BY id DESC LIMIT %s", (tenant_id, limit))
             return [_row(r) for r in cur.fetchall()]
@@ -208,11 +210,25 @@ def list_copies(tenant_id, limit=20):
         conn.close()
 
 
-def _fail_dead(cur):
-    """A restart of the panel ends the job with it; say so instead of a bar that never moves."""
-    cur.execute("UPDATE panel.copies SET status = 'failed', finished_at = now(), "
-                "error = 'The server was restarted while the copy was being made. Start it again.' "
-                "WHERE status IN ('queued', 'running') AND heartbeat_at < now() - interval '%d minutes'" % STALE_MIN)
+def fail_dead(only=None):
+    """A restart of the panel ends the job with it; say so instead of a bar that never moves.
+    `only`: a set of companies (served_tenants). On a connection of its own, committed before
+    the mail: inside a caller that rolls back, the same copy would be reported twice."""
+    why = "The server was restarted while the copy was being made. Start it again."
+    ensure_tables()
+    conn = _conn()
+    try:
+        with conn, conn.cursor() as cur:
+            cur.execute("UPDATE panel.copies SET status = 'failed', finished_at = now(), error = %s "
+                        "WHERE status IN ('queued', 'running') AND heartbeat_at < now() - make_interval(mins => %s) "
+                        "AND (%s::text[] IS NULL OR tenant_id = ANY(%s::text[])) "
+                        "RETURNING tenant_id, created_by, with_files",
+                        (why, STALE_MIN, *(2 * [None if only is None else sorted(only)])))   # noqa: collation -- ids
+            dead = [(t, who) for t, who, by_hand in cur.fetchall() if by_hand]
+    finally:
+        conn.close()
+    for tenant, who in dead:      # not in the way of the request that found it
+        threading.Thread(target=copy_mail.tell, args=(tenant, who), kwargs={"error": why}).start()
 
 
 class CopyBusy(ValueError):
@@ -223,12 +239,12 @@ def start(tenant_id, login, data_root, snapshot_id=None, with_files=True, once_s
     """Register a copy and start its process. Raises CopyBusy, or ValueError with a
     reason a person can read. `once_since` (the daily copy): nothing when one was already
     made since then -- asked again under the lock, two processes may both find it due."""
+    fail_dead()
     conn = _conn()
     try:
         with conn, conn.cursor() as cur:
             ensure_tables(cur)
             cur.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", ("edablo.copy." + tenant_id,))
-            _fail_dead(cur)
             cur.execute("SELECT recipient FROM panel.copy_keys WHERE tenant_id = %s AND recipient IS NOT NULL",
                         (tenant_id,))
             key = cur.fetchone()
@@ -283,10 +299,33 @@ def update(copy_id, **cols):
 
 
 def finish(copy_id, *, error=None, file_name=None, size=None, sha=None, summary=None):
+    """-> did this call end the copy? Whoever does also tells the person who asked for it,
+    so there is one mail, not one per caller."""
+    now = datetime.datetime.now(datetime.timezone.utc)     # KEEP_DAYS counts from here
     if error is not None:
-        return update(copy_id, status="failed", error=error[:500])
-    return update(copy_id, status="ready", file_name=file_name, size_bytes=size, sha256=sha,
-                  summary=json.dumps(summary), stage="")
+        ended = update(copy_id, status="failed", error=error[:500], finished_at=now)
+    else:
+        ended = update(copy_id, status="ready", file_name=file_name, size_bytes=size, sha256=sha,
+                       summary=json.dumps(summary), stage="", finished_at=now)
+    if ended:
+        _tell(copy_id, error[:500] if error is not None else None, summary, size)
+    return ended
+
+
+def _tell(copy_id, error, summary, size):
+    try:
+        conn = _conn()
+        try:
+            with conn, conn.cursor() as cur:
+                cur.execute("SELECT tenant_id, created_by, with_files FROM panel.copies WHERE id = %s", (copy_id,))
+                r = cur.fetchone()
+        finally:
+            conn.close()
+    except Exception as e:  # noqa: BLE001 -- the copy is made; it must not fail over its mail
+        swallow("copy_store.tell", copy_id=copy_id, reason=type(e).__name__)
+        return
+    if r and r[2]:                # by hand; the daily copy sends nothing
+        copy_mail.tell(r[0], r[1], error=error, summary=summary, size=size)
 
 
 def job_row(copy_id):
@@ -363,14 +402,15 @@ def sweep():
     """Files past their time, files nobody owns, and the snapshots of jobs that died.
     Called at the start and the end of every job and by the scheduler."""
     from . import snapshot_manager as sm
+    fail_dead()
     names = os.listdir(copies_dir())     # BEFORE the query: a copy started in between is not a leftover
     conn = _conn()
     try:
         with conn, conn.cursor() as cur:
             ensure_tables(cur)
-            _fail_dead(cur)
             cur.execute(
-                "UPDATE panel.copies c SET status = 'expired' FROM (SELECT id, finished_at, with_files, "
+                "UPDATE panel.copies c SET status = 'expired' FROM (SELECT id, with_files, "
+                "coalesce(finished_at, heartbeat_at) AS finished_at, "      # rows from before T2563 have no end
                 "row_number() OVER (PARTITION BY tenant_id, with_files ORDER BY id DESC) AS n "
                 "FROM panel.copies WHERE status = 'ready') r WHERE r.id = c.id AND "
                 "((r.with_files AND r.n > %s) OR r.finished_at < now() - make_interval(days => %s))",

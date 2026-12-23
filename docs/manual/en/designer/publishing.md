@@ -31,6 +31,7 @@ The draft is shared by all designers of your company. A publish sends everybody'
 |---|---|
 | **What this publish changes** | Lists each changed item with its kind: **Page**, **Record layout**, **Form**, **Card** or **Navigation** (the menu and the look). The words **new** and **removed** mark items that did not exist before, or go away. "Affects pages" stands at a record layout, form or card and names the pages that show its table. "Saved again, no content change" means that nothing is different for users. |
 | Yellow warning | Widgets without a table, for example "2 widgets have no data source". The warning names the page and the widget. Users would see an empty box. You can still publish. |
+| Yellow warning with a lock | Tables that some roles cannot see although they can open the page, for example "1 table is closed to people who open these pages". Those people read **You have no access to this table**. The owner can click **Let Office, Driver see it** (with the names of your roles) or **Choose roles…**. Both work at once, before you publish. Other designers ask the owner. You can still publish. |
 | **Left from deleted tables** | Record layouts, forms and cards of tables that somebody deleted. They are not published. They come back if you restore the table. **Remove** deletes them for good, from the draft and from live. The part is there only when something is left. |
 | **Title** **(optional)** | A short name of the version, up to 120 characters. |
 | **Description** **(optional)** | More details, up to 500 characters. |

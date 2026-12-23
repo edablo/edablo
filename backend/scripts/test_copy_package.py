@@ -14,6 +14,7 @@
      from an old snapshot that holds the metadata of everybody. Then the key, the job
      the list of copies, and the daily copy:
      made once, quiet hours, its attachments kept apart by company, one reminder.
+     The mail about a copy made by hand (T2563): ready, failed, after a restart, once each.
 
 E needs a THROWAWAY database (it drops schemas public, panel and snap_*):
   docker run -d --rm --name t2436pg -e POSTGRES_PASSWORD=x -p 127.0.0.1:55436:5432 postgres:17
@@ -36,6 +37,7 @@ if _ROOT not in sys.path:
 
 from backend import age_crypt as age  # noqa: E402
 from backend import copy_freeze as fz  # noqa: E402
+from backend import copy_mail  # noqa: E402
 from backend import copy_package as cp  # noqa: E402
 from backend import personal_tokens as pt  # noqa: E402
 from backend import router_copies as rc  # noqa: E402
@@ -448,6 +450,7 @@ else:
         cur.execute("SELECT count(*) FROM pg_namespace WHERE nspname LIKE 'snap\\_%'")
         check("its snapshot is gone", cur.fetchone()[0] == 0)
     conn.rollback()
+    check("a finished copy says when", first["finished_at"] and top["finished_at"], first)
     second = make()
     check("a newer copy replaces the file of the older one", not os.path.exists(path)
           and [c["status"] for c in store.list_copies("acme")] == ["ready", "failed", "expired"])
@@ -498,6 +501,72 @@ else:
         cur.execute("UPDATE panel.copies SET downloaded_at = %s WHERE id = %s", (later + datetime.timedelta(minutes=1), top["id"]))
     check("after a download the three days start again", daily.sweep(later + datetime.timedelta(days=2))[1] == []
           and daily.sweep(later + datetime.timedelta(days=4))[1] == ["acme"])
+
+    # KEEP_DAYS: a copy leaves the server, also one whose end was never written down.
+    path, _at, _sha = store.file_of("acme", top["id"])
+    for col in ("finished_at = now() - interval '6 days'", "finished_at = NULL, heartbeat_at = now() - interval '8 days'"):
+        with conn, conn.cursor() as cur:
+            cur.execute("UPDATE panel.copies SET %s WHERE id = %%s" % col, (top["id"],))
+        store.sweep()
+        check("7 days: " + col, os.path.exists(path) == ("6 days" in col))
+
+    # T2563: the mail to the person who asked.
+    import threading
+    ME, sent = "ann@acme.test", []
+    mailer.send_email = lambda to, subject, html="", text="": sent.append((to, subject, html, text)) or True
+    mailer.configured = lambda: True
+    mailer.panel_base_url = lambda t: "https://acme.test"
+    public_demo.is_public = lambda t: False
+    tenant_manager.get_tenant = lambda t: {"active": True, "name": "Acme <b>"}
+    tenant_manager.get_tenant_user = lambda login, t: {"id": 1, "active": login == ME}
+    store._spawn = lambda i: None
+    copy_job.fetcher = lambda: lambda n: iter([b"hello"]) if n == "aa_11.txt" else None
+    store.update(store.start("acme", "schedule", TMP, with_files=False)["id"], status="failed", error="x")
+    row = store.start("acme", ME, TMP)
+    see = {"tenant_id": "acme", "session": {"login": ME}, "user": {"role": "owner", "roles": ["owner"]}}
+    from backend import twofa
+    twofa.totp_enabled = lambda *a: False
+    rc._computers = lambda t: []
+    check("mail: the page says who gets it", rc.overview(current=see)["mail_to"] == ME)
+    copy_job.run(row["id"])
+    check("mail: ready, once, to the person who asked", [(m[0], m[1]) for m in sent] == [(ME, "edablo: your copy is ready")], sent)
+    if sent:
+        _to, _subject, html, text = sent[0]
+        check("mail: links to the page, not to the file", "https://acme.test/panel/workspace/my-copy" in text
+              and "/api/copies" not in html + text and "72 hours" not in html, html)
+        check("mail: the company's name is text", "Acme &lt;b&gt;" in html and "<b>" not in html)
+    check("mail: finishing again sends nothing", not store.finish(row["id"], error="again") and len(sent) == 1)
+    check("mail: nothing promised when nothing is being made", rc.overview(current=see)["mail_to"] == "")
+    copy_job.fetcher = lambda: refused_fetch
+    del sent[:]
+    copy_job.run(store.start("acme", ME, TMP)["id"])
+    check("mail: failed, with the reason", len(sent) == 1 and "could not be made" in sent[0][1] and "attachments could not be read" in sent[0][3], sent)
+    del sent[:]
+    row = store.start("acme", ME, TMP)
+    with conn, conn.cursor() as cur:
+        cur.execute("UPDATE panel.copies SET heartbeat_at = now() - interval '1 hour' WHERE id = %s", (row["id"],))
+    store.fail_dead({"sandbox"})
+    check("mail: beta leaves the others alone", store.job_row(row["id"]) is not None)
+    store.fail_dead()
+    store.fail_dead()
+    for th in threading.enumerate():
+        if th is not threading.main_thread() and not th.daemon:
+            th.join(10)
+    check("mail: a restart in the middle is told once", len(sent) == 1 and "restarted" in sent[0][3], sent)
+    del sent[:]
+    copy_job.run(store.start("acme", "schedule", TMP, with_files=False)["id"])
+    check("mail: the daily copy sends nothing", sent == [])
+    copy_job.fetcher = lambda: lambda n: iter([b"hello"]) if n == "aa_11.txt" else None
+    copy_job.run(store.start("acme", "gone@acme.test", TMP)["id"])
+    check("mail: not to an account that is gone", sent == [] and store.list_copies("acme")[0]["status"] == "ready")
+
+    def broken(*a, **k):
+        raise RuntimeError("no mail today")
+    mailer.send_email = broken
+    copy_job.run(store.start("acme", ME, TMP)["id"])
+    check("mail: a broken mail server does not fail the copy", store.list_copies("acme")[0]["status"] == "ready")
+    mailer.configured = lambda: False
+    check("mail: none promised without a mail server", copy_mail.address_for("acme", ME) == "")
     conn.close()
 
 print("\n%s" % ("FAILED: " + ", ".join(FAILS) if FAILS else "ALL PASS"))

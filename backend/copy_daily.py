@@ -166,6 +166,7 @@ async def loop():
     while True:
         await asyncio.sleep(TICK_S)
         try:
+            await asyncio.to_thread(store.fail_dead, store.served_tenants())   # T2563: and its mail
             await asyncio.to_thread(sweep, None, store.served_tenants())
             from .copy_import_job import sweep as sweep_uploads
             await asyncio.to_thread(sweep_uploads)

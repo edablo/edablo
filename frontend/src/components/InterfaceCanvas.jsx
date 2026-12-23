@@ -29,6 +29,7 @@ import { floorReporter } from './heightFloor';   // T1588
 import { toWhereString } from './FilterControl/utils';
 import { sectionFiltersForTable } from '../utils/sectionLinkFilters';   // T2168
 import SectionFilterGap from './SectionFilterGap';   // T2168
+import NoTableAccess from './NoTableAccess';   // T2561
 
 const PT = 8; // default topPad (px above first row in edit mode)
 
@@ -641,7 +642,8 @@ export default function InterfaceCanvas({
               // they don't double up. WidgetFrame is a no-op when unframed.
               const _dataFrameStyle = isTable && !fullBleed ? (widget.shared?.frameStyle ?? 'none') : 'none';
               const _dataBgColor    = isTable && !fullBleed ? (widget.shared?.bgColor ?? 'none') : 'none';
-              const _rendered = <Component config={editMode ? (widget.config ?? {}) : applyOpRoleGates(widget.config ?? {}, user)} {...extra} />;   // T1751: editMode passes everything -- the designer keeps every affordance they configure (T244 parity)
+              const _rendered = widget.noTableAccess && !editMode ? <NoTableAccess />
+                : <Component config={editMode ? (widget.config ?? {}) : applyOpRoleGates(widget.config ?? {}, user)} {...extra} />;   // T1751: editMode passes everything -- the designer keeps every affordance they configure (T244 parity)
               // T2182: the rest of the page widgets (chart, calculator, tree ...) had
               // no frame at all -- Title & frame offered nothing, and a frameStyle
               // set on them drew nothing. They draw their own surface, so only the

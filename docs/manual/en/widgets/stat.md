@@ -28,7 +28,7 @@ A Stat Tile shows one big number: a count, a sum or an average of your records. 
 | **Type** > **Summary** | Works on one field. Choose **Field** and **Summary type**. | |
 | **Type** > **Multi** | Combines up to 8 numbers with a formula. See [several numbers in one](#several-numbers-in-one). | |
 | **Field** | The field to sum up. Number and date fields are on the list. Before you choose, it reads **— select —**. If the field was deleted later, a warning appears. **Clear** removes it from the setup. | not set |
-| **Summary type** | What to calculate. See the next table. Check it after you choose the field: a new tile can start with **Empty**, which counts records without a value. | |
+| **Summary type** | What to calculate. See the next table. When you choose the field, the tile takes the first type on that field's list. A type that you chose yourself stays if the new field has it too. | |
 
 Switching to **Multi** clears the filters of the tile, because each number then has its own.
 

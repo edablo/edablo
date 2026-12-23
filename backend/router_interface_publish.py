@@ -26,9 +26,10 @@ from fastapi import APIRouter, Body, Depends, HTTPException, Request
 
 from .admin_audit import admin_act, audited_routes   # T2443
 from .deps import get_current_user
-from .gone_tables import gone_tables, held_back, remove_files   # T2550
+from .gone_tables import gone_tables, held_back, remove_files, unpublished_tables   # T2550
 from .interface_lock import interface_swap_lock   # T2427
 from .permissions import can_design
+from .permissions_common import FieldMetaUnreadable, refuse_unreadable
 from .tenant_paths import interface_dir, interface_publish_meta_path, NAMESPACED_SUBDIRS, NS_DRAFT, NS_LIVE
 from .atomic_json import write_json_atomic
 from .observability.swallow import swallow
@@ -166,11 +167,11 @@ def publish_interface(force: bool = Body(default=False, embed=True),
     published = []
     # T2427: one swap at a time per tenant (a second click waits, then gets a 409).
     with interface_swap_lock(tenant_id):
-        gone = gone_tables(tenant_id)
+        skipped = unpublished_tables(tenant_id)
         for subdir in NAMESPACED_SUBDIRS:
             src = interface_dir(tenant_id, subdir, NS_DRAFT)   # ensures draft dir
             dst = interface_dir(tenant_id, subdir, NS_LIVE)    # ensures live dir
-            _atomic_swap_dir(src, dst, keep_files=held_back(gone, subdir))
+            _atomic_swap_dir(src, dst, keep_files=held_back(skipped, subdir))
             published.append(subdir)
 
     # T1859 S2: pages whose section was deleted in the nav editor go NOW -- after
@@ -230,6 +231,30 @@ def remove_deleted_table_files(table_id: int, current=Depends(get_current_user))
     return {"ok": True, "removed": remove_files(current.get("tenant_id"), table_id)}
 
 
+def _closed_or_unknown(tid):
+    """T2561: pages in this Publish with a table some of their roles cannot see. A
+    warning: when it cannot be worked out, the window says so and still opens."""
+    from .table_sight import closed_for_publish
+    try:
+        return closed_for_publish(tid)
+    except (OSError, ValueError, TypeError, AttributeError, FieldMetaUnreadable):
+        swallow("interface_publish.closed_tables", tenant=str(tid))
+        return {"pages": [], "unknown": True}
+
+
+@router.get("/api/interface/table-sight")
+def interface_table_sight(pageId: str, current=Depends(get_current_user)):
+    """T2561: for the widget setup -- which roles open this draft page, and which
+    tables are limited to some roles. For the designer; only the owner changes it."""
+    if not can_design(current):
+        raise HTTPException(status_code=403, detail="Interface design requires the designer capability")
+    from .table_sight import page_sight
+    try:
+        return page_sight(current.get("tenant_id"), pageId)
+    except FieldMetaUnreadable:
+        refuse_unreadable("interface_publish.table_sight", tenant=str(current.get("tenant_id")))
+
+
 @router.get("/api/interface/status")
 def interface_status(request: Request, details: bool = False, current=Depends(get_current_user)):
     """Lightweight state for the Publish button: whether the resolved tenant has
@@ -265,4 +290,5 @@ def interface_status(request: Request, details: bool = False, current=Depends(ge
         # T2179: a warning, never a block -- the designer may still publish.
         from .interface_versions import sourceless_in_draft
         out["sourceless"] = sourceless_in_draft(tid, loc)
+        out["closed_tables"] = _closed_or_unknown(tid)
     return out

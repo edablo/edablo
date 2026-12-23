@@ -53,6 +53,7 @@ there is a new small service, `print-gate`; your data and `.env` stay as they ar
   owners get an e-mail after 3 days without a download. Files wait in `/data/copies` for at most 7 days.
   **Put a copy back** checks a copy, shows what is in it, snapshots the present state and adds
   the tables and pages next to what is there; one click removes them again.
+  The person who asked for a copy gets an e-mail when it is ready, or when it could not be made.
   Manual: "My copy".
 
 - **Encrypted backups of the server, by themselves.** `./backup.sh --new-key FILE` encrypts every

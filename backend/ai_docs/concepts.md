@@ -122,6 +122,12 @@ Rules the server checks, so learn them once:
   nothing - a step that fails takes back what the earlier steps made - and Undo takes the whole
   back while nobody has added or edited records in it. Deleting, changing a field's type and
   automations are not part of such a proposal. Ask which columns first.
+- **A table you create is visible only to the owner.** `table.create` always makes a closed table;
+  no operation, `payload` key or tool changes that - only the owner does, in the panel:
+  Workspace > Databases, the table's menu, "Who can see this table". Until then everybody else
+  reads "You have no access to this table" where a page shows it. Say so when you propose the
+  table and again after it is applied, and ask which roles should see it, so that the owner knows
+  what to choose.
 - **EDABLO's own field settings are `field_meta.save`, not `field.update`.** Baserow keeps a
   field's name, type and options; EDABLO keeps the rest per field: `location` (a text or long-text
   field shown as an address with a map pin - what a map widget reads; a map on a plain text column
@@ -322,6 +328,12 @@ Reguły, które sprawdza serwer - naucz się ich raz:
   nic - krok, który się nie uda, cofa to, co zrobiły wcześniejsze - a Undo cofa całość, dopóki
   nikt nie dodał ani nie edytował w niej rekordów. Usuwanie, zmiana typu pola i automatyzacje
   nie są częścią takiej propozycji. Najpierw zapytaj, jakie kolumny.
+- **Tabelę, którą tworzysz, widzi tylko właściciel.** `table.create` zawsze robi tabelę zamkniętą;
+  nie zmienia tego żadna operacja, klucz w `payload` ani narzędzie - robi to tylko właściciel, w
+  panelu: Workspace > Databases, menu tabeli, „Who can see this table”. Do tego czasu wszyscy inni
+  czytają „Nie masz dostępu do tej tabeli” tam, gdzie strona ją pokazuje. Powiedz o tym, gdy
+  proponujesz tabelę, i jeszcze raz po zastosowaniu, i zapytaj, które role mają ją widzieć, żeby
+  właściciel wiedział, co wybrać.
 - **Własne ustawienia pola w EDABLO to `field_meta.save`, nie `field.update`.** Baserow trzyma
   nazwę, typ i opcje pola; resztę EDABLO trzyma per pole: `location` (pole tekstowe albo długi
   tekst pokazywane jako adres z pinezką - to czyta widget mapy; mapa na zwykłej kolumnie tekstowej

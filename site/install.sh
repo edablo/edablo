@@ -718,6 +718,12 @@ start() {
   $DOCKER compose up -d
   say "Waiting for \"installation ready\" in the panel's log..."
   [ "$FIRST_START" != 1 ] || say "The first start usually takes about 6 minutes (4 GB of RAM, 2 CPU cores), longer on a slower server."
+  wait_ready
+}
+
+# Up to 30 minutes for the panel's log to say it is ready: the first start, and again after
+# forget_password has made the panel anew.
+wait_ready() {
   i=0
   while [ $i -lt 180 ]; do                       # 180 x 10 s = 30 minutes
     if $DOCKER compose logs --no-color panel 2>/dev/null | grep -q "installation ready"; then
@@ -808,8 +814,12 @@ forget_password() {
   [ -n "$(env_val EDABLO_ADMIN_PASSWORD)" ] || return 0
   PASSWORD_WAS_SET=1
   setenv EDABLO_ADMIN_PASSWORD ""
-  $DOCKER compose up -d --no-deps panel >/dev/null 2>&1 \
-    || warn "the panel did not restart without your password. Do it with: cd $DIR && $DOCKER compose up -d"
+  if $DOCKER compose up -d --no-deps panel >/dev/null 2>&1; then
+    say "Waiting for the panel again: it was made anew, without your password."
+    wait_ready
+  else
+    warn "the panel did not restart without your password. Do it with: cd $DIR && $DOCKER compose up -d"
+  fi
 }
 
 finish() {

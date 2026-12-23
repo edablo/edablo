@@ -35,4 +35,5 @@ New to databases? Start with [How the database works](../database/overview.md).
 
 - A change to a record is saved at once. There is no **Save** button for cells.
 - A change to a table or a field works on all pages at once. It does not wait for publishing.
+- A new table is visible only to the owner. The panel asks the owner who else may see it: see [Who can see a table](../database/tables.md#who-can-see-a-table).
 - Most changes can be undone with **Ctrl+Z**. Deleted tables and fields stay under **Recently deleted** for a limited time.

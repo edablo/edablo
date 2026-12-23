@@ -17,6 +17,7 @@ import Sidebar from "./Sidebar";
 import Topbar  from "./Topbar";
 import Toast   from "./Toast";
 import ActionResultDialog from "./ActionResultDialog";   // T2328
+import TableAccessHost from "./rawData/TableAccessHost";   // T2561
 import SidebarSetupModal from "./SidebarSetupModal";
 import TemplateGallery from "./templates/TemplateGallery";   // T2294: the one template gallery
 // T1542: first-run tour (owner only). T2157: its own chunk, mounted only for the
@@ -229,6 +230,7 @@ export default function Layout({ children }) {
       <SchemaSaveIndicator />
 
       <Toast />
+      <TableAccessHost />   {/* T2561: "Who can see this table", opened from anywhere */}
       <ActionResultDialog />   {/* T2328: n8n action results that stay until closed */}
       {/* T2150 (Ś-7): both float over the whole app, so a render throw in either
           used to reach the root boundary and take the open form with it. */}

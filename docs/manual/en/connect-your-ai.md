@@ -245,6 +245,7 @@ To stop the MCP server itself, take `mcp` out of `COMPOSE_PROFILES` and run `doc
 | The address answers 502 | The profile `mcp` is not in `COMPOSE_PROFILES`, or the container is not running: `docker compose logs mcp` |
 | A table or a field is missing | The person's role does not allow it. Check [Roles](administration/roles.md) |
 | A person who is not the owner sees no table at all | A token reaches the tables of the pages on that person's menu, in the published interface. A new table is also the owner's alone until the owner opens it with **Who can see this table** |
+| People read **You have no access to this table** on a page that the AI made | A table that an AI proposal creates is visible only to the owner, like every new table. The AI cannot change it. The owner opens it in **Workspace → Databases**, menu of the table, **Who can see this table** |
 | The designer tools are missing | Set `EDABLO_MCP_SCOPE=designer` and use a [designer token](designer-token.md) |
 | `AI features are turned off for this workspace` | The owner switches them on in **Workspace → AI**. The designer tools need it; the data tools do not |
 | A new page is not visible to others | It is in the draft. Open Designer and publish it |

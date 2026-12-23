@@ -2,6 +2,8 @@
 
 The bigger news about edablo. Every change, small fixes too, is in the [Changelog](../CHANGELOG.md).
 
+**Want updates?** On [GitHub](https://github.com/edablo/edablo) choose **Watch > Custom > Releases**, and GitHub sends you an e-mail about every new version. Or follow us on [YouTube](https://www.youtube.com/@edablo-app).
+
 ## edablo 1.0
 
 **Version 1.0.0 · not yet released**

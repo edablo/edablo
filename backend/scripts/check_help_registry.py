@@ -51,6 +51,8 @@ OPTION_ANCHORS = {
     "frontend/src/components/widgetConfig/viewDisplayCfgs/HierarchyCfg.jsx": ["table.hierarchy"],
     "frontend/src/components/widgetConfig/ColumnSettingsPopover.jsx": ["table.freeze"],
     "frontend/src/components/rawData/TableAccessDialog.jsx": ["table.roleAccess"],
+    "frontend/src/components/widgetConfig/TableSightNote.jsx": ["table.sightNote"],   # T2561
+    "frontend/src/components/ClosedTablesWarning.jsx": ["publish.closedTables"],
     "frontend/src/components/widgetConfig/ButtonBarEditor.jsx": ["buttons.barLayout"],
     "frontend/src/components/PdfSettingsBlock.jsx": ["print.labelPreset"],
     "frontend/src/widgets/RouteMap/Config.jsx": ["routeMap.mapShows", "routeMap.run"],

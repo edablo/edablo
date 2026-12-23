@@ -462,13 +462,18 @@ def _config_item(op, facts, n, subject, legacy, icon):
     return item
 
 
+# T2561: a new table is born closed (T2060) and only a person in the panel opens it.
+NEW_TABLE_CLOSED = ("Only the owner will see this table. The owner opens it for roles in "
+                    "Workspace > Databases: the table's menu, Who can see this table")
+
+
 def _d_table_create(op, f, n):
     p = op.get("payload") or {}
     text = "New table %s" % q(p.get("name") or "(unnamed)")
     names = [str(x) for x in p.get("fields") or []] if isinstance(p.get("fields"), list) else []
     if names:   # T2517: born with these text fields and no rows
         text += " with the %s %s" % ("fields" if len(names) > 1 else "field", ", ".join(q(x) for x in names))
-    return {"icon": "table", "text": text}
+    return {"icon": "table", "text": text, "details": [NEW_TABLE_CLOSED]}
 
 
 def _d_field_create(op, f, n):

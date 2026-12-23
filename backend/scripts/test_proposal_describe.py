@@ -120,6 +120,8 @@ it = one({"kind": "field_meta.save", "target": {"tableId": 938, "fieldId": 12}, 
 check("field_meta.save", it["text"] == 'Table "Baza projektów" → field "Numer seryjny maszyny": settings location, unique off', it["text"])
 it = one({"kind": "table.create", "target": {"new": True}, "payload": {"name": "Zgłoszenia"}})
 check("table.create", it["text"] == 'New table "Zgłoszenia"', it["text"])
+check("table.create says that only the owner sees it, and where to open it (T2561)",
+      "Only the owner" in it["details"][0] and "Who can see this table" in it["details"][0], it)
 
 print("[3] a record card: what changes INSIDE it (the measured case, prp_1c7f563ddbea)")
 BEFORE = card([csec("sec_det", "Szczegóły", {"w1": fw(11), "w2": fw(12), "w3": fw(13)})])

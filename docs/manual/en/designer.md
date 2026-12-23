@@ -1,5 +1,5 @@
 <!-- covers: screen:designer, screen:add_widget, screen:widget_setup, screen:publish -->
-<!-- settings: components/UndoHistoryMenu.jsx -->
+<!-- settings: components/UndoHistoryMenu.jsx, components/widgetConfig/TableSightNote.jsx -->
 # Designer
 
 In Designer mode you build pages: you add widgets, move them, and set them up. Your changes stay in a draft. Users see them only after you publish.
@@ -66,7 +66,17 @@ A page shows records from a table, so you need a table first. If you have none, 
 7. To let people add records here, open **Interactions** and switch on **Add row**. See [Interactions](designer/interactions.md#row-operations).
 8. Close the window. Click **Publish** in the top bar, then **Publish to all users**.
 
-A new table is closed for your team. Open it, or they see an empty page: see [Who can see a table](database/tables.md#who-can-see-a-table). To check, choose a role under **View-As**.
+A new table is closed for your team. Open it, or they read **You have no access to this table** in place of the widget: see [Who can see a table](database/tables.md#who-can-see-a-table). To check, choose a role under **View-As**.
+
+### A table that your team cannot see
+
+You see every table in Designer, so a closed one looks normal to you. The setup window tells you: in **Data Source**, a yellow note names who sees the table and which roles can open this page without seeing it.
+
+- The owner clicks **Who can see this table** in the note and chooses the roles. It works at once.
+- Other designers read the note and ask the owner.
+- If the table is closed on purpose, limit the widget or the page to the same roles under [Visibility](designer/visibility.md). The note then goes away.
+
+The window **Publish** shows the same for all pages that you are about to publish.
 
 ## Add a widget
 

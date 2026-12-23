@@ -24,7 +24,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
-from . import copy_daily, copy_store as store
+from . import copy_daily, copy_mail, copy_store as store
 from .age_crypt import encrypt_stream, encrypted_size
 from .admin_audit import admin_act, audited_routes
 from .audit import log_change
@@ -90,7 +90,11 @@ def overview(current=Depends(get_current_user)):
     from . import twofa
     from .tenant_manager import get_tenant_user
     user = get_tenant_user(login, tenant_id)
-    return {"key": store.key_info(tenant_id), "list": store.list_copies(tenant_id),
+    copies = store.list_copies(tenant_id)
+    # A copy being made by hand: who gets the mail when it ends ("" = nobody, say no more).
+    making = next((c for c in copies if c["with_files"] and c["status"] in ("queued", "running")), None)
+    return {"key": store.key_info(tenant_id), "list": copies,
+            "mail_to": copy_mail.address_for(tenant_id, making["created_by"]) if making else "",
             "daily": copy_daily.settings(tenant_id), "computers": _computers(tenant_id),
             "needs_code": bool(user and twofa.totp_enabled(tenant_id, user["id"]))}
 

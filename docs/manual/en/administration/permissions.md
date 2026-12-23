@@ -85,16 +85,16 @@ Rules that work at once need no publishing. Rules that belong to pages are part 
 
 1. Open **Workspace → Databases** as the owner.
 2. Click the shield above the list of tables. The window **Table access** opens. For one table you can also use its menu "⋯", entry **Who can see this table**.
-3. Click the table and choose **Only these roles** instead of **Everyone**.
-4. Tick the roles that may see it. Owner is always ticked. Tick nobody else to keep the table for owners.
+3. Click the table and choose **Only these roles**. To keep the table for owners, choose **Only the owner**.
+4. Tick the roles that may see it. Owner is always ticked. Click **Save**.
 
 The window lists all tables, so you see at a glance which ones are limited:
 
 ![Table access with three limited tables and the roles that see them](../../../screenshots/admin-permissions-tables.png)
 
-A role that is not ticked loses the table in lists, search, tiles, charts, exports, comments, history and answers of AI. A link field that points to it shows **No access**. A lookup, rollup or formula that reads from it is hidden too.
+A role that is not ticked loses the table in lists, search, tiles, charts, exports, comments, history and answers of AI. A link field that points to it shows **No access**. A widget on a page says **You have no access to this table**, without the name of the table. A lookup, rollup or formula that reads from it is hidden too.
 
-A new table and a duplicated table are visible to owners and designers only, until you open them.
+A new table and a duplicated table are visible to owners and designers only, until you open them. The panel asks the owner when the table is made, and warns the designer in the [setup of a widget](../designer.md#a-table-that-your-team-cannot-see) and before a [publish](../designer/publishing.md#publish).
 
 ### Close fields
 

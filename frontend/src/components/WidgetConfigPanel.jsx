@@ -52,6 +52,7 @@ import MasterDetailConfig, { mdGroupLabel } from './widgetConfig/MasterDetailCon
 import SectionVisibleWhenCfg from './widgetConfig/SectionVisibleWhenCfg';   // T1076: page sections get the condition too
 import WidgetVisibleWhenCfg from './widgetConfig/WidgetVisibleWhenCfg';   // T1141 S10: and every other page widget
 import ViewTabsBar from './widgetConfig/ViewTabsBar';
+import TableSightNote from './widgetConfig/TableSightNote';   // T2561
 import ViewConfigSections from './widgetConfig/ViewConfigSections';   // T1749: every chapter a page view has
 import ChartDisplayCfg from './widgetConfig/viewDisplayCfgs/ChartDisplayCfg';   // T1777 S2: also answers the Grouping chapter
 import ButtonsTab from './widgetConfig/ButtonsTab';
@@ -459,7 +460,7 @@ export default function WidgetConfigPanel({widgetId,widgetType,config={},onUpdat
     );
     if(id==="data"){
       if(!Rich&&!Simple) return <div className="flex items-center justify-center h-20 text-xs text-fg-faint">No data source for this widget type</div>;
-      return <div className="space-y-3">{Rich?<Rich c={draft} ch={applyChange}/>:Simple?<Simple c={draft} ch={applyChange} to={to} widgetId={widgetId} onUpdateLayout={onUpdateLayout} isEmbedded={isEmbedded}/>:null}</div>;
+      return <div className="space-y-3"><TableSightNote type={widgetType} config={draft} widget={widget}/>{Rich?<Rich c={draft} ch={applyChange}/>:Simple?<Simple c={draft} ch={applyChange} to={to} widgetId={widgetId} onUpdateLayout={onUpdateLayout} isEmbedded={isEmbedded}/>:null}</div>;
     }
     if(id==="filters"){
       if(widgetType==="stat"&&draft.multiAgg) return <p className="text-xs text-fg-faint italic px-1 py-4">Filters are not available in Multi mode. Configure filters per variable inside each source.</p>;

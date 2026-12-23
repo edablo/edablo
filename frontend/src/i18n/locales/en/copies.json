@@ -5,6 +5,8 @@
   "ownersOnly": "This page is available to workspace owners only.",
   "make": "Make a copy now",
   "makeFrom": "Make a copy from the snapshot of {{at}}",
+  "making": "The copy is being made. You can close this page and come back later to download it.",
+  "makingMail": "The copy is being made. You can close this page: we will send an e-mail to {{who}} when it is ready.",
   "empty": "No copies yet.",
   "download": "Download",
   "delete": "Delete copy",

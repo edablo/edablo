@@ -29,6 +29,7 @@
 
 import { useState, useMemo, useEffect, useCallback } from 'react';
 import { Settings2 } from 'lucide-react';
+import TableSightNote from './TableSightNote';   // T2561
 import { F, FS, SetupGroup, useTables, NEW_PICK, PLACEHOLDER } from './PanelPrimitives';
 import { flattenForPanel, applyEnvelopePatch } from './envelopeMachinery';
 import { GroupingTab, SortTab } from './GroupSortTabs';
@@ -141,6 +142,7 @@ export default function MasterDetailConfig({ config = {}, onPatch, fullBleed = f
   function sectionContent(id) {
     if (id === 'data') return (
       <div className="space-y-3">
+        <TableSightNote type="master_detail" config={config} widget={{ config }} />
         <F label="Table"><FS value={tableId ?? ''} onChange={onChangeTable} options={tableOpts} /></F>
         <HelpNote id="masterDetail.table" />
       </div>

@@ -49,8 +49,9 @@ def read(ns, sub, name):
         return None
 
 
-# id -> (name, trashed). 30 is not here at all: deleted for good.
-TABLES = {10: ("Orders", False), 20: ("Old", True)}
+# id -> (name, trashed, database). The tenant lists database 1 only; 2 is a detached one.
+# 30 is not here at all: deleted for good.
+TABLES = {10: ("Orders", False, 1), 20: ("Old", True, 1), 40: ("Detached", False, 2), 50: ("Elsewhere", True, 2)}
 DOWN = [False]
 
 
@@ -79,28 +80,44 @@ tenant_manager.tenant_app_ids = lambda _t: [1]
 rip.can_design = lambda _u: True
 USER = {"tenant_id": T, "session": {}, "user": {}}
 
-for tid in (10, 20, 30):
+for tid in (10, 20, 30, 40):
     put(NS_DRAFT, "record_layouts", f"{tid}.json", {"v": "draft"})
 put(NS_LIVE, "record_layouts", "20.json", {"v": "live"})
+put(NS_LIVE, "record_layouts", "40.json", {"v": "live"})
+put(NS_DRAFT, "record_miniatures", "50.json", {"v": "draft"})
 put(NS_DRAFT, "record_forms", "20.json", {"v": "draft"})
 put(NS_DRAFT, "manual_orders", "30.json", {"v": "draft"})
 put(NS_DRAFT, "page_configs", "p.json", {"layout": []})
 
-check("deleted = in the trash or gone; the name of a trashed one is known",
-      gt.gone_tables(T) == {"20": {"name": "Old", "kinds": ["form", "layout"]}, "30": {"name": None, "kinds": ["layout"]}},
+check("deleted = in the trash or gone; only a name from the tenant's own database is told",
+      gt.gone_tables(T) == {"20": {"name": "Old", "kinds": ["form", "layout"]}, "30": {"name": None, "kinds": ["layout"]},
+                            "50": {"name": None, "kinds": ["card"]}},
       gt.gone_tables(T))
 d = iv.diff_draft_vs_live(T)
-check("Publish offers the layout of the living table only", (d["layouts"], d["forms"]) == (["10"], []), d)
+check("Publish offers the layout of the living table only",
+      (d["layouts"], d["forms"], d["cards"]) == (["10"], [], []), d)
 det = {(i["kind"], i["id"]) for i in iv.detail_draft_vs_live(T)}
-check("...and so does the described list", ("layout", "10") in det and not {k for k in det if k[1] in ("20", "30")}, det)
+check("...and so does the described list", ("layout", "10") in det and not {k for k in det if k[1] in ("20", "30", "40", "50")}, det)
 
 rip.publish_interface(force=False, title="", comment="", current=USER)
 check("published: the living table", read(NS_LIVE, "record_layouts", "10.json") == {"v": "draft"})
 check("not published: the trashed table keeps its live layout", read(NS_LIVE, "record_layouts", "20.json") == {"v": "live"})
 check("not published: a layout that was never live", read(NS_LIVE, "record_layouts", "30.json") is None)
+check("not published: a detached database's table keeps its live layout", read(NS_LIVE, "record_layouts", "40.json") == {"v": "live"})
 check("the drafts stay, for a restore", read(NS_DRAFT, "record_layouts", "20.json") == {"v": "draft"})
 
-TABLES[20] = ("Old", False)
+try:
+    rip.remove_deleted_table_files(40, current=USER)
+    check("Remove refuses a table of a detached database", False)
+except HTTPException as e:
+    check("Remove refuses a table of a detached database", e.status_code == 409, e.status_code)
+check("...and both its files stay",
+      (read(NS_DRAFT, "record_layouts", "40.json"), read(NS_LIVE, "record_layouts", "40.json")) == ({"v": "draft"}, {"v": "live"}))
+tenant_manager.tenant_app_ids = lambda _t: [1, 2]
+check("attached again: offered for Publish again", "40" in iv.diff_draft_vs_live(T)["layouts"], iv.diff_draft_vs_live(T))
+tenant_manager.tenant_app_ids = lambda _t: [1]
+
+TABLES[20] = ("Old", False, 1)
 check("after a restore the layout is back and offered again", iv.diff_draft_vs_live(T)["layouts"] == ["20"], iv.diff_draft_vs_live(T))
 for tid, why in ((20, "a restored table"), (10, "a living table"), (99, "an unknown id")):
     try:
@@ -110,7 +127,7 @@ for tid, why in ((20, "a restored table"), (10, "a living table"), (99, "an unkn
         check("Remove refuses " + why, e.status_code == 409, e.status_code)
 check("...and nothing of it is lost", read(NS_DRAFT, "record_layouts", "20.json") is not None)
 
-TABLES[20] = ("Old", True)
+TABLES[20] = ("Old", True, 1)
 DOWN[0] = True
 check("database down: nothing counts as deleted", gt.gone_tables(T) == {})
 DOWN[0] = False

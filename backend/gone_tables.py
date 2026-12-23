@@ -8,6 +8,11 @@
 #
 # The rule: files of a deleted table are not part of a Publish -- not listed, not promoted,
 # the live copy untouched -- and the designer may remove them for good.
+#
+# T2564: deleted = in Baserow's trash or nowhere at all. A table that exists in a database
+# outside the tenant's list (a detached database, which can be attached again) is NOT
+# deleted: not listed, not removable, its name never read out. Publish skips its files the
+# same way, so the live copy stays as it is and the draft waits for the database to return.
 
 import os
 
@@ -37,39 +42,58 @@ def _files(tenant_id):
     return out
 
 
-def gone_tables(tenant_id):
-    """{table id (str): {"name", "kinds"}} for files whose table is deleted: in the trash (its
-    name is still known) or gone for good. A failed lookup answers {}: then nothing is hidden,
-    held back or removable, as before T2550."""
+def _absent(tenant_id):
+    """(deleted, outside) among the tables that have files. deleted: {table id (str): {"name",
+    "kinds"}}, in the trash or gone for good. outside: ids (str) of living tables in a database
+    the tenant does not list. A failed lookup answers nothing: then nothing is hidden, held
+    back or removable, as before T2550."""
     files = _files(tenant_id)
     if not files:
-        return {}
+        return {}, set()
     from .tenant_manager import tenant_app_ids   # noqa: PLC0415 -- the registry reads the database too
-    app_ids = tenant_app_ids(tenant_id)
+    app_ids = set(tenant_app_ids(tenant_id))
     if not app_ids:
-        return {}
+        return {}, set()
     try:
         # The live schema on purpose: a table made after the opened snapshot is not a deleted one.
         conn = pg_connect(_apply_snapshot=False)
         try:
             cur = conn.cursor()
-            cur.execute("SELECT t.id, t.name, t.trashed OR a.trashed FROM database_table t "
+            # Every database, not only the tenant's: "not in your list" is not "deleted".
+            cur.execute("SELECT t.id, t.name, t.trashed OR a.trashed, t.database_id FROM database_table t "
                         "JOIN core_application a ON a.id = t.database_id "
-                        "WHERE t.id = ANY(%s) AND t.database_id = ANY(%s)", (sorted(files), list(app_ids)))
-            known = {int(r[0]): (r[1], bool(r[2])) for r in cur.fetchall()}
+                        "WHERE t.id = ANY(%s)", (sorted(files),))
+            known = {int(r[0]): (r[1], bool(r[2]), int(r[3]) in app_ids) for r in cur.fetchall()}
         finally:
             conn.close()
     except PgError:
         swallow("gone_tables.lookup", tenant=tenant_id)
-        return {}
-    return {str(tid): {"name": known.get(tid, (None, True))[0],
-                       "kinds": sorted(k for k in map(KIND.get, subs) if k)}
-            for tid, subs in sorted(files.items()) if known.get(tid, (None, True))[1]}
+        return {}, set()
+    deleted, outside = {}, set()
+    for tid, subs in sorted(files.items()):
+        name, trashed, ours = known.get(tid, (None, True, False))
+        if trashed:
+            deleted[str(tid)] = {"name": name if ours else None,
+                                 "kinds": sorted(k for k in map(KIND.get, subs) if k)}
+        elif not ours:
+            outside.add(str(tid))
+    return deleted, outside
 
 
-def held_back(gone, subdir):
+def gone_tables(tenant_id):
+    """The deleted tables that left files: what the Publish window lists and Remove accepts."""
+    return _absent(tenant_id)[0]
+
+
+def unpublished_tables(tenant_id):
+    """Ids (str) whose files a Publish neither lists nor promotes: deleted or outside."""
+    deleted, outside = _absent(tenant_id)
+    return set(deleted) | outside
+
+
+def held_back(table_ids, subdir):
     """File names of `subdir` a Publish leaves as they are in live."""
-    return tuple(tid + ".json" for tid in gone) if subdir in KIND else ()
+    return tuple(tid + ".json" for tid in table_ids) if subdir in KIND else ()
 
 
 def remove_files(tenant_id, table_id):

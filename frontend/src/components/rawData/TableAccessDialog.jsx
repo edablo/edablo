@@ -55,18 +55,32 @@ function RoleChips({ st, roles }) {
   );
 }
 
-function Editor({ st, table, onBack, onClose }) {
+function Choice({ on, pick, title, children }) {
+  return (
+    <label className="flex items-start gap-2 cursor-pointer">
+      <input type="radio" name="table-access" checked={on} onChange={pick} className="mt-0.5" />
+      <span><strong className="text-fg">{title}</strong>
+        <span className="block text-xs text-fg-faint">{children}</span></span>
+    </label>
+  );
+}
+
+// `created` (T2561): the table was made a moment ago and the server already closed it, so
+// the choice starts on the owner whatever the loaded map says, and leaving changes nothing.
+function Editor({ st, table, created, onBack, onClose }) {
   const stored = st.tables[String(table.id)] || [];
-  const [restricted, setRestricted] = useState(stored.length > 0);
-  const [picked, setPicked] = useState(() => new Set(stored.filter((r) => r !== 'owner')));
+  const some = stored.filter((r) => r !== 'owner');
+  const [mode, setMode] = useState(created ? 'owner' : !stored.length ? 'all' : some.length ? 'roles' : 'owner');
+  const [picked, setPicked] = useState(() => new Set(some));
   const [busy, setBusy] = useState(false);
 
   const save = async () => {
-    const roles = restricted ? (picked.size ? [...picked] : ['owner']) : [];
+    const chosen = mode === 'roles' ? [...picked] : [];
+    const roles = mode === 'all' ? [] : chosen.length ? chosen : ['owner'];
     setBusy(true);
     try {
       await saveTableAccess(table.id, roles);
-      showToast(restricted ? `"${table.title}" is now visible only to the selected roles` : `"${table.title}" is visible to everyone`, 'success');
+      showToast(`"${table.title}" is ` + (mode === 'all' ? 'visible to everyone' : chosen.length ? 'now visible only to the selected roles' : 'visible only to the owner'), 'success');
       if (onBack) onBack(); else onClose();
     } catch (e) {
       showToast(e?.message || 'Could not save table access', 'error');
@@ -78,21 +92,18 @@ function Editor({ st, table, onBack, onClose }) {
   return (
     <>
       <div className="px-5 py-4 space-y-3 text-sm text-fg-2">
-        <label className="flex items-start gap-2 cursor-pointer">
-          <input type="radio" checked={!restricted} onChange={() => setRestricted(false)} className="mt-0.5" />
-          <span><strong className="text-fg">Everyone</strong>
-            <span className="block text-xs text-fg-faint">Pages, cards and link fields decide what each role reaches.</span></span>
-        </label>
-        <label className="flex items-start gap-2 cursor-pointer">
-          <input type="radio" checked={restricted} onChange={() => setRestricted(true)} className="mt-0.5" />
-          <span><strong className="text-fg">Only these roles</strong>
-            <span className="block text-xs text-fg-faint">
-              Other roles cannot see this table anywhere: not in the panel, not through a link
-              field (it shows &quot;No access&quot;, without the record name) and not in the assistant.
-              New fields added to this table inherit it.
-            </span></span>
-        </label>
-        {restricted && (
+        {created && (
+          <p className="text-xs">Your new table is ready, and only the owner sees it. Who else needs it? You can change this at any time.</p>
+        )}
+        <Choice on={mode === 'owner'} pick={() => setMode('owner')} title="Only the owner">
+          For now nobody else. On a page, other roles read &quot;You have no access to this table&quot; in its place.
+        </Choice>
+        <Choice on={mode === 'roles'} pick={() => setMode('roles')} title="Only these roles">
+          Other roles cannot see this table anywhere: not in the panel, not through a link
+          field (it shows &quot;No access&quot;, without the record name) and not in the assistant.
+          New fields added to this table inherit it.
+        </Choice>
+        {mode === 'roles' && (
           <div className="ml-6 space-y-1.5">
             <label className="flex items-center gap-2 text-fg-faint">
               <input type="checkbox" checked disabled /> Owner <span className="text-2xs">(always)</span>
@@ -106,10 +117,13 @@ function Editor({ st, table, onBack, onClose }) {
             {!st.roles.length && <p className="text-xs text-fg-faint">No roles are set up yet — only the owner will see it.</p>}
           </div>
         )}
+        <Choice on={mode === 'all'} pick={() => setMode('all')} title="Everyone">
+          Pages, cards and link fields decide what each role reaches.
+        </Choice>
       </div>
       <div className="flex justify-end gap-2 px-5 py-3 border-t border-line">
         <button onClick={onBack || onClose} className="px-3 py-1.5 text-sm rounded-lg text-fg-2 hover:bg-surface-2">
-          {onBack ? 'Back' : 'Cancel'}
+          {onBack ? 'Back' : created ? 'Not now' : 'Cancel'}
         </button>
         <button onClick={save} disabled={busy}
           className="px-3 py-1.5 text-sm rounded-lg bg-accent text-accent-fg disabled:opacity-50">
@@ -120,12 +134,15 @@ function Editor({ st, table, onBack, onClose }) {
   );
 }
 
-export default function TableAccessDialog({ table = null, tables = EMPTY_LIST, onClose }) {
+export default function TableAccessDialog({ table = null, tables = EMPTY_LIST, created = false, onClose }) {
   useEscapeKey(onClose);
   const st = useTableAccess();
   const [editing, setEditing] = useState(table);
   const [err, setErr] = useState('');
-  useEffect(() => { loadTableAccess().catch((e) => setErr(e?.message || 'Could not load table access')); }, []);
+  // T2561: the editor starts from the list as it is now; a map loaded earlier may be older
+  // than the table, and the choice would then start on "Everyone".
+  const [fresh, setFresh] = useState(false);
+  useEffect(() => { loadTableAccess().then(() => setFresh(true)).catch((e) => setErr(e?.message || 'Could not load table access')); }, []);
 
   const rows = useMemo(() => [...tables]
     .map((t) => ({ ...t, roles: st.tables[String(t.id)] || [] }))
@@ -153,8 +170,8 @@ export default function TableAccessDialog({ table = null, tables = EMPTY_LIST, o
           <button onClick={onClose} className="text-fg-faint hover:text-fg-2"><X size={18} /></button>
         </div>
         {err ? <p className="px-5 py-4 text-sm text-danger">{err}</p>
-          : !st.loaded ? <p className="px-5 py-4 text-sm text-fg-faint">Loading…</p>
-          : editing ? <Editor key={editing.id} st={st} table={editing} onClose={onClose}
+          : !fresh ? <p className="px-5 py-4 text-sm text-fg-faint">Loading…</p>
+          : editing ? <Editor key={editing.id} st={st} table={editing} created={created} onClose={onClose}
                               onBack={table ? null : () => setEditing(null)} />
           : (
             <div className="overflow-y-auto">

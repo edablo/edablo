@@ -44,12 +44,32 @@ export const OPTION_HELP = {
   'table.roleAccess': {
     kb: 'docs/manual/en/administration/permissions.md',
     tone: 'info',
-    short: 'Which roles may see this table at all. Empty means every role.',
+    short: 'Which roles may see this table at all.',
     long:
+      'A new table, and a copy of a table, starts with "Only the owner". ' +
       'A table limited to selected roles is out of reach for everyone else (the owner always sees it): ' +
       'pages, record windows, search, charts, exports and the assistant all refuse it, and fields added ' +
       'to it later inherit the limit. A link field pointing at it stays as a column in other tables, ' +
       'and its value reads "No access". It takes effect when saved and is not part of Publish.',
+  },
+  'table.sightNote': {
+    kb: 'docs/manual/en/designer.md',
+    tone: 'info',
+    short: 'Some roles can open this page but cannot see this table.',
+    long:
+      'As a designer you see every table, so nothing looks wrong on your screen. For the roles named here ' +
+      'the widget is replaced by "You have no access to this table". The owner opens the table under ' +
+      '"Who can see this table". If the table is closed on purpose, limit the widget or the page to the ' +
+      'same roles and the note goes away.',
+  },
+  'publish.closedTables': {
+    kb: 'docs/manual/en/designer/publishing.md',
+    tone: 'info',
+    short: 'Tables on the pages of this publish that some roles of those pages cannot see.',
+    long:
+      'It is a warning: you can publish anyway, and a table may be closed on purpose. The owner can open ' +
+      'the table for the roles named here with one click, or choose roles. Table access works at once, ' +
+      'it does not wait for Publish.',
   },
   'buttons.barLayout': {
     kb: 'docs/manual/en/designer/buttons.md',

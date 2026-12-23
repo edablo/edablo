@@ -25,8 +25,9 @@ import { useState, useEffect, useCallback } from 'react';
 import { apiPost, apiPatch } from '../../api/client';
 import { cloneDatabase, cloneDatabaseStatus, detachDatabase } from '../../api/builder';
 import { showToast, showLoadingToast, dismissToast } from '../../utils/toast';
+import { afterTableCreated } from '../../state/tableAccess';   // T2561
 
-export default function useRawAdminOps({ tables, activeId, fetchTables, fetchDbInfo, navigate }) {
+export default function useRawAdminOps({ tables, activeId, fetchTables, fetchDbInfo, navigate, isOwner }) {
   // S3 table CRUD state
   const [creating,     setCreating]     = useState(false);  // showing the new-table input
   const [createInBase, setCreateInBase] = useState(null);   // T38-S5 multi-base: baseId currently creating a table in
@@ -47,10 +48,11 @@ export default function useRawAdminOps({ tables, activeId, fetchTables, fetchDbI
       const created = await apiPost('/api/raw/tables', appId != null ? { name: nm, app_id: appId } : { name: nm });
       fetchTables();
       if (created?.id) navigate(`/workspace/databases/${created.id}`);
+      afterTableCreated({ name: nm, ...created }, isOwner);
     } catch (e) {
       setMutErr(e?.message || 'Create failed');
     }
-  }, [fetchTables, navigate]);
+  }, [fetchTables, navigate, isOwner]);
 
   const commitRename = useCallback(async (id, rawName) => {
     setRenamingId(null);
@@ -76,13 +78,14 @@ export default function useRawAdminOps({ tables, activeId, fetchTables, fetchDbI
       showToast(`Table duplicated`, 'success');
       fetchTables();
       if (created?.id) navigate(`/workspace/databases/${created.id}`);
+      afterTableCreated({ name: `${table.name} (copy)`, ...created }, isOwner);
     } catch (e) {
       dismissToast(toastId);
       const msg = e?.message || 'Duplicate failed';
       setMutErr(msg);
       showToast(msg, 'error');
     }
-  }, [fetchTables, navigate]);
+  }, [fetchTables, navigate, isOwner]);
   // ── T30 writable base clone (native Baserow duplicate job) + T31.3 snapshot
   // entry from the base ⋮ menu. Fire-and-poll: kick the job, keep a
   // non-blocking corner card while it runs (the rest of the panel stays fully

@@ -12,6 +12,7 @@
 // "no badges" -- the badge is information for the owner, not a gate.
 import { useSyncExternalStore } from 'react';
 import { apiGet, apiPut } from '../api/client';
+import { showToast } from '../utils/toast';
 
 let state = { loaded: false, tables: {}, roles: [], roleLabels: {}, dialog: null };
 let inflight = null;
@@ -40,11 +41,19 @@ function getTableAccess() { return state; }
 
 /** Open the dialog: `table` = edit that one table; null = the overview of
  *  `tables` (the list the opener already holds). One dialog for the whole page,
- *  rendered by RawDataOverlays, so the menu and the overview button share it. */
-export function openTableAccessDialog(table = null, tables = []) {
+ *  rendered by TableAccessHost in Layout (T2561: the widget setup and the Publish
+ *  window open it too). `created`: the table was made a moment ago. */
+export function openTableAccessDialog(table = null, tables = [], created = false) {
   // Raw Data rows carry `name`, the picker list carries `title` -- one shape here.
   const norm = (t) => (t ? { id: t.id, title: t.title || t.name || ('Table ' + t.id) } : null);
-  state = { ...state, dialog: { table: norm(table), tables: (tables || []).map(norm) } }; emit();
+  state = { ...state, dialog: { table: norm(table), tables: (tables || []).map(norm), created } }; emit();
+}
+/** T2561: a table was just made and is closed (T2060). The owner is asked who may see
+ *  it; anybody else cannot change that, so they are told. */
+export function afterTableCreated(table, isOwner) {
+  if (!table?.id) return;
+  if (isOwner) openTableAccessDialog(table, [], true);
+  else showToast('The new table is visible only to the owner. The owner opens it for roles in Workspace > Databases.', 'info');
 }
 export function closeTableAccessDialog() {
   if (!state.dialog) return;

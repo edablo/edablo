@@ -34,6 +34,7 @@ from .permissions_common import (                                # noqa: F401
     can_build, view_as_preview,                                  # T2416
 )
 from .table_access import hidden_tables   # T2517
+from .widget_tables import all_closed   # T2561
 from .recordlayout_perms import (                                # noqa: F401
     _layouts_in_scope, _forms_in_scope, _record_layout_widget, record_layout_widgets,
     _record_layout_section_perms, is_record_widget_accessible,
@@ -805,7 +806,9 @@ def _strip_cols_from_widget(w, hidden):
 
 def _mark_no_access(w):
     """T2517: `noTableAccess` on every container a table widget reads its config
-    from, so it can say why it is empty. Only on the copy sent to that role."""
+    from, so it can say why it is empty. Only on the copy sent to that role.
+    T2561: on the widget itself too -- the page draws one sentence for every kind."""
+    w['noTableAccess'] = True
     cfg = w.get('config')
     env = cfg.get('envelope') if isinstance(cfg, dict) else None
     lists = [w.get('views'), env.get('views') if isinstance(env, dict) else None]
@@ -869,11 +872,11 @@ def strip_hidden_columns_for_role(cfg, roles, tenant_id=None):
         for w in _iter_page_widgets(cfg):
             maps = _widget_column_maps(w)
             hidden = hidden_fields_for_role(roleset, maps) if maps else set()
+            if all_closed(w, closed):
+                _mark_no_access(w)   # T2517: say so, not "no columns selected"; T2561: every kind of widget
             tid = _widget_table_id(w)  # E18-S3: global per-field role-access
             if tid:
                 # a link into a closed table stays, its value reads "No access" (T2139, as in /data)
-                if int(tid) in closed:
-                    _mark_no_access(w)   # T2517: say so, not "no columns selected"
                 hidden = hidden | (field_role_blocked_cols(tid, roleset, tenant_id)
                                    - masked_link_cols(tid, roleset, tenant_id))
             if hidden:

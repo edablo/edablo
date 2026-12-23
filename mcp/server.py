@@ -1741,6 +1741,10 @@ if SCOPE == "designer":
                 note = ("A high-risk change was applied. The copy of the data is on the proposal's page "
                         "(Download backup). Undo: edablo_undo brings a deleted field or table back from the "
                         "trash; a changed field type is undone in the panel.")
+            if any(o.get("kind") == "table.create" for o in prop.get("ops") or []):   # T2561
+                note += (" TELL THE USER: a new table is visible only to the owner. Other people see "
+                         "\"You have no access to this table\" until the owner opens it in the panel: Workspace > "
+                         "Databases, the table's menu, Who can see this table. You cannot change this.")
             return {"applied": True, "proposal_id": proposal_id, "ops": len(res["inverse_ops"]),
                     "preview": _proposal_url(proposal_id), "note": note}
         kept = res.get("kept_inverse_ops") or []

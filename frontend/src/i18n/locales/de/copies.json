@@ -5,6 +5,8 @@
   "ownersOnly": "Diese Seite ist nur für Inhaber verfügbar.",
   "make": "Jetzt Kopie erstellen",
   "makeFrom": "Kopie aus dem Snapshot vom {{at}} erstellen",
+  "making": "Die Kopie wird erstellt. Sie können diese Seite schließen und später zum Herunterladen wiederkommen.",
+  "makingMail": "Die Kopie wird erstellt. Sie können diese Seite schließen: Sobald sie fertig ist, senden wir eine E-Mail an {{who}}.",
   "empty": "Noch keine Kopien.",
   "download": "Herunterladen",
   "delete": "Kopie löschen",

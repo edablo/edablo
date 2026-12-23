@@ -85,7 +85,7 @@ This part shows, table by table, what a role or a person can read. It also has o
 | **Rows from lists** | Only the rows that the lists on the pages show |
 | **Rows from record cards** | The table is on no page. The role sees only rows that a record card shows. |
 | **Closed** | The table is on no list and no record card. A link picker still offers its rows by name. |
-| **Hidden for this role** | Table access hides the whole table |
+| **Hidden for this role** | [Table access](../database/tables.md#who-can-see-a-table) hides the whole table. On a page the role reads **You have no access to this table** |
 | **No access** | No page, no record card and no link leads to this table |
 
 A number such as 12 of 500 says how many rows are left. The panel also names tiles and charts whose numbers become smaller.

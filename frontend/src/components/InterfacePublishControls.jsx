@@ -16,6 +16,7 @@ import { useAuth } from '../context/AuthContext';
 import { canDesign } from '../utils/roles';
 import { apiGet, apiPost } from '../api/client';
 import DeletedTableFiles from './DeletedTableFiles';   // T2550
+import ClosedTablesWarning from './ClosedTablesWarning';   // T2561
 import useEscapeKey from '../hooks/useEscapeKey';
 import { flushPendingPageSave } from '../state/pendingPageSave';
 import { showToast } from '../utils/toast';   // T1859: report page deletes
@@ -235,6 +236,16 @@ function SourcelessWarning({ pages }) {
   );
 }
 
+/** What users would meet after this publish: warnings, never a block. */
+function DraftWarnings({ notes, onChanged }) {
+  return (
+    <>
+      <SourcelessWarning pages={notes.sourceless ?? []} />
+      <ClosedTablesWarning data={notes.closed} onChanged={onChanged} />
+    </>
+  );
+}
+
 export default function InterfacePublishControls() {
   const { user } = useAuth();
   const [open, setOpen] = useState(false);
@@ -275,7 +286,7 @@ export default function InterfacePublishControls() {
       setDirty(!!s?.draft_dirty);
       setDraftChanges(s?.changes || null);
       if (withDetails) setDraftDetails(Array.isArray(s?.details) ? s.details : null);
-      if (withDetails) setNotes({ sourceless: s?.sourceless, deletedTables: s?.deleted_tables });
+      if (withDetails) setNotes({ sourceless: s?.sourceless, deletedTables: s?.deleted_tables, closed: s?.closed_tables });
       if (s?.table_names) setTableNames(n => ({ ...n, ...s.table_names }));
     }).catch(() => {});
   }, []);
@@ -423,7 +434,7 @@ export default function InterfacePublishControls() {
                     </button>
                   </div>
                   {pubErr && <div className="text-2xs text-red-500 mb-2">{pubErr}</div>}
-                  <SourcelessWarning pages={notes.sourceless ?? []} />
+                  <DraftWarnings notes={notes} onChanged={refreshStatus} />
                   {(() => {
                     if (draftDetails && draftDetails.length) {
                       return (

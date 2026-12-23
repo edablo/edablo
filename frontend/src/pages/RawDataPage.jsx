@@ -177,7 +177,7 @@ export default function RawDataPage() {
   // table, clone / snapshot / detach a base, and the poll that watches a clone job
   // to the end -- lives in useRawAdminOps, together with the seven pieces of state
   // those actions drive. The page around it lists, searches and renders.
-  const admin = useRawAdminOps({ tables, activeId, fetchTables, fetchDbInfo, navigate });
+  const admin = useRawAdminOps({ tables, activeId, fetchTables, fetchDbInfo, navigate, isOwner });
   const {
     creating, setCreating, createInBase, setCreateInBase,
     renamingId, setRenamingId, setMenuState, setDbMenuState,

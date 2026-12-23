@@ -5,6 +5,8 @@
   "ownersOnly": "Questa pagina è disponibile solo per i proprietari.",
   "make": "Crea una copia ora",
   "makeFrom": "Crea una copia dallo snapshot del {{at}}",
+  "making": "La copia è in preparazione. Può chiudere questa pagina e tornare più tardi per scaricarla.",
+  "makingMail": "La copia è in preparazione. Può chiudere questa pagina: invieremo un'e-mail a {{who}} quando sarà pronta.",
   "empty": "Nessuna copia per ora.",
   "download": "Scarica",
   "delete": "Elimina copia",

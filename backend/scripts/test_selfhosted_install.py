@@ -71,7 +71,12 @@ case "$*" in
      # the panel starts answering /api/health
      [ "${FAIL:-}" = health ] || { sleep "${HEALTH_DELAY:-0}"; exec python3 "$BOX/health.py" "$HEALTH_PORT"; } >/dev/null 2>&1 &
      echo $! > "$BOX/health.pid"; sleep 0.5; exit 0 ;;
+  "up -d --no-deps panel") touch "$BOX/remade"; exit 0 ;;
   "logs --no-color panel")
+     # SECOND_START: the panel that was made anew is not ready at the first question
+     if [ "${SECOND_START:-}" = slow ] && [ -f "$BOX/remade" ] && [ ! -f "$BOX/asked" ]; then
+       touch "$BOX/asked"; echo "panel-1  | preparing"; exit 0
+     fi
      if [ "${NO_PASSWORD:-}" = 1 ]; then
        echo "panel-1  | SET THE PASSWORD OF THE ADMIN (o@example.com) -- one-time link, valid 72 hours:"
        echo "panel-1  |   http://localhost:8080/panel/invite/ONE-TIME-TOKEN"
@@ -220,6 +225,16 @@ p, out, _ = run(d_slow, EDABLO_ADMIN_EMAIL="o@example.com", EDABLO_ADMIN_PASSWOR
                 HEALTH_DELAY=4)
 check("a panel that answers a few seconds later: exit 0", p.returncode == 0, out[-800:])
 check("... and the password is removed from .env", not env_file(d_slow).get("EDABLO_ADMIN_PASSWORD"))
+# T2564: the panel made anew without the password is waited for like the first one
+for name in ("remade", "asked"):
+    if os.path.exists(os.path.join(box, name)):
+        os.remove(os.path.join(box, name))
+p, out, calls = run(os.path.join(box, "again"), EDABLO_ADMIN_EMAIL="o@example.com",
+                    EDABLO_ADMIN_PASSWORD="Slow-Start-Pass-1", SECOND_START="slow")
+after = calls.split("up -d --no-deps panel", 1)[-1]
+check("a second start that is not ready at once: exit 0", p.returncode == 0, out[-800:])
+check("... its log is asked until it says ready, before the health check",
+      after.split("ps -a", 1)[0].count("logs --no-color panel") >= 2, after[:800])
 
 # ── 5. the domain ────────────────────────────────────────────────────────────
 d5 = os.path.join(box, "dom")
@@ -636,6 +651,10 @@ image = open(os.path.join(ROOT, "Dockerfile"), encoding="utf-8").read()
 check("`edablo admin-link` exists in the image",
       re.search(r"^\s*admin-link\)\s+exec python3 -m backend\.bootstrap --admin-link", entry, re.M)
       and "COPY selfhosted/entrypoint.sh /usr/local/bin/edablo" in image)
+boot = open(os.path.join(ROOT, "backend", "bootstrap.py"), encoding="utf-8").read()
+check("the log's hint under a one-time link is that command, as typed on the server",
+      "docker compose exec panel edablo admin-link" in boot
+      and not re.search(r"log\(.*python3 -m backend\.bootstrap --admin-link", boot))
 init = open(os.path.join(SH, "init-env.sh"), encoding="utf-8").read()
 check("init-env.sh: no secret on a command line (ps shows command lines)",
       "ENVIRON[k[i]]" in init and not re.search(r"\|PG_PASS=\$\(", init))

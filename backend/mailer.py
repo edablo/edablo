@@ -245,7 +245,11 @@ def _one_line(value) -> str:
     return " ".join(str(value or "").split())[:120]
 
 
-def _wrap(title: str, lead: str, url: str, cta: str) -> str:
+_ONE_TIME = ("The link is valid for 72 hours and can be used once. "
+             "If you did not expect this e-mail, you can ignore it.")
+
+
+def _wrap(title: str, lead: str, url: str, cta: str, foot: str = _ONE_TIME) -> str:
     """Minimal, client-safe HTML (tables/inline styles only, no external assets).
 
     T2399: every value is escaped here, once -- a workspace name such as
@@ -266,8 +270,7 @@ def _wrap(title: str, lead: str, url: str, cta: str) -> str:
         'link into your browser:</p>'
         f'<p style="margin:0 0 20px;word-break:break-all"><a href="{url}" '
         f'style="color:#f47c20">{url}</a></p>'
-        '<p style="margin:0;color:#6b7280;font-size:12px">The link is valid for 72 hours and '
-        'can be used once. If you did not expect this e-mail, you can ignore it.</p>'
+        f'<p style="margin:0;color:#6b7280;font-size:12px">{escape(foot)}</p>'
         '</div>'
     )
 

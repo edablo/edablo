@@ -32,6 +32,7 @@ export default function MyCopyPage() {
   const [removing, setRemoving] = useState(null);
   const list = data?.list || [];
   const active = list.some(working);
+  const byHand = list.some(c => working(c) && c.with_files);
 
   const when = s => (s ? new Date(s).toLocaleString(i18n.language) : '');
   const size = b => new Intl.NumberFormat(i18n.language, { maximumFractionDigits: 1 })
@@ -110,6 +111,11 @@ export default function MyCopyPage() {
                   )}
                   <span className="text-2xs text-fg-muted">{t('key.since', { at: when(data.key.confirmed_at), who: data.key.confirmed_by })}</span>
                 </div>
+                {byHand && (
+                  <p role="status" data-testid="copy-making" className="rounded-lg p-3 text-sm text-fg-2 bg-surface-2 break-words">
+                    {data.mail_to ? t('makingMail', { who: data.mail_to }) : t('making')}
+                  </p>
+                )}
                 {list.length === 0 ? <p className="text-sm text-fg-muted">{t('empty')}</p> : (
                   <ul className="divide-y divide-line">
                     {list.map(c => (

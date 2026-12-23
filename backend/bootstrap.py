@@ -636,7 +636,8 @@ def _print_link(email, tenant_id, token, emailed=False, who="THE ADMIN"):
         log("  (also sent to that address)")
     if "<address" in url:
         log("  set EDABLO_PUBLIC_URL in .env to get complete links")
-    log("  expired? run: python3 -m backend.bootstrap --admin-link")
+    if who == "THE ADMIN":     # admin-link makes a link for the admin only; run on the server
+        log("  expired? in the installation folder: docker compose exec panel edablo admin-link")
     log("=" * 72)
 
 

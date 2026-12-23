@@ -47,8 +47,7 @@ import AddDatabaseModal           from '../AddDatabaseModal';
 import ExcelImportModal           from '../LazyExcelImportModal';   // T1448: xlsx loads with the dialog, not with the page
 import RawViewConfig              from '../widgetConfig/RawViewConfig';
 import { DbMenu, RawTableMenu, TypeColorLegend } from './RawSidebarBits';
-import TableAccessDialog          from './TableAccessDialog';   // T2139
-import { useTableAccess, openTableAccessDialog, closeTableAccessDialog } from '../../state/tableAccess';
+import { openTableAccessDialog, afterTableCreated } from '../../state/tableAccess';
 import { showToast }              from '../../utils/toast';
 import { EMPTY_LIST } from '../../utils/stableEmpty';   // T1557: a fresh [] per parent render re-proposes the mapping and discards the user's columns
 
@@ -82,7 +81,6 @@ export default function RawDataOverlays({
   const { user } = useAuth();
   const mayBuild = canBuild(user);   // T2416: builder surfaces; isOwner = table access + databases
   const { canEdit } = useRawAccess(user);
-  const _accessDialog = useTableAccess().dialog;   // T2139
   return (
     <>
         {/* S3: table ... menu (Rename / Delete) */}
@@ -103,11 +101,6 @@ export default function RawDataOverlays({
               onClose={() => setMenuState(null)}
             />
           </SmartPortal>
-        )}
-        {/* T2139: "Who can see this table" + the all-tables overview, one dialog. */}
-        {isOwner && _accessDialog && (
-          <TableAccessDialog table={_accessDialog.table} tables={_accessDialog.tables}
-                             onClose={closeTableAccessDialog} />
         )}
   
         {/* Per-view settings popover, one section at a time (Columns / Filter /
@@ -235,7 +228,7 @@ export default function RawDataOverlays({
           newTable={fromFileBase}
           canManagePresets={false}
           onImported={() => { fetchTables(); navigate('/workspace/databases'); }}   /* T2440: only Undo deletes the new table -- leave its URL */
-          onTableCreated={(t) => { fetchTables(); if (t?.id) navigate(`/workspace/databases/${t.id}`); }}
+          onTableCreated={(t) => { fetchTables(); if (t?.id) navigate(`/workspace/databases/${t.id}`); afterTableCreated({ name: fromFileBase?.name, ...t }, isOwner); }}
         />
   
         {/* Database node ⋯ context menu — T30/T31.3: Duplicate base (native

@@ -22,8 +22,9 @@ A copy is locked with a key. The key is made in your browser and saved on your c
 
 ## Make and download a copy
 
-1. Click **Make a copy now**. It works in the background, you can leave the page. With many attachments it can take an hour.
-2. Click **Download**. If the download breaks, the browser can continue it.
+1. Click **Make a copy now**. It works in the background, you can close the page. With many attachments it can take an hour.
+2. When it is ready, the person who clicked gets an e-mail with a link to this page. If the copy could not be made, the e-mail says why. On your own server this needs [e-mail to be set up](../../../../selfhosted/README.md); without it, come back to the page.
+3. Click **Download**. If the download breaks, the browser can continue it.
 
 The server keeps the newest copy, and the daily ones, for 7 days. **Delete copy** removes it earlier. Copies of different companies are made one after another, so yours may wait for its turn.
 

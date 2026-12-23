@@ -109,7 +109,10 @@ check("the player comes from youtube-nocookie.com only, and only in the click ha
 sys.path.insert(0, os.path.join(ROOT, "site"))
 import build as site  # noqa: E402  site/build.py
 page = read("site", "index.html")
-check("landing page: no film from YouTube yet", (site.FILM, "youtube" in page.lower(), "films.js" in page), ("", False, False))
+# A film is a player or an embed address; a plain link to the channel is not one (T2563's footer).
+check("landing page: no film from YouTube yet",
+      (site.FILM, bool(re.search(r"youtube-nocookie|youtube\.com/embed|youtu\.be/|data-film", page)), "films.js" in page),
+      ("", False, False))
 switched = site.with_film(page, "overview", {**data["overview"], "youtube": "abcDEF_-123"})
 check("landing page, switched: the film in place of the video, with its script and style",
       (switched.count('data-film="abcDEF_-123"'), "<video" in switched, switched.count("films.js"), switched.count("films.css"), "<iframe" in switched),

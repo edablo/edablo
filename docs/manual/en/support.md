@@ -9,6 +9,7 @@ Where to go depends on what you need. Please pick the right door; it gets you an
 | Report a security vulnerability | **security@edablo.com**, privately. Do not open a public issue. |
 | Ask about a commercial licence, a rollout, or anything else | **contact@edablo.com** |
 | Read about the project | [edablo.com](https://edablo.com) |
+| Hear about new versions | On [GitHub](https://github.com/edablo/edablo) choose **Watch > Custom > Releases**, and GitHub sends you an e-mail. New films: [YouTube](https://www.youtube.com/@edablo-app) |
 
 ## Bugs, questions and ideas
 

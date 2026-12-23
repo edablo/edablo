@@ -23,7 +23,9 @@ The new table opens at once. It has three starter fields, **Name**, **Notes** an
 
 To make a table from a spreadsheet, click **From file** next to **New table** (**New table from a CSV or Excel file**). The table then gets the columns of the file as fields, with proposed types, and its rows as records. See [A new table from a file](import.md#a-new-table-from-a-file).
 
-**A new table is closed.** Only the owner and people with the design right see it, until the owner [opens it for roles](#who-can-see-a-table). This gives you time to set it up. The same holds for a copy of a table.
+**A new table is closed.** Only the owner and people with the design right see it, until the owner [opens it for roles](#who-can-see-a-table). This gives you time to set it up. The same holds for a copy of a table and for a table from a file.
+
+If you are the owner, the panel asks right away: **Who can see** the new table? **Only the owner** is chosen. Pick **Only these roles** or **Everyone** and click **Save**, or click **Not now** and decide later. Other people with the design right read a message that only the owner sees the table.
 
 ## Menu of a table
 
@@ -53,12 +55,15 @@ The list **Table access — which roles see which table** shows the current choi
 
 | Setting | What it does |
 |---|---|
+| **Only the owner** | No other role. Every new table starts like this. |
 | **Everyone** | All roles may read the table, as far as their pages and row rules allow. |
 | **Only these roles** | Only the checked roles. **Owner** is always checked. If you check no role, only the owner sees the table. |
 | **All tables**, **Back** | Return to the list. |
 
 - **Save** works at once, on all pages. It does not wait for publishing.
 - People without access see nothing from this table: no records, no search results, no names in link fields. A link field that points at a closed table shows **No access**.
+- A widget on a page that shows a closed table says **You have no access to this table**. It does not name the table.
+- The panel warns you when a page is open to a role that cannot see its table: in the [setup of the widget](../designer.md#a-table-that-your-team-cannot-see) and before you [publish](../designer/publishing.md#publish).
 - To limit records instead of the whole table, use the row rules under [Roles](../administration/roles.md).
 
 ## The table screen
@@ -105,7 +110,9 @@ Tables stay there for 3 days on an installation that we host and for 30 days in 
 
 With more than one database, the list of tables is grouped by database. [Search](../daily/search.md) looks in all of them.
 
-Most companies need one database. Extra databases are useful when you want to keep a separate area, for example **Workshop**, or connect a database that already exists on the same data server. Only the owner sees these controls.
+Start with one database, and stay with one if you can. Tables in different databases cannot be linked. To keep people out of some tables, use [roles and table access](../administration/permissions.md), not a second database.
+
+Extra databases are useful when you want to keep a separate area, for example **Workshop**, or connect a database that already exists on the same data server. Only the owner sees these controls.
 
 ### Add or connect a database
 
