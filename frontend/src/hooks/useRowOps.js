@@ -523,7 +523,7 @@ export function useRowOps({
       const cells = visCols2.map(id => { const dk=dataKeyRef.current[id]??id; const v=row[dk]; if (v==null) return ''; if (Array.isArray(v)) return v.map(x=>typeof x==='object'?(x.value??x.title??x.name??''):String(x)).filter(Boolean).join(', '); if (typeof v==='object') return String(v.value??v.title??v.name??''); return String(v); });
       lines.push(cells.join('\t'));
     }
-    navigator.clipboard.writeText(lines.join('\n')).then(() => showToast(t('toast.rowsCopied', { count: targetIds.length }))).catch(() => showToast(t('toast.copyFailed')));
+    navigator.clipboard.writeText(lines.join('\n')).then(() => showToast(t('toast.rowsCopied', { count: targetIds.length }), 'info')).catch(() => showToast(t('toast.copyFailed')));
   };
 
   const handleEnlargeRow = (rowId) => {
