@@ -167,6 +167,7 @@ no_edit["role1"] = {"field_1"}
 check("a role that may edit something", send(R1, "W_on"), 200)
 
 print("[5] the order of the whole table moves by the same rule")
+W._make_room = lambda *a: 0   # T2584: its own test is test_row_order
 W._br_as_user = lambda *a, **k: {"order": "1.0"}
 
 
