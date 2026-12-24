@@ -16,6 +16,8 @@
 # How a step is confirmed:
 #   row.*                     by the audit log: the write of THIS proposal is there and
 #                             nothing of this proposal wrote the record again (a rollback)
+#   comment.*                 by the comment itself: written by the person who applied it,
+#                             or in the state the step gives it
 #   structure and configs     by the data: the object exists with the content of the step,
 #                             and a created one has an id above the id floor of the lock
 #   field.type_change         never: its Undo needs the values the change left, and those
@@ -93,6 +95,16 @@ class Live(pf.Structure):
                        "AND source='ai' AND changes->'__origin__'->>'proposalId' = %s ORDER BY id",
                        (self.tenant_id, since, pid))
         return [(r[0], _int(r[1]), _int(r[2])) for r in rows]
+
+    def comments_made(self, tid, rid, body, floor, by):
+        """T2578: the comments `by` wrote on the record with this body since the lock."""
+        rows = self._q("SELECT id FROM panel.comments WHERE tenant_id=%s AND table_id=%s AND row_id=%s AND body=%s "
+                       "AND id > %s AND author=%s", (self.tenant_id, int(tid), int(rid), body, int(floor), str(by or "").strip().lower()))
+        return [int(r[0]) for r in rows]
+
+    def comment_state(self, cid):
+        rows = self._q("SELECT resolved FROM panel.comments WHERE tenant_id=%s AND id=%s", (self.tenant_id, int(cid)))
+        return bool(rows[0][0]) if rows else None
 
     def new_record(self, target, rid, pid, since, by=None, payload=None):
         """What the Undo of a created record is compared with: the record as it reads now,
@@ -206,6 +218,20 @@ class _Rebuild:
             return None
         return {"kind": "row.restore", "tableId": me[0], "rowId": me[1]}
 
+    def comment_create(self, op, _shown):   # T2578
+        t = op["target"]
+        if self.floor.get("comment") is None:
+            return None
+        made = self.s.comments_made(t["tableId"], t["rowId"], op["payload"]["body"], self.floor["comment"], self.by)
+        return {"kind": "comment.delete", "tableId": t["tableId"], "rowId": t["rowId"], "commentId": made[0]} \
+            if len(made) == 1 else None
+
+    def comment_resolve(self, op, _shown):
+        t = op["target"]
+        if self.s.comment_state(t["commentId"]) is not op["payload"]["resolved"]:
+            return None
+        return {"kind": "comment.set_resolved", "tableId": t["tableId"], "rowId": t["rowId"], "commentId": t["commentId"]}
+
     def table_create(self, op, _shown):
         p = op.get("payload") or {}
         if self.floor.get("table") is None:
@@ -274,6 +300,7 @@ class _Rebuild:
 _STEPS = {
     "row.update": _Rebuild.row_update, "row.create": _Rebuild.row_create,
     "row.duplicate": _Rebuild.row_create, "row.trash": _Rebuild.row_trash,
+    "comment.create": _Rebuild.comment_create, "comment.resolve": _Rebuild.comment_resolve,
     "table.create": _Rebuild.table_create, "field.create": _Rebuild.field_create,
     "field.update": _Rebuild.field_update,
     "field_meta.save": _Rebuild.field_setting, "table_access.save": _Rebuild.field_setting,

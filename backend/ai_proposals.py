@@ -146,7 +146,8 @@ INVERSE_KINDS = ("row.delete", "row.patch", "row.restore", "table.delete_if_seed
                  "field.patch", "page.delete_orphan", "page.restore", "sidebar.restore",
                  "collection.restore",
                  "field.restore_type", "field.restore_trashed", "table.restore_trashed",
-                 "field_meta.restore", "page.restore_menu", "table_access.restore")   # T2228
+                 "field_meta.restore", "page.restore_menu", "table_access.restore",   # T2228
+                 "comment.delete", "comment.set_resolved")   # T2578
 _MAX_INVERSE_BYTES = 2 * 1024 * 1024
 
 _ddl_lock = threading.Lock()
@@ -697,6 +698,8 @@ def transition(tenant_id, pid, to, *, by, inverse_ops=None, error=None, reason=N
             # proposal exists (GET .../dependents); this is the net under them --
             # an older client, or a race, still leaves the truth in the table.
             deps = dependents(tenant_id, pid, cur=cur) if to == "undone" else []
+            from . import ai_undo_cells
+            tab_did = to == "undone" and taken_back and ai_undo_cells.tab_took_back(cur, TABLE, tenant_id, pid, by)
             cur.execute(f"UPDATE {TABLE} SET " + ", ".join(sets)
                         + " WHERE " + " AND ".join(where) + " RETURNING id", args + wargs)
             hit = cur.fetchone()
@@ -720,6 +723,8 @@ def transition(tenant_id, pid, to, *, by, inverse_ops=None, error=None, reason=N
     row = get(tenant_id, pid)
     if cascaded:
         row["cascaded"] = cascaded
+    if tab_did:
+        row["taken_back"] = True   # T2578: what the audit line says, never the request alone
     return row
 
 

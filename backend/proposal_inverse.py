@@ -21,6 +21,8 @@
 #                                               pageId/widgetId = the op's (T2135)
 #   row.duplicate       row.delete              like row.create: a NEW row of that table (T2577)
 #   row.trash           row.restore             tableId, rowId; `record` = the op's own (T2577)
+#   comment.create      comment.delete          tableId, rowId; commentId NEW, with the op's body (T2578)
+#   comment.resolve     comment.set_resolved    tableId, rowId, commentId; `resolved` = the other state (T2578)
 #   table.create        table.delete_if_seed    tableId NEW, in the tenant; `seeded` clamped to today's row count
 #   field.create        field.delete_if_empty   tableId; fieldId NEW and in that table
 #   field.update        field.patch             tableId, fieldId; restore keys within the payload, never type/primary
@@ -81,6 +83,7 @@
 # its kind defines (DOCS_backend.md "AI Builder D") -- kind + tableId/fieldId
 # stay where pat_inverse_guard reads them. Still DATA: nothing here executes.
 
+from . import proposal_comments
 from .proposal import FIELD_UPDATE_FORBIDDEN_KEYS, _fid
 
 _KEYS = {
@@ -93,6 +96,8 @@ _KEYS = {
     # refuses (409) when they are no longer there. Read-only, never written back.
     "row.patch": ("kind", "tableId", "rowId", "restore", "applied", "pageId", "widgetId"),
     "row.restore": ("kind", "tableId", "rowId", "record"),   # T2577: out of the trash, links included
+    "comment.delete": ("kind", "tableId", "rowId", "commentId"),   # T2578
+    "comment.set_resolved": ("kind", "tableId", "rowId", "commentId", "resolved"),
     "table.delete_if_seed": ("kind", "tableId", "seeded", "name", "fields"),
     # T2519: relatedFieldId = the way back a link field put into the OTHER table (checked
     # against the database when reported) -- the undo of that table does not call it foreign.
@@ -117,6 +122,8 @@ INVERSE_OF = {
     "row.create": "row.delete",
     "row.duplicate": "row.delete",   # T2577
     "row.trash": "row.restore",
+    "comment.create": "comment.delete",   # T2578
+    "comment.resolve": "comment.set_resolved",
     "table.create": "table.delete_if_seed",
     "field.create": "field.delete_if_empty",
     "field.update": "field.patch",
@@ -180,11 +187,14 @@ def _matches(inv, op, probe, floor):
     kind, t = op.get("kind"), op.get("target") or {}
     if INVERSE_OF.get(kind) != inv.get("kind"):
         return "not the inverse of %s" % kind
-    if kind in ("row.update", "row.create", "row.duplicate", "row.trash", "field.create", "field.update",
+    if kind in ("row.update", "row.create", "row.duplicate", "row.trash", "comment.create", "comment.resolve",
+                "field.create", "field.update",
                 "record_layout.save", "record_form.save",
                 "field.type_change", "field.delete", "table.delete", "field_meta.save", "table_access.save"):
         if _tid(inv) is None or _tid(inv) != _tid(t):
             return "tableId %r is not the table op %s acts on" % (inv.get("tableId"), kind)
+    if kind in proposal_comments.KINDS:
+        return proposal_comments.inverse_reason(inv, op, probe, floor)
     if kind == "row.trash" and (_int(inv.get("rowId")) is None or _int(inv.get("rowId")) != _int(t.get("rowId"))):
         return "rowId %r is not the row the op deleted" % inv.get("rowId")
     if kind == "row.update":
@@ -432,6 +442,8 @@ def check_against(inverse_ops, proposal, probe, floor, proposal_id=None, backup_
             d["fields"] = sorted(probe.field_ids(_tid(d)))
         if d["kind"] == "row.restore":
             d["record"] = (op.get("target") or {}).get("record")   # T2577: the name on the card
+        if d["kind"] == "comment.set_resolved":
+            d["resolved"] = not op["payload"]["resolved"]   # T2578: Apply found the other state
         if d["kind"] == "field.restore_type":
             d["proposalId"] = proposal_id or (proposal or {}).get("id")
             if not isinstance(backup_field, dict) or not backup_field:
@@ -457,6 +469,8 @@ def capture_floor(proposal, probe):
         floor["table"] = probe.max_table_id()
     if "field.create" in kinds:
         floor["field"] = probe.max_field_id()
+    if "comment.create" in kinds:
+        floor["comment"] = probe.max_comment_id()   # T2578
     rows = {}
     for op in (proposal or {}).get("ops") or []:
         if op.get("kind") in ("row.create", "row.duplicate"):
@@ -591,6 +605,17 @@ class BaserowProbe:
             return 0
         return int(self._one('SELECT COUNT(*) FROM "database_table_%d" WHERE NOT trashed AND NOT (id = ANY(%%s))'
                              % int(tid), ([int(x) for x in own],)) or 0)
+
+    def max_comment_id(self):
+        from .comments import ensure_comments_table
+        ensure_comments_table()
+        return int(self._one("SELECT COALESCE(MAX(id), 0) FROM panel.comments", ()) or 0)
+
+    def comment_ids(self, tid, rid, body):
+        """T2578: the comments of one record with exactly this body."""
+        ids = self._one("SELECT array_agg(id) FROM panel.comments WHERE tenant_id=%s AND table_id=%s AND row_id=%s "
+                        "AND body=%s", (self.tenant_id, int(tid), int(rid), body))
+        return {int(x) for x in ids or ()}
 
     def link_related(self, fid):
         """T2519: the field a link field created in the other table, or None."""

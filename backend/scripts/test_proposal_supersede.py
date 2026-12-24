@@ -72,9 +72,18 @@ check("row.create: only the identical record",
 check("kinds without an identity have no key",
       ps.op_key({"kind": "template.apply", "target": {}, "payload": {}}) is None
       and ps.op_key({"kind": "automation.node", "target": {"wf_id": 1}, "payload": {}}) is None)
+check("T2578 one comment resolved twice is one change, two comments are two",
+      ps.op_key({"kind": "comment.resolve", "target": {"tableId": 1, "commentId": 5}, "payload": {"resolved": True}}) == ("comment.resolve", "5")
+      and ps.op_key({"kind": "comment.create", "target": {"tableId": 1, "rowId": 2}, "payload": {"body": "x"}}) is None)
+def _cm(body, rid=2, who=("a@x",), **p):
+    return {"kind": "comment.create", "target": {"tableId": 1, "rowId": rid, "notify": [{"login": w, "name": w} for w in who]}, "payload": dict(p, body=body)}
+
+
+check("T2578 a reworded comment to the same people on the same record replaces the open card", ps.op_key(_cm("x")) == ps.op_key(_cm("y")) is not None)
+check("...another record, person or thread does not", len({ps.op_key(o) for o in (_cm("x"), _cm("x", 3), _cm("x", who=("b@x",)), _cm("x", parent_comment_id=4))}) == 4)
 check("every kind the contract accepts is either keyed or deliberately un-keyed",
       set(__import__("backend.proposal", fromlist=["KINDS"]).KINDS)
-      == {"row.update", "row.create", "row.duplicate", "row.trash", "page.save", "template.apply", "automation.node", "automation.create",
+      == {"row.update", "row.create", "row.duplicate", "row.trash", "comment.create", "comment.resolve", "page.save", "template.apply", "automation.node", "automation.create",
           "table.create", "field.create", "field.update", "page.create", "sidebar.save",
           "record_layout.save", "record_form.save", "field.type_change", "field.delete", "table.delete",
           "field_meta.save", "page.delete", "table_access.save"})

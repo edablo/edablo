@@ -67,6 +67,7 @@ from .router_builder         import router as builder_router       # T2069 /api/
 from .router_ai_builder      import router as ai_builder_router    # T2072 /api/ai-builder (proposal store; executes nothing)
 from .router_ai_access       import router as ai_access_router     # T2562 /api/ai-builder/access (who sees what and why not; owner)
 from .router_ai_package      import router as ai_package_router    # T2519 /api/ai-builder/.../resolve + /drop (a whole small app in one proposal)
+from .ai_chat_files          import router as ai_chat_files_router   # T2578
 from .router_ai_chat         import router as ai_chat_router       # T2107 /api/ai-builder/assistant (in-panel assistant)
 from .router_rawdata         import router as rawdata_router
 from .router_rawwebhooks     import router as rawwebhooks_router
@@ -537,6 +538,7 @@ app.include_router(builder_router)                # T2069 AI Builder A: validate
 app.include_router(ai_builder_router)             # T2072 AI Builder D: proposals proposed/applied/undone + model reads
 app.include_router(ai_access_router)
 app.include_router(ai_package_router)             # T2519: names -> ids while a package is applied; take a part out
+app.include_router(ai_chat_files_router)          # T2578 a file attached in the assistant's chat
 app.include_router(ai_chat_router)                # T2107 AI Builder G2: assistant chat (SSE), threads, status
 app.include_router(rawdata_router)
 app.include_router(rawwebhooks_router)            # T28 /api/raw/*/webhooks (owner-only classic Baserow webhooks proxy)
@@ -621,6 +623,8 @@ async def retain_audit_log():
     gone = _purge_chats()
     if gone:
         print(f"[T2107] ai_chat retention: purged {gone} threads")
+    from .ai_chat_files import purge_old as _purge_chat_files   # T2578
+    _purge_chat_files()
 
 
 @app.on_event("startup")

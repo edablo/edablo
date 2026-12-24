@@ -152,6 +152,8 @@ for kind, routes in (
     # (alone, risk high, at most 20: test_ai_record_ops.py).
     ("row.duplicate", {("POST", "/api/baserow/tables/{table_id}/rows/{row_id}/duplicate")}),
     ("row.trash", {("DELETE", "/api/baserow/tables/{table_id}/rows/{row_id}")}),
+    ("comment.create", {("POST", "/api/comments")}),   # T2578, the assistant's own too
+    ("comment.resolve", {("POST", "/api/comments/{comment_id}/resolve")}),
     ("field.type_change", {("PATCH", "/api/raw/tables/{table_id}/fields/{field_id}"),
                            ("POST", "/api/raw/tables/{table_id}/fields/{field_id}/convert-relational-to-select")}),
     ("field.delete", {("DELETE", "/api/raw/tables/{table_id}/fields/{field_id}")}),
@@ -159,6 +161,15 @@ for kind, routes in (
 ):
     check('T2113 high-risk kind %s present on both sides with its routes' % kind,
           py.get(kind) == routes and js.get(kind) == routes)
+
+# T2578: what a step carries from the data is the same list on both sides
+sys.path.insert(0, ROOT)
+from backend import proposal_package as _pp   # noqa: E402
+with open(os.path.join(ROOT, "frontend", "src", "state", "proposalPackage.js"), encoding="utf-8") as _f:
+    _src = _f.read()
+for _n in ("DATA_KINDS", "DATA_KEYS"):
+    _m = re.search(r"const %s = \[([^\]]*)\]" % _n, _src)
+    check('%s identical on both sides' % _n, bool(_m) and tuple(re.findall(r"'([^']+)'", _m.group(1))) == getattr(_pp, _n))
 
 print()
 if FAILS:

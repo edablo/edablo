@@ -394,8 +394,9 @@ check("Design = every assistant tool except the data tools",
       == [t["name"] for t in ai_tools.assistant_tools("en") if t["name"] not in rc.DATA_TOOLS])
 ai_tools.load = lambda path=None: _with_data
 ask_h1 = {t["name"] for t in rc.tools_for("ask")}
-check("Ask with H1's data tools: tables/search/record + propose (T2135), nothing else",
-      ask_h1 == {"edablo_tables", "edablo_search", "edablo_record", "edablo_propose"})
+check("Ask with H1's data tools: tables/search/record + comments (T2578) + propose (T2135), nothing else",
+      ask_h1 == {"edablo_tables", "edablo_search", "edablo_record", "edablo_comments", "edablo_propose"})
+check("T2578: Designer mode does not get the comments", "edablo_comments" not in {t["name"] for t in rc.tools_for("design")})
 check("NEG T2143: Ask never gets edablo_schema (every field of every table in one result)",
       "edablo_schema" not in ask_h1)
 from backend import ai_docs  # noqa: E402
@@ -489,7 +490,7 @@ rc.stream_tools = _real_stream
 check("Ask stream: thread opened in mode ask", OPENED == ["ask"])
 _ask_names = sorted(t["name"] for t in rc.tools_for("ask"))
 check("Ask stream: the model and the executor see exactly the Ask tools, nothing else",
-      SEEN_TOOLS == [(_ask_names, sorted(set(_ask_names) & {"edablo_schema", "edablo_propose"}))]
+      SEEN_TOOLS == [(_ask_names, sorted(set(_ask_names) & {"edablo_schema", "edablo_propose", "edablo_comments"}))]
       and set(_ask_names) <= set(rc.ASK_TOOLS) | {rc.ASK_PROPOSE})
 check("Ask stream: one usage row, feature data_chat",
       len(RECORDED) == 1 and RECORDED[0]["feature"] == "data_chat")
@@ -553,6 +554,32 @@ check("an earlier turn carries the record of the proposal it really created",
       and "tools read in that turn: edablo_schema]" in h[1]["content"])
 check("an assistant turn with nothing done carries no note",
       rc._history_for_model([{"role": "user", "text": "a"}, {"role": "assistant", "text": "b", "meta": {}}])[1]["content"] == "b")
+
+# T2578: files attached to a message
+_owned = rc.ai_chat_files.owned
+rc.ai_chat_files.owned = lambda cur, names: {n: {"name": n, "visible_name": "offer.pdf"} for n in names if n == "up_1.pdf"}
+STORE.clear()
+_install([_round(["Seen."], [_text("Seen.")], "end_turn")])
+SENT = []
+
+
+def _spy2(model, system, messages, tools, handlers, **kw):
+    SENT.append(messages[-1]["content"])
+    return _real_stream(model, system, messages, tools, handlers, **kw)
+
+
+rc.stream_tools = _spy2
+_drain(rc.chat(rc.ChatIn(message="", mode="ask", files=["up_1.pdf"]), current=TECH))
+rc.stream_tools = _real_stream
+_u = [x for x in STORE if x[0] == "user"][0]
+check("T2578: files alone are a message; the turn keeps their names", _u[2]["files"] == [{"name": "up_1.pdf", "visible_name": "offer.pdf"}])
+check("T2578: the model reads the names and that it cannot see inside", "offer.pdf" in SENT[0] and "cannot see inside" in SENT[0])
+check("T2578: a later turn still knows them", "offer.pdf" in rc._history_for_model([{"role": "user", "text": "a", "meta": _u[2]}])[0]["content"])
+check("T2578: a file this person did not attach: 422, nothing stored", (lambda n: refusal(lambda: rc.chat(
+    rc.ChatIn(message="x", mode="ask", files=["up_2.pdf"]), current=TECH))[0] == 422 and len(STORE) == n)(len(STORE)))
+check("T2578: in Designer mode: 422", refusal(lambda: rc.chat(rc.ChatIn(message="x", files=["up_1.pdf"]), current=USER))[0] == 422)
+check("T2578: no text and no file is still empty", refusal(lambda: rc.chat(rc.ChatIn(message=" ", mode="ask"), current=TECH))[0] == 400)
+rc.ai_chat_files.owned = _owned
 
 # ════════════════════════════════════════════════════════════════
 # 5. the counter names the budget that refuses FIRST

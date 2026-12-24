@@ -7,7 +7,7 @@
 MAX_STEPS = 100
 MAX_NAME = 255
 _KINDS = ("add", "remove", "rename", "order")   # a step does one of these (T2577: the last two)
-_KEYS = {"field", "from", *_KINDS}
+_KEYS = {"field", "from", "upload", *_KINDS}   # upload (T2578): the files came from the chat, not from a record
 
 
 def number(v):
@@ -34,13 +34,13 @@ def _list(v):
 
 def _step_reason(s, payload):
     if not isinstance(s, dict) or set(s) - _KEYS:
-        return "must be {field, add, from}, {field, remove}, {field, rename} or {field, order}"
+        return "must be {field, add, from}, {field, add, upload: true}, {field, remove}, {field, rename} or {field, order}"
     if not _text(s.get("field")) or s["field"] not in payload:
         return "field must name a field of the payload"
     if sum(k in s for k in _KINDS) != 1:
         return "needs one of add, remove, rename, order"
-    if "from" in s and "add" not in s:
-        return "from goes with add"
+    if ("from" in s or "upload" in s) and "add" not in s:
+        return "from and upload go with add"
     if "rename" in s:
         ok = _list(s["rename"]) and all(isinstance(f, dict) and set(f) == {"name", "visible_name"} and _text(f["name"])
                                         and file_name(f["visible_name"]) for f in s["rename"])
@@ -55,6 +55,9 @@ def _step_reason(s, payload):
             "remove must be a list of 1 to %d stored file names" % MAX_STEPS
     if not _list(s["add"]) or not all(isinstance(f, dict) and _text(f.get("name")) for f in s["add"]):
         return "add must be a list of 1 to %d files, each with its stored name" % MAX_STEPS
+    if "upload" in s:
+        return None if s["upload"] is True and "from" not in s else \
+            "upload must be true and stands instead of from: the files were attached in the chat"
     src = s.get("from")
     if not isinstance(src, dict) or number(src.get("tableId")) is None or number(src.get("rowId")) is None \
             or not _text(src.get("field")):

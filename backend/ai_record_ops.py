@@ -18,7 +18,8 @@
 from fastapi import HTTPException
 
 from . import ai_data_tools as dt
-from . import ai_file_ops
+from . import ai_comments, ai_file_ops
+from .proposal_comments import KINDS as COMMENT_KINDS
 from .proposal_row_ops import ASSISTANT_KINDS
 
 ACTIONS = ("duplicate", "delete")
@@ -29,7 +30,22 @@ ALONE = ("deleting records never goes together with other changes -- propose the
          "the rest after it")
 
 
-def _place(current, tid, ops):
+def undo_allowed(current, tid, place):
+    """T2578: may this person delete at the widget a record is added or copied through?
+    Undo of a new record is that delete, so when not, the card says it before Apply."""
+    from .baserow_rows_common import _require_widget_op
+    from .tenant_context import require_table_for_row_delete
+    try:
+        require_table_for_row_delete(tid, current["tenant_id"])
+        _require_widget_op(current, place[0], place[1], ops=DELETE_OPS, table_id=tid)
+    except HTTPException as e:
+        if e.status_code >= 500:
+            raise
+        return False
+    return True
+
+
+def _place(current, tid, ops, prefer=None):
     """(pageId, widgetId) of a widget in this person's menu that OFFERS them one of `ops`
     on the table, or None. The route's own gate reads a switch nobody set as allowed; in
     the panel there is then no button, so for a role the switch has to be on."""
@@ -37,7 +53,7 @@ def _place(current, tid, ops):
     from .op_reach import widget_offers
     from .table_reach import unrestricted
     free = unrestricted(current)
-    return widget_context(current, tid, ops, lambda w: free or widget_offers(current, w, tid, ops))
+    return widget_context(current, tid, ops, lambda w: free or widget_offers(current, w, tid, ops), prefer)
 
 
 def _refused(where, e):
@@ -85,7 +101,8 @@ def step(current, change, where, reasons):
         return None
     tid, title, _fields, _row, rid, record = rec
     copying = change["action"] == "duplicate"
-    place = _place(current, tid, COPY_OPS if copying else DELETE_OPS)
+    place = _place(current, tid, COPY_OPS, lambda p: undo_allowed(current, tid, p)) if copying \
+        else _place(current, tid, DELETE_OPS)
     if place is None:
         reasons.append("%s: you cannot %s records of %s in the panel (no page in your menu lets your role do it)"
                        % (where, change["action"], title))
@@ -99,6 +116,8 @@ def step(current, change, where, reasons):
             return None
         if empty:
             line["empty"] = empty
+        if not undo_allowed(current, tid, place):
+            line["no_undo"] = True
         return {"kind": "row.duplicate", "method": "POST", "endpoint": _ROW_EP + "/duplicate", "target": target}, line
     if not _may_delete(current, tid, where, reasons):
         return None
@@ -127,10 +146,14 @@ def checked(current, proposal, package=False):
 
 def refresh(current, proposal):
     """When the lock is taken: every record to delete is still there for this person and
-    still has the name the card shows (TransitionError otherwise); then the file lists."""
+    still has the name the card shows, every comment is as the card says and tells the same
+    people (TransitionError otherwise); then the file lists."""
     from .ai_proposals import TransitionError
     reasons = []
     for op in (proposal or {}).get("ops") or []:
+        if isinstance(op, dict) and op.get("kind") in COMMENT_KINDS:   # T2578
+            moved = ai_comments.stale(current, op)
+            reasons += [moved] if moved else []
         if not isinstance(op, dict) or op.get("kind") != "row.trash":
             continue
         t, why = op.get("target") or {}, []

@@ -75,6 +75,17 @@ const dup = (rowId) => ({ kind: 'row.duplicate', method: 'POST', endpoint: '/api
   r = await applyProposal({ id: 'p5', ops: [del(1, 'A')] });
   check('no answer, but the record is gone: applied, with its Undo', r.ok && r.inverseOps.length === 1, r);
 
+  // T2578
+  reset(); db[1].Name = '$row:x';
+  r = await applyProposal({ id: 'p6', ops: [del(1, '$row:x')] });
+  check('a record named like a reference is deleted like any other', r.ok && !db[1] && r.inverseOps[0]?.record === '$row:x', r);
+  const pkg = loadModule(path.join(SRC, 'state/proposalPackage.js'), { inject: {} });
+  check('names in data are no references, a reference in a payload is', !pkg.opHasRefs(del(1, '$table:x'))
+    && !pkg.opHasRefs({ kind: 'row.update', target: { tableId: 9, rowId: 1, before: { A: '$row:x' } }, payload: { A: 'b' } })
+    && pkg.opHasRefs({ kind: 'row.create', target: { tableId: '$table:x' }, payload: {} }));
+  const api = require('fs').readFileSync(path.join(SRC, 'api/baserow.js'), 'utf8');
+  check('the client does not give up on a copy', /timeoutMs: 0,/.test(api.split('export const duplicateBrRow')[1].split('_jsonOrThrow);')[0]));
+
   const refuses = async (list) => { log = []; const x = await applyProposal({ id: 'x', ops: list }).then(y => (y.ok ? null : 'no'), e => e.message); return x && !log.length ? x : null; };
   reset();
   check('refused, nothing sent: delete with a copy', await refuses([del(1, 'A'), dup(2)]));

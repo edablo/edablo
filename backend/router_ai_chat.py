@@ -56,7 +56,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 
-from . import ai_chat, ai_profile, ai_settings, ai_tools, ai_usage, edablo_mode
+from . import ai_chat, ai_chat_files, ai_comments, ai_profile, ai_settings, ai_tools, ai_usage, edablo_mode
 from .ai_gate import ai_allowed
 from .anthropic_client import (NO_KEY_SINGLE, NO_KEY_SINGLE_STATUS, cached_system,
                                effort_kwargs, is_configured, stream_tools)
@@ -79,7 +79,7 @@ FEATURES = {"design": "builder_chat", "ask": "data_chat"}
 # them, and edablo_schema without a table returned EVERY field of EVERY table, a
 # result written to the prompt cache and read back on each later round (pilot T2136).
 DATA_TOOLS = ("edablo_tables", "edablo_search", "edablo_record")
-ASK_TOOLS = DATA_TOOLS
+ASK_TOOLS = DATA_TOOLS + (ai_comments.READ_TOOL,)   # T2578: the last one is the panel's own
 # T2135 (H3): the one non-read tool Ask mode gets -- with its own description and its
 # own executor (ai_data_write: record changes only, never structure or deletes).
 ASK_PROPOSE = "edablo_propose"
@@ -156,6 +156,8 @@ def tools_for(mode, lang="en"):
         out = [t for t in offered if t["name"] in ASK_TOOLS and kinds.get(t["name"]) == "read"]
         out += [dict(t, description=ai_data_write.DESCRIPTION) for t in offered
                 if t["name"] == ASK_PROPOSE and kinds.get(t["name"]) == "propose"]
+        if any(t["name"] == "edablo_record" for t in out):   # T2578: whoever reads records reads their comments
+            out.insert(-1 if out[-1]["name"] == ASK_PROPOSE else len(out), dict(ai_comments.TOOL))
         return out
     return [t for t in offered if t["name"] not in DATA_TOOLS]
 
@@ -345,7 +347,9 @@ How you work:
 1. Look before you answer. edablo_tables lists the tables this person can see, and with
    table=... one table's fields (with their descriptions and choices); edablo_search finds
    records (a summary of each row) and edablo_record reads one record in full (long text
-   such as the e-mail history is there, not in search). Plan before you search: go
+   such as the e-mail history is there, not in search). edablo_comments reads what people
+   wrote in the comments of one record: look there too when the question is about what was
+   said, asked or agreed about it. Plan before you search: go
    straight to the table that holds the answer and search it once, narrowly. query also
    matches the names in link fields, so the orders of a customer are ONE search on the
    orders table with query=<customer name> (or a filter on the customer link field) --
@@ -382,10 +386,17 @@ How you work:
    it. Changing tables, fields, pages or the menu you cannot do: say structure is changed in
    the Designer mode by a designer. You cannot send e-mails or messages: asked to write one, write a draft
    the person can copy (subject line, then the body) and say that you did not send it.
+   Comments: you can propose a comment on a record (comment), a reply (reply_to) and marking a
+   comment resolved or open again (resolve_comment). Write the text as the person would, in
+   their words; it is posted in their name. Mention somebody only when the person asked to
+   tell them: that person is notified when the card is applied, and Undo does not take the
+   notification back.
    Files: with the same proposal you copy files between records (copy_files), take them
    out of a record (remove_files), rename one (rename_file) and change their order
-   (order_files); read the records first and use the names you see. You
-   cannot upload a new file: the person adds it in the record's file field.
+   (order_files); read the records first and use the names you see. A new file comes from
+   the person: they attach it here in the chat with the paperclip, the message then lists it,
+   and you put it into a record with attach_files. You do not see what is in a file. When it
+   is not clear which record or which file field, ask.
 7. Only use what the tools show you. What they do not show does not exist for this person:
    never guess at hidden fields, prices or other workspaces; if asked about something you
    cannot see, say you cannot see it.
@@ -463,6 +474,8 @@ def _history_for_model(msgs):
     out = []
     for m in msgs[-_HISTORY_TURNS:]:
         text = (m.get("text") or "").strip()
+        if m.get("role") == "user":
+            text = (text + ai_chat_files.note((m.get("meta") or {}).get("files"))).strip()
         if m.get("role") == "assistant":
             text = (text + _turn_note(m.get("meta") or {})).strip()
         if m.get("role") not in ("user", "assistant") or not text:
@@ -482,6 +495,7 @@ class ChatIn(BaseModel):
     thread_id: str | None = None
     lang: str | None = None
     mode: str | None = None      # T2134: "design" (default) | "ask"
+    files: list[str] | None = None   # T2578: stored names from POST /upload (ai_chat_files)
 
 
 def _sse(event, data):
@@ -506,7 +520,7 @@ def _chat_input(body, current, mode):
     still arrive as plain HTTP errors), the thread, the model, the history, the tools.
     T2153: carved out of chat()."""
     text = (body.message or "").strip()
-    if not text:
+    if not text and not body.files:
         raise HTTPException(400, {"code": "internal", "message": "Empty message."})
     if len(text) > _MAX_MESSAGE:
         raise HTTPException(400, {"code": "internal",
@@ -515,12 +529,15 @@ def _chat_input(body, current, mode):
     tid, who = current.get("tenant_id"), _audit_actor(current)
     if not who:
         _refuse("forbidden", "The AI assistant needs a signed-in user.")
+    files = ai_chat_files.attached(current, body.files, mode)   # T2578
     try:
-        thread_id, title = ai_chat.open_thread(tid, who, body.thread_id, text, mode=mode)
+        thread_id, title = ai_chat.open_thread(tid, who, body.thread_id,
+                                               text or files[0]["visible_name"], mode=mode)
         prior = ai_chat.messages(tid, who, thread_id, mode=mode)["messages"] if body.thread_id else []
     except KeyError:
         raise HTTPException(404, {"code": "internal", "message": "No such conversation."})
-    ai_chat.append(thread_id, "user", text)
+    ai_chat.append(thread_id, "user", text, {"files": files} if files else None)
+    text = (text + ai_chat_files.note(files)).strip()
     model = _model(current, feature)
     effort = _effort(current, feature)
     system = _system(current, body.lang, mode)
@@ -536,6 +553,8 @@ def _chat_input(body, current, mode):
         # T2135: Ask's edablo_propose is the RECORD executor, never the builder's.
         from . import ai_data_write
         handlers[ASK_PROPOSE] = ai_data_write.handlers(current)[ASK_PROPOSE]
+    if ai_comments.READ_TOOL in allowed:   # T2578
+        handlers[ai_comments.READ_TOOL] = lambda a: ai_comments.read(current, a.get("table"), a.get("id"))
     return SimpleNamespace(mode=mode, feature=feature, tid=tid, thread_id=thread_id, title=title,
                            model=model, effort=effort, system=system, messages=messages,
                            tools=tools, handlers=handlers)
@@ -722,6 +741,7 @@ def thread(thread_id: str, current=Depends(get_current_user)):
         raise HTTPException(404, {"code": "internal", "message": "No such conversation."})
     return {"id": t["id"], "title": t["title"], "mode": t.get("mode", "design"),
             "messages": [{"role": m["role"], "text": m["text"], "at": m["at"],
+                          "files": [f.get("visible_name") for f in (m["meta"] or {}).get("files") or []],
                           "proposals": [_stored_proposal(p)
                                         for p in (m["meta"] or {}).get("proposals") or []]}
                          for m in t["messages"]]}

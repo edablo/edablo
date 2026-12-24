@@ -12,7 +12,7 @@
 #     with tables and fields by NAME -- and this module turns it into the Proposal
 #     contract's row.update / row.create ops (ALLOWED_OPS, T1754). Nothing else: no
 #     structure (that is Designer mode). Duplicating and deleting a record:
-#     ai_record_ops.py (T2577);
+#     ai_record_ops.py (T2577). Comments: ai_comments.py (T2578);
 #   * every gate the panel's own row writes hold is asked HERE, before anything is
 #     stored, so a change the person could not make by hand is refused with its reason
 #     instead of failing later on Apply: the table must be one this user reaches
@@ -42,7 +42,7 @@ import hashlib
 from fastapi import HTTPException
 
 from . import ai_data_tools as dt
-from . import ai_file_ops, ai_record_ops
+from . import ai_comments, ai_file_ops, ai_record_ops, proposal_comments
 from .proposal_row_ops import MAX_TRASH
 from .ai_data_tools import ToolError
 
@@ -53,7 +53,7 @@ _CREATE_EP = "/api/baserow/tables/{table_id}/rows"
 _ADD_OPS = [("allowAddRow", "allowAdd"), ("allowCreateRecord", "allowAdd")]
 _NO_DELETE = ("tables, fields and pages are not deleted here; a RECORD is deleted with "
               "proposal.changes [{action:'delete', table, id}]")
-_ACTIONS = ("update", "create") + ai_record_ops.ACTIONS + ai_file_ops.ACTIONS
+_ACTIONS = ("update", "create") + ai_record_ops.ACTIONS + ai_file_ops.ACTIONS + ai_comments.ACTIONS
 _NO_STRUCTURE = ("only records can be changed here (action " + ", ".join(repr(x) for x in _ACTIONS) + "); tables, fields, "
                  "pages and the menu are changed in the assistant's Designer mode, by a designer")
 NEXT = ("Nothing was changed yet. The person sees a card in this chat listing every change "
@@ -68,21 +68,27 @@ DESCRIPTION = (
     "proposal = {summary: one short sentence in the person's language, changes: [ "
     "{action:'update', table:<name or id>, id:<record id from edablo_search>, values:{<field name>: <new value>}} "
     "| {action:'create', table:<name or id>, values:{<field name>: <value>}} "
+    "| {action:'attach_files', table, id, field:<file field that gets them>, files:[<file name>, ...]}: files the person "
+    "attached in this chat "
     "| {action:'copy_files', table, id, field:<file field that gets them>, from:{table, id, field}, "
     "files:[<file name>, ...] or left out for all of them} "
     "| {action:'remove_files', table, id, field, files:[<file name>, ...] or 'all'} "
     "| {action:'rename_file', table, id, field, file:<its name now>, name:<new name>} "
     "| {action:'order_files', table, id, field, files:[<file name>, ...] in the wanted order; files left out follow} "
-    "| {action:'duplicate', table, id} | {action:'delete', table, id} ]}, at most %d changes. "
+    "| {action:'duplicate', table, id} | {action:'delete', table, id} "
+    "| {action:'comment', table, id, text:<plain text>, mention:[<name>, ...] or left out, reply_to:<comment id> or left out} "
+    "| {action:'resolve_comment', table, id, comment:<comment id>, resolved:true|false} ]}, at most %d changes. "
     "Values: text and numbers as is; a select by its option text; a date as YYYY-MM-DD; a checkbox "
     "true/false; a link field as a list of record ids of the linked table. Only fields edablo_tables "
     "shows without read_only; a file field only with the file actions (files already there "
     "stay, none is added twice; to move files, copy and remove them in one proposal; a new file "
-    "is uploaded by the person). duplicate copies the record as it is, files and links "
+    "comes from the chat, where the person attaches it; for a record that does not exist yet, propose the record first). duplicate copies the record as it is, files and links "
     "included; the card names the fields that stay empty; to change the copy, propose that after the person "
     "applied it. delete: one entry per record, at most %d on one card and never with other actions; "
     "the records go to the trash and Undo brings them back. Delete only records the person asked to delete, and "
-    "read them first. Changing tables, fields, pages or the menu is refused here. Read the record first (edablo_search / edablo_record), so the person "
+    "read them first. comment writes a comment on the record in the person's name; mention only the people the "
+    "person asked to tell: each gets a notification, so such a comment is a proposal of its own, one per proposal. "
+    "Comment ids come from edablo_comments. Changing tables, fields, pages or the menu is refused here. Read the record first (edablo_search / edablo_record), so the person "
     "sees the right one. If the answer lists reasons, fix them and propose again. "
     "user_request = the person's words (only their sha256 is kept)." % (MAX_CHANGES, MAX_TRASH))
 
@@ -131,11 +137,12 @@ def _err_text(err):
     return code + ("" if not params else " (%s)" % ", ".join("%s=%s" % kv for kv in sorted(params.items())))
 
 
-def widget_context(current, tid, ops, offers=None):
+def widget_context(current, tid, ops, offers=None, prefer=None):
     """(pageId, widgetId) of a widget in THIS user's menu that shows table `tid` and lets
     them do one of `ops` -- asked with the row route's own gates -- or None. `offers(w)`
-    narrows it further (ai_record_ops)."""
+    narrows it further (ai_record_ops). `prefer(place)`: among several, the first it says yes to."""
     from .baserow_rows_common import _require_widget_access, _require_widget_op
+    first = None
     for pid, widgets in dt.menu_pages_for_table(current, tid):
         for w in widgets:
             wid = w.get("id") or w.get("widgetId") or w.get("i")
@@ -146,8 +153,10 @@ def widget_context(current, tid, ops, offers=None):
                 _require_widget_op(current, pid, str(wid), ops=ops, table_id=tid)
             except HTTPException:
                 continue
-            return pid, str(wid)
-    return None
+            if prefer is None or prefer((pid, str(wid))):
+                return pid, str(wid)
+            first = first or (pid, str(wid))
+    return first
 
 
 def _resolve_values(current, tid, title, fields, values, where, reasons):
@@ -172,8 +181,8 @@ def _resolve_values(current, tid, title, fields, values, where, reasons):
             reasons.append("%s: field '%s' is computed (%s) and cannot be written" % (where, ftitle, uidt))
             ok = False
         elif uidt == "Attachment":
-            reasons.append("%s: field '%s' holds files -- use action 'copy_files' or 'remove_files'; a new file is uploaded by the person"
-                           % (where, ftitle))
+            reasons.append("%s: field '%s' holds files -- use action %s"
+                           % (where, ftitle, " / ".join("'%s'" % a for a in ai_file_ops.ACTIONS)))
             ok = False
         elif str(f.get("id")) in blocked:
             reasons.append("%s: field '%s' is read-only for your role" % (where, ftitle))
@@ -265,6 +274,16 @@ def build(current, prop):
                 ops.append(made[0])
                 lines.append(made[1])
             continue
+        if action in ai_comments.ACTIONS:   # T2578
+            made = ai_comments.step(current, dict(c, action=action), where, reasons)
+            if made and ai_comments.goes_out(made[0]) and len(changes) > 1:
+                reasons.append("%s: %s" % (where, proposal_comments.ALONE))
+            elif made and any(o == made[0] for o in ops):
+                reasons.append("%s: the same comment twice" % where)
+            elif made:
+                ops.append(made[0])
+                lines.append(made[1])
+            continue
         if action in ai_file_ops.ACTIONS:   # T2575
             got = ai_file_ops.step(current, dict(c, action=action), where, reasons)
             if got:
@@ -306,7 +325,7 @@ def build(current, prop):
                           "fields": [{"field": k, "was": _show(shown.get(k)), "will": _show(v)}
                                      for k, v in payload.items()]})
         else:
-            where_ctx = widget_context(current, tid, _ADD_OPS)
+            where_ctx = widget_context(current, tid, _ADD_OPS, prefer=lambda p: ai_record_ops.undo_allowed(current, tid, p))
             if where_ctx is None:
                 reasons.append("%s: you cannot add records to %s in the panel (no page in your menu "
                                "lets your role add them)" % (where, title))
@@ -319,6 +338,8 @@ def build(current, prop):
                         "payload": payload})
             lines.append({"action": "create", "table": title, "tableId": tid,
                           "fields": [{"field": k, "was": "", "will": _show(v)} for k, v in payload.items()]})
+            if not ai_record_ops.undo_allowed(current, tid, where_ctx):
+                lines[-1]["no_undo"] = True   # T2578
     for op, ln in zip(ops, lines):
         if ln["action"] == "files":   # the record as a whole: stage rules, locks
             _validate(current, op["target"]["tableId"], op["payload"], op["target"]["rowId"],

@@ -13,6 +13,7 @@ import { apiGet, apiPost, apiPatch, apiPut, apiDelete } from '../api/client';
 import { getProposalBackup, getProposalUndoPlan } from '../api/aiBuilder';
 import { writeMetaPatch, fieldMetaChangedSince } from './proposalFieldMeta';
 import { writeTableRoles, tableAccessChangedSince } from './proposalAccess';
+import { runCommentInverse } from './proposalComments';
 import { outcomeUnknown, couldPass, restoreDefinition, restoreValue, trashGone, fieldsAddedSince, fieldHoldsData,
          rowCount, checkInverse, optionsInUseDropped, createdRowTouched, rowIsThere } from './proposalProbe';
 
@@ -102,6 +103,7 @@ export function undoValuesNote(name, fp, written) {
 // The format is shared with the connector (agreed 2026-10-30 with T2072):
 //   row.delete {tableId,rowId,pageId?,widgetId?} · row.patch {tableId,rowId,restore,pageId?,widgetId?}
 //   row.restore {tableId,rowId,record} (T2577)
+//   comment.delete {tableId,rowId,commentId} · comment.set_resolved {+resolved} (T2578)
 //   table.delete_if_seed {tableId,seeded,name,fields} · field.delete_if_empty {tableId,fieldId,name,type}
 //   field.patch {tableId,fieldId,restore} · page.delete_orphan {pageId,rev}
 //   page.restore {pageId,before,rev} · sidebar.restore {before,rev}
@@ -147,6 +149,9 @@ export async function runInverse(inv, headers, { lenient = false } = {}) {
         throw Object.assign(new Error(`record ${name} was not restored: ${e?.message || 'it is no longer in the trash'}`), { status: e?.status });
       }
     }
+    case 'comment.delete':   // T2578
+    case 'comment.set_resolved':
+      return runCommentInverse(inv, headers);
     case 'table.delete_if_seed': {
       const now = await rowCount(inv.tableId);
       const seeded = Number(inv.seeded) || 0;

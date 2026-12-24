@@ -212,6 +212,15 @@ export function summarizeOps(ops, ctx = {}) {
         items.push({ kind: op.kind, icon: 'row', tableId: t.tableId,
                      text: `Record "${t.record}" is deleted from ${tableName(ctx, t.tableId)} (it goes to the trash)` });
         break;
+      case 'comment.create':   // T2578
+        items.push({ kind: op.kind, icon: 'row', tableId: t.tableId,
+                     text: `${p.parent_comment_id ? 'A reply to a comment' : 'A comment'} on record "${t.record}"`
+                         + (t.notify?.length ? `, notifies ${t.notify.map(x => x.name).join(', ')}` : '') });
+        break;
+      case 'comment.resolve':
+        items.push({ kind: op.kind, icon: 'row', tableId: t.tableId,
+                     text: `A comment on record "${t.record}" is marked ${p.resolved ? 'resolved' : 'open'}` });
+        break;
       case 'row.update':
         items.push({ kind: op.kind, icon: 'row', tableId: t.tableId,
                      text: `Record ${t.rowId} in ${tableName(ctx, t.tableId)} changes (${Object.keys(p).length} value${Object.keys(p).length === 1 ? '' : 's'})` });

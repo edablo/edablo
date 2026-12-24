@@ -126,6 +126,16 @@ check("deleted: finished, the Undo restores that record",
 check("deleted and restored, or another record: not finished", inv([tr], writes=[("delete", 10, 3), ("restore", 10, 3)]) is None
       and inv([tr], writes=[("delete", 10, 4)]) is None)
 
+cm = op("comment.create", {"tableId": 10, "rowId": 3, "record": "Saw", "notify": []}, {"table_id": 10, "row_id": 3, "body": "hi"})   # T2578
+rs = op("comment.resolve", {"tableId": 10, "rowId": 3, "record": "Saw", "commentId": 7}, {"resolved": True})
+s = Fake()
+s.comments_made = lambda tid, rid, body, floor, by: [31] if (tid, rid, body, floor) == (10, 3, "hi", 30) else []
+s.comment_state = lambda cid: {7: True}.get(cid)
+check("a comment above the floor: finished", inv([cm], {"comment": 30}, s=s) == [{"kind": "comment.delete", "tableId": 10, "rowId": 3, "commentId": 31}])
+check("no such comment, or no floor: not finished", inv([cm], {"comment": 31}, s=s) is None and inv([cm], s=s) is None)
+check("resolved: finished; in the other state: not", (inv([rs], s=s) or [{}])[0].get("commentId") == 7
+      and inv([dict(rs, payload={"resolved": False})], s=s) is None)
+
 print("[3] structure: made by THIS apply (above the id floor)")
 f = op("field.create", {"tableId": 10}, {"name": "Color", "type": "text"})
 check("field above the floor", (inv([f], {"field": 100}) or [{}])[0].get("fieldId") == 101)

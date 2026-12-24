@@ -8,8 +8,8 @@
 import i18next from 'i18next';
 import { refusalText } from './assistantState';
 
-export function startTurn(messages, text) {
-  return [...messages, { role: 'user', text }, { role: 'assistant', text: '', proposals: [], streaming: true }];
+export function startTurn(messages, text, files = []) {
+  return [...messages, { role: 'user', text, files }, { role: 'assistant', text: '', proposals: [], streaming: true }];
 }
 
 function patchLast(messages, fn) {
@@ -60,5 +60,6 @@ export function fromThread(thread) {
     role: m.role === 'user' ? 'user' : 'assistant',
     text: m.text || '',
     proposals: m.proposals || [],
+    files: m.files || [],   // T2578: the names of the attached files
   }));
 }

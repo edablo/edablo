@@ -131,6 +131,8 @@ ALLOWED_OPS = {
     "row.trash": [
         ("DELETE", "/api/baserow/tables/{table_id}/rows/{row_id}"),
     ],
+    "comment.create": [("POST", "/api/comments")],   # T2578, the assistant only
+    "comment.resolve": [("POST", "/api/comments/{comment_id}/resolve")],
     # -- page: the designer's own draft save ---------------------------------
     "page.save": [
         ("POST", "/api/page-config/{page_id}"),
@@ -481,7 +483,8 @@ def _fid(v):
     return int(s) if s.isdecimal() else None
 
 
-_TABLE_KINDS = ("row.update", "row.create", "row.duplicate", "row.trash", "field.create", "field.update",
+_TABLE_KINDS = ("row.update", "row.create", "row.duplicate", "row.trash", "comment.create", "comment.resolve",
+                "field.create", "field.update",
                 "record_layout.save", "record_form.save",
                 "field.type_change", "field.delete", "table.delete",
                 "field_meta.save", "table_access.save")

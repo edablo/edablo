@@ -50,7 +50,7 @@
       "example3": "¿Qué tablas tengo y cómo están vinculadas?"
     },
     "ask": {
-      "intro": "Pregunta sobre tus datos con tus propias palabras. El asistente solo lee lo que puedes abrir en el panel y enlaza los registros que usó. Puede proponer un cambio en un registro; nada cambia hasta que pulses Aplicar, y nunca envía nada.",
+      "intro": "Pregunta sobre tus datos con tus propias palabras. El asistente solo lee lo que puedes abrir en el panel y enlaza los registros que usó. Puede proponer un cambio en un registro; nada cambia hasta que pulses Aplicar. No envía correos; si un comentario notifica a alguien, la tarjeta dice a quién.",
       "example1": "¿Qué pedidos siguen esperando entrega?",
       "example2": "¿Qué se acordó con este proveedor, según los correos?",
       "example3": "¿Dónde encuentro los clientes de este proyecto?"
@@ -96,6 +96,7 @@
       "tables": "Recorriendo tus tablas",
       "search": "Buscando en tus datos",
       "record": "Leyendo un registro",
+      "comments": "Leyendo los comentarios",
       "location": "Buscando el lugar",
       "other": "Trabajando"
     }
@@ -125,11 +126,20 @@
     "deleteTitle_other": "Eliminar {{count}} registros",
     "delete": "Eliminar",
     "toTrash": "Van a la papelera. Deshacer recupera los registros con sus enlaces.",
+    "undoDay": "Puedes deshacerlo durante 24 horas; después solo puede el propietario.",
+    "noUndo": "Esto no se podrá deshacer: tu rol no puede eliminar registros aquí.",
     "copyOf": "Copia de",
     "copyAll": "Se copia el registro tal como esté al hacer clic en Aplicar, con sus enlaces y archivos.",
     "copyEmpty": "Queda vacío, porque no puedes editarlo: {{fields}}",
     "filesRename": "cambiar el nombre de {{was}} a {{will}}",
-    "filesOrder": "nuevo orden: {{files}}"
+    "filesOrder": "nuevo orden: {{files}}",
+    "filesUpload": "(adjuntado en el chat)",
+    "commentResolve": "Marcar el comentario como resuelto",
+    "commentReopen": "Volver a abrir el comentario",
+    "commentReplyTo": "Respuesta a",
+    "commentNotify": "Recibe una notificación: {{names}}. Deshacer quita el comentario, no la notificación.",
+    "commentNobody": "Nadie recibe una notificación.",
+    "commentSilent": "Mencionado sin notificación: {{names}}"
   },
   "thread": {
     "loading": "Cargando...",
@@ -165,5 +175,10 @@
     "save": "Guardar perfil",
     "saving": "Guardando…",
     "noChanges": "No hay cambios sin guardar."
+  },
+  "files": {
+    "attach": "Adjuntar archivos",
+    "remove": "Quitar el archivo",
+    "tooMany": "Un mensaje puede llevar como máximo {{max}} archivos."
   }
 }

@@ -484,12 +484,14 @@ export const addBrRow = (tableId, body = {}, beforeId = null, pageId = null, wid
   }).then(_jsonOrThrow);   // T2140: was r.json() -> a 422/403 body resolved as a "row" without Id
 
 export const duplicateBrRow = (tableId, rowId, pageId = null, widgetId = null, opts = {}) =>
-  // timeoutMs 60s + noOfflineReport + _jsonOrThrow: a heavy row (many links) can
-  // out-run the 15s default, and the old `.then(r => r.json())` resolved even on
-  // an HTTP error body -> the caller saw success with no Id. Same posture as add.
+  // noOfflineReport + _jsonOrThrow: the old `.then(r => r.json())` resolved even on an HTTP
+  // error body -> the caller saw success with no Id. Same posture as add.
+  // timeoutMs 0 (T2578): the server copies every file of the record, one by one, before it
+  // answers; its own limits end that (router_baserow_write._copy_baserow_file). Giving up
+  // after 60 s left a finished copy that nobody was told about, and no Undo for it.
   apiFetch(`/api/baserow/tables/${tableId}/rows/${rowId}/duplicate` + _ctxQS(pageId, widgetId), {
     method: 'POST',
-    timeoutMs: 60_000,
+    timeoutMs: 0,
     noOfflineReport: true, headers: opts?.headers,   // headers: T2071 provenance
   }).then(_jsonOrThrow);
 

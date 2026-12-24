@@ -112,6 +112,7 @@ const TOOL_KEY = {
   tables: 'progress.tool.tables',
   search: 'progress.tool.search',
   record: 'progress.tool.record',
+  comments: 'progress.tool.comments',
   location: 'progress.tool.location',
 };
 

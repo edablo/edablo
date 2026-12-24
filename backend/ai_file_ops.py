@@ -6,6 +6,7 @@
 # whose payload is the WHOLE new list of the file field (that is how a file cell is
 # written), plus `target.files`: the steps the list was made from
 #     [{field, add: [{name, visible_name}], from: {tableId, rowId, field}} | {field, remove: [name]}
+#      | {field, add: [...], upload: true}   -- attached in the chat (T2578, ai_chat_files)
 #      | {field, rename: [{name, visible_name}]} | {field, order: [name]}]
 # The list alone would be wrong by the time somebody clicks Apply: a file added to the
 # record meanwhile would be dropped by it. So when the proposal takes the lock, refresh()
@@ -27,11 +28,12 @@ import re
 
 from fastapi import HTTPException
 
+from . import ai_chat_files
 from . import ai_data_tools as dt
 from .ai_data_tools import ToolError
 from .proposal_files import MAX_NAME, file_name, number, reason as shape_reason
 
-ACTIONS = ("copy_files", "remove_files", "rename_file", "order_files")   # T2577: the last two
+ACTIONS = ("attach_files", "copy_files", "remove_files", "rename_file", "order_files")   # T2578: the first
 MAX_FILES = 100
 _ENDING = re.compile(r"\.[A-Za-z][A-Za-z0-9]{0,4}$")   # .pdf, .xlsx -- not the ".2" of "report v1.2"
 _STORED = re.compile(r"^[^_]+_([0-9a-f]{64})(\.[^.]*)?$")
@@ -200,6 +202,13 @@ def step(current, change, where, reasons):
             return None
         out["step"], out["line"] = made
         return out
+    if change["action"] == "attach_files":   # T2578
+        files = ai_chat_files.pick(current, change.get("files"), where, reasons)
+        if files is None:
+            return None
+        out["step"] = {"field": ftitle, "add": files, "upload": True}
+        out["line"] = {"field": ftitle, "add": [x["visible_name"] for x in files], "upload": True}
+        return out
     src = change.get("from")
     if not isinstance(src, dict):
         reasons.append("%s: from must be {table, id, field}: the record the files are in" % where)
@@ -300,7 +309,17 @@ def _remake(current, proposal, new):
             read[key] = _record(current, {"table": key[0], "id": key[1]}, "record", reasons)
         return read[key]
 
+    def uploaded(st):
+        have = ai_chat_files.owned(current, [x["name"] for x in st["add"]])
+        gone = [str(x.get("visible_name") or x["name"]) for x in st["add"] if x["name"] not in have]
+        if gone:
+            reasons.append("%s: you did not attach this file in the chat" % ", ".join(gone))
+        elif new:
+            st["add"] = [have[x["name"]] for x in st["add"]]
+
     def add_step(st):
+        if st.get("upload"):
+            return uploaded(st)
         src = st["from"]
         srow = row_of(src["tableId"], src["rowId"])
         f = _file_field(srow[2], src["field"], srow[1], "file change", reasons) if srow else None

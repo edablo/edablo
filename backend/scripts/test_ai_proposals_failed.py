@@ -76,6 +76,7 @@ class Db:
 
     def __init__(self, stored=None, others=(), hit=True, state=None, deps=None):
         self.stored, self.others, self.hit, self.state, self.deps = stored, list(others), hit, state, deps
+        self.borne = None
         self.log = []
 
     def __enter__(self):
@@ -91,6 +92,8 @@ class Db:
         pass
 
     def answer(self, sql, args):
+        if sql.startswith("SELECT status, status_by, backup IS NOT NULL"):   # T2578
+            return [self.borne] if self.borne else []
         if sql.startswith("SELECT status, proposal, id_floor"):
             return [self.stored] if self.stored else []
         if sql.startswith("SELECT pg_advisory_xact_lock"):
@@ -228,6 +231,32 @@ check("...as many values as places", sql.count("%s") == len(args), (sql.count("%
 db = use(Db(stored=("failed", DATA, {})))
 ap.transition("t", "prp_x", "applying", by="ann", taken_back=True, probe=Probe())
 check("taken_back changes nothing for another move", "status_by=%s))" not in db.updates()[0][0])
+
+# T2578: the audit line rests on the locked row, never on the request alone
+for name, row, by, want in (
+        ("failed, nothing recorded, the same person", ("failed", "ann", False, 0, [ROW_OP]), "ann", True),
+        ("applied, fewer inverses than steps", ("applied", "ann", False, 1, [ROW_OP, ROW_OP2]), "ann", True),
+        ("NEG another person", ("failed", "ann", False, 0, [ROW_OP]), "bob", False),
+        ("NEG failed with inverses recorded", ("failed", "ann", False, 1, [ROW_OP]), "ann", False),
+        ("NEG applied with every inverse", ("applied", "ann", False, 1, [ROW_OP]), "ann", False),
+        ("NEG a backup was made", ("failed", "ann", True, 0, [ROW_OP]), "ann", False),
+        ("NEG no such row", None, "ann", False)):
+    db = use(Db(stored=None))
+    db.borne = row
+    got = ap.transition("t", "prp_x", "undone", by=by, taken_back=True)
+    check("taken_back is said: " + name, got.get("taken_back", False) is want, got)
+    check("...read under a lock, before the update", [s.endswith("FOR UPDATE") for s, _ in db.log if s.startswith("SELECT status, status_by, backup IS")] == [True])
+db = use(Db(stored=None))
+db.borne = ("failed", "ann", False, 0, [ROW_OP])
+check("NEG nobody claimed it: not said", "taken_back" not in ap.transition("t", "prp_x", "undone", by="ann"))
+
+from backend import audit, router_ai_builder as rb  # noqa: E402
+LINES = []
+real_log, audit.log_change = audit.log_change, lambda *a, **k: LINES.append(repr(a) + repr(k))
+rb._audit({"tenant_id": "t"}, "prp_x", "undone", {"id": "prp_x", "taken_back": True})
+rb._audit({"tenant_id": "t"}, "prp_x", "undone", {"id": "prp_x"})
+audit.log_change = real_log
+check("the audit line follows the row", len(LINES) == 2 and "took the steps back" in LINES[0] and "took the steps back" not in LINES[1], LINES)
 
 print("[3] a lock has an age: stale, release")
 check("is_stale: applying older than the TTL", ap.is_stale("applying", STALE, NOW))

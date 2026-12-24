@@ -42,6 +42,7 @@
 // field's entry (null removes a key), never the table's envelope.
 // T2577: row.duplicate / row.trash (a record goes to the trash) come from the data
 // assistant only; a deletion stands alone (assertHighRiskAlone).
+// T2578: comment.create / comment.resolve too; a comment that notifies somebody stands alone.
 export const ALLOWED_OPS = {
   'row.update': [
     ['PATCH', '/api/baserow/tables/{table_id}/data/{row_id}'],
@@ -56,6 +57,12 @@ export const ALLOWED_OPS = {
   ],
   'row.trash': [
     ['DELETE', '/api/baserow/tables/{table_id}/rows/{row_id}'],
+  ],
+  'comment.create': [
+    ['POST', '/api/comments'],
+  ],
+  'comment.resolve': [
+    ['POST', '/api/comments/{comment_id}/resolve'],
   ],
   'page.save': [
     ['POST', '/api/page-config/{page_id}'],
@@ -200,6 +207,13 @@ export function assertOpAllowed(op, index = 0) {
     if (op.payload && Object.keys(op.payload).length) throw new Error(`ops[${index}]: ${op.kind} takes no payload`);
     if (!Number(op.target?.tableId) || !Number(op.target?.rowId)) throw new Error(`ops[${index}]: ${op.kind} needs target.tableId and target.rowId`);
   }
+  if (op.kind === 'comment.create' && (!String(op.payload?.body || '').trim()   // T2578
+      || String(op.payload.table_id) !== String(op.target?.tableId) || String(op.payload.row_id) !== String(op.target?.rowId))) {
+    throw new Error(`ops[${index}]: comment.create needs a text and the record of its target`);
+  }
+  if (op.kind === 'comment.resolve' && typeof op.payload?.resolved !== 'boolean') {
+    throw new Error(`ops[${index}]: comment.resolve needs payload.resolved`);
+  }
   if (op.kind === 'page.delete') {   // T2228: the target says it all
     if (op.payload && Object.keys(op.payload).length) throw new Error(`ops[${index}]: page.delete takes no payload`);
     if (!String(op.target?.pageId || '').trim()) throw new Error(`ops[${index}]: page.delete needs target.pageId`);
@@ -216,6 +230,9 @@ export function assertHighRiskAlone(ops) {
   }
   const gone = list.filter(op => op?.kind === 'row.trash').length;   // T2577
   if (gone && gone !== list.length) throw new Error('Deleting records never goes together with other changes');
+  if (list.length > 1 && list.some(op => op?.kind === 'comment.create' && (op.target?.notify?.length || /<[^<>]*\sdata-mention=/.test(op.payload?.body)))) {
+    throw new Error('A comment that notifies a person never goes together with other changes');   // T2578
+  }
   if (gone > MAX_TRASH) throw new Error(`${gone} records to delete is more than ${MAX_TRASH}`);
   return true;
 }

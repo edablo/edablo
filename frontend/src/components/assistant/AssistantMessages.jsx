@@ -2,7 +2,7 @@
 // components/assistant/AssistantMessages.jsx -- T2108: the conversation body.
 // Markdown goes through the Help chat's pipeline (marked + DOMPurify, T1884) --
 // one renderer for model text in the panel, not a second one.
-import { Loader } from 'lucide-react';
+import { Loader, Paperclip } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { mdToHtml } from '../../help/helpMarkdown';
 import useOpenRecordLink from './useOpenRecordLink';
@@ -77,6 +77,9 @@ export default function AssistantMessages({ messages, onNavigate }) {
       <div key={i} className="flex justify-end" data-assistant-msg="user">
         <div className="bg-accent text-accent-fg rounded-xl rounded-br-lg px-3 py-1.5 text-sm whitespace-pre-wrap break-words" style={{ maxWidth: '85%' }}>
           {m.text}
+          {(m.files || []).map((f, j) => (
+            <div key={j} data-assistant-msg-file="1" className="flex items-center gap-1 text-xs"><Paperclip size={12} className="flex-shrink-0" />{f}</div>
+          ))}
         </div>
       </div>
     ) : <AssistantBubble key={i} m={m} onNavigate={onNavigate} />

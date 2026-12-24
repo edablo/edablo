@@ -20,6 +20,7 @@
 // no-restricted-imports allowlist (T136).
 import { getBrRecord } from '../api/baserow';
 import { apiGet } from '../api/client';
+import { listComments } from '../api/comments';
 import { fieldMetaChangedSince } from './proposalFieldMeta';
 import { tableAccessChangedSince } from './proposalAccess';
 
@@ -247,6 +248,17 @@ export function trashGone(what, inv) {
 }
 
 
+// T2578: the comments of a record, and why the Undo of one must not run (an Error, 409) or null.
+export const thread = async (tableId, rowId) => (await listComments(tableId, rowId))?.items || [];
+export async function commentUndoBlocked(inv) {
+  if (inv.kind !== 'comment.delete') return null;
+  const all = await thread(inv.tableId, inv.rowId);
+  const now = all.find(c => c.id === inv.commentId);
+  const why = now?.edited_at ? 'the comment was edited after the proposal'
+    : now && all.some(c => c.parent_comment_id === inv.commentId) ? 'somebody already answered the comment' : null;
+  return why ? Object.assign(new Error(why), { status: 409 }) : null;
+}
+
 export const INVERSE_KINDS = ['row.delete', 'row.patch', 'row.restore', 'table.delete_if_seed', 'field.delete_if_empty',
   'field.patch', 'page.delete_orphan', 'page.restore', 'sidebar.restore', 'collection.restore',
   // T2113
@@ -256,7 +268,9 @@ export const INVERSE_KINDS = ['row.delete', 'row.patch', 'row.restore', 'table.d
   // T2562
   'table_access.restore',
   // T2228
-  'page.restore_menu'];
+  'page.restore_menu',
+  // T2578
+  'comment.delete', 'comment.set_resolved'];
 
 
 /**
@@ -295,6 +309,8 @@ export async function checkInverse(inv, own = null) {
         const kept = holds(inv.applied) || (keys.every(k => k in (inv.restore || {})) && holds(inv.restore));
         return kept ? null : moved(`record ${inv.rowId} of table ${inv.tableId}`);
       }
+      case 'comment.delete':   // T2578
+        return await commentUndoBlocked(inv);
       case 'table.delete_if_seed': {
         // T2519: `own` = the records this same proposal created in the table and nobody
         // touched since -- the undo deletes them first, so they do not count as "added".

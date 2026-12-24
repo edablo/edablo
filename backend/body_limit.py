@@ -29,7 +29,7 @@ ANONYMOUS = 2 * MB         # public form, webhooks, anything without credentials
 CREDENTIALS = 64 * KB      # sign-in, reset, invite: a few short fields
 
 # These count their own body: router_files._capped_receive / capped_body.
-OWN_LIMIT = re.compile(r"^(/api/upload-file|/api/public-form/[^/]+/upload|/panel/github-hook)/?$")
+OWN_LIMIT = re.compile(r"^(/api/upload-file|/api/ai-builder/assistant/upload|/api/public-form/[^/]+/upload|/panel/github-hook)/?$")
 _AUTH = re.compile(r"^/api/auth/(?!avatar/?$)")
 
 

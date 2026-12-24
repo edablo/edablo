@@ -15,6 +15,7 @@ from backend import ai_data_tools as dt  # noqa: E402
 from backend import ai_data_write as dw  # noqa: E402
 from backend import ai_proposals as ap  # noqa: E402
 from backend import ai_record_ops as ro  # noqa: E402
+from backend import proposal_package as pp  # noqa: E402
 from backend import (baserow_rows_common, op_reach, permissions, proposal_describe, router_ai_builder as rb,  # noqa: E402
                      router_baserow, row_copy, table_reach, tenant_context, validate, widget_scope)
 from backend.proposal import OpError, validate_proposal  # noqa: E402
@@ -111,7 +112,7 @@ check("duplicate: one op on the panel's own route, no payload", ops == [{
     "kind": "row.duplicate", "method": "POST", "endpoint": "/api/baserow/tables/{table_id}/rows/{row_id}/duplicate",
     "target": {"tableId": 10, "rowId": 1, "pageId": "parts", "widgetId": "w1"}}], why or ops)
 check("duplicate: the card names the record", lines and lines[0]["record"] == "Saw 1" and lines[0]["action"] == "duplicate" and "empty" not in lines[0])
-check("the gate asked is the route's own, for this table", ASKED[-1] == ("parts", "w1", (("allowCopy", None),), 10), ASKED)
+check("the gate asked is the route's own, for this table", ASKED[0] == ("parts", "w1", (("allowCopy", None),), 10), ASKED)
 EMPTY.append("Status")
 check("duplicate: the card names the fields that stay empty", build(ch("duplicate"))[0][1][0]["empty"] == ["Status"])
 ERR["Name"] = {"code": "unique", "params": {}}
@@ -149,6 +150,29 @@ for sw, act in (("allowCopy", "duplicate"), ("allowDelete", "delete")):
     reset()
     one, two = build(ch(act, 39))[1], build(ch(act, 99))[1]
     check("%s: a record outside what you see reads like one that does not exist" % act, one and one.replace("39", "99") == two, (one, two))
+GATE.discard("allowDelete")
+got = build(ch("duplicate"))[0][1]
+check("a copy this role may not delete: proposed, and the card says there is no Undo (T2578)", got and got[0].get("no_undo") is True, got)
+reset()
+check("CONTROL may delete: nothing said", "no_undo" not in build(ch("duplicate"))[0][1][0])
+real_menu, dt.menu_pages_for_table = dt.menu_pages_for_table, lambda current, tid: iter([("p1", [{"id": "w1"}]), ("p2", [{"id": "w2"}])])
+real_gate = baserow_rows_common._require_widget_op
+
+
+def only_w2_deletes(current, pid, wid, ops, recordTableId=None, table_id=None):
+    if ops == ro.DELETE_OPS and wid == "w1":
+        raise HTTPException(403, "no")
+
+
+baserow_rows_common._require_widget_op = only_w2_deletes
+(ops, lines), _w = build(ch("duplicate"))
+check("of two widgets the one where Undo works is taken", ops[0]["target"]["widgetId"] == "w2" and "no_undo" not in lines[0], ops)
+(ops, lines), _w = build({"action": "create", "table": "Parts", "values": {"Name": "x"}})
+check("the same for a new record", ops[0]["target"]["widgetId"] == "w2" and "no_undo" not in lines[0], ops)
+dt.menu_pages_for_table = lambda current, tid: iter([("p1", [{"id": "w1"}])])
+(ops, lines), _w = build({"action": "create", "table": "Parts", "values": {"Name": "x"}})
+check("a new record this role may not delete: the card says so", ops[0]["target"]["widgetId"] == "w1" and lines[0].get("no_undo") is True, lines)
+dt.menu_pages_for_table, baserow_rows_common._require_widget_op = real_menu, real_gate
 REGISTRY.add(10)
 check("a table whose records are not deleted by hand: refused", "workspace settings" in build(ch("delete"))[1])
 reset()
@@ -196,6 +220,17 @@ with open(rb.__file__, encoding="utf-8") as f:
     src = f.read()
 check("the routes call this module, not the file check alone", "ai_record_ops.checked" in src and "ai_record_ops.refresh" in src
       and "ai_file_ops." not in src)
+
+print("[4b] a name is data, never a reference (T2578)")
+for name in ("$table:x", "$row:x", "$field:x"):
+    ROWS[1]["Name"] = name
+    (ops, lines), why = build(ch("delete"))
+    check("%s can be deleted" % name, ops and lines[0]["record"] == name and not pp.refs_in(ops[0]) and isinstance(core(ops), dict), why)
+    up = {"kind": "row.update", "target": {"tableId": 10, "rowId": 1, "before": {"Name": name}, "files": [{"field": "F", "remove": [name]}]},
+          "payload": {"F": [{"name": "a", "visible_name": name}]}}
+    check("%s in old values and file names is no reference" % name, not pp.refs_in(up) and pp.resolve_ops([up], {}, None) == ([up], []))
+check("CONTROL a reference in a payload still is one", pp.refs_in({"kind": "row.create", "target": {"tableId": "$table:x"}, "payload": {"A": "$row:y"}}) == ["$table:x", "$row:y"])
+reset()
 
 print("[5] Apply looks again")
 

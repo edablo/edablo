@@ -50,7 +50,7 @@
       "example3": "Quali tabelle ho e come sono collegate?"
     },
     "ask": {
-      "intro": "Chiedi dei tuoi dati con parole tue. L'assistente legge solo ciò che puoi aprire nel pannello e collega i record che ha usato. Può proporre una modifica a un record; nulla cambia finché non premi Applica, e non invia mai nulla.",
+      "intro": "Chiedi dei tuoi dati con parole tue. L'assistente legge solo ciò che puoi aprire nel pannello e collega i record che ha usato. Può proporre una modifica a un record; nulla cambia finché non premi Applica. Non invia e-mail; se un commento avvisa qualcuno, la scheda dice chi.",
       "example1": "Quali ordini sono ancora in attesa di consegna?",
       "example2": "Cosa è stato concordato con questo fornitore, secondo le e-mail?",
       "example3": "Dove trovo i clienti di questo progetto?"
@@ -96,6 +96,7 @@
       "tables": "Scorro le tue tabelle",
       "search": "Cerco nei tuoi dati",
       "record": "Leggo un record",
+      "comments": "Leggo i commenti",
       "location": "Cerco il luogo",
       "other": "Al lavoro"
     }
@@ -125,11 +126,20 @@
     "deleteTitle_other": "Elimina {{count}} record",
     "delete": "Elimina",
     "toTrash": "Vanno nel cestino. Annulla riporta i record con i loro collegamenti.",
+    "undoDay": "Puoi annullare per 24 ore; dopo può farlo solo il proprietario.",
+    "noUndo": "Non potrai annullare: il tuo ruolo non può eliminare record qui.",
     "copyOf": "Copia di",
     "copyAll": "Viene copiato il record com'è quando fai clic su Applica, con collegamenti e file.",
     "copyEmpty": "Resta vuoto, perché non puoi modificarlo: {{fields}}",
     "filesRename": "rinomina {{was}} in {{will}}",
-    "filesOrder": "nuovo ordine: {{files}}"
+    "filesOrder": "nuovo ordine: {{files}}",
+    "filesUpload": "(allegato nella chat)",
+    "commentResolve": "Segna il commento come risolto",
+    "commentReopen": "Riapri il commento",
+    "commentReplyTo": "Risposta a",
+    "commentNotify": "Riceve una notifica: {{names}}. Annulla rimuove il commento, non la notifica.",
+    "commentNobody": "Nessuno riceve una notifica.",
+    "commentSilent": "Menzionato senza notifica: {{names}}"
   },
   "thread": {
     "loading": "Caricamento...",
@@ -165,5 +175,10 @@
     "save": "Salva profilo",
     "saving": "Salvataggio…",
     "noChanges": "Nessuna modifica non salvata."
+  },
+  "files": {
+    "attach": "Allega file",
+    "remove": "Rimuovi il file",
+    "tooMany": "Un messaggio può contenere al massimo {{max}} file."
   }
 }

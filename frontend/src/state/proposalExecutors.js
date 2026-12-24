@@ -10,6 +10,7 @@ import { apiGet, apiPost, apiPatch, apiPut, apiDelete } from '../api/client';
 import { buildUrl } from './proposalOps';
 import { execFieldMetaSave } from './proposalFieldMeta';   // T2116
 import { execTableAccessSave } from './proposalAccess';   // T2562
+import { execCommentCreate, execCommentResolve } from './proposalComments';   // T2578
 import { reading, rowHolds, rowCount, fieldIds, outcomeUnknown, rowIsThere, createdRowSnapshot } from './proposalProbe';
 import { schemaOpts, rowOpts, runInverse } from './proposalInverse';
 
@@ -418,6 +419,8 @@ export const EXECUTORS = {
   'row.create': execRowCreate,
   'row.duplicate': execRowDuplicate,
   'row.trash': execRowTrash,
+  'comment.create': execCommentCreate,
+  'comment.resolve': execCommentResolve,
   'page.save': execPageSave,
   'template.apply': execViaPost,
   'automation.node': execViaPost,

@@ -50,7 +50,7 @@
       "example3": "What tables do I have, and how are they linked?"
     },
     "ask": {
-      "intro": "Ask about your data in your own words. The assistant reads only what you can open in the panel and links the records it used. It can propose a change to a record; nothing changes until you press Apply, and it never sends anything.",
+      "intro": "Ask about your data in your own words. The assistant reads only what you can open in the panel and links the records it used. It can propose a change to a record; nothing changes until you press Apply. It sends no mails; when a comment notifies somebody, the card says who.",
       "example1": "Which orders are still waiting for delivery?",
       "example2": "What was agreed with this supplier, according to the e-mails?",
       "example3": "Where can I find the customers of this project?"
@@ -96,6 +96,7 @@
       "tables": "Looking through your tables",
       "search": "Searching your data",
       "record": "Reading a record",
+      "comments": "Reading the comments",
       "location": "Looking up the place",
       "other": "Working"
     }
@@ -125,11 +126,20 @@
     "deleteTitle_other": "Delete {{count}} records",
     "delete": "Delete",
     "toTrash": "To the trash. Undo brings back the records with their links.",
+    "undoDay": "You can undo this for 24 hours; after that only the owner can.",
+    "noUndo": "No Undo for this one: your role may not delete records here.",
     "copyOf": "Copy of",
     "copyAll": "The copy is made as the record is when you click Apply, with its links and files.",
     "copyEmpty": "Stays empty, because you may not edit it: {{fields}}",
     "filesRename": "rename {{was}} to {{will}}",
-    "filesOrder": "new order: {{files}}"
+    "filesOrder": "new order: {{files}}",
+    "filesUpload": "(attached in the chat)",
+    "commentResolve": "Mark the comment as resolved",
+    "commentReopen": "Open the comment again",
+    "commentReplyTo": "Reply to",
+    "commentNotify": "Gets a notification: {{names}}. Undo removes the comment, not the notification.",
+    "commentNobody": "Nobody gets a notification.",
+    "commentSilent": "Mentioned without a notification: {{names}}"
   },
   "thread": {
     "loading": "Loading...",
@@ -165,5 +175,10 @@
     "save": "Save profile",
     "saving": "Saving…",
     "noChanges": "No unsaved changes."
+  },
+  "files": {
+    "attach": "Attach files",
+    "remove": "Remove the file",
+    "tooMany": "At most {{max}} files can go with one message."
   }
 }

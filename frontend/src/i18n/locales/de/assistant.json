@@ -50,7 +50,7 @@
       "example3": "Welche Tabellen habe ich und wie sind sie verknüpft?"
     },
     "ask": {
-      "intro": "Fragen Sie in eigenen Worten zu Ihren Daten. Der Assistent liest nur, was Sie im Panel öffnen können, und verlinkt die verwendeten Datensätze. Er kann eine Änderung an einem Datensatz vorschlagen; nichts ändert sich, bis Sie auf Anwenden klicken, und er sendet nie etwas.",
+      "intro": "Fragen Sie in eigenen Worten zu Ihren Daten. Der Assistent liest nur, was Sie im Panel öffnen können, und verlinkt die verwendeten Datensätze. Er kann eine Änderung an einem Datensatz vorschlagen; nichts ändert sich, bis Sie auf Anwenden klicken. Er schreibt keine E-Mails; wenn ein Kommentar jemanden benachrichtigt, steht auf der Karte, wen.",
       "example1": "Welche Bestellungen warten noch auf Lieferung?",
       "example2": "Was wurde laut den E-Mails mit diesem Lieferanten vereinbart?",
       "example3": "Wo finde ich die Kunden dieses Projekts?"
@@ -96,6 +96,7 @@
       "tables": "Ich durchsuche Ihre Tabellen",
       "search": "Ich durchsuche Ihre Daten",
       "record": "Ich lese einen Datensatz",
+      "comments": "Ich lese die Kommentare",
       "location": "Ich suche den Ort",
       "other": "Ich arbeite"
     }
@@ -125,11 +126,20 @@
     "deleteTitle_other": "{{count}} Datensätze löschen",
     "delete": "Löschen",
     "toTrash": "In den Papierkorb. Rückgängig holt die Datensätze mit ihren Verknüpfungen zurück.",
+    "undoDay": "Sie können das 24 Stunden lang rückgängig machen, danach nur der Eigentümer.",
+    "noUndo": "Hier gibt es kein Rückgängig: Ihre Rolle darf hier keine Datensätze löschen.",
     "copyOf": "Kopie von",
     "copyAll": "Kopiert wird der Datensatz, wie er beim Klick auf Anwenden ist, mit Verknüpfungen und Dateien.",
     "copyEmpty": "Bleibt leer, weil du es nicht bearbeiten darfst: {{fields}}",
     "filesRename": "{{was}} umbenennen in {{will}}",
-    "filesOrder": "neue Reihenfolge: {{files}}"
+    "filesOrder": "neue Reihenfolge: {{files}}",
+    "filesUpload": "(im Chat angehängt)",
+    "commentResolve": "Kommentar als erledigt markieren",
+    "commentReopen": "Kommentar wieder öffnen",
+    "commentReplyTo": "Antwort auf",
+    "commentNotify": "Wird benachrichtigt: {{names}}. Rückgängig entfernt den Kommentar, nicht die Benachrichtigung.",
+    "commentNobody": "Niemand wird benachrichtigt.",
+    "commentSilent": "Erwähnt, aber ohne Benachrichtigung: {{names}}"
   },
   "thread": {
     "loading": "Wird geladen...",
@@ -165,5 +175,10 @@
     "save": "Profil speichern",
     "saving": "Wird gespeichert…",
     "noChanges": "Keine ungespeicherten Änderungen."
+  },
+  "files": {
+    "attach": "Dateien anhängen",
+    "remove": "Datei entfernen",
+    "tooMany": "Einer Nachricht können höchstens {{max}} Dateien beigefügt werden."
   }
 }

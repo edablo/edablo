@@ -196,4 +196,18 @@ def plan_now(pid, inverse_ops, backup_values=None):
         c.close()
 
 
-__all__ = ["record", "record_now", "record_safe", "plan", "plan_for", "plan_now", "targets", "ensure"]
+def tab_took_back(cur, table, tenant_id, pid, by):
+    """T2578: is a `taken_back` that this row bears out? The person saying it reported how the
+    apply ended, no backup was made, and the row holds fewer inverses than it has steps
+    (a failed one: none), so only the tab that ran them could. Locks the row: the answer
+    is about the state the update below meets."""
+    cur.execute(f"SELECT status, status_by, backup IS NOT NULL, jsonb_array_length(COALESCE(inverse_ops, '[]'::jsonb)), "
+                f"proposal->'ops' FROM {table} WHERE id=%s AND tenant_id=%s FOR UPDATE", (pid, tenant_id))
+    r = cur.fetchone()
+    if not r or r[1] != by or r[2]:
+        return False
+    return (r[0] == "failed" and r[3] == 0) or (r[0] == "applied" and r[3] < len(r[4] or []))
+
+
+__all__ = ["record", "record_now", "record_safe", "plan", "plan_for", "plan_now", "targets", "ensure",
+           "tab_took_back"]

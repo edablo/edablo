@@ -1,5 +1,5 @@
 <!-- covers:  -->
-<!-- settings: components/assistant/AssistantButton.jsx, components/assistant/AssistantPanel.jsx, components/assistant/ThreadList.jsx, components/assistant/DataProposalCard.jsx, components/assistant/ProposalCard.jsx, components/OperatorPanel.jsx -->
+<!-- settings: components/assistant/AssistantButton.jsx, components/assistant/AssistantPanel.jsx, components/assistant/ThreadList.jsx, components/assistant/ChatFileChips.jsx, components/assistant/DataProposalCard.jsx, components/assistant/ProposalCard.jsx, components/OperatorPanel.jsx -->
 # AI assistant
 
 The assistant answers questions about your data and helps designers to build. You write in your own words, in any language. Press the button **Assistant** at the top, or **Ctrl+.** on the keyboard.
@@ -38,7 +38,7 @@ What it may read:
 - It always keeps to the rows that lists on your pages show. So it may know less than you find by hand.
 - The owner's question is answered from all data.
 
-It cannot send mails or change tables. It can propose a change to a record, a copy, a deletion or a change of files. You decide on each one.
+It cannot send mails or change tables. It can propose a change to a record, a copy, a deletion, a change of files or a comment. You decide on each one.
 
 ### Let it change a record
 
@@ -61,7 +61,7 @@ The assistant refuses what you could not do by hand, and says why: fields that y
 
 Fields that you may see but not edit stay empty in the copy. The card lists them. To change something in the copy, apply first, then ask for the change.
 
-**Undo** deletes the copy. When somebody edited the copy meanwhile, it stays.
+**Undo** deletes the copy. When somebody edited the copy meanwhile, it stays. If your role may copy or add records here but not delete them, there is no Undo. The card says so before you click **Apply**.
 
 ### Let it delete records
 
@@ -87,7 +87,33 @@ The card names every file, the record it comes from and the record that gets it.
 - The files are taken as they are when you click **Apply**. If a file is no longer in the first record, nothing is changed and the card says so.
 - Removing a file from one record leaves it in the others.
 - When somebody changed the files of the record after **Apply**, **Undo** does not overwrite that. It tells you.
-- The assistant cannot upload a new file. Add it in the file field yourself.
+
+### Attach a file in the chat
+
+Press the paperclip **Attach files**, drop files on the panel or paste them. Then say where they go: "Add these photos to damage report 12." The card shows the files and the record. Only **Apply** puts them there.
+
+- One message takes at most 10 files. The size limit is the same as in a file field. **Remove the file** takes one out before you send.
+- The assistant sees the name, the type and the size of a file. It does not read what is inside.
+- You can use the paperclip when you may edit a file field somewhere.
+- Only you can use the files that you attached.
+
+### Read and write comments
+
+"What was said about booking BK-2026-2001?" The assistant reads the comments of a record that you can open.
+
+It can also write a comment, answer one, and mark one as resolved or open again:
+
+- "Comment on damage report 12 that the glass is ordered."
+- "Tell Anna in a comment that the van is back."
+- "Answer that comment: yes, on Friday."
+- "Mark Anna's comment as resolved."
+
+The card shows the whole text and who gets a notification. The comment is posted in your name.
+
+- A person gets a notification only when the comment mentions them. Such a comment always has a card of its own. A newer card for the same people on the same record replaces the open one.
+- Somebody who cannot open the record gets no notification. The card names them too.
+- **Undo** removes the comment. It does not take the notification back.
+- When somebody edited or answered the comment meanwhile, **Undo** leaves it and tells you.
 
 ![A proposed change to a booking, waiting for Apply or Reject](../../../screenshots/admin-assistant-change.png)
 

@@ -13,6 +13,7 @@ import os
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import JSONResponse, StreamingResponse
 from fastapi.concurrency import run_in_threadpool
+from .observability.swallow import swallow
 from .public_errors import log_answer, upstream_error   # T2513
 from .public_demo import refuse_outbound   # T2513
 from .deps import get_current_user
@@ -365,7 +366,6 @@ def _register_upload(out, current):
     try:
         _ft.register(current.get("tenant_id"), [(out or {}).get("name")], "upload")
     except Exception:   # noqa: BLE001 -- psycopg2/OS errors
-        from .observability.swallow import swallow
         swallow("router_files.register_upload", tenant=current.get("tenant_id"))
 
 
@@ -380,9 +380,17 @@ async def upload_user_file(
     Keeps BASEROW_TOKEN server-side — frontend never sees it.
     Returns the Baserow file object: {name, url, thumbnails, mime_type, size, is_image, ...}
     """
+    _require_upload_right(request, current)   # T1556
+    out, _original = await store_upload(request, current)
+    return JSONResponse(out)
+
+
+async def store_upload(request, current):
+    """(the stored file as Baserow describes it, the name it was sent under): the body of
+    an upload whose sender the caller has checked. T2578: also the assistant's chat
+    (ai_chat_files), so the limits and the handling of types are one."""
     import requests as _requests
 
-    _require_upload_right(request, current)   # T1556
     from . import public_demo   # T2386: a smaller ceiling on the public demo
     limit = public_demo.upload_cap(current.get("tenant_id"), _MAX_UPLOAD_BYTES)
 
@@ -446,10 +454,10 @@ async def upload_user_file(
     _out = resp.json()
     try:
         _ft.enrich_files(_out, current.get("tenant_id"))
-    except Exception:
-        pass
+    except Exception:   # the file is stored; only its preview link has no token
+        swallow("router_files.store_upload.enrich")
     await run_in_threadpool(_register_upload, _out, current)   # T2434
-    return JSONResponse(_out)
+    return _out, filename
 
 
 # T2197: Baserow's refusals that describe the LINK the person pasted. Each is

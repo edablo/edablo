@@ -72,7 +72,9 @@ def ensure_comments_table():
 
 # The composer stamps mentions as data-mention="<login>" on a span. Logins are
 # emails; keep the character class permissive but quote-bounded.
-_MENTION_RE = re.compile(r'data-mention="([^"]+)"')
+# T2578: only inside a tag. The same characters typed as TEXT (stored as &lt;span
+# data-mention="..."&gt;) mention nobody and must not notify anybody.
+_MENTION_RE = re.compile(r'<[^<>]*\sdata-mention="([^"]+)"')
 
 _TAG_RE = re.compile(r"<[^>]+>")
 _WS_RE = re.compile(r"\s+")
@@ -94,6 +96,13 @@ def plain_excerpt(body, limit=160):
     txt = _html.unescape(txt)
     txt = _WS_RE.sub(" ", txt).strip()
     return txt[:limit] + ("\u2026" if len(txt) > limit else "")
+
+
+def plain_text(body):
+    """The whole text of a comment as people read it, line breaks kept (T2578)."""
+    txt = re.sub(r"(?i)<br\s*/?>|</(p|div|li|h[1-6]|blockquote|pre)>", "\n", str(body or ""))
+    txt = _html.unescape(_TAG_RE.sub("", txt)).replace("\u00a0", " ")
+    return re.sub(r"\n{3,}", "\n\n", txt).strip()
 
 
 # T2411 p.5: the body is HTML written by a browser and stored as is. The client

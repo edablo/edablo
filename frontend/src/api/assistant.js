@@ -68,6 +68,13 @@ export const listThreads = (mode) => call(`/api/ai-builder/assistant/threads${mo
 export const getThread = (id) => call(`/api/ai-builder/assistant/threads/${encodeURIComponent(id)}`);
 export const deleteThread = (id) => call(`/api/ai-builder/assistant/threads/${encodeURIComponent(id)}`, { method: 'DELETE' });
 
+/** T2578: one file for the chat -> {name, visible_name, size}. No deadline: files are large. */
+export function uploadChatFile(file, { signal, onProgress } = {}) {
+  const body = new FormData();
+  body.append('file', file);
+  return call('/api/ai-builder/assistant/upload', { method: 'POST', body, timeoutMs: 0, signal, onUploadProgress: onProgress });
+}
+
 /**
  * Split an SSE buffer into complete events. Returns {events, rest}: `rest` is
  * the unfinished tail to prepend to the next chunk. Exported for the harness --
@@ -99,12 +106,12 @@ export function parseSse(buffer) {
  * AssistantError; an `error` event inside the stream is delivered to onEvent
  * like any other (the caller decides how it reads).
  */
-export async function streamChat({ threadId, message, mode, signal, onEvent }) {
+export async function streamChat({ threadId, message, mode, files, signal, onEvent }) {
   let res;
   try {
     res = await apiFetch('/api/ai-builder/assistant/chat', {
       method: 'POST',
-      body: JSON.stringify({ thread_id: threadId || null, message, mode: mode || 'design' }),
+      body: JSON.stringify({ thread_id: threadId || null, message, mode: mode || 'design', ...(files?.length ? { files } : {}) }),
       headers: { Accept: 'text/event-stream' },
       timeoutMs: 0,              // a long answer is not a hung request; the user has Stop
       noOfflineReport: true,

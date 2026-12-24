@@ -65,7 +65,6 @@ router_baserow_write.py::update_row_core::pass
 router_baserow_write.py::update_row_core::pass
 router_export.py::_select_option_colors::return {}
 router_files.py::proxy_file::pass
-router_files.py::upload_user_file::pass
 router_files.py::upload_user_file_from_url::pass
 router_health.py::_compute_build_version::pass
 router_health.py::_compute_commit::pass

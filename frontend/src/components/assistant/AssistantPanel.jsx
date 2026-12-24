@@ -24,7 +24,7 @@ import { useAuth } from '../../context/AuthContext';
 import { isRealOwner } from '../../utils/roles';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Sparkles, X, Plus, History, Send, Square, ArrowLeft, ClipboardCheck } from 'lucide-react';
+import { Sparkles, X, Plus, History, Send, Square, ArrowLeft, ClipboardCheck, Paperclip } from 'lucide-react';
 import { usePendingProposals } from '../../state/aiProposalPending';
 import useEscapeKey from '../../hooks/useEscapeKey';
 import useNarrowViewport from '../../hooks/useNarrowViewport';
@@ -40,6 +40,9 @@ import {
 import { startTurn, applyEvent, endTurn, fromThread } from './chatEvents';
 import AssistantMessages, { EmptyState } from './AssistantMessages';
 import ThreadList from './ThreadList';
+import useChatFiles, { MAX_CHAT_FILES } from './useChatFiles';   // T2578
+import ChatFileChips from './ChatFileChips';
+import { clipboardFilesWithTimestamp } from '../../utils/clipboardFiles';
 import { readPanelW, savePanelW, clampPanelW, touchAssistantActivity, assistantIdleExpired, suggestNewTopic } from './assistantState';
 
 const MAX_INPUT_H = 160;
@@ -156,6 +159,8 @@ function PanelBody() {
     window.addEventListener('pointercancel', up);
   };
   const abortRef = useRef(null);
+  const pickRef = useRef(null);
+  const att = useChatFiles();   // T2578: Ask mode only
   const scrollRef = useRef(null);
   const inputRef = useRef(null);
 
@@ -192,6 +197,7 @@ function PanelBody() {
   const switchMode = (m) => {
     if (m === mode || busy) return;
     setAssistantMode(m);
+    att.clear();
     refreshAssistantStatus();
   };
 
@@ -209,15 +215,26 @@ function PanelBody() {
   const blocked = blockedReason(st);
   const hardBlocked = blocked && BLOCKING.has(blocked);
 
+  const canAttach = mode === 'ask' && !hardBlocked;
+  const tooMany = att.files.length > MAX_CHAT_FILES;
+  const canSend = !hardBlocked && !att.uploading && !tooMany && (!!input.trim() || att.ready.length > 0);
+  const takeFiles = (list, e) => {
+    if (!canAttach || !list.length) return;
+    e?.preventDefault();
+    att.add(list);
+  };
+
   const send = async (textArg) => {
     const text = (textArg ?? input).trim();
-    if (!text || busy || hardBlocked) return;
+    const files = canAttach ? att.ready : [];
+    if ((!text && !files.length) || busy || hardBlocked || att.uploading || tooMany) return;
     setInput('');
+    att.clear();
     // Panel left open through a break: same rule as reopening it.
     const fresh = threadId && assistantIdleExpired();
     touchAssistantActivity();
     if (fresh) { setAutoNew(true); rememberThread(null, mode); }
-    setMessages(m => startTurn(fresh ? [] : m, text));
+    setMessages(m => startTurn(fresh ? [] : m, text, files.map(f => f.label)));
     setBusy(true);
     const ctrl = new AbortController();
     abortRef.current = ctrl;
@@ -225,7 +242,7 @@ function PanelBody() {
     let stopped = false;
     try {
       await streamChat({
-        threadId: fresh ? null : threadId, message: text, mode, signal: ctrl.signal,
+        threadId: fresh ? null : threadId, message: text, mode, files: files.map(f => f.name), signal: ctrl.signal,
         onEvent: (ev) => {
           if (ev.type === 'thread' && ev.data?.thread_id) {
             setThreadId(ev.data.thread_id); rememberThread(ev.data.thread_id, mode);
@@ -316,10 +333,19 @@ function PanelBody() {
           </div>
         )}
 
-        <div data-toolbar="1" className="flex items-end gap-1.5 p-2 border-t border-line flex-shrink-0">
+        {canAttach && <ChatFileChips files={att.files} onRemove={att.remove} tooMany={tooMany ? MAX_CHAT_FILES : 0} />}
+        <div data-toolbar="1" className={'flex items-end gap-1.5 p-2 flex-shrink-0 ' + (att.files.length && canAttach ? '' : 'border-t border-line')}
+          onDragOver={e => { if (canAttach) e.preventDefault(); }} onDrop={e => takeFiles(Array.from(e.dataTransfer?.files || []), e)}>
+          {canAttach && (<>
+            <input ref={pickRef} type="file" multiple className="hidden" data-assistant-file-input="1"
+              onChange={e => { takeFiles(Array.from(e.target.files || [])); e.target.value = ''; }} />
+            <button onClick={() => pickRef.current?.click()} disabled={busy} title={t('files.attach')} aria-label={t('files.attach')} data-assistant-attach="1"
+              className="p-2 rounded-lg flex-shrink-0 text-fg-muted hover:text-fg hover:bg-surface-2 disabled:opacity-50"><Paperclip size={14} /></button>
+          </>)}
           <textarea ref={inputRef} value={input} rows={1} data-assistant-input="1"
             disabled={!!hardBlocked}
             onChange={e => setInput(e.target.value)} onKeyDown={onKeyDown}
+            onPaste={e => takeFiles(clipboardFilesWithTimestamp(e.clipboardData), e)}
             placeholder={hardBlocked ? t('panel.unavailable') : (mode === 'ask' ? t('panel.placeholderAsk') : t('panel.placeholderDesign'))}
             className="flex-1 min-w-0 resize-none text-sm outline-none bg-surface border border-line focus:border-accent rounded-lg px-2.5 py-1.5 text-fg placeholder-fg-muted disabled:opacity-60"
             style={{ maxHeight: MAX_INPUT_H, overflowY: 'auto' }} />
@@ -327,9 +353,9 @@ function PanelBody() {
             <button onClick={() => abortRef.current?.abort()} title={t('panel.stop')} data-assistant-stop="1"
               className="p-2 rounded-lg flex-shrink-0 bg-surface-2 text-fg hover:bg-line"><Square size={14} /></button>
           ) : (
-            <button onClick={() => send()} disabled={!input.trim() || !!hardBlocked} title={t('panel.send')} data-assistant-send="1"
+            <button onClick={() => send()} disabled={!canSend} title={t('panel.send')} data-assistant-send="1"
               className={'p-2 rounded-lg flex-shrink-0 transition-colors '
-                + (input.trim() && !hardBlocked ? 'bg-accent text-accent-fg hover:bg-accent-strong' : 'bg-surface-2 text-fg-faint cursor-default')}>
+                + (canSend ? 'bg-accent text-accent-fg hover:bg-accent-strong' : 'bg-surface-2 text-fg-faint cursor-default')}>
               <Send size={14} />
             </button>
           )}

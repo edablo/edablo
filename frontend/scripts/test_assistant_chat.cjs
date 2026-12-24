@@ -178,6 +178,23 @@ const SSE = 'event: thread\ndata: {"thread_id":"th_1","title":"Orders page"}\n\n
     st.progressLabel({ tool: 'edablo_tables', steps: 1 }) === 'Looking through your tables...');
   check('between tools: Thinking with the step', st.progressLabel({ tool: null, steps: 3 }) === 'Thinking... (step 3)');
 
+  // T2578: files of a message
+  calls = [];
+  nextRes = () => streamRes(['event: done\ndata: {}\n\n']);
+  await api.streamChat({ message: '', mode: 'ask', files: ['up_1.pdf'], onEvent: () => {} });
+  check('chat body carries the stored names of the files', JSON.stringify(JSON.parse(calls[0].opts.body).files) === '["up_1.pdf"]');
+  check('the user bubble keeps the names people see', JSON.stringify(ev.startTurn([], 'x', ['offer.pdf'])[0].files) === '["offer.pdf"]');
+  check('...also in a stored thread', ev.fromThread({ messages: [{ role: 'user', text: 'a', files: ['offer.pdf'] }] })[0].files[0] === 'offer.pdf');
+
+  // T2578: with `tooMany` 0 the list drew the number under the files
+  const React = require('react');
+  const { renderToStaticMarkup } = require('react-dom/server');
+  const Chips = loadModule(path.join(SRC, 'components/assistant/ChatFileChips.jsx'),
+    { inject: { React, useTranslation: () => ({ t: k => k }), Loader: () => null, Paperclip: () => null, X: () => null } }).default;
+  const text = (tooMany) => renderToStaticMarkup(React.createElement(Chips, { files: [{ key: 1, name: 'n', label: 'offer.pdf' }], onRemove: () => {}, tooMany })).replace(/<[^>]*>/g, '');
+  check('files waiting in the chat: the name and nothing else', text(0) === 'offer.pdf', text(0));
+  check('...and the sentence when there are too many', text(10) === 'offer.pdffiles.tooMany', text(10));
+
   console.log(FAILS.length ? `\n${FAILS.length} FAILED` : '\nall passed');
   process.exit(FAILS.length ? 1 : 0);
 })();

@@ -18,8 +18,8 @@
 // what the field really held, and a value that moved meanwhile is said out loud
 // instead of being silently overwritten later.
 //
-// ONE LINE PER CHANGE, by its `action` (T2577): create, update, files, duplicate, delete.
-// The server makes the lines (ai_data_write, ai_file_ops, ai_record_ops); a new action adds
+// ONE LINE PER CHANGE, by its `action` (T2577): create, update, files, duplicate, delete,
+// comment, resolve_comment. The server makes the lines (ai_data_write, ai_file_ops, ai_record_ops, ai_comments); a new action adds
 // its head to LineHead and, when it needs more than fields and files, a block under it.
 // A deletion never comes with another action, so it turns the whole card red.
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -31,9 +31,13 @@ import { applyStored, rejectStored, undoStored, canUndo } from '../../state/aiPr
 import { AI_PROPOSAL_EVENT } from '../../hooks/useAppSSE';
 import useOpenRecordLink from './useOpenRecordLink';
 import { StatusChip } from '../AiProposalBits';
+import CommentChange from './CommentChange';
 import { withFreshBefore } from './freshBefore';
 import { safeHref } from '../../utils/safeUrl';
+import { isRealOwner } from '../../utils/roles';
+import { useAuth } from '../../context/AuthContext';
 
+const COMMENTS = ['comment', 'resolve_comment'];   // T2578
 const RED = 'bg-danger text-white hover:opacity-90';
 
 function RecordLink({ link, name, open }) {
@@ -53,6 +57,7 @@ function FileLine({ f, open, t }) {
       {f.remove?.length > 0 && <span className="text-fg">{t('card.filesRemove', { files: f.remove.join(', ') })}</span>}
       {(f.rename || []).map((r, i) => <span key={i} className="text-fg">{t('card.filesRename', r)}</span>)}
       {f.order?.length > 0 && <span className="text-fg">{t('card.filesOrder', { files: f.order.join(', ') })}</span>}
+      {f.upload && <span className="text-fg-muted"> {t('card.filesUpload')}</span>}
       {f.from && (
         <div className="text-fg-muted">{t('card.filesFrom')} {f.from.table} · <RecordLink link={f.from.link} name={f.from.record} open={open} /> · {f.from.field}</div>
       )}
@@ -64,6 +69,7 @@ function FileLine({ f, open, t }) {
 export default function DataProposalCard({ proposal, onNavigate }) {
   const { t } = useTranslation('assistant');
   const openRecLink = useOpenRecordLink();
+  const { user } = useAuth();
   const [live, setLive] = useState(null);
   // T2162: no setState after unmount (see ProposalCard).
   const aliveRef = useRef(true);
@@ -88,6 +94,8 @@ export default function DataProposalCard({ proposal, onNavigate }) {
   const status = live?.status || proposal.status || 'proposed';
   const changes = Array.isArray(proposal.changes) ? proposal.changes : [];
   const deletes = changes.length > 0 && changes.every(c => c.action === 'delete');   // T2577
+
+  const noUndo = changes.length > 0 && changes.every(c => c.no_undo);   // T2578: the server would refuse it
 
   const run = async (what, fn) => {
     setBusy(what);
@@ -147,6 +155,8 @@ export default function DataProposalCard({ proposal, onNavigate }) {
                 {c.empty?.length > 0 && <div data-assistant-copy-empty="1">{t('card.copyEmpty', { fields: c.empty.join(', ') })}</div>}
               </div>
             )}
+            {COMMENTS.includes(c.action) && <CommentChange c={c} />}
+            {c.no_undo && <div className="pl-3 text-fg-2" data-assistant-no-undo="1">{t('card.noUndo')}</div>}
             <ul className="pl-3 space-y-0.5">
               {(c.fields || []).map((f, j) => (
                 <li key={j} className="break-words" data-assistant-field={f.field}>
@@ -163,7 +173,7 @@ export default function DataProposalCard({ proposal, onNavigate }) {
           </div>
         ))}
       </div>
-      {deletes && <div className="text-xs text-fg-2">{t('card.toTrash')}</div>}
+      {deletes && <div className="text-xs text-fg-2">{t('card.toTrash')}{!isRealOwner(user) && ` ${t('card.undoDay')}`}</div>}
       <div className="flex items-center gap-2 flex-wrap">
         {status === 'proposed' && (
           <>
@@ -179,7 +189,7 @@ export default function DataProposalCard({ proposal, onNavigate }) {
             <span className="text-xs text-fg-muted">{t('card.nothingChanges')}</span>
           </>
         )}
-        {(status === 'applied' || canUndo(live)) && (
+        {!noUndo && (status === 'applied' || canUndo(live)) && (
           <button onClick={onUndo} disabled={!!busy} data-assistant-undo={id} data-tap="1"
             className={`${btn} border border-line text-fg-2 hover:bg-surface-2`}>
             {busy === 'undo' ? <Loader size={12} className="animate-spin" /> : <Undo2 size={12} />}

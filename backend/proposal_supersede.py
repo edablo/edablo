@@ -103,6 +103,11 @@ def op_key(op):
         return (kind, tid, str(rid), tuple(sorted(str(k) for k in p)))
     if kind == "row.trash":   # T2577; row.duplicate has no identity: two copies are two changes
         return (kind, tid, str(t.get("rowId"))) if tid and t.get("rowId") else None
+    if kind == "comment.resolve":   # T2578
+        return (kind, str(t.get("commentId"))) if t.get("commentId") else None
+    if kind == "comment.create":   # only one that notifies: two open cards would tell the same people twice
+        who = sorted(str(x.get("login")) for x in t.get("notify") or [])
+        return (kind, tid, str(t.get("rowId")), str((op.get("payload") or {}).get("parent_comment_id")), ",".join(who)) if who else None
     if kind == "row.create":
         if not tid or not isinstance(p, dict):
             return None

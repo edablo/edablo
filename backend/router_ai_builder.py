@@ -693,7 +693,7 @@ def set_status(pid: str, body: dict, current=Depends(get_current_user)):
     if to in ("applied", "failed") and (body or {}).get("inverse_ops") is not None:
         from . import ai_undo_cells   # T2450: what a type change LEFT, for its Undo
         ai_undo_cells.record_safe(pid, row)
-    _audit(current, pid, to, row, taken_back=not tok and (body or {}).get("taken_back") is True)
+    _audit(current, pid, to, row)
     if to in ("superseded", "rejected"):
         sse_manager.push_tenant_event(tid, "proposal")   # T2247: the pending count drops in open tabs
     elif to in ("applied", "undone"):
@@ -796,7 +796,7 @@ def _high_risk_gate(current, row, to, body):
     return True
 
 
-def _audit(current, pid, to, row, taken_back=False):
+def _audit(current, pid, to, row):
     """One audit_log line per state change: who moved which proposal where.
     The ops themselves are audited by the routes that ran them (with origin).
     T2113: a high-risk `applying` also records WHERE the backup is (the
@@ -809,7 +809,7 @@ def _audit(current, pid, to, row, taken_back=False):
         detail["superseded_by"] = row.get("superseded_by") or []
         if row.get("status_by") == proposal_freshness.SYSTEM:
             detail["by"] = "system: its changes were already in place (T2259)"
-    if to == "undone" and taken_back:
+    if to == "undone" and row.get("taken_back"):   # T2578: borne out by the row (ai_proposals)
         detail["by"] = "the tab that applied it took the steps back (T2576)"
     if row.get("closed_by_server"):
         detail["by"] = "system: every step was in the data, the end of the apply was never reported (T2574)"

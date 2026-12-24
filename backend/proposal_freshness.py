@@ -479,6 +479,7 @@ _CHECKS = {
     "record_form.save": _whole_config,
     "row.update": _row_op,
     "row.create": _row_op, "row.duplicate": _row_op, "row.trash": _row_op,
+    "comment.create": _row_op, "comment.resolve": _row_op,
 }
 
 

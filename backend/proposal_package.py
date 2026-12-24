@@ -107,11 +107,41 @@ def _map(v, fn, depth=0):
     return v
 
 
+# T2578: what a step CARRIES from the data -- the name of a record, the values read before
+# the change, names of files, the words of a comment -- is never a reference, however it
+# begins. Mirrored in frontend/src/state/proposalPackage.js (test_proposal_mirror).
+DATA_KINDS = ("row.duplicate", "row.trash", "comment.create", "comment.resolve")
+DATA_KEYS = ("before", "files", "record")
+
+
+def _names(op):
+    """(target, payload) of one op without what it carries from the data."""
+    target, payload = op.get("target"), op.get("payload")
+    if op.get("kind") in DATA_KINDS:
+        return None, None
+    if isinstance(target, dict):
+        if "files" in target:
+            payload = None   # whole lists of files, made by the server
+        target = {k: v for k, v in target.items() if k not in DATA_KEYS}
+    return target, payload
+
+
+def _mapped(op, fn):
+    """A copy of the op with fn applied where references may stand."""
+    target, payload = _names(op)
+    new = dict(op)
+    if isinstance(target, dict):
+        new["target"] = dict(_map(target, fn), **{k: v for k, v in op["target"].items() if k in DATA_KEYS})
+    if payload is not None:
+        new["payload"] = _map(payload, fn)
+    return new
+
+
 def refs_in(op):
     """Every reference string in the target and payload of one op, in reading order."""
     found = []
     if isinstance(op, dict):
-        _walk([op.get("target"), op.get("payload")], lambda s: found.append(s) if _REF.match(s) else None)
+        _walk(list(_names(op)), lambda s: found.append(s) if _REF.match(s) else None)
     return found
 
 
@@ -330,10 +360,7 @@ def virtualise(ops, plan, lookup=None):
         if not isinstance(op, dict):
             out.append(op)
             continue
-        new = {k: v for k, v in op.items() if k != "as"}
-        new["target"] = _map(op.get("target"), sub)
-        new["payload"] = _map(op.get("payload"), sub)
-        out.append(new)
+        out.append(_mapped({k: v for k, v in op.items() if k != "as"}, sub))
     return out, list(dict.fromkeys(missing))
 
 
@@ -687,9 +714,7 @@ def resolve_ops(template, bindings, field_id):
 
     ops, pending = [], []
     for i, op in enumerate(template or []):
-        new = dict(op)
-        new["target"] = _map(op.get("target"), sub)
-        new["payload"] = _map(op.get("payload"), sub)
+        new = _mapped(op, sub)
         ops.append(new)
         if has_refs(new):
             pending.append(i)

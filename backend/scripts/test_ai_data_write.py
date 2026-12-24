@@ -30,6 +30,7 @@ sys.path.insert(0, ROOT)
 
 from fastapi import HTTPException  # noqa: E402
 
+from backend import ai_file_ops  # noqa: E402
 from backend import ai_data_tools as dt  # noqa: E402
 from backend import ai_data_write as dw  # noqa: E402
 from backend import baserow_rows_common, permissions, router_ai_builder as rb, router_baserow, validate  # noqa: E402
@@ -146,7 +147,7 @@ for label, args, want in (
     ("structure", {"proposal": {"changes": [{"action": "add_field", "table": "Zamowienia"}]}}, "Designer mode"),
     ("hidden field", upd({"Stawka": 5}), "hidden for your role"),
     ("computed field", upd({"Suma": 5}), "computed"),
-    ("file field", upd({"Pliki": []}), "copy_files"),
+    ("file field", upd({"Pliki": []}), " / ".join("'%s'" % a for a in ai_file_ops.ACTIONS)),
     ("read-only for the role (editRoles)", upd({"Cena": 5}), "read-only for your role"),
     ("row outside the boundary", upd({"Uwagi": "x"}, id_=99), "outside what you may see"),
     ("unknown table", upd({"Uwagi": "x"}, table="Tajne"), "No such table"),
