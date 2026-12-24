@@ -49,6 +49,7 @@ AIF.spawn_recompute = lambda *a, **kw: None
 SCOPE_CALLS = []
 W._require_rows_in_scope = lambda cur, tid, ids: SCOPE_CALLS.append(list(ids))
 CALLS = []
+W._make_room = lambda *a: 0   # T2584: its own test is test_row_order
 W._br_as_user = lambda cur, url, method, body: CALLS.append((url, method, dict(body or {}))) or {'id': 7}
 USER = {'tenant_id': 't', 'session': {'login': 'u@x'}}
 

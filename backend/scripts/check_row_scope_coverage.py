@@ -133,6 +133,9 @@ REGISTER = {
         "for a role or account the owner names -- no row and no id leaves it.",
 
     # ---- EXEMPT: reads a row table, but not as a user-facing row disclosure ----
+    "backend/row_order.py":
+        "T2584: writes the order column of records that share one value; returns a count, no "
+        "record. Its callers (move, new record at a place) ran _require_rows_in_scope first.",
     "backend/row_history.py":
         "T2147: the database_rowhistory READER, with no route of its own. It "
         "runs one SELECT on the cursor router_audit hands it, for a (table, "
