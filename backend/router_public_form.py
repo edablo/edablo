@@ -80,6 +80,8 @@ ALTER TABLE panel.form_links ADD COLUMN IF NOT EXISTS require_login boolean NOT 
 -- form's "Match on". Default false, so every link minted before this column
 -- existed keeps inserting exactly as it did.
 ALTER TABLE panel.form_links ADD COLUMN IF NOT EXISTS allow_upsert boolean NOT NULL DEFAULT false;
+-- T2584: the card of the assistant the link was made from; NULL = made elsewhere.
+ALTER TABLE panel.form_links ADD COLUMN IF NOT EXISTS made_from text;
 CREATE INDEX IF NOT EXISTS form_links_record_idx
     ON panel.form_links (tenant_id, table_id, row_id, created_at DESC);
 """

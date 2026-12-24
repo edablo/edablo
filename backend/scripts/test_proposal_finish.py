@@ -138,6 +138,15 @@ check("...and the check of every report takes that inverse", got and pi._matches
 for now in ({"prev": 3, "next": 5}, {"prev": 1, "next": 9}, None):
     NOW[(10, 4)] = now
     check("a move that stands at %s: not finished" % now, inv([mvd], s=s) is None)
+from backend import ai_row_move as _mv  # noqa: E402
+from backend.pg import PgError as _PgError  # noqa: E402
+_real, _mv._ordered = _mv._ordered, lambda c, t: (_ for _ in ()).throw(_PgError("away"))
+try:
+    fin.Live("sandbox", {"tenant_id": "sandbox"}).stands(10, 4)
+    check("T2584: a refused read of the order is 'not confirmed', not an end of the whole round", False)
+except fin.pf.ReadError:
+    check("T2584: a refused read of the order is 'not confirmed', not an end of the whole round", True)
+_mv._ordered = _real
 check("nobody to read the order as: not finished", fin.Live("sandbox").stands(10, 4) is None)
 
 cm = op("comment.create", {"tableId": 10, "rowId": 3, "record": "Saw", "notify": []}, {"table_id": 10, "row_id": 3, "body": "hi"})   # T2578

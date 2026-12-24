@@ -80,7 +80,7 @@ permissions.blocked_cols_for_request, permissions.edit_blocked_cols_for_request 
 
 
 al.pg_connect = lambda **k: Conn()
-al.living, real_living = lambda c, link: None, al.living
+al.living, real_living = lambda c, card: None, al.living
 
 
 def go(**k):
@@ -98,7 +98,7 @@ ev = al.events(got)
 check("one card in the chat, without the words for the model", len(ev) == 1 and "next" not in ev[0] and ev[0]["ref"]["table"] == 10 and al.events({"error": "x"}) == [], ev)
 made = al.make(USER, ev[0]["ref"], ev[0]["editable"], ev[0]["context"])
 args = MADE[0]
-check("the press makes exactly that link, in the person's name", made["url"].startswith("https://x/f/") and made["id"] == 77 and args[1:7] == ("sandbox", 10, "update", 7, '["Address"]', '["Name"]') and args[8:11] == (72, True, "w@x"), args)
+check("the press makes exactly that link, in the person's name", made["url"].startswith("https://x/f/") and made["id"] == 77 and args[1:7] == ("sandbox", 10, "update", 7, '["Address"]', '["Name"]') and args[8:11] == (72, True, "w@x") and args[-1] == ev[0]["ref"]["card"], args)
 got, _ = go(id=None, prefill={"Date": "2026-01-02"}, max_uses=5, require_login=True)
 check("a link that adds records", (got["mode"], got["prefill"], got["max_uses"], got["require_login"], got["single_use"], got["record"]) == ("create", [{"field": "Date", "value": "2026-01-02"}], 5, True, False, None), got)
 got, _ = go(form="delivery", editable=None)
@@ -128,21 +128,31 @@ al.living = real_living
 al.pg_connect = lambda **k: Conn()
 Cur.fetchone, keep_one = lambda self: (77, "tok", None), Cur.fetchone
 Cur.execute, keep_ex = lambda self, q, args=(): SAID.append((q, args)), Cur.execute
-card = al.again(USER, [ev[0]["ref"]], {})[0]
+REF = ev[0]["ref"]
+card = al.again(USER, [REF], {})[0]
 check("the link made from it still works: the card has it, with the id Switch off needs", card["made"] == {"id": 77, "url": "https://x/f/tok", "expiresAt": None}, card)
 q, args = SAID[0]
-check("asked: made by this person, in this workspace, for this record and these fields", args[:7] == ("sandbox", "w@x", 10, "update", 7, None, '["Address"]'), args)
+check("asked: made by this person, in this workspace, from THIS card", args == ("sandbox", "w@x", REF["card"]), args)
 check("asked: not switched off, not over, not used up", all(x in q for x in ("revoked_at IS NULL", "expires_at > now()", "used_at IS NOT NULL", "use_count < max_uses")) and q.count("%s") == len(args))
+check("the same settings asked for twice are two cards", go()[0]["ref"]["card"] != go()[0]["ref"]["card"])
+del SAID[:]
+old = {k: v for k, v in REF.items() if k != "card"}
+check("a card from before: shown, no link of another place on it", "made" not in al.again(USER, [old], {})[0] and not SAID, SAID)
+check("a card number that is none: refused", al.again(USER, [dict(REF, card="x' OR 1=1")], {}) == [])
 Cur.fetchone = lambda self: None
-check("switched off or over: the card offers Create again", "made" not in al.again(USER, [ev[0]["ref"]], {})[0])
+check("switched off or over: the card offers Create again", "made" not in al.again(USER, [REF], {})[0])
 
 
-def gone(**k):
-    raise al.PgError("away")
+def gone(e):
+    def f(**k):
+        raise e
+    return f
 
 
-al.pg_connect = gone
-check("the database refuses: the conversation still opens", len(al.again(USER, [ev[0]["ref"]], {})) == 1)
+for name, e in (("the database refuses", al.PgError("away")), ("no free connection (503)", HTTPException(503, "busy"))):
+    al.pg_connect = gone(e)
+    got = al.again(USER, [REF], {})
+    check(name + ": the card is there, without its link", len(got) == 1 and "made" not in got[0], got)
 al.pg_connect, Cur.fetchone, Cur.execute = lambda **k: Conn(), keep_one, keep_ex
 STATE["offers"] = False
 check("...none", al.again(USER, [ev[0]["ref"], {"bad": 1}], {}) == [] and al.again(USER, None, {}) == [])

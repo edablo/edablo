@@ -11,6 +11,8 @@
 # press (a designed form was edited meanwhile), nothing is made and the person asks again.
 import hashlib
 import json
+import re
+import uuid
 
 from fastapi import HTTPException
 
@@ -24,7 +26,8 @@ TOOL_NAME = "edablo_public_link"
 MAX_REF_CHARS = 20_000
 MAX_DAYS = 365
 _TEXT, _LISTS, _FLAGS = ("form", "label"), ("editable", "context"), ("single_use", "require_login")
-_KEYS = ("table", "id", "days", "max_uses", "prefill") + _TEXT + _LISTS + _FLAGS
+_KEYS = ("table", "id", "days", "max_uses", "prefill", "card") + _TEXT + _LISTS + _FLAGS   # card: which card this is (T2584)
+_CARD = re.compile(r"[0-9a-f]{32}\Z")
 
 TOOL = {
     "name": TOOL_NAME,
@@ -79,6 +82,8 @@ def clean(raw):
             raise _bad("%s is a list of field names" % k)
     if ref["prefill"] is not None and not isinstance(ref["prefill"], dict):
         raise _bad("prefill is {field: value}")
+    if ref["card"] is not None and not (isinstance(ref["card"], str) and _CARD.match(ref["card"])):
+        raise _bad("card")
     return ref
 
 
@@ -120,7 +125,7 @@ def _body(current, ref):
             raise ToolError("; ".join(reasons))
         record = rec[5]
     body = {"tableId": tid, "mode": "create" if new else "update", "ttlHours": 24 * (ref["days"] or 1),
-            "requireLogin": bool(ref["require_login"]), "label": ref["label"] or ""}
+            "requireLogin": bool(ref["require_login"]), "label": ref["label"] or "", "card": ref["card"]}
     if new:
         body["maxUses"] = ref["max_uses"]
     else:
@@ -168,25 +173,22 @@ def plan(current, raw):
 
 
 _LIVING = """SELECT id, token, expires_at FROM panel.form_links
-WHERE tenant_id=%s AND created_by=%s AND table_id=%s AND mode=%s AND row_id IS NOT DISTINCT FROM %s
-  AND form_id IS NOT DISTINCT FROM %s AND (form_id IS NOT NULL OR (editable_fields=%s::jsonb AND context_fields=%s::jsonb))
-  AND label IS NOT DISTINCT FROM %s AND require_login=%s AND single_use=%s AND max_uses IS NOT DISTINCT FROM %s
-  AND COALESCE(prefill, '{}'::jsonb)=%s::jsonb AND NOT allow_upsert AND revoked_at IS NULL
+WHERE tenant_id=%s AND created_by=%s AND made_from=%s AND revoked_at IS NULL
   AND (expires_at IS NULL OR expires_at > now()) AND NOT (single_use AND used_at IS NOT NULL)
   AND (max_uses IS NULL OR use_count < max_uses) ORDER BY id DESC LIMIT 1"""
 
 
-def living(current, link):
-    """{id, url, expiresAt} of the link THIS person made with these settings and that still works, or None."""
+def living(current, card):
+    """{id, url, expiresAt} of the link THIS person made from THIS card and that still works, or None."""
     from .router_public_form import _ensure_table, _link_url
+    if not card:
+        return None
     login = ((current.get("session") or {}).get("login") or "").strip().lower()
     _ensure_table()
     conn = pg_connect(connect_timeout=5)
     try:
         with conn.cursor() as cur:
-            cur.execute(_LIVING, (current["tenant_id"], login, link["tid"], link["mode"], link["row_id"], link["form_id"],
-                                  json.dumps(link["editable"]), json.dumps(link["context"]), link["label"], link["require_login"],
-                                  link["single_use"], link["max_uses"], json.dumps(link["prefill"])))
+            cur.execute(_LIVING, (current["tenant_id"], login, card))
             row = cur.fetchone()
     finally:
         conn.close()
@@ -196,7 +198,7 @@ def living(current, link):
 def read(current, args):
     """edablo_public_link."""
     try:
-        head = plan(current, {k: v for k, v in (args or {}).items() if v is not None})[0]
+        head = plan(current, dict({k: v for k, v in (args or {}).items() if v is not None}, card=uuid.uuid4().hex))[0]
     except HTTPException as e:
         if e.status_code >= 500:
             raise
@@ -223,17 +225,17 @@ def again(current, refs, seen):
         key = json.dumps(ref, sort_keys=True, default=str)
         if key not in seen:
             try:
-                head, _body_, link = plan(current, ref)
-                seen[key] = events(head)
-                made = living(current, link)
-                seen[key] = [dict(k, made=made) for k in seen[key]] if made else seen[key]
+                seen[key] = events(plan(current, ref)[0])
             except ToolError:
                 seen[key] = []   # deny-ok: gone or no longer theirs, so no card
-            except PgError:
-                swallow("ai_links.living")   # the card without its link
             except HTTPException:
                 swallow("ai_links.again")
                 seen[key] = []   # deny-ok: the conversation still opens
+            try:
+                made = living(current, ref.get("card")) if seen[key] else None
+                seen[key] = [dict(k, made=made) for k in seen[key]] if made else seen[key]
+            except (PgError, HTTPException):   # T2584: no answer (503 = no free connection): the card without its link
+                swallow("ai_links.living")
         out.extend(seen[key])
     return out
 

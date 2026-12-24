@@ -211,14 +211,15 @@ def mint_link(tenant_id: str, login: str, body: dict, field_gate=None) -> dict:
                 cur.execute(
                     "INSERT INTO panel.form_links (token, tenant_id, table_id, mode, row_id, "
                     "  editable_fields, context_fields, label, expires_at, single_use, "
-                    "  created_by, prefill, max_uses, form_id, require_login, allow_upsert) "
+                    "  created_by, prefill, max_uses, form_id, require_login, allow_upsert, made_from) "
                     "VALUES (%s,%s,%s,%s,%s,%s::jsonb,%s::jsonb,%s, "
-                    "        now() + make_interval(hours => %s), %s, %s, %s::jsonb, %s, %s, %s, %s) "
+                    "        now() + make_interval(hours => %s), %s, %s, %s::jsonb, %s, %s, %s, %s, %s) "
                     "RETURNING id, expires_at",
                     (token, tenant_id, ln["tid"], ln["mode"], ln["row_id"],
                      json.dumps(ln["editable"]), json.dumps(ln["context"]), ln["label"],
                      ln["ttl_h"], ln["single_use"], login, json.dumps(ln["prefill"]),
-                     ln["max_uses"], ln["form_id"], ln["require_login"], ln["allow_upsert"]))
+                     ln["max_uses"], ln["form_id"], ln["require_login"], ln["allow_upsert"],
+                     str(body.get("card") or "")[:32] or None))
                 link_id, exp = cur.fetchone()
         finally:
             conn.close()

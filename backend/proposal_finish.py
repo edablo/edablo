@@ -28,6 +28,7 @@ import re
 
 from . import ai_proposals as ap
 from . import proposal_freshness as pf
+from .pg import PgError
 from .proposal_inverse import INVERSE_OF, _RESOURCE, _fid, _int, _page, _tid
 
 # Younger than this the tab is most likely about to report by itself.
@@ -106,6 +107,8 @@ class Live(pf.Structure):
             ids = ai_row_move._ordered(self.current, tid)
         except HTTPException as e:
             raise pf.ReadError(str(e.detail))
+        except PgError as e:
+            raise pf.ReadError(str(e))
         return ai_row_move._stands(ids, rid) if rid in ids else None
 
     def comments_made(self, tid, rid, body, floor, by):
@@ -372,7 +375,12 @@ def settle(tenant_id, pid=None, current=None):
         for rid, by, at, proposal, floor in _applying(tenant_id, pid):
             floor = json.loads(floor) if isinstance(floor, str) else floor
             s = Live(tenant_id, current)
-            inv = inverses_if_finished(proposal, floor, s, s.row_writes(rid, at), rid, at, by)
+            try:
+                writes = s.row_writes(rid, at)
+            except pf.ReadError:   # T2584: this one waits, the others are still closed
+                swallowed("proposal_finish.row_writes", None, tenant=tenant_id)
+                continue
+            inv = inverses_if_finished(proposal, floor, s, writes, rid, at, by)
             if inv is None:
                 continue
             try:
