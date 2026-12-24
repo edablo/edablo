@@ -129,12 +129,14 @@ check('it answers 200', r.status_code == 200, r.status_code)
 check('and says which tenant the session belongs to',
       body_of(r).get("ok") is True and body_of(r).get("tenant_id") == TENANT, body_of(r))
 ck = cookies_of(r)
-check('one session, written under both cookie names and no third time (T2568)',
-      sorted(c.split("=", 1)[0] for c in ck) == sorted(session_cookie.READ_ORDER), ck)
-check('the two differ in the name only', len({c.split("=", 1)[1] for c in ck}) == 1, ck)
-one = ck[0] if ck else ""
+written = [c for c in ck if "max-age=0" not in c.lower()]
+check('one session, written once, under the current name (T2572)',
+      [c.split("=", 1)[0] for c in written] == [session_cookie.COOKIE], ck)
+gone = [c.split("=", 1)[0] for c in ck if c not in written]
+check('a left-over cookie of the earlier name is deleted, and nothing else',
+      gone == [n for n in (session_cookie.OLD_COOKIE,) if n != session_cookie.COOKIE], ck)
+one = written[0] if written else ""
 check('it carries the token the auth layer minted', "TOKEN-123" in one, one)
-check('one of them is the current name', any(c.startswith(session_cookie.COOKIE + "=") for c in ck), ck)
 check('HttpOnly -- script cannot read it', "httponly" in one.lower(), one)
 check('Secure -- never sent in the clear', "secure" in one.lower(), one)
 check('SameSite=Lax', "samesite=lax" in one.lower(), one)

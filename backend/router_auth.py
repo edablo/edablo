@@ -27,7 +27,7 @@ from .observability.swallow import swallow
 
 router = APIRouter()
 from .session_cookie import (  # noqa: F401  -- COOKIE re-exported: imported from here by other modules
-    COOKIE, READ_ORDER, set_session_cookie, clear_session_cookie, session_max_age,
+    COOKIE, OLD_COOKIE, set_session_cookie, clear_session_cookie, session_max_age,
 )
 
 
@@ -591,8 +591,9 @@ def _mail_reset_link(host_tenant: str, email: str, lang: str | None = None) -> N
 # store to disk, which ran ON the event loop.
 def logout(request: Request):
     """Wylogowuje — usuwa sesję i cookie."""
-    # T2568: both cookie names; when they differ, both sessions end.
-    for token in {request.cookies.get(name) for name in READ_ORDER} - {None, ""}:
+    # A left-over cookie of the earlier name signs nobody in, but its session is still
+    # stored: end it too, not only the cookie (T2572).
+    for token in {request.cookies.get(name) for name in (COOKIE, OLD_COOKIE)} - {None, ""}:
         # kto sie wylogowal, trzeba odczytac PRZED skasowaniem sesji -- potem nie ma juz skad
         _sess = _auth.get_session(token) or {}
         log_auth("auth.logout", _sess.get("login"), _sess.get("tenant_id"),

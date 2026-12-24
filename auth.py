@@ -6,7 +6,7 @@
 # side by side), hence the flock and the atomic write.
 
 import os, time, hashlib, json, fcntl, contextlib, threading, uuid
-from backend.session_cookie import READ_ORDER
+from backend.session_cookie import COOKIE
 from config import USERS, ALL_ROLES
 
 SESSION_TTL_DEFAULT  = 8  * 3600        # 8 godzin
@@ -645,10 +645,8 @@ def parse_cookie(cookie_str, name):
 
 
 def session_token(cookie_str):
-    """The session token of a request's Cookie header: the first of the cookie names that
-    holds a live session, else the first one present (backend/session_cookie.py)."""
-    found = [t for t in (parse_cookie(cookie_str, n) for n in READ_ORDER) if t]
-    return next((t for t in found if get_session(t)), found[0] if found else None)
+    """The session token of a request's Cookie header, or None (backend/session_cookie.py)."""
+    return parse_cookie(cookie_str, COOKIE) or None
 
 
 # Wczytaj sesje przy imporcie modułu

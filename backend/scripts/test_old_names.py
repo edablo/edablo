@@ -60,14 +60,15 @@ live = {"new-token", "old-token"}
 auth.get_session = lambda t: {"login": "a"} if t in live else None
 NEW, OLD = session_cookie.COOKIE, session_cookie.OLD_COOKIE
 check("a cookie under the new name signs in", auth.session_token(NEW + "=new-token") == "new-token")
-check("a cookie under the earlier name signs in", auth.session_token(OLD + "=old-token") == "old-token")
 if NEW != OLD:   # the published copy has one name only
-    check("a dead new cookie does not hide a live old one",
-          auth.session_token(NEW + "=gone; " + OLD + "=old-token") == "old-token")
+    check("a cookie under the earlier name signs nobody in (T2572)",
+          auth.session_token(OLD + "=old-token") is None)
+    check("a dead new cookie does not fall back to a live old one",
+          auth.session_token(NEW + "=gone; " + OLD + "=old-token") == "gone")
     check("a dead old cookie does not hide a live new one",
           auth.session_token(OLD + "=gone; " + NEW + "=new-token") == "new-token")
-    check("when both live, the one every version writes is the fresher",
-          auth.session_token(NEW + "=new-token; " + OLD + "=old-token") == "old-token")
+    check("when both live, the current name decides",
+          auth.session_token(OLD + "=old-token; " + NEW + "=new-token") == "new-token")
 check("no cookie, no token", auth.session_token("") is None)
 
 keys = open(os.path.join(ROOT, "backend", "router_automation_keys.py"), encoding="utf-8").read()

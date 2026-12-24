@@ -53,7 +53,17 @@ check("Secure is set", r.set_kw.get("secure") is True)
 check("HttpOnly is set", r.set_kw.get("httponly") is True)
 check("SameSite is lax", r.set_kw.get("samesite") == "lax")
 check("path is /", r.set_kw.get("path") == "/")
-check("the new and the earlier name are both written", sorted(r.set_names) == ["edablo_session", "edablo_session"])
+check("only the current name is written (T2572)", r.set_names == [sc.COOKIE])
+if sc.OLD_COOKIE != sc.COOKIE:   # the published copy has one name only
+    check("signing in deletes a left-over cookie of the earlier name", r.del_names == [sc.OLD_COOKIE])
+    check("that deletion is Secure and on the same path",
+          r.del_kw.get("secure") is True and r.del_kw.get("path") == "/")
+_old, sc.OLD_COOKIE = sc.OLD_COOKIE, sc.COOKIE
+r4 = FakeResponse()
+sc.set_session_cookie(r4, "tok")
+check("with one name for both, signing in does not delete what it wrote",
+      r4.set_names == [sc.COOKIE] and r4.del_names == [])
+sc.OLD_COOKIE = _old
 
 # ── remember-me only changes lifetime, never the flags ───────────
 r2 = FakeResponse()
@@ -66,7 +76,7 @@ check("remember does not weaken Secure", r2.set_kw.get("secure") is True)
 r3 = FakeResponse()
 sc.clear_session_cookie(r3)
 check("delete uses the same path", r3.del_kw.get("path") == "/")
-check("both names are deleted", sorted(r3.del_names) == ["edablo_session", "edablo_session"])
+check("both names are deleted", set(r3.del_names) == {sc.COOKIE, sc.OLD_COOKIE})
 check("delete is marked Secure too", r3.del_kw.get("secure") is True)
 
 # ── nobody writes the cookie behind the module's back ────────────
