@@ -40,6 +40,7 @@ from .manual_order_gate import grants as _orders_rows, require_move as _require_
 from .bulk_guard import bulk_guard as _bulk_guard, bulk_create_open as _bulk_create_open, is_token as _is_token, SESSION_DUP_MAX as _SESSION_DUP_MAX   # T2402
 from .row_copy import copy_rules as _copy_rules, refusal_text as _copy_refusal   # T2512, T2516
 from .row_body_keys import ROW_META_KEYS as _ROW_META_KEYS, refuse_unknown_keys as _refuse_unknown_keys, before_row_id as _before_row_id   # T2439 p.1
+from .row_order import make_room as _make_room   # T2584
 from .ai_cell_provenance import clear as _ai_prov_clear, fids_of as _ai_prov_fids   # T24 S2 override-wins bookkeeping
 
 router = APIRouter()
@@ -298,6 +299,7 @@ def create_row_core(tid: int, body: dict, current: dict, pageId=None, widgetId=N
     _verr = validate_write(tid, payload, current["tenant_id"], roles=_perm_gate_roles(current), current=current)   # T1756: no row id -> the stage gate reads a record ENTERING the workflow (__create__), not a move out of nothing
     if _verr:
         raise HTTPException(status_code=422, detail=_verr)
+    _make_room(tid, before_id)   # T2584: after every refusal
     result = _br_as_user(current, url, "POST", payload)
     result["Id"] = result.get("id")
     try:
@@ -1334,15 +1336,13 @@ def move_table_row(
     """T195 kind=native: reorder a row inside Baserow OWN global row order.
 
     Every Baserow table already carries a numeric `order` column, and every
-    read is sorted by it -- ours (router_baserow: ORDER BY t."order" ASC) and
-    n8n/REST alike (generated row model Meta.ordering = ["order","id"]). So the
-    native manual order needs NO carrier field and no registry entry: we move
-    the row and Baserow recomputes the value (and rebalances the gaps itself).
+    read is sorted by it -- ours (row_sort: ORDER BY t."order", t.id) and
+    n8n/REST alike (generated row model Meta.ordering = ["order","id"]). So it
+    needs NO carrier field: we move the row and Baserow recomputes the value.
 
     Body: {"beforeId": <id of the row this one should land in FRONT of>};
     null/missing = move to the end. Under an active filter the caller sends the
-    next VISIBLE row, so rows hidden by the filter keep their positions --
-    identical to dragging in Baserow's own grid.
+    next VISIBLE row, so rows hidden by the filter keep their positions.
 
     Goes through _br_as_user like every other row write: Baserow's own row
     permissions decide, and the move is attributed to the real person.
@@ -1360,6 +1360,6 @@ def move_table_row(
             qs = f"?before_id={int(before)}"
         except (TypeError, ValueError):
             raise HTTPException(status_code=400, detail="beforeId must be a row id or null")
-    res = _br_as_user(current,
-        f"/api/database/rows/table/{tid}/{row_id}/move/{qs}", "PATCH", None)
+    _make_room(tid, before, row_id)   # T2584: records sharing one position
+    res = _br_as_user(current, f"/api/database/rows/table/{tid}/{row_id}/move/{qs}", "PATCH", None)
     return JSONResponse({"ok": True, "id": row_id, "order": (res or {}).get("order")})

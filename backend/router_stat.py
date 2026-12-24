@@ -174,7 +174,7 @@ def _fetch_all_pg(table_id: str) -> list:
             select_sql = '"id", ' + ", ".join('"' + col + '"' for _, col, _ in col_map)
         else:
             select_sql = '"id"'
-        cur.execute(f'SELECT {select_sql} FROM "{_sid.tbl(tid)}" WHERE NOT trashed ORDER BY "order" ASC')
+        cur.execute(f'SELECT {select_sql} FROM "{_sid.tbl(tid)}" WHERE NOT trashed ORDER BY "order" ASC, id ASC')
         rows = []
         for raw in cur.fetchall():
             d = {"Id": raw[0]}

@@ -127,7 +127,6 @@ The assistant refuses what you could not do by hand, and says why: fields that y
 - To add a record at a place you need only the right to add records.
 - One card moves one record.
 - When the record beside it is gone or has another name, nothing is moved. Ask again for a new card.
-- Records that were added in the same moment share one position, so nothing can stand between them. The assistant says so. Take another place, or drag one of the two to another place in the list first.
 - **Undo** puts the record back between the records it stood between. When somebody moved it again meanwhile, it stays and the card says so.
 
 ### Move a record in time

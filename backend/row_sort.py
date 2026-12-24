@@ -5,7 +5,7 @@
 # what a grid wants and what an API caller cannot work around: with LIMIT/OFFSET
 # windows, "the newest 3 orders" cannot be assembled client-side without reading
 # the whole table. `sort` = comma list of field ids, "-" prefix = descending,
-# e.g. "-field_7012,id". Empty -> the old ORDER BY "order" ASC, byte for byte.
+# e.g. "-field_7012,id". Empty -> the table's own order.
 #
 # Only PHYSICAL scalar columns sort: link rows, multi-selects, collaborators and
 # files live in junction tables or jsonb arrays where an ORDER BY would be either
@@ -18,7 +18,7 @@ from fastapi import HTTPException
 
 _UNSORTABLE = {"linkrowfield", "multipleselectfield", "multiplecollaboratorsfield", "filefield"}
 _TOKEN = re.compile(r"(-?)(id|field_\d+)\Z")
-DEFAULT = ' ORDER BY t."order" ASC'
+DEFAULT = ' ORDER BY t."order" ASC, t.id ASC'   # T2584: Baserow's own order; records added at one moment share `order`
 
 
 def order_by_sql(sort: str, field_rows, blocked) -> str:

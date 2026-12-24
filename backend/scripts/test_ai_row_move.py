@@ -57,8 +57,6 @@ dt._table, dt._fields, dt.record_link = table, lambda c, t: FIELDS, lambda c, t,
 ai_file_ops._record = record
 ai_row_many._read = lambda c, t, f, k, ids: {i: {"id": i, "Name": NAMES[i]} for i in ids}
 mv._ordered = lambda c, t: [i for i in ORDER if i not in UNSEEN]
-TWINS = set()   # pairs of records with one order value
-mv._between_twins = lambda tid, slot: (slot["prev"], slot["next"]) in TWINS
 real_context, mv._context = mv._context, lambda c, t: ST["ctx"]
 dw.widget_context = lambda c, t, ops, offers=None, prefer=None: ST["add"]
 dw._validate = lambda *a: True
@@ -197,25 +195,6 @@ check("the record is gone: said by name", "R4 is no longer there" in (undo(op)["
 print("-- the shape and the registers")
 reset()
 op = go(before=2)[0]
-print("-- records added in the same moment share one position")
-reset()
-TWINS.add((1, 2))
-check("between two of them: refused with the reason, by name", "share one position" in go(before=2)[2] and "R2 and" in go(before=2)[2] and "share one position" in go(after=1)[2], go(before=2)[2])
-try:
-    dw.build(USER, {"summary": "x", "changes": [{"action": "create", "table": "Jobs", "values": {"Name": "N"}, "after": 1}]})
-    check("a new record between them: refused too", False)
-except dt.ToolError as e:
-    check("a new record between them: refused too", "share one position" in str(e), str(e))
-check("CONTROL beside them: allowed", go(before=1)[0] and go(after=2)[0])
-TWINS.clear()
-op = go(before=2)[0]
-TWINS.add((1, 2))
-try:
-    ro.refresh(USER, {"ops": [op]})
-    check("they came between card and Apply: nothing is moved", False)
-except ap.TransitionError as e:
-    check("they came between card and Apply: nothing is moved", "nothing was changed" in str(e) and "share one position" in str(e), str(e))
-TWINS.clear()
 PL = {"at": "before", "id": 2, "record": "R2"}
 STEPS = [{"kind": "row.update", "method": "PATCH", "endpoint": "/api/baserow/tables/{table_id}/data/{row_id}", "target": {"tableId": 10, "rowId": 4}, "payload": {"field_1": "x"}},
          {"kind": "row.trash", "method": "DELETE", "endpoint": "/api/baserow/tables/{table_id}/rows/{row_id}", "target": {"tableId": 10, "rowId": 4, "record": "R4"}},

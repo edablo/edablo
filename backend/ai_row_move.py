@@ -52,25 +52,6 @@ def _slot(ids, rid, place):
     return {"prev": rest[k - 1] if k else None, "next": rest[k] if k < len(rest) else None}
 
 
-def _between_twins(tid, slot):
-    """Records made in the same moment get ONE order value. Nothing can be put between two of
-    them: the table would put it in front of both. True when `slot` is such a gap."""
-    from .baserow_client import _pg
-    if None in (slot["prev"], slot["next"]):
-        return False
-    conn = _pg()
-    try:
-        cur = conn.cursor()
-        cur.execute('SELECT COUNT(DISTINCT "order") FROM "database_table_%d" WHERE id IN (%%s, %%s)' % int(tid), (slot["prev"], slot["next"]))
-        return cur.fetchone()[0] == 1
-    finally:
-        conn.close()
-
-
-_TWINS = ("%s and the record next to that place were added in the same moment and share one position, so nothing can stand "
-          "between them. Take another place, or drag one of the two to another place in the list first")
-
-
 def _stands(ids, rid):
     k = ids.index(rid)
     return {"prev": ids[k - 1] if k else None, "next": ids[k + 1] if k + 1 < len(ids) else None}
@@ -102,9 +83,6 @@ def new_at(current, tid, change, where, reasons):
     slot = _slot(_ordered(current, tid), None, place) if place else None
     if place and slot is None:
         reasons.append("%s: the record beside it is not there for you" % where)
-    elif place and _between_twins(tid, slot):
-        reasons.append("%s: %s" % (where, _TWINS % place["record"]))
-        return None
     return (place, slot["next"]) if slot else None
 
 
@@ -163,9 +141,6 @@ def step(current, change, where, reasons):
     if was == to:
         reasons.append("%s: %s stands there already -- there is nothing to move" % (where, record))
         return None
-    if _between_twins(tid, to):
-        reasons.append("%s: %s" % (where, _TWINS % place["record"]))
-        return None
     from .ai_row_many import _name, _read
     from .widget_scope import ask_current
     above = _read(ask_current(current), tid, fields, [], [was["prev"]]).get(was["prev"]) if was["prev"] else None
@@ -204,8 +179,6 @@ def place_again(current, op):
     was = _stands(ids, rid) if rid is not None else None
     if was == slot:
         return None, "%s stands there already" % t["record"]
-    if _between_twins(tid, slot):
-        return None, _TWINS % place["record"]
     if rid is None:
         return dict(op, target=dict(t, beforeId=slot["next"])), None
     return dict(op, target=dict(t, was=was, to=slot)), None
