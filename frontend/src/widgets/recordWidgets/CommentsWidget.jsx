@@ -265,6 +265,7 @@ export default function CommentsWidget({ tableId, rowId, config = {}, isDesigner
   const [sending, setSending] = useState(false);
   const [busyId, setBusyId] = useState(null);
   const [userMap, setUserMap] = useState({});
+  const [more, setMore] = useState(false);   // T2578: older comments than the list holds
   const bodyRef = useRef(null);
   const mountedRef = useRef(false);
   useEffect(() => { mountedRef.current = true; return () => { mountedRef.current = false; }; }, []);
@@ -288,6 +289,7 @@ export default function CommentsWidget({ tableId, rowId, config = {}, isDesigner
       const r = await listComments(tableId, rowId);
       if (!mountedRef.current || !r) return;
       setItems(Array.isArray(r.items) ? r.items : []);
+      setMore(!!r.more);
       setError(null);
     } catch (_) {
       if (mountedRef.current) setError(t('comments.loadFailed'));
@@ -382,7 +384,7 @@ export default function CommentsWidget({ tableId, rowId, config = {}, isDesigner
           <span className="text-2xs font-semibold text-fg-base">{_title}</span>
         )}
         {!loading && (
-          <span className="text-2xs text-fg-faint">{items.length} {items.length === 1 ? 'comment' : 'comments'}</span>
+          <span className="text-2xs text-fg-faint">{items.length}{more ? '+' : ''} {items.length === 1 ? 'comment' : 'comments'}</span>
         )}
       </div>
       {_desc && _descMode !== 'off' && (
@@ -401,11 +403,14 @@ export default function CommentsWidget({ tableId, rowId, config = {}, isDesigner
         ) : items.length === 0 ? (
           <p className="text-xs text-fg-faint text-center py-6">{t('comments.empty')}</p>
         ) : (
-          items.map(c => (
-            <CommentRow key={c.id} c={c} userMap={userMap} me={me} isOwner={isOwner}
-              users={users} busyId={busyId}
-              onResolve={handleResolve} onDelete={handleDelete} onEditSave={handleEditSave} />
-          ))
+          <>
+            {more && <p className="text-2xs text-fg-faint text-center pt-2">{t('comments.onlyNewest', { n: items.length })}</p>}
+            {items.map(c => (
+              <CommentRow key={c.id} c={c} userMap={userMap} me={me} isOwner={isOwner}
+                users={users} busyId={busyId}
+                onResolve={handleResolve} onDelete={handleDelete} onEditSave={handleEditSave} />
+            ))}
+          </>
         )}
       </div>
 

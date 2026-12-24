@@ -97,6 +97,7 @@
       "search": "Cerco nei tuoi dati",
       "record": "Leggo un record",
       "comments": "Leggo i commenti",
+      "buttons": "Guardo i pulsanti del record",
       "location": "Cerco il luogo",
       "other": "Al lavoro"
     }
@@ -139,7 +140,16 @@
     "commentReplyTo": "Risposta a",
     "commentNotify": "Riceve una notifica: {{names}}. Annulla rimuove il commento, non la notifica.",
     "commentNobody": "Nessuno riceve una notifica.",
-    "commentSilent": "Menzionato senza notifica: {{names}}"
+    "commentSilent": "Menzionato senza notifica: {{names}}",
+    "manyHead_one": "{{table}}: {{count}} record",
+    "manyHead_other": "{{table}}: {{count}} record",
+    "manyMore": "e altri {{count}}",
+    "manyOther_one": "e {{count}} altro valore",
+    "manyOther_other": "e altri {{count}} valori",
+    "manySame_one": "{{count}} record ha già questo valore e resta com'è.",
+    "manySame_other": "{{count}} record hanno già questo valore e restano come sono.",
+    "manyQuiet": "Nessuno riceve una notifica quando si cambiano molti record.",
+    "buttonYours": "Lo preme Lei. L'assistente non lo preme."
   },
   "thread": {
     "loading": "Caricamento...",

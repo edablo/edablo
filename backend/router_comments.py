@@ -85,9 +85,13 @@ _SELECT_COLS = ("id, author, body, parent_comment_id, "
 
 @router.get("")
 def list_comments(table_id: int = Query(...), row_id: int = Query(...),
+                  comment_id: int | None = Query(None, ge=1, lt=2 ** 63),
                   current: dict = Depends(get_current_user)):
-    """All comments of one record, oldest first (chat flow). Flat render for
-    now -- parent_comment_id is stored but not yet threaded in the UI."""
+    """The newest _MAX_LIMIT comments of one record, oldest first (chat flow);
+    `more` = there are older ones. Flat render for now -- parent_comment_id is
+    stored but not yet threaded in the UI.
+    T2578: `comment_id` = that comment and its answers only, however old it is:
+    "it is not in the list" is no proof that a comment is gone."""
     login, tid, _ = _me(current)
     if not login:
         raise HTTPException(status_code=401, detail="Unauthorized")
@@ -99,13 +103,14 @@ def list_comments(table_id: int = Query(...), row_id: int = Query(...),
             cur.execute(
                 f"SELECT {_SELECT_COLS} FROM panel.comments "
                 "WHERE tenant_id IS NOT DISTINCT FROM %s AND table_id = %s AND row_id = %s "
-                "ORDER BY created_at ASC LIMIT %s",
-                (tid, table_id, row_id, _MAX_LIMIT),
+                "AND (%s::bigint IS NULL OR id = %s OR parent_comment_id = %s) "
+                "ORDER BY created_at DESC, id DESC LIMIT %s",
+                (tid, table_id, row_id, comment_id, comment_id, comment_id, _MAX_LIMIT + 1),
             )
             rows = cur.fetchall()
     finally:
         conn.close()
-    return {"items": [_row_dict(r) for r in rows]}
+    return {"items": [_row_dict(r) for r in rows[:_MAX_LIMIT]][::-1], "more": len(rows) > _MAX_LIMIT}
 
 
 class CommentIn(BaseModel):

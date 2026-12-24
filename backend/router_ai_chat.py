@@ -56,7 +56,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 
-from . import ai_chat, ai_chat_files, ai_comments, ai_profile, ai_settings, ai_tools, ai_usage, edablo_mode
+from . import ai_buttons, ai_chat, ai_chat_files, ai_comments, ai_profile, ai_settings, ai_tools, ai_usage, edablo_mode
 from .ai_gate import ai_allowed
 from .anthropic_client import (NO_KEY_SINGLE, NO_KEY_SINGLE_STATUS, cached_system,
                                effort_kwargs, is_configured, stream_tools)
@@ -79,7 +79,7 @@ FEATURES = {"design": "builder_chat", "ask": "data_chat"}
 # them, and edablo_schema without a table returned EVERY field of EVERY table, a
 # result written to the prompt cache and read back on each later round (pilot T2136).
 DATA_TOOLS = ("edablo_tables", "edablo_search", "edablo_record")
-ASK_TOOLS = DATA_TOOLS + (ai_comments.READ_TOOL,)   # T2578: the last one is the panel's own
+ASK_TOOLS = DATA_TOOLS + (ai_comments.READ_TOOL, ai_buttons.TOOL_NAME)   # T2578, T2579: the last two are the panel's own
 # T2135 (H3): the one non-read tool Ask mode gets -- with its own description and its
 # own executor (ai_data_write: record changes only, never structure or deletes).
 ASK_PROPOSE = "edablo_propose"
@@ -157,7 +157,8 @@ def tools_for(mode, lang="en"):
         out += [dict(t, description=ai_data_write.DESCRIPTION) for t in offered
                 if t["name"] == ASK_PROPOSE and kinds.get(t["name"]) == "propose"]
         if any(t["name"] == "edablo_record" for t in out):   # T2578: whoever reads records reads their comments
-            out.insert(-1 if out[-1]["name"] == ASK_PROPOSE else len(out), dict(ai_comments.TOOL))
+            at = len(out) - (out[-1]["name"] == ASK_PROPOSE)
+            out[at:at] = [dict(ai_comments.TOOL), dict(ai_buttons.TOOL)]   # T2579: and may be shown their buttons
         return out
     return [t for t in offered if t["name"] not in DATA_TOOLS]
 
@@ -391,6 +392,13 @@ How you work:
    their words; it is posted in their name. Mention somebody only when the person asked to
    tell them: that person is notified when the card is applied, and Undo does not take the
    notification back.
+   Many records at once: the same values in more than a few records are ONE change, update_many
+   (up to 200 records, one card, one Undo). Find exactly the records the person means, all
+   pages of the search, and say how many; more than 200 = the first 200 now, the rest after
+   the person applied them.
+   Buttons: a record can have buttons (start an automation, generate a document, open a form).
+   When one does what the person asks, show it with edablo_buttons. The person presses it;
+   you cannot, and you never say that it ran.
    Files: with the same proposal you copy files between records (copy_files), take them
    out of a record (remove_files), rename one (rename_file) and change their order
    (order_files); read the records first and use the names you see. A new file comes from
@@ -555,6 +563,8 @@ def _chat_input(body, current, mode):
         handlers[ASK_PROPOSE] = ai_data_write.handlers(current)[ASK_PROPOSE]
     if ai_comments.READ_TOOL in allowed:   # T2578
         handlers[ai_comments.READ_TOOL] = lambda a: ai_comments.read(current, a.get("table"), a.get("id"))
+    if ai_buttons.TOOL_NAME in allowed:   # T2579
+        handlers[ai_buttons.TOOL_NAME] = lambda a: ai_buttons.read(current, a.get("table"), a.get("id"), a.get("button"))
     return SimpleNamespace(mode=mode, feature=feature, tid=tid, thread_id=thread_id, title=title,
                            model=model, effort=effort, system=system, messages=messages,
                            tools=tools, handlers=handlers)
@@ -618,7 +628,7 @@ def _stream_body(ctx, current):
     model, effort, system, messages = ctx.model, ctx.effort, ctx.system, ctx.messages
     tools, handlers = ctx.tools, ctx.handlers
     yield _sse("thread", {"thread_id": thread_id, "title": title})
-    answer, proposals, used_tools = [], [], []
+    answer, proposals, buttons, used_tools = [], [], [], []
     meta = {"model": model, "effort": effort, "mode": mode}
     after_tool = False
     held = []   # T2143: Ask holds a round's text until the round ends (see above)
@@ -659,6 +669,10 @@ def _stream_body(ctx, current):
                 if p:
                     proposals.append(p)
                     yield _sse("proposal", p)
+                # T2579: only WHERE each is; read again when the conversation is opened.
+                for b in ai_buttons.events(ev["result"]) if ev["ok"] and ev["name"] == ai_buttons.TOOL_NAME else ():
+                    buttons.append(b["ref"])
+                    yield _sse("button", b)
             elif t == "end":
                 meta["model"] = ev.get("model") or model   # T2490: the one that answered
                 if held:
@@ -681,7 +695,7 @@ def _stream_body(ctx, current):
                              "message": "Something went wrong in the assistant. Please try again."})
     finally:
         # Also on a client that went away mid-answer: what it was shown is kept.
-        meta.update(proposals=proposals, tools=used_tools)
+        meta.update(proposals=proposals, tools=used_tools, **({"buttons": buttons} if buttons else {}))
         ai_chat.append(thread_id, "assistant", "".join(answer).strip(), meta)
     try:
         yield _sse("usage", _usage(current, feature))
@@ -742,6 +756,7 @@ def thread(thread_id: str, current=Depends(get_current_user)):
     return {"id": t["id"], "title": t["title"], "mode": t.get("mode", "design"),
             "messages": [{"role": m["role"], "text": m["text"], "at": m["at"],
                           "files": [f.get("visible_name") for f in (m["meta"] or {}).get("files") or []],
+                          "buttons": ai_buttons.again(current, (m["meta"] or {}).get("buttons")),
                           "proposals": [_stored_proposal(p)
                                         for p in (m["meta"] or {}).get("proposals") or []]}
                          for m in t["messages"]]}

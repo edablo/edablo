@@ -11,6 +11,7 @@ import { buildUrl } from './proposalOps';
 import { execFieldMetaSave } from './proposalFieldMeta';   // T2116
 import { execTableAccessSave } from './proposalAccess';   // T2562
 import { execCommentCreate, execCommentResolve } from './proposalComments';   // T2578
+import { execRowUpdateMany } from './proposalRowMany';   // T2579
 import { reading, rowHolds, rowCount, fieldIds, outcomeUnknown, rowIsThere, createdRowSnapshot } from './proposalProbe';
 import { schemaOpts, rowOpts, runInverse } from './proposalInverse';
 
@@ -416,6 +417,7 @@ async function execTableDelete(op, ctx = {}) {
 
 export const EXECUTORS = {
   'row.update': execRowUpdate,
+  'row.update_many': execRowUpdateMany,
   'row.create': execRowCreate,
   'row.duplicate': execRowDuplicate,
   'row.trash': execRowTrash,

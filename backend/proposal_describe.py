@@ -26,7 +26,7 @@
 #
 # Pure: names come through a small object (LiveNames here, a fake in the test).
 
-from . import ai_backup, proposal_access, proposal_comments, proposal_field_access, proposal_visibility
+from . import ai_backup, proposal_access, proposal_comments, proposal_field_access, proposal_row_many, proposal_visibility
 from .builder_partial import parts_of   # T2570
 from .select_options_plan import plan as option_plan   # T2302
 
@@ -655,6 +655,10 @@ def _d_row_update(op, f, n):
     return {"icon": "row", "text": "%s → %d values change" % (head, len(cells)), "details": cells}
 
 
+def _d_row_many(op, f, n):   # T2579
+    return proposal_row_many.describe(op, n.table(_tid(op.get("target") or {})), _cells(op, f, n, False))
+
+
 def _d_row_create(op, f, n):
     head = "%s → new record" % n.table(_tid(op.get("target") or {}))
     cells = _cells(op, f, n, False)
@@ -702,7 +706,7 @@ DESCRIBERS = {
     "table.delete": _d_table_delete, "page.delete": _d_page_delete, "page.create": _d_page,
     "page.save": _d_page, "sidebar.save": _d_sidebar, "record_layout.save": _d_layout,
     "record_form.save": _d_form, "row.update": _d_row_update, "row.create": _d_row_create,
-    "row.duplicate": _d_row_duplicate, "row.trash": _d_row_trash, "comment.create": _d_comment, "comment.resolve": _d_comment,
+    "row.update_many": _d_row_many, "row.duplicate": _d_row_duplicate, "row.trash": _d_row_trash, "comment.create": _d_comment, "comment.resolve": _d_comment,
     "template.apply": _d_template, "automation.create": _d_automation, "automation.node": _d_automation,
 }
 

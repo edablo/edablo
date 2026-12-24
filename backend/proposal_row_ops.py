@@ -12,10 +12,10 @@
 # A deletion stands alone: every step of its proposal is a row.trash, at most MAX_TRASH of
 # them, no record twice, risk `high`. Each names its record (target.record), which is what
 # the red card lists and what the server compares again when Apply is clicked.
-from . import proposal_comments
+from . import proposal_comments, proposal_row_many
 from .proposal_files import number
 
-ASSISTANT_KINDS = ("row.duplicate", "row.trash") + proposal_comments.KINDS
+ASSISTANT_KINDS = ("row.duplicate", "row.trash", proposal_row_many.KIND) + proposal_comments.KINDS
 MAX_TRASH = 20
 _KEYS = {"row.duplicate": {"tableId", "rowId", "pageId", "widgetId"},
          "row.trash": {"tableId", "rowId", "pageId", "widgetId", "record"}}
@@ -26,6 +26,8 @@ def check(kind, target, payload, where):
     from .proposal import OpError
     if kind in proposal_comments.KINDS:   # T2578
         return proposal_comments.check(kind, target, payload, where)
+    if kind == proposal_row_many.KIND:   # T2579
+        return proposal_row_many.check(target, payload, where)
     if payload:
         raise OpError("%s: %s takes no payload -- the target names the record" % (where, kind))
     extra = sorted(str(k) for k in set(target) - _KEYS[kind])
@@ -44,6 +46,7 @@ def deletes(ops):
     """Is this a proposal that deletes records? OpError when it does and is not only that."""
     from .proposal import OpError
     proposal_comments.alone(ops)   # T2578
+    proposal_row_many.alone(ops)   # T2579
     gone = [op["target"] for op in ops if op["kind"] == "row.trash"]
     if not gone:
         return False

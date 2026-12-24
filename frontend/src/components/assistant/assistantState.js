@@ -113,6 +113,7 @@ const TOOL_KEY = {
   search: 'progress.tool.search',
   record: 'progress.tool.record',
   comments: 'progress.tool.comments',
+  buttons: 'progress.tool.buttons',
   location: 'progress.tool.location',
 };
 

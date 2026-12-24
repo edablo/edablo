@@ -21,6 +21,7 @@
 import { getBrRecord } from '../api/baserow';
 import { apiGet } from '../api/client';
 import { listComments } from '../api/comments';
+import { getProposalUndoPlan } from '../api/aiBuilder';
 import { fieldMetaChangedSince } from './proposalFieldMeta';
 import { tableAccessChangedSince } from './proposalAccess';
 
@@ -61,18 +62,50 @@ export function writeShape(sent, cur) {
   if (isObj(cur) && 'id' in cur) return cur.id;
   return cur;
 }
-function sameWritten(sent, cur) {
-  const got = writeShape(sent, cur ?? null);
-  if (JSON.stringify(sent ?? null) === JSON.stringify(got ?? null)) return true;
-  // A decimal reads back as "12.50" for a 12.5 that was sent.
-  return typeof sent === 'number' && typeof got === 'string' && got.trim() !== '' && Number(got) === sent;
+// Does the record hold what was sent? `cur` = a cell of an exact read (row_exact.py), so an
+// option is found by its id AND by its name, whichever was sent (T2579). The rules of
+// backend/proposal_row_many.holds.
+const blank = (v) => v == null || v === '' || (Array.isArray(v) && !v.length);
+const moment = (v) => (typeof v === 'string' && /^\d{4}-\d\d-\d\d/.test(v)
+  ? Date.parse(v.length > 10 && !/(Z|[+-]\d\d:?\d\d)$/i.test(v) ? `${v}Z` : v) : NaN);
+function seconds(v) {   // '1:30' = h:mm or m:ss, by the format of the field
+  if (typeof v !== 'string' || !/^\d+(:\d+(\.\d+)?){1,2}$/.test(v.trim())) return [];
+  const [a, b, c] = v.trim().split(':').map(Number);
+  return c == null ? [a * 3600 + b * 60, a * 60 + b] : [a * 3600 + b * 60 + c];
+}
+function sameItem(sent, cur) {
+  if (isFile(sent) || isFile(cur)) return isFile(sent) && isFile(cur) && sent.name === cur.name && (sent.visible_name || sent.name) === (cur.visible_name || cur.name);
+  const [id, name] = isObj(cur) ? [cur.id, cur.value ?? cur.name] : [cur, cur];
+  const s = isObj(sent) ? (sent.id ?? sent.value) : sent;
+  if (s == null) return false;
+  return typeof s === 'string' ? s === name || s.trim() === String(name ?? '') || s.trim() === String(id) : s === id;
+}
+export function sameWritten(sent, cur) {
+  if (blank(sent) || blank(cur)) return (blank(sent) && blank(cur)) || (sent === false && cur == null);
+  if (Array.isArray(sent) || Array.isArray(cur)) {
+    const s = [].concat(sent), left = [].concat(cur);
+    if (s.some(isFile) || left.some(isFile)) return s.length === left.length && s.every((x, i) => sameItem(x, left[i]));   // files keep their order
+    return s.length === left.length && s.every(x => {
+      const i = left.findIndex(y => sameItem(x, y));
+      if (i >= 0) left.splice(i, 1);
+      return i >= 0;
+    });
+  }
+  if (isObj(sent) || isObj(cur)) return sameItem(sent, cur);
+  if (sent === cur) return true;
+  // A decimal reads back as "12.50" for a 12.5 that was sent, or as 12.5 for "12.50".
+  if ((typeof sent === 'number' && typeof cur === 'string') || (typeof sent === 'string' && typeof cur === 'number')) {
+    return (String(sent).trim() !== '' && String(cur).trim() !== '' && Number(sent) === Number(cur)) || seconds(sent).includes(Number(cur));
+  }
+  const a = moment(sent);
+  return !Number.isNaN(a) && a === moment(cur);
 }
 // T2452: the Undo of a row the AI created. A snapshot of the record right after the create
 // (same shape the record route reads later), and the question "did anybody touch it since?".
 const META_KEY = /^(id|order|_.*|created.*|updated.*|last_modified.*)$/i;
 export async function createdRowSnapshot(tableId, rowId, pageId = null, widgetId = null) {
   try {
-    const cur = await getBrRecord(tableId, rowId, pageId, widgetId, { silent: true });
+    const cur = await getBrRecord(tableId, rowId, pageId, widgetId, { silent: true, exact: true });
     if (!cur || typeof cur !== 'object') return {};
     const out = {};
     for (const [k, v] of Object.entries(cur)) if (!META_KEY.test(k)) out[k] = writeShape(v, v);
@@ -86,7 +119,7 @@ export async function createdRowTouched(inv) {
   if (!keys.length) return null;   // stored before T2452: as it was
   let cur;
   try {
-    cur = await getBrRecord(inv.tableId, inv.rowId, inv.pageId ?? null, inv.widgetId ?? null, { silent: true });
+    cur = await getBrRecord(inv.tableId, inv.rowId, inv.pageId ?? null, inv.widgetId ?? null, { silent: true, exact: true });
   } catch (e) {
     if (e?.status === 404) return null;   // already gone
     return `${at} could not be read, so it was kept`;
@@ -121,7 +154,7 @@ export async function rowIsThere(tableId, rowId) {
 export async function rowHolds(op) {
   const { tableId, rowId, pageId = null, widgetId = null } = op.target;
   let cur;
-  try { cur = await getBrRecord(tableId, rowId, pageId, widgetId, { silent: true }); } catch { return false; }
+  try { cur = await getBrRecord(tableId, rowId, pageId, widgetId, { silent: true, exact: true }); } catch { return false; }
   if (!cur || typeof cur !== 'object') return false;
   const keys = Object.keys(op.payload || {});
   return keys.length > 0 && keys.every(k => sameWritten(op.payload[k], cur[k]));
@@ -249,17 +282,38 @@ export function trashGone(what, inv) {
 
 
 // T2578: the comments of a record, and why the Undo of one must not run (an Error, 409) or null.
-export const thread = async (tableId, rowId) => (await listComments(tableId, rowId))?.items || [];
+// `commentId` = that comment and its answers, however old: the list holds the newest 500 only.
+export const thread = async (tableId, rowId, commentId = null) => {
+  const r = await listComments(tableId, rowId, commentId);
+  if (!Array.isArray(r?.items)) throw new Error('the comments of the record could not be read');
+  return r.items;
+};
 export async function commentUndoBlocked(inv) {
   if (inv.kind !== 'comment.delete') return null;
-  const all = await thread(inv.tableId, inv.rowId);
+  const all = await thread(inv.tableId, inv.rowId, inv.commentId);
   const now = all.find(c => c.id === inv.commentId);
   const why = now?.edited_at ? 'the comment was edited after the proposal'
     : now && all.some(c => c.parent_comment_id === inv.commentId) ? 'somebody already answered the comment' : null;
   return why ? Object.assign(new Error(why), { status: 409 }) : null;
 }
 
-export const INVERSE_KINDS = ['row.delete', 'row.patch', 'row.restore', 'table.delete_if_seed', 'field.delete_if_empty',
+// T2579: what an Undo of "the same values in many records" can put back now, as the server
+// answers it: { total, held, already, back, left, why }. `why` = an Error when it is nothing.
+export function leftSentence(left, top = 10) {
+  const by = new Map();
+  for (const r of left) by.set(r.why, [...(by.get(r.why) || []), `"${r.record}"`]);
+  return `Left as they are: ${[...by].map(([why, who]) =>
+    `${who.slice(0, top).join(', ')}${who.length > top ? ` and ${who.length - top} more` : ''} (${why})`).join('; ')}.`;
+}
+export async function patchManyPlan(inv) {
+  if (!inv.proposalId) throw new Error('the records of this change are not stored, so it cannot be undone here');
+  const plan = (await getProposalUndoPlan(inv.proposalId))?.rows;
+  if (!Array.isArray(plan?.back) || !Array.isArray(plan?.left)) throw new Error('the records of this change could not be read');
+  const nothing = !plan.back.length && !plan.already;
+  return { ...plan, why: nothing ? Object.assign(new Error(leftSentence(plan.left).replace(/\.$/, '')), { status: 409, named: true }) : null };
+}
+
+export const INVERSE_KINDS = ['row.delete', 'row.patch', 'row.patch_many', 'row.restore', 'table.delete_if_seed', 'field.delete_if_empty',
   'field.patch', 'page.delete_orphan', 'page.restore', 'sidebar.restore', 'collection.restore',
   // T2113
   'field.restore_type', 'field.restore_trashed', 'table.restore_trashed',
@@ -300,7 +354,7 @@ export async function checkInverse(inv, own = null) {
         if (!keys.length) return null;
         let cur;
         try {
-          cur = await getBrRecord(inv.tableId, inv.rowId, inv.pageId ?? null, inv.widgetId ?? null, { silent: true });
+          cur = await getBrRecord(inv.tableId, inv.rowId, inv.pageId ?? null, inv.widgetId ?? null, { silent: true, exact: true });
         } catch (e) {
           return Object.assign(new Error(`record ${inv.rowId} of table ${inv.tableId} could not be read; nothing was undone`), { cause: e });
         }
@@ -309,6 +363,8 @@ export async function checkInverse(inv, own = null) {
         const kept = holds(inv.applied) || (keys.every(k => k in (inv.restore || {})) && holds(inv.restore));
         return kept ? null : moved(`record ${inv.rowId} of table ${inv.tableId}`);
       }
+      case 'row.patch_many':   // T2579
+        return (await patchManyPlan(inv)).why;
       case 'comment.delete':   // T2578
         return await commentUndoBlocked(inv);
       case 'table.delete_if_seed': {

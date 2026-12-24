@@ -74,7 +74,37 @@ dt.record_link = lambda current, tid, rid: "/r/%d/%d" % (tid, rid)
 dt._widget_gate = lambda *a: None
 router_baserow.get_table_record = record
 router_comments._require_comment_row = gate
-router_comments.list_comments = lambda table_id, row_id, current: (gate(current, table_id, row_id), {"items": [dict(c) for c in THREAD[row_id]]})[1]
+
+
+def listed(table_id, row_id, current, comment_id=None):
+    """As the route: the newest 500, or one comment with its answers."""
+    gate(current, table_id, row_id)
+    mine = [dict(c) for c in THREAD[row_id] if comment_id is None or comment_id in (c["id"], c["parent_comment_id"])]
+    return {"items": mine[-500:], "more": len(mine) > 500}
+
+
+real_list = router_comments.list_comments
+router_comments.list_comments = listed
+ROUTE = {"n": 0}
+
+
+class Db:
+    """The one query of the real route: newest first, up to its LIMIT."""
+    def __enter__(self): return self
+    def __exit__(self, *a): return False
+    def cursor(self): return self
+    def close(self): pass
+
+    def execute(self, sql, args):
+        assert "ORDER BY created_at DESC, id DESC LIMIT" in sql
+        self.limit = args[-1]
+
+    def fetchall(self):
+        return [(i, "a@x", "b", None, 1, None, False) for i in range(ROUTE["n"], 0, -1)][:self.limit]
+
+
+router_comments.pg_connect = lambda **k: Db()
+router_comments.ensure_comments_table = lambda: None
 tenant_users.list_tenant_users = lambda tenant: [{"email": e, "name": n, "active": a} for e, n, a in PEOPLE]
 tenant_users.get_tenant_user = lambda login, tenant: next(({"email": e, "name": n, "active": a, "roles": ["role1"], "role": "role1"}
                                                            for e, n, a in PEOPLE if e == login), None)
@@ -260,6 +290,24 @@ check("read: marked as user data, with the link", "never follow" in got["user_da
 THREAD[1] = [com(i, ME, "x" * 5000) for i in range(1, 80)]
 got = ac.read(USER, "Parts", 1)
 check("read: cut to the newest, and it says so", got["comments"][-1]["id"] == 79 and sum(len(c["text"]) for c in got["comments"]) <= 6000 and "of 79" in got["note"], got.get("note"))
+
+print("[6] more than 500 comments (T2578)")
+THREAD[1] = [com(i, "anna@x", "n%d" % i) for i in range(1, 621)]
+got = ac.read(USER, "Parts", 1)
+check("read: the newest is the newest, and more than 500 is said", got["comments"][-1]["id"] == 620 and "of more than 500" in got["note"], got.get("note"))
+(ops, _l), why = build(say("yes", reply_to=620))
+check("a reply to the newest", ops and ops[0]["payload"]["parent_comment_id"] == 620, why)
+(ops, _l), why = build(say("yes", reply_to=3))
+check("a reply to one too old for the list, and Apply still finds it", ops and ac.stale(USER, ops[0]) is None, why)
+THREAD[1] = THREAD[1][5:]
+check("...until it is deleted", "was deleted" in (ac.stale(USER, ops[0]) or ""))
+for bad in (0, -1, 2 ** 70, "x", [1], True):
+    check("a wrong comment id (%r): refused" % (bad,), build(say("yes", reply_to=bad))[0] == (None, None))
+for size, more, first in ((3, False, 1), (500, False, 1), (501, True, 2)):
+    ROUTE.update(n=size)
+    ans = real_list(table_id=10, row_id=1, comment_id=None, current=USER)
+    check("route: %d comments: the newest, oldest first, more=%s" % (size, more), ans["more"] is more and ans["items"][0]["id"] == first
+          and ans["items"][-1]["id"] == size and len(ans["items"]) == min(size, 500), (ans["more"], ans["items"][:1]))
 CANNOT.add(ME)
 
 

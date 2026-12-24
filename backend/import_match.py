@@ -138,21 +138,25 @@ def snapshot(tid, ids, titles, current):
         cur = conn.cursor()
         by_name = {name: (fid, model) for fid, name, model in field_catalog(cur, tid)}
         wanted = [(t, *by_name[t]) for t in titles if t in by_name]
-        plain = [(t, fid, m) for t, fid, m in wanted if m not in ("linkrowfield", "multipleselectfield")]
+        plain = [(t, fid, m) for t, fid, m in wanted
+                 if m not in ("linkrowfield", "multipleselectfield", "multiplecollaboratorsfield")]
         links = {fid: t for t, fid, m in wanted if m == "linkrowfield"}
         multi = {fid: t for t, fid, m in wanted if m == "multipleselectfield"}
+        people = {fid: t for t, fid, m in wanted if m == "multiplecollaboratorsfield"}   # T2579
         # A number travels as text: to_json would hand it over as a float.
         exprs = [f'"{_sid.col(fid)}"::text' if m == "numberfield" else f'to_json("{_sid.col(fid)}")'
                  for _t, fid, m in plain]
-        pairs = []   # (title, table, source column, target column)
+        pairs = []   # (title, table, source column, target column, linked table or None)
         if links:
             meta = link_meta_many(cur, list(links))
             for fid, title in links.items():
                 rtid, rel_id, related_fid = meta[fid][:3]
                 src, dst = _sid.link_relation_cols(tid, rtid, fid, related_fid)
-                pairs.append((title, _sid.rel(rel_id), src, dst))
+                pairs.append((title, _sid.rel(rel_id), src, dst, rtid))
         for fid, title in multi.items():
-            pairs.append((title, _sid.mselect(fid), *_sid.mselect_cols(fid, tid)))
+            pairs.append((title, _sid.mselect(fid), *_sid.mselect_cols(fid, tid), None))
+        for fid, title in people.items():
+            pairs.append((title, _sid.mcollab(fid), *_sid.mcollab_cols(fid, tid), None))
         for start in range(0, len(ids), _SNAPSHOT_CHUNK):
             part = ids[start:start + _SNAPSHOT_CHUNK]
             if plain:
@@ -160,11 +164,15 @@ def snapshot(tid, ids, titles, current):
                             "WHERE trashed = false AND id = ANY(%s)", (part,))
                 for rid, *vals in cur.fetchall():
                     out[rid].update({p[0]: v for p, v in zip(plain, vals)})
-            for title, table, src, dst in pairs:
+            for title, table, src, dst, linked in pairs:
                 for rid in part:
                     out[rid][title] = []
+                # T2579: a link to a record in the trash is not shown (T1156) and is refused
+                # when it is written, so it is no part of what an undo sends.
+                live = f' AND EXISTS (SELECT 1 FROM {_sid.tbl(linked)} ch WHERE ch.id = "{dst}" AND NOT ch.trashed)' \
+                    if linked else ""
                 cur.execute(f'SELECT "{src}", "{dst}" FROM "{table}" '
-                            f'WHERE "{src}" = ANY(%s) ORDER BY id', (part,))
+                            f'WHERE "{src}" = ANY(%s){live} ORDER BY id', (part,))
                 for rid, target in cur.fetchall():
                     out[rid][title].append(target)
         return out

@@ -161,6 +161,8 @@ def _select_ok(val, f, multi=False):
     items = (val if isinstance(val, list) else [val]) if multi else [val]
     for it in items:
         if it is None:
+            if multi and isinstance(val, list):
+                return False   # T2579: [null] is an option that got lost on the way, not "no option"
             continue
         if isinstance(it, dict):
             oid = it.get("id")

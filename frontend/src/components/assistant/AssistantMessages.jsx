@@ -8,6 +8,7 @@ import { mdToHtml } from '../../help/helpMarkdown';
 import useOpenRecordLink from './useOpenRecordLink';
 import ProposalCard from './ProposalCard';
 import DataProposalCard from './DataProposalCard';
+import RecordActionCard from './RecordActionCard';
 import { progressLabel } from './assistantState';
 
 // T2150 (Ś-12): the intro and the example prompts are translated at render time.
@@ -56,6 +57,8 @@ function AssistantBubble({ m, onNavigate }) {
       {(m.proposals || []).map(p => (p.kind === 'data'
         ? <DataProposalCard key={p.id} proposal={p} onNavigate={onNavigate} />
         : <ProposalCard key={p.id} proposal={p} onNavigate={onNavigate} />))}
+      {/* T2579: a button of a record; the person presses it. */}
+      {(m.buttons || []).map(b => <RecordActionCard key={b.id} shown={b} onNavigate={onNavigate} />)}
       {m.streaming && (m.tool || thinking) && (
         <div className="flex items-center gap-2 text-xs text-fg-muted">
           <Loader size={12} className="animate-spin" /> {progressLabel(m)}

@@ -131,6 +131,7 @@ ALLOWED_OPS = {
     "row.trash": [
         ("DELETE", "/api/baserow/tables/{table_id}/rows/{row_id}"),
     ],
+    "row.update_many": [("POST", "/api/baserow/tables/{table_id}/rows/bulk-patch")],   # T2579, the assistant only
     "comment.create": [("POST", "/api/comments")],   # T2578, the assistant only
     "comment.resolve": [("POST", "/api/comments/{comment_id}/resolve")],
     # -- page: the designer's own draft save ---------------------------------
@@ -483,7 +484,7 @@ def _fid(v):
     return int(s) if s.isdecimal() else None
 
 
-_TABLE_KINDS = ("row.update", "row.create", "row.duplicate", "row.trash", "comment.create", "comment.resolve",
+_TABLE_KINDS = ("row.update", "row.update_many", "row.create", "row.duplicate", "row.trash", "comment.create", "comment.resolve",
                 "field.create", "field.update",
                 "record_layout.save", "record_form.save",
                 "field.type_change", "field.delete", "table.delete",
@@ -641,7 +642,7 @@ def _table_access_reasons(ctx, o):   # T2562
 # are exclusive, so order between entries never mattered, only against the high-risk gate).
 _KIND_CHECKS = {
     "row.update": _rows.field_reasons,
-    "row.create": _rows.field_reasons,
+    "row.create": _rows.field_reasons, "row.update_many": _rows.field_reasons,
     "field.update": _field_update_reasons,
     "field.create": _field_create_reasons,
     "table.create": _table_create_reasons,

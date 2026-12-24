@@ -42,7 +42,8 @@ import hashlib
 from fastapi import HTTPException
 
 from . import ai_data_tools as dt
-from . import ai_comments, ai_file_ops, ai_record_ops, proposal_comments
+from . import ai_comments, ai_file_ops, ai_record_ops, ai_row_many, proposal_comments, proposal_row_many
+from . import row_exact
 from .proposal_row_ops import MAX_TRASH
 from .ai_data_tools import ToolError
 
@@ -53,7 +54,7 @@ _CREATE_EP = "/api/baserow/tables/{table_id}/rows"
 _ADD_OPS = [("allowAddRow", "allowAdd"), ("allowCreateRecord", "allowAdd")]
 _NO_DELETE = ("tables, fields and pages are not deleted here; a RECORD is deleted with "
               "proposal.changes [{action:'delete', table, id}]")
-_ACTIONS = ("update", "create") + ai_record_ops.ACTIONS + ai_file_ops.ACTIONS + ai_comments.ACTIONS
+_ACTIONS = ("update", "create", ai_row_many.ACTION) + ai_record_ops.ACTIONS + ai_file_ops.ACTIONS + ai_comments.ACTIONS
 _NO_STRUCTURE = ("only records can be changed here (action " + ", ".join(repr(x) for x in _ACTIONS) + "); tables, fields, "
                  "pages and the menu are changed in the assistant's Designer mode, by a designer")
 NEXT = ("Nothing was changed yet. The person sees a card in this chat listing every change "
@@ -68,6 +69,7 @@ DESCRIPTION = (
     "proposal = {summary: one short sentence in the person's language, changes: [ "
     "{action:'update', table:<name or id>, id:<record id from edablo_search>, values:{<field name>: <new value>}} "
     "| {action:'create', table:<name or id>, values:{<field name>: <value>}} "
+    "| {action:'update_many', table:<name or id>, ids:[<record id>, ...], values:{<field name>: <new value>}} "
     "| {action:'attach_files', table, id, field:<file field that gets them>, files:[<file name>, ...]}: files the person "
     "attached in this chat "
     "| {action:'copy_files', table, id, field:<file field that gets them>, from:{table, id, field}, "
@@ -84,13 +86,15 @@ DESCRIPTION = (
     "stay, none is added twice; to move files, copy and remove them in one proposal; a new file "
     "comes from the chat, where the person attaches it; for a record that does not exist yet, propose the record first). duplicate copies the record as it is, files and links "
     "included; the card names the fields that stay empty; to change the copy, propose that after the person "
-    "applied it. delete: one entry per record, at most %d on one card and never with other actions; "
+    "applied it. update_many writes the SAME values into up to %d records on one card, with one Undo: use it for "
+    "more than a few records, alone in its proposal; the ids are ones you got from edablo_search for exactly what the "
+    "person asked (page through ALL of them with offset, never a part without saying so). delete: one entry per record, at most %d on one card and never with other actions; "
     "the records go to the trash and Undo brings them back. Delete only records the person asked to delete, and "
     "read them first. comment writes a comment on the record in the person's name; mention only the people the "
     "person asked to tell: each gets a notification, so such a comment is a proposal of its own, one per proposal. "
     "Comment ids come from edablo_comments. Changing tables, fields, pages or the menu is refused here. Read the record first (edablo_search / edablo_record), so the person "
     "sees the right one. If the answer lists reasons, fix them and propose again. "
-    "user_request = the person's words (only their sha256 is kept)." % (MAX_CHANGES, MAX_TRASH))
+    "user_request = the person's words (only their sha256 is kept)." % (MAX_CHANGES, proposal_row_many.MAX_ROWS, MAX_TRASH))
 
 
 def _show(v):
@@ -106,14 +110,30 @@ def _show(v):
         return ""
     if isinstance(v, list):
         return ", ".join(s for s in (_show(x) for x in v) if s)
-    return str(v)
+    return str(_whole(v))
+
+
+def _will(fields, title, v):
+    """The new value on the card; an option sent by its number is shown by its name (T2579)."""
+    f = next((x for x in fields if x.get("title") == title), {})
+    if f.get("uidt") not in ("SingleSelect", "MultiSelect"):
+        return _show(v)
+    names = {str(o.get("id")): o.get("title") or o.get("value") for o in f.get("options") or [] if isinstance(o, dict)}
+    return ", ".join(_show(names.get(str(x)) or x) for x in (v if isinstance(v, list) else [v]))
+
+
+def _whole(v):
+    """T2579: a number is read as 3.0 also from a field without decimals, and written back
+    like that it is refused ("too many decimals"). A whole number is a whole number."""
+    return int(v) if isinstance(v, float) and v.is_integer() else v
 
 
 def write_shape(uidt, v):
     """A value as the record route READS it -> the shape a PATCH WRITES back (Undo's
     restore): a select option by its id, links and multi-selects as id lists, people as
-    [{id}]. The panel's display shapes ({id, value, color}, [{id, value}]) are not
-    what Baserow takes for every type. Mirrored in DataProposalCard.jsx (writeShape)."""
+    [{id}]. `v` is a cell of row_exact.exact (T2579): the plain read has no option ids.
+    Mirrored in state/proposalProbe.js (writeShape)."""
+    v = _whole(v)
     if uidt == "SingleSelect":
         return v.get("id") if isinstance(v, dict) else v
     if uidt in ("MultiSelect", "LinkToAnotherRecord"):
@@ -248,6 +268,8 @@ def _changes_of(prop):
     gone = [_action(c) == "delete" for c in changes]
     if any(gone) and not all(gone):
         raise ToolError("Not proposed: " + ai_record_ops.ALONE + ".")
+    if len(changes) > 1 and any(_action(c) == ai_row_many.ACTION for c in changes):   # T2579
+        raise ToolError("Not proposed: " + proposal_row_many.ALONE + ".")
     top = MAX_TRASH if any(gone) else MAX_CHANGES
     if len(changes) > top:
         raise ToolError("Not proposed: %d changes is more than %d -- propose fewer at a time."
@@ -271,6 +293,12 @@ def build(current, prop):
             if made and any(o["kind"] == "row.trash" and o["target"] == made[0]["target"] for o in ops):
                 reasons.append("%s: %s is named twice" % (where, made[1]["record"]))
             elif made:
+                ops.append(made[0])
+                lines.append(made[1])
+            continue
+        if action == ai_row_many.ACTION:   # T2579: alone (_changes_of)
+            made = ai_row_many.step(current, c, where, reasons)
+            if made:
                 ops.append(made[0])
                 lines.append(made[1])
             continue
@@ -311,6 +339,11 @@ def build(current, prop):
             if row is None:
                 continue
             uidt = {f.get("title"): f.get("uidt") for f in fields}
+            row_exact.exact(current, tid, [f for f in fields if f.get("title") in payload], [row])   # T2579
+            dark = ai_row_many._dark(uidt, payload, [row], where)
+            if dark:
+                reasons.extend(dark)
+                continue
             shown = {k: row.get(k) for k in payload}
             before = {k: write_shape(uidt.get(k), shown[k]) for k in payload}
             if not _validate(current, tid, payload, rid, where, reasons):
@@ -322,7 +355,7 @@ def build(current, prop):
                         "payload": payload})
             lines.append({"action": "update", "table": title, "tableId": tid, "rowId": rid,
                           "record": name or "#%d" % rid, "link": dt.record_link(current, tid, rid),
-                          "fields": [{"field": k, "was": _show(shown.get(k)), "will": _show(v)}
+                          "fields": [{"field": k, "was": _show(shown.get(k)), "will": _will(fields, k, v)}
                                      for k, v in payload.items()]})
         else:
             where_ctx = widget_context(current, tid, _ADD_OPS, prefer=lambda p: ai_record_ops.undo_allowed(current, tid, p))
@@ -365,7 +398,7 @@ def propose(current, a):
     try:
         # T2248: the record names read above go with the proposal, so the review page says
         # record "B02" and not a row number (ops and lines are built in step, one each).
-        labels = {i: ln.get("record") for i, ln in enumerate(lines) if ln.get("action") != "create"}
+        labels = {i: ln.get("record") for i, ln in enumerate(lines) if ln.get("record")}
         r = ai_tools._run(rb.propose_core(body, current, lambda pid: rb.PREVIEW_PATH + pid, data_only=True,
                                           row_labels=labels))
     except HTTPException as e:

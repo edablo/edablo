@@ -410,7 +410,11 @@ def said(fn):
 
 
 check("message: files of this person, with their names", said(lambda: cf.attached(USER, [NEW["name"], NEW["name"]], "ask"))[0]
-      == [{"name": NEW["name"], "visible_name": "offer.pdf"}])
+      == [{"name": NEW["name"], "visible_name": "offer.pdf", "size": 5}])
+said_of = lambda **f: cf.note([dict({"name": "s.bin", "visible_name": "offer.pdf"}, **f)])  # noqa: E731
+check("message: the model reads the type and the size", '"type": "application/pdf", "size": "5 bytes"' in said_of(size=5)
+      and '"size": "2.0 KB"' in said_of(size=2048) and '"size": "3.5 MB"' in said_of(size=3670016))
+check("message: no ending and no size stored: unknown, and no size", '"type": "unknown"' in said_of(visible_name="x") and "size" not in said_of())
 check("message: another person's file, Designer mode, 11 files: 422", said(lambda: cf.attached(USER, [THEIRS["name"]], "ask"))[1] == 422
       and said(lambda: cf.attached(USER, [NEW["name"]], "design"))[1] == 422
       and said(lambda: cf.attached(USER, ["f%d" % i for i in range(11)], "ask"))[1] == 422)

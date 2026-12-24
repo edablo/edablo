@@ -132,9 +132,13 @@ def _rows(current):
         seen.append((table_id, row_ids, pageId, widgetId, current))
         if str(table_id) == "66":
             raise HTTPException(403, "no way to this table")
-        return R({"list": [{"id": 4, "Name": "a", "Status": {"id": 7, "value": "Open"},
+        return R({"list": [{"id": 4, "Name": "a", "Status": "Open",   # the real shape: the text
+                           
                             "Links": [{"id": 1, "value": "x"}]}]})
     keep = rb.get_table_data, dt._fields
+    from backend import import_match, row_exact
+    import_match.snapshot = lambda tid, ids, titles, cur: {i: {"Status": 7} for i in ids}
+    row_exact._names = lambda fids: {2: {7: "Open"}}
     rb.get_table_data = data
     dt._fields = lambda c, t: [{"id": 1, "title": "Name", "uidt": "SingleLineText"},
                                {"id": 2, "title": "Status", "uidt": "SingleSelect"},

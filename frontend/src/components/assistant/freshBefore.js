@@ -3,9 +3,8 @@
 // reads right before applying (why: see its header). `read` is getBrRecord.
 // writeShape: read shape -> write shape. One copy, in state/proposalProbe.js -- the
 // apply uses the same function to tell whether a write that got no answer landed (T2146).
-import { writeShape } from '../../state/proposalProbe';
+import { writeShape, sameWritten } from '../../state/proposalProbe';
 
-const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 
 const READ_BATCH = 6;
 
@@ -17,11 +16,12 @@ export async function withFreshBefore(row, read) {
   const readOne = async (op) => {
     if (op.kind !== 'row.update') return op;
     const t = op.target || {};
-    const cur = await read(t.tableId, t.rowId);
+    const cur = await read(t.tableId, t.rowId, null, null, { exact: true });   // T2579: with the option ids
     const before = {};
     for (const k of Object.keys(op.payload || {})) {
-      before[k] = writeShape(t.before?.[k], cur?.[k] ?? null);
-      if (t.before && !same(t.before[k], before[k])) moved.push(k);
+      // A field the record does not answer for keeps the value the server read.
+      before[k] = cur && k in cur ? writeShape(t.before?.[k], cur[k]) : (t.before?.[k] ?? null);
+      if (t.before && !sameWritten(t.before[k], cur?.[k] ?? null)) moved.push(k);
     }
     return { ...op, target: { ...t, before } };
   };

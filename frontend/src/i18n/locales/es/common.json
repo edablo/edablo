@@ -494,6 +494,7 @@
     "unresolve": "Reabrir",
     "edit": "Editar",
     "delete": "Eliminar",
+    "onlyNewest": "Solo se muestran los {{n}} comentarios más recientes.",
     "loadFailed": "No se han podido cargar los comentarios.",
     "postFailed": "No se ha podido publicar el comentario: {{reason}}",
     "saveFailed": "No se ha podido guardar el comentario: {{reason}}",

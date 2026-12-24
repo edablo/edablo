@@ -18,7 +18,7 @@
 from fastapi import HTTPException
 
 from . import ai_data_tools as dt
-from . import ai_comments, ai_file_ops
+from . import ai_comments, ai_file_ops, ai_row_many
 from .proposal_comments import KINDS as COMMENT_KINDS
 from .proposal_row_ops import ASSISTANT_KINDS
 
@@ -126,6 +126,8 @@ def step(current, change, where, reasons):
 
 def headline(lines):
     """What a deletion is called, or None. Not the model's sentence: it could say less."""
+    if len(lines) == 1 and lines[0]["action"] == ai_row_many.ACTION:   # T2579
+        return ai_row_many.headline(lines[0])
     if not lines or any(ln["action"] != "delete" for ln in lines):
         return None
     tables = list(dict.fromkeys(ln["table"] for ln in lines))
@@ -154,6 +156,8 @@ def refresh(current, proposal):
         if isinstance(op, dict) and op.get("kind") in COMMENT_KINDS:   # T2578
             moved = ai_comments.stale(current, op)
             reasons += [moved] if moved else []
+        if isinstance(op, dict) and op.get("kind") == ai_row_many.KIND:   # T2579
+            reasons += ai_row_many.stale(current, op)
         if not isinstance(op, dict) or op.get("kind") != "row.trash":
             continue
         t, why = op.get("target") or {}, []

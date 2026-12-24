@@ -44,4 +44,5 @@ Comments cannot be added to a form.
 - If you edit a comment, only the people you newly mention get a notification.
 - Edited comments are marked **edited**.
 - New comments appear without reloading the page.
+- A record shows its newest 500 comments. When there are older ones, a line above the comments says so.
 - You cannot type in the box while designing the card.

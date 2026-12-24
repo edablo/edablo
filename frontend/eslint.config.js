@@ -194,6 +194,7 @@ module.exports = [
       'src/components/table/SelectionActions.jsx',        // T2035: 'Set field values' on the SELECTED rows -- one PATCH per row (field gates apply per row), all rows recorded as ONE undoStore step.
       'src/hooks/useActions.js',                          // 'Set field values' action button: T1528. Deliberately NOT routed through commitField: that writes ONE field per call, and this action's point is that a partly permitted set applies NOTHING (the server refuses the body as a unit -- measured 2026-09-11). N commitField calls would be N patches, N undo steps, and a half-applied record on the first refusal.
       'src/state/proposalExecutors.js',                   // T2153: exec* carved out of proposalApply.js -- the write helpers travelled with them
+      'src/state/proposalRowMany.js',                     // T2579: the bulk edit of a proposal and its Undo, same reason
       'src/state/proposalInverse.js',                     // T2153: runInverse carved out of proposalApply.js, same reason
       'src/state/proposalApply.js',                       // T1754: THE registrar for every AI feature's apply -- one undoStore step per proposal, and the same collected inverses roll back a partial failure. It is here so the AI features can come OFF this list: they stop importing write helpers the moment their apply goes through it (AiExtractModal did, in that commit). A single entry replacing four is the direction this list should move.
       'src/components/RecordLayoutDesigner.jsx',          // sample-record commit: T136 S2

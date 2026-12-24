@@ -103,6 +103,7 @@
       "search": "Przeszukuję Twoje dane",
       "record": "Czytam rekord",
       "comments": "Czytam komentarze",
+      "buttons": "Sprawdzam przyciski rekordu",
       "location": "Szukam miejsca",
       "other": "Pracuję"
     }
@@ -147,7 +148,22 @@
     "commentReplyTo": "Odpowiedź na",
     "commentNotify": "Powiadomienie dostanie: {{names}}. Cofnięcie usuwa komentarz, nie powiadomienie.",
     "commentNobody": "Nikt nie dostanie powiadomienia.",
-    "commentSilent": "Wspomniani bez powiadomienia: {{names}}"
+    "commentSilent": "Wspomniani bez powiadomienia: {{names}}",
+    "manyHead_one": "{{table}}: {{count}} rekord",
+    "manyHead_few": "{{table}}: {{count}} rekordy",
+    "manyHead_many": "{{table}}: {{count}} rekordów",
+    "manyHead_other": "{{table}}: {{count}} rekordów",
+    "manyMore": "i {{count}} więcej",
+    "manyOther_one": "i {{count}} inna wartość",
+    "manyOther_few": "i {{count}} inne wartości",
+    "manyOther_many": "i {{count}} innych wartości",
+    "manyOther_other": "i {{count}} innej wartości",
+    "manySame_one": "{{count}} rekord ma już tę wartość i zostaje bez zmian.",
+    "manySame_few": "{{count}} rekordy mają już tę wartość i zostają bez zmian.",
+    "manySame_many": "{{count}} rekordów ma już tę wartość i zostaje bez zmian.",
+    "manySame_other": "{{count}} rekordów ma już tę wartość i zostaje bez zmian.",
+    "manyQuiet": "Przy zmianie wielu rekordów nikt nie dostaje powiadomienia.",
+    "buttonYours": "Przycisk naciskasz Ty. Asystent go nie naciska."
   },
   "thread": {
     "loading": "Ładowanie...",

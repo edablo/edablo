@@ -108,8 +108,10 @@ async function undoFromTab(id, ended, inverseOps, takeBack, undoable, tab) {
   if (undoable && (row?.inverse_ops || []).length >= (inverseOps() || []).length) {
     const r = await undoStored(row);
     tab.back = r.ok;
-    if (r.ok && !r.message) return;
-    fail(r.unsaved && r.retry ? `${r.message} Undo again to save it.` : r.message, { retry: r.retry, done: r.ok });
+    // T2579: `info` = what was put back and what was left (many records, a type Undo).
+    const said = r.message || r.info;
+    if (r.ok && !said) return;
+    fail(r.unsaved && r.retry ? `${said} Undo again to save it.` : said, { retry: r.retry, done: r.ok });
   }
   await takeBack().catch(e => fail(`${e?.message || 'Undo incomplete'}. The AI proposal still reads as ${row?.status || 'applied'}.`, { retry: !!e?.canPass }));
   tab.back = tab.own = true;
@@ -236,7 +238,7 @@ export async function undoStored(row) {
   // precheck: every inverse is asked first, so a proposal is undone WHOLE or not at all.
   const { rolledBack, stranded, refused, notes = [] } = await runInverseOps(inv, provenanceHeaders(asProposal(row)), { precheck: true });
   if (refused) {
-    const edited = stranded.some(s => s.error?.status === 409);
+    const edited = stranded.some(s => s.error?.status === 409 && !s.error.named);   // named: the message says why, per record
     return { ok: false, retry: stranded.every(s => couldPass(s.error)),
              message: (edited ? 'Something this proposal changed was edited by hand afterwards. ' : '')
                     + 'Nothing was undone: ' + stranded.map(s => s.error?.message).filter(Boolean).join('; ') + '.' };
@@ -252,7 +254,7 @@ export async function undoStored(row) {
   try {
     await report(row.id, 'undone');
   } catch (e) {
-    return { ok: true, unsaved: true, retry: couldPass(e), message: `Undone, but the status could not be saved (${e?.message || 'error'}).` };
+    return { ok: true, unsaved: true, retry: couldPass(e), message: `Undone, but the status could not be saved (${e?.message || 'error'}).${notes.length ? ` ${notes.join(' ')}` : ''}` };
   }
   // T2146: the undo of a FAILED proposal takes back what was recorded -- not the
   // step that got no answer, which nobody could write an inverse for.

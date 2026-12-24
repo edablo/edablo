@@ -32,6 +32,7 @@ from fastapi import HTTPException  # noqa: E402
 
 from backend import ai_file_ops  # noqa: E402
 from backend import ai_data_tools as dt  # noqa: E402
+from backend import import_match, row_exact  # noqa: E402
 from backend import ai_data_write as dw  # noqa: E402
 from backend import baserow_rows_common, permissions, router_ai_builder as rb, router_baserow, validate  # noqa: E402
 from backend import proposal_inverse  # noqa: E402
@@ -61,9 +62,9 @@ FIELDS = {10: [{"id": "field_1", "title": "Numer", "uidt": "SingleLineText", "pr
                {"id": "field_4", "title": "Suma", "uidt": "FormulaNumber"},
                {"id": "field_5", "title": "Pliki", "uidt": "Attachment"},
                {"id": "field_6", "title": "Cena", "uidt": "Number"}]}
-ROWS = {(10, 7): {"id": 7, "Numer": "Z. 1379", "Status": {"id": 1, "value": "Nowe", "color": "blue"},
+ROWS = {(10, 7): {"id": 7, "Numer": "Z. 1379", "Status": "Nowe",
                   "Uwagi": "", "Cena": 100},
-        (10, 8): {"id": 8, "Numer": "Z. TAJNE", "Status": {"id": 1, "value": "Nowe", "color": "blue"},
+        (10, 8): {"id": 8, "Numer": "Z. TAJNE", "Status": "Nowe",
                   "Uwagi": "poufne-uwagi-8", "Cena": 999}}
 EDIT_BLOCKED = {10: {"field_6"}}
 VERR = {}
@@ -97,6 +98,9 @@ def fake_record(table_id, row_id, pageId=None, widgetId=None, current=None):
 
 
 router_baserow.get_table_record = fake_record
+# T2579: the record route gives a select as its text (the real shape); its option id is read apart.
+import_match.snapshot = lambda tid, ids, titles, current: {i: {t: {"Status": 1}[t] for t in titles} for i in ids}
+row_exact._names = lambda fids: {f: {1: "Nowe"} for f in fids}
 
 
 def fake_validate(tid, payload, tenant_id=None, row_id=None, roles=None, is_automation=False, current=None):

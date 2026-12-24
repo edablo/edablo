@@ -494,6 +494,7 @@
     "unresolve": "Wieder öffnen",
     "edit": "Bearbeiten",
     "delete": "Löschen",
+    "onlyNewest": "Nur die neuesten {{n}} Kommentare werden angezeigt.",
     "loadFailed": "Kommentare konnten nicht geladen werden.",
     "postFailed": "Kommentar konnte nicht gesendet werden: {{reason}}",
     "saveFailed": "Kommentar konnte nicht gespeichert werden: {{reason}}",

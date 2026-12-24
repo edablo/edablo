@@ -494,6 +494,7 @@
     "unresolve": "Unresolve",
     "edit": "Edit",
     "delete": "Delete",
+    "onlyNewest": "Only the newest {{n}} comments are shown.",
     "loadFailed": "Could not load comments.",
     "postFailed": "Could not post comment: {{reason}}",
     "saveFailed": "Could not save comment: {{reason}}",

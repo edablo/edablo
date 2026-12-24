@@ -31,7 +31,7 @@ from .tenant_context import require_table_in_tenant, require_table_for_row_delet
 from .tenant_ids import request_int   # T2513
 from .audit import log_change, rekey_changes, log_changes_bulk, _actor as _audit_actor, audit_new_value as _audit_new_value   # T1429: a file logs what was STORED
 from . import write_jobs
-from . import import_match as _imp   # T2433: modes + the key checks the preview shares
+from . import import_match as _imp, row_exact as _exact   # T2433: modes + the key checks the preview shares
 from .channel_ctx import get_data_root_override, set_data_root_override, reset_data_root_override   # T1162
 from .validate import validate_write
 from .write_fairshare import heavy_write_slot
@@ -1106,7 +1106,7 @@ def bulk_patch_table_rows(
     carry the acting user's identity (_br_as_user), audit is logged per row,
     and blocked fields are stripped from the echoed rows. Documented deltas vs
     the single-row path: the audit 'old' side comes from ONE raw PG snapshot
-    (field_<id>-keyed; m2m fields absent) and every written field is logged
+    (field_<id>-keyed; links, multi-selects and people as ids, T2579) and every written field is logged
     without an old-vs-new diff; the T49 assignee-notify hook is intentionally
     skipped (a mass edit must not fan out notifications). A Baserow-side failure
     mid-way through a >200-row multi-chunk run can leave earlier chunks applied;
@@ -1154,7 +1154,7 @@ def bulk_patch_table_rows(
         raise HTTPException(status_code=422, detail={**_rejected[0], "rows": _rejected})
     if not norm:
         return JSONResponse({"items": []})
-    olds = _pg_rows_raw(tid, [rid for rid, _ in norm]) or {}
+    olds = _exact.with_junctions(tid, norm, _pg_rows_raw(tid, [rid for rid, _ in norm]) or {}, _t2c, current)   # T2579
 
     # T1116 S4: same accept-don't-await treatment as bulk-delete. Both callers of
     # bulkPatchBrRows ignore the echoed rows -- useTableData refetches the touched

@@ -413,8 +413,10 @@ export const moveBrRow = (tableId, rowId, beforeId = null, pageId = null, widget
 
 /** Single row by integer ID. opts.silent -> background fetch (prefetch / SWR
  *  revalidate): a transient failure must not raise the offline overlay. */
+// T2579: opts.exact -- selects as {id, value}, decimals as text: what a write takes back.
 export const getBrRecord = (tableId, rowId, pageId = null, widgetId = null, opts = {}) =>
-  apiGet(`/api/baserow/tables/${tableId}/data/${rowId}` + ((pageId && widgetId) ? `?pageId=${encodeURIComponent(pageId)}&widgetId=${encodeURIComponent(widgetId)}` : ``), opts.silent ? { noOfflineReport: true } : {});
+  apiGet(`/api/baserow/tables/${tableId}/data/${rowId}`
+    + ((pageId && widgetId) ? `?pageId=${encodeURIComponent(pageId)}&widgetId=${encodeURIComponent(widgetId)}${opts.exact ? '&exact=1' : ''}` : (opts.exact ? '?exact=1' : '')), opts.silent ? { noOfflineReport: true } : {});
 
 /** Add a link-row relationship.
  *  T292: counted as an in-flight link write for the whole round-trip, so the
@@ -631,9 +633,10 @@ export const restoreBrRows = async (tableId, ids, { onProgress, concurrency = 6 
  *  (_BR_WRITE_TIMEOUT, 150 s) -- when the client gives up first, the write is
  *  still running and the UI has to guess. Measured cost of a 200-row link_row
  *  fill on a formula-heavy table is ~27-30 s idle and more under load. */
-export const bulkPatchBrRows = (tableId, items, pageId = null, widgetId = null, { mode } = {}) =>
+export const bulkPatchBrRows = (tableId, items, pageId = null, widgetId = null, { mode, headers } = {}) =>
   apiFetch(`/api/baserow/tables/${tableId}/rows/bulk-patch` + _ctxQS(pageId, widgetId), {
     method: 'POST',
+    ...(headers ? { headers } : {}),   // T2579: the provenance of an AI proposal
     body: JSON.stringify(mode ? { items, mode } : { items }),
     // 180s was chosen for the SYNCHRONOUS path, where the client has to outlast
     // the whole write. In async mode the server answers as soon as it has

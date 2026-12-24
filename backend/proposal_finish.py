@@ -124,7 +124,7 @@ class Live(pf.Structure):
         from .ai_data_tools import _json
         from .router_baserow import get_table_record
         try:
-            row = _json(get_table_record(table_id=str(_tid(target)), row_id=rid, pageId=target.get("pageId"),
+            row = _json(get_table_record(table_id=str(_tid(target)), row_id=rid, exact=1, pageId=target.get("pageId"),
                                          widgetId=target.get("widgetId"), current=self.current))
         except HTTPException as e:
             if e.status_code in (403, 404):
@@ -196,6 +196,13 @@ class _Rebuild:
             return None
         return {"kind": "row.patch", "tableId": me[0], "rowId": me[1], "restore": {}, "applied": op.get("payload"),
                 "pageId": t.get("pageId"), "widgetId": t.get("widgetId")}
+
+    def row_update_many(self, op, _shown):   # T2579: one write of this proposal on every record, no more
+        t = op["target"]
+        if sorted((tid, rid) for a, tid, rid in self.writes if a == "update") != \
+                sorted((_tid(t), _int(r["id"])) for r in t["rows"]):
+            return None
+        return {"kind": "row.patch_many", "tableId": _tid(t), "pageId": t.get("pageId"), "widgetId": t.get("widgetId")}
 
     def row_create(self, op, _shown):
         t = op["target"]
@@ -299,6 +306,7 @@ class _Rebuild:
 
 _STEPS = {
     "row.update": _Rebuild.row_update, "row.create": _Rebuild.row_create,
+    "row.update_many": _Rebuild.row_update_many,
     "row.duplicate": _Rebuild.row_create, "row.trash": _Rebuild.row_trash,
     "comment.create": _Rebuild.comment_create, "comment.resolve": _Rebuild.comment_resolve,
     "table.create": _Rebuild.table_create, "field.create": _Rebuild.field_create,

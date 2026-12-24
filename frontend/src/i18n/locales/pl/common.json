@@ -522,6 +522,7 @@
     "unresolve": "Cofnij rozwiązanie",
     "edit": "Edytuj",
     "delete": "Usuń",
+    "onlyNewest": "Widać tylko {{n}} najnowszych komentarzy.",
     "loadFailed": "Nie udało się wczytać komentarzy.",
     "postFailed": "Nie udało się dodać komentarza: {{reason}}",
     "saveFailed": "Nie udało się zapisać komentarza: {{reason}}",

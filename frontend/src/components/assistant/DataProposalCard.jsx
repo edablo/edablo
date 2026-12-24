@@ -19,7 +19,7 @@
 // instead of being silently overwritten later.
 //
 // ONE LINE PER CHANGE, by its `action` (T2577): create, update, files, duplicate, delete,
-// comment, resolve_comment. The server makes the lines (ai_data_write, ai_file_ops, ai_record_ops, ai_comments); a new action adds
+// comment, resolve_comment, update_many (T2579, ManyChange). The server makes the lines (ai_data_write, ai_file_ops, ai_record_ops, ai_comments); a new action adds
 // its head to LineHead and, when it needs more than fields and files, a block under it.
 // A deletion never comes with another action, so it turns the whole card red.
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -32,6 +32,7 @@ import { AI_PROPOSAL_EVENT } from '../../hooks/useAppSSE';
 import useOpenRecordLink from './useOpenRecordLink';
 import { StatusChip } from '../AiProposalBits';
 import CommentChange from './CommentChange';
+import ManyChange from './ManyChange';
 import { withFreshBefore } from './freshBefore';
 import { safeHref } from '../../utils/safeUrl';
 import { isRealOwner } from '../../utils/roles';
@@ -40,12 +41,13 @@ import { useAuth } from '../../context/AuthContext';
 const COMMENTS = ['comment', 'resolve_comment'];   // T2578
 const RED = 'bg-danger text-white hover:opacity-90';
 
-function RecordLink({ link, name, open }) {
+export function RecordLink({ link, name, open }) {
   return link ? <a href={safeHref(link)} onClick={e => open(e, link)} className="text-accent hover:underline">{name}</a> : name;
 }
 
 function LineHead({ c, open, t }) {
   if (c.action === 'create') return t('card.newRecordIn', { table: c.table });
+  if (c.action === 'update_many') return t('card.manyHead', { count: c.count, table: c.table });   // T2579
   return <>{c.table} · {c.action === 'duplicate' && `${t('card.copyOf')} `}<RecordLink link={c.link} name={c.record} open={open} /></>;
 }
 
@@ -104,7 +106,7 @@ export default function DataProposalCard({ proposal, onNavigate }) {
       const row = live || await refresh();
       if (!row) { setNote(t('card.unreadable')); return; }
       const r = await fn(row);
-      if (r?.message) setNote(r.message);
+      if (r?.message || r?.info) setNote(r.message || r.info);   // T2579: info = what an Undo left
     } catch (e) {
       setNote(e?.message || t('card.generic'));
     } finally {
@@ -155,10 +157,11 @@ export default function DataProposalCard({ proposal, onNavigate }) {
                 {c.empty?.length > 0 && <div data-assistant-copy-empty="1">{t('card.copyEmpty', { fields: c.empty.join(', ') })}</div>}
               </div>
             )}
+            {c.action === 'update_many' && <ManyChange c={c} open={openLink} />}
             {COMMENTS.includes(c.action) && <CommentChange c={c} />}
             {c.no_undo && <div className="pl-3 text-fg-2" data-assistant-no-undo="1">{t('card.noUndo')}</div>}
             <ul className="pl-3 space-y-0.5">
-              {(c.fields || []).map((f, j) => (
+              {c.action !== 'update_many' && (c.fields || []).map((f, j) => (
                 <li key={j} className="break-words" data-assistant-field={f.field}>
                   <span className="text-fg-muted">{f.field}: </span>
                   {c.action !== 'create' && (

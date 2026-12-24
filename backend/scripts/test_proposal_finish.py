@@ -258,7 +258,7 @@ class Db(real[1]):
         return [(1,)] if self.touched else []
 
 
-def record(table_id, row_id, pageId=None, widgetId=None, current=None):
+def record(table_id, row_id, pageId=None, widgetId=None, exact=0, current=None):
     if row_id == 404:
         raise HTTPException(404, "Row not found")
     if row_id == 503:

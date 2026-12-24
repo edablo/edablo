@@ -38,7 +38,7 @@ What it may read:
 - It always keeps to the rows that lists on your pages show. So it may know less than you find by hand.
 - The owner's question is answered from all data.
 
-It cannot send mails or change tables. It can propose a change to a record, a copy, a deletion, a change of files or a comment. You decide on each one.
+It cannot send mails or change tables. It can propose a change to a record, the same change in many records, a copy, a deletion, a change of files or a comment. You decide on each one. It can also show you a button of a record. You press it.
 
 ### Let it change a record
 
@@ -54,6 +54,18 @@ Ask for it: "Set booking BK-2026-2001 to Returned." The assistant shows a card w
 One card holds at most 10 changes (20 when it deletes records). If a value changed since the card was made, the card tells you. The history of the record shows your name with the note that AI was used.
 
 The assistant refuses what you could not do by hand, and says why: fields that you may only read, formulas and other computed fields, records that you cannot open, and new records where no page in your menu lets you add one.
+
+### Change many records at once
+
+"Set all bookings of June that are still open to Closed." The assistant finds the records and makes one card for all of them. The card says how many records it changes, names the first ones, and shows what they hold now and what they will hold.
+
+- One card writes the same values into at most 200 records. For more, apply the first card and ask for the rest.
+- You need a page that gives you **Bulk edit** for this table. Without it the assistant can still change records one by one, at most 10 on a card.
+- Records that hold the value already are left out. The card counts them.
+- All records are changed or none. When one of them was changed, renamed or deleted after the card was made, nothing is changed and the card names it. Ask again for a new card.
+- **Undo** gives every record its own earlier value back. Records that somebody changed meanwhile stay as they are. The card names them and says why. This works for every type of field you can fill in, also tags, links and people.
+- A field whose value nobody can read, for example a password, is refused. Change it on the record.
+- Nobody gets a notification, also not a person who becomes responsible for a record. This is the same when you change many records in a table yourself.
 
 ### Let it duplicate a record
 
@@ -99,7 +111,7 @@ Press the paperclip **Attach files**, drop files on the panel or paste them. The
 
 ### Read and write comments
 
-"What was said about booking BK-2026-2001?" The assistant reads the comments of a record that you can open.
+"What was said about booking BK-2026-2001?" The assistant reads the comments of a record that you can open. It reads the newest 50 or fewer, and says when there are older ones.
 
 It can also write a comment, answer one, and mark one as resolved or open again:
 
@@ -114,6 +126,16 @@ The card shows the whole text and who gets a notification. The comment is posted
 - Somebody who cannot open the record gets no notification. The card names them too.
 - **Undo** removes the comment. It does not take the notification back.
 - When somebody edited or answered the comment meanwhile, **Undo** leaves it and tells you.
+
+### Press a button of a record
+
+A record card can have [buttons](../record-card/buttons.md), for example one that starts an automation or makes a document. "Send the confirmation for booking BK-2026-2001." The assistant shows the button of that record in the chat. **You press it.** The assistant never does, and it does not know whether you did.
+
+- You see only buttons that you may press on the record card itself, for this record.
+- When two different buttons of the record have the same name, the chat shows both. Next to each stands its place on the card: the section, and the layout when there are several.
+- A button that asks for a confirmation asks here too.
+- A button that deletes the record is not shown. Ask the assistant to delete the record: that card has **Undo**.
+- What a button sends cannot be taken back in the chat.
 
 ![A proposed change to a booking, waiting for Apply or Reject](../../../screenshots/admin-assistant-change.png)
 

@@ -14,7 +14,7 @@ const resolveUrl = '/api/comments/{comment_id}/resolve';
 export async function runCommentInverse(inv, headers) {
   const blocked = await commentUndoBlocked(inv);
   if (blocked) throw blocked;
-  const now = (await thread(inv.tableId, inv.rowId)).find(c => c.id === inv.commentId);
+  const now = (await thread(inv.tableId, inv.rowId, inv.commentId)).find(c => c.id === inv.commentId);
   if (!now || (inv.kind === 'comment.set_resolved' && now.resolved === !!inv.resolved)) return { unchanged: true };
   if (inv.kind === 'comment.delete') return apiDelete(`/api/comments/${inv.commentId}`, undefined, { headers });
   return apiPost(buildUrl({ kind: inv.kind, endpoint: resolveUrl, target: inv }), { resolved: !!inv.resolved }, { headers });
@@ -48,7 +48,7 @@ export async function execCommentResolve(op, ctx = {}) {
   try {
     await go();
   } catch (e) {
-    const now = outcomeUnknown(e) ? await thread(tableId, rowId).catch(() => []) : [];
+    const now = outcomeUnknown(e) ? await thread(tableId, rowId, commentId).catch(() => []) : [];
     if (now.find(c => c.id === commentId)?.resolved !== op.payload.resolved) throw e;
   }
   const inverse = { kind: 'comment.set_resolved', tableId, rowId, commentId, resolved: !op.payload.resolved };

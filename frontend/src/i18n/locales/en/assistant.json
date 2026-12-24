@@ -97,6 +97,7 @@
       "search": "Searching your data",
       "record": "Reading a record",
       "comments": "Reading the comments",
+      "buttons": "Looking at the buttons of the record",
       "location": "Looking up the place",
       "other": "Working"
     }
@@ -139,7 +140,16 @@
     "commentReplyTo": "Reply to",
     "commentNotify": "Gets a notification: {{names}}. Undo removes the comment, not the notification.",
     "commentNobody": "Nobody gets a notification.",
-    "commentSilent": "Mentioned without a notification: {{names}}"
+    "commentSilent": "Mentioned without a notification: {{names}}",
+    "manyHead_one": "{{table}}: {{count}} record",
+    "manyHead_other": "{{table}}: {{count}} records",
+    "manyMore": "and {{count}} more",
+    "manyOther_one": "and {{count}} other value",
+    "manyOther_other": "and {{count}} other values",
+    "manySame_one": "{{count}} record holds this already and is left out.",
+    "manySame_other": "{{count}} records hold this already and are left out.",
+    "manyQuiet": "Nobody is notified of a change of many records.",
+    "buttonYours": "You press it. The assistant does not."
   },
   "thread": {
     "loading": "Loading...",

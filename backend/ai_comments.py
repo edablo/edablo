@@ -54,10 +54,11 @@ def _names(current):
     return {u["email"]: u["name"] for u in list_tenant_users(current["tenant_id"]) if u["active"] and u["email"]}
 
 
-def _thread(current, tid, rid):
-    """The comments of a record as router_comments gives them, or a ToolError."""
+def _thread(current, tid, rid, only=None):
+    """{items, more} of a record as router_comments gives them, or a ToolError. `only` = one
+    comment (and its answers), also when it is too old for the list."""
     try:
-        return router_comments.list_comments(table_id=tid, row_id=rid, current=current)["items"]
+        return router_comments.list_comments(table_id=tid, row_id=rid, comment_id=only, current=current)
     except HTTPException as e:
         if e.status_code in (403, 404):
             raise ToolError("the comments of this record are outside what you may see")
@@ -76,7 +77,8 @@ def read(current, table, id):   # noqa: A002 -- the tool's own argument name
     rec = ai_file_ops._record(current, {"table": tid, "id": id}, "record", reasons)
     if rec is None:
         raise ToolError("; ".join(reasons))
-    items, names = _thread(current, tid, rec[4]), _names(current)
+    got, names = _thread(current, tid, rec[4]), _names(current)
+    items = got["items"]
     out, size = [], 0
     for c in reversed(items[-MAX_SHOWN:]):
         one = {"id": c["id"], "author": names.get(c["author"], c["author"]),
@@ -90,8 +92,9 @@ def read(current, table, id):   # noqa: A002 -- the tool's own argument name
         out.append(one)
     ans = {"table": title, "record": rec[5], "link": dt.record_link(current, tid, rec[4]), "comments": out[::-1],
            "user_data": _NOTE}
-    if len(out) < len(items):
-        ans["note"] = "The newest %d of %d comments; say that older ones were not shown if it matters." % (len(out), len(items))
+    if len(out) < len(items) or got.get("more"):
+        ans["note"] = "The newest %d of %s%d comments; say that older ones were not shown if it matters." % (
+            len(out), "more than " if got.get("more") else "", len(items))
     return ans
 
 
@@ -156,8 +159,16 @@ def _notified(current, body, tid, rid):
     return told, sorted(asked - set(told))
 
 
-def _find(items, cid, where, what, reasons):
-    hit = next((c for c in items if c["id"] == number(cid)), None) if number(cid) is not None else None
+def _one(current, tid, rid, cid):
+    """The comment `cid` of this record, or None."""
+    cid = number(cid)
+    if cid is None or not 0 < cid < 2 ** 63:
+        return None
+    return next((c for c in _thread(current, tid, rid, cid)["items"] if c["id"] == cid), None)
+
+
+def _find(current, tid, rid, cid, where, what, reasons):
+    hit = _one(current, tid, rid, cid)
     if hit is None:
         reasons.append("%s: %s must be the id of a comment on this record (from %s)" % (where, what, READ_TOOL))
     return hit
@@ -170,7 +181,7 @@ def step(current, change, where, reasons):
         return None
     tid, title, _fields, _row, rid, record = rec
     try:
-        items = _thread(current, tid, rid)
+        _thread(current, tid, rid)   # may this person read the comments of this record?
     except ToolError as e:
         reasons.append("%s: %s" % (where, e))
         return None
@@ -179,7 +190,7 @@ def step(current, change, where, reasons):
     line = {"action": change["action"], "table": title, "tableId": tid, "rowId": rid, "record": record,
             "link": dt.record_link(current, tid, rid), "fields": []}
     if change["action"] == "resolve_comment":
-        c = _find(items, change.get("comment"), where, "comment", reasons)
+        c = _find(current, tid, rid, change.get("comment"), where, "comment", reasons)
         to = change.get("resolved", True)
         if not isinstance(to, bool):
             reasons.append("%s: resolved must be true or false" % where)
@@ -202,7 +213,7 @@ def step(current, change, where, reasons):
     mentioned = _mentioned(current, change.get("mention"), where, reasons)
     parent = None
     if change.get("reply_to") is not None:
-        parent = _find(items, change["reply_to"], where, "reply_to", reasons)
+        parent = _find(current, tid, rid, change["reply_to"], where, "reply_to", reasons)
         if parent is None:
             return None
     if mentioned is None:
@@ -233,16 +244,16 @@ def stale(current, op):
     if rec is None:
         return "%s is no longer there for you" % t["record"]
     try:
-        items = {c["id"]: c for c in _thread(current, rec[0], rec[4])}
+        asked = t["commentId"] if op["kind"] == "comment.resolve" else p.get("parent_comment_id")
+        c = _one(current, rec[0], rec[4], asked)
     except ToolError as e:
         return str(e)
     if op["kind"] == "comment.resolve":
-        c = items.get(number(t["commentId"]))
         if c is None:
             return "the comment on %s was deleted" % t["record"]
         return "the comment on %s is already %s" % (t["record"], "resolved" if p["resolved"] else "open") \
             if c["resolved"] is p["resolved"] else None
-    if p.get("parent_comment_id") is not None and number(p["parent_comment_id"]) not in items:
+    if asked is not None and c is None:
         return "the comment you reply to was deleted"
     told, _silent = _notified(current, p["body"], rec[0], rec[4])
     if set(told) != {x["login"] for x in t["notify"]}:

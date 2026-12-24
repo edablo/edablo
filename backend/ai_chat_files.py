@@ -13,6 +13,7 @@
 # A person may upload here only when there is a file field they may write (T1556: a role
 # that may add no files gets no storage). Retention: as the conversations.
 import json
+import mimetypes
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
@@ -145,10 +146,20 @@ def attached(current, names, mode):
     names = list(dict.fromkeys(names))
     if len(names) > MAX_PER_MESSAGE:
         no("At most %d files can go with one message." % MAX_PER_MESSAGE)
-    have = owned(current, names)
+    have = {f["name"]: f for f in _rows(current, " AND name = ANY(%s)", (names,), len(names))}
     if len(have) != len(names):
         no("An attached file is not there any more. Remove it and attach it again.")
     return [have[n] for n in names]
+
+
+def _about(f):
+    """One file as the model reads it: the names, the type its ending stands for, the size."""
+    size = f.get("size")
+    out = {"name": f.get("visible_name"), "file": f["name"],
+           "type": mimetypes.guess_type(str(f.get("visible_name") or f["name"]))[0] or "unknown"}
+    if isinstance(size, int):
+        out["size"] = "%.1f MB" % (size / 1048576) if size >= 1048576 else "%.1f KB" % (size / 1024) if size >= 1024 else "%d bytes" % size
+    return out
 
 
 def note(files):
@@ -158,7 +169,7 @@ def note(files):
     if not files:
         return ""
     return ("\n\n[Attached by the person to this message, not in any record yet; you cannot see inside: "
-            + json.dumps([{"name": f.get("visible_name"), "file": f["name"]} for f in files], ensure_ascii=False) + "]")
+            + json.dumps([_about(f) for f in files], ensure_ascii=False) + "]")
 
 
 def may_attach(current):

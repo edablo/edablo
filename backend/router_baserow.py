@@ -466,7 +466,9 @@ def _strip_and_mask(rows, field_rows, current, tid, pageId, widgetId):
 
 # ── GET /api/baserow/tables/{table_id}/data/{row_id} ────────────────
 @router.get("/api/baserow/tables/{table_id}/data/{row_id}")
-def get_table_record(table_id: str, row_id: int, pageId: str = None, widgetId: str = None, current=Depends(get_current_user)):
+def get_table_record(table_id: str, row_id: int, pageId: str = None, widgetId: str = None, exact: int = 0,
+                     current=Depends(get_current_user)):
+    # T2579: exact=1 -- selects, people and decimals with the values a write takes back (row_exact.py).
     # Perf (A, 2026-07-09): this single-record read used to hit Baserow REST
     # (_br_read), which recomputes the ENTIRE row -- resolving every
     # link/rollup/lookup/formula over all related rows -- so a content-heavy
@@ -492,6 +494,11 @@ def get_table_record(table_id: str, row_id: int, pageId: str = None, widgetId: s
     _rows = json.loads(_body).get("list", [])
     if not _rows:
         raise HTTPException(status_code=404, detail="Row not found")
+    if exact:
+        from .ai_data_tools import _fields
+        from .row_exact import exact as _exact
+        tid = request_int(table_id, "table id")
+        _exact(current, tid, _fields(current, tid), _rows)
     return JSONResponse(_rows[0])
 
 # T2274: a table drawn as a hierarchy keeps the FAMILY of every row a viewer filter

@@ -10,13 +10,19 @@ const check = (name, cond, d) => { cond ? pass++ : fail++; console.log((cond ? '
 
 let thread, log, lost;
 const reset = () => { thread = [{ id: 5, body: 'old', resolved: false, edited_at: null, parent_comment_id: null }]; log = []; lost = null; };
+// As the route: the newest 500, or one comment with its answers.
+const listed = (u) => {
+  const one = Number(new URL(u, 'http://x').searchParams.get('comment_id')) || null;
+  const mine = thread.filter(c => !one || c.id === one || c.parent_comment_id === one).map(c => ({ ...c }));
+  return { items: mine.slice(-500), more: mine.length > 500 };
+};
 const timeout = () => Object.assign(new Error('t'), { isTimeout: true });
 const ops = loadModule(path.join(SRC, 'state/proposalOps.js'), { inject: {} });
 const M = loadModule(path.join(SRC, 'state/proposalApply.js'), { inject: {
   undoStore: { recordAction: () => {} },
   assertOpAllowed: ops.assertOpAllowed, assertHighRiskAlone: ops.assertHighRiskAlone, buildUrl: ops.buildUrl,
   provenanceHeaders: () => ({ 'X-Edablo-Origin': 'ai' }), proposalLabel: () => 'AI',
-  apiGet: async (u) => (u.startsWith('/api/comments?') ? { items: thread.map(c => ({ ...c })) } : {}),
+  apiGet: async (u) => (u.startsWith('/api/comments?') ? listed(u) : {}),
   apiPatch: async () => ({}), apiPut: async () => ({}), putFieldMeta: async () => ({}),
   apiPost: async (url, body, o) => {
     log.push(['POST', url, o?.headers?.['X-Edablo-Origin']]);
@@ -56,6 +62,23 @@ const undo = (r) => runInverseOps(r.inverseOps, {}, { precheck: true });
     u = await undo(r);
     check(`comment: ${name} since, Undo leaves it and says so`, u.stranded.length && says.test(u.stranded[0].error.message) && thread.length >= 2 && !log.some(l => l[0] === 'DELETE'), u);
   }
+
+  // T2578: 500 others came after it -- not in the list any more, and still there.
+  const crowd = (from) => { for (let i = 0; i < 500; i++) thread.push({ id: from + i, body: 'x', resolved: false, edited_at: null, parent_comment_id: null }); };
+  reset();
+  r = await applyProposal({ id: 'p2b', ops: [make()] });
+  crowd(1000);
+  u = await undo(r);
+  check('comment: too old for the list, Undo still removes it', !u.stranded.length && log.filter(l => l[0] === 'DELETE').length === 1 && thread.length === 501, u);
+  reset(); crowd(1000);
+  r = await applyProposal({ id: 'p2c', ops: [make()] });
+  u = await undo(r);
+  check('comment: on a record with more than 500, posted and taken back', r.ok && !u.stranded.length && thread.length === 501, u);
+  reset();
+  r = await applyProposal({ id: 'p2d', ops: [mark()] });
+  crowd(1000);
+  u = await undo(r);
+  check('resolve: too old for the list, Undo still opens it', !u.stranded.length && thread[0].resolved === false, u);
 
   reset(); lost = 'after';
   r = await applyProposal({ id: 'p3', ops: [make()] });

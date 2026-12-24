@@ -97,6 +97,7 @@
       "search": "Buscando en tus datos",
       "record": "Leyendo un registro",
       "comments": "Leyendo los comentarios",
+      "buttons": "Mirando los botones del registro",
       "location": "Buscando el lugar",
       "other": "Trabajando"
     }
@@ -139,7 +140,16 @@
     "commentReplyTo": "Respuesta a",
     "commentNotify": "Recibe una notificación: {{names}}. Deshacer quita el comentario, no la notificación.",
     "commentNobody": "Nadie recibe una notificación.",
-    "commentSilent": "Mencionado sin notificación: {{names}}"
+    "commentSilent": "Mencionado sin notificación: {{names}}",
+    "manyHead_one": "{{table}}: {{count}} registro",
+    "manyHead_other": "{{table}}: {{count}} registros",
+    "manyMore": "y {{count}} más",
+    "manyOther_one": "y {{count}} valor más",
+    "manyOther_other": "y {{count}} valores más",
+    "manySame_one": "{{count}} registro ya tiene este valor y no se cambia.",
+    "manySame_other": "{{count}} registros ya tienen este valor y no se cambian.",
+    "manyQuiet": "Nadie recibe un aviso cuando se cambian muchos registros.",
+    "buttonYours": "Lo pulsa usted. El asistente no lo pulsa."
   },
   "thread": {
     "loading": "Cargando...",

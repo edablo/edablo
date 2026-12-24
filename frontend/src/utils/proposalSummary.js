@@ -204,6 +204,10 @@ export function summarizeOps(ops, ctx = {}) {
         items.push({ kind: op.kind, icon: 'row', tableId: t.tableId,
                      text: `New record in ${tableName(ctx, t.tableId)}` });
         break;
+      case 'row.update_many':   // T2579
+        items.push({ kind: op.kind, icon: 'row', tableId: t.tableId,
+                     text: `${t.rows?.length} record(s) of ${tableName(ctx, t.tableId)} get the same ${Object.keys(p).map(k => `"${k}"`).join(', ')}` });
+        break;
       case 'row.duplicate':   // T2577
         items.push({ kind: op.kind, icon: 'row', tableId: t.tableId,
                      text: `A copy of record ${t.rowId} in ${tableName(ctx, t.tableId)}` });

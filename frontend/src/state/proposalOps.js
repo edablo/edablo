@@ -42,10 +42,14 @@
 // field's entry (null removes a key), never the table's envelope.
 // T2577: row.duplicate / row.trash (a record goes to the trash) come from the data
 // assistant only; a deletion stands alone (assertHighRiskAlone).
+// T2579: row.update_many (the same values in up to MAX_MANY records) too; it stands alone.
 // T2578: comment.create / comment.resolve too; a comment that notifies somebody stands alone.
 export const ALLOWED_OPS = {
   'row.update': [
     ['PATCH', '/api/baserow/tables/{table_id}/data/{row_id}'],
+    ['POST', '/api/baserow/tables/{table_id}/rows/bulk-patch'],
+  ],
+  'row.update_many': [
     ['POST', '/api/baserow/tables/{table_id}/rows/bulk-patch'],
   ],
   'row.create': [
@@ -131,6 +135,7 @@ export const HIGH_RISK_KINDS = ['field.type_change', 'field.delete', 'table.dele
 // no typed name, no backup -- its effect waits for a human's Publish.
 export const SOLO_KINDS = [...HIGH_RISK_KINDS, 'page.delete'];
 export const MAX_TRASH = 20;   // T2577: mirrors backend/proposal_row_ops.py
+export const MAX_MANY = 200;   // T2579: mirrors backend/proposal_row_many.py
 export const isHighRisk = (proposal) =>
   (Array.isArray(proposal?.ops) ? proposal.ops : []).some(op => HIGH_RISK_KINDS.includes(op?.kind));
 
@@ -207,6 +212,13 @@ export function assertOpAllowed(op, index = 0) {
     if (op.payload && Object.keys(op.payload).length) throw new Error(`ops[${index}]: ${op.kind} takes no payload`);
     if (!Number(op.target?.tableId) || !Number(op.target?.rowId)) throw new Error(`ops[${index}]: ${op.kind} needs target.tableId and target.rowId`);
   }
+  if (op.kind === 'row.update_many') {   // T2579
+    const rows = op.target?.rows, p = op.payload;
+    if (!Number(op.target?.tableId) || !Array.isArray(rows) || !rows.length || rows.length > MAX_MANY || !rows.every(r => Number(r?.id))) {
+      throw new Error(`ops[${index}]: row.update_many needs target.tableId and 1 to ${MAX_MANY} target.rows`);
+    }
+    if (!p || typeof p !== 'object' || Array.isArray(p) || !Object.keys(p).length || 'id' in p) throw new Error(`ops[${index}]: row.update_many needs the values to write`);
+  }
   if (op.kind === 'comment.create' && (!String(op.payload?.body || '').trim()   // T2578
       || String(op.payload.table_id) !== String(op.target?.tableId) || String(op.payload.row_id) !== String(op.target?.rowId))) {
     throw new Error(`ops[${index}]: comment.create needs a text and the record of its target`);
@@ -233,6 +245,7 @@ export function assertHighRiskAlone(ops) {
   if (list.length > 1 && list.some(op => op?.kind === 'comment.create' && (op.target?.notify?.length || /<[^<>]*\sdata-mention=/.test(op.payload?.body)))) {
     throw new Error('A comment that notifies a person never goes together with other changes');   // T2578
   }
+  if (list.length > 1 && list.some(op => op?.kind === 'row.update_many')) throw new Error('Changing many records at once never goes together with other changes');
   if (gone > MAX_TRASH) throw new Error(`${gone} records to delete is more than ${MAX_TRASH}`);
   return true;
 }

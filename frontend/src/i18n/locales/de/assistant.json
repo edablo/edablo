@@ -97,6 +97,7 @@
       "search": "Ich durchsuche Ihre Daten",
       "record": "Ich lese einen Datensatz",
       "comments": "Ich lese die Kommentare",
+      "buttons": "Schaut die Schaltflächen des Datensatzes an",
       "location": "Ich suche den Ort",
       "other": "Ich arbeite"
     }
@@ -139,7 +140,16 @@
     "commentReplyTo": "Antwort auf",
     "commentNotify": "Wird benachrichtigt: {{names}}. Rückgängig entfernt den Kommentar, nicht die Benachrichtigung.",
     "commentNobody": "Niemand wird benachrichtigt.",
-    "commentSilent": "Erwähnt, aber ohne Benachrichtigung: {{names}}"
+    "commentSilent": "Erwähnt, aber ohne Benachrichtigung: {{names}}",
+    "manyHead_one": "{{table}}: {{count}} Datensatz",
+    "manyHead_other": "{{table}}: {{count}} Datensätze",
+    "manyMore": "und {{count}} weitere",
+    "manyOther_one": "und {{count}} anderer Wert",
+    "manyOther_other": "und {{count}} andere Werte",
+    "manySame_one": "{{count}} Datensatz hat diesen Wert schon und bleibt unverändert.",
+    "manySame_other": "{{count}} Datensätze haben diesen Wert schon und bleiben unverändert.",
+    "manyQuiet": "Bei einer Änderung vieler Datensätze wird niemand benachrichtigt.",
+    "buttonYours": "Sie drücken die Schaltfläche. Der Assistent drückt sie nicht."
   },
   "thread": {
     "loading": "Wird geladen...",
