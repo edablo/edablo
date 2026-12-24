@@ -159,6 +159,21 @@ def _notified(current, body, tid, rid):
     return told, sorted(asked - set(told))
 
 
+def compose(current, tid, rid, text, mention, where, reasons):
+    """{body, told, silent, names} of a comment not saved yet, or None with the reasons. The ONE
+    definition for the card of the assistant and for a personal token (router_comment_send)."""
+    text = text.replace("\r\n", "\n").replace("\x00", "").strip() if isinstance(text, str) else ""
+    if not text or len(text) > proposal_comments.MAX_TEXT:
+        reasons.append("%s: text must be the comment, 1 to %d characters" % (where, proposal_comments.MAX_TEXT))
+        return None
+    mentioned = _mentioned(current, mention, where, reasons)
+    if mentioned is None:
+        return None
+    body = body_of(text, mentioned)
+    told, silent = _notified(current, body, tid, rid)
+    return {"body": body, "told": told, "silent": silent, "names": _names(current)}
+
+
 def _one(current, tid, rid, cid):
     """The comment `cid` of this record, or None."""
     cid = number(cid)
@@ -185,7 +200,6 @@ def step(current, change, where, reasons):
     except ToolError as e:
         reasons.append("%s: %s" % (where, e))
         return None
-    names = None
     target = {"tableId": tid, "rowId": rid, "record": record}
     line = {"action": change["action"], "table": title, "tableId": tid, "rowId": rid, "record": record,
             "link": dt.record_link(current, tid, rid), "fields": []}
@@ -205,22 +219,15 @@ def step(current, change, where, reasons):
         line.update(resolved=to, said={"author": names.get(c["author"], c["author"]), "text": said})
         return {"kind": "comment.resolve", "method": "POST", "endpoint": "/api/comments/{comment_id}/resolve",
                 "target": dict(target, commentId=c["id"], said=said), "payload": {"resolved": to}}, line
-    text = change.get("text")
-    text = text.replace("\r\n", "\n").replace("\x00", "").strip() if isinstance(text, str) else ""
-    if not text or len(text) > proposal_comments.MAX_TEXT:
-        reasons.append("%s: text must be the comment, 1 to %d characters" % (where, proposal_comments.MAX_TEXT))
-        return None
-    mentioned = _mentioned(current, change.get("mention"), where, reasons)
+    made = compose(current, tid, rid, change.get("text"), change.get("mention"), where, reasons)
     parent = None
     if change.get("reply_to") is not None:
         parent = _find(current, tid, rid, change["reply_to"], where, "reply_to", reasons)
         if parent is None:
             return None
-    if mentioned is None:
+    if made is None:
         return None
-    body = body_of(text, mentioned)
-    told, silent = _notified(current, body, tid, rid)
-    names = _names(current)
+    body, told, silent, names = (made[k] for k in ("body", "told", "silent", "names"))
     line.update(text=plain_text(body), notify=[names.get(x, x) for x in told], silent=[names.get(x, x) for x in silent])
     target["notify"] = [{"login": x, "name": names.get(x, x)} for x in told]
     payload = {"table_id": tid, "row_id": rid, "body": body}

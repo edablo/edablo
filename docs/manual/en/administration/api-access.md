@@ -92,12 +92,21 @@ The first word is the name of the token, the second the e-mail of the account. W
 
 | Kind | What it may do |
 |---|---|
-| **data** | List tables and fields, read, add, change and delete rows, link and unlink, files, address search, history |
+| **data** | List tables and fields, read, add, change and delete rows, link and unlink, files, address search, history, read and write comments on records |
 | **designer** | The same, and read the structure and pages, create tables and fields, and prepare changes as [AI proposals](ai.md#ai-proposals). Only for an account that is designer or owner. |
 
 Neither kind can publish, manage users, roles or tokens, or start a recovery.
 
 How a program sends it: the header `Authorization` with the value `Bearer edpat_...`, to the address of your workspace. The addresses for records are in [Integrations](integrations.md#from-n8n-to-edablo-read-and-write-records). One request changes at most 200 rows.
+
+### Comments with a token
+
+A program writes a comment in two steps, so that it can show the person who will be notified before anything is sent.
+
+1. `POST /api/comments/preview` with `table_id`, `row_id`, `text` and, if needed, `mention` (a list of names or e-mails) and `parent_comment_id` (the comment it answers). The answer is the comment as it will look, the people who get a notification (`notify`) and the people who are mentioned but get none (`silent`), because they cannot open the record or their account is off. Nothing is saved.
+2. `POST /api/comments/send` with the same values and `notify`, the list of logins from the first answer. When other people would be notified by now, the answer is 409 and nothing is saved.
+
+`GET /api/comments?table_id=…&row_id=…` reads the comments of a record. The comment stands under the name of the token's person. The text is plain text of at most 4000 characters and mentions at most 20 people. One token can send 30 comments an hour. A token cannot edit, resolve or delete a comment.
 
 ### The list
 

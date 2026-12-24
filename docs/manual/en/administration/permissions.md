@@ -231,7 +231,7 @@ A personal token acts as one person. Before each request the server looks at the
 - Two-factor sign-in is not asked for tokens.
 - For rows the token always follows the strict rule "only rows the person's lists show", even when **What a role sees** is switched off. A token can therefore return fewer rows than the person finds in the panel.
 
-A token of the kind **data** works with records: list tables and fields, read rows, add, change and delete rows, link, upload files, search an address and read the history.
+A token of the kind **data** works with records: list tables and fields, read rows, add, change and delete rows, link, upload files, search an address, read the history, and read and write comments on the records its person can open. See [Comments with a token](api-access.md#comments-with-a-token).
 
 A token of the kind **designer** can also read the structure and the pages, create tables and fields, and prepare pages as [AI proposals](ai.md#ai-proposals). The account must be designer or owner at that moment. No personal token can publish, manage users or roles, make tokens or start a recovery.
 

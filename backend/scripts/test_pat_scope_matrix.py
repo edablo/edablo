@@ -129,6 +129,18 @@ for method, path in (("POST", "/api/interface/publish"), ("GET", "/api/customers
     as_scope("designer")
     check(f"designer token refused on {method} {path}",
           status_of(lambda: pt.pat_principal_or_none(Req(method, path))) == 403)
+# T2585: comments. A data token reads, prepares and sends; the panel's own writes are off every scope.
+for method, path in (("GET", "/api/comments"), ("POST", "/api/comments/preview"), ("POST", "/api/comments/send")):
+    for scope, want in (("data", 200), ("designer", 200), ("backup", 403)):
+        as_scope(scope)
+        check(f"comments: {method} {path} with a {scope} token -> {want}",
+              status_of(lambda: pt.pat_principal_or_none(Req(method, path))) == want)
+for method, path in (("POST", "/api/comments"), ("PATCH", "/api/comments/12"), ("DELETE", "/api/comments/12"), ("POST", "/api/comments/12/resolve"),
+                     ("GET", "/api/comments/stream"), ("GET", "/api/comments/preview"), ("POST", "/api/comments/preview/x")):
+    for scope in pt.SCOPES:
+        as_scope(scope)
+        check(f"comments: {method} {path} is off a {scope} token",
+              status_of(lambda: pt.pat_principal_or_none(Req(method, path))) == 403)
 as_scope("bogus-scope")
 check("an unknown scope reads as data",
       status_of(lambda: pt.pat_principal_or_none(Req("POST", "/api/raw/tables"))) == 403)
@@ -171,7 +183,6 @@ READS = {
     ("GET", r"/api/raw/tables/\d+/fields/\d+/usage"),
     ("GET", r"/api/page-config/" + pt._PAGE), ("GET", r"/api/sidebar/config"),
     ("GET", r"/api/record-layouts/\d+"), ("GET", r"/api/record-forms/\d+"),
-    ("GET", r"/api/comments"),   # T2452
     ("GET", r"/api/table-access"),   # T2562: owner-only route, read by the undo
 }
 for entry in pt._ALLOW_DESIGNER:
@@ -193,7 +204,7 @@ try:
 except Exception as e:  # pragma: no cover
     skip_import("test_pat_scope_matrix", e)
 routes = [(getattr(r, "methods", None) or set(), r.path_regex) for r in app.routes if hasattr(r, "path_regex")]
-for method, rx in pt._ALLOW_DESIGNER:
+for method, rx in pt._ALLOW_DESIGNER + tuple(e for e in pt._ALLOW if "/api/comments" in e[1]):
     path = sample(rx)
     check(f"route exists: {method} {path}",
           any(method in ms and prx.match(path) for ms, prx in routes))

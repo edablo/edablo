@@ -106,6 +106,12 @@ _ALLOW = (
     # the same text as the Help button. Product documentation, no data of any company.
     ("GET",    r"/api/docs/search"),
     ("GET",    r"/api/docs/page"),
+    # T2585: record comments, row-gated like the panel: read them (T2452: also the Undo of a
+    # created row), prepare one, send the one prepared. The plain POST takes free HTML and
+    # tells nobody who is notified, so it stays out, like edit, resolve and delete.
+    ("GET",    r"/api/comments"),
+    ("POST",   r"/api/comments/preview"),
+    ("POST",   r"/api/comments/send"),
 )
 SCOPES = ("data", "designer", "backup")
 # T2436: a `backup` token belongs to the program that fetches the daily copy. It gets
@@ -136,7 +142,6 @@ _ALLOW_DESIGNER = (
     ("GET",    r"/api/sidebar/config"),
     ("GET",    r"/api/record-layouts/\d+"),
     ("GET",    r"/api/record-forms/\d+"),
-    ("GET",    r"/api/comments"),   # T2452: Undo of a created row keeps it when it has comments (row-gated like the panel)
     # proposal ops (build kinds)
     ("POST",   r"/api/raw/tables"),
     ("POST",   r"/api/raw/tables/\d+/fields"),
