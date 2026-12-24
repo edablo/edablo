@@ -83,7 +83,7 @@ check("T2578 a reworded comment to the same people on the same record replaces t
 check("...another record, person or thread does not", len({ps.op_key(o) for o in (_cm("x"), _cm("x", 3), _cm("x", who=("b@x",)), _cm("x", parent_comment_id=4))}) == 4)
 check("every kind the contract accepts is either keyed or deliberately un-keyed",
       set(__import__("backend.proposal", fromlist=["KINDS"]).KINDS)
-      == {"row.update", "row.update_many", "row.create", "row.duplicate", "row.trash", "comment.create", "comment.resolve", "page.save", "template.apply", "automation.node", "automation.create",
+      == {"row.update", "row.update_many", "row.shift", "row.move", "row.create", "row.duplicate", "row.trash", "comment.create", "comment.resolve", "page.save", "template.apply", "automation.node", "automation.create",
           "table.create", "field.create", "field.update", "page.create", "sidebar.save",
           "record_layout.save", "record_form.save", "field.type_change", "field.delete", "table.delete",
           "field_meta.save", "page.delete", "table_access.save"})

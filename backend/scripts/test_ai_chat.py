@@ -395,8 +395,8 @@ check("Design = every assistant tool except the data tools",
 ai_tools.load = lambda path=None: _with_data
 ask_h1 = {t["name"] for t in rc.tools_for("ask")}
 check("Ask with H1's data tools: tables/search/record + comments (T2578) + propose (T2135), nothing else",
-      ask_h1 == {"edablo_tables", "edablo_search", "edablo_record", "edablo_comments", "edablo_buttons", "edablo_propose"})
-check("T2578: Designer mode does not get the comments nor the buttons (T2579)", not {"edablo_comments", "edablo_buttons"} & {t["name"] for t in rc.tools_for("design")})
+      ask_h1 == {"edablo_tables", "edablo_search", "edablo_record", "edablo_comments", "edablo_buttons", "edablo_file", "edablo_download", "edablo_public_link", "edablo_changes", "edablo_propose"})
+check("T2578: Designer mode does not get the comments, the buttons (T2579) nor the files (T2580)", not {"edablo_comments", "edablo_buttons", "edablo_file", "edablo_download", "edablo_public_link", "edablo_changes"} & {t["name"] for t in rc.tools_for("design")})
 check("NEG T2143: Ask never gets edablo_schema (every field of every table in one result)",
       "edablo_schema" not in ask_h1)
 from backend import ai_docs  # noqa: E402
@@ -490,7 +490,7 @@ rc.stream_tools = _real_stream
 check("Ask stream: thread opened in mode ask", OPENED == ["ask"])
 _ask_names = sorted(t["name"] for t in rc.tools_for("ask"))
 check("Ask stream: the model and the executor see exactly the Ask tools, nothing else",
-      SEEN_TOOLS == [(_ask_names, sorted(set(_ask_names) & {"edablo_schema", "edablo_propose", "edablo_comments", "edablo_buttons"}))]
+      SEEN_TOOLS == [(_ask_names, sorted(set(_ask_names) & {"edablo_schema", "edablo_propose", "edablo_comments", "edablo_buttons", "edablo_file", "edablo_download", "edablo_public_link", "edablo_changes"}))]
       and set(_ask_names) <= set(rc.ASK_TOOLS) | {rc.ASK_PROPOSE})
 check("Ask stream: one usage row, feature data_chat",
       len(RECORDED) == 1 and RECORDED[0]["feature"] == "data_chat")
@@ -574,7 +574,7 @@ _drain(rc.chat(rc.ChatIn(message="", mode="ask", files=["up_1.pdf"]), current=TE
 rc.stream_tools = _real_stream
 _u = [x for x in STORE if x[0] == "user"][0]
 check("T2578: files alone are a message; the turn keeps their names", _u[2]["files"] == [{"name": "up_1.pdf", "visible_name": "offer.pdf", "size": 2048}])
-check("T2578: the model reads the names and that it cannot see inside", "offer.pdf" in SENT[0] and "cannot see inside" in SENT[0]
+check("T2578: the model reads the names and how to look inside (T2580)", "offer.pdf" in SENT[0] and "edablo_file (without table and id)" in SENT[0]
       and '"type": "application/pdf", "size": "2.0 KB"' in SENT[0])
 check("T2578: a later turn still knows them", "offer.pdf" in rc._history_for_model([{"role": "user", "text": "a", "meta": _u[2]}])[0]["content"])
 check("T2578: a file this person did not attach: 422, nothing stored", (lambda n: refusal(lambda: rc.chat(

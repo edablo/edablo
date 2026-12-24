@@ -88,7 +88,11 @@ export async function readFileResponse(res, fallbackName, errPrefix = 'Download 
  */
 export async function downloadFileResponse(res, fallbackName, errPrefix = 'Download failed') {
   const file = await readFileResponse(res, fallbackName, errPrefix);
-  if (!file) return;
+  if (file) saveFile(file);
+}
+
+/** {blob, filename} -> the browser's Downloads. */
+export function saveFile(file) {
   const url = URL.createObjectURL(file.blob);
   const a = document.createElement('a');
   a.href = url; a.download = file.filename;
@@ -408,8 +412,8 @@ export const patchBrRecord = (tableId, rowId, fields, pageId = null, widgetId = 
 export const timelineShift = (tableId, body, pageId = null, widgetId = null) =>
   apiPost(`/api/baserow/tables/${tableId}/timeline-shift`, { ...body, pageId, widgetId }, { noOfflineReport: true });
 
-export const moveBrRow = (tableId, rowId, beforeId = null, pageId = null, widgetId = null) =>
-  apiPatch(`/api/baserow/tables/${tableId}/rows/${rowId}/move` + _ctxQS(pageId, widgetId), { beforeId });
+export const moveBrRow = (tableId, rowId, beforeId = null, pageId = null, widgetId = null, opts = {}) =>   // opts.headers: T2580 provenance
+  apiPatch(`/api/baserow/tables/${tableId}/rows/${rowId}/move` + _ctxQS(pageId, widgetId), { beforeId }, opts);
 
 /** Single row by integer ID. opts.silent -> background fetch (prefetch / SWR
  *  revalidate): a transient failure must not raise the offline overlay. */

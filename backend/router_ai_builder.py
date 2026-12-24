@@ -583,10 +583,13 @@ def proposal_backup(pid: str, current=Depends(get_current_user)):
 def proposal_undo_plan(pid: str, current=Depends(get_current_user)):
     """T2450: read-only, before an Undo -- cells a type Undo writes back / keeps (ai_undo_cells);
     T2579: the same for the records of a change of many (ai_row_many.plan)."""
-    from . import ai_row_many, ai_undo_cells
-    many = ai_row_many.step_of((_require_row(current, pid) or {}).get("proposal"))   # T2579: its author too
+    from . import ai_row_many, ai_row_move, ai_undo_cells
+    stored = (_require_row(current, pid) or {}).get("proposal")
+    many, moved = ai_row_many.step_of(stored), ai_row_move.step_of(stored)   # T2579: its author too
     if many:
         return {"rows": ai_row_many.plan(current, many)}
+    if moved:   # T2580
+        return {"move": ai_row_move.plan(current, moved)}
     _require(current)
     return ai_undo_cells.plan_for(_tenant(current), pid)
 

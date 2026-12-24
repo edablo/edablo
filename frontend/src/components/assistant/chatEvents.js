@@ -36,6 +36,12 @@ export function applyEvent(messages, ev) {
     case 'button':   // T2579: a button of a record, for the person to press
       if (!d.id || !d.ref || !d.button) return messages;
       return patchLast(messages, m => ({ buttons: [...(m.buttons || []).filter(b => b.id !== d.id), d] }));
+    case 'download':   // T2580: a file, made when the person presses the button
+      if (!d.id || !d.ref || !d.format) return messages;
+      return patchLast(messages, m => ({ downloads: [...(m.downloads || []).filter(x => x.id !== d.id), d] }));
+    case 'link':   // T2580: the settings of a public link; the person creates it
+      if (!d.id || !d.ref || !Array.isArray(d.editable)) return messages;
+      return patchLast(messages, m => ({ links: [...(m.links || []).filter(x => x.id !== d.id), d] }));
     case 'error':
       return patchLast(messages, () => ({ error: refusalText(d), errorCode: d.code || 'internal', streaming: false, tool: null }));
     case 'done':
@@ -52,7 +58,7 @@ export function endTurn(messages, { stopped = false, error = null } = {}) {
     ...(stopped ? { stopped: true } : {}),
     ...(error ? { error: refusalText(error), errorCode: error.code || 'internal' } : {}),
     // A turn that produced nothing at all and was not stopped still has to say so.
-    ...(!stopped && !error && !m.text && !(m.proposals || []).length && !(m.buttons || []).length && !m.error
+    ...(!stopped && !error && !m.text && !(m.proposals || []).length && !(m.buttons || []).length && !(m.downloads || []).length && !(m.links || []).length && !m.error
       ? { error: i18next.t('refusal.noAnswer', { ns: 'assistant' }) } : {}),
   }));
 }
@@ -64,6 +70,8 @@ export function fromThread(thread) {
     text: m.text || '',
     proposals: m.proposals || [],
     buttons: m.buttons || [],   // T2579
+    downloads: m.downloads || [],   // T2580
+    links: m.links || [],
     files: m.files || [],   // T2578: the names of the attached files
   }));
 }

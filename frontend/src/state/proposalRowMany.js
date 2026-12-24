@@ -3,10 +3,15 @@
 // and its Undo (row.patch_many). One request of the panel's own bulk edit each way: whole
 // or not at all. What an Undo may put back is answered by the server (undo-plan, read as
 // this person): records that still hold what the step wrote; every other one is left and named.
+// T2580: row.shift is the same with the dates of each record in rows[].after.
 // On the eslint no-restricted-imports ALLOWLIST: it holds a write helper, like proposalExecutors.
 import { bulkPatchBrRows } from '../api/baserow';
 import { getProposalUndoPlan } from '../api/aiBuilder';
 import { outcomeUnknown, patchManyPlan, leftSentence } from './proposalProbe';
+
+// A card stored before the server named the Raw Data widget: the API client drops a context
+// without a widget id, and the route then answers 403 (as in excelImport/importUndo).
+const widgetOf = ({ pageId, widgetId }) => widgetId ?? (pageId === '__raw' ? '__raw' : null);
 
 const records = (n) => `${n} record${n === 1 ? '' : 's'}`;
 
@@ -15,7 +20,7 @@ export async function runPatchMany(inv, headers) {
   if (plan.why) throw plan.why;
   if (plan.back.length) {
     try {
-      await bulkPatchBrRows(inv.tableId, plan.back, inv.pageId ?? null, inv.widgetId ?? null, { headers });
+      await bulkPatchBrRows(inv.tableId, plan.back, inv.pageId ?? null, widgetOf(inv), { headers });
     } catch (e) {
       // No answer came: every record holds its earlier value = it landed.
       const now = outcomeUnknown(e) ? await patchManyPlan(inv).catch(() => null) : null;
@@ -29,7 +34,7 @@ export async function runPatchMany(inv, headers) {
 
 export async function execRowUpdateMany(op, ctx = {}) {
   const { tableId, pageId = null, widgetId = null, rows } = op.target;
-  const go = () => bulkPatchBrRows(tableId, rows.map(r => ({ ...op.payload, id: r.id })), pageId, widgetId, { headers: ctx.headers });
+  const go = () => bulkPatchBrRows(tableId, rows.map(r => ({ ...(op.kind === 'row.shift' ? r.after : op.payload), id: r.id })), pageId, widgetOf(op.target), { headers: ctx.headers });
   try {
     await go();
   } catch (e) {

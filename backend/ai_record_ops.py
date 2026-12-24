@@ -18,7 +18,7 @@
 from fastapi import HTTPException
 
 from . import ai_data_tools as dt
-from . import ai_comments, ai_file_ops, ai_row_many
+from . import ai_comments, ai_file_ops, ai_row_many, ai_row_move, ai_row_shift
 from .proposal_comments import KINDS as COMMENT_KINDS
 from .proposal_row_ops import ASSISTANT_KINDS
 
@@ -45,15 +45,33 @@ def undo_allowed(current, tid, place):
     return True
 
 
+def raw_context(current, tid, ops):
+    """The Raw Data context when this person may do one of `ops` on the table there, else
+    None: only the owner (and a designer as themselves), who needs no page in the menu."""
+    from .baserow_rows_common import _require_widget_op
+    from .table_reach import unrestricted
+    if not unrestricted(current):
+        return None
+    try:
+        _require_widget_op(current, *ai_row_many.RAW, ops=ops, table_id=tid)
+    except HTTPException as e:
+        if e.status_code >= 500:
+            raise
+        return None
+    return ai_row_many.RAW
+
+
 def _place(current, tid, ops, prefer=None):
     """(pageId, widgetId) of a widget in this person's menu that OFFERS them one of `ops`
-    on the table, or None. The route's own gate reads a switch nobody set as allowed; in
-    the panel there is then no button, so for a role the switch has to be on."""
+    on the table, for an owner without one the Raw Data context, or None. The route's own
+    gate reads a switch nobody set as allowed; in the panel there is then no button, so for
+    a role the switch has to be on."""
     from .ai_data_write import widget_context
     from .op_reach import widget_offers
     from .table_reach import unrestricted
     free = unrestricted(current)
-    return widget_context(current, tid, ops, lambda w: free or widget_offers(current, w, tid, ops), prefer)
+    return (widget_context(current, tid, ops, lambda w: free or widget_offers(current, w, tid, ops), prefer)
+            or raw_context(current, tid, ops))
 
 
 def _refused(where, e):
@@ -128,6 +146,10 @@ def headline(lines):
     """What a deletion is called, or None. Not the model's sentence: it could say less."""
     if len(lines) == 1 and lines[0]["action"] == ai_row_many.ACTION:   # T2579
         return ai_row_many.headline(lines[0])
+    if len(lines) == 1 and lines[0]["action"] == ai_row_shift.ACTION:   # T2580
+        return ai_row_shift.headline(lines[0])
+    if len(lines) == 1 and lines[0]["action"] == ai_row_move.ACTION:
+        return ai_row_move.headline(lines[0])
     if not lines or any(ln["action"] != "delete" for ln in lines):
         return None
     tables = list(dict.fromkeys(ln["table"] for ln in lines))
@@ -139,6 +161,8 @@ def checked(current, proposal, package=False):
     """A proposal somebody POSTed: none of this module's kinds, and its file steps held to
     the records (ai_file_ops.checked). 422 with the reasons otherwise."""
     mine = sorted({o.get("kind") for o in proposal["ops"] if o.get("kind") in ASSISTANT_KINDS})
+    if not mine and any(o.get("kind") == "row.create" and {"place", "beforeId"} & set(o.get("target") or {}) for o in proposal["ops"]):
+        mine = ["the place of a new record"]   # T2580
     if mine:
         raise HTTPException(422, {"error": "proposal_rejected", "applied": 0, "reasons": [
             "%s is proposed only by the data assistant in the panel (Ask mode), from the records it "
@@ -151,13 +175,18 @@ def refresh(current, proposal):
     still has the name the card shows, every comment is as the card says and tells the same
     people (TransitionError otherwise); then the file lists."""
     from .ai_proposals import TransitionError
-    reasons = []
-    for op in (proposal or {}).get("ops") or []:
+    reasons, placed = [], {}
+    for i, op in enumerate((proposal or {}).get("ops") or []):
+        if isinstance(op, dict) and op.get("kind") in ("row.create", ai_row_move.KIND) and (op.get("target") or {}).get("place"):   # T2580: a move, a new record at a place
+            placed[i], why = ai_row_move.place_again(current, op)
+            reasons += [why] if why else []
         if isinstance(op, dict) and op.get("kind") in COMMENT_KINDS:   # T2578
             moved = ai_comments.stale(current, op)
             reasons += [moved] if moved else []
         if isinstance(op, dict) and op.get("kind") == ai_row_many.KIND:   # T2579
             reasons += ai_row_many.stale(current, op)
+        if isinstance(op, dict) and op.get("kind") == ai_row_shift.SHIFT:   # T2580
+            reasons += ai_row_shift.stale(current, op)
         if not isinstance(op, dict) or op.get("kind") != "row.trash":
             continue
         t, why = op.get("target") or {}, []
@@ -168,4 +197,6 @@ def refresh(current, proposal):
             reasons.append("%s is called %s now" % (t.get("record"), rec[5]))
     if reasons:
         raise TransitionError("Not applied, nothing was changed: " + "; ".join(reasons) + ".")
-    return ai_file_ops.refresh(current, proposal)
+    if placed:
+        proposal = dict(proposal, ops=[placed.get(i, op) for i, op in enumerate(proposal["ops"])])
+    return ai_file_ops.refresh(current, proposal) or (proposal if placed else None)

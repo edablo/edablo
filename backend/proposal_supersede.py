@@ -41,7 +41,7 @@ import re
 from fastapi import HTTPException
 
 from . import ai_proposals as ap
-from . import proposal_row_many
+from . import proposal_row_many, proposal_row_move
 
 MAX_SUPERSEDES = 20
 _ID_RE = re.compile(r"^prp_[0-9a-f]{12}$")
@@ -102,8 +102,10 @@ def op_key(op):
         if not tid or rid in (None, "") or not isinstance(p, dict):
             return None
         return (kind, tid, str(rid), tuple(sorted(str(k) for k in p)))
-    if kind == proposal_row_many.KIND:   # T2579: the same fields of the same records
+    if kind in proposal_row_many.KINDS:   # T2579: the same fields of the same records; T2580
         return proposal_row_many.op_key(tid, op)
+    if kind == proposal_row_move.KIND:   # T2580
+        return proposal_row_move.op_key(tid, op)
     if kind == "row.trash":   # T2577; row.duplicate has no identity: two copies are two changes
         return (kind, tid, str(t.get("rowId"))) if tid and t.get("rowId") else None
     if kind == "comment.resolve":   # T2578

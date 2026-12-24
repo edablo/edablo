@@ -142,7 +142,7 @@ _GUARD = {
 # nothing is recorded on it, and the person saying so is the one who reported the failure.
 _TAKEN_BACK = "(status <> 'failed' OR %s OR (backup IS NULL AND status_by=%%s))" % _HAS_INVERSE
 
-INVERSE_KINDS = ("row.delete", "row.patch", "row.patch_many", "row.restore", "table.delete_if_seed", "field.delete_if_empty",
+INVERSE_KINDS = ("row.delete", "row.patch", "row.patch_many", "row.move_back", "row.restore", "table.delete_if_seed", "field.delete_if_empty",
                  "field.patch", "page.delete_orphan", "page.restore", "sidebar.restore",
                  "collection.restore",
                  "field.restore_type", "field.restore_trashed", "table.restore_trashed",

@@ -50,6 +50,8 @@
 1 continue card_scope.py::entries  # an unreadable card widens nobody
 1 continue op_reach.py::_card_widgets  # an unreadable card grants no delete
 1 continue op_reach.py::_page_widgets  # an unreadable page grants no delete
+1 op-direct ai_downloads.py::_offer  # T2580: only narrows; the widget shows this table (first line) and _place then asks _require_widget_op with table_id, the export route once more
+1 op-direct ai_row_shift.py::offers  # T2580: only narrows; the widget shows this table (first line) and widget_context then asks _require_widget_op with table_id, as the bulk edit route does at Apply
 2 op-direct op_reach.py::widget_offers  # T2473: asked only after the widget was found to show the table being written (`shows`), and only with its switch on
 1 op-direct op_reach.py::may_delete_rows  # tied to the table by bound(...) in the same condition
 1 continue filter_field_gate.py::field_rows_from_cols  # a column without a number is not a field and cannot be filtered on

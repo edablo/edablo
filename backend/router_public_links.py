@@ -182,9 +182,9 @@ def _int_or_0(v) -> int:
         return 0
 
 
-@router.post("/api/public-links")
-def create_public_link(body: dict = Body(...), current=Depends(get_current_user)):
-    login = ((current.get("session") or {}).get("login") or "").strip().lower()
+def gate_link(current, body):
+    """May THIS person make this link: table, record, the panel's action, the row boundary.
+    Also asked before the assistant shows the settings (T2580, ai_links)."""
     tid = _int_or_0(body.get("tableId"))
     if tid:
         mode = str(body.get("mode") or "update").strip().lower()
@@ -198,6 +198,12 @@ def create_public_link(body: dict = Body(...), current=Depends(get_current_user)
                 raise HTTPException(status_code=403, detail=(
                     "Your role sees only some rows of this table, so it cannot create "
                     "a public link that updates existing records."))
+
+
+@router.post("/api/public-links")
+def create_public_link(body: dict = Body(...), current=Depends(get_current_user)):
+    login = ((current.get("session") or {}).get("login") or "").strip().lower()
+    gate_link(current, body)
     return mint_link(current["tenant_id"], login, body, field_gate=_link_field_gate(current))
 
 

@@ -114,6 +114,10 @@ const TOOL_KEY = {
   record: 'progress.tool.record',
   comments: 'progress.tool.comments',
   buttons: 'progress.tool.buttons',
+  file: 'progress.tool.file',
+  download: 'progress.tool.download',
+  changes: 'progress.tool.changes',
+  public_link: 'progress.tool.publicLink',
   location: 'progress.tool.location',
 };
 

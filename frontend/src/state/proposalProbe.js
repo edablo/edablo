@@ -313,7 +313,15 @@ export async function patchManyPlan(inv) {
   return { ...plan, why: nothing ? Object.assign(new Error(leftSentence(plan.left).replace(/\.$/, '')), { status: 409, named: true }) : null };
 }
 
-export const INVERSE_KINDS = ['row.delete', 'row.patch', 'row.patch_many', 'row.restore', 'table.delete_if_seed', 'field.delete_if_empty',
+// T2580: where a moved record goes back to, as the server answers it: { beforeId, held, already, why }.
+export async function moveBackPlan(inv) {
+  if (!inv.proposalId) throw new Error('the place of this record is not stored, so the move cannot be undone here');
+  const plan = (await getProposalUndoPlan(inv.proposalId))?.move;
+  if (!plan || !('beforeId' in plan)) throw new Error('the place of this record could not be read');
+  return { ...plan, why: plan.why ? Object.assign(new Error(plan.why), { status: 409, named: true }) : null };
+}
+
+export const INVERSE_KINDS = ['row.delete', 'row.patch', 'row.patch_many', 'row.move_back', 'row.restore', 'table.delete_if_seed', 'field.delete_if_empty',
   'field.patch', 'page.delete_orphan', 'page.restore', 'sidebar.restore', 'collection.restore',
   // T2113
   'field.restore_type', 'field.restore_trashed', 'table.restore_trashed',
@@ -365,6 +373,8 @@ export async function checkInverse(inv, own = null) {
       }
       case 'row.patch_many':   // T2579
         return (await patchManyPlan(inv)).why;
+      case 'row.move_back':   // T2580
+        return (await moveBackPlan(inv)).why;
       case 'comment.delete':   // T2578
         return await commentUndoBlocked(inv);
       case 'table.delete_if_seed': {

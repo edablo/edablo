@@ -184,6 +184,29 @@ const SSE = 'event: thread\ndata: {"thread_id":"th_1","title":"Orders page"}\n\n
   await api.streamChat({ message: '', mode: 'ask', files: ['up_1.pdf'], onEvent: () => {} });
   check('chat body carries the stored names of the files', JSON.stringify(JSON.parse(calls[0].opts.body).files) === '["up_1.pdf"]');
   check('the user bubble keeps the names people see', JSON.stringify(ev.startTurn([], 'x', ['offer.pdf'])[0].files) === '["offer.pdf"]');
+  { // T2580: a file to download is a card on the answer; a repeated id is one card
+    const d = { id: 'f1', format: 'xlsx', table: 'Orders', count: 3, ref: { table: 10 } };
+    let dm = ev.startTurn([], 'hi');
+    for (const data of [d, d, { id: 'f2', format: 'pdf' }]) dm = ev.applyEvent(dm, { type: 'download', data });
+    dm = ev.endTurn(dm, {});
+    check('T2580: a download event is one card, one without its question is none, and such an answer is not empty', dm.at(-1).downloads.length === 1 && dm.at(-1).downloads[0].id === 'f1' && !dm.at(-1).error);
+    check('T2580: ...also in a stored thread', ev.fromThread({ messages: [{ role: 'assistant', text: 'b', downloads: [d] }] })[0].downloads[0].id === 'f1');
+    nextRes = () => jsonRes(409, { detail: 'This file cannot be made any more' });
+    const err = await api.getChatDownload(d.ref, 'x.xlsx').catch(e => e);
+    check('T2580: a refused file says why', err.message === 'This file cannot be made any more' && calls.at(-1).p === '/api/ai-builder/assistant/download' && calls.at(-1).opts.body === '{"ref":{"table":10}}');
+  }
+  { // T2580: a prepared public link: a card with settings; the press sends the fields it showed
+    const k = { id: 'k1', mode: 'update', table: 'Orders', editable: ['Address'], context: ['Name'], ref: { table: 10, id: 7 } };
+    let km = ev.startTurn([], 'hi');
+    for (const data of [k, k, { id: 'k2', ref: {} }]) km = ev.applyEvent(km, { type: 'link', data });
+    km = ev.endTurn(km, {});
+    check('T2580: a link event is one card, one without its fields is none, and such an answer is not empty', km.at(-1).links.length === 1 && !km.at(-1).error);
+    check('T2580: ...also in a stored thread ', ev.fromThread({ messages: [{ role: 'assistant', text: 'b', links: [k] }] })[0].links[0].id === 'k1');
+    nextRes = () => jsonRes(200, { id: 5, url: 'https://x/f/t' });
+    const made = await api.createChatLink(k);
+    check('T2580: Create link sends the settings and the fields of the card', made.url === 'https://x/f/t' && calls.at(-1).p === '/api/ai-builder/assistant/public-link'
+      && calls.at(-1).opts.body === '{"ref":{"table":10,"id":7},"editable":["Address"],"context":["Name"]}', calls.at(-1));
+  }
   check('...also in a stored thread', ev.fromThread({ messages: [{ role: 'user', text: 'a', files: ['offer.pdf'] }] })[0].files[0] === 'offer.pdf');
 
   // T2578: with `tooMany` 0 the list drew the number under the files

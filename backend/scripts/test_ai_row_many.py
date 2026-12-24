@@ -159,6 +159,8 @@ GATE.clear()
 check("no widget with Bulk edit: refused, and what works instead", "Bulk edit" in build(many([1, 3]))[1] and "'update'" in build(many([1, 3]))[1])
 got = build(many([1, 3]), user=dict(USER, role="owner"))
 check("CONTROL the owner without one: the Raw Data context", got[0][0] and got[0][0][0]["target"]["pageId"] == "__raw", got)
+check("and it names its widget too: without one the client sends no context and the route answers 403",
+      got[0][0][0]["target"]["widgetId"] == "__raw", got)
 reset()
 HIDDEN_AT.add("Status")
 check("the field is not shown in that widget: refused", "is not shown to you" in build(many([1]))[1])

@@ -168,7 +168,7 @@ def note(files):
     files = [f for f in files or [] if isinstance(f, dict) and f.get("name")]
     if not files:
         return ""
-    return ("\n\n[Attached by the person to this message, not in any record yet; you cannot see inside: "
+    return ("\n\n[Attached by the person to this message, not in any record yet; edablo_file (without table and id) reads what is inside: "
             + json.dumps([_about(f) for f in files], ensure_ascii=False) + "]")
 
 

@@ -8,7 +8,7 @@
 // lives HERE, not in proposalApply, because runInverseOps needs it and an
 // executor needs runInverse: the other placement is a cycle.
 
-import { patchBrRecord, deleteBrRow } from '../api/baserow';
+import { patchBrRecord, deleteBrRow, moveBrRow } from '../api/baserow';
 import { apiGet, apiPost, apiPatch, apiPut, apiDelete } from '../api/client';
 import { getProposalBackup, getProposalUndoPlan } from '../api/aiBuilder';
 import { writeMetaPatch, fieldMetaChangedSince } from './proposalFieldMeta';
@@ -16,7 +16,7 @@ import { writeTableRoles, tableAccessChangedSince } from './proposalAccess';
 import { runCommentInverse } from './proposalComments';
 import { runPatchMany } from './proposalRowMany';   // T2579
 import { outcomeUnknown, couldPass, restoreDefinition, restoreValue, trashGone, fieldsAddedSince, fieldHoldsData,
-         rowCount, checkInverse, optionsInUseDropped, createdRowTouched, rowIsThere } from './proposalProbe';
+         rowCount, checkInverse, optionsInUseDropped, createdRowTouched, rowIsThere, moveBackPlan } from './proposalProbe';
 
 // T2138: a field write is a SCHEMA write -- Baserow rewrites dependants, and on a
 // link to a big table (Zamowienia wychodzace -> BOM) even a description-only PATCH
@@ -104,6 +104,7 @@ export function undoValuesNote(name, fp, written) {
 // The format is shared with the connector (agreed 2026-10-30 with T2072):
 //   row.delete {tableId,rowId,pageId?,widgetId?} · row.patch {tableId,rowId,restore,pageId?,widgetId?}
 //   row.restore {tableId,rowId,record} (T2577)
+//   row.move_back {tableId,rowId,pageId?,widgetId?,record,proposalId} (T2580)
 //   row.patch_many {tableId,pageId?,widgetId?,rows,applied,proposalId} (T2579)
 //   comment.delete {tableId,rowId,commentId} · comment.set_resolved {+resolved} (T2578)
 //   table.delete_if_seed {tableId,seeded,name,fields} · field.delete_if_empty {tableId,fieldId,name,type}
@@ -136,6 +137,17 @@ export async function runInverse(inv, headers, { lenient = false } = {}) {
       const why = await checkInverse(inv);
       if (why) throw why;
       return patchBrRecord(inv.tableId, inv.rowId, inv.restore || {}, inv.pageId ?? null, inv.widgetId ?? null, null, rowOpts(headers));
+    }
+    case 'row.move_back': {   // T2580
+      const plan = await moveBackPlan(inv);
+      if (plan.why) throw plan.why;
+      if (plan.already) return { restored: false };   // an earlier try of this Undo landed
+      try {
+        return await moveBrRow(inv.tableId, inv.rowId, plan.beforeId, inv.pageId ?? null, inv.widgetId ?? null, h);
+      } catch (e) {
+        if (!outcomeUnknown(e) || !(await moveBackPlan(inv).catch(() => null))?.already) throw e;
+        return { restored: true };
+      }
     }
     case 'row.restore': {   // T2577
       const name = `"${inv.record || inv.rowId}"`;

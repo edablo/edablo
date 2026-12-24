@@ -208,6 +208,14 @@ export function summarizeOps(ops, ctx = {}) {
         items.push({ kind: op.kind, icon: 'row', tableId: t.tableId,
                      text: `${t.rows?.length} record(s) of ${tableName(ctx, t.tableId)} get the same ${Object.keys(p).map(k => `"${k}"`).join(', ')}` });
         break;
+      case 'row.shift':   // T2580
+        items.push({ kind: op.kind, icon: 'row', tableId: t.tableId,
+                     text: `${t.rows?.length} record(s) of ${tableName(ctx, t.tableId)} move by ${t.days} day(s)` });
+        break;
+      case 'row.move':   // T2580
+        items.push({ kind: op.kind, icon: 'row', tableId: t.tableId,
+                     text: `Record "${t.record}" of ${tableName(ctx, t.tableId)} moves ${{ before: 'above', after: 'below', first: 'to the top', last: 'to the bottom' }[t.place?.at]}${t.place?.record ? ` "${t.place.record}"` : ''}` });
+        break;
       case 'row.duplicate':   // T2577
         items.push({ kind: op.kind, icon: 'row', tableId: t.tableId,
                      text: `A copy of record ${t.rowId} in ${tableName(ctx, t.tableId)}` });

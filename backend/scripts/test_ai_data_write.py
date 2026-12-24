@@ -36,7 +36,7 @@ from backend import import_match, row_exact  # noqa: E402
 from backend import ai_data_write as dw  # noqa: E402
 from backend import baserow_rows_common, permissions, router_ai_builder as rb, router_baserow, validate  # noqa: E402
 from backend import proposal_inverse  # noqa: E402
-from backend import widget_scope  # noqa: E402
+from backend import table_reach, tenant_context, widget_scope  # noqa: E402
 
 FAILS = []
 
@@ -247,6 +247,25 @@ msg = refusal(dw.propose, USER, {"proposal": {"changes": [
     {"action": "create", "table": "Zamowienia", "values": {"Numer": "Z. 2000"}}]}})
 check("NEG: no widget lets the role add -> refused, nothing stored",
       msg and "cannot add records" in msg and not PROPOSED, msg)
+check("NEG: the Raw Data context was not asked for the role", not [g for g in GATES if g[1] == "__raw"], GATES)
+_free = table_reach.unrestricted
+table_reach.unrestricted = lambda current: current is OWNER
+OWNER = dict(USER, role="owner")
+NEW = {"proposal": {"summary": "n", "changes": [{"action": "create", "table": "Zamowienia", "values": {"Numer": "Z. 2000"}}]}}
+msg = refusal(dw.propose, OWNER, NEW)
+check("NEG: the gate of Raw Data refuses the owner -> refused, nothing stored", msg and "cannot add records" in msg and not PROPOSED, msg)
+ADD_OK.add(("__raw", "__raw"))
+_del, ASKED_DEL = tenant_context.require_table_for_row_delete, []
+tenant_context.require_table_for_row_delete = lambda tid, tenant: ASKED_DEL.append((tid, tenant))   # the real one reads the database
+r = dw.propose(OWNER, NEW)
+check("the owner adds to a table that is on no page: Raw Data names itself in both ids",
+      PROPOSED[0][0]["ops"][0]["target"] == {"tableId": 10, "pageId": "__raw", "widgetId": "__raw"}, PROPOSED[0][0]["ops"])
+check("its Undo is allowed there, so the card does not say otherwise", "no_undo" not in r["changes"][0] and ASKED_DEL == [(10, OWNER["tenant_id"])], r["changes"])
+PROPOSED.clear()
+check("CONTROL the same gate open, an ordinary role: still refused",
+      "cannot add records" in (refusal(dw.propose, USER, NEW) or "") and not PROPOSED)
+ADD_OK.clear()
+table_reach.unrestricted, tenant_context.require_table_for_row_delete = _free, _del
 
 # ════════════════════════════════════════════════════════════════
 print("[4] propose_core's refusal reaches the model")

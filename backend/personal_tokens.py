@@ -225,7 +225,13 @@ def batch_guard(current, body, count: int) -> None:
                                  f"(got {count}); split the batch.")
 
 
-# ── throttle (failed attempts per source IP), mirrors machine_auth ─────────────
+# ── throttle (failed attempts per source IP) ───────────────────────────────────
+# T2582: it refuses WRONG tokens only. It used to be asked before the token was
+# checked, but an address is not a person: many people can share one (an office, a
+# proxy, a connector), and the mistakes of one must not refuse the others. So a
+# valid token is let through whatever its neighbours do. Guessing gains nothing from
+# that: the secret is 256 random bits. (machine_auth keeps asking first: there a check is
+# a bcrypt, ~100 ms of CPU, and only one credential exists.)
 _FAIL_LIMIT = 10
 _FAIL_WINDOW_S = 600.0
 _fails = RateLimiter("wrong tokens", _FAIL_LIMIT, _FAIL_WINDOW_S)   # T2443: limits.py; counts failures only
@@ -415,20 +421,29 @@ def _principal(token_id: str, tenant_id: str, login: str, pu: dict,
     }
 
 
+def _prove(token: str, ip: str):
+    """(token id, row) of a token whose secret matches, else None. Expiry and
+    revocation are the caller's to check. A failure past the limit is not counted
+    again, so the window drains."""
+    parts = split_token(token)
+    row = _lookup_row(parts[0]) if parts else None
+    if row and hmac.compare_digest(row[2], _sha(parts[1])):
+        return parts[0], row
+    if not _throttled(ip):
+        _note_failure(ip)
+    return None
+
+
 def presents_live_token(request) -> bool:
     """T2462: does the request carry a real, unexpired token? For the body limit, which
     runs before any route: nothing is granted here, pat_principal_or_none still decides.
     A wrong one counts as a failed attempt (the route that would count it is not reached)."""
     header = (request.headers.get("authorization") or "").strip()
     token = header[7:].strip() if header[:7].lower() == "bearer " else ""
-    ip = _client_ip(request)
-    if not token.startswith(PREFIX) or _throttled(ip):
+    proven = _prove(token, _client_ip(request)) if token.startswith(PREFIX) else None
+    if not proven:
         return False
-    parts = split_token(token)
-    row = _lookup_row(parts[0]) if parts else None
-    if not row or not hmac.compare_digest(row[2], _sha(parts[1])):
-        _note_failure(ip)
-        return False
+    row = proven[1]
     return not row[4] and (row[3] is None or row[3] >= time.time())
 
 
@@ -444,17 +459,15 @@ def pat_principal_or_none(request) -> dict | None:
         return None
 
     ip = _client_ip(request)
-    if _throttled(ip):
-        raise HTTPException(429, "Too many failed attempts; try again later")
-
-    parts = split_token(token)
-    row = _lookup_row(parts[0]) if parts else None
-    ok = bool(row) and hmac.compare_digest(row[2], _sha(parts[1]))
-    if not ok:
-        _note_failure(ip)
+    blocked = _throttled(ip)   # before this attempt is counted: the 10th is still a 401
+    proven = _prove(token, ip)
+    if not proven:
+        if blocked:
+            raise HTTPException(429, "Too many failed attempts; try again later")
         print(f"[PAT] rejected token from {ip}: {request.method} {request.url.path}",
               flush=True)
         raise HTTPException(401, "Unauthorized")
+    token_id, row = proven
     tenant_id, login, _h, expires, revoked, scope = row
     if revoked or (expires is not None and expires < time.time()):
         raise HTTPException(401, "Token revoked or expired")
@@ -482,13 +495,13 @@ def pat_principal_or_none(request) -> dict | None:
     if not pu or not pu.get("active") or pu.get("must_reset"):
         raise HTTPException(401, "Account is not active")
 
-    principal = _principal(parts[0], tenant_id, login, pu, scope)
+    principal = _principal(token_id, tenant_id, login, pu, scope)
     if scope == "designer":
         from .tenant_settings import can_edit_schema
         if not can_edit_schema(principal):
             raise HTTPException(403, "A designer token needs the designer or owner role; "
                                      "this account no longer has it.")
-    _touch(parts[0])
+    _touch(token_id)
     return principal
 
 

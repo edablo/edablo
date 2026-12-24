@@ -19,7 +19,7 @@ export function hasRefs(v) {
 // The op's own name ("as") is not a reference; target and payload are where names stand.
 // T2578: nor is anything a step carries from the data (a record's name, old values, file
 // names, a comment), however it begins. The same two lists as in proposal_package.py.
-const DATA_KINDS = ['row.update_many', 'row.duplicate', 'row.trash', 'comment.create', 'comment.resolve'];
+const DATA_KINDS = ['row.update_many', 'row.shift', 'row.move', 'row.duplicate', 'row.trash', 'comment.create', 'comment.resolve'];
 const DATA_KEYS = ['before', 'files', 'record'];
 export function opHasRefs(op) {
   if (DATA_KINDS.includes(op?.kind)) return false;

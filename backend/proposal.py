@@ -132,6 +132,8 @@ ALLOWED_OPS = {
         ("DELETE", "/api/baserow/tables/{table_id}/rows/{row_id}"),
     ],
     "row.update_many": [("POST", "/api/baserow/tables/{table_id}/rows/bulk-patch")],   # T2579, the assistant only
+    "row.shift": [("POST", "/api/baserow/tables/{table_id}/rows/bulk-patch")],   # T2580, the assistant only
+    "row.move": [("PATCH", "/api/baserow/tables/{table_id}/rows/{row_id}/move")],   # T2580, the assistant only
     "comment.create": [("POST", "/api/comments")],   # T2578, the assistant only
     "comment.resolve": [("POST", "/api/comments/{comment_id}/resolve")],
     # -- page: the designer's own draft save ---------------------------------
@@ -334,7 +336,7 @@ def validate_op(op, index=0):
     if "files" in target:   # T2575
         from .proposal_files import check
         check(kind, target, payload, where)
-    if kind in _rows.ASSISTANT_KINDS:   # T2577
+    if kind in _rows.ASSISTANT_KINDS or kind == "row.create" or _rows.PLACE_KEYS & set(target):   # T2577, T2580
         _rows.check(kind, target, payload, where)
     # T2071: the build ops carry an OBJECT payload -- no route on their list takes a list.
     if kind in BUILD_KINDS and not isinstance(payload, dict):
@@ -484,7 +486,7 @@ def _fid(v):
     return int(s) if s.isdecimal() else None
 
 
-_TABLE_KINDS = ("row.update", "row.update_many", "row.create", "row.duplicate", "row.trash", "comment.create", "comment.resolve",
+_TABLE_KINDS = ("row.update", "row.update_many", "row.shift", "row.move", "row.create", "row.duplicate", "row.trash", "comment.create", "comment.resolve",
                 "field.create", "field.update",
                 "record_layout.save", "record_form.save",
                 "field.type_change", "field.delete", "table.delete",

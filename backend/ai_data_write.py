@@ -42,7 +42,7 @@ import hashlib
 from fastapi import HTTPException
 
 from . import ai_data_tools as dt
-from . import ai_comments, ai_file_ops, ai_record_ops, ai_row_many, proposal_comments, proposal_row_many
+from . import ai_comments, ai_file_ops, ai_fill_step, ai_record_ops, ai_row_many, ai_row_move, ai_row_shift, proposal_comments, proposal_row_many, proposal_row_move
 from . import row_exact
 from .proposal_row_ops import MAX_TRASH
 from .ai_data_tools import ToolError
@@ -54,7 +54,8 @@ _CREATE_EP = "/api/baserow/tables/{table_id}/rows"
 _ADD_OPS = [("allowAddRow", "allowAdd"), ("allowCreateRecord", "allowAdd")]
 _NO_DELETE = ("tables, fields and pages are not deleted here; a RECORD is deleted with "
               "proposal.changes [{action:'delete', table, id}]")
-_ACTIONS = ("update", "create", ai_row_many.ACTION) + ai_record_ops.ACTIONS + ai_file_ops.ACTIONS + ai_comments.ACTIONS
+_ACTIONS = ("update", "create", ai_row_many.ACTION, ai_row_shift.ACTION, ai_row_move.ACTION, ai_fill_step.ACTION) + ai_record_ops.ACTIONS + ai_file_ops.ACTIONS + ai_comments.ACTIONS
+_MANY = {ai_row_many.ACTION: ai_row_many, ai_row_shift.ACTION: ai_row_shift, ai_row_move.ACTION: ai_row_move}   # alone on their card
 _NO_STRUCTURE = ("only records can be changed here (action " + ", ".join(repr(x) for x in _ACTIONS) + "); tables, fields, "
                  "pages and the menu are changed in the assistant's Designer mode, by a designer")
 NEXT = ("Nothing was changed yet. The person sees a card in this chat listing every change "
@@ -69,7 +70,11 @@ DESCRIPTION = (
     "proposal = {summary: one short sentence in the person's language, changes: [ "
     "{action:'update', table:<name or id>, id:<record id from edablo_search>, values:{<field name>: <new value>}} "
     "| {action:'create', table:<name or id>, values:{<field name>: <value>}} "
+    "(a new record may take before:<record id>, after:<record id> or place:'first'|'last') "
+    "| {action:'move', table:<name or id>, id:<record id>, before:<record id> | after:<record id> | place:'first'|'last'} "
     "| {action:'update_many', table:<name or id>, ids:[<record id>, ...], values:{<field name>: <new value>}} "
+    "| {action:'ai_fill', table:<name or id>, id:<record id>, fields:[<field name>, ...]?} "
+    "| {action:'shift', table:<name or id>, id:<record id>, days:<whole number, negative = earlier>} "
     "| {action:'attach_files', table, id, field:<file field that gets them>, files:[<file name>, ...]}: files the person "
     "attached in this chat "
     "| {action:'copy_files', table, id, field:<file field that gets them>, from:{table, id, field}, "
@@ -88,7 +93,13 @@ DESCRIPTION = (
     "included; the card names the fields that stay empty; to change the copy, propose that after the person "
     "applied it. update_many writes the SAME values into up to %d records on one card, with one Undo: use it for "
     "more than a few records, alone in its proposal; the ids are ones you got from edablo_search for exactly what the "
-    "person asked (page through ALL of them with offset, never a part without saying so). delete: one entry per record, at most %d on one card and never with other actions; "
+    "person asked (page through ALL of them with offset, never a part without saying so). shift moves the dates of ONE record by that many days together with the records that "
+    "depend on it, by the rule of the Timeline in the person's menu, alone in its proposal; the card lists every record "
+    "that moves. Work out the days from the record's date now. "
+    "move puts ONE record at another place in the table's own order (above = before, below = after), alone in its "
+    "proposal. "
+    "ai_fill runs the AI fill / AI Extract a designer set up on the table (it reads the record's file or fields, costs one "
+    "run) and puts the values it finds on the card; without fields it fills all that are set up. delete: one entry per record, at most %d on one card and never with other actions; "
     "the records go to the trash and Undo brings them back. Delete only records the person asked to delete, and "
     "read them first. comment writes a comment on the record in the person's name; mention only the people the "
     "person asked to tell: each gets a notification, so such a comment is a proposal of its own, one per proposal. "
@@ -268,8 +279,11 @@ def _changes_of(prop):
     gone = [_action(c) == "delete" for c in changes]
     if any(gone) and not all(gone):
         raise ToolError("Not proposed: " + ai_record_ops.ALONE + ".")
-    if len(changes) > 1 and any(_action(c) == ai_row_many.ACTION for c in changes):   # T2579
-        raise ToolError("Not proposed: " + proposal_row_many.ALONE + ".")
+    if len(changes) > 1 and any(_action(c) in _MANY for c in changes):   # T2579
+        moves = any(_action(c) == ai_row_move.ACTION for c in changes)
+        raise ToolError("Not proposed: " + (proposal_row_move.ALONE if moves else proposal_row_many.ALONE) + ".")
+    if sum(_action(c) == ai_fill_step.ACTION for c in changes) > ai_fill_step.MAX_FILLS:   # T2580
+        raise ToolError("Not proposed: AI fill for at most %d records at a time." % ai_fill_step.MAX_FILLS)
     top = MAX_TRASH if any(gone) else MAX_CHANGES
     if len(changes) > top:
         raise ToolError("Not proposed: %d changes is more than %d -- propose fewer at a time."
@@ -296,8 +310,8 @@ def build(current, prop):
                 ops.append(made[0])
                 lines.append(made[1])
             continue
-        if action == ai_row_many.ACTION:   # T2579: alone (_changes_of)
-            made = ai_row_many.step(current, c, where, reasons)
+        if action in _MANY:   # T2579, T2580: alone (_changes_of)
+            made = _MANY[action].step(current, c, where, reasons)
             if made:
                 ops.append(made[0])
                 lines.append(made[1])
@@ -317,6 +331,12 @@ def build(current, prop):
             if got:
                 ai_file_ops.add_to(ops, lines, current, got, where, reasons, _UPDATE_EP)
             continue
+        filled = None
+        if action == ai_fill_step.ACTION:   # T2580: its result is an ordinary update
+            filled = ai_fill_step.as_update(current, c, where, reasons)
+            if filled is None:
+                continue
+            c, action = filled[0], "update"
         if action not in ("update", "create"):
             reasons.append("%s: action %r -- %s" % (where, c.get("action"), _NO_STRUCTURE))
             continue
@@ -355,15 +375,21 @@ def build(current, prop):
                         "payload": payload})
             lines.append({"action": "update", "table": title, "tableId": tid, "rowId": rid,
                           "record": name or "#%d" % rid, "link": dt.record_link(current, tid, rid),
-                          "fields": [{"field": k, "was": _show(shown.get(k)), "will": _will(fields, k, v)}
-                                     for k, v in payload.items()]})
+                          "fields": [{"field": k, "was": _show(shown.get(k)),
+                                      "will": filled[1].get(k) if filled else _will(fields, k, v)} for k, v in payload.items()]})
+            if filled:
+                lines[-1].update(ai_filled=True, no_value=filled[2])
         else:
-            where_ctx = widget_context(current, tid, _ADD_OPS, prefer=lambda p: ai_record_ops.undo_allowed(current, tid, p))
+            where_ctx = (widget_context(current, tid, _ADD_OPS, prefer=lambda p: ai_record_ops.undo_allowed(current, tid, p))
+                         or ai_record_ops.raw_context(current, tid, _ADD_OPS))   # the owner needs no page
             if where_ctx is None:
                 reasons.append("%s: you cannot add records to %s in the panel (no page in your menu "
                                "lets your role add them)" % (where, title))
                 continue
             if not _validate(current, tid, payload, None, where, reasons):
+                continue
+            at = ai_row_move.new_at(current, tid, c, where, reasons) if ai_row_move.asks(c) else None   # T2580
+            if at is None and ai_row_move.asks(c):
                 continue
             pid, wid = where_ctx
             ops.append({"kind": "row.create", "method": "POST", "endpoint": _CREATE_EP,
@@ -371,6 +397,9 @@ def build(current, prop):
                         "payload": payload})
             lines.append({"action": "create", "table": title, "tableId": tid,
                           "fields": [{"field": k, "was": "", "will": _show(v)} for k, v in payload.items()]})
+            if at:
+                ops[-1]["target"].update(place=at[0], beforeId=at[1])
+                lines[-1]["place"] = ai_row_move.card_place(current, tid, at[0])
             if not ai_record_ops.undo_allowed(current, tid, where_ctx):
                 lines[-1]["no_undo"] = True   # T2578
     for op, ln in zip(ops, lines):

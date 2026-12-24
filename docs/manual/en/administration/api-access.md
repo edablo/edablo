@@ -110,7 +110,7 @@ Each line shows the name, the person, the kind, the state, the dates it was made
 | expired | Its date has passed |
 | account inactive | The account is deactivated. The token works again when the account is reactivated. |
 
-**Revoke** stops the token at its next request. A change of the person's roles reaches the token within 30 seconds. After 10 wrong tokens from one address within 10 minutes, that address must wait.
+**Revoke** stops the token at its next request. A change of the person's roles reaches the token within 30 seconds. After 10 wrong tokens from one address within 10 minutes, further wrong tokens from it are answered with "too many attempts" for up to 10 minutes. Valid tokens from the same address keep working.
 
 ![Personal tokens, one active and one revoked](../../../screenshots/admin-api-personal-tokens.png)
 

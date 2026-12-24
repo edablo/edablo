@@ -104,6 +104,7 @@ _DEF_RE = re.compile(r"^\s*def\s")
 # ── The register. Path -> None (SCOPED) or a reason string (EXEMPT). ───────
 REGISTER = {
     # ---- SCOPED: serves rows to a user, must reach row_scope ----
+    "backend/ai_row_move.py": None,   # T2580: the neighbours of a record, row_scope_ids
     "backend/router_baserow.py": None,        # /data -- the grid, and the source every export/PDF/timeline re-reads
     "backend/router_search.py": None,         # /api/search -- global search across every table
     "backend/router_aggregate.py": None,      # footer aggregations

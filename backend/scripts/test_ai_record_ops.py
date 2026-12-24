@@ -59,6 +59,10 @@ def table(current, t):
 
 def gate(current, pid, wid, ops, recordTableId=None, table_id=None):
     ASKED.append((pid, wid, tuple(ops), table_id))
+    if pid == "__raw":
+        if wid != "__raw" or current.get("role") != "owner":
+            raise HTTPException(403, "no")
+        return
     if not GATE & {o for o, _ in ops}:
         raise HTTPException(403, "no")
 
@@ -70,7 +74,8 @@ def registry(tid, tenant):
 
 dt._table, dt._fields = table, lambda current, tid: FIELDS
 dt.record_link = lambda current, tid, rid: "/r/%d/%d" % (tid, rid)
-dt.menu_pages_for_table = lambda current, tid: iter([("parts", [{"id": "w1"}])])
+PAGES = [("parts", [{"id": "w1"}])]
+dt.menu_pages_for_table = lambda current, tid: iter(list(PAGES))
 permissions.edit_blocked_cols_for_request = lambda current, tid: set()
 router_baserow.get_table_record = record
 validate.validate_write = lambda *a, **k: {}
@@ -144,6 +149,14 @@ for sw, act in (("allowCopy", "duplicate"), ("allowDelete", "delete")):
     ON.discard(sw)
     check("%s: the switch is off in every widget: refused" % act, "you cannot %s records" % act in build(ch(act))[1])
     check("%s: CONTROL the owner is not held to the switch" % act, build(ch(act), user=dict(USER, role="owner"))[0][0])
+    reset()
+    PAGES.clear()
+    got, why = build(ch(act), user=dict(USER, role="owner"))
+    check("%s: the owner needs no page of the table, Raw Data names itself in both ids" % act,
+          got[0] and (got[0][0]["target"]["pageId"], got[0][0]["target"]["widgetId"]) == ("__raw", "__raw"), why)
+    check("%s: a role without a page: refused, Raw Data is not even asked" % act,
+          not ASKED.clear() and "you cannot %s records" % act in build(ch(act))[1] and not ASKED, ASKED)
+    PAGES.append(("parts", [{"id": "w1"}]))
     reset()
     GATE.discard(sw)
     check("%s: the route's gate says no: refused" % act, "you cannot %s records" % act in build(ch(act))[1])

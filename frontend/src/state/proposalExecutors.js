@@ -5,14 +5,14 @@
 // WHY THIS FILE IS ON THE eslint no-restricted-imports ALLOWLIST: it imports the write
 // helpers (patchBrRecord/addBrRow/deleteBrRow) -- see proposalApply.js, same reason.
 
-import { patchBrRecord, addBrRow, duplicateBrRow, deleteBrRow } from '../api/baserow';
+import { patchBrRecord, addBrRow, duplicateBrRow, moveBrRow, deleteBrRow } from '../api/baserow';
 import { apiGet, apiPost, apiPatch, apiPut, apiDelete } from '../api/client';
 import { buildUrl } from './proposalOps';
 import { execFieldMetaSave } from './proposalFieldMeta';   // T2116
 import { execTableAccessSave } from './proposalAccess';   // T2562
 import { execCommentCreate, execCommentResolve } from './proposalComments';   // T2578
 import { execRowUpdateMany } from './proposalRowMany';   // T2579
-import { reading, rowHolds, rowCount, fieldIds, outcomeUnknown, rowIsThere, createdRowSnapshot } from './proposalProbe';
+import { reading, rowHolds, rowCount, fieldIds, outcomeUnknown, moveBackPlan, rowIsThere, createdRowSnapshot } from './proposalProbe';
 import { schemaOpts, rowOpts, runInverse } from './proposalInverse';
 
 // ---- executors -------------------------------------------------------------
@@ -58,13 +58,13 @@ async function execRowUpdate(op, ctx = {}) {
 
 async function execRowCreate(op, ctx = {}) {
   // T2135: the widget that lets this role add (POST /rows and DELETE judge by it).
-  const { tableId, pageId = null, widgetId = null } = op.target;
+  const { tableId, pageId = null, widgetId = null, beforeId = null } = op.target;   // beforeId: T2580
   const h = { headers: ctx.headers };
   // addBrRow, not a raw POST: it carries the timeout and offline-report posture
   // the row-create path was given deliberately (a slow INSERT with formulas must
   // not raise the Reconnecting overlay), and reusing it means this executor
   // inherits that instead of re-deciding it.
-  const row = await addBrRow(tableId, op.payload || {}, null, pageId, widgetId, h);
+  const row = await addBrRow(tableId, op.payload || {}, beforeId, pageId, widgetId, h);
   const newId = row?.Id ?? row?.id ?? null;
   // T2135: addBrRow used to parse an HTTP error instead of throwing, so a 422 came
   // back as a "row" with no id and was reported APPLIED. Since T2140 it throws on
@@ -86,7 +86,7 @@ async function execRowCreate(op, ctx = {}) {
     result: row,
     inverse,
     undo: () => runInverse(inverse, ctx.headers),
-    redo: () => addBrRow(tableId, op.payload || {}, null, pageId, widgetId, h),
+    redo: () => addBrRow(tableId, op.payload || {}, beforeId, pageId, widgetId, h),
   };
 }
 
@@ -102,6 +102,20 @@ async function execRowDuplicate(op, ctx = {}) {
   const inverse = { kind: 'row.delete', tableId, rowId: newId, pageId, widgetId,
                     applied: await createdRowSnapshot(tableId, newId, pageId, widgetId) };
   return { result: row, inverse, undo: () => runInverse(inverse, ctx.headers), redo: make };
+}
+
+// T2580: one record to another place in the table's own order, through the route of the drag.
+async function execRowMove(op, ctx = {}) {
+  const { tableId, rowId, to, pageId = null, widgetId = null } = op.target;
+  const go = () => moveBrRow(tableId, rowId, to.next ?? null, pageId, widgetId, { headers: ctx.headers });
+  const inverse = { kind: 'row.move_back', tableId, rowId, pageId, widgetId, proposalId: ctx.proposalId ?? null };
+  try {
+    await go();
+  } catch (e) {
+    // No answer came, but the record stands there: the move landed.
+    if (!outcomeUnknown(e) || !(await moveBackPlan(inverse).catch(() => null))?.held) throw e;
+  }
+  return { result: { tableId, rowId }, inverse, undo: () => runInverse(inverse, ctx.headers), redo: go };
 }
 
 // T2577: one record to the trash, through the route of the panel's own Delete.
@@ -418,6 +432,8 @@ async function execTableDelete(op, ctx = {}) {
 export const EXECUTORS = {
   'row.update': execRowUpdate,
   'row.update_many': execRowUpdateMany,
+  'row.shift': execRowUpdateMany,   // T2580
+  'row.move': execRowMove,   // T2580
   'row.create': execRowCreate,
   'row.duplicate': execRowDuplicate,
   'row.trash': execRowTrash,

@@ -152,6 +152,16 @@ check("the same button, looked up again", ab.again(USER, refs) == [ev], ab.again
 check("for a role it is not for / a record that is gone / rubbish: not shown", ab.again(USER, [dict(refs[0], widgetId="s2", buttonId="x2"), dict(refs[0], rowId=2), dict(refs[0], buttonId="boss"), 5, {}]) == []
       and ab.again(USER, None) == [])
 
+READS = []
+ai_file_ops._record = lambda *a: READS.append(1) or record(*a)
+seen = {}
+check("one record in many answers of one conversation is asked once", [ab.again(USER, refs + refs, seen), ab.again(USER, refs, seen)] == [[ev, ev], [ev]]
+      and len(READS) == 1, READS)
+gone = dict(refs[0], rowId=2)
+check("a record that is gone too", ab.again(USER, [gone, gone], seen) == [] and len(READS) == 2, READS)
+check("CONTROL the next request asks again", ab.again(USER, refs, {}) == [ev] and len(READS) == 3, READS)
+ai_file_ops._record = record
+
 print("[4] nothing here presses a button")
 with open(ab.__file__, encoding="utf-8") as f:
     src = f.read()

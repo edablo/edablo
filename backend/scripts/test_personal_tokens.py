@@ -158,9 +158,27 @@ def main():
 
     print("[5] throttle")
     reset()
-    for _ in range(pt._FAIL_LIMIT):
-        status_of(lambda: pt.pat_principal_or_none(Req(f"{pt.PREFIX}{TID}_{'X' * 43}")))
-    check("429 after limit", status_of(lambda: pt.pat_principal_or_none(Req(TOKEN))) == 429)
+    wrong = f"{pt.PREFIX}ffffffffffff_{'X' * 43}"
+    codes = [status_of(lambda: pt.pat_principal_or_none(Req(wrong))) for _ in range(pt._FAIL_LIMIT + 3)]
+    check("wrong tokens: 401 up to the limit, then 429", codes == [401] * pt._FAIL_LIMIT + [429] * 3)
+    check("...refused ones are not counted, so the window drains",
+          pt._fails.count("203.0.113.7") == pt._FAIL_LIMIT)
+    # T2582: many people can share one address. The wrong tokens of one of them must
+    # not refuse the valid token of another.
+    p = pt.pat_principal_or_none(Req(TOKEN))
+    check("NEG another principal's VALID token from the same address still works",
+          (p or {}).get("tenant_id") == "northwind" and p["session"]["login"] == "ewa@example.com")
+    check("...also for the body limit", pt.presents_live_token(Req(TOKEN)) is True)
+    check("...which still refuses the wrong one", pt.presents_live_token(Req(wrong)) is False)
+    check("a wrong secret on a real token id stays blocked",
+          status_of(lambda: pt.pat_principal_or_none(Req(f"{pt.PREFIX}{TID}_{'X' * 43}"))) == 429)
+    check("a malformed token stays blocked",
+          status_of(lambda: pt.pat_principal_or_none(Req(f"{pt.PREFIX}zzz"))) == 429)
+    check("the valid token did not reset the counter for the wrong ones",
+          status_of(lambda: pt.pat_principal_or_none(Req(wrong))) == 429)
+    STATE["row"] = STATE["row"][:4] + (True, "data")
+    check("a revoked token is still refused from a blocked address",
+          status_of(lambda: pt.pat_principal_or_none(Req(TOKEN))) == 401)
 
     print("[6] happy path -> session-shaped principal")
     reset()

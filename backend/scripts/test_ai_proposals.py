@@ -68,10 +68,10 @@ check("a proposal that created nothing has no dependents",
       not ap.depends_on(ap.created_objects([{"kind": "sidebar.restore"}]), p2))
 
 print("[2] inverse ops contract (shared with state/proposalApply.js, T2073)")
-check("the nineteen kinds (T2579 row.patch_many, T2578 two of comments, T2577 row.restore, T2562 table_access.restore, nine of T2073 + three high-risk restores of T2113 + field_meta.restore of T2116"
+check("the twenty kinds (T2580 row.move_back, T2579 row.patch_many, T2578 two of comments, T2577 row.restore, T2562 table_access.restore, nine of T2073 + three high-risk restores of T2113 + field_meta.restore of T2116"
       " + page.restore_menu of T2228)",
       set(ap.INVERSE_KINDS) == {
-    "row.delete", "row.patch", "row.patch_many", "row.restore", "table.delete_if_seed", "field.delete_if_empty", "field.patch",
+    "row.delete", "row.patch", "row.patch_many", "row.move_back", "row.restore", "table.delete_if_seed", "field.delete_if_empty", "field.patch",
     "page.delete_orphan", "page.restore", "sidebar.restore", "collection.restore",
     "field.restore_type", "field.restore_trashed", "table.restore_trashed", "field_meta.restore",
     "page.restore_menu", "table_access.restore", "comment.delete", "comment.set_resolved"})

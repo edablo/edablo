@@ -37,11 +37,10 @@ from .tenant_ids import request_int   # T2513
 from .tenant_paths import NS_DRAFT
 
 
-def mint_link(tenant_id: str, login: str, body: dict, field_gate=None) -> dict:
-    """Shared mint core -- the panel modal and the automation endpoint (T852)
-    both land here. The CALLER owns authentication (session or automation key);
-    this validates and inserts. `login` becomes created_by = the identity
-    anonymous submits are attributed to.
+def check_link(tenant_id: str, body: dict, field_gate=None) -> dict:
+    """Everything a mint refuses, and the settings as they will be stored. Writes
+    nothing: the assistant (T2580, ai_links) shows a link with it before the person
+    creates one.
 
     T2370: `field_gate(table_id, editable, context, prefill_names)` is the
     caller's ROLE check, run on the field lists AS THEY WILL BE STORED -- after a
@@ -51,8 +50,7 @@ def mint_link(tenant_id: str, login: str, body: dict, field_gate=None) -> dict:
     # Deferred (see the header): these live with the PUBLIC surface and are
     # shared, not duplicated.
     from .router_public_form import (
-        _EDITABLE_TYPES, _ensure_table, _fields_for, _link_url, _load_form,
-        _project_form, _row_for,
+        _EDITABLE_TYPES, _ensure_table, _fields_for, _load_form, _project_form, _row_for,
     )
     _ensure_table()
     mode = str(body.get("mode") or "update").strip().lower()
@@ -191,6 +189,20 @@ def mint_link(tenant_id: str, login: str, body: dict, field_gate=None) -> dict:
     if mode == "update" and not _row_for(tid, row_id):
         raise HTTPException(status_code=404, detail="Row not found.")
 
+    return {"tid": tid, "mode": mode, "row_id": row_id if mode == "update" else None,
+            "form_id": form_id, "form_name": (proj.get("name") if proj else None),
+            "editable": editable, "context": context, "prefill": prefill, "label": label,
+            "ttl_h": ttl_h, "single_use": single_use, "max_uses": max_uses,
+            "require_login": require_login, "allow_upsert": allow_upsert}
+
+
+def mint_link(tenant_id: str, login: str, body: dict, field_gate=None) -> dict:
+    """Shared mint core -- the panel modal and the automation endpoint (T852)
+    both land here. The CALLER owns authentication (session or automation key);
+    check_link validates, this inserts. `login` becomes created_by = the identity
+    anonymous submits are attributed to."""
+    from .router_public_form import _link_url
+    ln = check_link(tenant_id, body, field_gate)
     token = secrets.token_urlsafe(32)
     try:
         conn = pg_connect(connect_timeout=5)
@@ -203,11 +215,10 @@ def mint_link(tenant_id: str, login: str, body: dict, field_gate=None) -> dict:
                     "VALUES (%s,%s,%s,%s,%s,%s::jsonb,%s::jsonb,%s, "
                     "        now() + make_interval(hours => %s), %s, %s, %s::jsonb, %s, %s, %s, %s) "
                     "RETURNING id, expires_at",
-                    (token, tenant_id, tid, mode,
-                     row_id if mode == "update" else None,
-                     json.dumps(editable), json.dumps(context), label,
-                     ttl_h, single_use, login, json.dumps(prefill), max_uses, form_id,
-                     require_login, allow_upsert))
+                    (token, tenant_id, ln["tid"], ln["mode"], ln["row_id"],
+                     json.dumps(ln["editable"]), json.dumps(ln["context"]), ln["label"],
+                     ln["ttl_h"], ln["single_use"], login, json.dumps(ln["prefill"]),
+                     ln["max_uses"], ln["form_id"], ln["require_login"], ln["allow_upsert"]))
                 link_id, exp = cur.fetchone()
         finally:
             conn.close()

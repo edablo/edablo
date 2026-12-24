@@ -26,7 +26,7 @@
 #
 # Pure: names come through a small object (LiveNames here, a fake in the test).
 
-from . import ai_backup, proposal_access, proposal_comments, proposal_field_access, proposal_row_many, proposal_visibility
+from . import ai_backup, proposal_access, proposal_comments, proposal_field_access, proposal_row_many, proposal_row_move, proposal_visibility
 from .builder_partial import parts_of   # T2570
 from .select_options_plan import plan as option_plan   # T2302
 
@@ -660,13 +660,18 @@ def _d_row_many(op, f, n):   # T2579
 
 
 def _d_row_create(op, f, n):
-    head = "%s → new record" % n.table(_tid(op.get("target") or {}))
+    t = op.get("target") or {}
+    head = "%s → new record" % n.table(_tid(t)) + (" (%s)" % proposal_row_move.words(t["place"]) if t.get("place") else "")   # T2580
     cells = _cells(op, f, n, False)
     if not cells:
         return {"icon": "row", "text": head}
     if len(cells) <= 3:
         return {"icon": "row", "text": "%s: %s" % (head, "; ".join(cells))}
     return {"icon": "row", "text": "%s with %d values" % (head, len(cells)), "details": cells}
+
+
+def _d_row_move(op, f, n):   # T2580
+    return proposal_row_move.describe(op, n.table(_tid(op.get("target") or {})))
 
 
 def _d_row_duplicate(op, f, n):   # T2577
@@ -706,7 +711,7 @@ DESCRIBERS = {
     "table.delete": _d_table_delete, "page.delete": _d_page_delete, "page.create": _d_page,
     "page.save": _d_page, "sidebar.save": _d_sidebar, "record_layout.save": _d_layout,
     "record_form.save": _d_form, "row.update": _d_row_update, "row.create": _d_row_create,
-    "row.update_many": _d_row_many, "row.duplicate": _d_row_duplicate, "row.trash": _d_row_trash, "comment.create": _d_comment, "comment.resolve": _d_comment,
+    "row.update_many": _d_row_many, "row.shift": _d_row_many, "row.move": _d_row_move, "row.duplicate": _d_row_duplicate, "row.trash": _d_row_trash, "comment.create": _d_comment, "comment.resolve": _d_comment,
     "template.apply": _d_template, "automation.create": _d_automation, "automation.node": _d_automation,
 }
 

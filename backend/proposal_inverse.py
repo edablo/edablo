@@ -20,7 +20,9 @@
 #   row.create          row.delete              tableId; rowId NEW (above the floor) and in that table, or null
 #                                               pageId/widgetId = the op's (T2135)
 #   row.update_many     row.patch_many          tableId, pageId/widgetId; every value is the server's own (T2579)
+#   row.shift           row.patch_many          the same; each record has its own dates (T2580)
 #   row.duplicate       row.delete              like row.create: a NEW row of that table (T2577)
+#   row.move            row.move_back           tableId, rowId, widget; where to: ai_row_move.plan (T2580)
 #   row.trash           row.restore             tableId, rowId; `record` = the op's own (T2577)
 #   comment.create      comment.delete          tableId, rowId; commentId NEW, with the op's body (T2578)
 #   comment.resolve     comment.set_resolved    tableId, rowId, commentId; `resolved` = the other state (T2578)
@@ -84,7 +86,7 @@
 # its kind defines (DOCS_backend.md "AI Builder D") -- kind + tableId/fieldId
 # stay where pat_inverse_guard reads them. Still DATA: nothing here executes.
 
-from . import proposal_comments, proposal_row_many
+from . import proposal_comments, proposal_row_many, proposal_row_move
 from .proposal import FIELD_UPDATE_FORBIDDEN_KEYS, _fid
 
 _KEYS = {
@@ -97,6 +99,7 @@ _KEYS = {
     # refuses (409) when they are no longer there. Read-only, never written back.
     "row.patch": ("kind", "tableId", "rowId", "restore", "applied", "pageId", "widgetId"),
     "row.patch_many": ("kind", "tableId", "pageId", "widgetId"),   # T2579: rows, applied, proposalId are put in here
+    "row.move_back": ("kind", "tableId", "rowId", "pageId", "widgetId"),   # T2580: record, proposalId are put in here
     "row.restore": ("kind", "tableId", "rowId", "record"),   # T2577: out of the trash, links included
     "comment.delete": ("kind", "tableId", "rowId", "commentId"),   # T2578
     "comment.set_resolved": ("kind", "tableId", "rowId", "commentId", "resolved"),
@@ -122,6 +125,8 @@ _KEYS = {
 INVERSE_OF = {
     "row.update": "row.patch",
     "row.update_many": "row.patch_many",   # T2579
+    "row.shift": "row.patch_many",   # T2580
+    "row.move": "row.move_back",   # T2580
     "row.create": "row.delete",
     "row.duplicate": "row.delete",   # T2577
     "row.trash": "row.restore",
@@ -190,7 +195,7 @@ def _matches(inv, op, probe, floor):
     kind, t = op.get("kind"), op.get("target") or {}
     if INVERSE_OF.get(kind) != inv.get("kind"):
         return "not the inverse of %s" % kind
-    if kind in ("row.update", "row.update_many", "row.create", "row.duplicate", "row.trash", "comment.create",
+    if kind in ("row.update", "row.update_many", "row.shift", "row.move", "row.create", "row.duplicate", "row.trash", "comment.create",
                 "comment.resolve", "field.create", "field.update",
                 "record_layout.save", "record_form.save",
                 "field.type_change", "field.delete", "table.delete", "field_meta.save", "table_access.save"):
@@ -198,8 +203,10 @@ def _matches(inv, op, probe, floor):
             return "tableId %r is not the table op %s acts on" % (inv.get("tableId"), kind)
     if kind in proposal_comments.KINDS:
         return proposal_comments.inverse_reason(inv, op, probe, floor)
-    if kind == proposal_row_many.KIND:   # T2579
+    if kind in proposal_row_many.KINDS:   # T2579, T2580
         return proposal_row_many.inverse_reason(inv, op)
+    if kind == proposal_row_move.KIND:   # T2580
+        return proposal_row_move.inverse_reason(inv, op)
     if kind == "row.trash" and (_int(inv.get("rowId")) is None or _int(inv.get("rowId")) != _int(t.get("rowId"))):
         return "rowId %r is not the row the op deleted" % inv.get("rowId")
     if kind == "row.update":
@@ -449,6 +456,8 @@ def check_against(inverse_ops, proposal, probe, floor, proposal_id=None, backup_
             d["record"] = (op.get("target") or {}).get("record")   # T2577: the name on the card
         if d["kind"] == proposal_row_many.INVERSE:
             proposal_row_many.fill_inverse(d, op, proposal_id or (proposal or {}).get("id"))   # T2579
+        if d["kind"] == proposal_row_move.INVERSE:
+            proposal_row_move.fill_inverse(d, op, proposal_id or (proposal or {}).get("id"))   # T2580
         if d["kind"] == "comment.set_resolved":
             d["resolved"] = not op["payload"]["resolved"]   # T2578: Apply found the other state
         if d["kind"] == "field.restore_type":

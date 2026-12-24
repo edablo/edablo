@@ -119,8 +119,9 @@ def _open(current, tid, wid, seen):
     return seen[wid]
 
 
-def offered(current, table, id):   # noqa: A002 -- the tool's own argument name
-    """(record head, [{ref, kind, button, place, same}]) of the buttons this person may press, or a ToolError."""
+def offered(current, table, id, cache=None):   # noqa: A002 -- the tool's own argument name
+    """(record head, [{ref, kind, button, place, same}]) of the buttons this person may press, or a ToolError.
+    `cache` = a dict of ONE request: the card of a table and its open blocks are read once."""
     from .permissions import button_pressable
     from .router_actions import _public_button
     tid, title = dt._table(current, table)
@@ -130,8 +131,11 @@ def offered(current, table, id):   # noqa: A002 -- the tool's own argument name
     if rec is None:
         raise ToolError("; ".join(reasons))
     rules = rec[3].get("_sectionRules")
-    rules, seen, out = rules if isinstance(rules, dict) else {}, {}, []
-    layouts = _layouts(current["tenant_id"], tid)
+    rules, out = rules if isinstance(rules, dict) else {}, []
+    cache = {} if cache is None else cache
+    if tid not in cache:
+        cache[tid] = _layouts(current["tenant_id"], tid), {}
+    layouts, seen = cache[tid]
     for lid, sec, wid, b in _places(layouts):
         bid, kind = str(b.get("buttonId") or b.get("id") or ""), (b.get("action") or {}).get("kind")
         if not bid or not wid or kind not in KINDS or not str(b.get("label") or "").strip():
@@ -183,20 +187,28 @@ def events(result):
     return [dict(x, id="/".join(str(x["ref"][k]) for k in _REF)) for x in s or []]
 
 
-def again(current, refs):
+def _have(current, ref, cache):
+    """offered() of the record of a stored button, asked once per request."""
+    key = "record", str(ref.get("tableId")), str(ref.get("rowId"))
+    if key not in cache:
+        try:
+            cache[key] = offered(current, ref.get("tableId"), ref.get("rowId"), cache)
+        except ToolError:
+            cache[key] = None, []   # deny-ok: the record or the table is no longer theirs, so no button
+        except HTTPException:
+            swallow("ai_buttons.again", table=ref.get("tableId"))
+            cache[key] = None, []   # deny-ok: rules that cannot be read show no button; the conversation still opens
+    return cache[key]
+
+
+def again(current, refs, cache=None):
     """The buttons of a stored answer as this person may press them NOW; one that is gone,
-    or not for them any more, is left out."""
-    out = []
+    or not for them any more, is left out. `cache`: one dict for all answers of a conversation."""
+    out, cache = [], {} if cache is None else cache
     for ref in refs or []:
         if not isinstance(ref, dict):
             continue
-        try:
-            head, have = offered(current, ref.get("tableId"), ref.get("rowId"))
-        except ToolError:
-            continue   # deny-ok: the record or the table is no longer theirs, so no button
-        except HTTPException:
-            swallow("ai_buttons.again", table=ref.get("tableId"))
-            continue   # deny-ok: rules that cannot be read show no button; the conversation still opens
+        head, have = _have(current, ref, cache)
         hit = next((b for b in have if b["ref"] == ref), None)
         if hit:
             out.extend(events({"shown": [_shown(head, hit)]}))

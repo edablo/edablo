@@ -110,7 +110,7 @@ def _map(v, fn, depth=0):
 # T2578: what a step CARRIES from the data -- the name of a record, the values read before
 # the change, names of files, the words of a comment -- is never a reference, however it
 # begins. Mirrored in frontend/src/state/proposalPackage.js (test_proposal_mirror).
-DATA_KINDS = ("row.update_many", "row.duplicate", "row.trash", "comment.create", "comment.resolve")
+DATA_KINDS = ("row.update_many", "row.shift", "row.move", "row.duplicate", "row.trash", "comment.create", "comment.resolve")
 DATA_KEYS = ("before", "files", "record")
 
 

@@ -20,11 +20,12 @@ from fastapi import HTTPException
 from . import ai_data_tools as dt
 from .ai_data_tools import ToolError
 from .proposal_files import number
-from .proposal_row_many import INVERSE, KIND, MAX_ROWS, holds, listed, records
+from .proposal_row_many import INVERSE, KIND, KINDS, MAX_ROWS, holds, listed, records, values_of
 
 ACTION = "update_many"
 BULK_OPS = [("allowBulkEdit", None)]
 _EP = "/api/baserow/tables/{table_id}/rows/bulk-patch"
+RAW = ("__raw", "__raw")   # Raw Data names itself in both: the client sends no context without a widget id
 _SHOWN = 8           # names on the card before "and N more"
 _WAS = 3             # different values of today per field
 _NOT_UNIQUE = {"SingleSelect", "MultiSelect", "LinkToAnotherRecord", "Checkbox", "Date", "DateTime"}
@@ -87,8 +88,7 @@ def _place(current, tid, titles, title, where, reasons):
     """(pageId, widgetId) of a widget that offers this person Bulk edit and hides none of the
     fields from them; for an owner without one, the Raw Data context. None with the reason."""
     from . import ai_record_ops
-    from .baserow_rows_common import _reject_hidden_write, _require_widget_op
-    from .table_reach import unrestricted
+    from .baserow_rows_common import _reject_hidden_write
 
     def writable(place):
         try:
@@ -99,13 +99,6 @@ def _place(current, tid, titles, title, where, reasons):
             return False
         return True
     place = ai_record_ops._place(current, tid, BULK_OPS, writable)
-    if place is None and unrestricted(current):
-        try:
-            _require_widget_op(current, "__raw", None, ops=BULK_OPS, table_id=tid)
-            place = ("__raw", None)
-        except HTTPException as e:
-            if e.status_code >= 500:
-                raise
     if place is None:
         reasons.append("%s: you cannot change many records of %s at once in the panel (no page in your menu gives "
                        "your role Bulk edit there) -- change them with action 'update', one entry per record"
@@ -263,16 +256,17 @@ def stale(current, op):
 
 
 def step_of(proposal):
-    """The update_many step of a stored proposal, or None."""
+    """The step that writes into many records (also a shift, T2580) of a stored proposal, or None."""
     ops = (proposal or {}).get("ops") or []
-    return ops[0] if len(ops) == 1 and isinstance(ops[0], dict) and ops[0].get("kind") == KIND else None
+    return ops[0] if len(ops) == 1 and isinstance(ops[0], dict) and ops[0].get("kind") in KINDS else None
 
 
 def plan(current, op):
     """What an Undo of `op` would do now, read as this person: `back` = the items to write,
     `left` = [{record, why}], `already` = records that hold their earlier values, `held` =
     records that hold what the step writes (all of them: the step is in the data)."""
-    t, sent = op["target"], op["payload"]
+    t = op["target"]
+    every = {k: None for r in t["rows"] for k in values_of(op, r)}   # the fields the step writes
     out = {"total": len(t["rows"]), "held": 0, "already": 0, "back": [], "left": []}
 
     def left(r, why):
@@ -282,7 +276,7 @@ def plan(current, op):
         fields = dt._fields(current, tid)
         # Without the widget boundary: a record that left the list of the page because of
         # this very change is still the person's to take back.
-        rows = _read(current, tid, fields, sent, [r["id"] for r in t["rows"]])
+        rows = _read(current, tid, fields, every, [r["id"] for r in t["rows"]])
     except (ToolError, HTTPException) as e:
         if isinstance(e, HTTPException) and e.status_code not in (403, 404):
             raise
@@ -290,10 +284,10 @@ def plan(current, op):
             left(r, "you can no longer open the table")
         return out
     uidt = {_title(f): f.get("uidt") for f in fields}
-    hidden = [k for k in sent if k not in uidt]
+    hidden = [k for k in every if k not in uidt]
     back = {}
     for r in t["rows"]:
-        row = rows.get(number(r["id"]))
+        row, sent = rows.get(number(r["id"])), values_of(op, r)
         if row is None:
             left(r, "no longer there for you")
         elif hidden:

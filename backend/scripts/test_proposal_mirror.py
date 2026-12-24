@@ -152,6 +152,7 @@ for kind, routes in (
     # (alone, risk high, at most 20: test_ai_record_ops.py).
     ("row.duplicate", {("POST", "/api/baserow/tables/{table_id}/rows/{row_id}/duplicate")}),
     ("row.trash", {("DELETE", "/api/baserow/tables/{table_id}/rows/{row_id}")}),
+    ("row.move", {("PATCH", "/api/baserow/tables/{table_id}/rows/{row_id}/move")}),   # T2580
     ("comment.create", {("POST", "/api/comments")}),   # T2578, the assistant's own too
     ("comment.resolve", {("POST", "/api/comments/{comment_id}/resolve")}),
     ("field.type_change", {("PATCH", "/api/raw/tables/{table_id}/fields/{field_id}"),

@@ -96,6 +96,18 @@ class Live(pf.Structure):
                        (self.tenant_id, since, pid))
         return [(r[0], _int(r[1]), _int(r[2])) for r in rows]
 
+    def stands(self, tid, rid):
+        """T2580: {prev, next} of a record in the table's own order, as the person who asks sees it, or None."""
+        if self.current is None:
+            return None
+        from fastapi import HTTPException
+        from . import ai_row_move
+        try:
+            ids = ai_row_move._ordered(self.current, tid)
+        except HTTPException as e:
+            raise pf.ReadError(str(e.detail))
+        return ai_row_move._stands(ids, rid) if rid in ids else None
+
     def comments_made(self, tid, rid, body, floor, by):
         """T2578: the comments `by` wrote on the record with this body since the lock."""
         rows = self._q("SELECT id FROM panel.comments WHERE tenant_id=%s AND table_id=%s AND row_id=%s AND body=%s "
@@ -225,6 +237,14 @@ class _Rebuild:
             return None
         return {"kind": "row.restore", "tableId": me[0], "rowId": me[1]}
 
+    def row_move(self, op, _shown):
+        """T2580: the order leaves no line in the audit log. The lock refuses a record that stands
+        at its place already, so between the two it was sent between = the step ran."""
+        t = op["target"]
+        if self.s.stands(_tid(t), _int(t.get("rowId"))) != t["to"]:
+            return None
+        return {"kind": "row.move_back", "tableId": _tid(t), "rowId": _int(t["rowId"]), "pageId": t.get("pageId"), "widgetId": t.get("widgetId")}
+
     def comment_create(self, op, _shown):   # T2578
         t = op["target"]
         if self.floor.get("comment") is None:
@@ -306,8 +326,9 @@ class _Rebuild:
 
 _STEPS = {
     "row.update": _Rebuild.row_update, "row.create": _Rebuild.row_create,
-    "row.update_many": _Rebuild.row_update_many,
+    "row.update_many": _Rebuild.row_update_many, "row.shift": _Rebuild.row_update_many,
     "row.duplicate": _Rebuild.row_create, "row.trash": _Rebuild.row_trash,
+    "row.move": _Rebuild.row_move,
     "comment.create": _Rebuild.comment_create, "comment.resolve": _Rebuild.comment_resolve,
     "table.create": _Rebuild.table_create, "field.create": _Rebuild.field_create,
     "field.update": _Rebuild.field_update,

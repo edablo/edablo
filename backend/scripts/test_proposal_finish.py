@@ -126,6 +126,20 @@ check("deleted: finished, the Undo restores that record",
 check("deleted and restored, or another record: not finished", inv([tr], writes=[("delete", 10, 3), ("restore", 10, 3)]) is None
       and inv([tr], writes=[("delete", 10, 4)]) is None)
 
+mvd = op("row.move", {"tableId": 10, "rowId": 4, "pageId": "p", "widgetId": "w", "record": "D", "place": {"at": "before", "id": 2, "record": "B"},
+                      "was": {"prev": 3, "next": 5}, "to": {"prev": 1, "next": 2}})   # T2580
+s = Fake()
+NOW = {}
+s.stands = lambda tid, rid: NOW.get((tid, rid))
+NOW[(10, 4)] = {"prev": 1, "next": 2}
+got = inv([mvd], s=s)
+check("a move: it stands where the step put it: finished", got == [{"kind": "row.move_back", "tableId": 10, "rowId": 4, "pageId": "p", "widgetId": "w"}], got)
+check("...and the check of every report takes that inverse", got and pi._matches(got[0], mvd, None, {}) is None)
+for now in ({"prev": 3, "next": 5}, {"prev": 1, "next": 9}, None):
+    NOW[(10, 4)] = now
+    check("a move that stands at %s: not finished" % now, inv([mvd], s=s) is None)
+check("nobody to read the order as: not finished", fin.Live("sandbox").stands(10, 4) is None)
+
 cm = op("comment.create", {"tableId": 10, "rowId": 3, "record": "Saw", "notify": []}, {"table_id": 10, "row_id": 3, "body": "hi"})   # T2578
 rs = op("comment.resolve", {"tableId": 10, "rowId": 3, "record": "Saw", "commentId": 7}, {"resolved": True})
 s = Fake()

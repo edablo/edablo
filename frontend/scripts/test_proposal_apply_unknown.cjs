@@ -476,8 +476,9 @@ function makeExec(log, { failOn = null, err = null, failUndoOn = null } = {}) {
     } });
     const mine = list('old'); mine[1] = { ...op(1), mine: true };
     await a.applyStored({ id: 'p', status: 'proposed', proposal: { ops: mine } });
-    check('H the list the server made with the lock is the one written; other steps are untouched',
-          ran[0].payload.F === 'now' && ran[1].mine === true, ran);
+    // T2580: every step of the locked proposal, not only the file ones (the place of a record is worked out anew too).
+    check('H the steps the server made with the lock are the ones run, all of them',
+          ran[0].payload.F === 'now' && ran.length === 2 && ran[1].mine === undefined, ran);
   }
 
   // ---- F. every structural op, row.update and their inverses name a timeout ------

@@ -19,7 +19,7 @@
 // instead of being silently overwritten later.
 //
 // ONE LINE PER CHANGE, by its `action` (T2577): create, update, files, duplicate, delete,
-// comment, resolve_comment, update_many (T2579, ManyChange). The server makes the lines (ai_data_write, ai_file_ops, ai_record_ops, ai_comments); a new action adds
+// comment, resolve_comment, update_many (T2579, ManyChange), shift (T2580, ShiftChange), move (T2580, PlaceChange; also the place of a new record). The server makes the lines (ai_data_write, ai_file_ops, ai_record_ops, ai_comments); a new action adds
 // its head to LineHead and, when it needs more than fields and files, a block under it.
 // A deletion never comes with another action, so it turns the whole card red.
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -33,6 +33,8 @@ import useOpenRecordLink from './useOpenRecordLink';
 import { StatusChip } from '../AiProposalBits';
 import CommentChange from './CommentChange';
 import ManyChange from './ManyChange';
+import ShiftChange from './ShiftChange';
+import PlaceChange from './PlaceChange';
 import { withFreshBefore } from './freshBefore';
 import { safeHref } from '../../utils/safeUrl';
 import { isRealOwner } from '../../utils/roles';
@@ -48,6 +50,7 @@ export function RecordLink({ link, name, open }) {
 function LineHead({ c, open, t }) {
   if (c.action === 'create') return t('card.newRecordIn', { table: c.table });
   if (c.action === 'update_many') return t('card.manyHead', { count: c.count, table: c.table });   // T2579
+  if (c.action === 'shift') return t('card.shiftHead', { count: c.count, table: c.table });   // T2580
   return <>{c.table} · {c.action === 'duplicate' && `${t('card.copyOf')} `}<RecordLink link={c.link} name={c.record} open={open} /></>;
 }
 
@@ -158,7 +161,14 @@ export default function DataProposalCard({ proposal, onNavigate }) {
               </div>
             )}
             {c.action === 'update_many' && <ManyChange c={c} open={openLink} />}
+            {c.action === 'shift' && <ShiftChange c={c} open={openLink} />}
+            {c.place && <PlaceChange c={c} open={openLink} />}
             {COMMENTS.includes(c.action) && <CommentChange c={c} />}
+            {c.ai_filled && (   // T2580: the values come from the AI fill of the table
+              <div className="pl-3 text-fg-2" data-assistant-ai-filled="1">
+                {t('card.aiFilled')}{c.no_value?.length > 0 && ` ${t('card.aiNoValue', { fields: c.no_value.join(', ') })}`}
+              </div>
+            )}
             {c.no_undo && <div className="pl-3 text-fg-2" data-assistant-no-undo="1">{t('card.noUndo')}</div>}
             <ul className="pl-3 space-y-0.5">
               {c.action !== 'update_many' && (c.fields || []).map((f, j) => (

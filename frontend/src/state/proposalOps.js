@@ -52,6 +52,12 @@ export const ALLOWED_OPS = {
   'row.update_many': [
     ['POST', '/api/baserow/tables/{table_id}/rows/bulk-patch'],
   ],
+  'row.shift': [   // T2580: a record moved in time with those that depend on it; stands alone too
+    ['POST', '/api/baserow/tables/{table_id}/rows/bulk-patch'],
+  ],
+  'row.move': [   // T2580: a record goes to another place in the table's own order; stands alone
+    ['PATCH', '/api/baserow/tables/{table_id}/rows/{row_id}/move'],
+  ],
   'row.create': [
     ['POST', '/api/baserow/tables/{table_id}/rows'],
     ['POST', '/api/baserow/tables/{table_id}/rows/bulk-create'],
@@ -208,16 +214,21 @@ export function assertOpAllowed(op, index = 0) {
     }
     if ('primary' in p) throw new Error(`ops[${index}]: field.type_change may not change primary`);
   }
-  if (op.kind === 'row.duplicate' || op.kind === 'row.trash') {   // T2577: the target says it all
+  if (op.kind === 'row.move' && !['prev', 'next'].every(k => op.target?.to && k in op.target.to)) throw new Error(`ops[${index}]: row.move needs target.to, the records it goes between`);   // T2580
+  if (['row.duplicate', 'row.trash', 'row.move'].includes(op.kind)) {   // T2577: the target says it all
     if (op.payload && Object.keys(op.payload).length) throw new Error(`ops[${index}]: ${op.kind} takes no payload`);
     if (!Number(op.target?.tableId) || !Number(op.target?.rowId)) throw new Error(`ops[${index}]: ${op.kind} needs target.tableId and target.rowId`);
   }
-  if (op.kind === 'row.update_many') {   // T2579
+  if (op.kind === 'row.update_many' || op.kind === 'row.shift') {   // T2579, T2580
     const rows = op.target?.rows, p = op.payload;
     if (!Number(op.target?.tableId) || !Array.isArray(rows) || !rows.length || rows.length > MAX_MANY || !rows.every(r => Number(r?.id))) {
-      throw new Error(`ops[${index}]: row.update_many needs target.tableId and 1 to ${MAX_MANY} target.rows`);
+      throw new Error(`ops[${index}]: ${op.kind} needs target.tableId and 1 to ${MAX_MANY} target.rows`);
     }
-    if (!p || typeof p !== 'object' || Array.isArray(p) || !Object.keys(p).length || 'id' in p) throw new Error(`ops[${index}]: row.update_many needs the values to write`);
+    const dates = (v) => v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length && !('id' in v);
+    if (op.kind === 'row.shift') {
+      if (p && Object.keys(p).length) throw new Error(`ops[${index}]: row.shift takes no payload`);
+      if (!rows.every(r => dates(r.after) && dates(r.before))) throw new Error(`ops[${index}]: row.shift needs the dates of every record before and after`);
+    } else if (!p || typeof p !== 'object' || Array.isArray(p) || !Object.keys(p).length || 'id' in p) throw new Error(`ops[${index}]: row.update_many needs the values to write`);
   }
   if (op.kind === 'comment.create' && (!String(op.payload?.body || '').trim()   // T2578
       || String(op.payload.table_id) !== String(op.target?.tableId) || String(op.payload.row_id) !== String(op.target?.rowId))) {
@@ -245,7 +256,7 @@ export function assertHighRiskAlone(ops) {
   if (list.length > 1 && list.some(op => op?.kind === 'comment.create' && (op.target?.notify?.length || /<[^<>]*\sdata-mention=/.test(op.payload?.body)))) {
     throw new Error('A comment that notifies a person never goes together with other changes');   // T2578
   }
-  if (list.length > 1 && list.some(op => op?.kind === 'row.update_many')) throw new Error('Changing many records at once never goes together with other changes');
+  if (list.length > 1 && list.some(op => op?.kind === 'row.update_many' || op?.kind === 'row.shift')) throw new Error('Changing many records at once never goes together with other changes');
   if (gone > MAX_TRASH) throw new Error(`${gone} records to delete is more than ${MAX_TRASH}`);
   return true;
 }

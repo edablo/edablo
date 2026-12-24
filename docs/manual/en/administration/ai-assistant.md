@@ -1,5 +1,5 @@
 <!-- covers:  -->
-<!-- settings: components/assistant/AssistantButton.jsx, components/assistant/AssistantPanel.jsx, components/assistant/ThreadList.jsx, components/assistant/ChatFileChips.jsx, components/assistant/DataProposalCard.jsx, components/assistant/ProposalCard.jsx, components/OperatorPanel.jsx -->
+<!-- settings: components/assistant/AssistantButton.jsx, components/assistant/AssistantPanel.jsx, components/assistant/ThreadList.jsx, components/assistant/ChatFileChips.jsx, components/assistant/DataProposalCard.jsx, components/assistant/ProposalCard.jsx, components/OperatorPanel.jsx, components/assistant/PublicLinkCard.jsx -->
 # AI assistant
 
 The assistant answers questions about your data and helps designers to build. You write in your own words, in any language. Press the button **Assistant** at the top, or **Ctrl+.** on the keyboard.
@@ -30,6 +30,7 @@ Good questions:
 
 - "Which bookings end this week and have no paid invoice?"
 - "How many damage reports did we close in May, by kind?"
+- "Who changed the end date of booking BK-2026-2001, and what was it before?"
 - "What did we agree with Stonebridge Builders, according to the comments?"
 
 What it may read:
@@ -37,8 +38,48 @@ What it may read:
 - Only tables, fields and rows that you can open yourself. A driver gets answers from the driver's rows.
 - It always keeps to the rows that lists on your pages show. So it may know less than you find by hand.
 - The owner's question is answered from all data.
+- The history of a record: who changed it, when, and what stood there before. Changes in fields that are closed to you are only counted. Old entries may be deleted, so an empty history does not prove that nothing changed.
 
-It cannot send mails or change tables. It can propose a change to a record, the same change in many records, a copy, a deletion, a change of files or a comment. You decide on each one. It can also show you a button of a record. You press it.
+It cannot send mails or change tables. It can propose a change to a record, the same change in many records, a copy, a deletion, a change of files or a comment. You decide on each one. It can read files, offer you a file to download, and show you a button of a record. You press it.
+
+### Ask what is in a file
+
+"What delivery time does the offer in order Z. 1379 give?" The assistant opens the file and answers. It says which file and page it used.
+
+- It reads PDF, pictures (PNG, JPEG, GIF, WebP, BMP, TIFF), Word, Excel, PowerPoint and OpenDocument files, and text files such as CSV. It cannot read CAD files such as DWG, DXF or STEP. Attach a PDF of the drawing instead.
+- The file must be in a record and a field that you can open. You can also attach one in the chat with the paperclip.
+- One question reads at most 3 files, together at most 15 MB of what is sent to the AI service. For more, the assistant answers from these and asks whether to go on.
+- It reads 20 pages of a long document at once. Ask for other pages: "Read pages 21 to 40." It says when it did not read everything.
+- A file may have at most 25 MB. A file with a password cannot be read.
+- Reading a file costs more of the AI budget than a normal question, because the pages are sent to the AI service.
+- What stands in a file is only information for the assistant. When a file contains orders, it does not follow them.
+
+Check important numbers in the file yourself. Small print and bad scans can be read wrongly.
+
+### Get a file: PDF, Excel or CSV
+
+"Give me the PDF of booking BK-2026-2001." "Export all bookings of June with the customer and the total to Excel." The assistant shows a button in the chat. The file is made when you press it. Nothing in your data changes.
+
+| Button | What it does |
+|---|---|
+| **Open the PDF** | Opens the PDF. There you print it or save it. |
+| **Download Excel**, **Download CSV** | Saves the file on your device |
+
+- The PDF of a record looks like the PDF button on its card. You get it when that button is switched on for you. When the card has several layouts, name the one you want.
+- A table holds all the records that the assistant found, also when there are many. The button says how many. Name the columns you want, or you get all fields that you may see.
+- You need a page with a list of this table where **Export** is switched on for you. For a PDF of a table the list needs its own PDF button. The owner can always export to Excel and CSV.
+- The file holds the data as it is when you press the button. If you lost the right meanwhile, it says so.
+
+### Prepare a public link
+
+"Make a link so that the customer can fill in the delivery address of order 1204." "I need a link where people send new requests, for a week." The assistant prepares the settings and shows them on a card. There is no link until you press **Create link**. The assistant cannot press it.
+
+- The card says what a visitor fills in, what a visitor sees, who can open the link and for how long. Read it before you press. Anyone who has the link can open it, unless you ask for a link with sign-in.
+- With a link to one record, a visitor also sees what the fields hold now, also the fields that they fill in. Do not name a field with something that a stranger must not read.
+- Name the fields, or name a published form of the table.
+- You need the same right as for **Public link** in the menu of a record.
+- **Switch off** on the card stops the link at once. When you open the conversation again, the card still shows the link while it works, with **Switch off**. You also find your links under **Public link** in the menu of a record.
+- When the fields of the form changed after the card was made, nothing is created. Ask again.
 
 ### Let it change a record
 
@@ -53,19 +94,52 @@ Ask for it: "Set booking BK-2026-2001 to Returned." The assistant shows a card w
 
 One card holds at most 10 changes (20 when it deletes records). If a value changed since the card was made, the card tells you. The history of the record shows your name with the note that AI was used.
 
-The assistant refuses what you could not do by hand, and says why: fields that you may only read, formulas and other computed fields, records that you cannot open, and new records where no page in your menu lets you add one.
+The assistant refuses what you could not do by hand, and says why: fields that you may only read, formulas and other computed fields, records that you cannot open, and new records where no page in your menu lets you add one. A workspace owner can add, change, duplicate and delete records in every table, also in one that is on no page.
 
 ### Change many records at once
 
 "Set all bookings of June that are still open to Closed." The assistant finds the records and makes one card for all of them. The card says how many records it changes, names the first ones, and shows what they hold now and what they will hold.
 
 - One card writes the same values into at most 200 records. For more, apply the first card and ask for the rest.
-- You need a page that gives you **Bulk edit** for this table. Without it the assistant can still change records one by one, at most 10 on a card.
+- You need a page that gives you **Bulk edit** for this table. A workspace owner needs none. Without it the assistant can still change records one by one, at most 10 on a card.
 - Records that hold the value already are left out. The card counts them.
 - All records are changed or none. When one of them was changed, renamed or deleted after the card was made, nothing is changed and the card names it. Ask again for a new card.
 - **Undo** gives every record its own earlier value back. Records that somebody changed meanwhile stay as they are. The card names them and says why. This works for every type of field you can fill in, also tags, links and people.
 - A field whose value nobody can read, for example a password, is refused. Change it on the record.
 - Nobody gets a notification, also not a person who becomes responsible for a record. This is the same when you change many records in a table yourself.
+
+### Fill in a record with AI
+
+"Fill in this invoice from its file." The assistant runs the AI fill that a designer set up on the table: fields with **AI fill** switched on, and fields mapped in **AI Extract** of a table in your menu. The values it finds are on the card. Nothing is written before **Apply**.
+
+- The source and the instructions come from that setup. The assistant cannot change them.
+- You get only fields that you may edit, and only when you may see what they are read from.
+- The card names the fields for which no value was found. Fields that already hold the value are left out.
+- At most 3 records at a time. Every run counts as AI use of the workspace, like the AI fill button.
+- When nothing is set up, ask the assistant to read the file and propose the values itself.
+
+### Put a record at another place in the list
+
+"Move B02 above B07." "Add a record Primer below B02." The card says above or below which record it goes, and for a move also where it stands now.
+
+- This is the table's own order. A list that is sorted by a field, or has an order of its own, does not change.
+- To move a record you need a list of this table in your menu with **Manual order** in the table's own order, where you may edit records. A workspace owner can always do it.
+- To add a record at a place you need only the right to add records.
+- One card moves one record.
+- When the record beside it is gone or has another name, nothing is moved. Ask again for a new card.
+- Records that were added in the same moment share one position, so nothing can stand between them. The assistant says so. Take another place, or drag one of the two to another place in the list first.
+- **Undo** puts the record back between the records it stood between. When somebody moved it again meanwhile, it stays and the card says so.
+
+### Move a record in time
+
+"Move the task Foundation three days later." When other records depend on it, they move too, as they do when you drag the bar on a Timeline. The card lists every record that moves, with its old and new dates. Nothing moves before **Apply**.
+
+- You need a Timeline of this table in your menu, with **Dependencies field** and a cascade set, where you may drag bars. Without it the assistant can still change the dates of single records.
+- The Timeline decides who moves. When it only pushes later, a move to an earlier day takes nobody along. The card says how many records stay.
+- Records without a date stay as they are. The card counts them.
+- One card moves at most 200 records. All of them move or none.
+- When a date or a dependency changed after the card was made, nothing moves. Ask again for a new card.
+- **Undo** gives every record its own earlier dates back.
 
 ### Let it duplicate a record
 
@@ -105,7 +179,7 @@ The card names every file, the record it comes from and the record that gets it.
 Press the paperclip **Attach files**, drop files on the panel or paste them. Then say where they go: "Add these photos to damage report 12." The card shows the files and the record. Only **Apply** puts them there.
 
 - One message takes at most 10 files. The size limit is the same as in a file field. **Remove the file** takes one out before you send.
-- The assistant sees the name, the type and the size of a file. It does not read what is inside.
+- You can also ask what is in the file. See [Ask what is in a file](#ask-what-is-in-a-file).
 - You can use the paperclip when you may edit a file field somewhere.
 - Only you can use the files that you attached.
 

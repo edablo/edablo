@@ -572,11 +572,28 @@ def _with_cache_mark(convo):
     return out
 
 
+class ToolBlocks:
+    """T2580: a tool result that is more than text (a PDF, a picture). `value` is what the
+    caller's events get; `blocks` are the content blocks the model reads."""
+
+    def __init__(self, value, blocks):
+        self.value, self.blocks = value, blocks
+
+
+def _content_size(content):
+    """Characters of a tool result for the usage row (a file counts as it is sent, base64)."""
+    if isinstance(content, str):
+        return len(content)
+    return sum(len(b.get("text") or (b.get("source") or {}).get("data") or "") for b in content)
+
+
 def _tool_content(value):
     """A handler result -> the string a tool_result carries. Dicts are JSON (the
     API takes a string or content blocks, never a bare dict); a huge result is
     cut with a note, so one wide schema cannot eat the whole context window."""
     import json
+    if isinstance(value, ToolBlocks):
+        return value.blocks
     s = value if isinstance(value, str) else json.dumps(value, ensure_ascii=False, default=str)
     if len(s) > _TOOL_RESULT_MAX_CHARS:
         s = s[:_TOOL_RESULT_MAX_CHARS] + "\n[... cut at %d characters; ask for less]" % _TOOL_RESULT_MAX_CHARS
@@ -701,9 +718,9 @@ def stream_tools(model, system, messages, tools, handlers, max_tokens=2048,
                         _log.warning("[ai] tool %s failed: %s", block["name"], e)
                         ok, value = False, "Tool failed: %s" % _error_text(e)
                 yield {"type": "tool_result", "id": block["id"], "name": block["name"],
-                       "ok": ok, "result": value}
+                       "ok": ok, "result": value.value if isinstance(value, ToolBlocks) else value}
                 r = {"type": "tool_result", "tool_use_id": block["id"], "content": _tool_content(value)}
-                sizes.append("%s:%d" % (block["name"], len(r["content"])))
+                sizes.append("%s:%d" % (block["name"], _content_size(r["content"])))
                 if not ok:
                     r["is_error"] = True
                 results.append(r)

@@ -8,6 +8,8 @@ import { mdToHtml } from '../../help/helpMarkdown';
 import useOpenRecordLink from './useOpenRecordLink';
 import ProposalCard from './ProposalCard';
 import DataProposalCard from './DataProposalCard';
+import DownloadCard from './DownloadCard';
+import PublicLinkCard from './PublicLinkCard';
 import RecordActionCard from './RecordActionCard';
 import { progressLabel } from './assistantState';
 
@@ -59,6 +61,10 @@ function AssistantBubble({ m, onNavigate }) {
         : <ProposalCard key={p.id} proposal={p} onNavigate={onNavigate} />))}
       {/* T2579: a button of a record; the person presses it. */}
       {(m.buttons || []).map(b => <RecordActionCard key={b.id} shown={b} onNavigate={onNavigate} />)}
+      {/* T2580: a file; made when the person presses it. */}
+      {(m.downloads || []).map(d => <DownloadCard key={d.id} shown={d} onNavigate={onNavigate} />)}
+      {/* T2580: the settings of a public link; the person creates it. */}
+      {(m.links || []).map(k => <PublicLinkCard key={k.id} shown={k} onNavigate={onNavigate} />)}
       {m.streaming && (m.tool || thinking) && (
         <div className="flex items-center gap-2 text-xs text-fg-muted">
           <Loader size={12} className="animate-spin" /> {progressLabel(m)}

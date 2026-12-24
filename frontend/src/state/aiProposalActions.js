@@ -118,12 +118,16 @@ async function undoFromTab(id, ended, inverseOps, takeBack, undoable, tab) {
   await saveUndone();
 }
 
-// T2575: with the lock the server makes the lists of file changes anew from the records
-// as they are now (ai_file_ops.refresh). Those are the ones to write.
-function withFileLists(row, taken) {
-  const now = taken?.proposal?.ops || [];
-  if (!now.some(o => o?.target?.files)) return row;
-  return { ...row, proposal: { ...row.proposal, ops: (row.proposal?.ops || []).map((o, i) => (now[i]?.target?.files ? now[i] : o)) } };
+// T2575, T2580: with the lock the server works out anew what depends on the data as it is now
+// (ai_record_ops.refresh: file lists, the place of a record). ITS steps are the ones to run, all
+// of them. Only `before` of a plain record change stays: the card read it a moment ago (freshBefore).
+function lockedRow(row, taken) {
+  const now = taken?.proposal?.ops;
+  if (!Array.isArray(now) || !now.length) return row;
+  const old = row.proposal?.ops || [];
+  const ops = now.map((o, i) => (o?.kind === 'row.update' && !o.target?.files && old[i]?.kind === o.kind && old[i].target?.before
+    ? { ...o, target: { ...o.target, before: old[i].target.before } } : o));
+  return { ...row, proposal: { ...row.proposal, ops } };
 }
 
 // May Apply be offered on this row? `proposed` always; `failed` only when
@@ -149,7 +153,7 @@ export async function applyStored(stored, { confirmName = '' } = {}) {
     // early would leave the lock taken and this tab saying "could not start".
     const taken = await setProposalStatus(row.id, 'applying', confirmName ? { confirm_name: confirmName } : {},
                                           confirmName ? { timeoutMs: 150_000, noOfflineReport: true } : undefined);
-    row = withFileLists(row, taken);
+    row = lockedRow(row, taken);
   } catch (e) {
     if (e?.status === 409 && /^Not applied, nothing was changed/.test(e?.message || '')) return { ok: false, message: e.message };   // T2519
     if (e?.status === 409) return { ok: false, message: 'This proposal was already applied or picked up elsewhere (another tab or the connector). Reload to see its current state.' };

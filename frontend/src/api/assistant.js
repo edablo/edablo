@@ -23,6 +23,7 @@
 // busy model is not a server that went away. Here the status is read and turned
 // into a sentence in the panel; the overlay stays for real outages.
 import { apiFetch } from './client';
+import { readFileResponse } from './baserow';
 
 // Full path literals at every call, never a prefix constant: test_route_parity.py
 // reads each '/api/...' literal as a route the frontend calls, and a bare prefix is
@@ -73,6 +74,24 @@ export function uploadChatFile(file, { signal, onProgress } = {}) {
   const body = new FormData();
   body.append('file', file);
   return call('/api/ai-builder/assistant/upload', { method: 'POST', body, timeoutMs: 0, signal, onUploadProgress: onProgress });
+}
+
+/** T2580: the file of a Download button -> {blob, filename}. A big table or a long PDF takes a while. */
+export async function getChatDownload(ref, fallbackName) {
+  const res = await apiFetch('/api/ai-builder/assistant/download', {
+    method: 'POST', body: JSON.stringify({ ref }), timeoutMs: 180000, noOfflineReport: true,
+  });
+  if (!res.ok) throw await refusal(res);
+  return readFileResponse(res, fallbackName);
+}
+
+/** T2580: Create link, pressed by the person -> {id, url, expiresAt}. The fields the card showed go along. */
+export async function createChatLink({ ref, editable, context }) {
+  const res = await apiFetch('/api/ai-builder/assistant/public-link', {
+    method: 'POST', body: JSON.stringify({ ref, editable, context }), noOfflineReport: true,
+  });
+  if (!res.ok) throw await refusal(res);
+  return res.json();
 }
 
 /**
