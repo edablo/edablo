@@ -209,10 +209,16 @@ finally:
 check("absent files still mean nothing is configured",
       (PC._field_meta_fields(77, T), RSS.load("other"), TA.load("other"), TR.sidebar_config("other")), ({}, {}, {}, None))
 check("no field_meta folder and no graph: nothing is restricted, so no refusal", PF._tenant_restricts_fields("other"), False)
+import asyncio  # noqa: E402
+from types import SimpleNamespace  # noqa: E402
+from backend import error_answers  # noqa: E402
 with open(os.path.join(ROOT, "backend", "main.py"), encoding="utf-8") as f:
     MAIN = f.read()
+got = {}
+error_answers.install(SimpleNamespace(add_exception_handler=lambda c, h: got.update({c.__name__: h})))   # T2585: moved out of main.py
+ask = SimpleNamespace(url=SimpleNamespace(path="/x"))
 check("the app answers 503 for both unreadable classes",
-      [("add_exception_handler(%s," % c) in MAIN for c in ("FieldMetaUnreadable", "RowScopeUnreadable")], [True, True])
+      ["error_answers.install(app)" in MAIN] + [asyncio.run(got[c](ask, RuntimeError())).status_code for c in ("FieldMetaUnreadable", "RowScopeUnreadable")], [True, 503, 503])
 
 print("9. the gate")
 BAD = {
