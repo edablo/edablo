@@ -91,6 +91,7 @@ from types import SimpleNamespace
 from .observability.swallow import swallowed
 from . import select_options_plan as _so   # T2302
 from .proposal_checks_flow import _automation_reasons, _template_reasons   # T2407
+from . import proposal_row_ops as _rows   # T2577
 
 __all__ = ["ALLOWED_OPS", "OpError", "validate_op", "validate_proposal",
            "endpoint_allowed", "KINDS", "RISKS", "NEVER_ALLOWED", "BUILD_KINDS",
@@ -122,6 +123,13 @@ ALLOWED_OPS = {
     "row.create": [
         ("POST", "/api/baserow/tables/{table_id}/rows"),
         ("POST", "/api/baserow/tables/{table_id}/rows/bulk-create"),
+    ],
+    # T2577: made by the data assistant only (proposal_row_ops.ASSISTANT_KINDS).
+    "row.duplicate": [
+        ("POST", "/api/baserow/tables/{table_id}/rows/{row_id}/duplicate"),
+    ],
+    "row.trash": [
+        ("DELETE", "/api/baserow/tables/{table_id}/rows/{row_id}"),
     ],
     # -- page: the designer's own draft save ---------------------------------
     "page.save": [
@@ -261,7 +269,6 @@ NEVER_ALLOWED = (
     ("POST",   "/api/automations/{wf_id}/publish",                 "never auto-publish"),
     ("POST",   "/api/interface/publish",                           "publish DEV->LIVE is the owner's click, never an op"),
     ("POST",   "/api/baserow/tables/{table_id}/rows/bulk-delete",  "AI never bulk-deletes"),
-    ("DELETE", "/api/baserow/tables/{table_id}/rows/{row_id}",     "row.delete is not shipped (T2071 item 7)"),
     ("DELETE", "/api/sidebar/unlinked-pages/{page_id}",            "only ever the INVERSE of page.create, run by the executor"),
 )
 
@@ -324,6 +331,8 @@ def validate_op(op, index=0):
     if "files" in target:   # T2575
         from .proposal_files import check
         check(kind, target, payload, where)
+    if kind in _rows.ASSISTANT_KINDS:   # T2577
+        _rows.check(kind, target, payload, where)
     # T2071: the build ops carry an OBJECT payload -- no route on their list takes a list.
     if kind in BUILD_KINDS and not isinstance(payload, dict):
         raise OpError("%s: %s needs an object payload" % (where, kind))
@@ -424,6 +433,8 @@ def validate_proposal(prop, source=None, max_ops=50):
                           "proposal (got %d ops) -- propose it alone, the rest separately"
                           % (high[0], len(norm_ops)))
         risk = "high"
+    if _rows.deletes(norm_ops):   # T2577: alone, at most 20, each record once
+        risk = "high"
     return {
         "id": str(prop.get("id") or "") or None,
         "source": str(prop.get("source") or source or "") or None,
@@ -470,26 +481,10 @@ def _fid(v):
     return int(s) if s.isdecimal() else None
 
 
-_TABLE_KINDS = ("row.update", "row.create", "field.create", "field.update",
+_TABLE_KINDS = ("row.update", "row.create", "row.duplicate", "row.trash", "field.create", "field.update",
                 "record_layout.save", "record_form.save",
                 "field.type_change", "field.delete", "table.delete",
                 "field_meta.save", "table_access.save")
-
-
-def _row_field_reasons(ctx, o):
-    """Role boundary on the FIELDS a row op writes."""
-    if not isinstance(o.payload, dict):
-        return []
-    out = []
-    by_title = {f.get("title") or f.get("name"): fid for fid, f in o.fields.items()}
-    for key in o.payload:
-        if str(key).startswith("__"):
-            continue
-        fid = _fid(key)
-        known = (fid in o.fields) if fid is not None else (key in by_title)
-        if not known:
-            out.append("%s: field %r is not visible to this user in table %d" % (o.where, key, o.tid))
-    return out
 
 
 def _field_target_reasons(o):
@@ -642,8 +637,8 @@ def _table_access_reasons(ctx, o):   # T2562
 # kind -> the check that answers for it (T2153: was a chain of `if kind == ...`; the kinds
 # are exclusive, so order between entries never mattered, only against the high-risk gate).
 _KIND_CHECKS = {
-    "row.update": _row_field_reasons,
-    "row.create": _row_field_reasons,
+    "row.update": _rows.field_reasons,
+    "row.create": _rows.field_reasons,
     "field.update": _field_update_reasons,
     "field.create": _field_create_reasons,
     "table.create": _table_create_reasons,

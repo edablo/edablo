@@ -120,7 +120,16 @@
     "filesAdd": "add {{files}}",
     "filesRemove": "remove {{files}}",
     "filesFrom": "from",
-    "filesThere": "Already there: {{files}}"
+    "filesThere": "Already there: {{files}}",
+    "deleteTitle_one": "Delete {{count}} record",
+    "deleteTitle_other": "Delete {{count}} records",
+    "delete": "Delete",
+    "toTrash": "To the trash. Undo brings back the records with their links.",
+    "copyOf": "Copy of",
+    "copyAll": "The copy is made as the record is when you click Apply, with its links and files.",
+    "copyEmpty": "Stays empty, because you may not edit it: {{fields}}",
+    "filesRename": "rename {{was}} to {{will}}",
+    "filesOrder": "new order: {{files}}"
   },
   "thread": {
     "loading": "Loading...",

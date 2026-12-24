@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // utils/toast.js — global toast helper
 // Usage: showToast('message') or showToast('message', 'success')
+// T2576: `action` = a button in the toast: {label, run} or {label, to: '/a/panel/path'}
+// (`design: true`: shown only to people who may open the designer's pages).
 // Toast.jsx must be mounted once (in Layout) to listen for these events.
-export const showToast = (message, type = 'error') => {
-  window.dispatchEvent(new CustomEvent('edablo:toast', { detail: { message, type } }));
+export const showToast = (message, type = 'error', action = undefined) => {
+  window.dispatchEvent(new CustomEvent('edablo:toast', { detail: { message, type, action } }));
 };
 
 // Persistent "loading" toast (spinner, no auto-dismiss). Returns an id; call

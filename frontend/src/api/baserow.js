@@ -483,14 +483,14 @@ export const addBrRow = (tableId, body = {}, beforeId = null, pageId = null, wid
     noOfflineReport: true, headers: opts?.headers,   // headers: T2071 provenance
   }).then(_jsonOrThrow);   // T2140: was r.json() -> a 422/403 body resolved as a "row" without Id
 
-export const duplicateBrRow = (tableId, rowId, pageId = null, widgetId = null) =>
+export const duplicateBrRow = (tableId, rowId, pageId = null, widgetId = null, opts = {}) =>
   // timeoutMs 60s + noOfflineReport + _jsonOrThrow: a heavy row (many links) can
   // out-run the 15s default, and the old `.then(r => r.json())` resolved even on
   // an HTTP error body -> the caller saw success with no Id. Same posture as add.
   apiFetch(`/api/baserow/tables/${tableId}/rows/${rowId}/duplicate` + _ctxQS(pageId, widgetId), {
     method: 'POST',
     timeoutMs: 60_000,
-    noOfflineReport: true,
+    noOfflineReport: true, headers: opts?.headers,   // headers: T2071 provenance
   }).then(_jsonOrThrow);
 
 /** Bulk duplicate N rows in ONE request (was: N parallel duplicateBrRow whose

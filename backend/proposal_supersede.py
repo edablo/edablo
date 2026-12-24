@@ -101,6 +101,8 @@ def op_key(op):
         if not tid or rid in (None, "") or not isinstance(p, dict):
             return None
         return (kind, tid, str(rid), tuple(sorted(str(k) for k in p)))
+    if kind == "row.trash":   # T2577; row.duplicate has no identity: two copies are two changes
+        return (kind, tid, str(t.get("rowId"))) if tid and t.get("rowId") else None
     if kind == "row.create":
         if not tid or not isinstance(p, dict):
             return None

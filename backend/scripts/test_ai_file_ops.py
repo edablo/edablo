@@ -288,7 +288,52 @@ check("Apply touches the fields of the steps only", fresh["ops"][0]["payload"]["
       and fresh["ops"][0]["target"]["before"]["Status"] == 7, fresh["ops"][0])
 check("a proposal stored before this check is stopped at Apply",
       "does not hold files" in stopped({"ops": [raw([{"field": "Status", "remove": ["x"]}], {"Status": 7})]})
-      and "either add or remove" in stopped({"ops": [raw([{"field": "Files"}], {"Files": [], "Status": 9})]}))
+      and "needs one of add, remove, rename, order" in stopped({"ops": [raw([{"field": "Files"}], {"Files": [], "Status": 9})]}))
+
+# ── T2577: rename a file, change the order ──
+reset()
+
+
+def rn(file, name, id_=1):
+    return {"action": "rename_file", "table": "Parts", "id": id_, "field": "Files", "file": file, "name": name}
+
+
+def od(files, id_=1):
+    return {"action": "order_files", "table": "Parts", "id": id_, "field": "Files", "files": files}
+
+
+(ops, lines), why = build(rn("plan.pdf", "Drawing 7"))
+check("rename: the same file under the new name, its ending kept", ops and ops[0]["payload"]["Files"][0]["name"] == PLAN["name"]
+      and names(ops[0]["payload"]["Files"]) == ["Drawing 7.pdf", "photo.pdf"], why or ops)
+check("rename: the card says from what to what", lines and lines[0]["files"][0]["rename"] == [{"was": "plan.pdf", "will": "Drawing 7.pdf"}], lines)
+check("rename: Undo writes the old names back", names(ops[0]["target"]["before"]["Files"]) == ["plan.pdf", "photo.pdf"])
+said = proposal_describe._cells(ops[0], {}, None, True)
+check("rename: the description names both", len(said) == 1 and "plan.pdf" in said[0] and "Drawing 7.pdf" in said[0], said)
+for label, change, want in (("no such file", rn("nope.pdf", "x"), "nope.pdf"), ("empty name", rn("plan.pdf", "  "), "name must be"),
+                            ("a line break in the name", rn("plan.pdf", "a\nb"), "name must be"), ("a name too long", rn("plan.pdf", "x" * 300), "name must be"),
+                            ("the name it has", rn("plan.pdf", "plan.pdf"), "nothing would change")):
+    got, why = build(change)
+    check("rename refused: " + label, got == (None, None) and want in why, why)
+(ops, lines), why = build(od(["photo.pdf"]))
+check("order: the named first, the rest follow", ops and names(ops[0]["payload"]["Files"]) == ["photo.pdf", "plan.pdf"], why)
+check("order: the card shows the whole new order", lines and lines[0]["files"][0]["order"] == ["photo.pdf", "plan.pdf"], lines)
+check("order refused: as it is now", "nothing would change" in build(od(["plan.pdf", "photo.pdf"]))[1])
+check("order refused: a file twice", build(od(["plan.pdf", "plan.pdf"]))[0] == (None, None))
+(ops, _l), why = build(rn("plan.pdf", "Drawing 7"))
+ROWS[(10, 1)]["Files"] = [PHOTO, PLAN, OLD]
+now = fo.refresh(USER, {"ops": ops})["ops"][0]
+check("rename at Apply: files added and moved meanwhile stay", names(now["payload"]["Files"]) == ["photo.pdf", "Drawing 7.pdf", "old.pdf"], now)
+ROWS[(10, 1)]["Files"] = [PHOTO]
+check("rename at Apply: the file is gone, nothing is written", "no longer in" in stopped({"ops": ops}))
+reset()
+bad = ([{"field": "Files", "rename": "x"}], [{"field": "Files", "rename": [{"name": "a"}]}], [{"field": "Files", "rename": [{"name": "a", "visible_name": 5}]}],
+       [{"field": "Files", "rename": [{"name": "a", "visible_name": "b\u0000"}]}], [{"field": "Files", "order": []}], [{"field": "Files", "order": [{}]}],
+       [{"field": "Files", "order": ["a", "a"]}], [{"field": "Files", "order": ["a"], "rename": [{"name": "a", "visible_name": "b"}]}],
+       [{"field": "Files", "order": ["a"], "from": {}}])
+check("malformed rename / order: a refusal, never an exception", all(shape(raw(b)) for b in bad), [shape(raw(b)) for b in bad])
+_o, why = posted(raw([{"field": "Files", "rename": [{"name": "zz_%s.pdf" % ("f" * 64), "visible_name": "x.pdf"}]}]))
+check("posted: a file that is not in the record is refused", _o is None and "rename" in why, why)
+
 other = {"ops": [{"kind": "row.update", "target": {"tableId": 10, "rowId": 2}, "payload": {"Status": 9}}]}
 check("CONTROL a proposal without file steps is not touched", fo.checked(USER, other) is other)
 FIELDS[10].pop()

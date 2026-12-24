@@ -117,6 +117,12 @@ def payloads():
     return [p for b in SENT for p in (b["items"] if "items" in b else [b])]
 
 
+# T2577: what the assistant's card says before a copy is made
+rules(widget={"field_5"}, blocked={"field_2", "field_4"}, locked={"field_3"})
+check("copy_check: names the field it leaves empty, never one the role does not see; writes nothing",
+      RC.copy_check(TECH, 9, 11, "p", "w") == (["Status"], {}) and not SENT and not COPIED, (SENT, COPIED))
+check("copy_check: CONTROL nothing is left empty for the owner", RC.copy_check(OWNER, 9, 11, "p", "w") == ([], {}))
+
 for label, run in (("one record", one), ("many", many)):
     rules(widget={"field_5"}, blocked={"field_2", "field_4"}, locked={"field_3"})
     code, _out = run(TECH)

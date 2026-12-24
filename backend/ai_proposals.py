@@ -26,7 +26,8 @@
 #      +--superseded--> superseded   T2247: replaced by a newer proposal (proposal_supersede.py);
 #                                    terminal, from `proposed` only, carries `superseded_by`
 #
-#   failed --undone-->   undone     only with stored inverse_ops (T2146)
+#   failed --undone-->   undone     only with stored inverse_ops (T2146), or taken back by
+#                        the person who applied it, in the same tab (T2576: taken_back)
 #   failed --applying--> applying   only with NOTHING recorded: no inverse_ops, no backup (T2146)
 #
 # `applying` is the LOCK. A client that does not take it first cannot report
@@ -136,7 +137,12 @@ _GUARD = {
     "undone": "(status <> 'failed' OR %s)" % _HAS_INVERSE,
 }
 
-INVERSE_KINDS = ("row.delete", "row.patch", "table.delete_if_seed", "field.delete_if_empty",
+# T2576: a step with no inverse as data (template, automation) can be taken back only by the
+# tab that ran it. That tab says so (taken_back), and it counts for ONE case: the row failed,
+# nothing is recorded on it, and the person saying so is the one who reported the failure.
+_TAKEN_BACK = "(status <> 'failed' OR %s OR (backup IS NULL AND status_by=%%s))" % _HAS_INVERSE
+
+INVERSE_KINDS = ("row.delete", "row.patch", "row.restore", "table.delete_if_seed", "field.delete_if_empty",
                  "field.patch", "page.delete_orphan", "page.restore", "sidebar.restore",
                  "collection.restore",
                  "field.restore_type", "field.restore_trashed", "table.restore_trashed",
@@ -557,7 +563,7 @@ def _refusal(pid, to, allowed_from, state, release):
 
 
 def transition(tenant_id, pid, to, *, by, inverse_ops=None, error=None, reason=None, probe=None,
-               release=False, superseded_by=None, proposal=None):
+               release=False, superseded_by=None, proposal=None, taken_back=False):
     """Move one proposal from its current state to `to`, atomically.
     Raises KeyError (absent), TransitionError (wrong state), ValueError (bad body).
 
@@ -658,7 +664,10 @@ def transition(tenant_id, pid, to, *, by, inverse_ops=None, error=None, reason=N
         args.append(str(error)[:2000])
     where = ["id=%s", "tenant_id=%s", "status = ANY(%s)"]
     wargs = [pid, tenant_id, allowed_from]
-    if to in _GUARD:
+    if to == "undone" and taken_back:
+        where.append(_TAKEN_BACK)
+        wargs.append(by)
+    elif to in _GUARD:
         where.append(_GUARD[to])
     if release:
         where.append("status='applying' AND status_at < now() - make_interval(mins => %s)")

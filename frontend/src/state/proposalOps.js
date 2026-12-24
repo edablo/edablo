@@ -28,8 +28,8 @@
 // (measured 2026-10-29 while adding the T2071 kinds: 10 of 13 parsed).
 //
 // T2071: table.create .. record_form.save are the BUILD ops -- additive only.
-// Their inverses live in proposalApply.js; what is deliberately absent (row
-// delete, bulk-delete, publish) is NEVER_ALLOWED in backend/proposal.py,
+// Their inverses live in proposalApply.js; what is deliberately absent
+// (bulk-delete, publish) is NEVER_ALLOWED in backend/proposal.py,
 // asserted on both sides by the mirror test.
 // T2113: field.type_change / field.delete / table.delete are the HIGH-RISK ops
 // (HIGH_RISK_KINDS below) -- one per proposal, risk high, applied in the panel
@@ -40,6 +40,8 @@
 // T2116: field_meta.save is EDABLO's per-field settings (Location, unique, ...)
 // through the route the field editor saves with; the payload is a patch of ONE
 // field's entry (null removes a key), never the table's envelope.
+// T2577: row.duplicate / row.trash (a record goes to the trash) come from the data
+// assistant only; a deletion stands alone (assertHighRiskAlone).
 export const ALLOWED_OPS = {
   'row.update': [
     ['PATCH', '/api/baserow/tables/{table_id}/data/{row_id}'],
@@ -48,6 +50,12 @@ export const ALLOWED_OPS = {
   'row.create': [
     ['POST', '/api/baserow/tables/{table_id}/rows'],
     ['POST', '/api/baserow/tables/{table_id}/rows/bulk-create'],
+  ],
+  'row.duplicate': [
+    ['POST', '/api/baserow/tables/{table_id}/rows/{row_id}/duplicate'],
+  ],
+  'row.trash': [
+    ['DELETE', '/api/baserow/tables/{table_id}/rows/{row_id}'],
   ],
   'page.save': [
     ['POST', '/api/page-config/{page_id}'],
@@ -115,6 +123,7 @@ export const HIGH_RISK_KINDS = ['field.type_change', 'field.delete', 'table.dele
 // execPageDelete) travels alone like the high-risk ops, but is not one of them:
 // no typed name, no backup -- its effect waits for a human's Publish.
 export const SOLO_KINDS = [...HIGH_RISK_KINDS, 'page.delete'];
+export const MAX_TRASH = 20;   // T2577: mirrors backend/proposal_row_ops.py
 export const isHighRisk = (proposal) =>
   (Array.isArray(proposal?.ops) ? proposal.ops : []).some(op => HIGH_RISK_KINDS.includes(op?.kind));
 
@@ -187,6 +196,10 @@ export function assertOpAllowed(op, index = 0) {
     }
     if ('primary' in p) throw new Error(`ops[${index}]: field.type_change may not change primary`);
   }
+  if (op.kind === 'row.duplicate' || op.kind === 'row.trash') {   // T2577: the target says it all
+    if (op.payload && Object.keys(op.payload).length) throw new Error(`ops[${index}]: ${op.kind} takes no payload`);
+    if (!Number(op.target?.tableId) || !Number(op.target?.rowId)) throw new Error(`ops[${index}]: ${op.kind} needs target.tableId and target.rowId`);
+  }
   if (op.kind === 'page.delete') {   // T2228: the target says it all
     if (op.payload && Object.keys(op.payload).length) throw new Error(`ops[${index}]: page.delete takes no payload`);
     if (!String(op.target?.pageId || '').trim()) throw new Error(`ops[${index}]: page.delete needs target.pageId`);
@@ -201,6 +214,9 @@ export function assertHighRiskAlone(ops) {
   if (high.length && list.length > 1) {
     throw new Error(`${high[0].kind} is a high-risk operation and must be the only op of its proposal`);
   }
+  const gone = list.filter(op => op?.kind === 'row.trash').length;   // T2577
+  if (gone && gone !== list.length) throw new Error('Deleting records never goes together with other changes');
+  if (gone > MAX_TRASH) throw new Error(`${gone} records to delete is more than ${MAX_TRASH}`);
   return true;
 }
 

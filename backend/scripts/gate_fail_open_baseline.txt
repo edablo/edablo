@@ -44,7 +44,7 @@
 1 continue router_health.py::_compute_local_addrs  # fewer local addresses = fewer callers treated as inside
 
 # -- what a person may see or do: the skipped item grants nothing
-1 continue ai_data_write.py::_create_context  # a widget that refuses is skipped; none left = no create
+1 continue ai_data_write.py::widget_context  # a widget that refuses is skipped; none left = no create
 1 continue ai_data_write.py::_resolve_values  # the change is already marked as refused (ok = False)
 1 continue ai_data_write.py::build  # the change is left out and the reason is shown
 1 continue card_scope.py::entries  # an unreadable card widens nobody

@@ -146,7 +146,7 @@ Which roles see a page, a tab, a section or a widget is part of the draft. A pro
 | **Download backup** | High risk only: the saved data as a file |
 | **Why it was closed** or **Why it was rejected** | The reason somebody wrote, or why the panel closed it |
 
-- Ctrl+Z and **Undo** at the top of the panel do the same as **Undo this proposal**, and the proposal then reads as undone. There is no Redo after it: ask for a new proposal.
+- Ctrl+Z and **Undo** at the top of the panel do the same as **Undo this proposal**, and the proposal then reads as undone. There is no Redo after it: ask for a new proposal. When this Undo is refused, for example because a record was edited since, the panel says why, and the next Ctrl+Z goes on to your earlier change. Designers get a button **Open proposal** there. When the server did not answer, the step stays, so you can press Ctrl+Z again.
 - Deleted tables and fields also go to the trash. The date until which you can bring them back stands there.
 - A backup for a high-risk change holds up to 20,000 rows. A larger table is refused: make a [snapshot](snapshots.md) and change it by hand.
 - Only one change of the structure can run in a workspace at a time. If another one is running, the panel refuses yours and names it. Apply yours when it has finished.

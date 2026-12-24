@@ -11,7 +11,8 @@
 #   * the model speaks a small vocabulary -- {action: update|create, table, id, values}
 #     with tables and fields by NAME -- and this module turns it into the Proposal
 #     contract's row.update / row.create ops (ALLOWED_OPS, T1754). Nothing else: no
-#     structure (that is Designer mode), no record deletion (not in the MVP);
+#     structure (that is Designer mode). Duplicating and deleting a record:
+#     ai_record_ops.py (T2577);
 #   * every gate the panel's own row writes hold is asked HERE, before anything is
 #     stored, so a change the person could not make by hand is refused with its reason
 #     instead of failing later on Apply: the table must be one this user reaches
@@ -41,7 +42,8 @@ import hashlib
 from fastapi import HTTPException
 
 from . import ai_data_tools as dt
-from . import ai_file_ops
+from . import ai_file_ops, ai_record_ops
+from .proposal_row_ops import MAX_TRASH
 from .ai_data_tools import ToolError
 
 DATA_KINDS = ("row.update", "row.create")
@@ -49,10 +51,10 @@ MAX_CHANGES = 10
 _UPDATE_EP = "/api/baserow/tables/{table_id}/data/{row_id}"
 _CREATE_EP = "/api/baserow/tables/{table_id}/rows"
 _ADD_OPS = [("allowAddRow", "allowAdd"), ("allowCreateRecord", "allowAdd")]
-_DELETE_WORDS = ("delete", "remove", "destroy")
-_NO_DELETE = ("deleting records is not something the assistant does -- the person deletes "
-              "the record in the panel themselves")
-_NO_STRUCTURE = ("only records can be changed here (action 'update', 'create', 'copy_files' or 'remove_files'); tables, fields, "
+_NO_DELETE = ("tables, fields and pages are not deleted here; a RECORD is deleted with "
+              "proposal.changes [{action:'delete', table, id}]")
+_ACTIONS = ("update", "create") + ai_record_ops.ACTIONS + ai_file_ops.ACTIONS
+_NO_STRUCTURE = ("only records can be changed here (action " + ", ".join(repr(x) for x in _ACTIONS) + "); tables, fields, "
                  "pages and the menu are changed in the assistant's Designer mode, by a designer")
 NEXT = ("Nothing was changed yet. The person sees a card in this chat listing every change "
         "(was -> will be) and applies or rejects it there. Tell them so in one sentence; "
@@ -68,15 +70,21 @@ DESCRIPTION = (
     "| {action:'create', table:<name or id>, values:{<field name>: <value>}} "
     "| {action:'copy_files', table, id, field:<file field that gets them>, from:{table, id, field}, "
     "files:[<file name>, ...] or left out for all of them} "
-    "| {action:'remove_files', table, id, field, files:[<file name>, ...] or 'all'} ]}, at most %d changes. "
+    "| {action:'remove_files', table, id, field, files:[<file name>, ...] or 'all'} "
+    "| {action:'rename_file', table, id, field, file:<its name now>, name:<new name>} "
+    "| {action:'order_files', table, id, field, files:[<file name>, ...] in the wanted order; files left out follow} "
+    "| {action:'duplicate', table, id} | {action:'delete', table, id} ]}, at most %d changes. "
     "Values: text and numbers as is; a select by its option text; a date as YYYY-MM-DD; a checkbox "
     "true/false; a link field as a list of record ids of the linked table. Only fields edablo_tables "
-    "shows without read_only; a file field only with copy_files / remove_files (files already there "
+    "shows without read_only; a file field only with the file actions (files already there "
     "stay, none is added twice; to move files, copy and remove them in one proposal; a new file "
-    "is uploaded by the person). Deleting records and changing tables, fields, pages or the "
-    "menu are refused here. Read the record first (edablo_search / edablo_record), so the person "
+    "is uploaded by the person). duplicate copies the record as it is, files and links "
+    "included; the card names the fields that stay empty; to change the copy, propose that after the person "
+    "applied it. delete: one entry per record, at most %d on one card and never with other actions; "
+    "the records go to the trash and Undo brings them back. Delete only records the person asked to delete, and "
+    "read them first. Changing tables, fields, pages or the menu is refused here. Read the record first (edablo_search / edablo_record), so the person "
     "sees the right one. If the answer lists reasons, fix them and propose again. "
-    "user_request = the person's words (only their sha256 is kept)." % MAX_CHANGES)
+    "user_request = the person's words (only their sha256 is kept)." % (MAX_CHANGES, MAX_TRASH))
 
 
 def _show(v):
@@ -123,18 +131,19 @@ def _err_text(err):
     return code + ("" if not params else " (%s)" % ", ".join("%s=%s" % kv for kv in sorted(params.items())))
 
 
-def _create_context(current, tid):
-    """(pageId, widgetId) of a widget in THIS user's menu that shows table `tid` and
-    lets them add records -- asked with the POST /rows route's own gates -- or None."""
+def widget_context(current, tid, ops, offers=None):
+    """(pageId, widgetId) of a widget in THIS user's menu that shows table `tid` and lets
+    them do one of `ops` -- asked with the row route's own gates -- or None. `offers(w)`
+    narrows it further (ai_record_ops)."""
     from .baserow_rows_common import _require_widget_access, _require_widget_op
     for pid, widgets in dt.menu_pages_for_table(current, tid):
         for w in widgets:
             wid = w.get("id") or w.get("widgetId") or w.get("i")
-            if not wid:
+            if not wid or (offers and not offers(w)):
                 continue
             try:
                 _require_widget_access(current, pid, str(wid))
-                _require_widget_op(current, pid, str(wid), ops=_ADD_OPS, table_id=tid)
+                _require_widget_op(current, pid, str(wid), ops=ops, table_id=tid)
             except HTTPException:
                 continue
             return pid, str(wid)
@@ -206,6 +215,10 @@ def _read_row(current, tid, title, rid, where, reasons):
         raise
 
 
+def _action(c):
+    return str(c.get("action") or "").strip().lower() if isinstance(c, dict) else ""
+
+
 def _changes_of(prop):
     """The model's changes[] list, or a ToolError saying why this is not a record proposal."""
     if not isinstance(prop, dict):
@@ -215,7 +228,7 @@ def _changes_of(prop):
         # The builder's contract (Designer mode). Its row kinds are translatable in
         # principle, but a model that sends endpoints here has misread the mode.
         kinds = sorted({str((o or {}).get("kind")) for o in prop["ops"]})
-        if any(k.endswith(".delete") or k == "row.delete" for k in kinds):
+        if any(k.endswith(".delete") for k in kinds):
             raise ToolError("Not proposed: " + _NO_DELETE + ".")
         if any(k not in DATA_KINDS for k in kinds):
             raise ToolError("Not proposed: " + _NO_STRUCTURE + ".")
@@ -223,9 +236,13 @@ def _changes_of(prop):
                         "[{action, table, id, values}], not ops.")
     if not isinstance(changes, list) or not changes:
         raise ToolError("proposal.changes must be a non-empty list of {action, table, id?, values}")
-    if len(changes) > MAX_CHANGES:
+    gone = [_action(c) == "delete" for c in changes]
+    if any(gone) and not all(gone):
+        raise ToolError("Not proposed: " + ai_record_ops.ALONE + ".")
+    top = MAX_TRASH if any(gone) else MAX_CHANGES
+    if len(changes) > top:
         raise ToolError("Not proposed: %d changes is more than %d -- propose fewer at a time."
-                        % (len(changes), MAX_CHANGES))
+                        % (len(changes), top))
     return changes
 
 
@@ -239,9 +256,14 @@ def build(current, prop):
         if not isinstance(c, dict):
             reasons.append("%s: not an object" % where)
             continue
-        action = str(c.get("action") or "").strip().lower()
-        if action in _DELETE_WORDS:
-            reasons.append("%s: %s" % (where, _NO_DELETE))
+        action = _action(c)
+        if action in ai_record_ops.ACTIONS:   # T2577
+            made = ai_record_ops.step(current, dict(c, action=action), where, reasons)
+            if made and any(o["kind"] == "row.trash" and o["target"] == made[0]["target"] for o in ops):
+                reasons.append("%s: %s is named twice" % (where, made[1]["record"]))
+            elif made:
+                ops.append(made[0])
+                lines.append(made[1])
             continue
         if action in ai_file_ops.ACTIONS:   # T2575
             got = ai_file_ops.step(current, dict(c, action=action), where, reasons)
@@ -284,7 +306,7 @@ def build(current, prop):
                           "fields": [{"field": k, "was": _show(shown.get(k)), "will": _show(v)}
                                      for k, v in payload.items()]})
         else:
-            where_ctx = _create_context(current, tid)
+            where_ctx = widget_context(current, tid, _ADD_OPS)
             if where_ctx is None:
                 reasons.append("%s: you cannot add records to %s in the panel (no page in your menu "
                                "lets your role add them)" % (where, title))
@@ -317,12 +339,12 @@ def propose(current, a):
     ur = str(a.get("user_request") or "").strip()
     if ur:
         origin["promptHash"] = hashlib.sha256(ur.encode("utf-8")).hexdigest()
-    summary = str(prop.get("summary") or "").strip()[:200] or "Change %d record(s)" % len(ops)
+    summary = ai_record_ops.headline(lines) or str(prop.get("summary") or "").strip()[:200] or "Change %d record(s)" % len(ops)
     body = {"summary": summary, "risk": "low", "ops": ops, "origin": origin, "source": "assistant"}
     try:
         # T2248: the record names read above go with the proposal, so the review page says
         # record "B02" and not a row number (ops and lines are built in step, one each).
-        labels = {i: ln.get("record") for i, ln in enumerate(lines) if ln.get("action") in ("update", "files")}
+        labels = {i: ln.get("record") for i, ln in enumerate(lines) if ln.get("action") != "create"}
         r = ai_tools._run(rb.propose_core(body, current, lambda pid: rb.PREVIEW_PATH + pid, data_only=True,
                                           row_labels=labels))
     except HTTPException as e:

@@ -118,6 +118,14 @@ check("...with the record as it READS (an option by its id), not the payload", g
 check("one of two creates: not finished", inv([new, new2], writes=[("create", 10, 50)]) is None)
 check("created and rolled back: not finished", inv([new], writes=[("create", 10, 50), ("delete", 10, 50)]) is None)
 
+cp = op("row.duplicate", {"tableId": 10, "rowId": 3})   # T2577
+check("a copy: the new record", [i["rowId"] for i in inv([cp], writes=[("create", 10, 50)]) or []] == [50])
+tr = op("row.trash", {"tableId": 10, "rowId": 3, "record": "Saw"})
+check("deleted: finished, the Undo restores that record",
+      inv([tr], writes=[("delete", 10, 3)]) == [{"kind": "row.restore", "tableId": 10, "rowId": 3}])
+check("deleted and restored, or another record: not finished", inv([tr], writes=[("delete", 10, 3), ("restore", 10, 3)]) is None
+      and inv([tr], writes=[("delete", 10, 4)]) is None)
+
 print("[3] structure: made by THIS apply (above the id floor)")
 f = op("field.create", {"tableId": 10}, {"name": "Color", "type": "text"})
 check("field above the floor", (inv([f], {"field": 100}) or [{}])[0].get("fieldId") == 101)

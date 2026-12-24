@@ -1,11 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // components/Toast.jsx
 import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
 
+import { useAuth } from '../context/AuthContext';
+import { canDesign } from '../utils/roles';
 import { Z } from '../constants';   // T1598: the layer scale
 export default function Toast() {
   const [toasts, setToasts] = useState([]);
+  const navigate = useNavigate();
+  const { user } = useAuth();
+  // T2576: a button is there only when it does something for this person.
+  const usable = (a) => !!a && (typeof a.run === 'function' || !!a.to) && (!a.design || canDesign(user));
 
   useEffect(() => {
     const handler = e => {
@@ -72,16 +79,17 @@ export default function Toast() {
           overflowWrap: 'anywhere',
           maxWidth: 'min(680px, calc(100vw - 32px))',
           display: 'flex', alignItems: 'center', gap: 8,
-          pointerEvents: t.action ? 'auto' : 'none',
+          pointerEvents: usable(t.action) ? 'auto' : 'none',
         }}>
           {t.type === 'loading' && (
             <Loader2 size={14} className="animate-spin" style={{ flexShrink: 0 }} />
           )}
           {t.message}
-          {t.action && typeof t.action.run === 'function' && (
+          {usable(t.action) && (
             <button
               onClick={() => {
                 setToasts(prev => prev.filter(x => x.id !== t.id));
+                if (t.action.to) { navigate(t.action.to); return; }
                 Promise.resolve(t.action.run()).catch(() => {
                   window.dispatchEvent(new CustomEvent('edablo:toast', {
                     detail: { message: t.action.failMessage || 'Could not undo', type: 'error' },

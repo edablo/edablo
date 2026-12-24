@@ -120,7 +120,16 @@
     "filesAdd": "añadir {{files}}",
     "filesRemove": "quitar {{files}}",
     "filesFrom": "de",
-    "filesThere": "Ya están ahí: {{files}}"
+    "filesThere": "Ya están ahí: {{files}}",
+    "deleteTitle_one": "Eliminar {{count}} registro",
+    "deleteTitle_other": "Eliminar {{count}} registros",
+    "delete": "Eliminar",
+    "toTrash": "Van a la papelera. Deshacer recupera los registros con sus enlaces.",
+    "copyOf": "Copia de",
+    "copyAll": "Se copia el registro tal como esté al hacer clic en Aplicar, con sus enlaces y archivos.",
+    "copyEmpty": "Queda vacío, porque no puedes editarlo: {{fields}}",
+    "filesRename": "cambiar el nombre de {{was}} a {{will}}",
+    "filesOrder": "nuevo orden: {{files}}"
   },
   "thread": {
     "loading": "Cargando...",

@@ -120,7 +120,16 @@
     "filesAdd": "hinzufügen: {{files}}",
     "filesRemove": "entfernen: {{files}}",
     "filesFrom": "aus",
-    "filesThere": "Bereits vorhanden: {{files}}"
+    "filesThere": "Bereits vorhanden: {{files}}",
+    "deleteTitle_one": "{{count}} Datensatz löschen",
+    "deleteTitle_other": "{{count}} Datensätze löschen",
+    "delete": "Löschen",
+    "toTrash": "In den Papierkorb. Rückgängig holt die Datensätze mit ihren Verknüpfungen zurück.",
+    "copyOf": "Kopie von",
+    "copyAll": "Kopiert wird der Datensatz, wie er beim Klick auf Anwenden ist, mit Verknüpfungen und Dateien.",
+    "copyEmpty": "Bleibt leer, weil du es nicht bearbeiten darfst: {{fields}}",
+    "filesRename": "{{was}} umbenennen in {{will}}",
+    "filesOrder": "neue Reihenfolge: {{files}}"
   },
   "thread": {
     "loading": "Wird geladen...",

@@ -19,6 +19,8 @@
 #   row.update          row.patch               tableId, rowId, pageId/widgetId; restore + applied keys within the op's payload keys
 #   row.create          row.delete              tableId; rowId NEW (above the floor) and in that table, or null
 #                                               pageId/widgetId = the op's (T2135)
+#   row.duplicate       row.delete              like row.create: a NEW row of that table (T2577)
+#   row.trash           row.restore             tableId, rowId; `record` = the op's own (T2577)
 #   table.create        table.delete_if_seed    tableId NEW, in the tenant; `seeded` clamped to today's row count
 #   field.create        field.delete_if_empty   tableId; fieldId NEW and in that table
 #   field.update        field.patch             tableId, fieldId; restore keys within the payload, never type/primary
@@ -90,6 +92,7 @@ _KEYS = {
     # T2141: `applied` = the values the op wrote; Undo's precheck reads the row and
     # refuses (409) when they are no longer there. Read-only, never written back.
     "row.patch": ("kind", "tableId", "rowId", "restore", "applied", "pageId", "widgetId"),
+    "row.restore": ("kind", "tableId", "rowId", "record"),   # T2577: out of the trash, links included
     "table.delete_if_seed": ("kind", "tableId", "seeded", "name", "fields"),
     # T2519: relatedFieldId = the way back a link field put into the OTHER table (checked
     # against the database when reported) -- the undo of that table does not call it foreign.
@@ -112,6 +115,8 @@ _KEYS = {
 INVERSE_OF = {
     "row.update": "row.patch",
     "row.create": "row.delete",
+    "row.duplicate": "row.delete",   # T2577
+    "row.trash": "row.restore",
     "table.create": "table.delete_if_seed",
     "field.create": "field.delete_if_empty",
     "field.update": "field.patch",
@@ -175,11 +180,13 @@ def _matches(inv, op, probe, floor):
     kind, t = op.get("kind"), op.get("target") or {}
     if INVERSE_OF.get(kind) != inv.get("kind"):
         return "not the inverse of %s" % kind
-    if kind in ("row.update", "row.create", "field.create", "field.update",
+    if kind in ("row.update", "row.create", "row.duplicate", "row.trash", "field.create", "field.update",
                 "record_layout.save", "record_form.save",
                 "field.type_change", "field.delete", "table.delete", "field_meta.save", "table_access.save"):
         if _tid(inv) is None or _tid(inv) != _tid(t):
             return "tableId %r is not the table op %s acts on" % (inv.get("tableId"), kind)
+    if kind == "row.trash" and (_int(inv.get("rowId")) is None or _int(inv.get("rowId")) != _int(t.get("rowId"))):
+        return "rowId %r is not the row the op deleted" % inv.get("rowId")
     if kind == "row.update":
         if _int(inv.get("rowId")) is None or _int(inv.get("rowId")) != _int(t.get("rowId", t.get("row_id"))):
             return "rowId %r is not the row the op updated" % inv.get("rowId")
@@ -191,7 +198,7 @@ def _matches(inv, op, probe, floor):
         if applied is not None and (not isinstance(applied, dict)
                                     or not set(applied) <= _payload_keys(op.get("payload"))):
             return "applied names fields the op did not change"
-    elif kind == "row.create":
+    elif kind in ("row.create", "row.duplicate"):
         rid = inv.get("rowId")
         if rid is not None:   # null = "no id came back"; runInverse refuses it, harmless
             rid = _int(rid)
@@ -423,6 +430,8 @@ def check_against(inverse_ops, proposal, probe, floor, proposal_id=None, backup_
             # from the client: a claim listing somebody else's field would make
             # the undo delete it as "seed".
             d["fields"] = sorted(probe.field_ids(_tid(d)))
+        if d["kind"] == "row.restore":
+            d["record"] = (op.get("target") or {}).get("record")   # T2577: the name on the card
         if d["kind"] == "field.restore_type":
             d["proposalId"] = proposal_id or (proposal or {}).get("id")
             if not isinstance(backup_field, dict) or not backup_field:
@@ -450,7 +459,7 @@ def capture_floor(proposal, probe):
         floor["field"] = probe.max_field_id()
     rows = {}
     for op in (proposal or {}).get("ops") or []:
-        if op.get("kind") == "row.create":
+        if op.get("kind") in ("row.create", "row.duplicate"):
             tid = _tid(op.get("target") or {})
             if tid is not None and str(tid) not in rows:
                 rows[str(tid)] = probe.max_row_id(tid)

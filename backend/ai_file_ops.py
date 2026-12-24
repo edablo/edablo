@@ -5,7 +5,8 @@
 # The model names files; it never sends a file value. A change here becomes a row.update
 # whose payload is the WHOLE new list of the file field (that is how a file cell is
 # written), plus `target.files`: the steps the list was made from
-#     [{field, add: [{name, visible_name}], remove: [name], from: {tableId, rowId, field}}]
+#     [{field, add: [{name, visible_name}], from: {tableId, rowId, field}} | {field, remove: [name]}
+#      | {field, rename: [{name, visible_name}]} | {field, order: [name]}]
 # The list alone would be wrong by the time somebody clicks Apply: a file added to the
 # record meanwhile would be dropped by it. So when the proposal takes the lock, refresh()
 # reads the records again and makes the list anew from the steps.
@@ -28,10 +29,11 @@ from fastapi import HTTPException
 
 from . import ai_data_tools as dt
 from .ai_data_tools import ToolError
-from .proposal_files import number, reason as shape_reason
+from .proposal_files import MAX_NAME, file_name, number, reason as shape_reason
 
-ACTIONS = ("copy_files", "remove_files")
+ACTIONS = ("copy_files", "remove_files", "rename_file", "order_files")   # T2577: the last two
 MAX_FILES = 100
+_ENDING = re.compile(r"\.[A-Za-z][A-Za-z0-9]{0,4}$")   # .pdf, .xlsx -- not the ".2" of "report v1.2"
 _STORED = re.compile(r"^[^_]+_([0-9a-f]{64})(\.[^.]*)?$")
 
 
@@ -48,7 +50,8 @@ def content_key(name):
 
 
 def merged(now, steps):
-    """The list of a file field after `steps`: what is there stays, nothing comes twice."""
+    """The list of a file field after `steps`: what is there stays, nothing comes twice;
+    files an `order` does not name follow, in the order they had."""
     out = list(now)
     for st in steps:
         gone = set(st.get("remove") or [])
@@ -58,6 +61,12 @@ def merged(now, steps):
             if content_key(f["name"]) not in have:
                 have.add(content_key(f["name"]))
                 out.append(dict(f))
+        called = {f["name"]: f["visible_name"] for f in st.get("rename") or []}
+        if called:
+            out = [dict(f, visible_name=called.get(f["name"], f["visible_name"])) for f in out]
+        if st.get("order"):
+            at = {n: i for i, n in enumerate(st["order"])}
+            out.sort(key=lambda f: at.get(f["name"], len(at)))
     return out
 
 
@@ -142,8 +151,28 @@ def _pick(have, wanted, everything, where, field, reasons):
     return out if ok else None
 
 
+def _arrange(change, have, ftitle, where, reasons):
+    """(step, card line) of a rename_file / order_files, or None."""
+    if change["action"] == "order_files":
+        files = _pick(have, change.get("files"), False, where, ftitle, reasons)
+        return files and ({"field": ftitle, "order": [x["name"] for x in files]}, {"field": ftitle, "order": []})
+    named = change.get("file")
+    files = _pick(have, [named] if isinstance(named, str) else [], False, where, ftitle, reasons)
+    if files is None:
+        return None
+    new, old = str(change.get("name") or "").strip(), files[0]["visible_name"]
+    ending = _ENDING.search(old)
+    if new and ending and not _ENDING.search(new):
+        new += ending.group(0)   # without it the downloaded file would not open
+    if not file_name(new):
+        reasons.append("%s: name must be the new name of the file, one line of at most %d characters" % (where, MAX_NAME))
+        return None
+    return ({"field": ftitle, "rename": [{"name": files[0]["name"], "visible_name": new}]},
+            {"field": ftitle, "rename": [{"was": old, "will": new}]})
+
+
 def step(current, change, where, reasons):
-    """One copy_files / remove_files of the model -> {tid, rid, title, record, field,
+    """One file action of the model -> {tid, rid, title, record, field,
     step, line, row} or None with the reasons."""
     from .permissions import edit_blocked_cols_for_request
     target = _record(current, change, where, reasons)
@@ -164,6 +193,12 @@ def step(current, change, where, reasons):
             return None
         out["step"] = {"field": ftitle, "remove": [x["name"] for x in files]}
         out["line"] = {"field": ftitle, "remove": [x["visible_name"] for x in files]}
+        return out
+    if change["action"] in ("rename_file", "order_files"):   # T2577
+        made = _arrange(change, cell(row.get(ftitle)), ftitle, where, reasons)
+        if not made:
+            return None
+        out["step"], out["line"] = made
         return out
     src = change.get("from")
     if not isinstance(src, dict):
@@ -197,13 +232,16 @@ def add_to(ops, lines, current, got, where, reasons, endpoint):
     was = ops[at]["payload"].get(ftitle, now) if at is not None else now
     will = merged(was, [got["step"]])
     if will == was:
-        reasons.append("%s: nothing would change: every one of these files is already in field '%s' of %s"
-                       % (where, ftitle, got["record"]))
+        reasons.append("%s: nothing would change: %s field '%s' of %s" % (
+            where, "every one of these files is already in" if got["step"].get("add") else "that is already so in",
+            ftitle, got["record"]))
         return
     why = _limit_reason(current, tid, got["field"], len(will), len(now))
     if why:
         reasons.append("%s: %s" % (where, why))
         return
+    if "order" in got["line"]:
+        got["line"]["order"] = [f["visible_name"] for f in will]
     if got["line"].get("add"):
         new = {f["name"] for f in will} - {f["name"] for f in was}
         got["line"]["add"] = [f["visible_name"] for f in got["step"]["add"] if f["name"] in new]
@@ -304,8 +342,11 @@ def _remake(current, proposal, new):
             if limit:
                 reasons.append(limit)
             there = {x["name"] for s in [{"add": now}] + steps for x in s.get("add") or []}
-            if new and any(n not in there for s in steps for n in s.get("remove") or []):
-                reasons.append("file change: a file to remove is not in field '%s' of %s" % (ftitle, rec[5]))
+            renamed = [f["name"] for s in steps for f in s.get("rename") or []]
+            if any(n not in there for n in renamed):   # also at Apply: the card promised that name
+                reasons.append("a file to rename is no longer in %s, field '%s'" % (rec[5], ftitle))
+            elif new and any(n not in there for s in steps for n in (s.get("remove") or []) + (s.get("order") or [])):
+                reasons.append("file change: a file it names is not in field '%s' of %s" % (ftitle, rec[5]))
             elif new and will == now:
                 reasons.append("file change: nothing would change in field '%s' of %s" % (ftitle, rec[5]))
             if not isinstance(t.get("before"), dict):

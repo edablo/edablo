@@ -142,7 +142,7 @@ def upd(values, id_=7, table="Zamowienia"):
 # ════════════════════════════════════════════════════════════════
 print("[1] refusals before anything is stored")
 for label, args, want in (
-    ("delete", {"proposal": {"changes": [{"action": "delete", "table": "Zamowienia", "id": 7}]}}, "deleting records"),
+    ("delete with another change", {"proposal": {"changes": [{"action": "delete", "table": "Zamowienia", "id": 7}, {"action": "create", "table": "Zamowienia"}]}}, "propose the deletion alone"),
     ("structure", {"proposal": {"changes": [{"action": "add_field", "table": "Zamowienia"}]}}, "Designer mode"),
     ("hidden field", upd({"Stawka": 5}), "hidden for your role"),
     ("computed field", upd({"Suma": 5}), "computed"),
@@ -151,7 +151,7 @@ for label, args, want in (
     ("row outside the boundary", upd({"Uwagi": "x"}, id_=99), "outside what you may see"),
     ("unknown table", upd({"Uwagi": "x"}, table="Tajne"), "No such table"),
     ("no values", upd({}), "at least one field"),
-    ("builder ops with a delete", {"proposal": {"ops": [{"kind": "table.delete"}]}}, "deleting records"),
+    ("builder ops with a delete", {"proposal": {"ops": [{"kind": "table.delete"}]}}, "not deleted here"),
     ("builder ops with structure", {"proposal": {"ops": [{"kind": "field.create"}]}}, "Designer mode"),
     ("builder ops shape", {"proposal": {"ops": [{"kind": "row.update"}]}}, "proposal.changes"),
     ("too many changes", {"proposal": {"changes": [{"action": "update"}] * (dw.MAX_CHANGES + 1)}}, "more than"),
@@ -168,7 +168,7 @@ check("refused: validate_write error, named with field and code",
 VERR.clear()
 msg = refusal(dw.propose, USER, {"proposal": {"changes": [
     {"action": "update", "table": "Zamowienia", "id": 7, "values": {"Suma": 1}},
-    {"action": "delete", "table": "Zamowienia", "id": 7}]}})
+    {"action": "add_field", "table": "Zamowienia", "id": 7}]}})
 check("EVERY reason is listed, not only the first", msg and "changes[0]" in msg and "changes[1]" in msg, msg)
 
 # ════════════════════════════════════════════════════════════════

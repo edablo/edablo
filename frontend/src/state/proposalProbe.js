@@ -35,6 +35,12 @@ import { tableAccessChangedSince } from './proposalAccess';
 export function outcomeUnknown(e) {
   return !!e && !e.beforeWrite && !!(e.isTimeout || e.isDbError || e.isNetworkError);
 }
+// T2576: may the same Undo succeed later? No answer or a 5xx can pass; a refusal (409,
+// 403, 404) or a rule of ours cannot. `cause` = the read that failed behind our own words.
+export function couldPass(e) {
+  const c = e?.cause || e;
+  return !!c && !!(c.isTimeout || c.isDbError || c.isNetworkError || Number(c.status) >= 500);
+}
 export async function reading(fn) {
   try { return await fn(); } catch (e) { if (e && typeof e === 'object') e.beforeWrite = true; throw e; }
 }
@@ -94,6 +100,18 @@ export async function createdRowTouched(inv) {
     return `${at}: its comments could not be read, so it was kept`;
   }
   return null;
+}
+
+// T2577: is this record in its table, for this person? Read without a widget: a widget's
+// filter would call a record missing that is there. A failed read is thrown, not guessed.
+export async function rowIsThere(tableId, rowId) {
+  try {
+    const cur = await getBrRecord(tableId, rowId, null, null, { silent: true });
+    return !!cur && typeof cur === 'object';
+  } catch (e) {
+    if (e?.status === 404) return false;
+    throw e;
+  }
 }
 
 // After an unknown outcome on a row.update: does the record already hold every
@@ -229,7 +247,7 @@ export function trashGone(what, inv) {
 }
 
 
-export const INVERSE_KINDS = ['row.delete', 'row.patch', 'table.delete_if_seed', 'field.delete_if_empty',
+export const INVERSE_KINDS = ['row.delete', 'row.patch', 'row.restore', 'table.delete_if_seed', 'field.delete_if_empty',
   'field.patch', 'page.delete_orphan', 'page.restore', 'sidebar.restore', 'collection.restore',
   // T2113
   'field.restore_type', 'field.restore_trashed', 'table.restore_trashed',
@@ -269,10 +287,12 @@ export async function checkInverse(inv, own = null) {
         let cur;
         try {
           cur = await getBrRecord(inv.tableId, inv.rowId, inv.pageId ?? null, inv.widgetId ?? null, { silent: true });
-        } catch {
-          return new Error(`record ${inv.rowId} of table ${inv.tableId} could not be read; nothing was undone`);
+        } catch (e) {
+          return Object.assign(new Error(`record ${inv.rowId} of table ${inv.tableId} could not be read; nothing was undone`), { cause: e });
         }
-        const kept = cur && typeof cur === 'object' && keys.every(k => sameWritten(inv.applied[k], cur[k]));
+        const holds = (v) => !!cur && typeof cur === 'object' && keys.every(k => sameWritten(v?.[k], cur[k]));
+        // T2576: the old values are back already -- an earlier try of this Undo landed, only its answer was lost.
+        const kept = holds(inv.applied) || (keys.every(k => k in (inv.restore || {})) && holds(inv.restore));
         return kept ? null : moved(`record ${inv.rowId} of table ${inv.tableId}`);
       }
       case 'table.delete_if_seed': {

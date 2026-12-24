@@ -70,7 +70,7 @@ TOKEN = {"tenant_id": "sb", "session": {"login": "owner@x", "pat": "tok_1"}, "ro
 # ── fakes ─────────────────────────────────────────────────────────────────────
 rb._require = lambda current: current
 rb._count_usage = lambda current, what: None
-rb._audit = lambda current, pid, to, row: CALLS.append(("audit", pid, to))
+rb._audit = lambda current, pid, to, row, **kw: CALLS.append(("audit", pid, to))
 ai_proposals.get = lambda tid, pid: (dict(ROWS[pid]) if pid in ROWS and ROWS[pid]["tenant_id"] == tid else None)
 ai_proposals.token_may_drive = lambda row, tok: True   # T2098 is not under test here
 

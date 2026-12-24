@@ -139,7 +139,6 @@ for method, path, why in [
     ("POST", "/api/automations/{wf_id}/publish", "never auto-publish"),
     ("POST", "/api/interface/publish", "publish DEV->LIVE is never an op"),
     ("POST", "/api/baserow/tables/{table_id}/rows/bulk-delete", "AI never bulk-deletes"),
-    ("DELETE", "/api/baserow/tables/{table_id}/rows/{row_id}", "row.delete not shipped (T2071 item 7)"),
     ("DELETE", "/api/sidebar/unlinked-pages/{page_id}", "only ever an INVERSE, never an op"),
 ]:
     in_py = any((method, path) in v for v in py.values())
@@ -149,6 +148,10 @@ for method, path, why in [
 
 # T2113: the high-risk kinds exist on BOTH sides, each with exactly its routes.
 for kind, routes in (
+    # T2577: the data assistant's own two; row.trash took row DELETE off the list above
+    # (alone, risk high, at most 20: test_ai_record_ops.py).
+    ("row.duplicate", {("POST", "/api/baserow/tables/{table_id}/rows/{row_id}/duplicate")}),
+    ("row.trash", {("DELETE", "/api/baserow/tables/{table_id}/rows/{row_id}")}),
     ("field.type_change", {("PATCH", "/api/raw/tables/{table_id}/fields/{field_id}"),
                            ("POST", "/api/raw/tables/{table_id}/fields/{field_id}/convert-relational-to-select")}),
     ("field.delete", {("DELETE", "/api/raw/tables/{table_id}/fields/{field_id}")}),

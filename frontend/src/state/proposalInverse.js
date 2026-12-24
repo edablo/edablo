@@ -13,8 +13,8 @@ import { apiGet, apiPost, apiPatch, apiPut, apiDelete } from '../api/client';
 import { getProposalBackup, getProposalUndoPlan } from '../api/aiBuilder';
 import { writeMetaPatch, fieldMetaChangedSince } from './proposalFieldMeta';
 import { writeTableRoles, tableAccessChangedSince } from './proposalAccess';
-import { outcomeUnknown, restoreDefinition, restoreValue, trashGone, fieldsAddedSince, fieldHoldsData,
-         rowCount, checkInverse, optionsInUseDropped, createdRowTouched } from './proposalProbe';
+import { outcomeUnknown, couldPass, restoreDefinition, restoreValue, trashGone, fieldsAddedSince, fieldHoldsData,
+         rowCount, checkInverse, optionsInUseDropped, createdRowTouched, rowIsThere } from './proposalProbe';
 
 // T2138: a field write is a SCHEMA write -- Baserow rewrites dependants, and on a
 // link to a big table (Zamowienia wychodzace -> BOM) even a description-only PATCH
@@ -101,6 +101,7 @@ export function undoValuesNote(name, fp, written) {
 //
 // The format is shared with the connector (agreed 2026-10-30 with T2072):
 //   row.delete {tableId,rowId,pageId?,widgetId?} · row.patch {tableId,rowId,restore,pageId?,widgetId?}
+//   row.restore {tableId,rowId,record} (T2577)
 //   table.delete_if_seed {tableId,seeded,name,fields} · field.delete_if_empty {tableId,fieldId,name,type}
 //   field.patch {tableId,fieldId,restore} · page.delete_orphan {pageId,rev}
 //   page.restore {pageId,before,rev} · sidebar.restore {before,rev}
@@ -131,6 +132,20 @@ export async function runInverse(inv, headers, { lenient = false } = {}) {
       const why = await checkInverse(inv);
       if (why) throw why;
       return patchBrRecord(inv.tableId, inv.rowId, inv.restore || {}, inv.pageId ?? null, inv.widgetId ?? null, null, rowOpts(headers));
+    }
+    case 'row.restore': {   // T2577
+      const name = `"${inv.record || inv.rowId}"`;
+      // Somebody restored it already (or an earlier try of this Undo did): asking the trash
+      // again could make a second record out of the audit log.
+      if (await rowIsThere(inv.tableId, inv.rowId)) return { restored: false };
+      try {
+        const r = await apiPost('/api/trash/restore', { table_id: inv.tableId, row_id: inv.rowId }, rowOpts(headers));
+        return r?.method === 'audit_log_reinsert'
+          ? { note: `${name} was no longer in the trash. It came back as a new record, without its links.` } : { restored: true };
+      } catch (e) {
+        if (outcomeUnknown(e) || couldPass(e)) throw e;
+        throw Object.assign(new Error(`record ${name} was not restored: ${e?.message || 'it is no longer in the trash'}`), { status: e?.status });
+      }
     }
     case 'table.delete_if_seed': {
       const now = await rowCount(inv.tableId);

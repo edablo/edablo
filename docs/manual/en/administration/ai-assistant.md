@@ -38,7 +38,7 @@ What it may read:
 - It always keeps to the rows that lists on your pages show. So it may know less than you find by hand.
 - The owner's question is answered from all data.
 
-It cannot send mails, delete records or change tables.
+It cannot send mails or change tables. It can propose a change to a record, a copy, a deletion or a change of files. You decide on each one.
 
 ### Let it change a record
 
@@ -51,17 +51,37 @@ Ask for it: "Set booking BK-2026-2001 to Returned." The assistant shows a card w
 | **Undo** | Takes an applied change back. When it fails, for example without a network, you can press it again |
 | **Undo what was applied** | After a failure in the middle: takes back the part that worked |
 
-One card holds at most 10 changes. If a value changed since the card was made, the card tells you. The history of the record shows your name with the note that AI was used.
+One card holds at most 10 changes (20 when it deletes records). If a value changed since the card was made, the card tells you. The history of the record shows your name with the note that AI was used.
 
 The assistant refuses what you could not do by hand, and says why: fields that you may only read, formulas and other computed fields, records that you cannot open, and new records where no page in your menu lets you add one.
 
-### Let it copy or remove files
+### Let it duplicate a record
+
+"Make a copy of booking BK-2026-2001." The card names the record. The copy is made as the record is when you click **Apply**, with its links and files. You need a page that lets you duplicate records of this table.
+
+Fields that you may see but not edit stay empty in the copy. The card lists them. To change something in the copy, apply first, then ask for the change.
+
+**Undo** deletes the copy. When somebody edited the copy meanwhile, it stays.
+
+### Let it delete records
+
+"Delete the three test bookings." The assistant shows a red card with the name of every record. Nothing is deleted until you press **Delete**.
+
+- One card deletes at most 20 records. A deletion never comes together with other changes.
+- You need a page that lets you delete records of this table.
+- If a record on the card was renamed or deleted meanwhile, nothing is deleted and the card says why.
+- The records go to the trash. **Undo** brings them back with their links. If you are not the owner, you can do this within 24 hours. The owner can also restore them under [Recovery](snapshots.md#recovery).
+
+### Let it change files
 
 - "Copy the photos from damage report 12 to booking BK-2026-2001."
 - "Remove old-contract.pdf from this customer."
+- "Rename scan001.pdf to Contract 2026."
+- "Put the signed contract first."
 
 The card names every file, the record it comes from and the record that gets it. **Apply** and **Undo** work as for any other change.
 
+- A new name keeps the ending of the file, such as .pdf. When you name only some files for the new order, the others follow.
 - Files that are already in the record stay. The same file is not added twice; the card says which ones are already there.
 - You must be able to open both records and to edit the file field that changes. A limit of files per field is kept.
 - The files are taken as they are when you click **Apply**. If a file is no longer in the first record, nothing is changed and the card says so.

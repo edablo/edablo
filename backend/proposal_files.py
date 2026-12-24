@@ -5,7 +5,9 @@
 # proposal is held to this shape before anything reads it. Whether the fields hold files,
 # and whether this person may see and edit them, is asked next: ai_file_ops.checked.
 MAX_STEPS = 100
-_KEYS = {"field", "add", "remove", "from"}
+MAX_NAME = 255
+_KINDS = ("add", "remove", "rename", "order")   # a step does one of these (T2577: the last two)
+_KEYS = {"field", "from", *_KINDS}
 
 
 def number(v):
@@ -21,20 +23,34 @@ def _text(v):
     return isinstance(v, str) and bool(v.strip())
 
 
+def file_name(v):
+    """May this be the name people see on a file?"""
+    return _text(v) and len(v) <= MAX_NAME and v.isprintable()
+
+
 def _list(v):
     return isinstance(v, list) and 0 < len(v) <= MAX_STEPS
 
 
 def _step_reason(s, payload):
     if not isinstance(s, dict) or set(s) - _KEYS:
-        return "must be {field, add, from} or {field, remove}"
+        return "must be {field, add, from}, {field, remove}, {field, rename} or {field, order}"
     if not _text(s.get("field")) or s["field"] not in payload:
         return "field must name a field of the payload"
-    if ("add" in s) == ("remove" in s):
-        return "needs either add or remove"
+    if sum(k in s for k in _KINDS) != 1:
+        return "needs one of add, remove, rename, order"
+    if "from" in s and "add" not in s:
+        return "from goes with add"
+    if "rename" in s:
+        ok = _list(s["rename"]) and all(isinstance(f, dict) and set(f) == {"name", "visible_name"} and _text(f["name"])
+                                        and file_name(f["visible_name"]) for f in s["rename"])
+        return None if ok and len({f["name"] for f in s["rename"]}) == len(s["rename"]) else \
+            "rename must be a list of {name, visible_name}: a stored file name, once, and its new name"
+    if "order" in s:
+        ok = _list(s["order"]) and all(_text(n) for n in s["order"])
+        return None if ok and len(set(s["order"])) == len(s["order"]) else \
+            "order must be a list of 1 to %d stored file names, each once" % MAX_STEPS
     if "remove" in s:
-        if "from" in s:
-            return "from goes with add"
         return None if _list(s["remove"]) and all(_text(n) for n in s["remove"]) else \
             "remove must be a list of 1 to %d stored file names" % MAX_STEPS
     if not _list(s["add"]) or not all(isinstance(f, dict) and _text(f.get("name")) for f in s["add"]):

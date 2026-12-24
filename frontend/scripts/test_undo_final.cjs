@@ -5,11 +5,11 @@
 // the real undoStore. Run: node frontend/scripts/test_undo_final.cjs
 const path = require('path');
 const { loadModule } = require('./src_module.cjs');
-const said = [];
+const said = [], buttons = [];
 let pass = 0, fail = 0;
 const ok = (name, cond, d) => { cond ? pass++ : fail++; console.log((cond ? 'PASS ' : 'FAIL ') + name + (cond ? '' : ' -- ' + JSON.stringify(d))); };
 const { undoStore } = loadModule(path.join(__dirname, '..', 'src/state/undoStore.js'), { inject: {
-  useEffect: () => {}, useState: () => [0, () => {}], showToast: (m) => said.push(m),
+  useEffect: () => {}, useState: () => [0, () => {}], showToast: (m, _type, action) => { said.push(m); buttons.push(action); },
   patchBrRecord: async () => {}, bulkPatchBrRows: async () => {}, invalidateRecord: () => {}, notifyRowsStale: () => {},
   getPagePath: () => '',
 } });
@@ -19,7 +19,7 @@ const labels = () => undoStore.history().map(h => h.dir + ':' + h.label).join();
   let block = 'No network'; const ran = [];
   undoStore.recordAction({ label: 'first', undo: async () => { ran.push('first'); }, redo: async () => {} });
   undoStore.recordAction({ label: 'AI', final: true, undo: async () => {
-    ran.push('AI'); if (block) throw Object.assign(new Error('x'), { undoMessage: block }); } });
+    ran.push('AI'); if (block) throw Object.assign(new Error('x'), { undoMessage: block, undoRetry: true }); } });
 
   await undoStore.undo();
   ok('a failed Undo is still there, no Redo is offered', labels() === 'undo:first,undo:AI' && !undoStore.canRedo(), labels());
@@ -35,6 +35,17 @@ const labels = () => undoStore.history().map(h => h.dir + ':' + h.label).join();
   block = null;
   await undoStore.undo();
   ok('tried again when the way is free: gone, and it has no Redo', labels() === 'undo:first,redo:newer', labels());
+
+  // T2576: refused for good (edited since, a later proposal builds on it)
+  const link = { label: 'Open proposal', to: '/ai-proposals/p1', design: true };
+  undoStore.recordAction({ label: 'refused', final: true, undo: async () => { throw Object.assign(new Error('r'), { undoMessage: 'edited since', undoAction: link }); } });
+  await undoStore.undo();
+  ok('refused for good: the step moves away, the older one is next, no Redo', labels() === 'undo:first', labels());
+  ok('...the reason is said, with the button to the proposal', said.at(-1) === 'edited since' && buttons.at(-1) === link, [said.at(-1), buttons.at(-1)]);
+  undoStore.recordAction({ label: 'refused', final: true, undo: async () => { throw new Error('r'); } });
+  const before = ran.length;
+  await undoStore.jumpTo(0);
+  ok('a jump stops at a refused step, nothing older is undone', labels() === 'undo:first' && ran.length === before, [labels(), ran]);
 
   undoStore.recordAction({ label: 'note', final: true, undo: async () => { throw Object.assign(new Error('n'), { undoMessage: 'n', undoDone: true }); } });
   await undoStore.undo();

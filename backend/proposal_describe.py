@@ -631,6 +631,11 @@ def _cells(op, f, n, arrow):
                     out.append("%s: adds %s" % (name, ", ".join(q(_cut(x.get("visible_name") or "a file")) for x in s["add"])))
                 if s.get("remove"):
                     out.append("%s: removes %s" % (name, ", ".join(q(_cut(old.get(x) or "a file")) for x in s["remove"])))
+                for x in s.get("rename") or []:   # T2577
+                    out.append("%s: renames %s to %s" % (name, q(_cut(old.get(x["name"]) or "a file")), q(_cut(x["visible_name"]))))
+                if s.get("order"):
+                    out.append("%s: new order %s" % (name, ", ".join(
+                        q(_cut(x.get("visible_name") or "a file")) for x in v if isinstance(x, dict))))
         elif arrow and k in before:
             out.append("%s: %s → %s" % (name, show_value(before[k]), show_value(v)))
         else:
@@ -660,6 +665,16 @@ def _d_row_create(op, f, n):
     return {"icon": "row", "text": "%s with %d values" % (head, len(cells)), "details": cells}
 
 
+def _d_row_duplicate(op, f, n):   # T2577
+    who = "record %s" % q(f["label"]) if f.get("label") else "one record"
+    return {"icon": "row", "text": "%s → a copy of %s" % (n.table(_tid(op.get("target") or {})), who)}
+
+
+def _d_row_trash(op, f, n):
+    t = op.get("target") or {}
+    return {"icon": "row", "text": "Deletes record %s from %s — it goes to the trash" % (q(t.get("record")), n.table(_tid(t)))}
+
+
 def _d_template(op, f, n):
     t, p = op.get("target") or {}, op.get("payload") if isinstance(op.get("payload"), dict) else {}
     as_page = " as %s" % n.page(p.get("pageId"), {"title": p.get("label") or p.get("title")}) if p.get("pageId") else ""
@@ -683,6 +698,7 @@ DESCRIBERS = {
     "table.delete": _d_table_delete, "page.delete": _d_page_delete, "page.create": _d_page,
     "page.save": _d_page, "sidebar.save": _d_sidebar, "record_layout.save": _d_layout,
     "record_form.save": _d_form, "row.update": _d_row_update, "row.create": _d_row_create,
+    "row.duplicate": _d_row_duplicate, "row.trash": _d_row_trash,
     "template.apply": _d_template, "automation.create": _d_automation, "automation.node": _d_automation,
 }
 
@@ -759,7 +775,7 @@ def gather(op, names, before=None, label=None):
         ft = _safe(names.field_type, tid, fid)
         if ft:
             facts["fromType"] = ft
-    if kind in ("row.update", "row.create"):
+    if kind in ("row.update", "row.create", "row.duplicate"):
         for k in p:
             if str(k).startswith("field_"):
                 note_field(tid, k)

@@ -14,7 +14,7 @@
 # confirmed, or a read that fails, leaves the row as it is, for a person to release.
 #
 # How a step is confirmed:
-#   row.update / row.create   by the audit log: the write of THIS proposal is there and
+#   row.*                     by the audit log: the write of THIS proposal is there and
 #                             nothing of this proposal wrote the record again (a rollback)
 #   structure and configs     by the data: the object exists with the content of the step,
 #                             and a created one has an id above the id floor of the lock
@@ -190,7 +190,7 @@ class _Rebuild:
         tid = _tid(t)
         made = [rid for a, table, rid in self.writes if a == "create" and table == tid]
         gone = any(a == "delete" and table == tid for a, table, _rid in self.writes)
-        mine = [o for o in self.ops if o["kind"] == "row.create" and _tid(o["target"]) == tid]
+        mine = [o for o in self.ops if o["kind"] in ("row.create", "row.duplicate") and _tid(o["target"]) == tid]
         if gone or len(made) != len(mine):
             return None
         # `applied` = the record as it reads, like the client's own report: the payload has
@@ -199,6 +199,12 @@ class _Rebuild:
         return {"kind": "row.delete", "tableId": tid, "rowId": rid,
                 "applied": self.s.new_record(t, rid, self.pid, self.since, self.by, op.get("payload")),
                 "pageId": t.get("pageId"), "widgetId": t.get("widgetId")}
+
+    def row_trash(self, op, _shown):   # T2577
+        me = (_tid(op["target"]), _int(op["target"].get("rowId")))
+        if [a for a, tid, rid in self.writes if (tid, rid) == me] != ["delete"]:   # a rollback adds "restore"
+            return None
+        return {"kind": "row.restore", "tableId": me[0], "rowId": me[1]}
 
     def table_create(self, op, _shown):
         p = op.get("payload") or {}
@@ -267,6 +273,7 @@ class _Rebuild:
 
 _STEPS = {
     "row.update": _Rebuild.row_update, "row.create": _Rebuild.row_create,
+    "row.duplicate": _Rebuild.row_create, "row.trash": _Rebuild.row_trash,
     "table.create": _Rebuild.table_create, "field.create": _Rebuild.field_create,
     "field.update": _Rebuild.field_update,
     "field_meta.save": _Rebuild.field_setting, "table_access.save": _Rebuild.field_setting,

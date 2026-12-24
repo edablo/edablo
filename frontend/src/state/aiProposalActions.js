@@ -26,7 +26,7 @@
 //   supersede proposed -> superseded {superseded_by}   a newer proposal carries it (T2247)
 import { friendlyError } from '../utils/friendlyError';
 import { setProposalStatus, getProposal, proposalDependents, approveProposal, dropProposalPart } from '../api/aiBuilder';
-import { applyProposal, describeResult, runInverseOps, outcomeUnknown } from './proposalApply';
+import { applyProposal, describeResult, runInverseOps, outcomeUnknown, couldPass } from './proposalApply';
 import { provenanceHeaders } from './proposalOps';
 import { landingPageId } from '../utils/proposalSummary';
 
@@ -73,22 +73,35 @@ async function reportApplied(id, inverseOps) {
 //   ended     resolves when the apply reported its end -- an undo pressed before that waits
 //   takeBack  this tab's own rollback, for steps with no stored inverse (template, automation)
 //   tab       {back}: the data is already taken back and only the status was not saved -- the
-//             step stays on the undo stack (undoStore), and the next try saves the status alone
+//             step stays on the undo stack (undoStore), and the next try saves the status alone;
+//             {own}: this tab took it back with its own rollback, which the server is told
+// T2576: `retry` = the failure can pass, so the step stays on the undo stack. A refusal
+// (edited since, a later proposal builds on it) moves it away, with a link to its page.
 async function undoFromTab(id, ended, inverseOps, takeBack, undoable, tab) {
   // `done`: taken back all the same, this is a note -- the step leaves the undo stack.
-  const fail = (message, done = false) => { throw Object.assign(new Error(message), { undoMessage: message, undoDone: done }); };
+  const fail = (message, { retry = false, done = false } = {}) => { throw Object.assign(new Error(message), {
+    undoMessage: message, undoRetry: retry, undoDone: done && !retry,
+    undoAction: retry ? undefined : { label: 'Open proposal', to: `/ai-proposals/${encodeURIComponent(id)}`, design: true },
+  }); };
   await ended;
   let row;
-  try { row = await getProposal(id); } catch { return fail('Not undone: the AI proposal could not be read. Try again from its page.'); }
+  try { row = await getProposal(id); }
+  catch (e) { return fail(`Not undone: the AI proposal could not be read (${e?.message || 'error'}).`, { retry: couldPass(e) }); }
   if (row?.status === 'undone') return;   // taken back elsewhere meanwhile; a second run would write old values again
   if (row?.status === 'applying') {
     // The report of the apply was lost. Without it nothing can read `undone`.
     try { await reportApplied(id, inverseOps()); row = await getProposal(id); }
-    catch { return fail('Not undone: the state of the AI proposal could not be saved. Try again from its page.'); }
+    catch (e) { return fail(`Not undone: the state of the AI proposal could not be saved (${e?.message || 'error'}).`, { retry: couldPass(e) }); }
   }
   const saveUndone = async () => {
-    try { await report(id, 'undone'); }
-    catch (e) { fail(`Undone, but the status of the AI proposal could not be saved (${e?.message || 'error'}). Undo again to save it.`); }
+    try { await report(id, 'undone', tab.own ? { taken_back: true } : undefined); }
+    catch (e) {
+      if (e?.status === 409 && (await getProposal(id).catch(() => null))?.status === 'undone') return;
+      const retry = couldPass(e);
+      fail(`Undone, but the status of the AI proposal could not be saved (${e?.message || 'error'}).${retry ? ' Undo again to save it.' : ''}`, { retry, done: true });
+    }
+    // The step that got no answer has no inverse anywhere: only a person can check it.
+    if (tab.own && row?.status === 'failed') fail('Undone: the steps that were applied. The step that got no answer was not touched. Check it by hand.', { done: true });
   };
   if (tab.back) return saveUndone();
   // An inverse the server could not vouch for is not stored: then only this tab can take all back.
@@ -96,10 +109,10 @@ async function undoFromTab(id, ended, inverseOps, takeBack, undoable, tab) {
     const r = await undoStored(row);
     tab.back = r.ok;
     if (r.ok && !r.message) return;
-    fail(r.unsaved ? `${r.message} Undo again to save it.` : r.message, r.ok && !r.unsaved);
+    fail(r.unsaved && r.retry ? `${r.message} Undo again to save it.` : r.message, { retry: r.retry, done: r.ok });
   }
-  await takeBack().catch(e => fail(`${e?.message || 'Undo incomplete'}. The AI proposal still reads as applied.`));
-  tab.back = true;
+  await takeBack().catch(e => fail(`${e?.message || 'Undo incomplete'}. The AI proposal still reads as ${row?.status || 'applied'}.`, { retry: !!e?.canPass }));
+  tab.back = tab.own = true;
   await saveUndone();
 }
 
@@ -152,7 +165,7 @@ export async function applyStored(stored, { confirmName = '' } = {}) {
   let res;
   let end;
   const ended = new Promise(r => { end = r; });
-  const tab = { back: false };
+  const tab = { back: false, own: false };
   const undoVia = (takeBack, undoable) => undoFromTab(row.id, ended, () => res?.inverseOps, takeBack, undoable, tab);
   try {
     try {
@@ -206,6 +219,7 @@ export async function releaseStored(row) {
   }
 }
 
+// `retry` (T2576) in the answer: the reason can pass (no answer, 5xx); the same Undo may work later.
 export async function undoStored(row) {
   const inv = Array.isArray(row?.inverse_ops) ? row.inverse_ops : [];
   if (!inv.length) return { ok: false, message: 'This proposal has no stored undo — it can only be reverted by hand.' };
@@ -223,14 +237,14 @@ export async function undoStored(row) {
   const { rolledBack, stranded, refused, notes = [] } = await runInverseOps(inv, provenanceHeaders(asProposal(row)), { precheck: true });
   if (refused) {
     const edited = stranded.some(s => s.error?.status === 409);
-    return { ok: false,
+    return { ok: false, retry: stranded.every(s => couldPass(s.error)),
              message: (edited ? 'Something this proposal changed was edited by hand afterwards. ' : '')
                     + 'Nothing was undone: ' + stranded.map(s => s.error?.message).filter(Boolean).join('; ') + '.' };
   }
   if (stranded.length) {
     const edited = stranded.some(s => s.error?.status === 409);
     const why = stranded.map(s => s.error?.message).filter(Boolean).join('; ');
-    return { ok: false,
+    return { ok: false, retry: stranded.every(s => couldPass(s.error)),
              message: (edited ? 'Something this proposal changed was edited by hand afterwards, so it was NOT overwritten. ' : '')
                     + `${stranded.length} change(s) could not be undone${rolledBack ? `, ${rolledBack} were` : ''}`
                     + `${why ? ` (${why})` : ''}.` };
@@ -238,7 +252,7 @@ export async function undoStored(row) {
   try {
     await report(row.id, 'undone');
   } catch (e) {
-    return { ok: true, unsaved: true, message: `Undone, but the status could not be saved (${e?.message || 'error'}).` };
+    return { ok: true, unsaved: true, retry: couldPass(e), message: `Undone, but the status could not be saved (${e?.message || 'error'}).` };
   }
   // T2146: the undo of a FAILED proposal takes back what was recorded -- not the
   // step that got no answer, which nobody could write an inverse for.

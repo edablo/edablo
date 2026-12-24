@@ -217,6 +217,18 @@ check("the refused compare-and-set raises that sentence", msg and "replace that 
 db = use(Db(stored=None, hit=False, state=None))
 check("an absent row is still KeyError", raised(lambda: ap.transition("t", "prp_x", "undone", by="u"), KeyError))
 
+# T2576: steps with no stored inverse, taken back by the tab that ran them
+db = use(Db(stored=None))
+ap.transition("t", "prp_x", "undone", by="ann", taken_back=True)
+sql, args = db.updates()[0]
+check("taken_back: failed needs no backup AND the same person who reported the failure",
+      "(status <> 'failed' OR (inverse_ops IS NOT NULL AND inverse_ops <> '[]'::jsonb) OR (backup IS NULL AND status_by=%s))" in sql
+      and args[-1] == "ann", (sql, args))
+check("...as many values as places", sql.count("%s") == len(args), (sql.count("%s"), len(args)))
+db = use(Db(stored=("failed", DATA, {})))
+ap.transition("t", "prp_x", "applying", by="ann", taken_back=True, probe=Probe())
+check("taken_back changes nothing for another move", "status_by=%s))" not in db.updates()[0][0])
+
 print("[3] a lock has an age: stale, release")
 check("is_stale: applying older than the TTL", ap.is_stale("applying", STALE, NOW))
 check("is_stale: a fresh lock is not", not ap.is_stale("applying", FRESH, NOW))

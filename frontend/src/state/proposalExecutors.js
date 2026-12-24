@@ -5,12 +5,12 @@
 // WHY THIS FILE IS ON THE eslint no-restricted-imports ALLOWLIST: it imports the write
 // helpers (patchBrRecord/addBrRow/deleteBrRow) -- see proposalApply.js, same reason.
 
-import { patchBrRecord, addBrRow } from '../api/baserow';
+import { patchBrRecord, addBrRow, duplicateBrRow, deleteBrRow } from '../api/baserow';
 import { apiGet, apiPost, apiPatch, apiPut, apiDelete } from '../api/client';
 import { buildUrl } from './proposalOps';
 import { execFieldMetaSave } from './proposalFieldMeta';   // T2116
 import { execTableAccessSave } from './proposalAccess';   // T2562
-import { reading, rowHolds, rowCount, fieldIds, outcomeUnknown, createdRowSnapshot } from './proposalProbe';
+import { reading, rowHolds, rowCount, fieldIds, outcomeUnknown, rowIsThere, createdRowSnapshot } from './proposalProbe';
 import { schemaOpts, rowOpts, runInverse } from './proposalInverse';
 
 // ---- executors -------------------------------------------------------------
@@ -86,6 +86,34 @@ async function execRowCreate(op, ctx = {}) {
     undo: () => runInverse(inverse, ctx.headers),
     redo: () => addBrRow(tableId, op.payload || {}, null, pageId, widgetId, h),
   };
+}
+
+// T2577: the panel's own copy of one record (files are copied too, T2512 rules). Undone
+// like a created record: only while it is still as the copy left it.
+async function execRowDuplicate(op, ctx = {}) {
+  const { tableId, rowId, pageId = null, widgetId = null } = op.target;
+  const h = { headers: ctx.headers };
+  const make = () => duplicateBrRow(tableId, rowId, pageId, widgetId, h);
+  const row = await make();
+  const newId = row?.Id ?? row?.id ?? null;
+  if (newId == null) throw new Error('The record was not copied (no record id came back)');
+  const inverse = { kind: 'row.delete', tableId, rowId: newId, pageId, widgetId,
+                    applied: await createdRowSnapshot(tableId, newId, pageId, widgetId) };
+  return { result: row, inverse, undo: () => runInverse(inverse, ctx.headers), redo: make };
+}
+
+// T2577: one record to the trash, through the route of the panel's own Delete.
+async function execRowTrash(op, ctx = {}) {
+  const { tableId, rowId, record = null, pageId = null, widgetId = null } = op.target;
+  const go = () => deleteBrRow(tableId, rowId, pageId, widgetId, null, { headers: ctx.headers });
+  try {
+    await go();
+  } catch (e) {
+    // No answer came, but the record is gone: the delete landed (as in execRowUpdate).
+    if (!outcomeUnknown(e) || (await rowIsThere(tableId, rowId).catch(() => true))) throw e;
+  }
+  const inverse = { kind: 'row.restore', tableId, rowId, record };
+  return { result: { tableId, rowId }, inverse, undo: () => runInverse(inverse, ctx.headers), redo: go };
 }
 
 // Generic executor for the kinds whose route takes the payload as-is and whose
@@ -388,6 +416,8 @@ async function execTableDelete(op, ctx = {}) {
 export const EXECUTORS = {
   'row.update': execRowUpdate,
   'row.create': execRowCreate,
+  'row.duplicate': execRowDuplicate,
+  'row.trash': execRowTrash,
   'page.save': execPageSave,
   'template.apply': execViaPost,
   'automation.node': execViaPost,

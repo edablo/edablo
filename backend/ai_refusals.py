@@ -41,7 +41,7 @@ def _vocabulary():
     here = os.path.dirname(os.path.abspath(__file__))
     out = set()
     for pat in ("proposal*.py", "builder_*.py", "*_schema.py", "recordlayout_ids.py",
-                "select_options_plan.py", "router_ai_builder.py", "ai_data_write.py"):
+                "select_options_plan.py", "router_ai_builder.py", "ai_data_write.py", "ai_record_ops.py", "ai_file_ops.py"):
         for path in glob.glob(os.path.join(here, pat)):
             with open(path, encoding="utf-8") as f:
                 tree = ast.parse(f.read())

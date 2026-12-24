@@ -267,7 +267,7 @@ function ProposalDecision({
           )}
           <ProposalActions busy={busy} error={error}
             canApply={!previewing && (!highRisk || (nameOk && !switchOff && !!impact))}
-            applyLabel={highRisk || changesAccess(ops) ? 'Apply this change' : 'Apply to draft'} discardLabel="Reject" busyLabel="Applying…"
+            applyLabel={ops.some(o => o?.kind === 'row.trash') ? 'Delete' : highRisk || changesAccess(ops) ? 'Apply this change' : 'Apply to draft'} discardLabel="Reject" busyLabel="Applying…"
             onApply={onApply} onDiscard={() => { setRejecting(true); setError(''); }} />
           {(highRisk || row.risk === 'high') && (
             <ConnectorApproval row={row} busy={busy} onApprove={onApprove}

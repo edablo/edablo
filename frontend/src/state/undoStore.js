@@ -95,10 +95,13 @@ async function _undoOne() {
   const at = undoStack.length;
   try { const r = a.undo && a.undo(); if (r && typeof r.then === 'function') await r; }
   catch (e) {
-    showToast(e?.undoMessage || 'Undo failed - change not saved.');
-    // A final step has no Redo to come back through: it stays where it was, to be tried
-    // again. false = not taken back, so a jump over several steps stops here.
-    if (a.final && !e?.undoDone) { undoStack.splice(Math.min(at, undoStack.length), 0, a); emit(); return false; }
+    showToast(e?.undoMessage || 'Undo failed - change not saved.', 'error', e?.undoAction);
+    // A final step has no Redo to come back through. T2576: it stays where it was only
+    // when the failure can pass (`undoRetry`: no answer, 5xx). One refused for good moves
+    // away, or every further Ctrl+Z would hit it and the older edits were out of reach.
+    // false = not taken back, so a jump over several steps stops here either way.
+    if (a.final && !e?.undoRetry && !e?.undoDone) { emit(); return false; }
+    if (a.final && e?.undoRetry) { undoStack.splice(Math.min(at, undoStack.length), 0, a); emit(); return false; }
   }
   if (!a.final) redoStack.push(a);   // T2574: an AI proposal taken back is closed; it is applied again from a new one
   emit(); return true;
@@ -201,7 +204,8 @@ export const undoStore = {
   // generic action: { label?, op?, sub?, full?, kind?, final?, undo, redo }
   // final (T2574) = no Redo after its Undo. An undo may throw an error with
   // `undoMessage`: that sentence is shown instead of the general one
-  // (`undoDone`: only a note, the change IS taken back).
+  // (`undoDone`: only a note, the change IS taken back; `undoRetry`: the step stays on the
+  // stack to be tried again; `undoAction`: a button in the toast, see utils/toast).
   // op = icon key for the history menu, full = the untruncated object list for
   // its tooltip (a batch names two widgets/rows and counts the rest).
   recordAction(action) {

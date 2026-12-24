@@ -204,6 +204,14 @@ export function summarizeOps(ops, ctx = {}) {
         items.push({ kind: op.kind, icon: 'row', tableId: t.tableId,
                      text: `New record in ${tableName(ctx, t.tableId)}` });
         break;
+      case 'row.duplicate':   // T2577
+        items.push({ kind: op.kind, icon: 'row', tableId: t.tableId,
+                     text: `A copy of record ${t.rowId} in ${tableName(ctx, t.tableId)}` });
+        break;
+      case 'row.trash':
+        items.push({ kind: op.kind, icon: 'row', tableId: t.tableId,
+                     text: `Record "${t.record}" is deleted from ${tableName(ctx, t.tableId)} (it goes to the trash)` });
+        break;
       case 'row.update':
         items.push({ kind: op.kind, icon: 'row', tableId: t.tableId,
                      text: `Record ${t.rowId} in ${tableName(ctx, t.tableId)} changes (${Object.keys(p).length} value${Object.keys(p).length === 1 ? '' : 's'})` });

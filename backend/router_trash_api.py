@@ -108,6 +108,10 @@ def _restore(current, table_id, row_id, is_owner):
     conn = _pg()
     try:
         cur = conn.cursor()
+        # T2577: a row that is not deleted (restored by somebody meanwhile) is not written twice.
+        cur.execute(f'SELECT 1 FROM "{_sid.tbl(table_id)}" WHERE id=%s AND NOT trashed', (row_id,))
+        if cur.fetchone():
+            raise HTTPException(409, "This row is not deleted")
         cur.execute(
             "SELECT changes FROM panel.audit_log "
             "WHERE tenant_id=%s AND action='delete' AND table_id=%s AND row_id=%s "

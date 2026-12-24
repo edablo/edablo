@@ -120,7 +120,16 @@
     "filesAdd": "aggiungi {{files}}",
     "filesRemove": "rimuovi {{files}}",
     "filesFrom": "da",
-    "filesThere": "Già presenti: {{files}}"
+    "filesThere": "Già presenti: {{files}}",
+    "deleteTitle_one": "Elimina {{count}} record",
+    "deleteTitle_other": "Elimina {{count}} record",
+    "delete": "Elimina",
+    "toTrash": "Vanno nel cestino. Annulla riporta i record con i loro collegamenti.",
+    "copyOf": "Copia di",
+    "copyAll": "Viene copiato il record com'è quando fai clic su Applica, con collegamenti e file.",
+    "copyEmpty": "Resta vuoto, perché non puoi modificarlo: {{fields}}",
+    "filesRename": "rinomina {{was}} in {{will}}",
+    "filesOrder": "nuovo ordine: {{files}}"
   },
   "thread": {
     "loading": "Caricamento...",

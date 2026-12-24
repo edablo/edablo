@@ -17,8 +17,13 @@
 // AGAIN right before applying and uses THAT as the before-state: Undo then restores
 // what the field really held, and a value that moved meanwhile is said out loud
 // instead of being silently overwritten later.
+//
+// ONE LINE PER CHANGE, by its `action` (T2577): create, update, files, duplicate, delete.
+// The server makes the lines (ai_data_write, ai_file_ops, ai_record_ops); a new action adds
+// its head to LineHead and, when it needs more than fields and files, a block under it.
+// A deletion never comes with another action, so it turns the whole card red.
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Rows3, ArrowRight, Check, X, Undo2, Loader } from 'lucide-react';
+import { Rows3, ArrowRight, Check, X, Undo2, Loader, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { getProposal } from '../../api/aiBuilder';
 import { getBrRecord } from '../../api/baserow';
@@ -28,6 +33,33 @@ import useOpenRecordLink from './useOpenRecordLink';
 import { StatusChip } from '../AiProposalBits';
 import { withFreshBefore } from './freshBefore';
 import { safeHref } from '../../utils/safeUrl';
+
+const RED = 'bg-danger text-white hover:opacity-90';
+
+function RecordLink({ link, name, open }) {
+  return link ? <a href={safeHref(link)} onClick={e => open(e, link)} className="text-accent hover:underline">{name}</a> : name;
+}
+
+function LineHead({ c, open, t }) {
+  if (c.action === 'create') return t('card.newRecordIn', { table: c.table });
+  return <>{c.table} · {c.action === 'duplicate' && `${t('card.copyOf')} `}<RecordLink link={c.link} name={c.record} open={open} /></>;
+}
+
+function FileLine({ f, open, t }) {
+  return (
+    <li className="break-words" data-assistant-files={f.field}>
+      <span className="text-fg-muted">{f.field}: </span>
+      {f.add?.length > 0 && <span className="text-fg">{t('card.filesAdd', { files: f.add.join(', ') })}</span>}
+      {f.remove?.length > 0 && <span className="text-fg">{t('card.filesRemove', { files: f.remove.join(', ') })}</span>}
+      {(f.rename || []).map((r, i) => <span key={i} className="text-fg">{t('card.filesRename', r)}</span>)}
+      {f.order?.length > 0 && <span className="text-fg">{t('card.filesOrder', { files: f.order.join(', ') })}</span>}
+      {f.from && (
+        <div className="text-fg-muted">{t('card.filesFrom')} {f.from.table} · <RecordLink link={f.from.link} name={f.from.record} open={open} /> · {f.from.field}</div>
+      )}
+      {f.there?.length > 0 && <div className="text-fg-muted">{t('card.filesThere', { files: f.there.join(', ') })}</div>}
+    </li>
+  );
+}
 
 export default function DataProposalCard({ proposal, onNavigate }) {
   const { t } = useTranslation('assistant');
@@ -55,6 +87,7 @@ export default function DataProposalCard({ proposal, onNavigate }) {
   if (!id) return null;
   const status = live?.status || proposal.status || 'proposed';
   const changes = Array.isArray(proposal.changes) ? proposal.changes : [];
+  const deletes = changes.length > 0 && changes.every(c => c.action === 'delete');   // T2577
 
   const run = async (what, fn) => {
     setBusy(what);
@@ -91,24 +124,29 @@ export default function DataProposalCard({ proposal, onNavigate }) {
   const btn = 'inline-flex items-center gap-1 text-xs font-medium px-2.5 py-1 rounded-lg disabled:opacity-50';
   return (
     <div data-assistant-data-proposal={id}
-         className="border border-line rounded-xl bg-surface px-3 py-2.5 flex flex-col gap-2"
+         data-assistant-deletes={deletes ? changes.length : undefined}
+         className={`border ${deletes ? 'border-danger' : 'border-line'} rounded-xl bg-surface px-3 py-2.5 flex flex-col gap-2`}
          style={{ maxWidth: '92%' }}>
       <div className="flex items-center gap-2">
-        <Rows3 size={14} className="text-accent flex-shrink-0" />
-        <span className="text-xs text-fg-muted flex-1">{t('card.proposedChange')}</span>
+        {deletes ? <Trash2 size={14} className="text-danger flex-shrink-0" /> : <Rows3 size={14} className="text-accent flex-shrink-0" />}
+        <span className={`text-xs flex-1 ${deletes ? 'text-danger font-medium' : 'text-fg-muted'}`}>
+          {deletes ? t('card.deleteTitle', { count: changes.length }) : t('card.proposedChange')}
+        </span>
         <StatusChip status={status} stale={live?.stale} />
       </div>
-      {proposal.summary && <div className="text-sm text-fg font-medium break-words">{live?.summary || proposal.summary}</div>}
+      {proposal.summary && !deletes && <div className="text-sm text-fg font-medium break-words">{live?.summary || proposal.summary}</div>}
       <div className="flex flex-col gap-1.5">
         {changes.map((c, i) => (
           <div key={i} className="text-xs" data-assistant-change={c.action}>
-            <div className="text-fg-2">
-              {c.action === 'create' ? <>{t('card.newRecordIn', { table: c.table })}</> : (
-                <>{c.table} · {c.link
-                  ? <a href={safeHref(c.link)} onClick={e => openLink(e, c.link)} className="text-accent hover:underline">{c.record}</a>
-                  : c.record}</>
-              )}
+            <div className="text-fg-2 break-words">
+              <LineHead c={c} open={openLink} t={t} />
             </div>
+            {c.action === 'duplicate' && (
+              <div className="pl-3 text-fg-muted">
+                {t('card.copyAll')}
+                {c.empty?.length > 0 && <div data-assistant-copy-empty="1">{t('card.copyEmpty', { fields: c.empty.join(', ') })}</div>}
+              </div>
+            )}
             <ul className="pl-3 space-y-0.5">
               {(c.fields || []).map((f, j) => (
                 <li key={j} className="break-words" data-assistant-field={f.field}>
@@ -120,29 +158,19 @@ export default function DataProposalCard({ proposal, onNavigate }) {
                   <span className="text-fg">{f.will || t('card.empty')}</span>
                 </li>
               ))}
-              {(c.files || []).map((f, j) => (
-                <li key={`f${j}`} className="break-words" data-assistant-files={f.field}>
-                  <span className="text-fg-muted">{f.field}: </span>
-                  {f.add?.length > 0 && <span className="text-fg">{t('card.filesAdd', { files: f.add.join(', ') })}</span>}
-                  {f.remove?.length > 0 && <span className="text-fg">{t('card.filesRemove', { files: f.remove.join(', ') })}</span>}
-                  {f.from && (
-                    <div className="text-fg-muted">{t('card.filesFrom')} {f.from.table} · {f.from.link
-                      ? <a href={safeHref(f.from.link)} onClick={e => openLink(e, f.from.link)} className="text-accent hover:underline">{f.from.record}</a>
-                      : f.from.record} · {f.from.field}</div>
-                  )}
-                  {f.there?.length > 0 && <div className="text-fg-muted">{t('card.filesThere', { files: f.there.join(', ') })}</div>}
-                </li>
-              ))}
+              {(c.files || []).map((f, j) => <FileLine key={`f${j}`} f={f} open={openLink} t={t} />)}
             </ul>
           </div>
         ))}
       </div>
+      {deletes && <div className="text-xs text-fg-2">{t('card.toTrash')}</div>}
       <div className="flex items-center gap-2 flex-wrap">
         {status === 'proposed' && (
           <>
             <button onClick={onApply} disabled={!!busy} data-assistant-apply={id} data-tap="1"
-              className={`${btn} bg-accent text-accent-fg hover:bg-accent-strong`}>
-              {busy === 'apply' ? <Loader size={12} className="animate-spin" /> : <Check size={12} />} {t('card.apply')}
+              className={`${btn} ${deletes ? RED : 'bg-accent text-accent-fg hover:bg-accent-strong'}`}>
+              {busy === 'apply' ? <Loader size={12} className="animate-spin" /> : deletes ? <Trash2 size={12} /> : <Check size={12} />}
+              {deletes ? t('card.delete') : t('card.apply')}
             </button>
             <button onClick={onReject} disabled={!!busy} data-assistant-reject={id} data-tap="1"
               className={`${btn} border border-line text-fg-2 hover:bg-surface-2`}>

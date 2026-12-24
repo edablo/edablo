@@ -66,11 +66,12 @@ import time
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
 
-from . import ai_backup, ai_file_ops, ai_proposals, ai_refusals, proposal_describe, proposal_finish, proposal_freshness, proposal_supersede, proposal_package, proposal_access
+from . import ai_backup, ai_proposals, ai_record_ops, ai_refusals, proposal_describe, proposal_finish, proposal_freshness, proposal_supersede, proposal_package, proposal_access
 from . import sse as sse_manager
 from .builder_read import READ_KINDS as _READ_KINDS, BadTarget as _BadTarget, served as _served
 from .deps import get_current_user
 from .proposal_expand import expand_partial
+from .proposal_row_ops import ASSISTANT_KINDS
 from .router_files import capped_body   # T2408
 from .proposal import (HIGH_RISK_OFF_MSG, LiveContext, OpError, high_risk_op,
                        validate_proposal_semantic)
@@ -94,7 +95,7 @@ def _require(current):
 # user. A proposal made of these kinds alone writes nothing the person could not write
 # by hand -- the ops run in their browser through the row routes, with their role --
 # so it is the one kind a non-designer may create and drive, and only their OWN.
-DATA_KINDS = ("row.update", "row.create")
+DATA_KINDS = ("row.update", "row.create") + ASSISTANT_KINDS   # T2577: duplicate, delete
 
 
 def _data_only(proposal):
@@ -368,7 +369,7 @@ async def _propose(body, current, preview_url, data_only, row_labels):
     if data_only:
         if not _data_only(body):
             raise HTTPException(422, {"error": "proposal_rejected", "applied": 0,
-                                      "reasons": ["only record changes (row.update, row.create) "
+                                      "reasons": ["only record changes (%s) " % ", ".join(DATA_KINDS) +
                                                   "are proposed from the data assistant"]})
     else:
         _require(current)
@@ -391,7 +392,7 @@ async def _propose(body, current, preview_url, data_only, row_labels):
         reasons = [r[2:] for r in msg.split("\n") if r.startswith("- ")] or [msg]
         raise HTTPException(422, {"error": "proposal_rejected", "reasons": reasons, "applied": 0})
     if not data_only:   # T2575: file steps somebody wrote by hand; the assistant's own were just built
-        norm = await run_in_threadpool(ai_file_ops.checked, current, norm, pkg)
+        norm = await run_in_threadpool(ai_record_ops.checked, current, norm, pkg)
     # T2099: count only a proposal the server ACCEPTED. A rejected one created
     # nothing, so it must not burn the daily builder_mcp quota or leave a usage row
     # (apply already counts after its own confirm/risk checks).
@@ -673,13 +674,14 @@ def set_status(pid: str, body: dict, current=Depends(get_current_user)):
     from .proposal_inverse import BaserowProbe
     probe = BaserowProbe(tid, ai_proposals._conn, current=current)   # T2468: records read as the person applying
     try:
-        fresh = ai_file_ops.refresh(current, row.get("proposal")) \
+        fresh = ai_record_ops.refresh(current, row.get("proposal")) \
             if to == "applying" and row.get("status") in ("proposed", "failed") else None   # T2575
         row = ai_proposals.transition(tid, pid, to, by=_login(current), superseded_by=by_ids, probe=probe, proposal=fresh,
                                       inverse_ops=(body or {}).get("inverse_ops"),
                                       error=(body or {}).get("error"),
                                       reason=(body or {}).get("reason"),
-                                      release=(body or {}).get("release") is True)
+                                      release=(body or {}).get("release") is True,
+                                      taken_back=not tok and (body or {}).get("taken_back") is True)   # T2576
     except KeyError:
         raise HTTPException(404, "No such proposal in this workspace")
     except ai_proposals.TransitionError as e:
@@ -691,7 +693,7 @@ def set_status(pid: str, body: dict, current=Depends(get_current_user)):
     if to in ("applied", "failed") and (body or {}).get("inverse_ops") is not None:
         from . import ai_undo_cells   # T2450: what a type change LEFT, for its Undo
         ai_undo_cells.record_safe(pid, row)
-    _audit(current, pid, to, row)
+    _audit(current, pid, to, row, taken_back=not tok and (body or {}).get("taken_back") is True)
     if to in ("superseded", "rejected"):
         sse_manager.push_tenant_event(tid, "proposal")   # T2247: the pending count drops in open tabs
     elif to in ("applied", "undone"):
@@ -794,7 +796,7 @@ def _high_risk_gate(current, row, to, body):
     return True
 
 
-def _audit(current, pid, to, row):
+def _audit(current, pid, to, row, taken_back=False):
     """One audit_log line per state change: who moved which proposal where.
     The ops themselves are audited by the routes that ran them (with origin).
     T2113: a high-risk `applying` also records WHERE the backup is (the
@@ -807,6 +809,8 @@ def _audit(current, pid, to, row):
         detail["superseded_by"] = row.get("superseded_by") or []
         if row.get("status_by") == proposal_freshness.SYSTEM:
             detail["by"] = "system: its changes were already in place (T2259)"
+    if to == "undone" and taken_back:
+        detail["by"] = "the tab that applied it took the steps back (T2576)"
     if row.get("closed_by_server"):
         detail["by"] = "system: every step was in the data, the end of the apply was never reported (T2574)"
     if row.get("risk") == "high":

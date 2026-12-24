@@ -1,0 +1,70 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# backend/proposal_row_ops.py -- T2577: the record ops whose target says it all:
+#   row.duplicate   a copy of one record, made by the panel's own duplicate route
+#   row.trash       one record goes to the trash. NOT called row.delete: that is the name
+#                   of the INVERSE of a create, which takes a record back that is still as
+#                   the proposal left it. This one deletes what a person typed.
+#
+# Both are made by the data assistant's own executor only (ai_record_ops), never taken
+# from a proposal somebody POSTs. The shape is held here for every proposal all the same,
+# so a malformed one is a 422 before anything reads it.
+#
+# A deletion stands alone: every step of its proposal is a row.trash, at most MAX_TRASH of
+# them, no record twice, risk `high`. Each names its record (target.record), which is what
+# the red card lists and what the server compares again when Apply is clicked.
+from .proposal_files import number
+
+ASSISTANT_KINDS = ("row.duplicate", "row.trash")
+MAX_TRASH = 20
+_KEYS = {"row.duplicate": {"tableId", "rowId", "pageId", "widgetId"},
+         "row.trash": {"tableId", "rowId", "pageId", "widgetId", "record"}}
+
+
+def check(kind, target, payload, where):
+    """validate_op's question for the two kinds: OpError (a 422) with the reason."""
+    from .proposal import OpError
+    if payload:
+        raise OpError("%s: %s takes no payload -- the target names the record" % (where, kind))
+    extra = sorted(str(k) for k in set(target) - _KEYS[kind])
+    if extra:
+        raise OpError("%s: %s: unknown target key(s) %s" % (where, kind, ", ".join(extra)))
+    if number(target.get("tableId")) is None or number(target.get("rowId")) is None:
+        raise OpError("%s: %s needs target.tableId and target.rowId (numbers)" % (where, kind))
+    for k in ("pageId", "widgetId"):
+        if target.get(k) is not None and not isinstance(target[k], str):
+            raise OpError("%s: %s: target.%s must be text" % (where, kind, k))
+    if kind == "row.trash" and not (isinstance(target.get("record"), str) and target["record"].strip()):
+        raise OpError("%s: row.trash needs target.record, the name of the record it deletes" % where)
+
+
+def deletes(ops):
+    """Is this a proposal that deletes records? OpError when it does and is not only that."""
+    from .proposal import OpError
+    gone = [op["target"] for op in ops if op["kind"] == "row.trash"]
+    if not gone:
+        return False
+    if len(gone) != len(ops):
+        raise OpError("proposal: deleting records never goes together with other changes -- "
+                      "propose the deletion alone")
+    if len(gone) > MAX_TRASH:
+        raise OpError("proposal: %d records to delete is more than %d" % (len(gone), MAX_TRASH))
+    if len({(number(t["tableId"]), number(t["rowId"])) for t in gone}) != len(gone):
+        raise OpError("proposal: a record to delete is named twice")
+    return True
+
+
+def field_reasons(ctx, o):
+    """Role boundary on the FIELDS a row.update / row.create writes."""
+    from .proposal import _fid
+    if not isinstance(o.payload, dict):
+        return []
+    out = []
+    by_title = {f.get("title") or f.get("name"): fid for fid, f in o.fields.items()}
+    for key in o.payload:
+        if str(key).startswith("__"):
+            continue
+        fid = _fid(key)
+        known = (fid in o.fields) if fid is not None else (key in by_title)
+        if not known:
+            out.append("%s: field %r is not visible to this user in table %d" % (o.where, key, o.tid))
+    return out

@@ -478,7 +478,7 @@ _CHECKS = {
     "record_layout.save": _whole_config,
     "record_form.save": _whole_config,
     "row.update": _row_op,
-    "row.create": _row_op,
+    "row.create": _row_op, "row.duplicate": _row_op, "row.trash": _row_op,
 }
 
 

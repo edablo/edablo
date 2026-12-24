@@ -52,7 +52,7 @@
 
 import { undoStore } from './undoStore';
 import { assertHighRiskAlone, provenanceHeaders, proposalLabel, assertOpAllowed } from './proposalOps';
-import { outcomeUnknown } from './proposalProbe';
+import { outcomeUnknown, couldPass } from './proposalProbe';
 import { EXECUTORS } from './proposalExecutors';
 import { unwind } from './proposalInverse';
 import { isPackage, opHasRefs, producedId } from './proposalPackage';
@@ -61,7 +61,7 @@ import { resolveProposal } from '../api/aiBuilder';
 // The read-only half lives in proposalProbe.js (T2146), the executors in
 // proposalExecutors.js and the inverses in proposalInverse.js (T2153); callers
 // keep importing everything about applying a proposal from here.
-export { outcomeUnknown, writeShape, restoreDefinition, restoreValue, INVERSE_KINDS, checkInverse,
+export { outcomeUnknown, couldPass, writeShape, restoreDefinition, restoreValue, INVERSE_KINDS, checkInverse,
          describeResult } from './proposalProbe';
 export { EXECUTORS } from './proposalExecutors';
 export { runInverse, runInverseOps } from './proposalInverse';
@@ -74,11 +74,13 @@ export { runInverse, runInverseOps } from './proposalInverse';
 // T2574: `undoVia(takeBack, undoable)` = the Undo of a STORED proposal: it must also
 // report the new status, and there is no Redo after it (`undone` is final).
 function recordStep(proposal, label, done, opsTotal, { noRedo = false, undoVia = null } = {}) {
+  let left = done;   // T2576: a second try takes back only what the first one could not
   const takeBack = async () => {
-    const { stranded } = await unwind(done);
+    const { stranded } = await unwind(left);
+    left = left.filter(d => stranded.some(s => s.op === d.op));
     if (stranded.length) {
-      throw new Error(`Undo incomplete: ${stranded.length} change(s) could not be reverted -- `
-                    + stranded.map(s => s.error?.message || s.op?.kind).join('; '));
+      throw Object.assign(new Error(`Undo incomplete: ${stranded.length} change(s) could not be reverted -- `
+                    + stranded.map(s => s.error?.message || s.op?.kind).join('; ')), { canPass: stranded.every(s => couldPass(s.error)) });
     }
   };
   undoStore.recordAction({
@@ -91,6 +93,7 @@ function recordStep(proposal, label, done, opsTotal, { noRedo = false, undoVia =
     redo: async () => {
       // T2519: a redo would make NEW tables, and the later steps hold the ids of the old ones.
       if (noRedo) throw new Error('This proposal built tables that later steps use; apply it again from its page instead of Redo.');
+      left = done;
       for (const entry of done) await entry.redo();
     },
   });

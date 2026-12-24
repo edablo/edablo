@@ -127,6 +127,17 @@ fl = pi.capture_floor(RC, P)
 check("floor records the row table's highest id", fl == {"rows": {"10": 5}})
 check("the created row (above the floor) passes",
       pi.check_against([{"kind": "row.delete", "tableId": 10, "rowId": 9}], RC, P, fl)[0]["rowId"] == 9)
+RD = {"ops": [op("row.duplicate", {"tableId": 10, "rowId": 3})]}   # T2577
+check("T2577 the copy passes, the record it was made from is refused", pi.capture_floor(RD, P) == {"rows": {"10": 5}}
+      and pi.check_against([{"kind": "row.delete", "tableId": 10, "rowId": 9}], RD, P, fl)[0]["rowId"] == 9
+      and refused(lambda: pi.check_against([{"kind": "row.delete", "tableId": 10, "rowId": 3}], RD, P, fl)))
+RT = {"ops": [op("row.trash", {"tableId": 10, "rowId": 3, "record": "Saw"})]}
+check("T2577 row.restore: the deleted record, under the name the card showed",
+      pi.check_against([{"kind": "row.restore", "tableId": 10, "rowId": 3, "record": "other"}], RT, P, {})[0]["record"] == "Saw")
+check("T2577 row.restore of another record or table, or a delete, is refused", all(
+    refused(lambda b=b: pi.check_against([b], RT, P, {})) for b in (
+        {"kind": "row.restore", "tableId": 10, "rowId": 4}, {"kind": "row.restore", "tableId": 20, "rowId": 3},
+        {"kind": "row.restore", "tableId": 10}, {"kind": "row.delete", "tableId": 10, "rowId": 3})))
 check("an old row is refused",
       refused(lambda: pi.check_against([{"kind": "row.delete", "tableId": 10, "rowId": 3}], RC, P, fl)))
 check("rowId null (no id came back) is accepted: runInverse refuses it itself",

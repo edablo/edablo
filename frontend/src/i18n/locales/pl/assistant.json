@@ -126,7 +126,18 @@
     "filesAdd": "dodaj {{files}}",
     "filesRemove": "usuń {{files}}",
     "filesFrom": "z:",
-    "filesThere": "Już tam są: {{files}}"
+    "filesThere": "Już tam są: {{files}}",
+    "deleteTitle_one": "Usuń {{count}} rekord",
+    "deleteTitle_few": "Usuń {{count}} rekordy",
+    "deleteTitle_many": "Usuń {{count}} rekordów",
+    "deleteTitle_other": "Usuń {{count}} rekordu",
+    "delete": "Usuń",
+    "toTrash": "Do kosza. Cofnij przywraca rekordy razem z powiązaniami.",
+    "copyOf": "Kopia rekordu",
+    "copyAll": "Kopiowany jest rekord w stanie z chwili kliknięcia Zastosuj, z powiązaniami i plikami.",
+    "copyEmpty": "Zostaje puste, bo nie możesz tego edytować: {{fields}}",
+    "filesRename": "zmień nazwę {{was}} na {{will}}",
+    "filesOrder": "nowa kolejność: {{files}}"
   },
   "thread": {
     "loading": "Ładowanie...",

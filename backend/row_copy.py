@@ -85,3 +85,22 @@ def copy_rules(current, table_id, page_id=None, widget_id=None):
         raise
     except Exception:
         refuse_unreadable("row_copy.copy_rules", tid=table_id, page=page_id, widget=widget_id)
+
+
+def copy_check(current, tid, row_id, page, widget):
+    """T2577: what the duplicate route WOULD meet, writing nothing and copying no file:
+    (names of the fields with a value that stay empty and that this caller sees,
+    validate_write's errors). The route decides again when the copy is made."""
+    from . import router_baserow_write as W
+    rules = copy_rules(current, tid, page, widget)
+    fields = W._br_read("/api/database/fields/table/%s/" % tid) or []
+    row = W._br_read("/api/database/rows/table/%s/%s/?user_field_names=true" % (tid, row_id))
+    schema = {f["name"]: f["type"] for f in fields}
+    kept = rules.strip(row, fields)
+    payload = W._dup_payload({k: v for k, v in kept.items() if schema.get(k) != "file"}, schema)
+    payload.update({k: v for k, v in kept.items() if schema.get(k) == "file" and v})
+    empty = [f["name"] for f in fields if f["type"] not in W._READONLY_DUP_TYPES
+             and "field_%s" % f["id"] in rules.left_out and "field_%s" % f["id"] not in rules.unseen
+             and not _no_value(row.get(f["name"]))]
+    errors = W.validate_write(tid, payload, current["tenant_id"], roles=W._perm_gate_roles(current), current=current)
+    return empty, errors or {}

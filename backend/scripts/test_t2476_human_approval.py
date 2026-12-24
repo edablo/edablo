@@ -63,7 +63,7 @@ TOKEN = {"tenant_id": "sb", "session": {"login": "owner@x", "pat": "tok_1"}, "ro
 
 rb._require = lambda current: current
 rb._count_usage = lambda current, what: None
-rb._audit = lambda current, pid, to, row: CALLS.append(("audit", pid, to))
+rb._audit = lambda current, pid, to, row, **kw: CALLS.append(("audit", pid, to))
 rb.proposal_freshness.safe_sweep = lambda *a, **k: None     # no database here
 rb.sse_manager.push_tenant_event = lambda *a, **k: None
 ai_proposals.get = lambda tid, pid: (dict(ROWS[pid]) if pid in ROWS and ROWS[pid]["tenant_id"] == tid else None)
