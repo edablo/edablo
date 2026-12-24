@@ -85,6 +85,7 @@ from .router_automations     import router as automations_router
 from .router_notifications   import router as notifications_router
 from .router_ui_prefs        import router as ui_prefs_router   # T1526: per-user UI settings
 from .router_comments        import router as comments_router
+from .router_comment_send    import router as comment_send_router
 from .router_import_presets  import router as import_presets_router
 from .router_export          import router as export_router
 from .router_pdf             import router as pdf_router
@@ -118,20 +119,8 @@ _sentry_on = init_sentry()
 # exclusion list in backend/scripts/test_route_prefixes.py, which only gets shorter.
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, title="edablo")
 
-# T2444: rules that cannot be read REFUSE -- and say so. A gate that lets one of
-# these out of a route without refuse_unreadable() answered a bare 500.
-from .permissions_common import FieldMetaUnreadable, UNREADABLE_DETAIL
-from .row_scope_store import RowScopeUnreadable
-from .observability.swallow import swallow as _swallow
-
-
-async def _rules_unreadable(request, exc):
-    _swallow("main.rules_unreadable", path=request.url.path, error=type(exc).__name__)
-    return JSONResponse({"detail": UNREADABLE_DETAIL}, status_code=503)
-
-
-app.add_exception_handler(FieldMetaUnreadable, _rules_unreadable)
-app.add_exception_handler(RowScopeUnreadable, _rules_unreadable)
+from . import error_answers   # T2444, T2585: unreadable rules = 503, malformed input = 422
+error_answers.install(app)
 
 # T2338 (epic T719): installation mode. Unset = `multi` = today's platform; an
 # unknown value refuses to boot instead of guessing (backend/edablo_mode.py).
@@ -555,6 +544,7 @@ app.include_router(issues_router)                 # T235 /api/issues (tenant-wid
 app.include_router(automations_router)            # T21 /api/automations (owner-only, Baserow passthrough)
 app.include_router(notifications_router)          # T49 /api/notifications (per-user in-app notifications)
 app.include_router(comments_router)               # T36 /api/comments (record comments + @mentions)
+app.include_router(comment_send_router)           # T2585 /api/comments/preview + /send (programs)
 app.include_router(import_presets_router)         # T72 /api/import-presets (Excel-import mapping presets, designer-gated)
 app.include_router(export_router)                 # T27 /api/export/table (CSV / XLSX / PDF of the current view)
 app.include_router(pdf_router)                    # T45 /api/pdf/page (print the LAYOUT: page/section -> Gotenberg)

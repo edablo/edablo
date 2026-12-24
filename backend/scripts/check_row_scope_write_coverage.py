@@ -75,6 +75,11 @@ TARGETS = {
         'table': None,       # _require_comment_row asks the table first
         'every': True,
     },
+    'backend/router_comment_send.py': {   # T2585: the two routes of a personal token
+        'row': {'_require_comment_row'},
+        'table': None,       # as above
+        'every': True,
+    },
 }
 TARGET = 'backend/router_baserow_write.py'   # kept: the first file, named in messages and tests
 
