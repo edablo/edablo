@@ -66,10 +66,11 @@ import time
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
 
-from . import ai_backup, ai_proposals, proposal_describe, proposal_freshness, proposal_supersede, proposal_package, proposal_access
+from . import ai_backup, ai_file_ops, ai_proposals, ai_refusals, proposal_describe, proposal_finish, proposal_freshness, proposal_supersede, proposal_package, proposal_access
 from . import sse as sse_manager
 from .builder_read import READ_KINDS as _READ_KINDS, BadTarget as _BadTarget, served as _served
 from .deps import get_current_user
+from .proposal_expand import expand_partial
 from .router_files import capped_body   # T2408
 from .proposal import (HIGH_RISK_OFF_MSG, LiveContext, OpError, high_risk_op,
                        validate_proposal_semantic)
@@ -232,57 +233,6 @@ async def _graft_reads(norm, current):
     return befores
 
 
-async def _expand_partial(body, current):
-    """T2224: turn every partial op (builder_partial.PARTIAL_KINDS -- one section or one
-    page widget) into the whole-config op it abbreviates: the element spliced into the
-    stored draft as the read path serves it (markers included, restored with the rest
-    by _graft_reads), the stored revision pinned as target.baseRev, and
-    target.partial = {kind, id, path} so validation judges only that element. Raises
-    422 with every reason, the way validation does."""
-    from . import builder_partial
-    ops = body.get("ops") if isinstance(body, dict) else None
-    if not isinstance(ops, list) or not any(isinstance(o, dict) and o.get("kind") in builder_partial.PARTIAL_KINDS
-                                            for o in ops):
-        return body
-    out, reasons = [], []
-    for i, op in enumerate(ops):
-        spec = builder_partial.PARTIAL_KINDS.get(op.get("kind")) if isinstance(op, dict) else None
-        if not spec:
-            out.append(op)
-            continue
-        whole, skind, method, endpoint = spec
-        where = "ops[%d] %s" % (i, op["kind"])
-        target = dict(op.get("target") or {}) if isinstance(op.get("target"), dict) else {}
-        try:
-            stored = await _served(whole, target, current)
-        except _BadTarget:
-            reasons.append("%s: target.%s is missing or not valid" % (where, "pageId" if skind == "page" else "tableId"))
-            continue
-        except HTTPException as e:
-            reasons.append("%s: %s" % (where, e.detail))
-            continue
-        if not isinstance(stored, dict):
-            reasons.append("%s: there is no stored %s to change -- create it whole first"
-                           % (where, "page" if skind == "page" else "record card"))
-            continue
-        cfg = builder_partial.project(skind, stored)["config"]
-        try:
-            cfg, path, eid = builder_partial.splice(op["kind"], cfg, target, op.get("payload"))
-        except builder_partial.PartialError as e:
-            reasons.append("%s: %s" % (where, e))
-            continue
-        keep = {k: target[k] for k in ("pageId", "page_id", "tableId", "table_id", "baseRev") if k in target}
-        keep.setdefault("baseRev", stored.get("_rev"))
-        if keep["baseRev"] is None:
-            keep.pop("baseRev")
-        keep["partial"] = {"kind": op["kind"], "id": eid, "path": path,
-                           "remove": bool(target.get("remove"))}
-        out.append(dict(op, kind=whole, method=method, endpoint=endpoint, target=keep, payload=cfg))
-    if reasons:
-        raise HTTPException(422, {"error": "proposal_rejected", "reasons": reasons, "applied": 0})
-    return dict(body, ops=out)
-
-
 def _fragment(skind, out, section, widget):
     """T2224: one section / page widget of a projected config, with only ITS markers
     and blocking errors."""
@@ -391,6 +341,22 @@ def _impact_or_none(current, norm):
 
 
 async def propose_core(body, current, preview_url, data_only=False, row_labels=None):
+    """_propose, plus one line in the workspace's refusal log when the proposal is
+    refused (T2570, ai_refusals: kinds and the reason's template, never its data)."""
+    try:
+        return await _propose(body, current, preview_url, data_only, row_labels)
+    except HTTPException as e:
+        if e.status_code == 422 and isinstance(e.detail, dict) and e.detail.get("error") == "proposal_rejected":
+            await run_in_threadpool(ai_refusals.note, _tenant(current), body, e.detail.get("reasons"),
+                                    "ask" if data_only else _source(body, current))
+        raise
+
+
+def _source(body, current):
+    return "mcp" if _token_id(current) else ("assistant" if body.get("source") == "assistant" else "panel")
+
+
+async def _propose(body, current, preview_url, data_only, row_labels):
     """The one place a proposal is validated, stored and summarised. The HTTP route
     above and the in-panel assistant's executor (ai_tools.py, T2106) both end here,
     so the assistant has no write path of its own (invariant T1754). `preview_url`
@@ -406,7 +372,7 @@ async def propose_core(body, current, preview_url, data_only=False, row_labels=N
                                                   "are proposed from the data assistant"]})
     else:
         _require(current)
-    src = "mcp" if _token_id(current) else ("assistant" if body.get("source") == "assistant" else "panel")
+    src = _source(body, current)
     # T2247: `supersedes` is about OTHER proposals, not part of this one's contract --
     # taken out before validation, checked for shape now, acted on when the row is stored.
     body = dict(body)
@@ -414,7 +380,7 @@ async def propose_core(body, current, preview_url, data_only=False, row_labels=N
         supersedes = proposal_supersede.validate_ids(body.pop("supersedes", None))
     except ValueError as e:
         raise HTTPException(422, {"error": "proposal_rejected", "reasons": [str(e)], "applied": 0})
-    body = await _expand_partial(proposal_package.fill_routes(body), current)   # T2224: one section / widget -> whole op
+    body = await expand_partial(proposal_package.fill_routes(body), current)   # T2224: one section / widget -> whole op
     pkg = proposal_package.is_package(body)   # T2519: steps that name earlier steps, checked whole
     try:
         norm = await run_in_threadpool(lambda: (
@@ -424,6 +390,8 @@ async def propose_core(body, current, preview_url, data_only=False, row_labels=N
         msg = str(e)
         reasons = [r[2:] for r in msg.split("\n") if r.startswith("- ")] or [msg]
         raise HTTPException(422, {"error": "proposal_rejected", "reasons": reasons, "applied": 0})
+    if not data_only:   # T2575: file steps somebody wrote by hand; the assistant's own were just built
+        norm = await run_in_threadpool(ai_file_ops.checked, current, norm, pkg)
     # T2099: count only a proposal the server ACCEPTED. A rejected one created
     # nothing, so it must not burn the daily builder_mcp quota or leave a usage row
     # (apply already counts after its own confirm/risk checks).
@@ -477,9 +445,22 @@ def list_proposals(status: str = "", source: str = "", mine: int = 0, limit: int
     if source and source not in ai_proposals.SOURCES:
         raise HTTPException(400, "source must be one of %s" % ", ".join(ai_proposals.SOURCES))
     tok = _token_id(current) if mine else None
+    if status in ("", "applying", ai_proposals.ATTENTION):
+        _finish(current)
     # T2259: waiting rows are checked against the structure NOW (proposal_freshness.listing).
     return {"proposals": proposal_freshness.listing(_tenant(current), status, source or None, tok, limit,
                                                     on_closed=lambda ids: _system_closed(current, ids))}
+
+
+def _finish(current, pid=None):
+    """T2574: finished applies nobody reported, closed as `applied` (proposal_finish)."""
+    closed = proposal_finish.settle(_tenant(current), pid, current)
+    for row in closed:   # the line names the person who applied it, not the one whose request found it
+        by = {"tenant_id": _tenant(current), "session": {"login": row.get("status_by")}}
+        _audit(by, row["id"], "applied", dict(row, closed_by_server=True))
+    if closed:
+        sse_manager.push_tenant_event(_tenant(current), "proposal")
+    return closed[0] if pid and closed else None
 
 
 def _system_closed(current, ids):
@@ -506,6 +487,8 @@ def last_applied(current=Depends(get_current_user)):
 @router.get("/proposals/{pid}")
 def get_proposal(pid: str, current=Depends(get_current_user)):
     row = _require_row(current, pid)   # T2135: also the author of a data proposal
+    if row.get("status") == "applying":
+        row = _finish(current, pid) or row
     if row.get("status") == "proposed":   # T2259: can it still be applied?
         row = proposal_freshness.one(_tenant(current), row, on_closed=lambda ids: _system_closed(current, ids))
     return _with_owner(row, current)
@@ -646,6 +629,12 @@ def set_status(pid: str, body: dict, current=Depends(get_current_user)):
             raise HTTPException(404, "No such proposal in this workspace")
         if not ai_proposals.token_may_drive(row, tok):
             raise HTTPException(403, ai_proposals.FOREIGN_TOKEN_MSG + _preview_url_static(pid))
+    if to == "applying":
+        _finish(current)   # T2574: a finished one must not hold the lock of the workspace
+    elif to == "failed" and (body or {}).get("release") is True:
+        done = _finish(current, pid)
+        if done:
+            return done    # nothing to release: every step is in the data
     if to == "applying":   # T2562: before an approval is used up
         proposal_access.preflight(current, ai_proposals.get(tid, pid), tok)
     if to == "applying" and tok:
@@ -684,7 +673,9 @@ def set_status(pid: str, body: dict, current=Depends(get_current_user)):
     from .proposal_inverse import BaserowProbe
     probe = BaserowProbe(tid, ai_proposals._conn, current=current)   # T2468: records read as the person applying
     try:
-        row = ai_proposals.transition(tid, pid, to, by=_login(current), superseded_by=by_ids, probe=probe,
+        fresh = ai_file_ops.refresh(current, row.get("proposal")) \
+            if to == "applying" and row.get("status") in ("proposed", "failed") else None   # T2575
+        row = ai_proposals.transition(tid, pid, to, by=_login(current), superseded_by=by_ids, probe=probe, proposal=fresh,
                                       inverse_ops=(body or {}).get("inverse_ops"),
                                       error=(body or {}).get("error"),
                                       reason=(body or {}).get("reason"),
@@ -816,6 +807,8 @@ def _audit(current, pid, to, row):
         detail["superseded_by"] = row.get("superseded_by") or []
         if row.get("status_by") == proposal_freshness.SYSTEM:
             detail["by"] = "system: its changes were already in place (T2259)"
+    if row.get("closed_by_server"):
+        detail["by"] = "system: every step was in the data, the end of the apply was never reported (T2574)"
     if row.get("risk") == "high":
         detail["risk"] = "high"
         if _token_id(current):

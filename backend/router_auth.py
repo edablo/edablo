@@ -27,7 +27,7 @@ from .observability.swallow import swallow
 
 router = APIRouter()
 from .session_cookie import (  # noqa: F401  -- COOKIE re-exported: imported from here by other modules
-    COOKIE, set_session_cookie, clear_session_cookie, session_max_age,
+    COOKIE, READ_ORDER, set_session_cookie, clear_session_cookie, session_max_age,
 )
 
 
@@ -206,7 +206,7 @@ def _sign_in_passed(ip_key, acct_key):
 # cannot await request.form()); `request` stays for headers/client (sync-safe).
 def login(request: Request, username: str = Form(""), password: str = Form(""),
           remember: str = Form("")):
-    """Loguje użytkownika — ustawia cookie edablo_session."""
+    """Loguje użytkownika — ustawia cookie sesji (session_cookie.py)."""
     username = str(username or "").strip()
     password = str(password or "")
     remember = str(remember or "") == "on"
@@ -591,8 +591,8 @@ def _mail_reset_link(host_tenant: str, email: str, lang: str | None = None) -> N
 # store to disk, which ran ON the event loop.
 def logout(request: Request):
     """Wylogowuje — usuwa sesję i cookie."""
-    token = request.cookies.get(COOKIE)
-    if token:
+    # T2568: both cookie names; when they differ, both sessions end.
+    for token in {request.cookies.get(name) for name in READ_ORDER} - {None, ""}:
         # kto sie wylogowal, trzeba odczytac PRZED skasowaniem sesji -- potem nie ma juz skad
         _sess = _auth.get_session(token) or {}
         log_auth("auth.logout", _sess.get("login"), _sess.get("tenant_id"),
@@ -624,7 +624,7 @@ def logout_everywhere(request: Request, current=Depends(get_current_user)):
     from . import public_demo   # T2386: one shared login -- this would sign out every visitor
     public_demo.refuse_for_demo_account(current, "sign out other sessions")
     _cookies = "; ".join(f"{k}={v}" for k, v in request.cookies.items())
-    token = _auth.parse_cookie(_cookies, COOKIE)
+    token = _auth.session_token(_cookies)
     login = (current.get("session", {}).get("login") or "").strip().lower()
     n = _auth.revoke_sessions(login, current.get("tenant_id"), except_token=token)
     log_auth("auth.logout_everywhere", login, current.get("tenant_id"),

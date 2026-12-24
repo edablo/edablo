@@ -54,7 +54,7 @@ def get_current_user(request: Request) -> dict:
     _pat = pat_principal_or_none(request)
     if _pat is not None:
         return remember_caller(request, _pat)
-    token = _auth.parse_cookie(_cookies_str(request), "edablo_session")
+    token = _auth.session_token(_cookies_str(request))
     session = _auth.get_session(token)
     if not session:
         raise HTTPException(status_code=401, detail="Unauthorized")

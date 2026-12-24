@@ -6,6 +6,7 @@
 # side by side), hence the flock and the atomic write.
 
 import os, time, hashlib, json, fcntl, contextlib, threading, uuid
+from backend.session_cookie import READ_ORDER
 from config import USERS, ALL_ROLES
 
 SESSION_TTL_DEFAULT  = 8  * 3600        # 8 godzin
@@ -20,7 +21,7 @@ SESSION_TTL_REMEMBER = 30 * 24 * 3600   # 30 dni
 # T1121: ONE file for every tree. T1033 named the file after the serving tree's
 # basename, which kept beta and stable apart -- but users reach both on the same
 # address, and the proxy only picks the other upstream when `edablo_channel=beta` is set, so both
-# channels send the SAME `edablo_session` cookie. A token minted on one channel was
+# channels send the SAME session cookie. A token minted on one channel was
 # unknown on the other: 401, re-login, and the fresh Set-Cookie overwrote the
 # other channel's token -- one forced login per hop, forever. Sharing the file is
 # what commit 1aabd7d1 called "session sharing"; T1033 dropped it by accident.
@@ -545,7 +546,7 @@ def get_session(token):
 
 def get_user_from_request(cookies_str):
     """Parsuje cookie z requestu, zwraca (user_dict, session) lub (None, None)."""
-    token = parse_cookie(cookies_str, "edablo_session")
+    token = session_token(cookies_str)
     session = get_session(token)
     if not session:
         return None, None
@@ -641,6 +642,13 @@ def parse_cookie(cookie_str, name):
         if k.strip() == name:
             return v.strip()
     return None
+
+
+def session_token(cookie_str):
+    """The session token of a request's Cookie header: the first of the cookie names that
+    holds a live session, else the first one present (backend/session_cookie.py)."""
+    found = [t for t in (parse_cookie(cookie_str, n) for n in READ_ORDER) if t]
+    return next((t for t in found if get_session(t)), found[0] if found else None)
 
 
 # Wczytaj sesje przy imporcie modułu

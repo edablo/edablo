@@ -155,7 +155,7 @@ Set them in `.env` on the server. On your own computer use the names in the seco
 | `EDABLO_MCP_SECRET` | | The secret part of the address, for way B |
 | `EDABLO_MCP_SCOPE` | `EDABLO_MCP_SCOPE` | `data` (default) or `designer`. `designer` adds the building tools and needs a designer token |
 | `EDABLO_MCP_READ_ONLY` | `EDABLO_MCP_READ_ONLY` | `1` = the assistant can only read. The tools that change something are not offered |
-| `EDABLO_MCP_CONFIRM` | `EDABLO_MCP_CONFIRM` | `1` (default) = every change takes two steps. `0` = one step |
+| `EDABLO_MCP_CONFIRM` | `EDABLO_MCP_CONFIRM` | `1` (default) = every change takes two steps. `0` = one step: the change is saved at once. Only a change of many records in one call still shows a preview first |
 | `EDABLO_MCP_PANEL_URL` | `EDABLO_URL` | Where the MCP server reaches edablo. On the server leave it empty with one company. With many companies set the address of the company the token belongs to |
 | `EDABLO_MCP_BIND`, `EDABLO_MCP_HOST_PORT` | | Where the MCP server listens on the host. Default `127.0.0.1` and `8090` |
 

@@ -116,7 +116,11 @@
     "undoApplied": "Deshacer lo aplicado",
     "unreadable": "No se pudo leer esta propuesta. Inténtalo de nuevo.",
     "generic": "Algo salió mal.",
-    "appliedMoved": "Aplicado. {{fields}} había cambiado desde la propuesta; Deshacer restaura el valor que tenía justo antes."
+    "appliedMoved": "Aplicado. {{fields}} había cambiado desde la propuesta; Deshacer restaura el valor que tenía justo antes.",
+    "filesAdd": "añadir {{files}}",
+    "filesRemove": "quitar {{files}}",
+    "filesFrom": "de",
+    "filesThere": "Ya están ahí: {{files}}"
   },
   "thread": {
     "loading": "Cargando...",

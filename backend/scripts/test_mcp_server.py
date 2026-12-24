@@ -47,7 +47,7 @@ try:
 except Exception as e:  # noqa: BLE001
     skip_import("test_mcp_server", e)
 
-API_PORT, P_PASS, P_FIXED, P_RO, P_DES = 18970, 18971, 18972, 18973, 18974
+API_PORT, P_PASS, P_FIXED, P_RO, P_DES, P_ONE = 18970, 18971, 18972, 18973, 18974, 18975
 SECRET = os.urandom(16).hex()      # the secret part of the address, made per run
 TOK = {n: "edpat_" + (c * 12) + "_" + n for n, c in (("anna", "a"), ("owner", "b"), ("gone", "c"), ("late", "d"))}
 calls = []          # (method, path, token name) of every request the fake edablo got
@@ -195,6 +195,14 @@ async def tools(url, token):
     return await session(url, token, go)
 
 
+async def texts(url, token):
+    """(instructions, {tool: description}): everything the assistant reads before a call."""
+    async with streamablehttp_client(url, headers={"Authorization": "Bearer " + token}) as (r, w, _):
+        async with ClientSession(r, w) as s:
+            first = await s.initialize()
+            return first.instructions, {t.name: t.description for t in (await s.list_tools()).tools}
+
+
 def sent(method, suffix):
     return [c for c in calls if c[0] == method and c[1].endswith(suffix)]
 
@@ -275,6 +283,27 @@ async def live():
     check("CONTROL the designer scope has all six", des <= set(await tools(fixed, "")))
     err, t = await call(f"http://127.0.0.1:{P_RO}/mcp", TOK["owner"], "edablo_update", {"table": "7", "id": 1, "values": {"Name": "B"}, "confirm": True})
     check("read-only mode: calling a write tool by name fails", err, t)
+
+    # T2571: EDABLO_MCP_CONFIRM=0 saves at once, and no text may promise a preview then
+    one = f"http://127.0.0.1:{P_ONE}/mcp"
+    held = writes - {"edablo_update_many"}
+    said, about = await texts(u, TOK["owner"])
+    said1, about1 = await texts(one, TOK["owner"])
+    check("CONTROL two steps: the instructions and all six tools announce the preview",
+          "returns a preview first" in said and all("Without confirm=true" in about[n] for n in held), about)
+    check("one step: the instructions say that changes are saved at once",
+          "saved AT ONCE" in said1 and "returns a preview first" not in said1, said1)
+    check("one step: none of the six tools promises a preview, each says it saves at once",
+          [n for n in sorted(held) if "saved AT ONCE" not in about1[n] or "Without" in about1[n] or "returns a preview" in about1[n]] == [], about1)
+    check("one step: edablo_update_many still asks for confirm=true, and says so",
+          about1["edablo_update_many"] == about["edablo_update_many"] and "ALWAYS two steps" in about1["edablo_update_many"])
+    calls.clear()
+    err, t = await call(one, TOK["owner"], "edablo_update", {"table": "7", "id": 1, "values": {"Name": "B"}})
+    check("one step: the first call saves, and its answer is no preview",
+          not err and len(sent("PATCH", "/data/1")) == 1 and "preview" not in t and "Nothing was saved" not in t, t)
+    calls.clear()
+    err, t = await call(one, TOK["owner"], "edablo_update_many", {"table": "7", "rows": [{"id": 1, "values": {"Name": "Z"}}]})
+    check("one step: edablo_update_many without confirm sends nothing", not sent("PATCH", "/data/1"), t)
 
     err, t = await call(u, TOK["anna"], "edablo_manual", {"query": "roles"})
     check("edablo_manual searches the manual with the caller's token",
@@ -392,12 +421,12 @@ def main():
     files = tempfile.mkdtemp(prefix="t2379mcp")
     with open(os.path.join(files, "ok.txt"), "w") as fh:
         fh.write("hello")
-    procs = [start(P_PASS), start(P_RO, EDABLO_MCP_READ_ONLY="1"),
+    procs = [start(P_PASS), start(P_RO, EDABLO_MCP_READ_ONLY="1"), start(P_ONE, EDABLO_MCP_CONFIRM="0"),
              start(P_FIXED, EDABLO_TOKEN=TOK["anna"], EDABLO_MCP_SECRET=SECRET),
              start(P_DES, EDABLO_TOKEN=TOK["owner"], EDABLO_MCP_SECRET=SECRET, EDABLO_MCP_SCOPE="designer",
                    EDABLO_MCP_FILES_DIR=files)]
     try:
-        up = all(wait_up(p) for p in (P_PASS, P_RO, P_FIXED, P_DES))
+        up = all(wait_up(p) for p in (P_PASS, P_RO, P_FIXED, P_DES, P_ONE))
         check("the four servers start", up, [p.poll() for p in procs])
         if up:
             asyncio.run(live())

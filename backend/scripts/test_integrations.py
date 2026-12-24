@@ -166,7 +166,8 @@ with env(EDABLO_MODE="single"):
 from backend import outbound_http   # noqa: E402
 with env(N8N_WEBHOOK_SECRET="m", N8N_WEBHOOK_HOSTS="n8n.example.com", N8N_WEBHOOK_TENANTS="t1"):
     check("secret header: the one the code sends",
-          outbound_http.secret_headers("https://n8n.example.com/x", tenant="t1") == {integrations.SECRET_HEADER: "m"})
+          outbound_http.secret_headers("https://n8n.example.com/x", tenant="t1")
+          == dict.fromkeys(integrations.SECRET_HEADERS, "m") and integrations.SECRET_HEADER in integrations.SECRET_HEADERS)
 with env(N8N_WEBHOOK_HOSTS="n8n.example.com"):
     check("ours: a table webhook may not call a button host", "n8n.example.com" in webhook_url_guard.deny_domains())
     check("ours: a refused button host is explained as before", router_actions._hosts_hint() == "")

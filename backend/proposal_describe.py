@@ -27,6 +27,7 @@
 # Pure: names come through a small object (LiveNames here, a fake in the test).
 
 from . import ai_backup, proposal_access, proposal_field_access, proposal_visibility
+from .builder_partial import parts_of   # T2570
 from .select_options_plan import plan as option_plan   # T2302
 
 MAX_DETAILS = 12
@@ -79,7 +80,7 @@ def show_value(v):
     if isinstance(v, list):
         return ", ".join(show_value(x) for x in v[:8]) + (" …" if len(v) > 8 else "")
     if isinstance(v, dict):
-        for k in ("value", "name", "label", "title", "visible_name"):
+        for k in ("value", "visible_name", "name", "label", "title"):   # a file's `name` is its stored name
             if v.get(k) not in (None, ""):
                 return q(_cut(v[k]))
         return "(a value)"
@@ -193,15 +194,15 @@ def _holders(skind, cfg):
     return out
 
 
-def config_diff(skind, before, after, partial=None):
+def config_diff(skind, before, after, partial=()):
     """What differs between two configs of a page ('page') or a record card
     ('record_layout'), section by section:
       {"multi": bool, "holders": [{id, label, state}],
        "sections": [{id, title, holder, state: added|removed|changed, was?, added: [part],
                      removed: [part], changed: [part], other: bool}]}
-    part = {id, type, title, fieldId?, tableId?, view?}. `partial` (target.partial of
-    a one-element op) narrows the answer to that element: whatever else differs
-    between the two is not this op's doing."""
+    part = {id, type, title, fieldId?, tableId?, view?}. `partial` (the elements of
+    a partial op, builder_partial.parts_of) narrows the answer to them: whatever else
+    differs between the two is not this op's doing."""
     b_h, a_h = _holders(skind, before), _holders(skind, after)
     out = {"multi": len(a_h) > 1, "holders": [], "sections": [],
            "holderWord": "view" if skind == "page" else "layout"}
@@ -239,7 +240,23 @@ def config_diff(skind, before, after, partial=None):
             out["sections"].append({"id": key[1], "holderId": key[0], "holder": lab, "title": _sec_title(sec),
                                     "state": "removed", "added": [], "changed": [], "other": False,
                                     "removed": [p for p, _ in _parts(sec).values()]})
-    return _narrow(out, partial) if isinstance(partial, dict) else out
+    return _narrow_all(out, partial) if partial else out
+
+
+def _narrow_all(diff, parts):
+    """T2570: the union of what each element of one write changes, in page order."""
+    cuts = [_narrow(dict(diff), p) for p in parts]
+    out = dict(diff, holders=[h for h in diff["holders"] if any(h in c["holders"] for c in cuts)], sections=[])
+    for sec in diff["sections"]:
+        mine = [s for c in cuts for s in c["sections"] if (s["holderId"], s["id"]) == (sec["holderId"], sec["id"])]
+        if not mine:
+            continue
+        if sec in mine:                      # the section itself was sent: all of it
+            out["sections"].append(sec)
+            continue
+        out["sections"].append(dict(mine[0], **{k: [p for p in sec[k] if any(p in m[k] for m in mine)]
+                                                for k in ("added", "removed", "changed")}))
+    return out
 
 
 def _narrow(diff, partial):
@@ -598,7 +615,7 @@ def _d_form(op, f, n):
 
 def _cells(op, f, n, arrow):
     t, p = op.get("target") or {}, op.get("payload")
-    if not isinstance(p, dict) or not p or any(isinstance(v, dict) and "items" in v for v in p.values()):
+    if not isinstance(p, dict) or not p:   # T2575: every field that is written gets its line
         return None
     before = t.get("before") if isinstance(t.get("before"), dict) else {}
     out = []
@@ -606,7 +623,15 @@ def _cells(op, f, n, arrow):
         key = str(k)
         label = (n.field_name(_tid(t), key) if key.startswith("field_") else key) or GONE_FIELD
         name = q(label) if label != GONE_FIELD else label
-        if arrow and k in before:
+        files = [s for s in t.get("files") or [] if isinstance(s, dict) and s.get("field") == k]
+        if files:   # T2575: which files come and go, not the two whole lists
+            old = {x.get("name"): x.get("visible_name") for x in before.get(k) or [] if isinstance(x, dict)}
+            for s in files:
+                if s.get("add"):
+                    out.append("%s: adds %s" % (name, ", ".join(q(_cut(x.get("visible_name") or "a file")) for x in s["add"])))
+                if s.get("remove"):
+                    out.append("%s: removes %s" % (name, ", ".join(q(_cut(old.get(x) or "a file")) for x in s["remove"])))
+        elif arrow and k in before:
             out.append("%s: %s → %s" % (name, show_value(before[k]), show_value(v)))
         else:
             out.append("%s: %s" % (name, show_value(v)))
@@ -741,7 +766,7 @@ def gather(op, names, before=None, label=None):
         if label:
             facts["label"] = str(label)[:120]
     if kind in _SKIND and isinstance(before, dict):
-        diff = config_diff(_SKIND[kind], before, p, t.get("partial"))
+        diff = config_diff(_SKIND[kind], before, p, parts_of(t))
         for s in diff["sections"]:
             for key in ("added", "removed", "changed"):
                 for part in s[key]:

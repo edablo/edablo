@@ -552,7 +552,7 @@ module.exports = {
   // ---- snapshots and recovery ----
   'admin-snapshot-browse.png': async (t) => {
     // The server knows no such snapshot, so its header is left out: the page shows the data of now.
-    await t.page.route(/\/api\//, (r) => { const h = { ...r.request().headers() }; delete h['x-edablo-snapshot']; return r.fallback({ headers: h }); });
+    await t.page.route(/\/api\//, (r) => { const h = { ...r.request().headers() }; delete h['x-edablo-snapshot']; delete h['x-edablo-snapshot']; return r.fallback({ headers: h }); });
     await t.page.evaluate((at) => sessionStorage.setItem('edablo_snapshot', JSON.stringify({ id: 4, schema: 'snap_4', label: 'Before the price change', created_at: at })), day(-2, 'T15:30:00+00:00'));
     await t.mode('live');
     await t.go('/nf_invoices');

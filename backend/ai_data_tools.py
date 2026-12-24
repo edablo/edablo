@@ -58,9 +58,20 @@ from .ai_record_link import (  # noqa: F401
     _LEGACY, _LINK_TTL, _link_cache, _page_for_table, menu_pages_for_table, _layout_for_table,
     _link_base, record_link, _no_link_note)
 
-_DENY_MSG = ("Table '%s' is shown by no widget on your pages -- it is reachable only through "
-             "linked records (a record card or a link field), which the assistant cannot read "
-             "directly yet. Ask about the table that links to it instead.")
+_DENY_MSG = ("Table '%s' is shown by no widget on this person's pages, so its records cannot be read "
+             "directly. Search the table that links to it and read the linked names there. If that is "
+             "not enough, tell the person the table is outside their pages and that a designer can "
+             "add it to one.")
+# T2570: what the model could not tell apart -- hidden, or not there. General on purpose:
+# neither text names a table or a field the person may not see.
+_LINKS_NOTE = ("Some linked records are not shown, or only by name, because no page of this person shows "
+               "them. This is a limit of access, not missing data: say so, and do not say the records "
+               "do not exist.")
+_SCOPE_NOTE = ("Only records shown on this person's pages were searched. Say that nothing was found among "
+               "the records they can see, not that it does not exist.")
+_FILTER_MSG = ("This search used a field this person may not see. Search by another field from "
+               "edablo_tables, or list the records with a filter on a visible field (for example "
+               "status) and match by name.")
 
 
 # ---------------------------------------------------------------- panel limits
@@ -359,6 +370,17 @@ def _widget_gate(current, tid, title):
         raise ToolError(_DENY_MSG % title)
 
 
+def _links_cut(current, fields, row):
+    """T2570: does this record carry links whose records the person cannot open -- a link
+    masked for them (T2139), or a filled one into a table none of their pages shows?"""
+    from .widget_scope import boundary
+    if any(isinstance(v, list) and any(isinstance(x, dict) and x.get("noAccess") for x in v)
+           for v in row.values()):
+        return True
+    targets = {str(f["link_row_table_id"]) for f in fields if f.get("link_row_table_id") and row.get(f.get("title"))}
+    return any(boundary(current, int(t))[0] == "deny" for t in targets if t.isdigit())
+
+
 def _pages_for(current, tid, rows):
     """{row id: page id} for the rows about to be returned (None = unrestricted
     caller, legacy link). One query at most, inside widget_scope."""
@@ -401,7 +423,7 @@ def search(current, table, query="", filters=None, fields=None, limit=DEFAULT_RO
     row boundary, field strip and blocked-filter gates all inside that one call;
     plus the widget boundary (T2144) through the Ask marker on `current`."""
     from .router_baserow import get_table_data
-    from .widget_scope import ask_current
+    from .widget_scope import ask_current, boundary
     tid, title = _table(current, table)
     _widget_gate(current, tid, title)
     fs = _fields(current, tid)
@@ -430,9 +452,17 @@ def search(current, table, query="", filters=None, fields=None, limit=DEFAULT_RO
     tree = json.dumps({"logicalOperator": "and", "conditions": conds}) if conds else ""
     # Every route parameter by keyword (check_endpoint_calls): no page/widget
     # context on purpose -- the reach gate, not a widget, is what admits the read.
-    rows, total = _rows(get_table_data(table_id=str(tid), limit=limit, fields=want, filters=tree,
-                                       row_id=None, row_ids="", pageId=None, widgetId=None,
-                                       offset=offset, count=1, sort=order, current=ask_current(current)))
+    try:
+        resp = get_table_data(table_id=str(tid), limit=limit, fields=want, filters=tree,
+                              row_id=None, row_ids="", pageId=None, widgetId=None,
+                              offset=offset, count=1, sort=order, current=ask_current(current))
+    except HTTPException as e:
+        # T2570: only the refusal of a hidden field in the FILTER gets a way forward; any
+        # other 403 stays the route's own word.
+        if e.status_code == 403 and tree and "used in the filter" in str(e.detail):
+            raise ToolError(_FILTER_MSG)
+        raise
+    rows, total = _rows(resp)
     pages = _pages_for(current, tid, rows)
     out_rows, cut, size, by_size = [], [], 0, False
     for r in rows:
@@ -450,6 +480,8 @@ def search(current, table, query="", filters=None, fields=None, limit=DEFAULT_RO
         out["note"] = ("Cut: %d of %d rows shown%s -- narrow the question (query/filters%s) or page with offset=%d."
                        % (len(out_rows), total, " (answer size limit)" if by_size else "",
                           ", fewer fields" if by_size else "", offset + len(out_rows)))
+    elif not total and boundary(current, tid)[0] != "open":
+        out["note"] = _SCOPE_NOTE
     if cut:
         out["cut_fields"] = sorted(set(cut))
     if not fields and len(shown) < len(fs):
@@ -490,6 +522,8 @@ def record(current, table, id):
     out = {"table": title, "record": rec, "user_data": USER_DATA_NOTE}
     if "link" not in rec:
         out["link_note"] = _no_link_note(title)
+    if _links_cut(current, fs, row):
+        out["access_note"] = _LINKS_NOTE
     shortened = {k: v for k, v in rec.items()
                  if isinstance(v, str) and (v.startswith(_CUT_HEAD) or v.endswith(_CUT))}
     if shortened:

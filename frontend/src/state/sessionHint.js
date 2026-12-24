@@ -61,10 +61,20 @@ export function isLoginRoute(pathname) {
   return rest === '/login' || rest === '/login/';
 }
 
+/** T2569: tell live streams that stopped for want of a session, in this tab and
+ *  the others, that somebody is signed in again. Carries no data. */
+function announceSignedIn() {
+  try {
+    const channel = new BroadcastChannel('edablo-session');
+    channel.postMessage('signed-in');
+    channel.close();
+  } catch { /* no BroadcastChannel: focus still resumes */ }
+}
+
 /** Record what /api/auth/me just answered. A null user ERASES the memory, so a
  *  session that ended on the server stops being asked about. */
 export function rememberSession(user) {
-  if (user) writeRaw(KEY, '1');
+  if (user) { writeRaw(KEY, '1'); announceSignedIn(); }
   else removeKey(KEY);
 }
 

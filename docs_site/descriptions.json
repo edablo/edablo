@@ -120,6 +120,7 @@
   "administration/my-copy.md": "Download all data of your company as one encrypted file that only you can open, once or every day, and put it back.",
   "administration/ai.md": "Set up AI in edablo: who may use it, features and daily budgets, review of AI proposals and what data leaves your server.",
   "administration/ai-assistant.md": "The AI assistant answers questions about your data, can change a record and helps designers to build, in your own words.",
+  "administration/ai-learning.md": "A table that learns overnight on your own server: AI reads new records, writes short cards about what helped, and a script weighs each card.",
   "administration/help.md": "The Help button in edablo: read the manual inside the panel, ask the Help assistant and give the manual to your own AI.",
   "administration/health-center.md": "The Health Centre shows what is broken in your panel and where, such as a formula with a deleted field or a failed automation.",
   "administration/usage.md": "The Usage screen shows how much of its plan your workspace uses, where an installation has plans.",

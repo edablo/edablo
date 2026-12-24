@@ -92,7 +92,6 @@ def tenant_login(username: str, password: str, remember: bool = False,
 
 
 from .observability.swallow import swallowed  # noqa: E402
-from .session_cookie import COOKIE  # noqa: E402 -- T2399: one cookie name (the export renames it)
 from .tenant_users import _FLOOR_ROLE  # noqa: E402 -- T2399: no tenant-specific role name
 
 
@@ -119,7 +118,7 @@ def revoke_other_sessions(login: str, tenant_id: str, cookies=None) -> int:
         token = None
         if cookies:
             joined = "; ".join(f"{k}={v}" for k, v in cookies.items())
-            token = _auth.parse_cookie(joined, COOKIE)
+            token = _auth.session_token(joined)
         return _auth.revoke_sessions(login, tenant_id, except_token=token)
     except Exception as exc:                      # noqa: BLE001
         swallowed("revoke_other_sessions", 0, error=str(exc),

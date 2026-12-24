@@ -149,6 +149,7 @@ The pictures show Northfield Rentals, an equipment rental company we made up. It
 - [My copy](administration/my-copy.md): everything in one encrypted file on your computer
 - [AI](administration/ai.md)
 - [AI assistant](administration/ai-assistant.md)
+- [Let AI learn from your data overnight](administration/ai-learning.md): a table that remembers what went wrong and what helped
 - [Help in the panel](administration/help.md): the guide and the assistant that answers from it
 - [Health Centre](administration/health-center.md)
 - [Usage](administration/usage.md)

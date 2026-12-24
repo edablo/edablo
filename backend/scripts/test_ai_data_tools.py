@@ -471,6 +471,47 @@ try:
     finally:
         FIELDS[10].pop()
 
+    print("[4c] T2570: a limit of access is said, and never names what is hidden")
+    _b = WS.boundary
+    _saved_rows, _saved_f = dict(ROWS), list(FIELDS[10])
+    try:
+        ROWS[10] = [{"id": 1, "Numer": "Z. 1", "Kontrahent": [{"id": 5, "value": "Firma"}]}]
+        WS.boundary = lambda cur, tid: ("deny", []) if int(tid) == 11 else ("open", [])
+        r = dt.record(CUR, "Zamowienia", 1)
+        check("a filled link into a table no page shows -> access_note", r.get("access_note") == dt._LINKS_NOTE, r)
+        WS.boundary = lambda cur, tid: ("open", [])
+        check("NEG: the linked table is within reach -> no note", "access_note" not in dt.record(CUR, "Zamowienia", 1))
+        FIELDS[10].append({"id": "field_13", "title": "Tajne", "uidt": "LinkToAnotherRecord", "primary": False,
+                           "options": [], "link_row_table_id": 90, "noAccess": True})
+        ROWS[10] = [{"id": 1, "Numer": "Z. 1", "Tajne": [{"id": None, "value": "No access", "noAccess": True}]}]
+        r = dt.record(CUR, "Zamowienia", 1)
+        check("a masked link -> the note, without the field's or the table's name",
+              r.get("access_note") and "Tajne" not in json.dumps(r) and "Rozliczenia" not in json.dumps(r), r)
+        ROWS[10] = [{"id": 1, "Numer": "Z. 1", "Tajne": []}]
+        check("NEG: an empty masked link -> no note", "access_note" not in dt.record(CUR, "Zamowienia", 1))
+        ROWS[10] = []
+        TOTAL.pop(10, None)
+        check("nothing found, everything in reach -> no note", "note" not in dt.search(CUR, "Zamowienia", query="x"))
+        WS.boundary = lambda cur, tid: ("trees", [])
+        check("nothing found among the rows of their pages -> said so",
+              dt.search(CUR, "Zamowienia", query="x").get("note") == dt._SCOPE_NOTE)
+
+        def hidden_filter(**kw):
+            raise HTTPException(status_code=403, detail="No access to one or more fields used in the filter")
+        _g, router_baserow.get_table_data = router_baserow.get_table_data, hidden_filter
+        try:
+            dt.search(CUR, "Zamowienia", query="x")
+            check("a filter on a hidden field -> a way forward", False)
+        except dt.ToolError as e:
+            check("a filter on a hidden field -> a way forward", str(e) == dt._FILTER_MSG, e)
+        finally:
+            router_baserow.get_table_data = _g
+    finally:
+        WS.boundary = _b
+        ROWS.clear()
+        ROWS.update(_saved_rows)
+        FIELDS[10][:] = _saved_f
+
     print("[5] HTTP errors other than 404 propagate (403 from the route is the route's word)")
     def forbid(**kw):
         raise HTTPException(status_code=403, detail="This table is not available for your role")

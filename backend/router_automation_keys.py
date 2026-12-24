@@ -252,8 +252,9 @@ def _key_sha(raw: str) -> str:
 
 def _key_prefix(raw: str) -> str:
     """The part kept in the clear, so the owner can tell two keys apart in the
-    list. 14 chars = 'edablok_' + 8 of the random tail: enough to distinguish keys
-    a person actually holds, far too little to guess the remaining ~180 bits."""
+    list. 14 chars = 'edablok_' + 6 of the random tail: enough to distinguish keys
+    a person actually holds, far too little to guess the remaining ~220 bits.
+    Keys made before T2568 start differently; only the digest of a whole key is checked."""
     return (raw or "")[:14]
 
 

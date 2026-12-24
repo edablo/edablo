@@ -116,7 +116,11 @@
     "undoApplied": "Angewendetes rückgängig machen",
     "unreadable": "Dieser Vorschlag konnte nicht gelesen werden. Versuchen Sie es erneut.",
     "generic": "Etwas ist schiefgelaufen.",
-    "appliedMoved": "Angewendet. {{fields}} hat sich seit dem Vorschlag geändert; Rückgängig stellt den Wert von kurz zuvor wieder her."
+    "appliedMoved": "Angewendet. {{fields}} hat sich seit dem Vorschlag geändert; Rückgängig stellt den Wert von kurz zuvor wieder her.",
+    "filesAdd": "hinzufügen: {{files}}",
+    "filesRemove": "entfernen: {{files}}",
+    "filesFrom": "aus",
+    "filesThere": "Bereits vorhanden: {{files}}"
   },
   "thread": {
     "loading": "Wird geladen...",

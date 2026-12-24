@@ -129,10 +129,12 @@ check('it answers 200', r.status_code == 200, r.status_code)
 check('and says which tenant the session belongs to',
       body_of(r).get("ok") is True and body_of(r).get("tenant_id") == TENANT, body_of(r))
 ck = cookies_of(r)
-check('exactly ONE session cookie is written', len(ck) == 1, ck)
+check('one session, written under both cookie names and no third time (T2568)',
+      sorted(c.split("=", 1)[0] for c in ck) == sorted(session_cookie.READ_ORDER), ck)
+check('the two differ in the name only', len({c.split("=", 1)[1] for c in ck}) == 1, ck)
 one = ck[0] if ck else ""
 check('it carries the token the auth layer minted', "TOKEN-123" in one, one)
-check('named edablo_session', session_cookie.COOKIE + "=" in one, one)
+check('one of them is the current name', any(c.startswith(session_cookie.COOKIE + "=") for c in ck), ck)
 check('HttpOnly -- script cannot read it', "httponly" in one.lower(), one)
 check('Secure -- never sent in the clear', "secure" in one.lower(), one)
 check('SameSite=Lax', "samesite=lax" in one.lower(), one)
@@ -200,7 +202,8 @@ with Stubs(
 
 check('it answers 200', r2.status_code == 200, r2.status_code)
 two = (cookies_of(r2) or [""])[0]
-check('NOW the session cookie is written', session_cookie.COOKIE + "=" in two, two)
+check('NOW the session cookie is written',
+      any(c.startswith(session_cookie.COOKIE + "=") for c in cookies_of(r2)), cookies_of(r2))
 check('with the token minted for the completed sign-in', "TOKEN-2FA" in two, two)
 check('and the lifetime comes from the CHALLENGE, not from the 2FA request',
       "max-age=%d" % session_cookie.REMEMBER_MAX_AGE in two.lower(), two)

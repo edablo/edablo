@@ -19,8 +19,12 @@ from .compose_profiles import enabled as profile_on
 ON, OFF, PARTIAL, BUILTIN = "on", "off", "partial", "builtin"
 
 KEYED_GEOCODERS = ("locationiq", "geoapify")
-# n8n's side of the shared secret: the header every call from EDABLO carries.
+# n8n's side of the shared secret: the header every call from EDABLO carries, and the name
+# the documentation and the Integrations screen show.
 SECRET_HEADER = "X-EDABLO-Secret"
+# T2568: every call carries the same value under each of these names. The second is the older
+# one, which workflows set up earlier check; do not remove it.
+SECRET_HEADERS = (SECRET_HEADER, "X-EDABLO-Secret")
 
 
 def _v(env, name):

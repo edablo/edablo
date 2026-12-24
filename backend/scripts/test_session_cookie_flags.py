@@ -34,12 +34,16 @@ class FakeResponse:
     def __init__(self):
         self.set_kw = None
         self.del_kw = None
+        self.set_names = []
+        self.del_names = []
 
     def set_cookie(self, **kw):
         self.set_kw = kw
+        self.set_names.append(kw.get("key"))
 
     def delete_cookie(self, **kw):
         self.del_kw = kw
+        self.del_names.append(kw.get("key"))
 
 
 # ── the setter carries all three flags ───────────────────────────
@@ -49,7 +53,7 @@ check("Secure is set", r.set_kw.get("secure") is True)
 check("HttpOnly is set", r.set_kw.get("httponly") is True)
 check("SameSite is lax", r.set_kw.get("samesite") == "lax")
 check("path is /", r.set_kw.get("path") == "/")
-check("cookie name unchanged", r.set_kw.get("key") == "edablo_session")
+check("the new and the earlier name are both written", sorted(r.set_names) == ["edablo_session", "edablo_session"])
 
 # ── remember-me only changes lifetime, never the flags ───────────
 r2 = FakeResponse()
@@ -62,7 +66,7 @@ check("remember does not weaken Secure", r2.set_kw.get("secure") is True)
 r3 = FakeResponse()
 sc.clear_session_cookie(r3)
 check("delete uses the same path", r3.del_kw.get("path") == "/")
-check("delete uses the same name", r3.del_kw.get("key") == "edablo_session")
+check("both names are deleted", sorted(r3.del_names) == ["edablo_session", "edablo_session"])
 check("delete is marked Secure too", r3.del_kw.get("secure") is True)
 
 # ── nobody writes the cookie behind the module's back ────────────

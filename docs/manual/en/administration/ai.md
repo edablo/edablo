@@ -6,6 +6,8 @@ AI can fill fields, build filters from a sentence, write formulas, answer questi
 
 Everything is **off** until the owner turns it on. A self-hosted installation uses its own key: see [Integrations](integrations.md#ai).
 
+On your own server you can also build a table that learns overnight from what your people write: see [Let AI learn from your data overnight](ai-learning.md).
+
 ## Who may use what
 
 | AI feature | Who |
@@ -140,10 +142,11 @@ Which roles see a page, a tab, a section or a widget is part of the draft. A pro
 | **Last attempt** | Shows what worked and what failed |
 | **Undo the applied steps** | After a failure: takes back the part that worked |
 | **Apply again** | After a failure where no finished steps are on record: runs the whole proposal again from the first step. You tick a box to confirm that you checked the data. |
-| **Release** | Frees a proposal that hangs in "being applied" for more than 10 minutes, for example because a browser was closed. Check the data before you apply again. |
+| **Release** | Frees a proposal that hangs in "being applied" for more than 10 minutes, for example because a browser was closed. Check the data before you apply again. When every step is in the data, the panel closes the proposal as applied by itself after about a minute, with Undo. |
 | **Download backup** | High risk only: the saved data as a file |
 | **Why it was closed** or **Why it was rejected** | The reason somebody wrote, or why the panel closed it |
 
+- Ctrl+Z and **Undo** at the top of the panel do the same as **Undo this proposal**, and the proposal then reads as undone. There is no Redo after it: ask for a new proposal.
 - Deleted tables and fields also go to the trash. The date until which you can bring them back stands there.
 - A backup for a high-risk change holds up to 20,000 rows. A larger table is refused: make a [snapshot](snapshots.md) and change it by hand.
 - Only one change of the structure can run in a workspace at a time. If another one is running, the panel refuses yours and names it. Apply yours when it has finished.

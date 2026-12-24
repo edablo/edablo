@@ -402,7 +402,7 @@ def data_block(page):
            "image": URL + SHARE, "applicationCategory": "BusinessApplication", "operatingSystem": "Linux",
            "license": "https://www.gnu.org/licenses/agpl-3.0.html",
            "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
-           "publisher": {"@type": "Organization", "name": "Northwind"}}
+           "publisher": {"@type": "Organization", "name": "EDAB Automation"}}
     faq = {"@type": "FAQPage", "mainEntity": [
         {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in faq_pairs(page)]}
     text = json.dumps({"@context": "https://schema.org", "@graph": [app, faq]}, indent=1, ensure_ascii=False)

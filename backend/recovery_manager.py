@@ -318,7 +318,7 @@ def _spawn_helper(job_id, args):
             stderr=(r.stderr or "").strip()[:200])
     print("[RECOVERY] edablo-recovery@.service is not installed - falling back "
           "to an in-process child. This job will NOT survive a restart of "
-          "edablo-dev; install the operations repository infra/systemd/edablo-recovery@.service.")
+          "edablo-dev; install the unit edablo-recovery@.service.")
     try:
         os.unlink(path)
     except OSError:

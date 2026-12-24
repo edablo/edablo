@@ -27,7 +27,7 @@ from urllib3.exceptions import NewConnectionError
 from urllib3.util.connection import create_connection
 
 from . import ssrf_guard
-from .integrations import SECRET_HEADER
+from .integrations import SECRET_HEADERS
 
 DEFAULT_WEBHOOK_HOSTS = ""   # public default: no outbound webhook host until N8N_WEBHOOK_HOSTS names one
 # T2458: who may call those hosts. `tenant` = every address, `tenant:prefix` = only
@@ -173,7 +173,7 @@ def secret_headers(url, secret=None, base=None, own_url=False, tenant=None):
     secret = secret or os.getenv("N8N_WEBHOOK_SECRET") or ""
     host = (urlsplit((url or "").strip()).hostname or "").lower()
     if secret and host and (own_url or (host in webhook_hosts() and tenant_may_call(tenant, url))):
-        headers[SECRET_HEADER] = secret
+        headers.update(dict.fromkeys(SECRET_HEADERS, secret))
     return headers
 
 

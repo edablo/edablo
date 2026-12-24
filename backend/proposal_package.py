@@ -531,8 +531,6 @@ def _name_reasons(ops, plan, live):
         elif kind == "field.create":
             ftype = str(payload.get("type") or "").strip()
             name = str(payload.get("name") or "").strip()
-            if ftype and ftype not in FIELD_TYPES:
-                out.append("%s: %r is not a field type (known: %s)" % (where, ftype, ", ".join(FIELD_TYPES)))
             if ftype == "link_row" and payload.get("link_row_table_id") in (None, ""):
                 out.append("%s: a link field needs payload.link_row_table_id (a table id or $table:<name>)" % where)
             if _key(name) in ("id", "order"):

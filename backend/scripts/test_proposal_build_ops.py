@@ -202,6 +202,14 @@ check('page.create via duplicate of a MISSING source is refused', r and 'from' i
 
 r = sem([dict(F_CREATE, payload={"name": "x"})])
 check('field.create without a type is refused', r and 'type' in r)
+r = sem([dict(F_CREATE, payload={"name": "Where", "type": "location"})])
+check('T2570: field.create of a type that does not exist names the known ones and the way for an address',
+      r and "'location' is not a field type" in r and 'long_text' in r and 'field_meta.save' in r)
+SEL = {"name": "Currency", "type": "single_select", "select_options": [{"value": "EUR", "color": "blue"}]}
+r = sem([dict(F_CREATE, payload=dict(SEL, single_select_default="EUR"))])
+check('T2570: a default option given by NAME is refused before the review', r and 'numeric id' in r)
+check('... without a default, or with a number, it passes',
+      sem([dict(F_CREATE, payload=SEL)]) is None and sem([dict(F_CREATE, payload=dict(SEL, single_select_default=3))]) is None)
 r = sem([dict(F_CREATE, payload={"name": "Link", "type": "link_row", "link_row_table_id": 999})])
 check('field.create linking OUTSIDE the tenant is refused', r and '999' in r)
 r = sem([dict(T_CREATE, payload={"name": "  "})])

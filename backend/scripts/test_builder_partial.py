@@ -15,7 +15,7 @@ section / one page widget can be read and saved alone.
      sibling, removes one; a page widget is replaced or added to a named section.
      Everything outside the element is untouched. proposal._partial_errors keeps only
      the errors under the changed element.
-  4. ROUTE. _expand_partial (router_ai_builder) turns a partial op into the whole op
+  4. ROUTE. expand_partial (proposal_expand) turns a partial op into the whole op
      it abbreviates, pins baseRev to the stored revision, and refuses an unknown
      section with a reason; the fragment read returns one section.
   5. NEGATIVE CONTROL. With freezing disabled the fixture is blocking again.
@@ -208,7 +208,7 @@ check("3l new page widget added to the named section", wp == "$.views[0].section
 
 # ---- 4. route ----------------------------------------------------------------------
 try:
-    from backend import router_ai_builder as r
+    from backend import proposal_expand as px, router_ai_builder as r
 except Exception as e:   # noqa: BLE001 -- a tree without FastAPI cannot run section 4
     r = None
     check("4 router imports", False, e)
@@ -217,12 +217,12 @@ if r is not None:
         if kind == "record_layout.save" and int(target.get("tableId")) == 859:
             return copy.deepcopy(stored)
         return None
-    real = r._served
-    r._served = fake_served
+    real = px.served
+    px.served = fake_served
     try:
         body = {"summary": "s", "ops": [{"kind": kind, "target": {"tableId": 859, "sectionId": "sec_lo"},
                                          "payload": new_sec}]}
-        out = asyncio.run(r._expand_partial(body, {"tenant_id": "t"}))
+        out = asyncio.run(px.expand_partial(body, {"tenant_id": "t"}))
         op = out["ops"][0]
         check("4a partial op expands to record_layout.save with its own route",
               op["kind"] == "record_layout.save" and op["method"] == "PUT"
@@ -236,7 +236,7 @@ if r is not None:
         bad = {"ops": [{"kind": kind, "target": {"tableId": 859, "sectionId": "sec_dz", "after": "zz"},
                         "payload": dz}]}
         try:
-            asyncio.run(r._expand_partial(bad, {"tenant_id": "t"}))
+            asyncio.run(px.expand_partial(bad, {"tenant_id": "t"}))
             check("4d an unknown sibling is refused with a reason", False)
         except r.HTTPException as e:
             check("4d an unknown sibling is refused with a reason",
@@ -246,7 +246,7 @@ if r is not None:
               frag["config"]["id"] == "sec_lo" and len(frag["preserved"]) == 1
               and len(json.dumps(frag["config"])) < len(json.dumps(pr["config"])))
     finally:
-        r._served = real
+        px.served = real
 
 # ---- 5. negative control -------------------------------------------------------------
 real_tokens = bp._tokens

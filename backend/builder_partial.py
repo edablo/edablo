@@ -219,12 +219,39 @@ def restore(payload, stored):
 
 # ---- one element of a page / record card ---------------------------------------
 
+def _items(node, key):
+    """node[key] when it is a list, else [] -- a payload is walked here before validation."""
+    v = node.get(key) if isinstance(node, dict) else None
+    return v if isinstance(v, list) else []
+
+
+def _not_lists(skind, cfg):
+    """Paths in `cfg` that must hold a list and hold something else (T2570). Such a config
+    cannot take a partial op; it is refused with these paths instead of failing (500)."""
+    outer, out = "views" if skind == "page" else "layouts", []
+
+    def look(node, key, path):
+        if node.get(key) is not None and not isinstance(node[key], list):
+            out.append("%s.%s" % (path, key))
+    if not isinstance(cfg, dict):
+        return ["$"]
+    look(cfg, outer, "$")
+    for i, holder in enumerate(_items(cfg, outer)):
+        if not isinstance(holder, dict):
+            continue
+        look(holder, "sections", "$.%s[%d]" % (outer, i))
+        for j, sec in enumerate(_items(holder, "sections")):
+            if skind == "page" and isinstance(sec, dict) and isinstance(sec.get("body"), dict):
+                look(sec["body"], "layout", "$.%s[%d].sections[%d].body" % (outer, i, j))
+    return out
+
+
 def _sections(skind, cfg):
     """[(toks, section)] of a page (views[].sections[]) or a card (layouts[].sections[])."""
     outer = "views" if skind == "page" else "layouts"
     out = []
-    for i, holder in enumerate((cfg or {}).get(outer) or []):
-        for j, sec in enumerate((holder or {}).get("sections") or [] if isinstance(holder, dict) else []):
+    for i, holder in enumerate(_items(cfg, outer)):
+        for j, sec in enumerate(_items(holder, "sections")):
             if isinstance(sec, dict):
                 out.append(([outer, i, "sections", j], sec))
     return out
@@ -234,8 +261,7 @@ def _widgets(cfg):
     """[(toks, widget)] of a page's composer layouts."""
     out = []
     for toks, sec in _sections("page", cfg):
-        body = sec.get("body") if isinstance(sec.get("body"), dict) else {}
-        for k, w in enumerate(body.get("layout") or []):
+        for k, w in enumerate(_items(sec.get("body"), "layout")):
             if isinstance(w, dict):
                 out.append((toks + ["body", "layout", k], w))
     return out
@@ -247,7 +273,7 @@ def _wid(w):
 
 def _views(cfg):
     """T2228: [(toks, view)] of a page's views[]."""
-    return [(["views", i], v) for i, v in enumerate((cfg or {}).get("views") or []) if isinstance(v, dict)]
+    return [(["views", i], v) for i, v in enumerate(_items(cfg, "views")) if isinstance(v, dict)]
 
 
 def find(skind, cfg, section=None, widget=None, view=None):
@@ -272,6 +298,12 @@ def find(skind, cfg, section=None, widget=None, view=None):
     return _path_of(hits[0][0]), hits[0][1]
 
 
+def _own_list(node, key):
+    if node.get(key) is None:
+        node[key] = []
+    return node[key]
+
+
 def _holder_list(skind, cfg, target, kind):
     """Where a NEW element goes: the sections[] (or composer layout[]) it is added to."""
     if kind == "page.widget.save":
@@ -279,16 +311,19 @@ def _holder_list(skind, cfg, target, kind):
         if not sid:
             raise PartialError("a new widget needs target.sectionId (the section it goes into)")
         _p, sec = find("page", cfg, section=sid)
-        body = sec.setdefault("body", {"kind": "composer"})
-        return body.setdefault("layout", [])
+        if sec.get("body") is None:
+            sec["body"] = {"kind": "composer"}
+        if not isinstance(sec["body"], dict):
+            raise PartialError("section %r has a body that is not an object" % sid)
+        return _own_list(sec["body"], "layout")
     outer = "views" if skind == "page" else "layouts"
-    holders = [h for h in (cfg.get(outer) or []) if isinstance(h, dict)]
+    holders = [h for h in _items(cfg, outer) if isinstance(h, dict)]
     want = target.get("layoutId" if skind == "record_layout" else "viewId")
     if want:
         holders = [h for h in holders if str(h.get("layoutId" if skind == "record_layout" else "id")) == str(want)]
     if not holders:
         raise PartialError("no %s to add the section to%s" % (outer[:-1], " (%r)" % want if want else ""))
-    return holders[0].setdefault("sections", [])
+    return _own_list(holders[0], "sections")
 
 
 def splice(kind, cfg, target, payload):
@@ -297,6 +332,9 @@ def splice(kind, cfg, target, payload):
     sibling) or at the end. target.remove = true removes it instead. Returns
     (new config, path of the element or of where it was, the element id)."""
     _whole, skind, _m, _e = PARTIAL_KINDS[kind]
+    bad = _not_lists(skind, cfg)
+    if bad:
+        raise PartialError("%s must be a list" % ", ".join(bad[:5]))
     cfg = copy.deepcopy(cfg)
     if kind == "page.view.save":   # T2228
         return _splice_view(cfg, target, payload)
@@ -346,6 +384,80 @@ def splice(kind, cfg, target, payload):
     return cfg, path, eid
 
 
+# ---- several elements of ONE page / card in one proposal (T2570) ----------------
+
+def locate(kind, cfg, eid):
+    """(path, element) of the element a partial op of `kind` names, or (None, None)."""
+    skind = PARTIAL_KINDS[kind][1]
+    arg = {"page.widget.save": "widget", "page.view.save": "view"}.get(kind, "section")
+    try:
+        return find(skind, cfg or {}, **{arg: eid})
+    except PartialError as e:
+        if "occurs" in str(e):
+            raise
+        return None, None
+
+
+def parts_of(target):
+    """The elements an expanded op changes: [{kind, id, path, remove}], [] for a whole one.
+    One element is stored as target.partial, several as target.partials."""
+    if not isinstance(target, dict):
+        return []
+    if isinstance(target.get("partial"), dict):
+        return [target["partial"]]
+    many = target.get("partials")
+    return [p for p in many if isinstance(p, dict)] if isinstance(many, list) else []
+
+
+def _keeps_earlier(prev, before, after, kind, eid):
+    """Is what the earlier step `prev` made still there once the element (kind, eid) was
+    spliced in? A step INSIDE the earlier element may change it further (a section,
+    then a widget of that section); anything else must leave it exactly as it was."""
+    _path, now = locate(prev["kind"], after, prev["id"])
+    if prev["remove"]:
+        return now is None
+    if now is None:
+        return False
+    if now == prev["el"]:
+        return True
+    for cfg in (after, before):          # `before`: where a removed element was
+        inner, outer = locate(kind, cfg, eid)[0], locate(prev["kind"], cfg, prev["id"])[0]
+        if inner and outer and inner != outer and under(inner, outer):
+            prev["el"] = now
+            return True
+    return False
+
+
+def splice_all(cfg, steps):
+    """T2570: every step ([(kind, target, payload, where)]) put into `cfg` one after
+    another, so the elements of one page / card become ONE write. Each step is spliced
+    into the result of the ones before it. A step that would erase an earlier one is
+    refused, never resolved silently. Returns (cfg, parts for the target, reasons)."""
+    done, reasons = [], []
+    for kind, target, payload, where in steps:
+        try:
+            new, _path, eid = splice(kind, cfg, target, payload)
+            remove = bool(target.get("remove"))
+            twin = next((d for d in done if (d["kind"], d["id"]) == (kind, eid)), None)
+            if twin and not (twin["remove"] and not remove):   # remove + put back = a move
+                raise PartialError("%r is already changed by an earlier step (%s) -- send each element "
+                                   "once, with all its changes" % (eid, twin["where"]))
+            rest = [d for d in done if d is not twin]
+            lost = next((d for d in rest if not _keeps_earlier(d, cfg, new, kind, eid)), None)
+            if lost:
+                raise PartialError("this would erase what %s changes (%r) -- put both changes into one "
+                                   "element" % (lost["where"], lost["id"]))
+            done = rest + [{"kind": kind, "id": eid, "remove": remove, "where": where,
+                            "el": None if remove else copy.deepcopy(locate(kind, new, eid)[1])}]
+            cfg = new
+        except PartialError as e:
+            reasons.append("%s: %s" % (where, e))
+    # Paths last: a later step may have moved an element.
+    parts = [{"kind": d["kind"], "id": d["id"], "remove": d["remove"],
+              "path": None if d["remove"] else locate(d["kind"], cfg, d["id"])[0]} for d in done]
+    return cfg, parts, reasons
+
+
 def _splice_view(cfg, target, payload):
     """T2228: page.view.save -- the same contract as splice() for ONE entry of views[]
     (target.viewId; after = a sibling view id; remove = true). The last view is not
@@ -354,9 +466,7 @@ def _splice_view(cfg, target, payload):
     vid = str(target.get("viewId") or own or "").strip()
     if not vid:
         raise PartialError("target.viewId is missing")
-    views = cfg.setdefault("views", [])
-    if not isinstance(views, list):
-        raise PartialError("this page has no views[] list")
+    views = _own_list(cfg, "views")
     try:
         path, _old = find("page", cfg, view=vid)
     except PartialError as e:

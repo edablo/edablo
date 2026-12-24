@@ -105,6 +105,15 @@ check("the sentence about your own assistant stands on the page once, as approve
     "Build with the AI assistant you already work with: if it has worked with you for a while, "
     "it often knows your business better than an AI that starts from nothing."), 1)
 
+# T2571: the learning table. The maintainer 2026-12-24: it must say indexed, weight and keeps learning,
+# and claim nothing the guide does not say, so the guide's first lines carry the same words.
+tile = page[page.index('id="learning"'):page.index("</article>", page.index('id="learning"'))]
+with open(os.path.join(ROOT, "docs/manual/en/administration/ai-learning.md"), encoding="utf-8") as handle:
+    guide = handle.read().split("\n1. ")[0]
+check("learning: the tile says keeps learning, indexed and weight, and links the guide",
+      [w for w in ("keeps learning", "indexed table", "has a weight", 'data-doc="docs/manual/en/administration/ai-learning.md"') if w not in tile], [])
+check("learning: the guide's first lines say the same", [w for w in ("**indexed**", "**weight**", "keeps learning") if w not in guide], [])
+
 # T2387: Server stats is a window of our own developers only -- not a page of the public documentation.
 manual = os.path.join(ROOT, "docs/manual/en")
 found = [os.path.relpath(os.path.join(d, f), ROOT) for d, _, names in os.walk(manual) for f in names

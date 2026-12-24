@@ -489,7 +489,7 @@ def guard_field_meta_put(current, table_id, new_fields, old_fields):
     allowed = set()
     for op in ((row.get("proposal") or {}).get("ops") or []):
         t = op.get("target") or {}
-        if op.get("kind") != "field_meta.save" or str(t.get("tableId")) != str(table_id):
+        if op.get("kind") != "field_meta.save" or str(_target_table(op)) != str(table_id):
             continue
         fid = _fid(t.get("fieldId", t.get("field_id")))
         for k in (op.get("payload") or {}):
@@ -507,7 +507,7 @@ def guard_field_meta_put(current, table_id, new_fields, old_fields):
     fwd = []
     for op in _ops_of(row, "field_meta.save"):
         t = op.get("target") or {}
-        if str(t.get("tableId")) == str(table_id):
+        if str(_target_table(op)) == str(table_id):
             fid = _fid(t.get("fieldId", t.get("field_id")))
             fwd.append({"field_%s.%s" % (fid, k): v for k, v in (op.get("payload") or {}).items()})
     inv = [{"field_%s.%s" % (_fid(d.get("fieldId")), k): v for k, v in (d.get("restore") or {}).items()}

@@ -40,11 +40,14 @@ export async function reading(fn) {
 }
 
 const isObj = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
+// T2575: a file has no id; it is written back as {name, visible_name}.
+const isFile = (x) => isObj(x) && !!x.name && ('visible_name' in x || 'mime_type' in x);
 // A value as the record route READS it -> the shape a write SENDS, following the
 // shape of `sent` (backend/ai_data_write.write_shape): an option as its id, a
 // list of {id, value} as ids -- unless the sent list held objects (people: [{id}]).
 export function writeShape(sent, cur) {
   if (Array.isArray(cur)) {
+    if (cur.some(isFile)) return cur.filter(isFile).map(x => ({ name: x.name, visible_name: x.visible_name || x.name }));
     const objs = Array.isArray(sent) && sent.some(isObj);
     return cur.map(x => (isObj(x) ? (objs ? { id: x.id } : x.id) : x));
   }

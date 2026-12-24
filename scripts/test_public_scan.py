@@ -35,6 +35,11 @@ if list(ps.scan_text("Copyright (c) " + ps.LICENSOR, [re.compile("edgar|automati
     fails.append("false alarm: the licensor")
 if list(ps.scan_text(ps.ATTRIBUTION, [re.compile("automation", re.I)])):
     fails.append("false alarm: the attribution")
+if list(ps.scan_text('"publisher": {"@type": "Organization", ' + ps.PUBLISHER + "}", [re.compile("automation", re.I)])):
+    fails.append("false alarm: the publisher in the structured data")
+for line in ('"name": "EDAB"', '"name": "EDAB Automation Ltd"', '"tenant": "EDAB Automation"', ps.PUBLISHER + ", ask EDAB"):
+    if "company name" not in {r for _n, r, _t in ps.scan_text(line, EXTRA)}:
+        fails.append("not found: the company's name in %r" % line)
 if not list(ps.scan_text(ps.LICENSOR + "; ask EDAB", EXTRA)):
     fails.append("not found: the company's name next to the licensor's phrase")
 for line in ("x=/home/ubuntu/app", "(/home/alice/x)", "'/home/bob/'"):   # a path after = ( ' is still a path

@@ -88,7 +88,7 @@ def _download(name: str, dest: str) -> int:
                 raise JobError(f"file is larger than the {cd.MAX_BYTES // cd.MB} MB limit")
             shutil.copyfile(path, dest)
             return os.path.getsize(dest)
-    req = Request(f"{BASEROW_MEDIA}/{name}", headers={"User-Agent": "EDABLO-cad/1.0"})
+    req = Request(f"{BASEROW_MEDIA}/{name}", headers={"User-Agent": "edablo-cad/1.0"})
     total = 0
     with urlopen(req, timeout=60) as resp, open(dest, "wb") as out:
         while True:

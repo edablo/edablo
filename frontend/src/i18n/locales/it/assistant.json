@@ -116,7 +116,11 @@
     "undoApplied": "Annulla quanto applicato",
     "unreadable": "Impossibile leggere questa proposta. Riprova.",
     "generic": "Qualcosa è andato storto.",
-    "appliedMoved": "Applicato. {{fields}} era cambiato dopo la proposta; Annulla ripristina il valore che aveva poco prima."
+    "appliedMoved": "Applicato. {{fields}} era cambiato dopo la proposta; Annulla ripristina il valore che aveva poco prima.",
+    "filesAdd": "aggiungi {{files}}",
+    "filesRemove": "rimuovi {{files}}",
+    "filesFrom": "da",
+    "filesThere": "Già presenti: {{files}}"
   },
   "thread": {
     "loading": "Caricamento...",

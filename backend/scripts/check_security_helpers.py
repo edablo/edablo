@@ -52,7 +52,7 @@ TEXT_RULES = {
     "own_host": (r"""(?i)b?['"]x-forwarded-host['"]|headers\.get\(\s*b?['"]host['"]""", {"tenant_context.py"},
                  "tenant_context.request_host(request)"),
     "own_tmp": (r"""\.tmp['"]""", {"atomic_json.py"}, "atomic_json.write_json_atomic(path, data)"),
-    "webhook_secret": (r"""(?i)['"]x-edablo-secret['"]""", {"outbound_http.py", "integrations.py"},
+    "webhook_secret": (r"""(?i)['"]x-edablo(?:lo)?-secret['"]""", {"outbound_http.py", "integrations.py"},
                        "outbound_http.secret_headers(url)"),
 }
 

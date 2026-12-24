@@ -321,21 +321,21 @@ def validate_op(op, index=0):
     payload = op.get("payload")
     if payload is not None and not isinstance(payload, (dict, list)):
         raise OpError("%s: payload must be an object, a list, or absent" % where)
-    # T2071: the build ops carry an OBJECT payload (a table, a field, a page, a
-    # menu) -- a list here is a shape no route on their list accepts.
+    if "files" in target:   # T2575
+        from .proposal_files import check
+        check(kind, target, payload, where)
+    # T2071: the build ops carry an OBJECT payload -- no route on their list takes a list.
     if kind in BUILD_KINDS and not isinstance(payload, dict):
         raise OpError("%s: %s needs an object payload" % (where, kind))
     if kind == "field.update":
         bad = [k for k in FIELD_UPDATE_FORBIDDEN_KEYS if k in payload]
         if bad:
-            raise OpError("%s: field.update may not change %s -- a type change rewrites "
-                          "every cell and is not an update (use field.type_change, risk high)"
-                          % (where, ", ".join(bad)))
+            raise OpError("%s: field.update may not change %s -- a type change rewrites every cell and "
+                          "is not an update (use field.type_change, risk high)" % (where, ", ".join(bad)))
         if not payload:
             raise OpError("%s: field.update with an empty payload changes nothing" % where)
-    # T2113: the high-risk shapes. type_change CARRIES the type (that is the op);
-    # `primary` stays forbidden everywhere (re-pointing the identity field is no
-    # type change). The two deletes carry no payload: the target says it all.
+    # T2113: type_change CARRIES the type (that is the op); `primary` stays forbidden
+    # everywhere. The two deletes carry no payload: the target says it all.
     if kind == "field.type_change":
         if not isinstance(payload, dict) or not str(payload.get("type") or "").strip():
             raise OpError("%s: field.type_change needs payload.type (the new field type)" % where)
@@ -507,12 +507,29 @@ def _field_update_reasons(ctx, o):
     return out if fid is None else _so.update_reasons(ctx, fid, o)   # T2302: no emptied cells
 
 
+def _field_type_reasons(o):
+    """T2570: what Baserow refuses only at apply time -- a type it does not have, and a
+    default option given by name (a new field's options have no ids to name yet)."""
+    from .proposal_package import FIELD_TYPES
+    ftype = str(o.payload["type"]).strip()
+    if ftype not in FIELD_TYPES:
+        return ["%s: %r is not a field type (known: %s). An address field is type `text` plus "
+                "field_meta.save {\"location\": true}" % (o.where, ftype, ", ".join(FIELD_TYPES))]
+    default = o.payload.get("single_select_default")
+    if default is not None and (isinstance(default, bool) or not isinstance(default, int)):
+        return ["%s: single_select_default is the numeric id of an option, never its name -- leave it out "
+                "and set the default with field.update once the field exists" % o.where]
+    return []
+
+
 def _field_create_reasons(ctx, o):
     out = []
     if not str(o.payload.get("name") or "").strip():
         out.append("%s: payload.name is required" % o.where)
     if not str(o.payload.get("type") or "").strip():
         out.append("%s: payload.type is required" % o.where)
+    else:
+        out += _field_type_reasons(o)
     link = o.payload.get("link_row_table_id")
     if link is not None and ctx.visible_fields(_fid(link) or -1) is None:
         out.append("%s: link_row_table_id %r does not exist in this tenant" % (o.where, link))
@@ -703,15 +720,14 @@ def _semantic_reasons(prop, ctx):
 
 def _partial_errors(target, errs):
     """T2224: an op the server expanded from a partial one (target.partial, set by
-    router_ai_builder._expand_partial) is judged on the element it changes only --
+    proposal_expand.expand_partial) is judged on the element it changes only --
     the rest of the config is the stored one, not this proposal's doing. A removal
     has nothing left to judge."""
-    part = target.get("partial") if isinstance(target, dict) else None
-    if not isinstance(part, dict):
+    from .builder_partial import parts_of, under
+    parts = parts_of(target)   # T2570: several elements of one page / card in one write
+    if not parts:
         return errs
-    from .builder_partial import under
-    path = part.get("path")
-    return [e for e in errs if path and under(e, path)]
+    return [e for e in errs if any(p.get("path") and under(e, p["path"]) for p in parts)]
 
 
 def _field_meta_reasons(ctx, tid, fields, target, payload):

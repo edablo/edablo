@@ -1,0 +1,7 @@
+learn.env
+learned.json
+learned.new
+STOP
+__pycache__/
+learn.log
+venv/

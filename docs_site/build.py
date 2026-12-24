@@ -4,6 +4,7 @@
 Sources: docs/manual/en (its README.md is the table of contents and gives the navigation),
 selfhosted/README.md (installation), docs_site/whats-new.md, CHANGELOG.md, NOTICE with LICENSE, TRADEMARKS.md and docs/screenshots.
 Every page gets its own description from descriptions.json, see descriptions.py.
+For AI assistants the site also carries llms.txt and llms-full.txt, see llms.py.
 The sources are copied into one folder with their links rewritten; nothing in the
 repository is changed. Run it through docs_site/build.sh.
 The films of the chapters come from films.json, see films.py.
@@ -18,13 +19,12 @@ import subprocess
 import sys
 from pathlib import Path
 
-import markdown
-import yaml
-from weasyprint import CSS, HTML
-
 import descriptions
 import films
+import llms
 from hooks import slugify
+
+# The packages of the build are imported where they are used: the tests read the pages without them.
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
@@ -41,7 +41,7 @@ SITE_URL = os.environ.get("DOCS_SITE_URL", f"https://{SITE_HOST}/")
 DESCRIPTION = "The manual of edablo, the open-source panel builder for your business data: installation, pages, widgets, automations and roles."
 SHARE = ROOT / "site/img/share.png"   # one picture for every page, the landing page's own
 
-LINK = re.compile(r"(!?\[(?:[^\[\]]|\[[^\]]*\])*\]\()([^)\s]+)([^)]*\))")
+LINK = llms.LINK
 CODE = re.compile(r"(^```.*?^```[^\n]*$|`[^`\n]*`)", re.S | re.M)
 LIST_ITEM = re.compile(r"^(\s*)([-*+]|\d+\.)\s")
 
@@ -88,8 +88,9 @@ def lists_for_python_markdown(text):
     return "\n".join(out)
 
 
-def convert(repo_path, problems):
-    """The text of one page with its links pointing inside the site or at the repository."""
+def convert(repo_path, problems, python_markdown=True):
+    """The text of one page with its links pointing inside the site or at the repository.
+    python_markdown=False keeps the lists as written (for llms-full.txt)."""
     text = (ROOT / repo_path).read_text(encoding="utf-8")
     target_dir = posixpath.dirname(staged_name(repo_path))
 
@@ -125,7 +126,22 @@ def convert(repo_path, problems):
     text = re.sub(r"<!--.*?-->\n?", "", text, flags=re.S)   # notes for the coverage tests
     text = LINK.sub(link, text)
     text = re.sub("\x00(\\d+)\x00", lambda m: code[int(m.group(1))], text)
-    return lists_for_python_markdown(text)
+    return lists_for_python_markdown(text) if python_markdown else text
+
+
+def licence_page():
+    """Plain text with its own line breaks and indents: kept exactly as it is."""
+    notice, licence = ((ROOT / name).read_text(encoding="utf-8") for name in ("NOTICE", "LICENSE"))
+    return f"# Licence\n\n```text\n{notice}```\n\n## GNU AGPL, version 3\n\n```text\n{licence}```\n"
+
+
+def index_page(shown, problems, python_markdown=True):
+    """The start page: the manual's README, then what the website adds to it."""
+    index = convert(f"{MANUAL}/README.md", problems, python_markdown)
+    if shown:
+        index += "\n\n## Films\n\n[All films, and five to start with](films.md)\n"
+    index += f"\n\n## The whole documentation in one file\n\n[Download the PDF]({PDF_NAME})\n"
+    return index + f"\nAsk your own AI: give it this address, {SITE_URL}{llms.FULL}\n"
 
 
 def table_of_contents():
@@ -178,20 +194,35 @@ def stage(problems):
         for _, repo_path in pages:
             target = STAGE / staged_name(repo_path)
             target.parent.mkdir(parents=True, exist_ok=True)
-            if repo_path == "LICENSE":
-                # Plain text with its own line breaks and indents: kept exactly as it is.
-                notice, licence = ((ROOT / name).read_text(encoding="utf-8") for name in ("NOTICE", "LICENSE"))
-                target.write_text(f"# Licence\n\n```text\n{notice}```\n\n## GNU AGPL, version 3\n\n"
-                                  f"```text\n{licence}```\n", encoding="utf-8")
-            else:
-                target.write_text(convert(repo_path, problems), encoding="utf-8")
+            text = licence_page() if repo_path == "LICENSE" else convert(repo_path, problems)
+            target.write_text(text, encoding="utf-8")
     (STAGE / "whats-new.md").write_text(convert(WHATS_NEW, problems), encoding="utf-8")
-    index = convert(f"{MANUAL}/README.md", problems)
-    if shown:
-        index += "\n\n## Films\n\n[All films, and five to start with](films.md)\n"
-    index += f"\n\n## The whole documentation in one file\n\n[Download the PDF]({PDF_NAME})\n"
-    (STAGE / "index.md").write_text(index, encoding="utf-8")
+    (STAGE / "index.md").write_text(index_page(shown, problems), encoding="utf-8")
     return parts
+
+
+def llms_pages(parts, problems):
+    """Every page of the navigation, in its order, for llms.txt and llms-full.txt. Only the films
+    the published site shows, so a preview build writes the same two files."""
+    public = films.shown(films.load(), False)
+    pages = [llms.Page("", "Home", "index.md", index_page(public, problems, False)),
+             llms.Page("", "What's new", "whats-new.md", convert(WHATS_NEW, problems, False))]
+    if public:
+        pages.append(llms.Page("", "Films", "films.md", llms.films_text(public)))
+    for part, items in parts:
+        for title, path in items:
+            text = licence_page() if path == "LICENSE" else convert(path, problems, False)
+            pages.append(llms.Page(part, title, staged_name(path), text))
+    return pages, public
+
+
+def write_llms(parts, site, problems):
+    pages, public = llms_pages(parts, problems)
+    texts = {llms.INDEX: llms.index_text(pages, SITE_URL, DESCRIPTION, descriptions.load()),
+             llms.FULL: llms.full_text(pages, SITE_URL, DESCRIPTION, public, problems)}
+    for name, text in texts.items():
+        (site / name).write_text(text, encoding="utf-8")
+    return texts
 
 
 def version():
@@ -200,6 +231,9 @@ def version():
 
 
 def build_pdf(parts, target):
+    import markdown
+    from weasyprint import CSS, HTML
+
     keys = {staged_name(path): "p-" + re.sub(r"\W+", "-", staged_name(path)[:-3])
             for _, pages in parts for _, path in pages}
     keys["index.md"] = "contents"
@@ -293,6 +327,8 @@ def mkdocs_config(parts):
     if films_of_this_build():
         config["extra_css"].append("films/films.css")
         config["extra_javascript"] = ["films/films.js"]
+    import yaml
+
     text = yaml.safe_dump(config, sort_keys=False, allow_unicode=True)
     # safe_dump cannot write a reference to a function.
     text = text.replace("permalink: true\n", "permalink: true\n    slugify: !!python/name:hooks.slugify ''\n")
@@ -335,6 +371,12 @@ def main():
     subprocess.run([sys.executable, "-m", "mkdocs", "build", "--strict", "-f", str(OUT / "mkdocs.yml")],
                    check=True, env=env)
     check_share_tags(OUT / "site")
+    texts = write_llms(parts, OUT / "site", problems)
+    for name, text in texts.items():
+        problems += [f"{name}: no such page or heading: {url}"
+                     for url in llms.broken_links(text, SITE_URL, OUT / "site")]
+    if problems:
+        sys.exit("\n".join(problems))
     shutil.copyfile(STAGE / PDF_NAME, OUT / PDF_NAME)
     # GitHub Pages reads the custom domain from this file; without it every deploy drops the domain.
     (OUT / "site" / "CNAME").write_text(SITE_HOST + "\n", encoding="utf-8")

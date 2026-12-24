@@ -122,7 +122,7 @@ def _fill_fetch_file(name):
     from .router_baserow import _br_internal_url
     from .baserow_client import br_host_headers
     req = Request(_br_internal_url().rstrip("/") + "/media/user_files/" + name,
-                  headers=br_host_headers(**{"User-Agent": "EDABLO/1.0"}))
+                  headers=br_host_headers(**{"User-Agent": "edablo/1.0"}))
     try:
         with urlopen(req, timeout=30) as resp:
             data = resp.read(_FILL_MAX_FILE_BYTES + 1)

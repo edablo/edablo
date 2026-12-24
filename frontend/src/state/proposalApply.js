@@ -71,19 +71,23 @@ export { runInverse, runInverseOps } from './proposalInverse';
 // One undoStore step for `done` (execution order): Ctrl+Z takes it all back at
 // once. Grouped by proposalId so the history entry reads as the proposal, not as
 // N edits. The label names who proposed and at whose request (T2068 invariant 4).
-function recordStep(proposal, label, done, opsTotal, { noRedo = false } = {}) {
+// T2574: `undoVia(takeBack, undoable)` = the Undo of a STORED proposal: it must also
+// report the new status, and there is no Redo after it (`undone` is final).
+function recordStep(proposal, label, done, opsTotal, { noRedo = false, undoVia = null } = {}) {
+  const takeBack = async () => {
+    const { stranded } = await unwind(done);
+    if (stranded.length) {
+      throw new Error(`Undo incomplete: ${stranded.length} change(s) could not be reverted -- `
+                    + stranded.map(s => s.error?.message || s.op?.kind).join('; '));
+    }
+  };
   undoStore.recordAction({
     label,
     kind: 'proposal',
     op: proposal.source || 'ai',
     meta: { ctx: { proposalId: proposal.id || null, ops: opsTotal, origin: proposal.origin || null } },
-    undo: async () => {
-      const { stranded } = await unwind(done);
-      if (stranded.length) {
-        throw new Error(`Undo incomplete: ${stranded.length} change(s) could not be reverted -- `
-                      + stranded.map(s => s.error?.message || s.op?.kind).join('; '));
-      }
-    },
+    final: !!undoVia,
+    undo: undoVia ? () => undoVia(takeBack, done.every(d => d.inverse)) : takeBack,
     redo: async () => {
       // T2519: a redo would make NEW tables, and the later steps hold the ids of the old ones.
       if (noRedo) throw new Error('This proposal built tables that later steps use; apply it again from its page instead of Redo.');
@@ -105,7 +109,7 @@ function recordStep(proposal, label, done, opsTotal, { noRedo = false } = {}) {
  * (`unknown: true` on the entry and on the result).
  */
 export async function applyProposal(proposal, { label, executors = EXECUTORS, onProgress,
-                                                rollback = true, resolve = resolveProposal } = {}) {
+                                                rollback = true, resolve = resolveProposal, undoVia = null } = {}) {
   let ops = Array.isArray(proposal?.ops) ? proposal.ops : [];
   if (!ops.length) return { ok: true, applied: 0, rolledBack: 0, failedAt: null, error: null, stranded: [] };
 
@@ -157,7 +161,7 @@ export async function applyProposal(proposal, { label, executors = EXECUTORS, on
       if (outcomeUnknown(error)) {
         if (done.length) {
           recordStep(proposal, `${label || proposalLabel(proposal)} (stopped at step ${i + 1} of ${ops.length})`,
-                     done.slice(), ops.length, { noRedo: pkg });
+                     done.slice(), ops.length, { noRedo: pkg, undoVia });
         }
         return { ok: false, unknown: true, applied: done.length, total: ops.length, rolledBack: 0,
                  kept: false, failedAt: i, error, stranded: [{ op, error, unknown: true }],
@@ -189,7 +193,7 @@ export async function applyProposal(proposal, { label, executors = EXECUTORS, on
     }
   }
 
-  recordStep(proposal, label || proposalLabel(proposal), done, ops.length, { noRedo: pkg });
+  recordStep(proposal, label || proposalLabel(proposal), done, ops.length, { noRedo: pkg, undoVia });
 
   // T2073: the inverses as data, in execution order, for panel.ai_proposals.
   // `undoable` is false when any op has no data form (template/automation) --

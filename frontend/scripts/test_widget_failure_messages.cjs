@@ -93,11 +93,14 @@ ok('the decoder start is generation-aware too',
    /const startZxing = useCallback\(async \(video, gen\)/.test(scan), 'startZxing takes no generation');
 
 // ── 4: no orphan reconnect ────────────────────────────────────────────────────
+// T2569 moved the timer into the shared rule; the behaviour is run for real in
+// test_stream_reconnect.cjs ("nothing is opened after unmount").
 const sse = read('hooks/useAppSSE.js');
-ok('the reconnect timer is held in a variable', /let retry = null;/.test(sse), 'timer id is not kept');
-ok('...and cleared when the hook goes away', /clearTimeout\(retry\)/.test(sse), 'cleanup does not clear it');
+const rule = read('state/streamReconnect.js');
+ok('the app stream is closed when the hook goes away', /return \(\) => stream\.close\(\);/.test(sse), 'no close on cleanup');
+ok('...which cancels the pending retry', /closed = true;\s*\n\s*halt\(\);/.test(rule), 'close() keeps the timer');
 ok('...and a late timer cannot open a stream after unmount',
-   /function connect\(\) \{\s*\n\s*if \(stopped\) return;/.test(sse), 'connect() does not check `stopped`');
+   /if \(closed \|\| _gone\) return;/.test(rule), 'connect() does not check `closed`');
 
 console.log('\n=== ' + pass + ' passed, ' + fail + ' failed ===');
 process.exit(fail ? 1 : 0);

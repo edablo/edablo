@@ -110,8 +110,17 @@ def op_key(op):
 
 
 def keys_of(proposal):
-    """op_key of every op, in op order (None kept: it marks "cannot be covered")."""
-    return [op_key(op) for op in (proposal or {}).get("ops") or []]
+    """op_key of every op, in op order (None kept: it marks "cannot be covered"). T2570:
+    an op that changes several elements of one page / card gives one key per element,
+    so it carries an older proposal of one of them, and is carried only by all."""
+    out = []
+    for op in (proposal or {}).get("ops") or []:
+        t = op.get("target") if isinstance(op, dict) else None
+        if isinstance(t, dict) and isinstance(t.get("partials"), list):
+            out += [op_key(dict(op, target=dict(t, partial=p))) for p in t["partials"]]
+        else:
+            out.append(op_key(op))
+    return out
 
 
 def _keyset(proposal):

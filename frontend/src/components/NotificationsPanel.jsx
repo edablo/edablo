@@ -40,6 +40,7 @@ import {
 } from '../api/notifications';
 import { relTime } from './automations/AutomationRow';
 import useEscapeKey from '../hooks/useEscapeKey';
+import { openStream } from '../state/streamReconnect';
 import { useRecordClickPins } from '../hooks/useRecordLayouts';
 import { useTranslation } from 'react-i18next';
 
@@ -77,7 +78,6 @@ export default function NotificationsPanel() {
   const [prefs, setPrefs]   = useState(null);      // {email_enabled, muted_kinds}
   const [showSettings, setShowSettings] = useState(false);
   const btnRef  = useRef(null);
-  const esRef   = useRef(null);
   const [pos, setPos] = useState({ top: 0, right: 0 });
   useEscapeKey(() => setOpen(false), open);
 
@@ -94,20 +94,14 @@ export default function NotificationsPanel() {
   // refetches the list (single source of truth, server-filtered).
   useEffect(() => {
     refresh();
-    let cancelled = false;
-    function connect() {
-      if (cancelled) return;
-      const es = new EventSource('/api/notifications/stream');
-      es.addEventListener('notification', () => refresh());
-      es.onerror = () => { es.close(); setTimeout(connect, 5000); };
-      esRef.current = es;
-    }
-    connect();
+    const stream = openStream({   // T2569: shared reconnect rule
+      url: '/api/notifications/stream',
+      listen: (es) => es.addEventListener('notification', () => refresh()),
+    });
     const onFocus = () => refresh();
     window.addEventListener('focus', onFocus);
     return () => {
-      cancelled = true;
-      esRef.current?.close();
+      stream.close();
       window.removeEventListener('focus', onFocus);
     };
   }, [refresh]);

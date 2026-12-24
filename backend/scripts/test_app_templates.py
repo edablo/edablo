@@ -171,5 +171,16 @@ ok('tr falls back to English', at.tr({'en': 'A'}, 'pl') == 'A' and at.tr({'en': 
 ok('a template id cannot leave the directory',
    at.load_app_template('../templates/zlecenia') is None and at.load_app_template('nope') is None)
 
+# T2571: a list page may name the order of its rows
+memory = at.load_app_template('service-memory')
+page = at.preview(memory)['pages'][0]
+raw = str(page)
+ok('a list page opens sorted by the field the template names', "'sort': [{'id': 'field_" in raw and "'desc': True}]" in raw, raw[:300])
+ok('its column widths and row height reach the page', "'colWidths': {'field_" in raw and "'rowHeight': 1" in raw)
+bad = {**memory, 'pages': [{**memory['pages'][0], 'sort': [{'field': 'nope'}]}]}
+ok('a sort by an unknown field is refused', any('sort needs' in p for p in at.validate_template(bad)))
+bad = {**memory, 'pages': [{**memory['pages'][0], 'widths': {'nope': 100}, 'rowHeight': 9}]}
+ok('widths of an unknown field and a wrong row height are refused', len(at.validate_template(bad)) == 2, at.validate_template(bad))
+
 print(f"\n{passed} passed, {failed} failed")
 sys.exit(1 if failed else 0)

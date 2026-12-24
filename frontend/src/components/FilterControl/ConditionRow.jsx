@@ -160,7 +160,7 @@ function LinkedValue({ condition, onChange, field, tableId, formulaSafe, sourceF
         <div className="mt-1 flex items-center gap-1 text-2xs leading-tight text-fg-faint">
           <Info size={12} className="shrink-0" />
           <span className="underline decoration-dotted cursor-help"
-            title={"Links are matched by NAME, not by record ID:\n- has = has ANY of the picked records; doesn't have = has NONE (exact name, one or many).\n- contains / doesn't contain = partial text, so 'Northwind' also matches 'EDABLO2'.\n- 'is exactly' is not available in rollup filters.\n- Renaming a linked record needs the rollup re-saved; identical names collide."}>
+            title={"Links are matched by NAME, not by record ID:\n- has = has ANY of the picked records; doesn't have = has NONE (exact name, one or many).\n- contains / doesn't contain = partial text, so 'ACME' also matches 'ACME2'.\n- 'is exactly' is not available in rollup filters.\n- Renaming a linked record needs the rollup re-saved; identical names collide."}>
             Matching limitations
           </span>
         </div>

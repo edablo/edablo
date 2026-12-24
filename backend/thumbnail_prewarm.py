@@ -276,7 +276,7 @@ def fetch_media(name: str, max_bytes: int = 30 * 1024 * 1024) -> bytes:
                 raise RuntimeError(f"file too large to render (> {max_bytes} bytes)")
             with open(path, "rb") as f:
                 return f.read(max_bytes)
-    req = Request(f"{BASEROW_MEDIA}/{name}", headers={"User-Agent": "EDABLO-prewarm/1.0"})
+    req = Request(f"{BASEROW_MEDIA}/{name}", headers={"User-Agent": "edablo-prewarm/1.0"})
     with urlopen(req, timeout=20) as resp:
         declared = resp.headers.get("Content-Length")
         if declared and declared.isdigit() and int(declared) > max_bytes:

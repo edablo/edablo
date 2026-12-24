@@ -122,7 +122,11 @@
     "undoApplied": "Cofnij zastosowane zmiany",
     "unreadable": "Nie udało się odczytać tej propozycji. Spróbuj ponownie.",
     "generic": "Coś poszło nie tak.",
-    "appliedMoved": "Zastosowano. Wartość: {{fields}} zmieniła się od czasu propozycji; Cofnij przywróci wartość sprzed chwili."
+    "appliedMoved": "Zastosowano. Wartość: {{fields}} zmieniła się od czasu propozycji; Cofnij przywróci wartość sprzed chwili.",
+    "filesAdd": "dodaj {{files}}",
+    "filesRemove": "usuń {{files}}",
+    "filesFrom": "z:",
+    "filesThere": "Już tam są: {{files}}"
   },
   "thread": {
     "loading": "Ładowanie...",

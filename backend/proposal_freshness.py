@@ -425,27 +425,35 @@ def _whole_config(op, s):
     cur, rev = s.config(kind, t)
     base = t.get("baseRev")
     moved = base is not None and rev is not None and rev != base
-    part = t.get("partial") if isinstance(t.get("partial"), dict) else None
-    if part and part.get("id") and kind in ("page.save", "record_layout.save"):
-        mine = _partial_element(kind, payload, part)
-        now = _partial_element(kind, cur, part)
-        if part.get("remove"):
-            if now is None:
-                return _v(DONE, "the element was already removed from the %s" % what)
-        elif mine is not None and now is not None and _same(mine, now):
-            return _v(DONE, "the %s already shows this content" % what)
-        if moved:
-            if now is None and not part.get("remove") and mine is None:
-                return _v(CONFLICT, "the element this proposal changes is no longer in the %s "
-                                    "(revision %s, now %s)" % (what, base, rev))
-            return _v(CONFLICT, "the %s was changed after this proposal was made and the element differs "
-                                "(revision %s, now %s)" % (what, base, rev))
-        return _v(APPLICABLE)
+    from .builder_partial import parts_of
+    parts = [p for p in parts_of(t) if p.get("id")]
+    if parts and kind in ("page.save", "record_layout.save"):
+        # T2570: several elements in one write -- done only when every one is, and a
+        # config that moved is a conflict as soon as one of them is not.
+        verdicts = [_partial_verdict(kind, payload, cur, part, what, moved, base, rev) for part in parts]
+        return next((v for v in verdicts if v["state"] != DONE), verdicts[0])
     if cur is not None and _same(cur, payload):
         return _v(DONE, "the %s already has this content" % what)
     if moved:
         return _v(CONFLICT, "the %s was changed after this proposal was made (revision %s, now %s)"
                   % (what, base, rev))
+    return _v(APPLICABLE)
+
+
+def _partial_verdict(kind, payload, cur, part, what, moved, base, rev):
+    mine = _partial_element(kind, payload, part)
+    now = _partial_element(kind, cur, part)
+    if part.get("remove"):
+        if now is None:
+            return _v(DONE, "the element was already removed from the %s" % what)
+    elif mine is not None and now is not None and _same(mine, now):
+        return _v(DONE, "the %s already shows this content" % what)
+    if moved:
+        if now is None and not part.get("remove") and mine is None:
+            return _v(CONFLICT, "the element this proposal changes is no longer in the %s "
+                                "(revision %s, now %s)" % (what, base, rev))
+        return _v(CONFLICT, "the %s was changed after this proposal was made and the element differs "
+                            "(revision %s, now %s)" % (what, base, rev))
     return _v(APPLICABLE)
 
 

@@ -134,7 +134,7 @@ def _fetch_media(name: str, max_bytes: int) -> bytes:
     the drawing was fine (45603 entities) and the fetch was the bug. Reading one byte
     past the cap detects the overflow even when the server sends no Content-Length."""
     url = f"{BASEROW_MEDIA}/{name}"
-    req = Request(url, headers={"User-Agent": "EDABLO/1.0"})
+    req = Request(url, headers={"User-Agent": "edablo/1.0"})
     with urlopen(req, timeout=20) as resp:
         declared = resp.headers.get("Content-Length")
         if declared and declared.isdigit() and int(declared) > max_bytes:

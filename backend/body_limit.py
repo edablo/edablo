@@ -49,7 +49,7 @@ def _is_signed_in(request):
     from .personal_tokens import presents_live_token
     try:
         return presents_live_token(request) or bool(
-            _auth.get_session(_auth.parse_cookie(_cookies_str(request), "edablo_session")))
+            _auth.get_session(_auth.session_token(_cookies_str(request))))
     except HTTPException:
         return False             # deny-ok: the small limit stays
 

@@ -255,6 +255,11 @@ check("PAT with no proposal: refused", status_of(lambda: g.guard_field_meta_put(
 put_proposal("northwind", "prp_fm000001", status="applying", ops=[FM_OP])
 set_prov("prp_fm000001")
 check("PAT applying field_meta.save: the named setting passes", status_of(lambda: g.guard_field_meta_put(PAT, 42, LOC, OLD)) == 200)
+put_proposal("northwind", "prp_fm000001", status="applying", ops=[dict(FM_OP, target={"table_id": 42, "field_id": 7})])
+check("T2570: target.table_id / field_id is the same table and field",
+      status_of(lambda: g.guard_field_meta_put(PAT, 42, LOC, OLD)) == 200)
+check("T2570 NEG: ... and still not another table", status_of(lambda: g.guard_field_meta_put(PAT, 43, LOC, OLD)) == 403)
+put_proposal("northwind", "prp_fm000001", status="applying", ops=[FM_OP])
 check("PAT: an echoed, unchanged envelope passes", status_of(lambda: g.guard_field_meta_put(PAT, 42, OLD, OLD)) == 200)
 check("PAT: a smuggled roleAccess is refused", status_of(lambda: g.guard_field_meta_put(PAT, 42, SMUGGLE, OLD)) == 403)
 check("PAT: the same setting on ANOTHER field is refused",

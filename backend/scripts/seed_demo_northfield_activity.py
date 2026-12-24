@@ -64,7 +64,7 @@ def sign_in(host, email, password, beta):
         s.cookies.set("edablo_channel", "beta", domain=host.split("//")[1])
     r = s.post(f"{host}/api/auth/login", timeout=20,
                data={"username": email, "password": password, "remember": "on"})
-    if "edablo_session" not in s.cookies:
+    if "edablo_session" not in s.cookies and "edablo_session" not in s.cookies:
         raise SystemExit(f"login failed for {email}: http {r.status_code}")
     return s
 

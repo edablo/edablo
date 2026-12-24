@@ -32,6 +32,7 @@ import Spinner from '../../components/Spinner';
 import InlineMd from '../../components/InlineMd';
 import { stripInlineMd } from '../../utils/inlineMd';
 import { useAuth } from '../../context/AuthContext';
+import { openStream } from '../../state/streamReconnect';   // T2569
 import { showToast } from '../../utils/toast';
 import { ActorAvatar, relTime } from './HistoryWidget';
 import { useTranslation } from 'react-i18next';   // T1447
@@ -265,7 +266,6 @@ export default function CommentsWidget({ tableId, rowId, config = {}, isDesigner
   const [busyId, setBusyId] = useState(null);
   const [userMap, setUserMap] = useState({});
   const bodyRef = useRef(null);
-  const esRef = useRef(null);
   const mountedRef = useRef(false);
   useEffect(() => { mountedRef.current = true; return () => { mountedRef.current = false; }; }, []);
 
@@ -302,16 +302,11 @@ export default function CommentsWidget({ tableId, rowId, config = {}, isDesigner
     if (!tableId || !rowId) { setLoading(false); return; }
     setLoading(true);
     refresh();
-    let cancelled = false;
-    function connect() {
-      if (cancelled) return;
-      const es = new EventSource(`/api/comments/stream?table_id=${encodeURIComponent(tableId)}&row_id=${encodeURIComponent(rowId)}`);
-      es.addEventListener('comment', () => refresh());
-      es.onerror = () => { es.close(); if (!cancelled) setTimeout(connect, 5000); };
-      esRef.current = es;
-    }
-    connect();
-    return () => { cancelled = true; esRef.current?.close(); };
+    const stream = openStream({   // T2569: shared reconnect rule
+      url: `/api/comments/stream?table_id=${encodeURIComponent(tableId)}&row_id=${encodeURIComponent(rowId)}`,
+      listen: (es) => es.addEventListener('comment', () => refresh()),
+    });
+    return () => stream.close();
   }, [tableId, rowId, refresh]);
 
   // Chat flow: keep the newest comment in view when the list grows.

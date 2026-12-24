@@ -146,7 +146,7 @@ for label, args, want in (
     ("structure", {"proposal": {"changes": [{"action": "add_field", "table": "Zamowienia"}]}}, "Designer mode"),
     ("hidden field", upd({"Stawka": 5}), "hidden for your role"),
     ("computed field", upd({"Suma": 5}), "computed"),
-    ("file field", upd({"Pliki": []}), "files are added in the panel"),
+    ("file field", upd({"Pliki": []}), "copy_files"),
     ("read-only for the role (editRoles)", upd({"Cena": 5}), "read-only for your role"),
     ("row outside the boundary", upd({"Uwagi": "x"}, id_=99), "outside what you may see"),
     ("unknown table", upd({"Uwagi": "x"}, table="Tajne"), "No such table"),

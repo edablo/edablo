@@ -47,7 +47,12 @@ const src = fs.readFileSync(path.join(SRC, 'hooks/usePageSSE.js'), 'utf8');
 const coalesceSrc = fs
   .readFileSync(path.join(SRC, 'hooks/coalesceByTable.js'), 'utf8')
   .replace(/^export /gm, '');
-const code = coalesceSrc + '\n' + src
+// T2569: the reconnect rule the registry opens its stream through, real too.
+const reconnectSrc = fs
+  .readFileSync(path.join(SRC, 'state/streamReconnect.js'), 'utf8')
+  .split('\n').filter(l => !/^\s*import\s/.test(l)).join('\n')
+  .replace(/^export /gm, '');   // anchor-slice-ok: whole module eval'd, only the export keyword dropped
+const code = coalesceSrc + '\n' + reconnectSrc + '\n' + src
   .split('\n')
   .filter(l => !/^\s*import\s/.test(l))
   .join('\n')

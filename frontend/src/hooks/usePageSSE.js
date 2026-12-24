@@ -19,7 +19,7 @@
 // "no filter" and still receives everything -- narrowing an empty request to
 // zero events would be a silent change of meaning, not a fix.
 //
-// The hook reconnects automatically if the connection drops.
+// The connection reconnects by itself (state/streamReconnect.js, T2569).
 // Events originate from the Baserow WebSocket listener (backend/baserow_ws.py),
 // which calls sse.broadcast(tableId). (The old NocoDB-era POST /api/webhook/noco
 // push hook was removed in T139 — it was unauthenticated and unused.)
@@ -29,11 +29,12 @@
 import { createCoalescer, hasRowIds, mergeRowEvents, COALESCE_MS } from './coalesceByTable';   // T1450; T1984: row-level events
 import { applyAiFillEvent } from '../state/aiFillJobs';   // T1963
 import { reload as reloadAiProvenance } from '../state/aiProvenance';   // T1963: marks set elsewhere show here too
+import { openStream } from '../state/streamReconnect';   // T2569
 import { useEffect, useRef, useState, useCallback } from 'react';
 
 // Module-level registry so multiple widgets on the same page share
 // ONE EventSource connection instead of opening N connections.
-// key: pageId  value: { es, refCount, tableCounts, listeners, ... }
+// key: pageId  value: { stream, refCount, tableCounts, listeners, ... }
 //
 // listeners is a Map<fn, Set<string>>: the callback -> the table ids THAT
 // callback subscribed to. Per-listener, not per-connection: tableCounts is
@@ -115,58 +116,49 @@ function getOrCreate(pageId, tableIds) {
     coalescer: null,   // T1450: set right after the entry exists (it closes over it)
     rowCoalescer: null,   // T1984: the fast row channel
 
-    es: null,
-    reconnectTimer: null,
+    stream: null,   // T2569: state/streamReconnect.js keeps it open
+    reconnectTimer: null,   // debounces the reconnect a new table asks for
     reconnect() {
-      // Guard: overlapping table-add (50ms) and onerror (3000ms) timers could
-      // otherwise both fire and open two EventSources. Clear any pending one.
       clearTimeout(this.reconnectTimer);
       this.reconnectTimer = null;
-      this.es?.close();
-      this.es = null;
-      const tables = [...this.tableCounts.keys()].join(',');
-      const url = `/api/sse/${pageId}?tables=${encodeURIComponent(tables)}`;
-      const es = new EventSource(url);
-      es.addEventListener('refresh', (e) => {
-        try {
-          const data = JSON.parse(e.data);
-          // T1450: the SERVER stream is where the storm is -- one edit reaches every
-          // widget on the table, and an import multiplies that by the changed rows.
-          // A LOCAL trigger (triggerRefresh, below) stays direct: it is the user's own
-          // save, its rate is bounded by a human, and delaying it would slow down the
-          // one person who is waiting.
-          // T1981: the AI-provenance reload rides the SAME coalesced delivery
-          // (see deliverAdaptive) -- it used to fire on every raw event, i.e.
-          // once per row an n8n backfill wrote.
-          this.coalescer.push(data);
-          // T1984: the same event also enters the fast row channel; it reaches
-          // row-merging listeners only if it names its rows.
-          if (this.rowCoalescer && this.rowListeners.size && hasRowIds(data)) this.rowCoalescer.push(data);
-        } catch (_) {}
+      if (this.stream) { this.stream.restart(); return; }
+      this.stream = openStream({
+        url: () => `/api/sse/${pageId}?tables=${encodeURIComponent([...entry.tableCounts.keys()].join(','))}`,
+        baseMs: 3000,
+        listen: (es) => {
+          es.addEventListener('refresh', (e) => {
+            try {
+              const data = JSON.parse(e.data);
+              // T1450: the SERVER stream is where the storm is -- one edit reaches every
+              // widget on the table, and an import multiplies that by the changed rows.
+              // A LOCAL trigger (triggerRefresh, below) stays direct: it is the user's own
+              // save, its rate is bounded by a human, and delaying it would slow down the
+              // one person who is waiting.
+              // T1981: the AI-provenance reload rides the SAME coalesced delivery
+              // (see deliverAdaptive) -- it used to fire on every raw event, i.e.
+              // once per row an n8n backfill wrote.
+              entry.coalescer.push(data);
+              // T1984: the same event also enters the fast row channel; it reaches
+              // row-merging listeners only if it names its rows.
+              if (entry.rowCoalescer && entry.rowListeners.size && hasRowIds(data)) entry.rowCoalescer.push(data);
+            } catch (_) {}
+          });
+          // T1963: an AI fill started / finished / failed on a row. Not a data change
+          // (the write itself arrives as a normal refresh), so it bypasses the
+          // coalescer and the widget listeners and goes straight to its store.
+          // A finished fill that WROTE something also refreshes its table here: the
+          // write went straight to Baserow, and its own refresh depends on the WS
+          // listener watching that table (a table it does not watch yet would show the
+          // new value only after a reload). Coalesced, so a double never costs twice.
+          es.addEventListener('aifill', (e) => {
+            try {
+              const data = JSON.parse(e.data);
+              applyAiFillEvent(data);
+              if (data?.state === 'done' && data.written?.length) entry.coalescer.push({ table: data.table, ts: data.ts });
+            } catch (_) {}
+          });
+        },
       });
-      // T1963: an AI fill started / finished / failed on a row. Not a data change
-      // (the write itself arrives as a normal refresh), so it bypasses the
-      // coalescer and the widget listeners and goes straight to its store.
-      // A finished fill that WROTE something also refreshes its table here: the
-      // write went straight to Baserow, and its own refresh depends on the WS
-      // listener watching that table (a table it does not watch yet would show the
-      // new value only after a reload). Coalesced, so a double never costs twice.
-      es.addEventListener('aifill', (e) => {
-        try {
-          const data = JSON.parse(e.data);
-          applyAiFillEvent(data);
-          if (data?.state === 'done' && data.written?.length) this.coalescer.push({ table: data.table, ts: data.ts });
-        } catch (_) {}
-      });
-      es.onerror = () => {
-        es.close();
-        this.es = null;
-        clearTimeout(this.reconnectTimer);
-        this.reconnectTimer = setTimeout(() => {
-          if (_registry.has(pageId)) this.reconnect();
-        }, 3000);
-      };
-      this.es = es;
     },
   };
 
@@ -232,7 +224,7 @@ function release(pageId, listener, tableIds = []) {
     if (typeof document !== 'undefined' && entry.onVisible) document.removeEventListener('visibilitychange', entry.onVisible);   // T1981
     entry.staleWhileHidden?.adaptive?.clear();
     entry.staleWhileHidden?.rows?.clear();
-    entry.es?.close();
+    entry.stream?.close();
     _registry.delete(pageId);
   }
 }

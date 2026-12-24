@@ -96,7 +96,7 @@ def main():
     r = s.post(f"{HOST}/api/auth/login", timeout=20,
                data={"username": login, "password": password, "remember": "on"})
     del password
-    if "edablo_session" not in s.cookies:
+    if "edablo_session" not in s.cookies and "edablo_session" not in s.cookies:
         raise SystemExit(f"login failed: http {r.status_code}")
     print("login OK")
 

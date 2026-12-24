@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
 /* edablo landing page (T2383). No external fonts, two small scripts (reveal.js, copy.js), mobile first. */
 
-/* Light only, also in a browser set to dark: the page matches the films (the maintainer 2026-12-22). */
+/* Light only, also in a browser set to dark: the page matches the films (2026-12-22). */
 :root {
   color-scheme: only light;
   --orange: #f47c20;
@@ -112,6 +112,16 @@ a.tile:hover { border-color: var(--orange); }
 .chat-you { background: var(--paper); border: 1px solid var(--line); align-self: flex-end; }
 .chat-claude { background: #fdebdc; align-self: flex-start; }
 
+/* the learning table (T2571): one tile over the whole width, example cards beside the text */
+.tile-wide { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr; gap: 4px 28px; align-items: center; }
+.cards {
+  list-style: none; margin: 0; padding: 14px; display: grid; gap: 10px; font-size: .88rem;
+  background: var(--band); border: 1px solid var(--line); border-radius: 8px;
+}
+.cards li { display: flex; gap: 12px; padding: 10px 12px; background: var(--paper); border: 1px solid var(--line); border-radius: 10px; color: var(--ink-2); }
+.cards b { flex: 0 0 2.2em; align-self: center; padding: 4px 0; text-align: center; border-radius: 999px; background: #fdebdc; color: #9c470a; }
+.cards strong { display: block; color: var(--ink); }
+
 .also {
   list-style: none; padding: 0; margin: 36px 0 0;
   display: flex; flex-wrap: wrap; gap: 8px;
@@ -210,6 +220,7 @@ a.widget:hover { border-color: var(--orange); }
   .hero { padding: 80px 0 72px; }
   section { padding: 88px 0; }
   .split { grid-template-columns: 1fr 1fr; gap: 48px; }
+  .tile-wide { grid-template-columns: 1fr 1fr; }
   .foot-row { grid-template-columns: 1fr auto; }
   .foot-links { grid-template-columns: repeat(3, auto); }
   .foot-links a { padding: 5px 0; }
@@ -240,7 +251,7 @@ a.widget:hover { border-color: var(--orange); }
   html { scroll-behavior: smooth; }
 }
 
-/* Reveal on scroll (the maintainer 2026-12-22): site/reveal.js sets html.reveal and gives an element
+/* Reveal on scroll (2026-12-22): site/reveal.js sets html.reveal and gives an element
    .shown once it is in the window. Not on the first screen, the comparison table or the install
    commands: people read and copy those. With reduced motion it only fades, nothing moves. */
 @media screen {

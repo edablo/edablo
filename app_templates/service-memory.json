@@ -1,0 +1,523 @@
+{
+ "id": "service-memory",
+ "label": {
+  "en": "Service memory",
+  "pl": "Pamięć serwisowa",
+  "de": "Servicewissen",
+  "es": "Memoria de servicio",
+  "it": "Memoria di assistenza"
+ },
+ "description": {
+  "en": "Short cards about what went wrong and what helped, each with a weight from 0 to 100. Write them yourself, or let an AI keep them overnight.",
+  "pl": "Krótkie karty: co się zepsuło i co pomogło, każda z wagą od 0 do 100. Pisz je samodzielnie albo niech prowadzi je nocą AI.",
+  "de": "Kurze Karten: was schiefging und was geholfen hat, jede mit einem Gewicht von 0 bis 100. Selbst schreiben oder nachts von einer KI pflegen lassen.",
+  "es": "Fichas breves: qué falló y qué ayudó, cada una con un peso de 0 a 100. Escríbelas tú o deja que una IA las lleve por la noche.",
+  "it": "Schede brevi: cosa non andava e cosa ha aiutato, ognuna con un peso da 0 a 100. Scrivile tu o lascia che un’IA le tenga di notte."
+ },
+ "category": "service",
+ "icon": "BookOpen",
+ "tables": [
+  {
+   "key": "cards",
+   "name": {
+    "en": "Service memory",
+    "pl": "Pamięć serwisowa",
+    "de": "Servicewissen",
+    "es": "Memoria de servicio",
+    "it": "Memoria di assistenza"
+   },
+   "primary": {
+    "key": "problem",
+    "name": {
+     "en": "Problem",
+     "pl": "Problem",
+     "de": "Problem",
+     "es": "Problema",
+     "it": "Problema"
+    }
+   },
+   "fields": [
+    {
+     "key": "helped",
+     "name": {
+      "en": "What helped",
+      "pl": "Co pomogło",
+      "de": "Was geholfen hat",
+      "es": "Qué ayudó",
+      "it": "Cosa ha aiutato"
+     },
+     "type": "long_text"
+    },
+    {
+     "key": "about",
+     "name": {
+      "en": "About",
+      "pl": "Czego dotyczy",
+      "de": "Betrifft",
+      "es": "Se refiere a",
+      "it": "Riguarda"
+     },
+     "type": "text"
+    },
+    {
+     "key": "confidence",
+     "name": {
+      "en": "How sure",
+      "pl": "Pewność",
+      "de": "Wie sicher",
+      "es": "Certeza",
+      "it": "Certezza"
+     },
+     "type": "single_select",
+     "options": [
+      {
+       "id": "sure",
+       "label": {
+        "en": "Sure",
+        "pl": "Pewne",
+        "de": "Sicher",
+        "es": "Seguro",
+        "it": "Sicuro"
+       },
+       "color": "green"
+      },
+      {
+       "id": "likely",
+       "label": {
+        "en": "Likely",
+        "pl": "Prawdopodobne",
+        "de": "Wahrscheinlich",
+        "es": "Probable",
+        "it": "Probabile"
+       },
+       "color": "blue"
+      },
+      {
+       "id": "guess",
+       "label": {
+        "en": "Guess",
+        "pl": "Przypuszczenie",
+        "de": "Vermutung",
+        "es": "Suposición",
+        "it": "Ipotesi"
+       },
+       "color": "yellow"
+      }
+     ]
+    },
+    {
+     "key": "feedback",
+     "name": {
+      "en": "Feedback",
+      "pl": "Opinie",
+      "de": "Rückmeldung",
+      "es": "Comentarios",
+      "it": "Riscontro"
+     },
+     "type": "long_text"
+    },
+    {
+     "key": "weight",
+     "name": {
+      "en": "Weight",
+      "pl": "Waga",
+      "de": "Gewicht",
+      "es": "Peso",
+      "it": "Peso"
+     },
+     "type": "number"
+    },
+    {
+     "key": "source",
+     "name": {
+      "en": "Source",
+      "pl": "Źródło",
+      "de": "Quelle",
+      "es": "Fuente",
+      "it": "Fonte"
+     },
+     "type": "long_text"
+    },
+    {
+     "key": "learned",
+     "name": {
+      "en": "Learned on",
+      "pl": "Data wpisu",
+      "de": "Gelernt am",
+      "es": "Aprendido el",
+      "it": "Appreso il"
+     },
+     "type": "date"
+    }
+   ],
+   "rows": [
+    {
+     "problem": {
+      "en": "Mini excavator loses power when it is warm",
+      "pl": "Minikoparka traci moc po rozgrzaniu",
+      "de": "Minibagger verliert warm die Leistung",
+      "es": "La miniexcavadora pierde fuerza en caliente",
+      "it": "Il miniescavatore perde potenza a caldo"
+     },
+     "weight": 78,
+     "confidence": "sure",
+     "helped": {
+      "en": "The fuel filter was clogged. A new filter solved it. The pump was fine.",
+      "pl": "Zatkany filtr paliwa. Pomógł nowy filtr. Pompa była w porządku.",
+      "de": "Der Kraftstofffilter war verstopft. Ein neuer Filter half. Die Pumpe war in Ordnung.",
+      "es": "El filtro de combustible estaba obstruido. Un filtro nuevo lo resolvió. La bomba estaba bien.",
+      "it": "Il filtro del carburante era intasato. Un filtro nuovo ha risolto. La pompa era a posto."
+     },
+     "about": {
+      "en": "Mini excavators",
+      "pl": "Minikoparki",
+      "de": "Minibagger",
+      "es": "Miniexcavadoras",
+      "it": "Miniescavatori"
+     },
+     "source": {
+      "en": "Service orders 214 (worked), Service orders 221 (worked), Service orders 228 (worked), Service orders 231 (worked)",
+      "pl": "Zlecenia serwisowe 214 (pomogło), Zlecenia serwisowe 221 (pomogło), Zlecenia serwisowe 228 (pomogło), Zlecenia serwisowe 231 (pomogło)",
+      "de": "Serviceaufträge 214 (hat geholfen), Serviceaufträge 221 (hat geholfen), Serviceaufträge 228 (hat geholfen), Serviceaufträge 231 (hat geholfen)",
+      "es": "Órdenes de servicio 214 (funcionó), Órdenes de servicio 221 (funcionó), Órdenes de servicio 228 (funcionó), Órdenes de servicio 231 (funcionó)",
+      "it": "Ordini di assistenza 214 (ha funzionato), Ordini di assistenza 221 (ha funzionato), Ordini di assistenza 228 (ha funzionato), Ordini di assistenza 231 (ha funzionato)"
+     },
+     "learned": "@today-6"
+    },
+    {
+     "problem": {
+      "en": "Scissor lift does not go up, the battery shows full",
+      "pl": "Podnośnik nożycowy nie jedzie w górę, bateria pokazuje pełną",
+      "de": "Scherenbühne fährt nicht hoch, Batterie zeigt voll",
+      "es": "La plataforma de tijera no sube y la batería marca llena",
+      "it": "La piattaforma a forbice non sale, la batteria risulta carica"
+     },
+     "weight": 29,
+     "confidence": "likely",
+     "helped": {
+      "en": "The emergency stop at the base was pressed in. Pull it out and start again.",
+      "pl": "Wciśnięty był wyłącznik awaryjny na dole. Wyciągnąć i uruchomić ponownie.",
+      "de": "Der Not-Halt unten war gedrückt. Herausziehen und neu starten.",
+      "es": "La parada de emergencia de la base estaba pulsada. Sacarla y arrancar de nuevo.",
+      "it": "L’arresto di emergenza alla base era premuto. Estrarlo e riavviare."
+     },
+     "about": {
+      "en": "Scissor lifts",
+      "pl": "Podnośniki nożycowe",
+      "de": "Scherenbühnen",
+      "es": "Plataformas de tijera",
+      "it": "Piattaforme a forbice"
+     },
+     "source": {
+      "en": "Service orders 198 (worked), Service orders 226",
+      "pl": "Zlecenia serwisowe 198 (pomogło), Zlecenia serwisowe 226",
+      "de": "Serviceaufträge 198 (hat geholfen), Serviceaufträge 226",
+      "es": "Órdenes de servicio 198 (funcionó), Órdenes de servicio 226",
+      "it": "Ordini di assistenza 198 (ha funzionato), Ordini di assistenza 226"
+     },
+     "learned": "@today-12"
+    },
+    {
+     "problem": {
+      "en": "Plate compactor starts badly after the winter",
+      "pl": "Zagęszczarka źle zapala po zimie",
+      "de": "Rüttelplatte springt nach dem Winter schlecht an",
+      "es": "La placa compactadora arranca mal después del invierno",
+      "it": "La piastra vibrante si avvia male dopo l’inverno"
+     },
+     "weight": 20,
+     "confidence": "likely",
+     "helped": {
+      "en": "Old petrol in the tank. Empty the tank, clean the carburettor, fill up with fresh petrol.",
+      "pl": "Stara benzyna w zbiorniku. Opróżnić zbiornik, wyczyścić gaźnik, zalać świeżą benzyną.",
+      "de": "Altes Benzin im Tank. Tank leeren, Vergaser reinigen, frisches Benzin einfüllen.",
+      "es": "Gasolina vieja en el depósito. Vaciarlo, limpiar el carburador y poner gasolina nueva.",
+      "it": "Benzina vecchia nel serbatoio. Svuotarlo, pulire il carburatore, mettere benzina nuova."
+     },
+     "about": {
+      "en": "Plate compactors",
+      "pl": "Zagęszczarki",
+      "de": "Rüttelplatten",
+      "es": "Placas compactadoras",
+      "it": "Piastre vibranti"
+     },
+     "source": {
+      "en": "Service orders 240 (worked)",
+      "pl": "Zlecenia serwisowe 240 (pomogło)",
+      "de": "Serviceaufträge 240 (hat geholfen)",
+      "es": "Órdenes de servicio 240 (funcionó)",
+      "it": "Ordini di assistenza 240 (ha funzionato)"
+     },
+     "learned": "@today-1"
+    },
+    {
+     "problem": {
+      "en": "Generator switches off under load",
+      "pl": "Agregat wyłącza się pod obciążeniem",
+      "de": "Stromerzeuger schaltet unter Last ab",
+      "es": "El generador se apaga con carga",
+      "it": "Il generatore si spegne sotto carico"
+     },
+     "weight": 59,
+     "confidence": "sure",
+     "helped": {
+      "en": "The oil was low, and the sensor stopped the engine. Check the oil before you look for anything else.",
+      "pl": "Mało oleju i czujnik zatrzymał silnik. Najpierw sprawdzić olej.",
+      "de": "Zu wenig Öl, der Sensor hat den Motor gestoppt. Zuerst den Ölstand prüfen.",
+      "es": "Faltaba aceite y el sensor paró el motor. Revisar el aceite antes de nada.",
+      "it": "Olio basso, il sensore ha fermato il motore. Controllare prima l’olio."
+     },
+     "about": {
+      "en": "Generators",
+      "pl": "Agregaty",
+      "de": "Stromerzeuger",
+      "es": "Generadores",
+      "it": "Generatori"
+     },
+     "feedback": {
+      "en": "That helped, it runs again.",
+      "pl": "To pomogło, agregat znowu pracuje.",
+      "de": "Das hat geholfen, er läuft wieder.",
+      "es": "Eso ayudó, vuelve a funcionar.",
+      "it": "Ha funzionato, gira di nuovo."
+     },
+     "source": {
+      "en": "Service orders 205 (worked), Service orders 233 (worked), Feedback (worked)",
+      "pl": "Zlecenia serwisowe 205 (pomogło), Zlecenia serwisowe 233 (pomogło), Opinie (pomogło)",
+      "de": "Serviceaufträge 205 (hat geholfen), Serviceaufträge 233 (hat geholfen), Rückmeldung (hat geholfen)",
+      "es": "Órdenes de servicio 205 (funcionó), Órdenes de servicio 233 (funcionó), Comentarios (funcionó)",
+      "it": "Ordini di assistenza 205 (ha funzionato), Ordini di assistenza 233 (ha funzionato), Riscontro (ha funzionato)"
+     },
+     "learned": "@today-4"
+    },
+    {
+     "problem": {
+      "en": "Oil under the wheel loader after it is parked",
+      "pl": "Olej pod ładowarką po odstawieniu",
+      "de": "Öl unter dem Radlader nach dem Abstellen",
+      "es": "Aceite bajo la cargadora después de aparcarla",
+      "it": "Olio sotto la pala gommata dopo il parcheggio"
+     },
+     "weight": 29,
+     "confidence": "likely",
+     "helped": {
+      "en": "A hose of the lifting cylinder was worn where it touches the frame. New hose, and a sleeve on that spot.",
+      "pl": "Wąż siłownika podnoszenia przetarł się o ramę. Nowy wąż i osłona w tym miejscu.",
+      "de": "Ein Schlauch am Hubzylinder war am Rahmen durchgescheuert. Neuer Schlauch und eine Schutzhülle an der Stelle.",
+      "es": "Un latiguillo del cilindro de elevación rozaba con el chasis. Latiguillo nuevo y una funda en ese punto.",
+      "it": "Un tubo del cilindro di sollevamento sfregava sul telaio. Tubo nuovo e una guaina in quel punto."
+     },
+     "about": {
+      "en": "Wheel loaders",
+      "pl": "Ładowarki kołowe",
+      "de": "Radlader",
+      "es": "Cargadoras de ruedas",
+      "it": "Pale gommate"
+     },
+     "source": {
+      "en": "Service orders 187 (worked), Service orders 219",
+      "pl": "Zlecenia serwisowe 187 (pomogło), Zlecenia serwisowe 219",
+      "de": "Serviceaufträge 187 (hat geholfen), Serviceaufträge 219",
+      "es": "Órdenes de servicio 187 (funcionó), Órdenes de servicio 219",
+      "it": "Ordini di assistenza 187 (ha funzionato), Ordini di assistenza 219"
+     },
+     "learned": "@today-9"
+    },
+    {
+     "problem": {
+      "en": "Concrete mixer turns slowly",
+      "pl": "Betoniarka kręci się powoli",
+      "de": "Betonmischer dreht langsam",
+      "es": "La hormigonera gira despacio",
+      "it": "La betoniera gira lentamente"
+     },
+     "weight": 12,
+     "confidence": "guess",
+     "helped": {
+      "en": "The belt was loose. Tighten it, and change it when it shines.",
+      "pl": "Luźny pasek. Naciągnąć, a gdy się świeci, wymienić.",
+      "de": "Der Riemen war locker. Spannen, und wechseln, wenn er glänzt.",
+      "es": "La correa estaba floja. Tensarla, y cambiarla si brilla.",
+      "it": "La cinghia era lenta. Tenderla e cambiarla quando è lucida."
+     },
+     "about": {
+      "en": "Concrete mixers",
+      "pl": "Betoniarki",
+      "de": "Betonmischer",
+      "es": "Hormigoneras",
+      "it": "Betoniere"
+     },
+     "source": {
+      "en": "Service orders 12 (worked), Service orders 19 (worked), Service orders 23 (worked), Service orders 31 (worked), Service orders 38 (worked), Service orders 44 (worked), Service orders 52 (worked)",
+      "pl": "Zlecenia serwisowe 12 (pomogło), Zlecenia serwisowe 19 (pomogło), Zlecenia serwisowe 23 (pomogło), Zlecenia serwisowe 31 (pomogło), Zlecenia serwisowe 38 (pomogło), Zlecenia serwisowe 44 (pomogło), Zlecenia serwisowe 52 (pomogło)",
+      "de": "Serviceaufträge 12 (hat geholfen), Serviceaufträge 19 (hat geholfen), Serviceaufträge 23 (hat geholfen), Serviceaufträge 31 (hat geholfen), Serviceaufträge 38 (hat geholfen), Serviceaufträge 44 (hat geholfen), Serviceaufträge 52 (hat geholfen)",
+      "es": "Órdenes de servicio 12 (funcionó), Órdenes de servicio 19 (funcionó), Órdenes de servicio 23 (funcionó), Órdenes de servicio 31 (funcionó), Órdenes de servicio 38 (funcionó), Órdenes de servicio 44 (funcionó), Órdenes de servicio 52 (funcionó)",
+      "it": "Ordini di assistenza 12 (ha funzionato), Ordini di assistenza 19 (ha funzionato), Ordini di assistenza 23 (ha funzionato), Ordini di assistenza 31 (ha funzionato), Ordini di assistenza 38 (ha funzionato), Ordini di assistenza 44 (ha funzionato), Ordini di assistenza 52 (ha funzionato)"
+     },
+     "learned": "@today-540"
+    },
+    {
+     "problem": {
+      "en": "Customer reports a broken heater, it only needs a reset",
+      "pl": "Klient zgłasza zepsutą nagrzewnicę, a wystarczy reset",
+      "de": "Kunde meldet defekte Heizung, sie braucht nur einen Reset",
+      "es": "El cliente avisa de un calefactor averiado y solo necesita un reinicio",
+      "it": "Il cliente segnala un riscaldatore guasto, basta un reset"
+     },
+     "weight": 76,
+     "confidence": "sure",
+     "helped": {
+      "en": "Ask on the phone for the red lamp. If it is on, hold the reset button for five seconds. This saved a trip twice.",
+      "pl": "Zapytać przez telefon o czerwoną lampkę. Gdy świeci, przytrzymać reset pięć sekund. Dwa razy obeszło się bez wyjazdu.",
+      "de": "Am Telefon nach der roten Lampe fragen. Leuchtet sie, die Reset-Taste fünf Sekunden halten. Das hat zweimal die Fahrt gespart.",
+      "es": "Preguntar por teléfono si está la luz roja. Si está encendida, mantener el botón de reinicio cinco segundos. Evitó el viaje dos veces.",
+      "it": "Chiedere al telefono della spia rossa. Se è accesa, tenere premuto il reset per cinque secondi. Due volte ha evitato il viaggio."
+     },
+     "about": {
+      "en": "Heaters",
+      "pl": "Nagrzewnice",
+      "de": "Heizgeräte",
+      "es": "Calefactores",
+      "it": "Riscaldatori"
+     },
+     "feedback": {
+      "en": "Helped again, the customer solved it on the phone.",
+      "pl": "Znowu pomogło, klient załatwił to przez telefon.",
+      "de": "Hat wieder geholfen, der Kunde hat es am Telefon gelöst.",
+      "es": "Volvió a funcionar, el cliente lo resolvió por teléfono.",
+      "it": "Ha funzionato di nuovo, il cliente ha risolto al telefono."
+     },
+     "source": {
+      "en": "Service orders 176 (worked), Service orders 197 (worked), Service orders 209 (worked), Feedback (worked)",
+      "pl": "Zlecenia serwisowe 176 (pomogło), Zlecenia serwisowe 197 (pomogło), Zlecenia serwisowe 209 (pomogło), Opinie (pomogło)",
+      "de": "Serviceaufträge 176 (hat geholfen), Serviceaufträge 197 (hat geholfen), Serviceaufträge 209 (hat geholfen), Rückmeldung (hat geholfen)",
+      "es": "Órdenes de servicio 176 (funcionó), Órdenes de servicio 197 (funcionó), Órdenes de servicio 209 (funcionó), Comentarios (funcionó)",
+      "it": "Ordini di assistenza 176 (ha funzionato), Ordini di assistenza 197 (ha funzionato), Ordini di assistenza 209 (ha funzionato), Riscontro (ha funzionato)"
+     },
+     "learned": "@today-15"
+    },
+    {
+     "problem": {
+      "en": "Trailer lights do not work on some cars",
+      "pl": "Światła przyczepy nie działają z niektórymi autami",
+      "de": "Anhängerlicht geht an manchen Autos nicht",
+      "es": "Las luces del remolque no funcionan con algunos coches",
+      "it": "Le luci del rimorchio non funzionano con alcune auto"
+     },
+     "weight": 10,
+     "confidence": "guess",
+     "helped": {
+      "en": "Perhaps the plug: some cars have 7 pins and some 13. Give an adapter along.",
+      "pl": "Może to wtyczka: jedne auta mają 7 pinów, inne 13. Dać przejściówkę.",
+      "de": "Vielleicht der Stecker: manche Autos haben 7 Pole, manche 13. Einen Adapter mitgeben.",
+      "es": "Quizá el enchufe: unos coches tienen 7 polos y otros 13. Entregar un adaptador.",
+      "it": "Forse la presa: alcune auto hanno 7 poli, altre 13. Dare un adattatore."
+     },
+     "about": {
+      "en": "Trailers",
+      "pl": "Przyczepy",
+      "de": "Anhänger",
+      "es": "Remolques",
+      "it": "Rimorchi"
+     },
+     "source": {
+      "en": "Service orders 238",
+      "pl": "Zlecenia serwisowe 238",
+      "de": "Serviceaufträge 238",
+      "es": "Órdenes de servicio 238",
+      "it": "Ordini di assistenza 238"
+     },
+     "learned": "@today-2"
+    },
+    {
+     "problem": {
+      "en": "Pressure washer pulses",
+      "pl": "Myjka ciśnieniowa pulsuje",
+      "de": "Hochdruckreiniger pulsiert",
+      "es": "La hidrolimpiadora da tirones",
+      "it": "L’idropulitrice pulsa"
+     },
+     "weight": 0,
+     "confidence": "guess",
+     "helped": {
+      "en": "Raise the pressure at the valve.",
+      "pl": "Podnieść ciśnienie na zaworze.",
+      "de": "Den Druck am Ventil erhöhen.",
+      "es": "Subir la presión en la válvula.",
+      "it": "Alzare la pressione alla valvola."
+     },
+     "about": {
+      "en": "Pressure washers",
+      "pl": "Myjki ciśnieniowe",
+      "de": "Hochdruckreiniger",
+      "es": "Hidrolimpiadoras",
+      "it": "Idropulitrici"
+     },
+     "feedback": {
+      "en": "That did not work. The nozzle was dirty.",
+      "pl": "To nie pomogło. Dysza była brudna.",
+      "de": "Das hat nicht geholfen. Die Düse war verschmutzt.",
+      "es": "No funcionó. La boquilla estaba sucia.",
+      "it": "Non ha funzionato. L’ugello era sporco."
+     },
+     "source": {
+      "en": "Service orders 201, Feedback (did not work)",
+      "pl": "Zlecenia serwisowe 201, Opinie (nie pomogło)",
+      "de": "Serviceaufträge 201, Rückmeldung (hat nicht geholfen)",
+      "es": "Órdenes de servicio 201, Comentarios (no funcionó)",
+      "it": "Ordini di assistenza 201, Riscontro (non ha funzionato)"
+     },
+     "learned": "@today-18"
+    }
+   ]
+  }
+ ],
+ "pages": [
+  {
+   "label": {
+    "en": "Service memory",
+    "pl": "Pamięć serwisowa",
+    "de": "Servicewissen",
+    "es": "Memoria de servicio",
+    "it": "Memoria di assistenza"
+   },
+   "icon": "BookOpen",
+   "list": "cards",
+   "sort": [
+    {
+     "field": "weight",
+     "desc": true
+    }
+   ],
+   "rowHeight": 1,
+   "widths": {
+    "problem": 280,
+    "weight": 80,
+    "confidence": 100,
+    "helped": 330,
+    "about": 125,
+    "feedback": 200,
+    "source": 270
+   },
+   "columns": [
+    "problem",
+    "weight",
+    "confidence",
+    "helped",
+    "about",
+    "feedback",
+    "source"
+   ]
+  }
+ ],
+ "menu": {
+  "label": {
+   "en": "Service memory",
+   "pl": "Pamięć serwisowa",
+   "de": "Servicewissen",
+   "es": "Memoria de servicio",
+   "it": "Memoria di assistenza"
+  },
+  "icon": "BookOpen"
+ }
+}

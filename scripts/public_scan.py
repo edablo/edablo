@@ -41,6 +41,7 @@ RULES = [
 LICENSOR = "Edgar Dąbrowski, trading as EDAB Automation"
 ATTRIBUTION = "Built on edablo by EDAB Automation"     # required by NOTICE
 BYLINE = "by EDAB Automation"                          # the cover of the manual (T2382)
+PUBLISHER = '"name": "EDAB Automation"'                # the publisher in the site's structured data (T2564)
 
 # (path regex, matched text regex, reason)
 ALLOW = [
@@ -76,7 +77,7 @@ def public_ip(text):
 
 def scan_text(text, extra=()):
     """Yield (line number, rule, matched text)."""
-    for n, line in enumerate(text.replace(LICENSOR, "the licensor").replace(ATTRIBUTION, "the attribution").replace(BYLINE, "the byline").splitlines(), 1):
+    for n, line in enumerate(text.replace(LICENSOR, "the licensor").replace(ATTRIBUTION, "the attribution").replace(BYLINE, "the byline").replace(PUBLISHER, "the publisher").splitlines(), 1):
         for m in IPV4.finditer(line):
             if public_ip(m.group(0)):
                 yield n, "public IP", m.group(0)

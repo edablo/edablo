@@ -300,6 +300,130 @@ function makeExec(log, { failOn = null, err = null, failUndoOn = null } = {}) {
           && !a.canUndo({ status: 'failed', inverse_ops: [] }) && !a.canUndo({ status: 'applying' }));
   }
 
+  // ---- G. T2574: Ctrl+Z / toast Undo of a STORED proposal also moves its status ----
+  {
+    const realSetTimeout = global.setTimeout;
+    global.setTimeout = (fn) => realSetTimeout(fn, 0);
+    const inv = [{ kind: 'row.patch', tableId: 1, rowId: 1, restore: { a: 1 } }];
+    // `server` = the stored row; applyProposal is the real one with a recording executor.
+    const make = ({ stored = inv, loseApplied = 0, loseUndone = 0, failUndoOn = null, noInverse = false } = {}) => {
+      const st = { row: { id: 'prp_g', status: 'proposed', inverse_ops: null, proposal: { ops: [op(1)] } }, posts: [], log: [], ran: 0, failUndo: (v) => { failUndoOn = v; } };
+      recorded = [];
+      const exec = async (o) => ({
+        inverse: noInverse ? null : inv[0],
+        undo: async () => { if (failUndoOn) throw new Error('blocked'); st.log.push('tab'); },
+        redo: async () => {},
+      });
+      const real = load();
+      st.actions = loadModule(path.join(SRC, 'state/aiProposalActions.js'), { inject: {
+        setProposalStatus: async (id, to, extra) => {
+          if (to === 'applied' && loseApplied > 0) { loseApplied--; throw networkErr(); }
+          if (to === 'undone' && loseUndone > 0) { loseUndone--; throw networkErr(); }
+          if (to === 'applied' && st.row.status !== 'applying') throw Object.assign(new Error('409'), { status: 409 });
+          st.posts.push(to);
+          st.row = { ...st.row, status: to, ...(to === 'applied' ? { inverse_ops: stored } : {}) };
+          return st.row;
+        },
+        getProposal: async () => st.row,
+        proposalDependents: async () => ({ dependents: [] }),
+        applyProposal: (p, o) => real.applyProposal(p, { ...o, executors: { k: exec }, resolve: async (x) => x }),
+        describeResult: real.describeResult,
+        runInverseOps: async () => { st.ran++; return failUndoOn ? { rolledBack: 0, stranded: [{ error: new Error('edited since') }], refused: true } : { rolledBack: 1, stranded: [], notes: [] }; },
+        outcomeUnknown: real.outcomeUnknown,
+        provenanceHeaders: () => ({}),
+        landingPageId: () => null,
+      } });
+      return st;
+    };
+    const undo = async () => { try { await recorded[0].undo(); return null; } catch (e) { return e; } };
+
+    let g = make();
+    let r = await g.actions.applyStored(g.row);
+    check('G applied, one undo step, and it has no Redo (undone is final)', r.ok && recorded.length === 1 && recorded[0].final === true, r);
+    let err = await undo();
+    check('G the undo runs the stored inverses and reports undone', !err && g.ran === 1 && g.posts.join() === 'applying,applied,undone', [g.posts, err?.message]);
+    err = await undo();
+    check('G undone elsewhere already: nothing is written twice', !err && g.ran === 1, g.ran);
+
+    g = make({ failUndoOn: true });
+    await g.actions.applyStored(g.row);
+    err = await undo();
+    check('G an undo that did not finish keeps `applied` and says why', !!err?.undoMessage && g.row.status === 'applied', [err?.message, g.row.status]);
+
+    g.failUndo(false);
+    err = await undo();
+    check('G tried again when the way is free: undone', !err && g.row.status === 'undone', [err?.message, g.row.status]);
+
+    g = make({ loseUndone: 2 });
+    await g.actions.applyStored(g.row);
+    err = await undo();
+    check('G undone, but the status was not saved: said so', /Undo again to save it/.test(err?.undoMessage || '') && g.row.status === 'applied', err?.message);
+    err = await undo();
+    check('G ...the next try saves the status and writes no data again', !err && g.ran === 1 && g.row.status === 'undone', [g.ran, err?.message]);
+
+    g = make({ noInverse: true, stored: [] });
+    await g.actions.applyStored(g.row);
+    err = await undo();
+    check('G steps without a stored inverse: this tab takes them back, then undone', !err && g.log.join() === 'tab' && g.row.status === 'undone', [g.log, err?.message]);
+
+    g = make({ stored: [] });
+    await g.actions.applyStored(g.row);
+    err = await undo();
+    check('G the server kept fewer inverses than there were: this tab takes all back', !err && g.ran === 0 && g.log.join() === 'tab', [g.ran, g.log]);
+
+    g = make({ loseApplied: 2 });
+    r = await g.actions.applyStored(g.row);
+    check('G the report of the apply was lost: the person is told', r.ok && !!r.message, r);
+    err = await undo();
+    check('G ...and the undo reports applied first, then undone', !err && g.posts.join() === 'applying,applied,undone', [g.posts, err?.message]);
+
+    g = make();
+    const p = g.actions.applyStored(g.row);
+    while (!recorded.length) await new Promise(res => realSetTimeout(res, 0));
+    err = await undo();   // pressed before the apply has reported
+    await p;
+    check('G an undo pressed before the report waits for it', !err && g.posts.join() === 'applying,applied,undone', g.posts);
+
+    g = make();
+    r = null;
+    { // the server closed the row itself; our late report gets a 409
+      const a = g.actions.applyStored(g.row);
+      while (g.row.status !== 'applying') await new Promise(res => realSetTimeout(res, 0));
+      g.row = { ...g.row, status: 'applied', inverse_ops: inv };
+      r = await a;
+    }
+    check('G closed by the server meanwhile: a clean success', r.ok && !r.message, r);
+
+    recorded = [];
+    await load().applyProposal({ id: 'fill-1', ops: [op(1)] }, { executors: { k: makeExec([]) }, resolve: async (x) => x });
+    check('G a proposal that is not stored keeps its own undo and Redo', recorded[0].final === false);
+    global.setTimeout = realSetTimeout;
+  }
+
+  // ---- H. T2575: files in a value -- written back by name, lists made anew at the lock ----
+  {
+    const m = load();
+    const read = [{ name: 'a_1.pdf', visible_name: 'plan.pdf', size: 3, url: 'x', mime_type: 'application/pdf' }];
+    check('H a file cell is written back as {name, visible_name}',
+          JSON.stringify(m.writeShape([], read)) === '[{"name":"a_1.pdf","visible_name":"plan.pdf"}]', m.writeShape([], read));
+    check('H NEG people keep {id}, links keep ids',
+          JSON.stringify(m.writeShape([{ id: 1 }], [{ id: 1, name: 'Ann' }])) === '[{"id":1}]'
+          && JSON.stringify(m.writeShape([4], [{ id: 4, value: 'x' }])) === '[4]');
+    let ran = null;
+    const list = (n) => [{ kind: 'row.update', target: { tableId: 1, rowId: 2, files: [{ field: 'F' }] }, payload: { F: n } }, op(1)];
+    const a = loadModule(path.join(SRC, 'state/aiProposalActions.js'), { inject: {
+      setProposalStatus: async (id, to) => (to === 'applying' ? { proposal: { ops: list('now') } } : {}),
+      getProposal: async () => null, proposalDependents: async () => ({}),
+      applyProposal: async (p) => { ran = p.ops; return { ok: true, inverseOps: [] }; },
+      describeResult: () => '', runInverseOps: notCalled('runInverseOps'), outcomeUnknown: () => false,
+      provenanceHeaders: () => ({}), landingPageId: () => null,
+    } });
+    const mine = list('old'); mine[1] = { ...op(1), mine: true };
+    await a.applyStored({ id: 'p', status: 'proposed', proposal: { ops: mine } });
+    check('H the list the server made with the lock is the one written; other steps are untouched',
+          ran[0].payload.F === 'now' && ran[1].mine === true, ran);
+  }
+
   // ---- F. every structural op, row.update and their inverses name a timeout ------
   {
     const seen = [];   // { verb, url, timeoutMs }

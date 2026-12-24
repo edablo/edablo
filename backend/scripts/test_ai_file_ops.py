@@ -1,0 +1,320 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# backend/scripts/test_ai_file_ops.py -- T2575: the data assistant copies and removes
+# files. Pins, on fakes of the routes (no database, no model):
+#   1. what is stored and what the card says for a copy and a removal;
+#   2. duplicates: the same content is not added twice, files in the target stay;
+#   3. rights: both records and both fields as this person sees them, the target field
+#      editable, a hidden field never confirmed to exist;
+#   4. Apply works on the files of NOW, and stops when a file is gone;
+#   5. Undo: the inverse carries the whole old list and passes the server's check.
+import os
+import sys
+
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
+
+from fastapi import HTTPException  # noqa: E402
+
+from backend import ai_data_tools as dt  # noqa: E402
+from backend import ai_data_write as dw  # noqa: E402
+from backend import ai_file_ops as fo  # noqa: E402
+from backend import ai_proposals as ap  # noqa: E402
+from backend import permissions, proposal_describe, proposal_inverse, router_baserow, validate, widget_scope  # noqa: E402
+
+FAILS = []
+
+
+def check(name, cond, detail=None):
+    print(("PASS " if cond else "FAIL ") + name + ("" if cond or detail is None else "  -> %r" % (detail,)))
+    if not cond:
+        FAILS.append(name)
+
+
+def f(prefix, letter, visible):
+    return {"name": "%s_%s.pdf" % (prefix, letter * 64), "visible_name": visible, "size": 5,
+            "mime_type": "application/pdf", "url": "/signed?sig=1"}
+
+
+def names(v):
+    return [x["visible_name"] for x in v]
+
+
+PLAN, PHOTO, OLD = f("aa", "a", "plan.pdf"), f("bb", "b", "photo.pdf"), f("cc", "c", "old.pdf")
+PLAN_AGAIN = f("zz", "a", "the same plan.pdf")      # another upload of the same content
+USER = {"tenant_id": "sandbox", "role": "role1", "session": {"login": "w@x"}}
+FIELDS = {10: [{"id": "field_1", "title": "Name", "uidt": "SingleLineText", "primary": True},
+               {"id": "field_2", "title": "Files", "uidt": "Attachment"},
+               {"id": "field_3", "title": "Locked files", "uidt": "Attachment"}],
+          20: [{"id": "field_8", "title": "Title", "uidt": "SingleLineText", "primary": True},
+               {"id": "field_9", "title": "Docs", "uidt": "Attachment"}]}
+ROWS, BLOCKED, MAXF, OUTSIDE = {}, {10: {"field_3"}}, {}, set()
+
+
+def reset():
+    ROWS.clear()
+    ROWS.update({(10, 1): {"id": 1, "Name": "A", "Files": [PLAN, PHOTO], "Locked files": [OLD]},
+                 (10, 2): {"id": 2, "Name": "B", "Files": [OLD], "Locked files": []},
+                 (20, 5): {"id": 5, "Title": "Order 5", "Docs": []},
+                 (20, 6): {"id": 6, "Title": "SECRET ORDER", "Docs": [PLAN]}})
+    MAXF.clear()
+    OUTSIDE.clear()
+    OUTSIDE.add((20, 6))
+
+
+TABLES = {"10": (10, "Parts"), "Parts": (10, "Parts"), "20": (20, "Orders"), "Orders": (20, "Orders")}
+
+
+def table(current, t):
+    if str(t) not in TABLES:
+        raise dt.ToolError("No such table '%s' (not available to you)" % t)
+    return TABLES[str(t)]
+
+
+def record(table_id, row_id, pageId=None, widgetId=None, current=None):
+    key = (int(table_id), int(row_id))
+    if key not in ROWS or (widget_scope.is_ask(current) and key in OUTSIDE):
+        raise HTTPException(404, "Row not found")
+    return dict(ROWS[key])
+
+
+dt._table, dt._fields = table, lambda current, tid: FIELDS[tid]
+dt.record_link = lambda current, tid, rid: "/r/%d/%d" % (tid, rid)
+permissions.edit_blocked_cols_for_request = lambda current, tid: BLOCKED.get(tid, set())
+router_baserow.get_table_record = record
+validate.validate_write = lambda *a, **k: {}
+fo.max_files = lambda current, tid, field: MAXF.get(field["title"])
+
+
+def build(*changes):
+    try:
+        return dw.build(USER, {"changes": list(changes)}), ""
+    except dt.ToolError as e:
+        return (None, None), str(e)
+
+
+def cp(files=None, table="Parts", id_=2, field="Files", src=("Parts", 1, "Files")):
+    c = {"action": "copy_files", "table": table, "id": id_, "field": field,
+         "from": {"table": src[0], "id": src[1], "field": src[2]}}
+    return dict(c, files=files) if files is not None else c
+
+
+def rm(files=None, id_=1, field="Files"):
+    c = {"action": "remove_files", "table": "Parts", "id": id_, "field": field}
+    return dict(c, files=files) if files is not None else c
+
+
+reset()
+print("[1] copy and remove")
+(ops, lines), why = build(cp())
+check("all files of A to B: one row.update", ops and len(ops) == 1 and ops[0]["kind"] == "row.update", why)
+check("what was in B stays, the new ones follow", names(ops[0]["payload"]["Files"]) == ["old.pdf", "plan.pdf", "photo.pdf"])
+check("only the two keys a write takes", all(set(x) == {"name", "visible_name"} for x in ops[0]["payload"]["Files"]))
+check("the card: file names, source, target", lines[0]["action"] == "files" and lines[0]["record"] == "B"
+      and lines[0]["files"][0]["add"] == ["plan.pdf", "photo.pdf"]
+      and lines[0]["files"][0]["from"] == {"table": "Parts", "record": "A", "field": "Files", "link": "/r/10/1"}, lines)
+(ops, lines), why = build(cp(["PLAN.pdf"], table="Orders", id_=5, field="Docs"))
+check("one file, by its visible name, to another table", ops and names(ops[0]["payload"]["Docs"]) == ["plan.pdf"], why)
+(ops, lines), why = build(cp([PHOTO["name"]]))
+check("a file by its stored name", ops and lines[0]["files"][0]["add"] == ["photo.pdf"], why)
+(ops, lines), why = build(rm(["plan.pdf"]))
+check("remove one: the rest stays", ops and names(ops[0]["payload"]["Files"]) == ["photo.pdf"]
+      and lines[0]["files"][0]["remove"] == ["plan.pdf"], why)
+(ops, lines), why = build(rm("all"))
+check("remove all, when said so", ops and ops[0]["payload"]["Files"] == [], why)
+check("remove without names is asked back", "must name the files" in build(rm())[1])
+(ops, lines), why = build(cp(["plan.pdf"]), rm(["plan.pdf"]))
+check("a move: copy and remove in one proposal", ops and [o["target"]["rowId"] for o in ops] == [2, 1], why)
+(ops, lines), why = build(cp(["plan.pdf"]), rm(["old.pdf"], id_=2))
+check("two changes of one record's files are one write", ops and len(ops) == 1
+      and names(ops[0]["payload"]["Files"]) == ["plan.pdf"] and len(lines[0]["files"]) == 2, why)
+text = proposal_describe._cells(ops[0], {}, None, True)
+check("the review page names the files that come and go", text == ['"Files": adds "plan.pdf"', '"Files": removes "old.pdf"']
+      or ("plan.pdf" in text[0] and "adds" in text[0] and "old.pdf" in text[1] and "removes" in text[1]), text)
+
+print("[2] duplicates and limits")
+ROWS[(10, 2)]["Files"] = [PLAN_AGAIN]
+(ops, lines), why = build(cp())
+check("the same content is not added twice, the card says so", ops and names(ops[0]["payload"]["Files"]) == ["the same plan.pdf", "photo.pdf"]
+      and lines[0]["files"][0]["add"] == ["photo.pdf"] and lines[0]["files"][0]["there"] == ["plan.pdf"], (why, lines))
+check("every file already there: nothing to propose", "nothing would change" in build(cp(["plan.pdf"]))[1])
+check("the same copy twice in one proposal", "nothing would change" in build(cp(["photo.pdf"]), cp(["photo.pdf"]))[1])
+MAXF["Files"] = 2
+check("the field's own limit of files", "at most 2" in build(cp(["photo.pdf"]), cp(["old.pdf"], src=("Parts", 1, "Locked files")))[1])
+reset()
+twins = [dict(PLAN), dict(PHOTO, visible_name="plan.pdf")]
+ROWS[(10, 1)]["Files"] = twins
+check("two files of one name: which one is asked back", "holds 2 files named" in build(rm(["plan.pdf"]))[1])
+check("a name that is not there: the names that are", "it holds:" in build(rm(["x.pdf"]))[1])
+
+print("[3] rights")
+reset()
+why = build(cp(field="Margin files"))[1]
+check("a hidden target field reads like one that does not exist", "does not exist in Parts or is hidden for your role" in why, why)
+check("...and the refusal names no other field", "Locked" not in why, why)
+why = build(cp(src=("Parts", 1, "Margin files")))[1]
+check("a hidden source field: the same", "does not exist in Parts or is hidden" in why and "Locked" not in why, why)
+check("target field read-only for the role", "read-only for your role" in build(cp(field="Locked files"))[1])
+check("read-only holds for removing too", "read-only for your role" in build(rm("all", field="Locked files"))[1])
+check("copying FROM a field that is only read is allowed", build(cp(src=("Parts", 1, "Locked files"), table="Orders", id_=5, field="Docs"))[1] == "")
+why = build(cp(src=("Orders", 6, "Docs")))[1]
+check("a source record outside what they see", "outside what you may see" in why and "SECRET" not in why and "plan" not in why, why)
+why = build(cp(table="Orders", id_=6, field="Docs"))[1]
+check("a target record outside what they see", "outside what you may see" in why and "SECRET" not in why, why)
+check("a table that is not theirs", "No such table" in build(cp(table="Wages"))[1])
+check("a field that holds no files", "does not hold files" in build(cp(field="Name"))[1])
+check("a file value in a plain update is still refused",
+      "copy_files" in build({"action": "update", "table": "Parts", "id": 2, "values": {"Files": [{"name": "x"}]}})[1])
+
+print("[4] Apply: the files of now")
+reset()
+(ops, _l), _w = build(cp(["plan.pdf"]))
+prop = {"summary": "s", "ops": ops}
+ROWS[(10, 2)]["Files"] = [OLD, PHOTO]             # somebody added a file meanwhile
+fresh = fo.refresh(USER, prop)
+check("a file added meanwhile stays", names(fresh["ops"][0]["payload"]["Files"]) == ["old.pdf", "photo.pdf", "plan.pdf"])
+check("...and the before-state is the one of now", names(fresh["ops"][0]["target"]["before"]["Files"]) == ["old.pdf", "photo.pdf"])
+check("the stored proposal is not touched", names(prop["ops"][0]["payload"]["Files"]) == ["old.pdf", "plan.pdf"])
+check("no files in the proposal: nothing to do", fo.refresh(USER, {"ops": [{"kind": "row.update", "target": {}, "payload": {}}]}) is None)
+
+
+def stopped(p):
+    try:
+        fo.refresh(USER, p)
+        return ""
+    except ap.TransitionError as e:
+        return str(e)
+
+
+ROWS[(10, 1)]["Files"] = [PHOTO]
+why = stopped(prop)
+check("the file is gone from the source: stops, says which", why.startswith("Not applied, nothing was changed") and "plan.pdf" in why, why)
+reset()
+OUTSIDE.add((10, 1))
+why = stopped(prop)
+check("the source is not theirs any more: stops", "outside what you may see" in why, why)
+reset()
+MAXF["Files"] = 2
+ROWS[(10, 2)]["Files"] = [OLD, PHOTO]
+check("over the limit by now: stops", "at most 2" in stopped(prop))
+
+print("[6] file steps somebody wrote by hand (designer, connector)")
+from backend.proposal import OpError, validate_op  # noqa: E402
+
+UP = dw._UPDATE_EP
+SRC = {"tableId": 10, "rowId": 1, "field": "Files"}
+
+
+def raw(files, payload=None, kind="row.update", **t):
+    return {"kind": kind, "method": "PATCH", "endpoint": UP, "target": dict({"tableId": 10, "rowId": 2, "files": files}, **t),
+            "payload": payload if payload is not None else {"Files": []}}
+
+
+def shape(o):
+    """What validate_op says ('' = passes); anything but an OpError is a 500."""
+    try:
+        validate_op(o)
+        return ""
+    except OpError as e:
+        return str(e)
+
+
+def posted(*ops):
+    """What the propose route does with ops of a stranger: (ops, '') or (None, 422 text)."""
+    try:
+        return fo.checked(USER, {"summary": "s", "ops": [validate_op(o, i) for i, o in enumerate(ops)]})["ops"], ""
+    except OpError as e:
+        return None, str(e)
+    except HTTPException as e:
+        assert e.status_code == 422, e.status_code
+        return None, "; ".join(e.detail["reasons"])
+
+
+ADD = {"field": "Files", "add": [{"name": PLAN["name"], "visible_name": "plan.pdf"}], "from": SRC}
+check("CONTROL the shape ai_file_ops builds passes", shape(raw([ADD])) == "" and shape(raw([{"field": "Files", "remove": ["x"]}])) == "")
+for name, bad in [
+        ("a step without add or remove", [{"field": "Files"}]),
+        ("both at once", [dict(ADD, remove=["x"])]),
+        ("an empty add", [dict(ADD, add=[])]),
+        ("an empty remove", [{"field": "Files", "remove": []}]),
+        ("an add without name", [dict(ADD, add=[{"visible_name": "x"}])]),
+        ("an add that is text", [dict(ADD, add="x")]),
+        ("an add without from", [{"field": "Files", "add": ADD["add"]}]),
+        ("a from without tableId", [dict(ADD, **{"from": {"rowId": 1, "field": "Files"}})]),
+        ("a from without rowId", [dict(ADD, **{"from": {"tableId": 10, "field": "Files"}})]),
+        ("a from that is a list", [dict(ADD, **{"from": [1]})]),
+        ("a field the payload does not write", [dict(ADD, field="Other")]),
+        ("a step that is no object", ["x"]),
+        ("an unknown key", [dict(ADD, note="hi")]),
+        ("no steps", []), ("steps as an object", {"0": ADD}), ("steps null", None)]:
+    check("422: " + name, "target.files" in shape(raw(bad)), shape(raw(bad)))
+check("422: files on another kind", "row.update only" in shape(
+    {"kind": "row.create", "method": "POST", "endpoint": dw._CREATE_EP, "target": {"tableId": 10, "files": [ADD]}, "payload": {"Files": []}}))
+check("422: no record id", "target.rowId" in shape(raw([ADD], rowId=None)))
+
+reset()
+FIELDS[10].append({"id": "field_4", "title": "Status", "uidt": "SingleSelect"})
+ROWS[(10, 2)]["Status"] = {"id": 7, "value": "Open"}
+ops, why = posted(raw([{"field": "Status", "remove": ["x"]}], {"Status": 7}))
+check("THE REVIEW'S CASE: file steps on a Status field are refused", ops is None and "'Status' does not hold files" in why, why)
+check("a hidden field reads like one that does not exist", "does not exist in Parts or is hidden" in
+      posted(raw([{"field": "Secret", "remove": ["x"]}], {"Secret": []}))[1])
+check("a read-only field", "read-only for your role" in posted(raw([dict(ADD, field="Locked files")], {"Locked files": []}))[1])
+check("a hidden source field", "does not exist in Parts or is hidden" in
+      posted(raw([dict(ADD, **{"from": dict(SRC, field="Secret")})]))[1])
+check("a source field that holds no files", "does not hold files" in posted(raw([dict(ADD, **{"from": dict(SRC, field="Name")})]))[1])
+check("a source record outside what they see", "outside what you may see" in
+      posted(raw([dict(ADD, **{"from": {"tableId": 20, "rowId": 6, "field": "Docs"}})]))[1])
+check("a file that is not in the source", "no longer in" in posted(raw([dict(ADD, add=[{"name": "nope"}])]))[1])
+check("a file to remove that is not there", "is not in field 'Files'" in posted(raw([{"field": "Files", "remove": ["nope"]}]))[1])
+check("one field written by two steps", "written twice" in posted(raw([ADD]), raw([{"field": "Files", "remove": [OLD["name"]]}]))[1])
+check("...also when the other names it by id", "written twice" in posted(raw([ADD]), {
+    "kind": "row.update", "method": "PATCH", "endpoint": UP, "target": {"tableId": "10", "rowId": "2"}, "payload": {"field_2": []}})[1])
+try:
+    fo.checked(USER, {"ops": [raw([ADD])]}, package=True)
+    check("not in a package", False)
+except HTTPException as e:
+    check("not in a package", e.status_code == 422)
+
+lie = dict(ADD, add=[{"name": PLAN["name"], "visible_name": "harmless.pdf"}])
+ops, why = posted(raw([lie], {"Files": [], "Status": 9}, before={"Status": 7}))
+check("the list is made from the record, whatever was sent", ops and names(ops[0]["payload"]["Files"]) == ["old.pdf", "plan.pdf"], why)
+text = proposal_describe._cells(ops[0], {}, None, True)
+check("EVERY field Apply writes stands in the description, files by their real name",
+      len(text) == 2 and "plan.pdf" in text[0] and "harmless" not in text[0] and text[1].startswith('"Status"'), text)
+hide = proposal_describe._cells(dict(ops[0], payload=dict(ops[0]["payload"], Status={"items": 1})), {}, None, True)
+check("a value {items: ..} does not hide the fields", hide and len(hide) == 2 and "Status" in hide[1], hide)
+fresh = fo.refresh(USER, {"ops": ops})
+check("Apply touches the fields of the steps only", fresh["ops"][0]["payload"]["Status"] == 9
+      and fresh["ops"][0]["target"]["before"]["Status"] == 7, fresh["ops"][0])
+check("a proposal stored before this check is stopped at Apply",
+      "does not hold files" in stopped({"ops": [raw([{"field": "Status", "remove": ["x"]}], {"Status": 7})]})
+      and "either add or remove" in stopped({"ops": [raw([{"field": "Files"}], {"Files": [], "Status": 9})]}))
+other = {"ops": [{"kind": "row.update", "target": {"tableId": 10, "rowId": 2}, "payload": {"Status": 9}}]}
+check("CONTROL a proposal without file steps is not touched", fo.checked(USER, other) is other)
+FIELDS[10].pop()
+
+print("[5] Undo")
+reset()
+fresh = fo.refresh(USER, prop)
+op = fresh["ops"][0]
+
+
+class Probe:
+    tenant_id = None
+
+    def row_values(self, wanted):
+        shape = dw.write_shape("Attachment", ROWS[(10, 2)]["Files"])
+        return {w: {"Files": shape} for w in wanted}
+
+
+floor = proposal_inverse.capture_floor(fresh, Probe())
+sent = [{"kind": "row.patch", "tableId": 10, "rowId": 2, "restore": {}, "applied": op["payload"], "pageId": None, "widgetId": None}]
+ap.validate_inverse_ops(sent)
+back = proposal_inverse.check_against(sent, fresh, Probe(), floor)
+check("Undo writes the whole old list back, in the shape of a write",
+      back and back[0]["restore"] == {"Files": fo.cell([OLD])} and back[0]["applied"] == op["payload"], back)
+
+if FAILS:
+    print("\n%d FAILED" % len(FAILS))
+    sys.exit(1)
+print("\nALL PASS")

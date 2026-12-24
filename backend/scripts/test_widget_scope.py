@@ -796,7 +796,7 @@ try:
     check("search on a denied table refuses", False)
 except dt.ToolError as e:
     check("search on a denied table refuses BEFORE any read, naming the reason",
-          "no widget" in str(e) and "linked records" in str(e) and len(seen) == n, str(e))
+          "no widget" in str(e) and "linked names" in str(e) and len(seen) == n, str(e))
 try:
     dt.record(ROLE5, "Tylko link", 1)
     check("record on a denied table refuses", False)

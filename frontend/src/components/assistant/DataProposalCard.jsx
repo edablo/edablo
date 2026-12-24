@@ -23,6 +23,7 @@ import { useTranslation } from 'react-i18next';
 import { getProposal } from '../../api/aiBuilder';
 import { getBrRecord } from '../../api/baserow';
 import { applyStored, rejectStored, undoStored, canUndo } from '../../state/aiProposalActions';
+import { AI_PROPOSAL_EVENT } from '../../hooks/useAppSSE';
 import useOpenRecordLink from './useOpenRecordLink';
 import { StatusChip } from '../AiProposalBits';
 import { withFreshBefore } from './freshBefore';
@@ -47,7 +48,8 @@ export default function DataProposalCard({ proposal, onNavigate }) {
   useEffect(() => {
     const onFocus = () => { refresh(); };
     window.addEventListener('focus', onFocus);
-    return () => window.removeEventListener('focus', onFocus);
+    window.addEventListener(AI_PROPOSAL_EVENT, onFocus);   // T2574: undone with Ctrl+Z, or closed by the server
+    return () => { window.removeEventListener('focus', onFocus); window.removeEventListener(AI_PROPOSAL_EVENT, onFocus); };
   }, [refresh]);
 
   if (!id) return null;
@@ -116,6 +118,19 @@ export default function DataProposalCard({ proposal, onNavigate }) {
                       <ArrowRight size={12} className="inline mx-1 text-fg-muted" /></>
                   )}
                   <span className="text-fg">{f.will || t('card.empty')}</span>
+                </li>
+              ))}
+              {(c.files || []).map((f, j) => (
+                <li key={`f${j}`} className="break-words" data-assistant-files={f.field}>
+                  <span className="text-fg-muted">{f.field}: </span>
+                  {f.add?.length > 0 && <span className="text-fg">{t('card.filesAdd', { files: f.add.join(', ') })}</span>}
+                  {f.remove?.length > 0 && <span className="text-fg">{t('card.filesRemove', { files: f.remove.join(', ') })}</span>}
+                  {f.from && (
+                    <div className="text-fg-muted">{t('card.filesFrom')} {f.from.table} · {f.from.link
+                      ? <a href={safeHref(f.from.link)} onClick={e => openLink(e, f.from.link)} className="text-accent hover:underline">{f.from.record}</a>
+                      : f.from.record} · {f.from.field}</div>
+                  )}
+                  {f.there?.length > 0 && <div className="text-fg-muted">{t('card.filesThere', { files: f.there.join(', ') })}</div>}
                 </li>
               ))}
             </ul>

@@ -101,7 +101,6 @@
 1 answer public_form_defaults.py::_field_meta_for  # the inputs start empty
 1 answer router_actions.py::_resolve_table_name  # a table name in a message
 1 answer router_ai.py::get_provenance  # the "written by AI" marks
-3 continue router_ai_builder.py::_expand_partial  # the change is refused with a reason
 1 answer router_ai_builder.py::_graft_reads  # no stored copy: the change is compared with nothing and shown whole
 1 answer router_ai_builder.py::_impact_or_none  # the summary of a proposal is missing
 1 answer router_ai_builder.py::_notes  # a "changed since" note is missing

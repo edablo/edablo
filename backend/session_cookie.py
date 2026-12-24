@@ -21,6 +21,12 @@ proxy's X-Forwarded-Proto), `never`. Our servers set nothing and keep `always`.
 import os
 
 COOKIE = "edablo_session"
+# T2568: the earlier name. It is still written, with the same token, and read: the two
+# channels of one address share their sessions and can run different versions of this code.
+OLD_COOKIE = "edablo_session"
+# The order of reading. Every version writes OLD_COOKIE, so it is never the staler one.
+# A release that stops writing it must read COOKIE first.
+READ_ORDER = (OLD_COOKIE, COOKIE)
 
 # 30 days with "Remember me", 8 hours without. Both were already duplicated
 # per call site; they live here now for the same reason the flags do.
@@ -46,15 +52,16 @@ def cookie_secure(request=None) -> bool:
 def set_session_cookie(response, token: str, *, remember: bool = False,
                        max_age: int = None, request=None):
     """Write the session cookie with the attributes every path must share."""
-    response.set_cookie(
-        key=COOKIE,
-        value=token,
-        max_age=session_max_age(remember) if max_age is None else max_age,
-        path="/",
-        httponly=True,
-        samesite="lax",
-        secure=cookie_secure(request),
-    )
+    for name in READ_ORDER:
+        response.set_cookie(
+            key=name,
+            value=token,
+            max_age=session_max_age(remember) if max_age is None else max_age,
+            path="/",
+            httponly=True,
+            samesite="lax",
+            secure=cookie_secure(request),
+        )
     return response
 
 
@@ -64,6 +71,7 @@ def clear_session_cookie(response, request=None):
     Path has to match or the browser keeps a second cookie on a different
     path; the rest is kept aligned so this never drifts from the setter.
     """
-    response.delete_cookie(key=COOKIE, path="/", httponly=True,
-                           samesite="lax", secure=cookie_secure(request))
+    for name in READ_ORDER:
+        response.delete_cookie(key=name, path="/", httponly=True,
+                               samesite="lax", secure=cookie_secure(request))
     return response

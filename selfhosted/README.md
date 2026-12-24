@@ -220,6 +220,9 @@ then `docker compose up -d`. The limit is a ceiling on the *estimated* cost of o
 for the whole installation: `50` in a new `.env`; empty or `0` = no ceiling. Set a spending limit in Anthropic's
 console as well. Without a key the AI features are off and everything else works.
 
+You can also build a table that learns overnight from the notes your people write, with a script to
+copy: [Let AI learn from your data overnight](../docs/manual/en/administration/ai-learning.md).
+
 ### Connect your AI (MCP)
 
 Separate from the key above: your own AI assistant (Claude Desktop, claude.ai, Claude Code,

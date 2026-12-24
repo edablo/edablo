@@ -80,7 +80,7 @@ A proposal is a list of operations on the same routes the panel uses when a pers
 | kind | endpoint | target | payload |
 |---|---|---|---|
 | `table.create` | `POST /api/raw/tables` | a short note, e.g. `{"new": "Vehicles"}` | `{"name": "Vehicles", "fields": ["Number plate"]}` - `fields` = names of the first text fields, the first one is the primary field. **Always send it**: the table then has exactly these fields and no rows. Without it Baserow adds example fields and two empty rows |
-| `field.create` | `POST /api/raw/tables/{table_id}/fields` | `{"tableId": 503}` | `{"name": "...", "type": "long_text"}` - Baserow type names: `text`, `long_text`, `number`, `boolean`, `date`, `single_select`, `multiple_select`, `link_row` (+ `link_row_table_id`)... |
+| `field.create` | `POST /api/raw/tables/{table_id}/fields` | `{"tableId": 503}` | `{"name": "...", "type": "long_text"}` - Baserow type names: `text`, `long_text`, `number`, `boolean`, `date`, `single_select`, `multiple_select`, `link_row` (+ `link_row_table_id`)... Select field: `select_options` = `[{"value": "Open", "color": "blue"}]`, every option needs a `color`. `single_select_default` is the numeric id of an option, never its name - a new field has no ids yet, so leave it out and set the default in a second proposal after the field exists |
 | `field.update` | `PATCH /api/raw/tables/{table_id}/fields/{field_id}` | `{"tableId": 503, "fieldId": 301}` | name, description, select options, or `formula` for a formula field (`{"formula": "field('Hours') * 2"}`) - **never `type` or `primary`** (refused: a type change is its own op below) |
 | `field.type_change` **HIGH RISK** | `PATCH /api/raw/tables/{table_id}/fields/{field_id}` | `{"tableId": 503, "fieldId": 301}` | `{"type": "single_select"}` (+ options of the new type) - rewrites every cell; values that do not fit the new type are LOST. For a `link_row`/`lookup` source EDABLO re-points the op at its value-preserving converter itself |
 | `field.delete` **HIGH RISK** | `DELETE /api/raw/tables/{table_id}/fields/{field_id}` | `{"tableId": 503, "fieldId": 301}` | none - the field and every value in it go to the trash (72 h) |
@@ -190,6 +190,9 @@ Rules the server checks, so learn them once:
   card is kept exactly as stored, the revision is pinned and undo restores the state from before -
   the same as for a whole `page.save` / `record_layout.save`. Prefer these ops for a one-place
   change (a section's visibility rule, a badge in a section header, one new section).
+  Several elements of the same page or card may go in one proposal: EDABLO puts them together into
+  one write, and one undo takes them all back. Send each element once, with all its changes; do not
+  add a whole `page.save` / `record_layout.save` of the same page or card after them.
   A read that still carries `_rev`, `system` on menu sections, `_gridRes` or a key the schema marks
   read-only came through an older path: remove those before proposing, or the proposal is refused.
 - **You never send a revision; EDABLO pins it.** When you propose, EDABLO records the revision of
@@ -213,6 +216,8 @@ Rules the server checks, so learn them once:
   with its values from that backup, or the field / table from the trash (72 h). A workspace may
   have these operations switched off (Workspace > AI); then the proposal is refused and you say so.
   The primary field of a table can be neither deleted nor converted this way.
+- **A link field has a partner field in the other table.** It is part of the link, not a leftover:
+  never propose deleting it as clean-up. If it clutters a card or a table view, hide it there.
 
 **Through the connector** the order is always the same: `edablo_propose` (nothing changes; you get
 a proposal id, a list of what will exist and a preview link) -> show the list and the link to the
@@ -308,7 +313,7 @@ rodzaju (dla `row.create`: `POST /api/baserow/tables/{table_id}/rows`, `target: 
 | kind | endpoint | target | payload |
 |---|---|---|---|
 | `table.create` | `POST /api/raw/tables` | krótka notka, np. `{"new": "Pojazdy"}` | `{"name": "Pojazdy", "fields": ["Numer rejestracyjny"]}` - `fields` = nazwy pierwszych pól tekstowych, pierwsze jest polem głównym. **Podawaj zawsze**: tabela ma wtedy dokładnie te pola i zero rekordów. Bez tego Baserow dokłada przykładowe pola i dwa puste rekordy |
-| `field.create` | `POST /api/raw/tables/{table_id}/fields` | `{"tableId": 503}` | `{"name": "...", "type": "long_text"}` - nazwy typów Baserow: `text`, `long_text`, `number`, `boolean`, `date`, `single_select`, `multiple_select`, `link_row` (+ `link_row_table_id`)... |
+| `field.create` | `POST /api/raw/tables/{table_id}/fields` | `{"tableId": 503}` | `{"name": "...", "type": "long_text"}` - nazwy typów Baserow: `text`, `long_text`, `number`, `boolean`, `date`, `single_select`, `multiple_select`, `link_row` (+ `link_row_table_id`)... Pole wyboru: `select_options` = `[{"value": "Open", "color": "blue"}]`, każda opcja musi mieć `color`. `single_select_default` to numer (id) opcji, nigdy jej nazwa - nowe pole nie ma jeszcze numerów, więc pomiń je i ustaw domyślną wartość drugą propozycją, gdy pole już istnieje |
 | `field.update` | `PATCH /api/raw/tables/{table_id}/fields/{field_id}` | `{"tableId": 503, "fieldId": 301}` | nazwa, opis, opcje wyboru albo `formula` pola formuły (`{"formula": "field('Godziny') * 2"}`) - **nigdy `type` ani `primary`** (odrzucane: zmiana typu to osobna operacja niżej) |
 | `field.type_change` **WYSOKIE RYZYKO** | `PATCH /api/raw/tables/{table_id}/fields/{field_id}` | `{"tableId": 503, "fieldId": 301}` | `{"type": "single_select"}` (+ opcje nowego typu) - przepisuje każdą komórkę; wartości, które nie mieszczą się w nowym typie, PRZEPADAJĄ. Dla źródła `link_row`/`lookup` EDABLO samo kieruje op do konwertera zachowującego wartości |
 | `field.delete` **WYSOKIE RYZYKO** | `DELETE /api/raw/tables/{table_id}/fields/{field_id}` | `{"tableId": 503, "fieldId": 301}` | brak - pole z wszystkimi wartościami idzie do kosza (72 h) |
@@ -421,6 +426,9 @@ Reguły, które sprawdza serwer - naucz się ich raz:
   taka, jak zapisana, rewizja jest przypinana, a cofnięcie przywraca stan sprzed - tak samo jak przy
   całym `page.save` / `record_layout.save`. Przy zmianie w jednym miejscu (warunek widoczności
   sekcji, badge w nagłówku sekcji, jedna nowa sekcja) wybieraj te operacje.
+  Kilka elementów tej samej strony albo karty może iść w jednej propozycji: EDABLO składa je w jeden
+  zapis, a jedno cofnięcie zabiera wszystkie. Każdy element wyślij raz, ze wszystkimi zmianami; nie
+  dokładaj po nich całego `page.save` / `record_layout.save` tej samej strony albo karty.
   Odczyt, który nadal niesie `_rev`, `system` na sekcjach menu, `_gridRes` albo klucz oznaczony w
   schemacie jako tylko do odczytu, przyszedł starszą drogą: zdejmij je przed propozycją, inaczej
   zostanie odrzucona.
@@ -467,3 +475,6 @@ zapasową (wartości wyeksportowane do propozycji; dla usunięcia tabeli - snaps
 przywraca typ z wartościami z tej kopii albo pole / tabelę z kosza (72 h). Przestrzeń robocza może
 mieć te operacje wyłączone (Workspace > AI) - wtedy propozycja jest odrzucana i mówisz o tym.
 Pola głównego (primary) tabeli nie da się tą drogą ani usunąć, ani przekonwertować.
+
+**Pole powiązania ma pole zwrotne w drugiej tabeli.** To część powiązania, a nie śmieć: nie proponuj
+jego usunięcia w ramach porządków. Jeśli przeszkadza na karcie albo w widoku, ukryj je tam.

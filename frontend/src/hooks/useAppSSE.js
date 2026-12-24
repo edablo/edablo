@@ -9,8 +9,9 @@
 // Usage:
 //   const { updateAvailable, dismiss } = useAppSSE();
 
-import { useEffect, useState, useRef } from 'react';
+import { useEffect, useState } from 'react';
 import { versionStatus } from '../state/versionStatus';
+import { openStream } from '../state/streamReconnect';   // T2569
 
 // T1116 S6: the event that says "this tab can hear the server again".
 // A background write that dies while the tab is offline is reported by
@@ -26,59 +27,40 @@ export const AI_PROPOSAL_EVENT = 'edablo:ai-proposal';
 export function useAppSSE() {
   const [updateAvailable, setUpdateAvailable] = useState(false);
   const [version, setVersion] = useState(null);
-  const esRef = useRef(null);
 
   useEffect(() => {
     // First connect is not a RECONNECT: on mount the app has already collected
     // its jobs, and firing here would double every start-up.
     let hadDrop = false;
-    // T1431: the reconnect is a five-second TIMER, and until now nothing cancelled
-    // it. Unmount closed the socket that had already dropped and left the timer
-    // armed, so a logout inside that window opened a fresh stream for a session
-    // that no longer exists -- one nobody would ever close, because the hook that
-    // owns `esRef` is gone. `stopped` also keeps a late timer from building an
-    // EventSource after the component is unmounted.
-    let retry = null;
-    let stopped = false;
-    function connect() {
-      if (stopped) return;
-      const es = new EventSource('/api/sse/global');
-
-      es.onopen = () => {
+    // T2569: reconnecting (and cancelling a pending retry on unmount, T1431) is
+    // state/streamReconnect.js, shared by all streams.
+    const stream = openStream({
+      url: '/api/sse/global',
+      baseMs: 5000,
+      onOpen: () => {
         try { console.info('[edablo-publish] global SSE connected'); } catch { /* noop */ }
         if (hadDrop) {
           hadDrop = false;
           window.dispatchEvent(new CustomEvent(CONNECTION_RESTORED));
         }
-      };
-
-      es.addEventListener('app_update', (e) => {
-        try { const data = JSON.parse(e.data); setVersion(data.version ?? null); } catch (_) {}
-        setUpdateAvailable(true);
-        versionStatus.markAvailable();   // surface via the Topbar VersionPill (banner retired)
-      });
-
-      es.addEventListener('proposal', () => {
-        window.dispatchEvent(new CustomEvent(AI_PROPOSAL_EVENT));
-      });
-
-      es.onerror = () => {
+      },
+      onDrop: () => {
         try { console.info('[edablo-publish] global SSE dropped'); } catch { /* noop */ }
         hadDrop = true;
-        es.close();
-        if (stopped) return;
-        retry = setTimeout(connect, 5000);
-      };
+      },
+      listen: (es) => {
+        es.addEventListener('app_update', (e) => {
+          try { const data = JSON.parse(e.data); setVersion(data.version ?? null); } catch (_) {}
+          setUpdateAvailable(true);
+          versionStatus.markAvailable();   // surface via the Topbar VersionPill (banner retired)
+        });
 
-      esRef.current = es;
-    }
-
-    connect();
-    return () => {
-      stopped = true;
-      if (retry) { clearTimeout(retry); retry = null; }
-      esRef.current?.close();
-    };
+        es.addEventListener('proposal', () => {
+          window.dispatchEvent(new CustomEvent(AI_PROPOSAL_EVENT));
+        });
+      },
+    });
+    return () => stream.close();
   }, []);
 
   const dismiss = () => setUpdateAvailable(false);

@@ -17,6 +17,7 @@ from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, HTML
 # A start that cannot finish them EXITS here with the reason as the last lines of
 # the log -- no traceback, and no half-started panel.
 from .bootstrap import start as _ensure_installation
+from .legacy_names import OldHeaderNames
 _ensure_installation()
 
 from .router_auth    import router as auth_router
@@ -114,7 +115,7 @@ _sentry_on = init_sentry()
 # by itself; it removes the reconnaissance step in front of looking for one.
 # Nothing in the repo fetches it: the single hit for "openapi" outside this line is an
 # exclusion list in backend/scripts/test_route_prefixes.py, which only gets shorter.
-app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, title="EDABLO")
+app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, title="edablo")
 
 # T2444: rules that cannot be read REFUSE -- and say so. A gate that lets one of
 # these out of a route without refuse_unreadable() answered a bare 500.
@@ -482,6 +483,7 @@ class _SelectiveGZip(_GZipMW):
 
 
 app.add_middleware(_SelectiveGZip, minimum_size=2048, compresslevel=6)
+app.add_middleware(OldHeaderNames)   # T2568: LAST, so every reader sees the new names
 
 # ── Routery API ────────────────────────────────────────────────
 app.include_router(auth_router,    prefix="/api/auth")
@@ -723,7 +725,7 @@ _BUILDING_HTML = """
     }
     setTimeout(checkReady, 3000);
   </script>
-  <title>Building… — EDABLO</title>
+  <title>Building… — edablo</title>
   <style>
     *{margin:0;padding:0;box-sizing:border-box}
     body{min-height:100vh;display:flex;flex-direction:column;align-items:center;
@@ -746,7 +748,7 @@ _BUILDING_HTML = """
     <svg viewBox="0 0 24 24"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
   </div>
   <h1>Build in progress</h1>
-  <p>EDABLO is being updated. This takes about 15–30 seconds.</p>
+  <p>edablo is being updated. This takes about 15–30 seconds.</p>
   <div class="spinner"></div>
   <small>Page will refresh automatically.</small>
 </body>

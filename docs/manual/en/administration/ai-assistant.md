@@ -48,12 +48,26 @@ Ask for it: "Set booking BK-2026-2001 to Returned." The assistant shows a card w
 |---|---|
 | **Apply** | Writes the change in your name. Your rights are checked as always. |
 | **Reject** | Throws the proposal away |
-| **Undo** | Takes an applied change back |
+| **Undo** | Takes an applied change back. When it fails, for example without a network, you can press it again |
 | **Undo what was applied** | After a failure in the middle: takes back the part that worked |
 
 One card holds at most 10 changes. If a value changed since the card was made, the card tells you. The history of the record shows your name with the note that AI was used.
 
-The assistant refuses what you could not do by hand, and says why: fields that you may only read, formulas and other computed fields, records that you cannot open, and new records where no page in your menu lets you add one. It also cannot add files.
+The assistant refuses what you could not do by hand, and says why: fields that you may only read, formulas and other computed fields, records that you cannot open, and new records where no page in your menu lets you add one.
+
+### Let it copy or remove files
+
+- "Copy the photos from damage report 12 to booking BK-2026-2001."
+- "Remove old-contract.pdf from this customer."
+
+The card names every file, the record it comes from and the record that gets it. **Apply** and **Undo** work as for any other change.
+
+- Files that are already in the record stay. The same file is not added twice; the card says which ones are already there.
+- You must be able to open both records and to edit the file field that changes. A limit of files per field is kept.
+- The files are taken as they are when you click **Apply**. If a file is no longer in the first record, nothing is changed and the card says so.
+- Removing a file from one record leaves it in the others.
+- When somebody changed the files of the record after **Apply**, **Undo** does not overwrite that. It tells you.
+- The assistant cannot upload a new file. Add it in the file field yourself.
 
 ![A proposed change to a booking, waiting for Apply or Reject](../../../screenshots/admin-assistant-change.png)
 

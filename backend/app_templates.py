@@ -373,6 +373,14 @@ def validate_template(tpl):
             for c in p.get('columns') or []:
                 if cols is not None and c not in cols:
                     problems.append(f'{where}: column "{c}" is not a field of "{p["list"]}"')
+            for s in p.get('sort') or []:
+                if cols is not None and not (isinstance(s, dict) and s.get('field') in cols):
+                    problems.append(f'{where}: sort needs {{field, desc}} with a field of "{p["list"]}"')
+            for f, px in (p.get('widths') or {}).items():
+                if cols is not None and (f not in cols or not isinstance(px, int)):
+                    problems.append(f'{where}: widths needs pixels for a field of "{p["list"]}"')
+            if p.get('rowHeight', 0) not in (0, 1, 2, 4, 6):
+                problems.append(f'{where}: rowHeight is 0, 1, 2, 4 or 6')
         elif isinstance(p.get('pageConfig'), dict):
             # an inline layout (what export_app_template.py writes): placeholders
             # are {{table:<tableKey>}} and {{field:<tableKey>__<fieldKey>}}
@@ -588,11 +596,13 @@ def plan(tpl, lang='en', taken_names=(), today=None, me=None, with_rows=True):
 _LIST_HEADER = {'visible': False, 'title': '', 'frameStyle': 'none', 'bgColor': 'none', 'buttons': []}
 
 
-def list_page_config(table_id, column_field_ids, label, tag):
+def list_page_config(table_id, column_field_ids, label, tag, sort=(), widths=None, row_height=0):
     """A plain one-table page: a full-width data widget in table view. Used for
     the supporting tables of a bundle (customers, categories) that no page
     template covers -- the same shape the shipped page templates use for their
-    own list widget, so it is a layout the schema already accepts."""
+    own list widget, so it is a layout the schema already accepts.
+    `sort` = [(field id, descending)], `widths` = {field id: px}, `row_height` as in the
+    panel: 0 = one line."""
     cols = [f'field_{int(fid)}' for fid in column_field_ids]
     return {
         '_v': 3,
@@ -606,10 +616,13 @@ def list_page_config(table_id, column_field_ids, label, tag):
                     'shared': {'databaseId': 'baserow', 'tableId': str(int(table_id))},
                     'views': [{
                         'viewId': f'vw_{tag}', 'name': label, 'type': 'table',
-                        'userFilter': {}, 'visibleFields': [], 'sort': [], 'group': [],
+                        'userFilter': {}, 'visibleFields': [], 'group': [],
+                        'sort': [{'id': f'field_{int(fid)}', 'desc': desc} for fid, desc in sort],
                         'typeConfig': {'allowUserSearch': True,
                                        'columns': {c: {'visible': True} for c in cols},
-                                       'colOrder': cols}}],
+                                       'colOrder': cols,
+                                       **({'colWidths': {f'field_{int(f)}': px for f, px in widths.items()}} if widths else {}),
+                                       **({'rowHeight': row_height} if row_height else {})}}],
                     'viewAccess': {'enabledTypes': ['table'], 'defaultViewId': f'vw_{tag}',
                                    'allowUserSwitch': False}}]}}]}]}
 
@@ -635,7 +648,9 @@ def build_page_config(tpl, page, tids, fids, tag, lang='en'):
     tk = page['list']
     index = _field_index(tpl)
     cols = page.get('columns') or list(index[tk].keys())[:6]
-    return list_page_config(tids[tk], [fids[(tk, c)] for c in cols], tr(page.get('label'), lang), tag)
+    sort = [(fids[(tk, s['field'])], bool(s.get('desc'))) for s in page.get('sort') or []]
+    return list_page_config(tids[tk], [fids[(tk, c)] for c in cols], tr(page.get('label'), lang), tag, sort,
+                            {fids[(tk, f)]: px for f, px in (page.get('widths') or {}).items()}, page.get('rowHeight') or 0)
 
 
 # ------------------------------------------------------------------ preview --

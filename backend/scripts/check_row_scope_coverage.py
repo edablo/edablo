@@ -258,6 +258,9 @@ REGISTER = {
         "background job over file cells; no caller, no response.",
     "backend/health_scan.py":
         "tenant-wide health probe (owner-gated detail); counts and reachability, not rows.",
+    "backend/proposal_finish.py":
+        "T2574: COUNT(*) of the rows a table was born with, for a table the proposal itself "
+        "created; no row content leaves the server.",
     "backend/proposal_inverse.py":
         "T2097: MAX(id), COUNT(*) and an id-exists check to bind a reported inverse "
         "to its proposal; no row content leaves the server.",

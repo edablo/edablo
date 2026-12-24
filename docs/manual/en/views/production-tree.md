@@ -43,7 +43,7 @@ List the operations in the order the work is done.
 
 | Setting | What it does | Default |
 |---|---|---|
-| **Detect** | **Finds every field that has a sibling named "<field> status"** and adds it as an operation. Operations named Part order, Material order, Laser cutting, Bending, Cut to size, Turning, Welding, Milling, Drilling and tapping, 3D printing, Galvanizing, Painting and Assembly come in this order with a ready icon; the first two are orders. | |
+| **Detect** | **Finds every field that has a sibling named `<field> status`** and adds it as an operation. Operations named Part order, Material order, Laser cutting, Bending, Cut to size, Turning, Welding, Milling, Drilling and tapping, 3D printing, Galvanizing, Painting and Assembly come in this order with a ready icon; the first two are orders. | |
 | **Add** | Adds an empty operation. | |
 | **Operation marker** | How operations are marked everywhere: **Icon**, **Colour** or **Icon in colour**. | **Icon** |
 | **Finished when the status is** | The status value that means finished. Empty means that any filled status is finished. | empty |

@@ -68,7 +68,7 @@ def must_not_resolve(host, port):
 
 
 # -- Verify 1: the ticket's list --------------------------------------------
-refused("https://n8n.own.test/webhook/x", "EDABLO infrastructure", must_not_resolve)
+refused("https://n8n.own.test/webhook/x", "edablo infrastructure", must_not_resolve)
 refused("https://dev.own.test/x", "infrastructure", must_not_resolve)
 refused("http://example.com", "https://")
 refused("https://127.0.0.1/", "private or internal")

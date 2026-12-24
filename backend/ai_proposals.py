@@ -557,7 +557,7 @@ def _refusal(pid, to, allowed_from, state, release):
 
 
 def transition(tenant_id, pid, to, *, by, inverse_ops=None, error=None, reason=None, probe=None,
-               release=False, superseded_by=None):
+               release=False, superseded_by=None, proposal=None):
     """Move one proposal from its current state to `to`, atomically.
     Raises KeyError (absent), TransitionError (wrong state), ValueError (bad body).
 
@@ -576,7 +576,9 @@ def transition(tenant_id, pid, to, *, by, inverse_ops=None, error=None, reason=N
     The backup of a high-risk proposal is attached AFTER this lock (store_backup).
     T2247: `superseded` (from `proposed` only) stores `superseded_by` -- the ids of the
     proposals that replaced this one, already checked by the caller; [] when a person
-    closed it because its changes are in place by other means."""
+    closed it because its changes are in place by other means.
+    T2575: `proposal` (with `applying`) = the ops made anew from the records of now
+    (ai_file_ops.refresh); stored with the lock, so the Undo is checked against them."""
     if to not in STATUSES:
         raise ValueError("status must be one of %s" % ", ".join(STATUSES))
     if release and to != "failed":
@@ -588,7 +590,7 @@ def transition(tenant_id, pid, to, *, by, inverse_ops=None, error=None, reason=N
         inverse_ops = None
     if inverse_ops is not None:
         validate_inverse_ops(inverse_ops)
-    floor = None
+    floor = reset = None
     serialize = False
     if to == "applying" or inverse_ops is not None:
         from . import proposal_inverse
@@ -597,7 +599,8 @@ def transition(tenant_id, pid, to, *, by, inverse_ops=None, error=None, reason=N
         # Absent or in the wrong state: the compare-and-set below answers 404/409.
         if row and row[0] in allowed_from:
             if to == "applying":
-                floor = proposal_inverse.capture_floor(row[1], probe)
+                reset = proposal
+                floor = proposal_inverse.capture_floor(proposal or row[1], probe)
                 serialize = schema_ops(row[1])
             elif row[0] == "applying":
                 inverse_ops = proposal_inverse.check_against(
@@ -607,7 +610,6 @@ def transition(tenant_id, pid, to, *, by, inverse_ops=None, error=None, reason=N
                 inverse_ops = None   # failed on an `applied` row: its stored inverses stay
     # T2519: a package that was (partly) resolved gets the ops as proposed back when it
     # returns to `proposed` or is applied again -- names, not the ids of a run that is gone.
-    reset = None
     if to in ("applying", "proposed"):
         from . import proposal_package
         cur_row = row if to == "applying" else _stored(tenant_id, pid)

@@ -92,9 +92,16 @@ const pushAction = (a) => { undoStack.push({ ...a, sub: a.sub || getPagePath() }
 async function _undoOne() {
   const a = undoStack.pop();
   if (!a) return false;
+  const at = undoStack.length;
   try { const r = a.undo && a.undo(); if (r && typeof r.then === 'function') await r; }
-  catch { showToast('Undo failed - change not saved.'); }
-  redoStack.push(a); emit(); return true;
+  catch (e) {
+    showToast(e?.undoMessage || 'Undo failed - change not saved.');
+    // A final step has no Redo to come back through: it stays where it was, to be tried
+    // again. false = not taken back, so a jump over several steps stops here.
+    if (a.final && !e?.undoDone) { undoStack.splice(Math.min(at, undoStack.length), 0, a); emit(); return false; }
+  }
+  if (!a.final) redoStack.push(a);   // T2574: an AI proposal taken back is closed; it is applied again from a new one
+  emit(); return true;
 }
 async function _redoOne() {
   const a = redoStack.pop();
@@ -191,12 +198,15 @@ function patchItems(items, useNew, ctx) {
 }
 
 export const undoStore = {
-  // generic action: { label?, op?, sub?, full?, kind?, undo, redo }
+  // generic action: { label?, op?, sub?, full?, kind?, final?, undo, redo }
+  // final (T2574) = no Redo after its Undo. An undo may throw an error with
+  // `undoMessage`: that sentence is shown instead of the general one
+  // (`undoDone`: only a note, the change IS taken back).
   // op = icon key for the history menu, full = the untruncated object list for
   // its tooltip (a batch names two widgets/rows and counts the rest).
   recordAction(action) {
     if (action && (action.undo || action.redo)) {
-      pushAction({ undo: action.undo, redo: action.redo, label: action.label || 'Change', op: action.op || null, sub: action.sub, full: action.full || null, kind: action.kind || 'data', ts: Date.now() });
+      pushAction({ undo: action.undo, redo: action.redo, label: action.label || 'Change', op: action.op || null, sub: action.sub, full: action.full || null, kind: action.kind || 'data', final: !!action.final, ts: Date.now() });
     }
   },
   // convenience for cell / fill / paste edits

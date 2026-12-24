@@ -16,7 +16,7 @@
 #     stored, so a change the person could not make by hand is refused with its reason
 #     instead of failing later on Apply: the table must be one this user reaches
 #     (T1953), a field one they see (roleAccess incl. transitive, T1100) and may write
-#     (editRoles, T112), not computed, not a file; an updated row must be inside the
+#     (editRoles, T112), not computed (files: ai_file_ops.py, T2575); an updated row must be inside the
 #     user's row boundary (T1744, read through get_table_record = 404 otherwise); a new
 #     record needs a widget in the user's menu that lets them add records (the same
 #     _require_widget_op the POST /rows route runs, T1102) -- its page/widget travel
@@ -41,6 +41,7 @@ import hashlib
 from fastapi import HTTPException
 
 from . import ai_data_tools as dt
+from . import ai_file_ops
 from .ai_data_tools import ToolError
 
 DATA_KINDS = ("row.update", "row.create")
@@ -51,7 +52,7 @@ _ADD_OPS = [("allowAddRow", "allowAdd"), ("allowCreateRecord", "allowAdd")]
 _DELETE_WORDS = ("delete", "remove", "destroy")
 _NO_DELETE = ("deleting records is not something the assistant does -- the person deletes "
               "the record in the panel themselves")
-_NO_STRUCTURE = ("only records can be changed here (action 'update' or 'create'); tables, fields, "
+_NO_STRUCTURE = ("only records can be changed here (action 'update', 'create', 'copy_files' or 'remove_files'); tables, fields, "
                  "pages and the menu are changed in the assistant's Designer mode, by a designer")
 NEXT = ("Nothing was changed yet. The person sees a card in this chat listing every change "
         "(was -> will be) and applies or rejects it there. Tell them so in one sentence; "
@@ -64,10 +65,15 @@ DESCRIPTION = (
     "with each change (was -> will be) and applies or rejects it there; you never apply. "
     "proposal = {summary: one short sentence in the person's language, changes: [ "
     "{action:'update', table:<name or id>, id:<record id from edablo_search>, values:{<field name>: <new value>}} "
-    "| {action:'create', table:<name or id>, values:{<field name>: <value>}} ]}, at most %d changes. "
+    "| {action:'create', table:<name or id>, values:{<field name>: <value>}} "
+    "| {action:'copy_files', table, id, field:<file field that gets them>, from:{table, id, field}, "
+    "files:[<file name>, ...] or left out for all of them} "
+    "| {action:'remove_files', table, id, field, files:[<file name>, ...] or 'all'} ]}, at most %d changes. "
     "Values: text and numbers as is; a select by its option text; a date as YYYY-MM-DD; a checkbox "
     "true/false; a link field as a list of record ids of the linked table. Only fields edablo_tables "
-    "shows without read_only, never files. Deleting records and changing tables, fields, pages or the "
+    "shows without read_only; a file field only with copy_files / remove_files (files already there "
+    "stay, none is added twice; to move files, copy and remove them in one proposal; a new file "
+    "is uploaded by the person). Deleting records and changing tables, fields, pages or the "
     "menu are refused here. Read the record first (edablo_search / edablo_record), so the person "
     "sees the right one. If the answer lists reasons, fix them and propose again. "
     "user_request = the person's words (only their sha256 is kept)." % MAX_CHANGES)
@@ -100,6 +106,8 @@ def write_shape(uidt, v):
         if isinstance(v, list):
             return [x.get("id") if isinstance(x, dict) else x for x in v]
         return [] if v in (None, "") else v
+    if uidt == "Attachment":
+        return ai_file_ops.cell(v)   # T2575
     if uidt in ("User", "Collaborator", "MultipleCollaborators"):
         if isinstance(v, list):
             return [{"id": x.get("id")} if isinstance(x, dict) else {"id": x} for x in v]
@@ -155,7 +163,7 @@ def _resolve_values(current, tid, title, fields, values, where, reasons):
             reasons.append("%s: field '%s' is computed (%s) and cannot be written" % (where, ftitle, uidt))
             ok = False
         elif uidt == "Attachment":
-            reasons.append("%s: field '%s' holds files -- files are added in the panel, by hand"
+            reasons.append("%s: field '%s' holds files -- use action 'copy_files' or 'remove_files'; a new file is uploaded by the person"
                            % (where, ftitle))
             ok = False
         elif str(f.get("id")) in blocked:
@@ -235,6 +243,11 @@ def build(current, prop):
         if action in _DELETE_WORDS:
             reasons.append("%s: %s" % (where, _NO_DELETE))
             continue
+        if action in ai_file_ops.ACTIONS:   # T2575
+            got = ai_file_ops.step(current, dict(c, action=action), where, reasons)
+            if got:
+                ai_file_ops.add_to(ops, lines, current, got, where, reasons, _UPDATE_EP)
+            continue
         if action not in ("update", "create"):
             reasons.append("%s: action %r -- %s" % (where, c.get("action"), _NO_STRUCTURE))
             continue
@@ -284,6 +297,10 @@ def build(current, prop):
                         "payload": payload})
             lines.append({"action": "create", "table": title, "tableId": tid,
                           "fields": [{"field": k, "was": "", "will": _show(v)} for k, v in payload.items()]})
+    for op, ln in zip(ops, lines):
+        if ln["action"] == "files":   # the record as a whole: stage rules, locks
+            _validate(current, op["target"]["tableId"], op["payload"], op["target"]["rowId"],
+                      "%s %s" % (ln["table"], ln["record"]), reasons)
     if reasons:
         raise ToolError("Not proposed -- nothing was stored. Reasons:\n- " + "\n- ".join(reasons))
     return ops, lines
@@ -305,7 +322,7 @@ def propose(current, a):
     try:
         # T2248: the record names read above go with the proposal, so the review page says
         # record "B02" and not a row number (ops and lines are built in step, one each).
-        labels = {i: ln.get("record") for i, ln in enumerate(lines) if ln.get("action") == "update"}
+        labels = {i: ln.get("record") for i, ln in enumerate(lines) if ln.get("action") in ("update", "files")}
         r = ai_tools._run(rb.propose_core(body, current, lambda pid: rb.PREVIEW_PATH + pid, data_only=True,
                                           row_labels=labels))
     except HTTPException as e:

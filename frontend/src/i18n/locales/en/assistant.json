@@ -116,7 +116,11 @@
     "undoApplied": "Undo what was applied",
     "unreadable": "This proposal could not be read. Try again.",
     "generic": "Something went wrong.",
-    "appliedMoved": "Applied. {{fields}} had changed since the proposal; Undo restores the value it had just before."
+    "appliedMoved": "Applied. {{fields}} had changed since the proposal; Undo restores the value it had just before.",
+    "filesAdd": "add {{files}}",
+    "filesRemove": "remove {{files}}",
+    "filesFrom": "from",
+    "filesThere": "Already there: {{files}}"
   },
   "thread": {
     "loading": "Loading...",

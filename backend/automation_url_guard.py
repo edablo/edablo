@@ -121,7 +121,7 @@ def check_step_url(field, own_base=None, resolve=None):
     if host in _wug._LOCAL_NAMES or host.endswith(_wug._LOCAL_SUFFIXES):
         raise StepUrlRefused(bad + "it points at a local host name.")
     if _wug._host_is_ours(host):
-        raise StepUrlRefused(bad + "%s belongs to edablo/Northwind infrastructure. "
+        raise StepUrlRefused(bad + "%s belongs to edablo infrastructure. "
                              "To send mail use the step Send email (edablo)." % host)
     literal = True
     try:
