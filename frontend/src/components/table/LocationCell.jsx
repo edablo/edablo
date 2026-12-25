@@ -24,7 +24,7 @@ export default function LocationCell({
   return (
     <td style={{ width: cell.column.getSize(), height: rowPx, padding: 0, position: 'relative', ...cellHL, ...(frozenLeft != null ? { position:'sticky', left:frozenLeft, zIndex:5, background:'var(--canvas)', boxShadow:'var(--shadow-frozen)' } : {}) }}
       {...cellDA}>
-      <div data-location-cell="1"
+      <div data-location-cell="1" data-cell-open=""
         onClick={e => { if (isCursorOnlyClick(e)) return; /* T988 S3: modifier+click = cursor only */ if (locked && !hasVal) return; setOpen(true); }}
         style={cellBox({ height:'100%', cursor: (locked && !hasVal) ? 'default' : 'pointer', minWidth: 0 })}>
         <LocationChip raw={raw} textCls="text-xs" />

@@ -21,7 +21,7 @@ export default function ChecklistCell({
   return (
     <td ref={tdRef} style={{ width: cell.column.getSize(), height: rowPx, padding: 0, position: 'relative', ...cellHL, ...(frozenLeft != null ? { position:'sticky', left:frozenLeft, zIndex:5, background:'var(--canvas)', boxShadow:'var(--shadow-frozen)' } : {}) }}
       {...cellDA}>
-      <div data-checklist-cell="1" onClick={e => { if (!isCursorOnlyClick(e) && !dead) setOpen(true); }}
+      <div data-checklist-cell="1" data-cell-open="" onClick={e => { if (!isCursorOnlyClick(e) && !dead) setOpen(true); }}
         style={cellBox({ height:'100%', cursor: dead ? 'default' : 'pointer', minWidth: 0 })}>
         <ChecklistSummary value={raw} />
       </div>
