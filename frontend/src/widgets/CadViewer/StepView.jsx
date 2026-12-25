@@ -59,6 +59,7 @@ import { zoomLabelUnder } from './measure';
 import { createViewTween, StdViewBar } from './stdViews';
 import { createCameraRig, attachZoomToCursor } from './cadCamera';
 import { MESH_EXTS, parseMeshFile } from './meshLoaders';   // T116-S12/S13 mesh formats (moved out, T2222 follow-up)
+import { createSection } from './sectionCaps';
 import { buildScene, attachEdges } from './stepScene';   // scene building (moved out, T2321)
 import { needsDerivative, loadDerivative, preparingText } from './stepDerivative';   // T2321 large STEP via server GLB
 import { postStepThumbnail, attachmentThumbUrl, STEP_MAX_BYTES } from '../../utils/attachmentThumb';
@@ -80,6 +81,7 @@ const BLOCK_BYTES = STEP_MAX_BYTES;
 const PARSE_TIMEOUT_MS = 90000;          // terminate the occt worker if it hangs on a pathological STEP
 const MEASURE_COLOR = 0xffb020;          // amber — visible on any background
 const SNAP_PX = 12;                      // snap radius in screen pixels (zoom-independent)
+const SIGHT_TRIES = 4;                   // T2598: each sight check reads every triangle, so ask few
 const CLICK_PX = 5;                      // pointerup within this of pointerdown = click, not orbit
 const MARKER_PX = 3.5;                   // T2236: measure marker radius in screen pixels (zoom-independent)
 const SNAP_RANK = { vertex: 0, midpoint: 1, center: 2, edge: 3, surface: 4 };
@@ -134,7 +136,7 @@ function captureThumbnailIfMissing(alive, renderer, scene, camera, canvas, bgHex
 // the on-canvas distance labels. Reads only what StepView built above it (scene/camera/canvas/
 // groups/engine/render), so it lives at module level and returns the controller.
 // T2222: getCamera()/unitsPerPx() instead of a fixed camera — the active one can be ortho.
-function createMeasureController({ scene, getCamera, unitsPerPx, canvas, modelGroup, edgeGroup, engine, snapRef, labelLayer, render }) {
+function createMeasureController({ scene, getCamera, unitsPerPx, canvas, engine, snapRef, labelLayer, render }) {
   // ── measure layer (T116-S3/S10) ───────────────────────────────────────────
   const measureGroup = new THREE.Group();
   scene.add(measureGroup);
@@ -172,17 +174,28 @@ function createMeasureController({ scene, getCamera, unitsPerPx, canvas, modelGr
   };
   // Nearest ENABLED snap under the pointer (priority vertex>midpoint>center>edge),
   // else the raw surface hit. Candidates limited to SNAP_PX screen radius.
+  // T2597: the raycaster does not know the section -- what it cuts away is not there to catch.
+  // T2600: its filled faces and their outlines are there, like any other surface and edge.
+  const hidden = (v) => engine.clip.hides(v);
+  const surfaceAt = () => raycaster.intersectObjects(engine.clip.surfaces(), false).find((h) => !hidden(h.point));
+  // T2598: in sight = no surface between the camera and the point (a hole on the far side is not).
+  const inSight = (v) => {
+    const s = v.clone().project(getCamera());
+    raycaster.setFromCamera(ndc.set(s.x, s.y), getCamera());
+    const front = surfaceAt();
+    return !front || front.distance > v.clone().sub(raycaster.ray.origin).dot(raycaster.ray.direction) - engine.radius * 1e-4;
+  };
   const pick = (e) => {
     const rect = canvas.getBoundingClientRect();
     const px = e.clientX - rect.left, py = e.clientY - rect.top;
     ndc.set((px / rect.width) * 2 - 1, -(py / rect.height) * 2 + 1);
     raycaster.setFromCamera(ndc, getCamera());
-    const hits = raycaster.intersectObjects(modelGroup.children, false);
-    if (!hits.length) return null;
-    const hit = hits[0];
+    const hit = surfaceAt();
+    if (!hit) return null;
     const en = snapRef.current;
     const cands = [{ point: hit.point.clone(), type: 'surface', dpx: 0 }];
     const consider = (v, type) => {
+      if (hidden(v)) return;
       const s = projectPx(v, rect);
       const d = Math.hypot(s.x - px, s.y - py);
       if (d < SNAP_PX) cands.push({ point: v.clone(), type, dpx: d });
@@ -197,9 +210,8 @@ function createMeasureController({ scene, getCamera, unitsPerPx, canvas, modelGr
     // edge / midpoint — nearest feature edge
     if (en.edge || en.midpoint) {
       raycaster.params.Line.threshold = unitsPerPx(hit.distance, rect.height) * SNAP_PX;
-      const eHits = raycaster.intersectObjects(edgeGroup.children, false);
-      if (eHits.length) {
-        const eh = eHits[0];
+      const eh = raycaster.intersectObjects(engine.clip.edges(), false).filter((h) => !hidden(h.point)).slice(0, SIGHT_TRIES).find((h) => inSight(h.point));
+      if (eh) {
         if (en.edge) consider(eh.point.clone(), 'edge');
         if (en.midpoint && eh.index != null && eh.object.geometry?.attributes?.position) {
           const p = eh.object.geometry.attributes.position;
@@ -214,7 +226,8 @@ function createMeasureController({ scene, getCamera, unitsPerPx, canvas, modelGr
     if (en.center) for (const c of engine.centers) consider(c.point, 'center');
 
     cands.sort((x, y) => (SNAP_RANK[x.type] - SNAP_RANK[y.type]) || (x.dpx - y.dpx));
-    return cands[0];
+    // T2598: asked in order; none of the first few in sight -> the surface point itself.
+    return cands.slice(0, SIGHT_TRIES).find((c) => c.type === 'surface' || inSight(c.point)) || cands.find((c) => c.type === 'surface');
   };
 
   const measure = {
@@ -412,33 +425,12 @@ export default function StepView({ url, name, fileName, size, downloadUrl, fileS
     controls.addEventListener('start', stopAnim);   // user grabs the model → stop the tween
 
     const measure = createMeasureController({
-      scene, getCamera: () => camera, unitsPerPx: rig.unitsPerPx, canvas, modelGroup, edgeGroup, engine, snapRef, labelLayer, render,
+      scene, getCamera: () => camera, unitsPerPx: rig.unitsPerPx, canvas, engine, snapRef, labelLayer, render,
     });
     engine.measure = measure;
 
-    // ── section / clipping plane (T116-S4) ─────────────────────────────────────
-    // A single world-space plane (fixed to the model, so it stays put while you
-    // orbit) applied to every mesh + edge material. Cap-filling the cut is skipped
-    // (needs stencil/CSG — optional polish); DoubleSide already shows the interior.
-    const clipPlane = new THREE.Plane(new THREE.Vector3(-1, 0, 0), 0);
-    const clip = {
-      on: false,
-      apply(on) {
-        const setMat = (o) => {
-          const m = o.material; if (!m) return;
-          (Array.isArray(m) ? m : [m]).forEach((x) => { if (x) { x.clippingPlanes = on ? [clipPlane] : []; x.needsUpdate = true; } });
-        };
-        modelGroup.traverse(setMat); edgeGroup.traverse(setMat);
-        this.on = on; render();
-      },
-      // keep axis<=pos (flip → axis>=pos)
-      update(axis, flip, pos) {
-        const n = new THREE.Vector3(); n[axis] = flip ? 1 : -1;
-        clipPlane.normal.copy(n);
-        clipPlane.constant = flip ? -pos : pos;
-        render();
-      },
-    };
+    // ── section (T116-S4) with filled cut faces (T2600) ── sectionCaps.js
+    const clip = createSection({ scene, modelGroup, edgeGroup, engine, canvas, render });
     engine.clip = clip;
 
     let downXY = null;
@@ -455,7 +447,7 @@ export default function StepView({ url, name, fileName, size, downloadUrl, fileS
       downXY = null;
     };
     const onKeyDown = (e) => { if (e.key === 'Escape' && measure.on && measure.first) { e.stopPropagation(); measure.escape(); } };
-    const disposeZoomToCursor = attachZoomToCursor({ mount, canvas, controls, getCamera: () => camera, modelGroup, isClipped: (pt) => clip.on && clipPlane.distanceToPoint(pt) < 0 });   // T2236
+    const disposeZoomToCursor = attachZoomToCursor({ mount, canvas, controls, getCamera: () => camera, surfaces: clip.surfaces, isClipped: clip.hides });   // T2236
     canvas.addEventListener('pointerdown', onPointerDown);
     canvas.addEventListener('pointermove', onPointerMove);
     canvas.addEventListener('pointerup', onPointerUp);
@@ -553,6 +545,7 @@ export default function StepView({ url, name, fileName, size, downloadUrl, fileS
     return () => {
       cancelled = true;
       disposeDerivative?.();
+      clip.dispose();
       stopAnim();
       ro.disconnect();
       controls.removeEventListener('change', render);

@@ -105,17 +105,17 @@ export function createCameraRig({ persp, controls, light, scene, onChange }) {
 // target along the view axis to the depth of the surface under the cursor: the view does not
 // change (the target stays on the view axis) and each step is a fraction of the distance to what
 // the user points at. Ortho zooms by frustum, so it needs no anchor. Returns the teardown.
-export function attachZoomToCursor({ mount, canvas, controls, getCamera, modelGroup, isClipped }) {
+export function attachZoomToCursor({ mount, canvas, controls, getCamera, surfaces, isClipped }) {
   controls.zoomToCursor = true;
   const ray = new THREE.Raycaster();
   const ndc = new THREE.Vector2();
   const onWheel = (e) => {
     const camera = getCamera();
-    if (e.target !== canvas || !camera.isPerspectiveCamera || !modelGroup.children.length) return;
+    if (e.target !== canvas || !camera.isPerspectiveCamera || !surfaces().length) return;
     const rect = canvas.getBoundingClientRect();
     ndc.set(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
     ray.setFromCamera(ndc, camera);
-    const hit = ray.intersectObjects(modelGroup.children, false).find((h) => !isClipped?.(h.point));   // skip what a section hides
+    const hit = ray.intersectObjects(surfaces(), false).find((h) => !isClipped?.(h.point));   // skip what a section hides
     if (!hit) return;
     const fwd = camera.getWorldDirection(new THREE.Vector3());
     const depth = hit.point.clone().sub(camera.position).dot(fwd);
