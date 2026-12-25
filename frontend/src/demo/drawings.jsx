@@ -6,7 +6,7 @@
 // the chat): 48 x 48 box shown at 64 px, nothing filled, stroke 1.9 with round
 // caps and joins, one detail in a second colour. The two colours are the ones
 // he saw and approved, one pair for light and one for dark.
-// Only demos that exist have an entry. A demo names its drawing in its entry
+// Only demos that exist (or are about to: retreat, T2606) have an entry. A demo names its drawing in its entry
 // (backend/demo_site.py: 'drawing'); a name that is not here leaves the place
 // empty, so a new demo never borrows another one's picture.
 import { useTheme } from '../context/ThemeContext';
@@ -34,6 +34,15 @@ const DRAWINGS = {
       <path d="M9 41V14l14-7v34M23 18h16v23M5 41h38" />
       <path d="M14 18h4M14 25h4M14 32h4" />
       <path stroke={accent} d="M29 41v-8h5v8M29 25h5" />
+    </>
+  ),
+  retreat: (accent) => (
+    <>
+      <circle cx="24" cy="10" r="4" />
+      <path d="M24 17c-4 0-6 3-6 7v6M24 17c4 0 6 3 6 7v6" />
+      <path d="M18 22l-8 9M30 22l8 9" />
+      <path d="M18 30c-6 1-10 3-10 6 0 2 3 3 7 2l18-5M30 30c6 1 10 3 10 6 0 2-3 3-7 2l-6-1.6" />
+      <path stroke={accent} d="M12 43h24" />
     </>
   ),
 };
