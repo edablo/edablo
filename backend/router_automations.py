@@ -329,19 +329,25 @@ def list_automations(current=Depends(get_current_user)):
             "integrationId": res["integration_id"]}
 
 
+def new_workflow(res, tenant_id, name) -> dict:
+    """An empty automation with its bot. Also the installer of app templates (T2593)."""
+    wf = _br_j(f"/api/automation/{res['app_id']}/workflows/", "POST", {"name": name}, raise_400_as_422=True)
+    wf = _aig.owner_gets_failures(_br_j, tenant_id, res, wf)   # T2469
+    try:
+        # T206: provision the workflow's bot identity + integration up front.
+        _wf_bot_integration(res, tenant_id, wf.get("id"), wf.get("name"))
+    except Exception as e:
+        print(f"[T206] bot provisioning failed for new wf {wf.get('id')}: {e}")
+    return wf
+
+
 @router.post("")
 @router.post("/")
 def create_automation(req: CreateWorkflowReq, current=Depends(get_current_user)):
     _require_workspace(current)
     res = _resolve(current["tenant_id"])
     name = (req.name or "Automation").strip() or "Automation"
-    wf = _br_j(f"/api/automation/{res['app_id']}/workflows/", "POST", {"name": name}, raise_400_as_422=True)
-    wf = _aig.owner_gets_failures(_br_j, current["tenant_id"], res, wf)   # T2469
-    try:
-        # T206: provision the workflow's bot identity + integration up front.
-        _wf_bot_integration(res, current["tenant_id"], wf.get("id"), wf.get("name"))
-    except Exception as e:
-        print(f"[T206] bot provisioning failed for new wf {wf.get('id')}: {e}")
+    wf = new_workflow(res, current["tenant_id"], name)
     audit.log_change("automation.create", None, None,
                      {"workflowId": wf.get("id"), "name": wf.get("name")},
                      current=current, source="automation-config")
@@ -404,23 +410,29 @@ def update_automation(wf_id: int, req: UpdateWorkflowReq,
     return wf
 
 
+def drop_workflow(tenant_id, wf_id):
+    """Deletes an automation with its mail keys and its bot -> (keys revoked, keys not
+    revoked, keys unread). Also the undo of app templates (T2593)."""
+    # T2407: every mail step takes its key with it, as delete_node does -- BEFORE
+    # the delete, because afterwards the node config (the only copy) is gone.
+    keys = _collect_email_keys(wf_id)     # read first: after the delete the config is gone
+    _br_j(f"/api/automation/workflows/{wf_id}/", "DELETE")
+    revoked, key_failed = _revoke_collected(keys, tenant_id)   # T2448: only after the delete worked
+    try:
+        # T206: kill-switch -- the bot account is kept (created_by keeps
+        # rendering on historical rows) but can no longer act.
+        _bid.deactivate_automation_bot(tenant_id, wf_id)
+    except Exception as e:
+        print(f"[T206] bot deactivation failed wf={wf_id}: {e}")
+    return revoked, key_failed, keys is None   # T2450: the mail keys could not be read -- they may still be live
+
+
 @router.delete("/{wf_id}")
 def delete_automation(wf_id: int, current=Depends(get_current_user)):
     _require_workspace(current)
     res = _resolve(current["tenant_id"])
     _assert_wf_in_tenant(wf_id, res["app_id"])
-    # T2407: every mail step takes its key with it, as delete_node does -- BEFORE
-    # the delete, because afterwards the node config (the only copy) is gone.
-    keys = _collect_email_keys(wf_id)     # read first: after the delete the config is gone
-    _br_j(f"/api/automation/workflows/{wf_id}/", "DELETE")
-    revoked, key_failed = _revoke_collected(keys, current["tenant_id"])   # T2448: only after the delete worked
-    try:
-        # T206: kill-switch -- the bot account is kept (created_by keeps
-        # rendering on historical rows) but can no longer act.
-        _bid.deactivate_automation_bot(current["tenant_id"], wf_id)
-    except Exception as e:
-        print(f"[T206] bot deactivation failed wf={wf_id}: {e}")
-    unread = keys is None   # T2450: the mail keys could not be read -- they may still be live
+    revoked, key_failed, unread = drop_workflow(current["tenant_id"], wf_id)
     audit.log_change("automation.delete", None, None, {"workflowId": wf_id, "keysRevoked": revoked, "keysNotRevoked": key_failed, "keysUnread": unread},
                      current=current, source="automation-config")
     return {"ok": True, **({"keysNotRevoked": key_failed} if key_failed else {}), **({"keysUnread": True} if unread else {})}
@@ -519,6 +531,22 @@ def create_node(wf_id: int, req: CreateNodeReq,
     return node
 
 
+def checked_service(res, tenant, wf, wf_id, node_id, service) -> dict:
+    """The settings of a step after every guard, ready to be saved. Also for app templates (T2593)."""
+    service = _arr.repair_service(service, wf, lambda: _br_j(f"/api/automation/workflow/{wf_id}/nodes/"))   # T2489, T2495
+    _guard_service_table(service, tenant)   # isolation: table must be ours
+    _atg.refuse_machine_target(service, tenant, wf_id, node_id)   # T2459: no writes to the registry
+    _afc.refuse_unknown_functions(service)  # T2205: else a bare Baserow 500
+    _aug.require_step_url(service, tenant)   # T2407: no internal/own hosts, ports, user:pass@
+    _asg.guard_step(service, tenant, wf_id, res["app_id"], _assert_wf_in_tenant)   # T1057
+    out = dict(service)
+    # T206: every service write runs under THIS workflow's bot integration; T2438: a
+    # failure refuses the write (503), the client's integration_id never reaches Baserow.
+    out["integration_id"] = _aig.pin_step(_br_j, service, _wf_bot_integration, res, tenant, wf_id, wf.get("name"))   # T1760: AI step
+    _aim.fill_model(_br_j, res, out)   # T2494: "server default" is a real provider and model
+    return out
+
+
 @router.patch("/{wf_id}/nodes/{node_id}")
 def update_node(wf_id: int, node_id: int, req: UpdateNodeReq,
                 current=Depends(get_current_user)):
@@ -532,17 +560,7 @@ def update_node(wf_id: int, node_id: int, req: UpdateNodeReq,
     if req.label is not None:
         body["label"] = req.label
     if req.service is not None:
-        req.service = _arr.repair_service(req.service, wf, lambda: _br_j(f"/api/automation/workflow/{wf_id}/nodes/"))   # T2489, T2495
-        _guard_service_table(req.service, tenant)   # isolation: table must be ours
-        _atg.refuse_machine_target(req.service, tenant, wf_id, node_id)   # T2459: no writes to the registry
-        _afc.refuse_unknown_functions(req.service)  # T2205: else a bare Baserow 500
-        _aug.require_step_url(req.service, tenant)   # T2407: no internal/own hosts, ports, user:pass@
-        _asg.guard_step(req.service, tenant, wf_id, res["app_id"], _assert_wf_in_tenant)   # T1057
-        body["service"] = dict(req.service)
-        # T206: every service write runs under THIS workflow's bot integration; T2438: a
-        # failure refuses the write (503), the client's integration_id never reaches Baserow.
-        body["service"]["integration_id"] = _aig.pin_step(_br_j, req.service, _wf_bot_integration, res, tenant, wf_id, wf.get("name"))   # T1760: AI step
-        _aim.fill_model(_br_j, res, body["service"])   # T2494: "server default" is a real provider and model
+        body["service"] = checked_service(res, tenant, wf, wf_id, node_id, req.service)
     if not body:
         raise HTTPException(status_code=400, detail="No fields to update")
     node = _br_j(f"/api/automation/node/{node_id}/", "PATCH", body,

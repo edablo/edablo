@@ -20,7 +20,7 @@ import { AlertCircle, Loader2 } from 'lucide-react';
 import { applyAppTemplate } from '../../api/system';
 import TemplateMappingForm from './TemplateMappingForm';
 import JobProgress from './JobProgress';
-import { useOptions, applyFailure, jobFailure } from './templateGalleryModel';
+import { useOptions, rolesOption, applyFailure, jobFailure } from './templateGalleryModel';
 
 const PRIMARY = 'rounded-lg bg-accent px-3 py-2 text-xs font-medium text-accent-fg disabled:opacity-50 min-h-[40px] inline-flex items-center gap-1.5';
 
@@ -62,18 +62,21 @@ export default function TemplateUsePanel({ card, cards, tableCount, lang, job, f
   const opts = useOptions(card, { tableCount, cards });
   const [mode, setMode] = useState('new');             // 'new' | 'mine'
   const [sample, setSample] = useState(null);          // null = follow the default
+  const [roles, setRoles] = useState(true);            // T2593: on, where it is possible
   const [pagePick, setPagePick] = useState('');
   const [sending, setSending] = useState(false);
   const busy = sending || !!job;                       // T2593: also when another window started it
   const [failure, setFailure] = useState(null);
   const [mapping, setMapping] = useState(null);        // the page-template card being mapped
 
+  const roleOpt = rolesOption(card);
+  const withRoles = !!roleOpt?.possible && roles;
   const withSample = sample === null ? !!opts.sampleDefault : sample;
 
   const create = async () => {
     setSending(true); setFailure(null);
     try {
-      const last = await follow(() => applyAppTemplate(card.id, { sampleRows: withSample, lang }));
+      const last = await follow(() => applyAppTemplate(card.id, { sampleRows: withSample, roles: withRoles, lang }));
       if (!last) return;                               // the window was closed; the server goes on
       if (last.ok) onAppApplied(last); else setFailure(jobFailure(last));
     } catch (e) {
@@ -140,6 +143,26 @@ export default function TemplateUsePanel({ card, cards, tableCount, lang, job, f
               <span className="block text-2xs text-fg-faint leading-snug">{t('use.sampleHint')}</span>
             </span>
           </label>
+          {roleOpt && (
+            <label className={`flex items-start gap-2 ${roleOpt.possible ? 'cursor-pointer' : 'opacity-60'}`}>
+              <input type="checkbox" checked={withRoles} disabled={!roleOpt.possible} onChange={e => setRoles(e.target.checked)}
+                data-use-roles={roleOpt.why || '1'} className="mt-0.5" />
+              <span>
+                <span className="block text-xs font-medium text-fg">{t('use.roles')}</span>
+                <span className="block text-2xs text-fg-faint leading-snug">
+                  {roleOpt.why === 'owner' ? t('use.rolesOwner') : roleOpt.why === 'full' ? t('use.rolesFull', { need: roleOpt.need, free: roleOpt.free })
+                    : t('use.rolesHint', { names: roleOpt.names })}
+                </span>
+              </span>
+            </label>
+          )}
+          {(card.automationNames || []).length > 0 && (
+            <div data-use-automations="1">
+              <span className="block text-xs font-medium text-fg">{t('use.automations', { count: card.automationNames.length })}</span>
+              {card.automationNames.map(n => <span key={n} className="block text-2xs text-fg-faint leading-snug">• {n}</span>)}
+              <span className="block text-2xs text-fg-faint leading-snug">{t('use.automationsHint')}</span>
+            </div>
+          )}
           <button onClick={create} disabled={busy} data-use-create={card.id} className={PRIMARY}>
             {busy && <Loader2 size={14} className="animate-spin" />}
             {busy ? t('use.creating') : t('use.create')}

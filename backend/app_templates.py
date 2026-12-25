@@ -49,7 +49,7 @@ from . import template_compute as tc
 from . import template_fields as tf
 from . import template_files as files
 from . import template_layouts as tl
-from . import template_pages
+from . import template_automations, template_pages, template_roles
 from . import template_stories as stories
 from .pageconfig_schema import GRID_RES, validate_page_config
 from .template_fields import FIELD_TYPES, tr
@@ -429,6 +429,8 @@ def validate_template(tpl):
             problems.append(f'{where}: needs "template" (+ "map"), "list", "sections" or "pageConfig"')
     keys = [p['key'] for p in pages or [] if isinstance(p, dict) and p.get('key')]
     problems += [f'page key "{k}" is used twice' for k in sorted({k for k in keys if keys.count(k) > 1})]
+    problems += template_roles.problems(tpl, index, _is_text) if not problems else []
+    problems += template_automations.problems(tpl, index, _is_text) if not problems else []
     return problems + (_layout_problems(tpl, index) if not problems else [])
 
 
@@ -453,6 +455,18 @@ def _layout_problems(tpl, index):
             except (page_templates.TemplateProblem, KeyError, TypeError, ValueError, IndexError) as e:
                 out.append(f'page {i}: {e}')
                 ids.missing.clear()
+    try:
+        slots = {r['key']: 'role1' for r in tpl.get('roles') or []}
+        template_roles.row_rules(tpl.get('roles') or [], slots, template_pages.Page(tpl, ids, 'check'))
+        ids.check()
+    except (page_templates.TemplateProblem, KeyError, TypeError, ValueError, IndexError) as e:
+        out.append(f'roles: {e}')
+        ids.missing.clear()
+    try:
+        template_automations.check(tpl, ids)
+        ids.check()
+    except (page_templates.TemplateProblem, KeyError, TypeError, ValueError, IndexError) as e:
+        out.append(f'automations: {e}')
     return out
 
 
@@ -564,6 +578,8 @@ def card(tpl, lang='en'):
                     'sampleRows': sum(len(t.get('rows') or []) for t in tpl.get('tables') or [])},
         'tableNames': [tr(t.get('name'), lang) for t in tpl.get('tables') or []],
         'pageNames': [tr(p.get('label'), lang) for p in tpl.get('pages') or []],
+        'roleNames': [tr(r.get('label'), lang) for r in tpl.get('roles') or []],
+        'automationNames': template_automations.names(tpl, lang),
         # the page templates this bundle reuses -- lets the gallery offer
         # "use my own tables" when the tenant already has some (decision 4)
         'pageTemplates': [p['template'] for p in tpl.get('pages') or [] if p.get('template')],

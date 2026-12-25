@@ -38,6 +38,7 @@ from . import app_templates as at
 from . import template_compute as tc
 from . import template_files as tplfiles
 from . import template_layouts as tl
+from . import template_automations, template_pages, template_roles
 from .atomic_json import write_json_atomic
 from .field_meta_schema import normalize_field_meta, validate_field_meta
 from .history_names import reserve_snapshot
@@ -46,7 +47,7 @@ from .pageconfig_schema import validate_page_config, stamp_page_rev, GRID_RES
 from .tenant_paths import (field_meta_dir, page_configs_dir, record_forms_dir, record_layouts_dir, sidebar_config_dir, tenant_settings_dir,
                            NS_DRAFT)
 
-STEPS = ('tables', 'fields', 'files', 'rows', 'computed', 'settings', 'cards', 'pages', 'menu', 'people')
+STEPS = ('tables', 'fields', 'files', 'rows', 'computed', 'settings', 'cards', 'pages', 'menu', 'people', 'automations', 'roles')
 
 class ApplyFailed(Exception):
     """Apply did not complete. `rolled_back` says whether the tenant is clean;
@@ -206,6 +207,9 @@ def rollback(tenant_id, journal, ops):
             except OSError as e:
                 leftovers.append(f'{kind} of table {tid} ({type(e).__name__})')
 
+    leftovers += template_automations.undo(tenant_id, journal, ops)     # before the tables they read
+    leftovers += template_roles.undo(tenant_id, journal, ops)
+
     # people mapping: clear it only if this apply set it AND it still points
     # at our table (somebody may have re-pointed it since).
     if journal.get('peopleSet'):
@@ -326,7 +330,7 @@ def _computed_body(plan, tk, f, field_ids):
 
 
 def apply(tenant_id, app_id, template, ops, *, lang='en', sample_rows=True, me=None,
-          actor=None, fail_after=None, today=None, tz=None, job=None):
+          actor=None, fail_after=None, today=None, tz=None, job=None, with_roles=False):
     """Create everything `template` describes in the tenant, or nothing.
 
     Returns the applied record ({id, templateId, tables, pages, sectionId,
@@ -340,13 +344,17 @@ def apply(tenant_id, app_id, template, ops, *, lang='en', sample_rows=True, me=N
     taken = ops.table_names(tenant_id)
     plan = at.plan(template, lang=lang, taken_names=taken, today=today, me=me,
                    with_rows=sample_rows, tz=tz)
+    try:
+        roles = template_roles.Install(template, with_roles, ops, tenant_id, lambda v: at.tr(v, lang))
+    except template_roles.NoFreeRoles as e:
+        raise ApplyFailed(str(e), status=409) from e
 
     state = load_state(tenant_id)
     journal = {'id': new_id('a_'), 'templateId': template['id'], 'startedAt': int(time.time()),
                'by': actor, 'appId': int(app_id), 'tables': [], 'tableKeys': {},
                'pages': [], 'sectionId': None, 'sampleRows': {}, 'peopleSet': None,
                'pendingTable': None, 'fieldMeta': [], 'sectionIds': [],
-               'cards': [], 'forms': [], 'job': job,
+               'cards': [], 'forms': [], 'job': job, 'roles': {}, 'rowRules': [], 'automations': [],
                'progress': {'step': 'tables', 'done': 0, 'total': _size(plan, sample_rows)}}
     state['inProgress'] = journal
 
@@ -489,8 +497,7 @@ def apply(tenant_id, app_id, template, ops, *, lang='en', sample_rows=True, me=N
         step = 'settings'
         for t in plan['tables']:
             tid = table_ids[t['key']]
-            entries = {f'field_{field_ids[(t["key"], f["key"])]}': f['settings']
-                       for f in t['fields'] if f['settings']}
+            entries = {f'field_{field_ids[(t["key"], fk)]}': s for fk, s in roles.settings(t).items()}
             if entries:
                 doc = normalize_field_meta({'fields': entries}, tid)
                 errs = validate_field_meta(doc)
@@ -527,7 +534,7 @@ def apply(tenant_id, app_id, template, ops, *, lang='en', sample_rows=True, me=N
         subs = {m['key']: [] for m in plan['menus']}
         for i, pg in enumerate(plan['pages']):
             page_id = page_ids[i]
-            cfg = at.build_page_config(template, template['pages'][i], ids, f'{journal["id"]}_{i}')
+            cfg = roles.page(at.build_page_config(template, template['pages'][i], ids, f'{journal["id"]}_{i}'), table_ids)
             cfg['pageId'] = page_id
             cfg['_gridRes'] = GRID_RES
             errs = validate_page_config(cfg)
@@ -537,7 +544,7 @@ def apply(tenant_id, app_id, template, ops, *, lang='en', sample_rows=True, me=N
             checkpoint()
             write_json_atomic(_page_path(tenant_id, page_id), cfg, ensure_ascii=False, indent=2)
             subs[pg['menu']].append({'id': page_id, 'label': pg['label'], 'icon': pg.get('icon') or None,
-                         'url': '', 'visibleTo': None, 'hidden': False})
+                         'url': '', 'visibleTo': roles.sees([template['pages'][i]]), 'hidden': False})
             tick('pages')
         hook('pages')
 
@@ -546,7 +553,8 @@ def apply(tenant_id, app_id, template, ops, *, lang='en', sample_rows=True, me=N
         stored = _read_json(_sidebar_path(tenant_id), None)
         doc = dict(stored) if isinstance(stored, dict) else {'sections': []}
         sections = [{'id': new_id(), 'label': m['label'], 'icon': m['icon'], 'color': None,
-                     'visibleTo': None, 'hidden': False, 'system': False, 'subs': subs[m['key']]}
+                     'visibleTo': roles.sees([p for p, pg in zip(template['pages'], plan['pages']) if pg['menu'] == m['key']]),
+                     'hidden': False, 'system': False, 'subs': subs[m['key']]}
                     for m in plan['menus'] if subs[m['key']]]
         journal['sectionIds'] = [x['id'] for x in sections]
         journal['sectionId'] = journal['sectionIds'][0]
@@ -566,12 +574,23 @@ def apply(tenant_id, app_id, template, ops, *, lang='en', sample_rows=True, me=N
                                f'field_{field_ids[(people["table"], people["emailField"])]}')
         hook('people')
 
+        # 11. the automations, switched off
+        step = 'automations'
+        template_automations.install(template, tenant_id, ops, ids, journal, checkpoint, getattr(tz, 'key', None))
+        hook('automations')
+
+        # 12. the roles, last: only now does anybody but the owner get in
+        step = 'roles'
+        roles.write(tenant_id, ops, journal, checkpoint, table_ids, template_pages.Page(template, ids, journal['id']), actor)
+        hook('roles')
+
         record = {'id': journal['id'], 'templateId': template['id'], 'label': plan['label'],
                   'at': int(time.time()), 'by': actor,
                   'tables': journal['tableKeys'], 'tableNames': {t['key']: t['name'] for t in plan['tables']},
                   'pages': journal['pages'], 'sectionId': journal['sectionId'],
                   'sectionIds': journal['sectionIds'], 'cards': journal['cards'], 'forms': journal['forms'],
                   'sampleRows': journal['sampleRows'], 'peopleSet': journal['peopleSet'],
+                  'roles': journal['roles'], 'automations': journal['automations'],
                   'anchor': today.isoformat(), 'tz': getattr(tz, 'key', None),
                   'dateFields': template_dates.date_fields(plan, table_ids, field_ids)}
         state['applied'].append(record)
