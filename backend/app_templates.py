@@ -49,7 +49,7 @@ from . import template_compute as tc
 from . import template_fields as tf
 from . import template_files as files
 from . import template_layouts as tl
-from . import template_automations, template_pages, template_roles
+from . import template_automations, template_look, template_pages, template_roles
 from . import template_stories as stories
 from .pageconfig_schema import GRID_RES, validate_page_config
 from .template_fields import FIELD_TYPES, tr
@@ -297,6 +297,7 @@ def validate_template(tpl):
         problems.append('category is missing')
     if tpl.get('story') is not None and tpl['story'] not in stories.STORIES:
         problems.append(f'story "{tpl["story"]}" does not exist')
+    problems += template_look.problems(tpl.get('look'))
     tables = tpl.get('tables')
     if not isinstance(tables, list) or not tables:
         return problems + ['tables is empty']
@@ -580,6 +581,7 @@ def card(tpl, lang='en'):
         'pageNames': [tr(p.get('label'), lang) for p in tpl.get('pages') or []],
         'roleNames': [tr(r.get('label'), lang) for r in tpl.get('roles') or []],
         'automationNames': template_automations.names(tpl, lang),
+        'personalNames': template_pages.personal_names(tpl, lang),
         # the page templates this bundle reuses -- lets the gallery offer
         # "use my own tables" when the tenant already has some (decision 4)
         'pageTemplates': [p['template'] for p in tpl.get('pages') or [] if p.get('template')],
@@ -880,7 +882,8 @@ def preview(tpl, lang='en', today=None, me=None):
                        'recordLayouts': cards.get(tk), 'recordForms': forms.get(tk)})
     pages = []
     for i, pg in enumerate(p['pages']):
-        cfg = build_page_config(tpl, tpl['pages'][i], ids, f'prev{i}')
+        # the template's own name: the browser remembers a height per widget id, for every demo it has seen
+        cfg = build_page_config(tpl, tpl['pages'][i], ids, f'prev_{tpl["id"]}_{i}')
         cfg = _as_me(cfg, tpl, p, me)
         cfg['pageId'] = f'tplpreview_{tpl["id"]}_{i}'
         pages.append({'label': pg['label'], 'icon': pg.get('icon') or None,
