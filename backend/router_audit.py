@@ -8,11 +8,13 @@
 
 import re
 from datetime import datetime
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, HTTPException
 from fastapi.responses import JSONResponse
 from .deps import get_current_user
 from .table_reach import require_table_reachable   # T1953
+from .person_keys import People   # T2617
 from . import audit as _audit
 from .pg import pg_connect, PgError
 from . import row_history as _rh   # T1980: Baserow row history as a second source
@@ -220,10 +222,10 @@ def get_record_history(
     # the post-T85 audit shape, so _redact_changes masks them by stable id.
     page = [dict(e) for e in merged[offset:offset + limit]]
     _name_links_or_502(_user, {table_id: page}, bool(_preview))
+    people = People(_user)
     entries = [
-        dict(e,
-             ts=e['ts'].isoformat() if e['ts'] else None,
-             changes=_redact_changes(e['changes'], blocked, blocked_titles))
+        people.entry(dict(e, ts=e['ts'].isoformat() if e['ts'] else None,
+                          changes=_redact_changes(e['changes'], blocked, blocked_titles)))
         for e in page
     ]
 
@@ -397,6 +399,7 @@ def get_tables_activity(
     since:  str = Query(default=None, description='ISO timestamp; entries at or after it'),
     limit:  int = Query(default=_DEFAULT_LIMIT, ge=1, le=_MAX_LIMIT),
     offset: int = Query(default=0, ge=0),
+    actor:  Annotated[str | None, Query(max_length=320, description='one person: login, key from users-map, or full name')] = None,
     _user=Depends(get_current_user),
 ):
     """Activity across several tables, newest first (T1537).
@@ -443,6 +446,7 @@ def get_tables_activity(
     open_ids, scoped = _stream_scope(_user, table_ids)
 
     titles_by_table = {tid: {} for tid in table_ids}
+    people = People(_user)
     try:
         conn = pg_connect(connect_timeout=5)
         try:
@@ -454,6 +458,9 @@ def get_tables_activity(
                 if since:
                     where += ' AND ts >= %s'
                     params.append(since)
+                if actor and actor.strip():   # T2617: here, because the browser no longer gets the login
+                    where += ' AND lower(actor) = ANY(%s)'
+                    params.append(people.logins_for(actor))
 
                 cur.execute(f'SELECT COUNT(*) FROM panel.audit_log {where}', params)
                 total = cur.fetchone()[0]
@@ -482,7 +489,7 @@ def get_tables_activity(
         swallow('router_audit.query_failed')   # T2147 (S-21): no str(exc) in the response (it carries SQL)
         raise HTTPException(502, 'Audit query failed')
 
-    entries = _stream_entries(rows, blocked_by_table, titles_by_table)
+    entries = [people.entry(e) for e in _stream_entries(rows, blocked_by_table, titles_by_table)]
     by_table = {}
     for e in entries:
         by_table.setdefault(e['table_id'], []).append(e)

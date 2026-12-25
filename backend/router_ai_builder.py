@@ -70,6 +70,7 @@ from . import ai_backup, ai_proposals, ai_record_ops, ai_refusals, proposal_desc
 from . import sse as sse_manager
 from .builder_read import READ_KINDS as _READ_KINDS, BadTarget as _BadTarget, served as _served
 from .deps import get_current_user
+from .person_keys import People   # T2617
 from .proposal_expand import expand_partial
 from .proposal_row_ops import ASSISTANT_KINDS
 from .router_files import capped_body   # T2408
@@ -449,8 +450,8 @@ def list_proposals(status: str = "", source: str = "", mine: int = 0, limit: int
     if status in ("", "applying", ai_proposals.ATTENTION):
         _finish(current)
     # T2259: waiting rows are checked against the structure NOW (proposal_freshness.listing).
-    return {"proposals": proposal_freshness.listing(_tenant(current), status, source or None, tok, limit,
-                                                    on_closed=lambda ids: _system_closed(current, ids))}
+    return {"proposals": [*map(People(current).proposal, proposal_freshness.listing(
+        _tenant(current), status, source or None, tok, limit, on_closed=lambda ids: _system_closed(current, ids)))]}
 
 
 def _finish(current, pid=None):
@@ -499,7 +500,7 @@ def _with_owner(row, current):
     """T2098: say on the read whether THIS caller may move the proposal, so the
     connector refuses an undo before its first inverse write instead of halfway
     (the status call and the delete guards refuse it anyway)."""
-    out = dict(row, ownedByCaller=ai_proposals.token_may_drive(row, _token_id(current)))
+    out = dict(People(current).proposal(row), ownedByCaller=ai_proposals.token_may_drive(row, _token_id(current)))
     # T2248: the stored facts become sentences on the way out; the facts themselves
     # (ids, before/after structure) stay inside.
     out["description"] = proposal_describe.public(proposal_describe.described(row, current))
@@ -604,7 +605,7 @@ def proposal_overlaps(pid: str, current=Depends(get_current_user)):
     out = proposal_supersede.overlaps(_tenant(current), pid)
     if out is None:
         raise HTTPException(404, "No such proposal in this workspace")
-    return dict(out, proposal_id=pid)
+    return dict(out, proposal_id=pid, overlaps=[*map(People(current).proposal, out.get("overlaps") or [])])
 
 
 @router.get("/proposals/{pid}/dependents")
@@ -614,7 +615,7 @@ def proposal_dependents(pid: str, current=Depends(get_current_user)):
     Read by both undo mirrors before their first write."""
     _require_row(current, pid)         # T2135: also the author of a data proposal
     tid = _tenant(current)
-    return {"proposal_id": pid, "dependents": ai_proposals.dependents(tid, pid)}
+    return {"proposal_id": pid, "dependents": [*map(People(current).proposal, ai_proposals.dependents(tid, pid))]}
 
 
 @router.post("/proposals/{pid}/status")
@@ -692,7 +693,7 @@ def set_status(pid: str, body: dict, current=Depends(get_current_user)):
     except KeyError:
         raise HTTPException(404, "No such proposal in this workspace")
     except ai_proposals.TransitionError as e:
-        raise HTTPException(409, str(e))
+        raise HTTPException(409, People(current).sentence(e))
     except ValueError as e:
         raise HTTPException(400, str(e))
     if needs_backup:
@@ -707,7 +708,7 @@ def set_status(pid: str, body: dict, current=Depends(get_current_user)):
         # T2259: an apply / undo changes what the OTHER waiting proposals meet.
         proposal_freshness.safe_sweep(tid, on_closed=lambda ids: _system_closed(current, ids))
         sse_manager.push_tenant_event(tid, "proposal")   # the count changes either way
-    return row
+    return People(current).proposal(row)
 
 
 @router.post("/proposals/{pid}/approve")
@@ -716,7 +717,7 @@ def approve_proposal(pid: str, body: dict, current=Depends(get_current_user)):
     that made it -- never a token. Rules and wording: proposal_approval.py."""
     from . import proposal_approval
     _require(current)
-    return proposal_approval.approve(pid, body, current)
+    return People(current).proposal(proposal_approval.approve(pid, body, current))
 
 
 def _backup_under_lock(current, row, pid):

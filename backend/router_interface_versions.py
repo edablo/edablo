@@ -28,6 +28,15 @@ from .atomic_json import write_json_atomic
 router = APIRouter()
 
 
+def _authors(versions, current):
+    """T2617: a designer who is not the owner gets no address, only the name."""
+    from .person_keys import People
+    people = People(current)
+    return [dict(v, author_email=people.address(v.get("author_email")),
+                 author_name=people.label(v.get("author_name")) or people.name(v.get("author_email")) or "")
+            if isinstance(v, dict) else v for v in versions]
+
+
 @router.get("/api/interface/versions")
 def interface_versions(current=Depends(get_current_user)):
     """History of interface-publish versions, newest-first (metadata only).
@@ -38,6 +47,7 @@ def interface_versions(current=Depends(get_current_user)):
     versions = list_versions_with_changes(tid)
     # T2041: layouts/forms/cards in each `changes` are table ids -- name them.
     names = table_names_for(tid, [v.get("changes") for v in versions if isinstance(v, dict)])
+    versions = _authors(versions, current)
     return {"namespaced": True, "versions": versions, "table_names": names}
 
 
@@ -50,7 +60,7 @@ def interface_version_detail(version_id: str, current=Depends(get_current_user))
     v = get_version(current.get("tenant_id"), version_id)
     if v is None:
         raise HTTPException(status_code=404, detail="Version not found")
-    return v
+    return _authors([v], current)[0]
 
 
 @router.get("/api/interface/versions/{version_id}/changes")
