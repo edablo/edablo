@@ -26,6 +26,7 @@ import { useEffect } from 'react';
 import { usePreview } from '../context/PreviewContext';
 import { canDesign } from '../utils/roles';
 import { getInterfaceMode, setInterfaceMode, isModeSwitching } from '../state/interfaceView';
+import { isDeviceFrame } from '../state/deviceFrame';
 import { showToast } from '../utils/toast';
 
 /** THE SWITCH IS ANNOUNCED, and that is not decoration: the panel has just
@@ -38,6 +39,8 @@ export default function useCarryIntoDesigner({ user, ready, allowed, onDenied })
   const { previewMode, setPreviewMode } = usePreview() ?? {};
   useEffect(() => {
     if (!user || !ready || allowed || isModeSwitching()) return;   // T1883: never undo a pill switch in flight
+    // T2591: the device preview cannot become a Designer; go back to the page before.
+    if (isDeviceFrame()) { showToast('Databases open in Designer. Close the preview to use them.'); window.history.back(); return; }
     if (!canDesign(user)) { onDenied?.(); return; }
     if (getInterfaceMode() !== 'design') setInterfaceMode('design');
     setPreviewMode?.(false);

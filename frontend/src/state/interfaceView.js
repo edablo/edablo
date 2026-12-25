@@ -30,7 +30,9 @@
 
 import { canDesign, previewRoles } from '../utils/roles';
 import { setViewAs } from '../api/system';   // T1535 S3
-import { readSessionJSON, writeSessionJSON, removeSessionKey, readSessionRaw, writeSessionRaw, SNAPSHOT_KEY } from '../utils/storage';   // T1883, T1924
+import { isDeviceFrame, FRAME_PREFIX } from './deviceFrame';   // T2591
+import { showToast } from '../utils/toast';
+import { listSessionKeys, readSessionJSON, writeSessionJSON, removeSessionKey, readSessionRaw, writeSessionRaw, SNAPSHOT_KEY } from '../utils/storage';   // T1883, T1924
 
 const MODE_KEY    = 'edablo_iface_mode';   // 'live' | 'viewas' | 'design'
 const DRAFT_KEY   = 'edablo_read_draft';   // '1' = interface GETs hit the draft namespace
@@ -59,6 +61,7 @@ export function getInterfaceMode() {
 // Persist the mode marker (called by the pill right before it reloads). The
 // matching read-draft flag is recomputed from /me on the next load.
 export function setInterfaceMode(mode) {
+  if (isDeviceFrame() && mode === 'design') return;   // T2591: the preview shows the page, it is not a second Designer
   try { sessionStorage.setItem(MODE_KEY, mode); } catch {}
 }
 
@@ -87,6 +90,7 @@ let switching = false;
 export function isModeSwitching() { return switching; }
 
 export async function switchInterfaceMode(mode, { setPreviewMode, roles = [] } = {}) {
+  if (isDeviceFrame()) { showToast('Close the preview to change the mode.'); return; }   // T2591
   switching = true;
   // T1883: a deliberate switch ends any builder excursion. Switching BACK to the
   // mode the excursion left from also returns to where it left from -- "Live" on
@@ -222,4 +226,24 @@ export function clearInterfaceMode() {
   removeSessionKey(AWAY_KEY);   // T1924
   removeSessionKey(SNAPSHOT_KEY);   // T2514: the next person does not open in somebody's snapshot
   clearBuilderExcursion();   // T1883
+}
+
+// ── device preview (T2591) ───────────────────────────────────────────────────
+
+/** What the page in the preview frame starts with. The frame reads its own keys
+ *  (public/prepaint.js, block 0), so nothing here changes this window: Live shows
+ *  the published page, Designer and View-As the draft without edit chrome. An open
+ *  snapshot goes along, or the preview would show (and save) today's data. */
+export function seedDeviceFrame() {
+  clearDeviceFrame();
+  const put = (key, value) => writeSessionRaw(FRAME_PREFIX + key, value);
+  put(MODE_KEY, getInterfaceMode() === 'live' ? 'live' : 'viewas');
+  put(PREVIEW_KEY, '1');
+  put(DRAFT_KEY, isReadDraft() ? '1' : '0');
+  const snapshot = readSessionRaw(SNAPSHOT_KEY);
+  if (snapshot !== null) put(SNAPSHOT_KEY, snapshot);
+}
+
+export function clearDeviceFrame() {
+  listSessionKeys(FRAME_PREFIX).forEach(removeSessionKey);
 }

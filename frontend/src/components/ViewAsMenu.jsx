@@ -26,6 +26,7 @@ import { activeBusinessRoles, roleLabel, sortRoles } from '../utils/roles';   //
 import { apiGet } from '../api/client';
 import { previewRoles } from '../utils/roles';
 import { getInterfaceMode, switchInterfaceMode } from '../state/interfaceView';
+import { isDeviceFrame } from '../state/deviceFrame';   // T2591
 import { longPressProps } from '../utils/longPress';   // T2223: the beta entry by long-press
 
 // T65: business slots resolved at render via activeBusinessRoles() (active-only);
@@ -40,7 +41,12 @@ function seedSel(user) {
   return getInterfaceMode() === 'viewas' ? ['owner'] : [];
 }
 
-export default function ViewAsMenu({ user, setPreviewMode }) {
+// T2591: the page inside the device preview has no mode of its own to choose.
+export default function ViewAsMenu(props) {
+  return isDeviceFrame() ? null : <ModePill {...props} />;
+}
+
+function ModePill({ user, setPreviewMode }) {
   const anchorRef = useRef(null);
   const [open, setOpen]   = useState(false);
   const [view, setView]   = useState('main');     // 'main' | 'users'

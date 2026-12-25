@@ -38,6 +38,7 @@
   "designer/visibility.md": "Decide who sees a section, widget, page tab or card item, by role with Access or by a condition with Visible, and test your rules.",
   "designer/appearance.md": "Give your panel your company's look: logo, colours, corners and font, and the light or dark theme that each person chooses.",
   "designer/templates.md": "Start from a template: a ready page or a whole small app with tables, on new tables or your own, with sample data you can remove.",
+  "designer/device-preview.md": "See how a page looks on a phone or tablet, upright or turned, from the browser on your computer, before you publish it.",
   "designer/publishing.md": "Draft and live pages in edablo: publish changes, look at the version history, return to an older version and preview as a role.",
   "designer/filters.md": "Set which records a widget shows: conditions with AND and OR, operators for each field type, date values and the current user.",
   "designer/user-filters.md": "Add filter tabs and drop-down lists that people click to narrow records, with counts, remembered choices and filters they save.",

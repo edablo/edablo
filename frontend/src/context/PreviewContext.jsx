@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // context/PreviewContext.jsx
 import { createContext, useContext, useState } from 'react';
+import { isDeviceFrame } from '../state/deviceFrame';   // T2591
 
 const PreviewContext = createContext(null);
 
@@ -19,7 +20,8 @@ export function PreviewProvider({ children }) {
   const [previewMode, setPreviewModeState] = useState(() => {
     try { return sessionStorage.getItem(PREVIEW_KEY) !== '0'; } catch { return true; }
   });
-  const setPreviewMode = (v) => {
+  const setPreviewMode = (next) => {
+    const v = next || isDeviceFrame();   // T2591: no edit chrome inside the device preview
     try { sessionStorage.setItem(PREVIEW_KEY, v ? '1' : '0'); } catch {}
     setPreviewModeState(!!v);
   };

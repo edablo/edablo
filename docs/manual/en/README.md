@@ -45,6 +45,7 @@ The pictures show Northfield Rentals, an equipment rental company we made up. It
 - [Access and visibility](designer/visibility.md)
 - [Appearance](designer/appearance.md)
 - [Templates](designer/templates.md)
+- [Preview on a phone or tablet](designer/device-preview.md)
 - [Publishing](designer/publishing.md)
 
 ## Settings that widgets share

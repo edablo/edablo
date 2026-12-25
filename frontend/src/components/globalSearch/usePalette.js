@@ -33,6 +33,7 @@ import { writeReveal } from '../../utils/revealRow';   // T230's payload, reused
 import { readJSON, writeJSON } from '../../utils/storage';
 import { buildSections, flatten, moveActive, pushRecent, RECENT_KEY } from '../../utils/commandPalette';
 import { collatorCompare } from '../../utils/sortingFns';   // T1090 S4: one collation for every label the user reads
+import { isDeviceFrame } from '../../state/deviceFrame';
 import { getInterfaceMode, switchInterfaceMode } from '../../state/interfaceView';   // T1535 S3
 import { usePreview } from '../../context/PreviewContext';
 import { useAuth } from '../../context/AuthContext';
@@ -106,7 +107,7 @@ export default function usePalette({ open, query, onDone, t, onAsk = null }) {
   // palette, that is a one-line change here and a question for the maintainer, not a
   // defect.
   const modeAction = useMemo(() => {
-    if (!canDesign(user)) return [];
+    if (!canDesign(user) || isDeviceFrame()) return [];   // T2591
     const target = mode === 'design' ? 'live' : 'design';
     return [{
       key: 'mode:' + target,

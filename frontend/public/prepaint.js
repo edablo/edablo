@@ -18,6 +18,41 @@
 // generator now targets this file (its --check mode guards the two from
 // drifting apart).
 
+// 0. Device preview (T2591). FIRST, before anything reads storage: the page inside the
+// preview frame is same-origin, so it shares sessionStorage and the browser's history
+// with the window around it. Here it gets its own: every key lives under `edablo_frame:`
+// (it survives a reload of the frame), and pushState keeps a list inside the frame, so
+// clicking through the preview leaves no dead Back steps behind. Literals are named in
+// src/state/deviceFrame.js. Does nothing in an ordinary window.
+(function(){try{
+  var f=window.frameElement;if(!f||!f.hasAttribute('data-device-frame'))return;
+  var real=window.sessionStorage,P='edablo_frame:'; // edablo-lint-allow-storage (pre-paint: runs before any module; own try/catch)
+  var own=function(){var o=[];for(var i=0;i<real.length;i++){var k=real.key(i);if(k.indexOf(P)===0)o.push(k.slice(P.length));}return o;};
+  var box={
+    getItem:function(k){return real.getItem(P+k);},
+    setItem:function(k,v){real.setItem(P+k,v);},
+    removeItem:function(k){real.removeItem(P+k);},
+    clear:function(){own().forEach(function(k){real.removeItem(P+k);});},
+    key:function(i){var k=own()[i];return k===undefined?null:k;},
+    get length(){return own().length;}
+  };
+  Object.defineProperty(window,'sessionStorage',{configurable:true,enumerable:true,value:box});
+  var d=document.documentElement;d.setAttribute('data-device-frame','');d.setAttribute('data-pointer','touch');
+  var h=window.history,put=h.replaceState.bind(h);
+  // The outer window adds this parameter so that the address of the frame differs from its own.
+  var u=new URL(location.href);if(u.searchParams.has('device_frame')){u.searchParams.delete('device_frame');put(h.state,'',u.href);}
+  var list=[{s:h.state,u:location.href}],at=0;
+  h.replaceState=function(s,t,url){put(s,t,url);list[at]={s:s,u:location.href};};
+  h.pushState=function(s,t,url){put(s,t,url);list.length=at+1;list.push({s:s,u:location.href});at++;};
+  h.go=function(n){
+    if(!n){location.reload();return;}
+    var to=Math.max(0,Math.min(list.length-1,at+n));if(to===at)return;
+    at=to;put(list[at].s,'',list[at].u);
+    setTimeout(function(){window.dispatchEvent(new PopStateEvent('popstate',{state:list[at].s}));},0);
+  };
+  h.back=function(){h.go(-1);};h.forward=function(){h.go(1);};
+}catch(e){}})();
+
 // 1. Viewport / ?desktop support escape hatch (T39 S6).
 (function(){try{var q=new URLSearchParams(location.search).get('desktop');if(q==='1'){localStorage.setItem('edablo_force_desktop','1');}else if(q==='0'){localStorage.removeItem('edablo_force_desktop');}if(localStorage.getItem('edablo_force_desktop')==='1'){var v=document.querySelector('meta[name="viewport"]');if(v){v.setAttribute('content','width=1440');}}}catch(e){}})(); // edablo-lint-allow-storage (pre-paint: runs before any module, so the storage.js helpers cannot load; each block has its own try/catch)
 

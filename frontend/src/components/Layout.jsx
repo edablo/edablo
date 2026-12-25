@@ -37,6 +37,7 @@ import useKioskRefresh from "../hooks/useKioskRefresh";   // T1534 S3: timer, ho
 import useBuilderExcursionReturn from "../hooks/useBuilderExcursionReturn";   // T1883
 import { useLocation } from "react-router-dom";
 import { rememberAwayPage } from "../state/interfaceView";   // T1924
+import { isDeviceFrame } from "../state/deviceFrame";   // T2591: no tour inside the device preview
 import AiPageHistoryStrip from "./AiPageHistoryStrip";   // T2073: AI changes to this page, with Undo
 import AiProposalNotifier from "./AiProposalNotifier";   // T2073: toast when a new AI proposal arrives
 import WidgetErrorBoundary from "./WidgetErrorBoundary";   // T2150 (Ś-7)
@@ -234,7 +235,7 @@ export default function Layout({ children }) {
       <ActionResultDialog />   {/* T2328: n8n action results that stay until closed */}
       {/* T2150 (Ś-7): both float over the whole app, so a render throw in either
           used to reach the root boundary and take the open form with it. */}
-      <WidgetErrorBoundary variant="silent" widgetType="ai_proposal_notifier" widgetId="notifier"><AiProposalNotifier /></WidgetErrorBoundary>
+      <WidgetErrorBoundary variant="silent" widgetType="ai_proposal_notifier" widgetId="notifier">{!isDeviceFrame() && <AiProposalNotifier />}</WidgetErrorBoundary>
       {!kiosk.enabled && (
         <WidgetErrorBoundary variant="panel" widgetType="assistant_panel" widgetId="assistant" label="The assistant couldn't load" retryLabel="Reload panel" note="The page and any open form are untouched." onClose={() => setAssistantOpen(false)}>
           <AssistantMount />
@@ -260,7 +261,7 @@ export default function Layout({ children }) {
           mode pill for an owner who has it, "turn on Designer" for one who does
           not (a tenant provisioned before T1739). The audience test stays here,
           outside the component, as it was. */}
-      {user?.role === 'owner' && !kiosk.enabled && (
+      {user?.role === 'owner' && !kiosk.enabled && !isDeviceFrame() && (
         <Suspense fallback={null}><PanelTour active designer={canDesign(user)} /></Suspense>
       )}
       {/* T83-S5: ProvisionTenantModal (operator "create tenant") removed — the

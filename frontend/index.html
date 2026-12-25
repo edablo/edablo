@@ -15,8 +15,10 @@
          with a plain `script-src 'self'`. Blocking on purpose -- it must run
          before first paint, which is the whole reason this code exists.
          (Kept free of the literal tag name: a comment containing it makes
-         every naive scan report a phantom inline script here.) -->
-    <script src="/panel/prepaint.js"></script>
+         every naive scan report a phantom inline script here.)
+         T2591: raise ?v= when the app depends on a change in that file: it has
+         no cache header, so a browser may keep an old copy for a while. -->
+    <script src="/panel/prepaint.js?v=2"></script>
     <meta name="theme-color" content="#111111" />
     <!-- T219: 'system' resolves via prefers-color-scheme before paint (no FOUC);
          'dim' dark tone + 'soft' light variant + high-contrast attribute join

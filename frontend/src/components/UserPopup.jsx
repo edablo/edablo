@@ -6,6 +6,7 @@
 import { useEffect, useRef } from "react";
 import { LogOut, Settings2, History } from 'lucide-react';
 import { useAuth }  from "../context/AuthContext";
+import { isDeviceFrame } from '../state/deviceFrame';   // T2591
 import { onPageSurface } from './sidebarColors';
 import useEscapeKey from '../hooks/useEscapeKey';
 
@@ -91,8 +92,9 @@ export default function UserPopup({ user, C, anchorRect, onClose, onOpenSettings
             <IcoHistory /> Recent operations
           </button>
         )}
-        <button onClick={handleLogout}
-                className={rowClass} style={rowStyle}
+        {/* T2591: the session is one for the preview and the window around it. */}
+        <button onClick={handleLogout} disabled={isDeviceFrame()} title={isDeviceFrame() ? 'Close the preview to log out' : undefined}
+                className={rowClass + ' disabled:opacity-40'} style={rowStyle}
                 onMouseEnter={hoverOn}
                 onMouseLeave={hoverOff}>
           <IcoLogout /> Log out

@@ -125,6 +125,11 @@ export function writeSessionRaw(key, value) {
   try { sessionStorage.setItem(key, value); } catch {}
 }
 
+/** Every sessionStorage key starting with `prefix` (T2591). [] on error. */
+export function listSessionKeys(prefix) {
+  try { return Object.keys(sessionStorage).filter(k => k.startsWith(prefix)); } catch { return []; }
+}
+
 /** Remove a per-tab key. Silently ignores storage errors. */
 export function removeSessionKey(key) {
   try { sessionStorage.removeItem(key); } catch {}

@@ -91,6 +91,8 @@ Good to know about the preview:
 - Rules such as "rows linked to me" still use your own account.
 - The preview locks the design, not the records. A record that you change is really changed, with your name.
 
+To see the page of that role on a small screen, open the [phone or tablet preview](device-preview.md) while the role is on.
+
 ## Draft safety
 
 - The panel saves the draft by itself. The server keeps the last 20 saved copies of every page as a reserve. There is no screen to open them.

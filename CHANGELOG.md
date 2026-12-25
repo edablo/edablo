@@ -72,6 +72,10 @@ there is a new small service, `print-gate`; your data and `.env` stay as they ar
   commercial licence `EDABLO_COMMERCIAL_LICENCE` in `.env` removes it. The same line in
   **Settings > About** and on the sign-in page now also links to the website.
 
+- **Preview on a phone or tablet.** Next to the mode switch a designer opens the current page in
+  the size of a phone or tablet, upright or turned, also as another role. Manual: "Preview on a
+  phone or tablet".
+
 - **Help answers from the manual.** The question mark in the top bar opens the whole manual
   for everybody. Owners and designers can also ask a question in any language and get an
   answer with links to the chapters it comes from. Asking needs your Anthropic key. The same

@@ -15,6 +15,7 @@ In Designer mode you build pages: you add widgets, move them, and set them up. Y
 | [Widgets](designer/widgets.md) | Add, move, copy and set up widgets; every chapter of the setup window |
 | [Views](designer/views.md) | Show the same records as a table, a board and a calendar in one widget |
 | [Access and visibility](designer/visibility.md) | Who sees an item, and when it appears |
+| [Preview on a phone or tablet](designer/device-preview.md) | See a page in the size of a phone or tablet before you publish |
 | [Publishing](designer/publishing.md) | Draft and live, version history, preview as a role |
 | [Templates](designer/templates.md) | Start from a ready-made page or app |
 | [Appearance](designer/appearance.md) | Logo, colours, font, corners, light and dark |

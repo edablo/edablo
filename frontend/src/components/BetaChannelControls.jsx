@@ -21,6 +21,7 @@ import { useState, useEffect } from 'react';
 import { FlaskConical } from 'lucide-react';
 import { useDbHealth } from '../context/DbHealthContext';
 import BetaChannelModal from './BetaChannelModal';
+import { isDeviceFrame } from '../state/deviceFrame';   // T2591
 
 // T2223: `className` lands on the badge (the Topbar passes its flex order). The
 // badge is no longer `hidden sm:flex`: on a folded phone it was the only way back
@@ -28,7 +29,7 @@ import BetaChannelModal from './BetaChannelModal';
 export default function BetaChannelControls({ className = '' }) {
   const { channel } = useDbHealth() ?? {};
   const [open, setOpen] = useState(false);
-  const onBeta = channel === 'beta';
+  const onBeta = channel === 'beta' && !isDeviceFrame();   // T2591: the build is one per browser; switch it outside the preview
 
   // Hidden entry: the modal is opened by RIGHT-CLICKING the "Designer" segment of
   // the interface mode pill (ViewAsMenu) while Designer mode is active, which

@@ -24,6 +24,7 @@ import lazyWithReload from '../utils/lazyWithReload';
 // time canDev/betaDevTools lets it render.
 const DevStatsPill   = lazyWithReload(() => import('./DevStatsPill'), 'dev-stats');
 import ViewAsMenu from './ViewAsMenu';
+import DevicePreviewButton from './DevicePreviewButton';   // T2591
 import InterfacePublishControls from './InterfacePublishControls';
 import { undoStore, useUndoState } from '../state/undoStore';
 import UndoHistoryMenu from './UndoHistoryMenu';
@@ -254,7 +255,7 @@ export default function Topbar({ onMenuClick }) {
                 gives that below md; md:order-2 = right after Publish (md:order-1) on
                 a desktop, where it always was. It carries the beta entry
                 (right-click / long-press on the active Designer segment). */}
-            {canDesign(user) && <div className="flex-shrink-0 md:order-2"><ViewAsMenu user={user} setPreviewMode={setPreviewMode} /></div>}
+            {canDesign(user) && <div className="flex-shrink-0 md:order-2 flex items-center gap-1 empty:hidden"><DevicePreviewButton /><ViewAsMenu user={user} setPreviewMode={setPreviewMode} /></div>}
 
             {/* T69/T63: interface Publish (draft -> live) = DESIGNER power
                 (publishes layouts/interface for the designer's own tenant).

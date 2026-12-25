@@ -39,8 +39,12 @@
 // Capture phase and passive: it must not depend on anything downstream calling
 // it, and it never handles the event.
 
+// T2591: inside the device preview the page plays a phone, so a mouse press must
+// not flip it back to the mouse variant.
+import { isDeviceFrame } from './deviceFrame';
+
 function reflect(e) {
-  const v = e.pointerType === 'touch' ? 'touch' : 'fine';
+  const v = e.pointerType === 'touch' || isDeviceFrame() ? 'touch' : 'fine';
   const root = document.documentElement;
   // Guard the write: pointerdown fires constantly and a dataset assignment is a
   // DOM mutation even when the value is unchanged.

@@ -27,6 +27,7 @@ import { bootAccentTheme } from "./state/accentTheme";
 // tell a finger from a mouse on a phone in Chrome's "Desktop site", where
 // `@media (pointer: coarse)` reports the opposite of the truth.
 import "./state/pointerModality";
+import { installTouchVariant } from "./state/deviceFrame";   // T2591
 import { i18nReady } from "./i18n";
 import { prefetchPageConfig, pageIdFromPath } from './state/pageConfigPrefetch';   // T1580
 import { withDraft } from './state/interfaceView';   // T1580
@@ -67,6 +68,7 @@ class EB extends Component {
 }
 
 initSentry();
+installTouchVariant();   // T2591: the device preview plays a touch screen; nothing elsewhere
 
 // Stale-chunk recovery: after a deploy the content-hashed chunk filenames change,
 // so a tab still running the PREVIOUS build 404s when it lazy-loads a chunk whose
