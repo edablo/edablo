@@ -29,6 +29,7 @@ History cannot be added to a form.
 ## Good to know
 
 - Each entry is marked **Created**, **Updated**, **Deleted** or **Restored**.
+- People are shown by name. Only an owner gets their sign-in e-mails.
 - The search icon (**Filter activity**) searches the whole history, by person, action, field name and value. **Close filter** or Esc ends the search.
 - The history loads 30 entries at a time. Press **Load more** for older ones.
 - New changes appear without reloading the page.

@@ -22,6 +22,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import JSONResponse
 
 from .deps import get_current_user
+from .person_keys import People   # T2617
 from .table_reach import require_table_reachable   # T1953
 from .schema_lookup import field_catalog, link_meta_many, select_options as _select_options   # T1347
 from .permissions import is_widget_accessible as _perm_is_widget_accessible, hidden_cols_for_request as _perm_hidden_cols, blocked_cols_for_request as _perm_field_blocked
@@ -204,7 +205,8 @@ def get_table_data(
         if not active and not link_fields and not multiselect_fields and not collaborator_fields:
             return JSONResponse({"list": []})
         # Pre-fetch user map for CreatedBy/LastModifiedBy
-        user_map = _user_name_map(cur, current['tenant_id'])   # T1455
+        people = People(current)   # T2617: no colleague's address in a cell
+        user_map = {k: people.label(v) for k, v in _user_name_map(cur, current['tenant_id']).items()}   # T1455
         # Fetch physical columns
         col_selects = ", ".join('"' + col + '"' for _, _, col, _ in active) if active else ""
         reject_blocked_filter_fields(filters, field_rows, _perm_field_blocked(current, tid), "filter",   # T1423
@@ -369,7 +371,7 @@ def get_table_data(
                     for src_id, uid, first, last, email in mc_rels:
                         email = logins.get(uid) or email
                         name = ((first or "") + " " + (last or "")).strip() or email or ""
-                        row_mc.setdefault(src_id, []).append({"id": uid, "name": name, "email": email or ""})
+                        row_mc.setdefault(src_id, []).append({"id": uid, "name": people.label(name), "email": people.address(email or "")})
                     for d in rows:
                         d[fname] = row_mc.get(d["Id"], [])
                 except Exception as exc:

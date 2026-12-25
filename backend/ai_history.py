@@ -96,7 +96,7 @@ def _fields(changes, keys, only):
 def _entry(e, keys, names, only):
     """One line of the answer, or None when it has nothing about the field asked for."""
     who = str(e.get("actor") or "")
-    out = {"when": str(e.get("ts") or "")[:19], "who": names.get(who) or who or "unknown", "action": e.get("action")}
+    out = {"when": str(e.get("ts") or "")[:19], "who": e.get("actor_name") or names.get(who) or who or "unknown", "action": e.get("action")}
     if e.get("source") == "baserow":
         out["via"] = "automation" if e.get("automation") else "outside the panel"
     changes = e.get("changes") if isinstance(e.get("changes"), dict) else {}

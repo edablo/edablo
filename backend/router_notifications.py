@@ -14,6 +14,7 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 from .deps import get_current_user
 from .pg import pg_connect
+from .person_keys import People   # T2617
 from .notifications import ensure_notifications_table
 from . import notif_stream
 from . import notif_email
@@ -64,10 +65,14 @@ def list_notifications(unread_only: bool = False, limit: int = 50,
             unread = cur.fetchone()[0]
     finally:
         conn.close()
+    people = People(current)
+
+    def title(r):   # T2617: titles stored before it start with the login of the actor
+        return r[2].replace(r[6], people.name(r[6])) if r[6] and "@" in r[6] and r[2] else r[2]
     items = [
         {
-            "id": r[0], "kind": r[1], "title": r[2], "body": r[3],
-            "link_table_id": r[4], "link_row_id": r[5], "actor": r[6],
+            "id": r[0], "kind": r[1], "title": title(r), "body": r[3],
+            "link_table_id": r[4], "link_row_id": r[5], "actor": people.ref(r[6]), "actor_name": people.name(r[6]),
             "source": r[7], "created_at": r[8], "read_at": r[9],
         }
         for r in rows

@@ -83,7 +83,7 @@ function CommentComposer({ users, initial = '', submitLabel = null, busy = false
     if (!ctx) return [];
     const q = ctx.query.toLowerCase();
     return users
-      .filter(u => !q || u.name.toLowerCase().includes(q) || u.login.toLowerCase().includes(q))
+      .filter(u => !q || u.name.toLowerCase().includes(q) || (u.login.includes('@') && u.login.toLowerCase().includes(q)))   // T2617: a neutral key is not something to search by
       .slice(0, 6);
   }, [ctx, users]);
 
@@ -176,7 +176,7 @@ function CommentComposer({ users, initial = '', submitLabel = null, busy = false
                 <ActorAvatar displayName={u.name} avatarUrl={u.avatarUrl} />
                 <span className="min-w-0">
                   <span className="block text-xs font-medium text-fg-base truncate">{u.name}</span>
-                  {u.name !== u.login && <span className="block text-2xs text-fg-faint truncate">{u.login}</span>}
+                  {u.name !== u.login && u.login.includes('@') && <span className="block text-2xs text-fg-faint truncate">{u.login}</span>}
                 </span>
               </button>
             ))}
@@ -192,7 +192,7 @@ function CommentRow({ c, userMap, me, isOwner, users, busyId, onResolve, onDelet
   const { t } = useTranslation('common');   // T1447
   const [editing, setEditing] = useState(false);
   const resolved = userMap[c.author] || {};
-  const displayName = resolved.name || c.author;
+  const displayName = resolved.name || c.author_name || c.author;
   const mine = me && c.author === me;
   const busy = busyId === c.id;
 

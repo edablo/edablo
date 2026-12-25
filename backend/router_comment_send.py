@@ -14,6 +14,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StrictInt, StrictStr
 
 from . import ai_comments, router_comments
+from .person_keys import People
 from .ai_tool_base import ToolError
 from .comments import plain_text
 from .deps import get_current_user
@@ -49,8 +50,9 @@ class SendIn(PreviewIn):
     notify: list[Text]
 
 
-def _people(logins, names):
-    return [{"login": x, "name": names.get(x, x)} for x in logins]
+def _people(logins, names, people):
+    """T2617: `login` is the key of users-map for a caller who may not see the user list."""
+    return [{"login": people.ref(x), "name": names.get(x) or people.name(x)} for x in logins]
 
 
 def _prepare(req, current):
@@ -71,10 +73,10 @@ def _prepare(req, current):
         raise HTTPException(status_code=422, detail="; ".join(why))
     if len(made["body"]) > router_comments._MAX_BODY:
         raise HTTPException(status_code=422, detail="comment: the text is too long")
-    names = made["names"]
-    return {"table_id": req.table_id, "row_id": req.row_id, "body": made["body"], "text": plain_text(made["body"]),
-            "notify": _people(made["told"], names), "silent": _people(made["silent"], names),
-            "reply_to": {"id": parent["id"], "author": _people([parent["author"]], names)[0], "text": plain_text(parent["body"]),
+    names, people = made["names"], People(current)
+    return {"table_id": req.table_id, "row_id": req.row_id, "body": people.body(made["body"]), "text": plain_text(made["body"]),
+            "notify": _people(made["told"], names, people), "silent": _people(made["silent"], names, people),
+            "reply_to": {"id": parent["id"], "author": {"login": parent["author"], "name": ai_comments._author(parent, names)}, "text": plain_text(parent["body"]),
                          "resolved": parent["resolved"]} if parent else None}
 
 
@@ -90,7 +92,7 @@ def send_comment(req: SendIn, current: dict = Depends(get_current_user)):
     """Save the comment, when exactly the people of the preview would be notified."""
     _require_comment_row(current, req.table_id, req.row_id)
     made = _prepare(req, current)
-    if {x["login"] for x in made["notify"]} != {x.strip().lower() for x in req.notify}:
+    if {x["login"] for x in made["notify"]} != {People(current).ref(x.strip().lower()) for x in req.notify}:
         raise HTTPException(status_code=409, detail={
             "code": "notify_changed", "notify": made["notify"],
             "message": "Nothing was saved: the people who would be notified are not those of the preview. Prepare the comment again."})

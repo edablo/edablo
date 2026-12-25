@@ -14,8 +14,10 @@ from fastapi.testclient import TestClient  # noqa: E402
 from backend import comments_stream, router_baserow, router_comment_send as cs, router_comments as rc, tenant_users  # noqa: E402
 from backend.deps import get_current_user  # noqa: E402
 from backend.error_answers import malformed  # noqa: E402
+from backend.person_keys import ref_for  # noqa: E402
 
 FAILS = []
+KEY = lambda login: ref_for("sandbox", login)   # noqa: E731 -- T2617: this caller is no owner, so people are keys
 
 
 def check(name, cond, detail=None):
@@ -116,13 +118,13 @@ def raw(what, data):
 print("[1] the preview")
 reset()
 code, got = call("preview")
-check("the comment as it would be posted, text escaped", code == 200 and 'data-mention="anna@x"' in got["body"] and "3 &lt; 5 &amp; &lt;b&gt;ok&lt;/b&gt;<br>second line" in got["body"], got)
+check("the comment as it would be posted, text escaped", code == 200 and 'data-mention="%s"' % KEY("anna@x") in got["body"] and "@x" not in got["body"] and "3 &lt; 5 &amp; &lt;b&gt;ok&lt;/b&gt;<br>second line" in got["body"], got)
 check("its plain text", got["text"] == "@Far Away Hello @Anna Nowak, 3 < 5 & <b>ok</b>\nsecond line", got["text"])
-check("who is notified, and who is mentioned but not", got["notify"] == [{"login": "anna@x", "name": "Anna Nowak"}] and got["silent"] == [{"login": "far@x", "name": "Far Away"}], got)
+check("who is notified, and who is mentioned but not", got["notify"] == [{"login": KEY("anna@x"), "name": "Anna Nowak"}] and got["silent"] == [{"login": KEY("far@x"), "name": "Far Away"}], got)
 check("no answer to anything", got["reply_to"] is None)
 check("nothing saved, nobody told", not SAVED and not TOLD)
 code, got = call("preview", parent_comment_id=77)
-check("a reply names the comment it answers", got["reply_to"] == {"id": 77, "author": {"login": "anna@x", "name": "Anna Nowak"}, "text": "Is it ready?", "resolved": False}, got)
+check("a reply names the comment it answers", got["reply_to"] == {"id": 77, "author": {"login": KEY("anna@x"), "name": "Anna Nowak"}, "text": "Is it ready?", "resolved": False}, got)
 code, got = call("preview", text="note to myself", mention=["w@x"])
 check("a mention of oneself notifies nobody", got["notify"] == [] and got["silent"] == [{"login": "w@x", "name": "Wanda Test"}], got)
 
@@ -130,7 +132,7 @@ print("[2] send")
 reset()
 seen = call("preview")[1]
 code, got = call("send", notify=[x["login"] for x in seen["notify"]])
-check("saved exactly as shown, as the person of the token", code == 200 and len(SAVED) == 1 and SAVED[0] == ("sandbox", 10, 1, "w@x", seen["body"], None), (code, got, SAVED))
+check("saved exactly as shown, as the person of the token", code == 200 and len(SAVED) == 1 and SAVED[0] == ("sandbox", 10, 1, "w@x", seen["body"].replace(KEY("anna@x"), "anna@x").replace(KEY("far@x"), "far@x"), None), (code, got, SAVED))
 check("the answer has the comment and who was told", got["comment"]["id"] == 501 and got["notify"] == seen["notify"] and got["ok"] is True, got)
 check("exactly those got a notification", TOLD == ["anna@x"], TOLD)
 code, got = call("send", notify=["ANNA@X "], parent_comment_id=77)
@@ -169,7 +171,7 @@ codes = [call("send", notify=x)[0] for x in (None, "anna@x", [1], {}, [None])] +
 check("send without a readable notify", all(c == 422 for c in codes), codes)
 check("nothing was saved by any of them", not SAVED and not TOLD)
 code, got = call("preview", mention=["Adam"])
-check("two people of one name: both are named, so the program can ask", "adam@x" in got["detail"] and "adam2@x" in got["detail"], got)
+check("two people of one name: both are named, so the program can ask", KEY("adam@x") in got["detail"] and KEY("adam2@x") in got["detail"] and "@x" not in got["detail"], got)
 code, got = call("preview", text='<span class="edablo-mention" data-mention="adam@x">@Adam</span> hi', mention=None)
 check("a mention typed as HTML is text and notifies nobody", code == 200 and got["notify"] == [] and got["silent"] == [], got)
 

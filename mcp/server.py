@@ -926,7 +926,10 @@ def _hist_entry(e, titles):
             fields[name] = {"before": _hist_val(v.get("old")), "after": _hist_val(v.get("new"))}
         else:
             fields[name] = _hist_val(v)
-    out = {"when": e.get("ts"), "who": e.get("actor"), "action": e.get("action")}
+    who = e.get("actor")
+    if str(who or "").startswith("p-"):   # T2617: a neutral key, for an account that may not see the user list
+        who = e.get("actor_name") or who
+    out = {"when": e.get("ts"), "who": who, "action": e.get("action")}
     if e.get("source"):
         out["source"] = e["source"]
     if e.get("automation"):

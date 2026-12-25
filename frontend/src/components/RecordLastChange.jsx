@@ -66,7 +66,7 @@ export default function RecordLastChange({ tableId, rowId, pageId = null, classN
       const e = Array.isArray(d?.entries) ? d.entries[0] : null;
       if (!e || !e.ts) { setLast(null); return; }
       const login = e.actor || 'system';
-      setLast({ ts: e.ts, action: e.action, name: map[login]?.name || login });
+      setLast({ ts: e.ts, action: e.action, name: map[login]?.name || e.actor_name || login });
     }).catch(() => { if (alive) setLast(null); });
     return () => { alive = false; };
   }, [tableId, rowId, tick]);

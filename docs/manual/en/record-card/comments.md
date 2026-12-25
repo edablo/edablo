@@ -41,6 +41,7 @@ Comments cannot be added to a form.
 ## Good to know
 
 - Type @ and a part of a name to mention a person. Up to 6 people are suggested. Choose with the arrow keys and Enter or Tab, or close the list with Esc. That person gets a notification with a link to the record, and an e-mail copy unless they [switched it off](../administration/account.md#notifications). You get nothing when you mention yourself.
+- People are shown and mentioned by name. Only an owner also sees their sign-in e-mails.
 - If you edit a comment, only the people you newly mention get a notification.
 - Edited comments are marked **edited**.
 - New comments appear without reloading the page.

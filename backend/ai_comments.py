@@ -50,8 +50,15 @@ TOOL = {
 
 def _names(current):
     """{login: name} of the active people of this workspace (what the comment box offers)."""
+    from .person_keys import People
     from .tenant_users import list_tenant_users
-    return {u["email"]: u["name"] for u in list_tenant_users(current["tenant_id"]) if u["active"] and u["email"]}
+    people = People(current)
+    return {u["email"]: people.label(u["name"]) for u in list_tenant_users(current["tenant_id"]) if u["active"] and u["email"]}
+
+
+def _author(c, names):
+    """The name of who wrote a comment (T2617: `author` is a key for most people)."""
+    return c.get("author_name") or names.get(c["author"], c["author"])
 
 
 def _thread(current, tid, rid, only=None):
@@ -81,7 +88,7 @@ def read(current, table, id):   # noqa: A002 -- the tool's own argument name
     items = got["items"]
     out, size = [], 0
     for c in reversed(items[-MAX_SHOWN:]):
-        one = {"id": c["id"], "author": names.get(c["author"], c["author"]),
+        one = {"id": c["id"], "author": _author(c, names),
                "time": datetime.fromtimestamp(c["created_at"], timezone.utc).strftime("%Y-%m-%d %H:%M"),
                "text": _cut(plain_text(c["body"]), _ONE_CHARS), "resolved": c["resolved"]}
         if c["parent_comment_id"]:
@@ -108,17 +115,18 @@ def _mentioned(current, wanted, where, reasons):
     if len(wanted) > router_comments._MAX_MENTIONS:
         reasons.append("%s: a comment can mention at most %d people" % (where, router_comments._MAX_MENTIONS))
         return None
-    people, out, ok = _names(current), {}, True
+    from .person_keys import People
+    people, out, ok, ref = _names(current), {}, True, People(current).ref
     for w in wanted:
         key = w.strip().lstrip("@").strip().casefold()
-        hits = [(k, v) for k, v in people.items() if key in (k.casefold(), v.casefold())] or \
+        hits = [(k, v) for k, v in people.items() if key in (k.casefold(), v.casefold(), ref(k).casefold())] or \
                [(k, v) for k, v in people.items() if key and key in v.casefold().split()]
         if len(hits) == 1:
             out[w.strip().lstrip("@").strip()] = hits[0]
             continue
         ok = False
-        reasons.append("%s: %s" % (where, "%d people are called '%s': %s -- name one by e-mail" % (
-            len(hits), w, ", ".join("%s (%s)" % (v, k) for k, v in hits[:10])) if hits else
+        reasons.append("%s: %s" % (where, "%d people are called '%s': %s -- name one by what stands in brackets" % (
+            len(hits), w, ", ".join("%s (%s)" % (v, ref(k)) for k, v in hits[:10])) if hits else
             "there is no active person '%s' in this workspace" % w))
     return out if ok else None
 
@@ -216,7 +224,7 @@ def step(current, change, where, reasons):
             return None
         names = _names(current)
         said = _cut(plain_text(c["body"]), 300)
-        line.update(resolved=to, said={"author": names.get(c["author"], c["author"]), "text": said})
+        line.update(resolved=to, said={"author": _author(c, names), "text": said})
         return {"kind": "comment.resolve", "method": "POST", "endpoint": "/api/comments/{comment_id}/resolve",
                 "target": dict(target, commentId=c["id"], said=said), "payload": {"resolved": to}}, line
     made = compose(current, tid, rid, change.get("text"), change.get("mention"), where, reasons)
@@ -234,7 +242,7 @@ def step(current, change, where, reasons):
     if parent:
         payload["parent_comment_id"] = parent["id"]
         target["replyTo"] = _cut(plain_text(parent["body"]), 300)
-        line["reply_to"] = {"author": names.get(parent["author"], parent["author"]), "text": target["replyTo"]}
+        line["reply_to"] = {"author": _author(parent, names), "text": target["replyTo"]}
     return {"kind": "comment.create", "method": "POST", "endpoint": "/api/comments", "target": target, "payload": payload}, line
 
 

@@ -58,7 +58,7 @@ export default function ActivityWidget({ config = {} }) {
     if (!ids.length) { setState('idle'); return; }
     setState('loading'); setErr(null);
     try {
-      const qs = `ids=${ids.join(',')}&since=${encodeURIComponent(sinceFor(win))}&limit=${actorFilter ? 200 : limit}`;   // T2385: the person filter runs in the browser, so fetch deep enough that the limit applies AFTER it
+      const qs = `ids=${ids.join(',')}&since=${encodeURIComponent(sinceFor(win))}&limit=${actorFilter ? 200 : limit}${actorFilter ? `&actor=${encodeURIComponent(actorFilter)}` : ''}`;   // T2617: the server filters by person, the browser may not know the login
       const d = await apiGet(`/api/audit/tables?${qs}`);
       setEntries(d?.entries || EMPTY_LIST);
       setTitles(d?.field_titles || {});
@@ -80,7 +80,7 @@ export default function ActivityWidget({ config = {} }) {
   useEffect(() => {
     let alive = true;
     apiGet('/api/auth/users-map')
-      .then(m => { if (alive) setUsers(m || {}); })
+      .then(m => { if (alive) setUsers(m?.map || {}); })
       .catch(() => { if (alive) setUsers({}); });
     return () => { alive = false; };
   }, []);
@@ -89,14 +89,13 @@ export default function ActivityWidget({ config = {} }) {
     const out = [];
     for (const e of entries) {
       if (!showRowEvents && e.action !== 'update') continue;
-      if (actorFilter && e.actor !== actorFilter) continue;
       const d = describeEntry(e, (titles || {})[String(e.table_id)]);
       if (d.detail === 'same') continue;
       out.push({ e, d });
       if (out.length >= limit) break;
     }
     return out;
-  }, [entries, showRowEvents, actorFilter, titles, limit]);
+  }, [entries, showRowEvents, titles, limit]);
 
   // T2385 (the maintainer 2026-12-15): a click opens the record in the layout assigned to ITS table
   // (the row-click pin, the rule Raw Data, search and notifications already follow), not one
@@ -142,10 +141,10 @@ export default function ActivityWidget({ config = {} }) {
                 data-tap={clickable ? '' : undefined}
                 onClick={clickable ? () => open(e) : undefined}
                 className={'flex gap-2 px-3 py-2 ' + (clickable ? 'cursor-pointer hover:bg-surface-2' : '')}>
-              <ActorAvatar displayName={who?.name || e.actor} avatarUrl={who?.avatarUrl} />
+              <ActorAvatar displayName={who?.name || e.actor_name || e.actor} avatarUrl={who?.avatarUrl} />
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-1.5 flex-wrap">
-                  <span className="text-xs font-medium text-fg">{who?.name || e.actor || 'Someone'}</span>
+                  <span className="text-xs font-medium text-fg">{who?.name || e.actor_name || e.actor || 'Someone'}</span>
                   <ActionBadge action={e.action} />
                   <span className="text-2xs text-fg-faint">{relTime(e.ts)}</span>
                 </div>

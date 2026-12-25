@@ -28,7 +28,7 @@ Activity is a feed of recent changes in your tables. It shows who changed what a
 | **How far back** | **Today** means the last 24 hours. **Last 7 days** and **Last 30 days** go further back. | **Last 7 days** |
 | **How many entries** | The length of the list, from 1 to 200. | 50 |
 | **What counts as activity** > **Show records created, deleted and restored — not only field changes** | Off leaves only changes of values in existing records. | on |
-| **Only this person (optional)** | Type the login of one person to see only their changes. | empty, everybody |
+| **Only this person (optional)** | Type the full name or the sign-in e-mail of one person to see only their changes. The name is better: the setting is part of the page, so an e-mail in it reaches everybody who opens the page. | empty, everybody |
 
 **Interactions** > **Opening a record**: nothing to choose here. A click on an entry opens the record in the layout assigned to the row-click of its own table (set under **Record layouts**, for each table). An entry from a table with no layout assigned cannot be clicked.
 
@@ -50,4 +50,4 @@ Activity is a feed of recent changes in your tables. It shows who changed what a
 - Leave **What counts as activity** on in most cases. A large part of what happens in a table is records that arrive and leave.
 - For older creations and deletions, the fact is kept but not the content.
 - Each table opens its own layout. With several tables ticked, each entry uses the layout of its table.
-- The number of entries is counted before the filter for one person. If that person changed little, the list can be shorter than you asked for.
+- With a filter for one person, the list shows that person's newest entries, also when others changed much more.

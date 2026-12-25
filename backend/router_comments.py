@@ -34,6 +34,7 @@ from .pg import pg_connect
 from .tenant_context import require_table_in_tenant
 from .comments import ensure_comments_table, parse_mentions, plain_excerpt, sanitize_body
 from .notifications import notify
+from .person_keys import People   # T2617
 from . import comments_stream
 
 router = APIRouter(prefix="/api/comments", tags=["comments"])
@@ -71,9 +72,11 @@ def _require_comment_row(current, table_id, row_id):
     _require_rows_in_scope(current, int(table_id), [row_id])
 
 
-def _row_dict(r):
+def _row_dict(r, people):
+    """T2617: `author` and the mentions carry a login only for the owner and the person
+    themselves, everybody else gets the key of users-map; `author_name` is what to show."""
     return {
-        "id": r[0], "author": r[1], "body": r[2], "parent_comment_id": r[3],
+        "id": r[0], "author": people.ref(r[1]), "author_name": people.name(r[1]), "body": people.body(r[2]), "parent_comment_id": r[3],
         "created_at": r[4], "edited_at": r[5], "resolved": r[6],
     }
 
@@ -110,7 +113,8 @@ def list_comments(table_id: int = Query(...), row_id: int = Query(...),
             rows = cur.fetchall()
     finally:
         conn.close()
-    return {"items": [_row_dict(r) for r in rows[:_MAX_LIMIT]][::-1], "more": len(rows) > _MAX_LIMIT}
+    people = People(current)
+    return {"items": [_row_dict(r, people) for r in rows[:_MAX_LIMIT]][::-1], "more": len(rows) > _MAX_LIMIT}
 
 
 class CommentIn(BaseModel):
@@ -179,8 +183,10 @@ def _notify_mentions(logins, actor, tenant_id, table_id, row_id, body):
     if not logins:
         return
     excerpt = plain_excerpt(body)
+    # T2617: the bell and its mail go to colleagues, so the sender's name, never the address
+    who = People({"tenant_id": tenant_id}).name(actor)
     for rec in _reachable_recipients(logins, tenant_id, table_id, row_id):
-        notify(rec, "mention", f"{actor} mentioned you in a comment",
+        notify(rec, "mention", f"{who} mentioned you in a comment",
                body=excerpt, link_table_id=table_id, link_row_id=row_id,
                tenant_id=tenant_id, actor=actor)
 
@@ -191,7 +197,8 @@ def add_comment(req: CommentIn, current: dict = Depends(get_current_user)):
     if not login:
         raise HTTPException(status_code=401, detail="Unauthorized")
     _require_comment_row(current, req.table_id, req.row_id)
-    body = sanitize_body((req.body or "").strip())   # T2411 p.5
+    people = People(current)
+    body = people.restore_mentions(sanitize_body((req.body or "").strip()))   # T2411 p.5
     if not body.strip():
         raise HTTPException(status_code=422, detail="Empty comment")
     _check_mentions(body)
@@ -210,7 +217,7 @@ def add_comment(req: CommentIn, current: dict = Depends(get_current_user)):
         conn.close()
     _notify_mentions(parse_mentions(body), login, tid, req.table_id, req.row_id, body)
     comments_stream.push(tid, req.table_id, req.row_id, {"op": "create", "id": row[0]})
-    return {"ok": True, "comment": _row_dict(row)}
+    return {"ok": True, "comment": _row_dict(row, people)}
 
 
 class CommentPatch(BaseModel):
@@ -244,6 +251,8 @@ def edit_comment(comment_id: int, req: CommentPatch,
             _require_comment_row(current, table_id, row_id)
             if author != login:
                 raise HTTPException(status_code=403, detail="Only the author can edit a comment")
+            people = People(current)
+            body = people.restore_mentions(body, also=parse_mentions(old_body))
             cur.execute(
                 "UPDATE panel.comments SET body = %s, edited_at = now() "
                 f"WHERE id = %s RETURNING {_SELECT_COLS}",
@@ -255,7 +264,7 @@ def edit_comment(comment_id: int, req: CommentPatch,
     new_mentions = parse_mentions(body) - parse_mentions(old_body)
     _notify_mentions(new_mentions, login, tid, table_id, row_id, body)
     comments_stream.push(tid, table_id, row_id, {"op": "edit", "id": comment_id})
-    return {"ok": True, "comment": _row_dict(row)}
+    return {"ok": True, "comment": _row_dict(row, people)}
 
 
 class ResolveIn(BaseModel):
