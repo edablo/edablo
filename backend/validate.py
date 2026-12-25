@@ -59,7 +59,8 @@ READONLY_MODELS = {
     "uuidfield", "autonumberfield", "createdonfield", "lastmodifiedfield",
     "createdbyfield", "lastmodifiedbyfield", "passwordfield",
 }
-# filefield is written through the dedicated upload flow, not validated here.
+# filefield: its VALUE shape is left to Baserow; WHICH files it may name is
+# judged by file_cell_guard (T2604), called from validate_write.
 SKIP_MODELS = READONLY_MODELS | {"filefield"}
 
 
@@ -827,10 +828,17 @@ def validate_write(table_id, payload, tenant_id=None, row_id=None, roles=None,
             errors[fname] = _err("read_only")
         if errors:
             return errors
+        # T2604: a file cell takes only files this workspace may read -- judged in
+        # one place for every write that passes here (file_cell_guard).
+        _files = {fname: (schema[fname]["id"], val) for fname, val in relevant.items()
+                  if (schema.get(fname) or {}).get("model") == "filefield"}
+        if _files:
+            from .file_cell_guard import check as _file_cells_check
+            errors.update(_file_cells_check(cur, tid, row_id, tenant_id, current, _files, payload))
         for fname, val in relevant.items():
             f = schema.get(fname)
             if not f or f["model"] in SKIP_MODELS:
-                continue  # unknown / read-only / file -> let Baserow decide
+                continue  # unknown / read-only -> let Baserow decide; file: checked above
             # T827: normalize multi-value shapes IN PLACE on the caller's dict --
             # the caller PATCHes that same dict to Baserow afterwards, so both
             # write paths (single-row and bulk) get Baserow-acceptable shapes
