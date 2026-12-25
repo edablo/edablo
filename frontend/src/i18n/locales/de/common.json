@@ -14,6 +14,7 @@
     "started": "{{name}} gestartet",
     "done": "{{name}} erledigt",
     "doneGeneric": "Erledigt",
+    "linkedFailed": "Gespeichert, aber ein verknüpfter Datensatz konnte nicht geändert werden.",
     "resultClose": "Schließen",
     "failed": "Aktion fehlgeschlagen",
     "forbidden": "Du darfst diese Aktion nicht ausführen",
@@ -68,6 +69,11 @@
     "jumpTo": "Zu Datum springen"
   },
   "calendar": {
+    "timeGrid": {
+      "allDay": "Ganztägig",
+      "allHours": "Alle Stunden zeigen",
+      "workHours": "Arbeitszeit zeigen"
+    },
     "specialDays": {
       "blocked": "Freier Tag — bitte einen anderen Tag wählen",
       "loadFailed": "Sondertage konnten nicht geladen werden"

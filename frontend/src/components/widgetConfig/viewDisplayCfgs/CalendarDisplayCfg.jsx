@@ -9,6 +9,7 @@ import { getBrFields } from "../../../api/baserow";
 import { FieldTypeIcon } from "../../../utils/fieldTypeIcon";
 import { HelpTip } from "../../../help/HelpText";   // T1112: shared help registry
 import CalendarSpecialDaysCfg from "./CalendarSpecialDaysCfg";   // T2050: marker days from another table
+import CalendarHoursCfg from "./CalendarHoursCfg";   // T2608: day, 3 days and week with hours
 
 // Calendar view display config (Phase 2 multi-view slice 5). Fetches the source
 // table schema itself (same getBrFields the renderer uses) to populate field
@@ -170,6 +171,7 @@ function CalendarDisplayCfg({c,ch}){
           <HelpTip id="calendar.defaultScale" params={{ locked: !!c.lockScale }} />
         </p>
       </F>
+      <CalendarHoursCfg c={c} ch={ch} fields={fields} />
       <F label="Weekends">
         <div className="flex gap-1.5">
           {CAL_WKND.map(s=>(<button key={s.v} onClick={()=>ch({defaultWeekendMode:s.v==='show'?undefined:s.v})}

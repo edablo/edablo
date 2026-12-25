@@ -88,10 +88,12 @@ export default function useCalendarWrites({
 
   // T302: "Create record" on a day -- ALWAYS opens the form (T286 contract: no
   // silent write; a stale pin or failed fetch toasts and creates nothing).
-  const createRecordOnDay = useCallback(async (d) => {
+  // T2608: `values` = what the hour grid drew ({start: ..., end or length: ...}); without it
+  // the day alone is seeded, as before.
+  const createRecordOnDay = useCallback(async (d, values = null) => {
     const dt = titleOf(dateFieldId);
     if (!tableId || !dt) return;
-    const day = ymd(d);
+    const seed = values || { [dt]: ymd(d) };
     const onCreatedViaForm = (row) => {
       const nid = row?.rowId ?? row?.Id ?? row?.id;
       if (nid == null) return;
@@ -110,7 +112,7 @@ export default function useCalendarWrites({
       // Only when the created row came back with NO date (form without the date
       // field / server strip) -- a date consciously set IN the form wins.
       if (!dayKey(row[dt])) {
-        patchBrRecord(tableId, nid, { [dt]: day }, pageId, actionWidgetId || widgetId).catch(() => {});
+        patchBrRecord(tableId, nid, seed, pageId, actionWidgetId || widgetId).catch(() => {});
       }
     };
     // T863: seed the REST of the form from the ACTIVE filter layers (developer
@@ -132,7 +134,7 @@ export default function useCalendarWrites({
     // widget in a record layout / master-detail). RecordFormModal seeds a link
     // field pointing back at that table, so "Imie i nazwisko" opens filled in
     // with the person whose panel the calendar sits in instead of blank.
-    const detail = { tableId, parentCtx, initialValues: filterSeed, forcedValues: { [dt]: day }, onCreated: onCreatedViaForm,
+    const detail = { tableId, parentCtx, initialValues: filterSeed, forcedValues: seed, onCreated: onCreatedViaForm,
                      pageId, widgetId: actionWidgetId || widgetId };   // T1639
     const pin = addActions.formId;
     if (pin) {
@@ -146,12 +148,11 @@ export default function useCalendarWrites({
   }, [tableId, dateFieldId, titleOf, pageId, actionWidgetId, widgetId, recordCreateUndo, tt, addActions.formId, fetchForms, filters, activeTabFilters, dropdownConditions, schemaMap, parentCtx, onRowsCreated]);
 
   // T302: "Add row" on a day -- blank row on that date, no form, instant.
-  const addRowOnDay = useCallback(async (d) => {
+  const addRowOnDay = useCallback(async (d, values = null) => {
     const dt = titleOf(dateFieldId);
     if (!tableId || !dt) return;
-    const day = ymd(d);
     try {
-      const newRow = await addBrRow(tableId, { [dt]: day }, null, pageId, actionWidgetId || widgetId);
+      const newRow = await addBrRow(tableId, values || { [dt]: ymd(d) }, null, pageId, actionWidgetId || widgetId);
       if (newRow?.Id) {
         recordCreateUndo([newRow.Id], 'Add event');
         onRowsCreated?.([newRow.Id]);   // T945: same host link as the form path above

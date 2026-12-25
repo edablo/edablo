@@ -193,6 +193,7 @@ module.exports = [
       'src/components/RecordDeleteHost.jsx',              // 'Delete record' action button: T775
       'src/components/table/SelectionActions.jsx',        // T2035: 'Set field values' on the SELECTED rows -- one PATCH per row (field gates apply per row), all rows recorded as ONE undoStore step.
       'src/hooks/useActions.js',                          // 'Set field values' action button: T1528. Deliberately NOT routed through commitField: that writes ONE field per call, and this action's point is that a partly permitted set applies NOTHING (the server refuses the body as a unit -- measured 2026-09-11). N commitField calls would be N patches, N undo steps, and a half-applied record on the first refusal.
+      'src/utils/alsoSet.js',                             // T2602: the linked records of that same action. It returns the undo items; useActions registers them in the ONE step of the press.
       'src/state/proposalExecutors.js',                   // T2153: exec* carved out of proposalApply.js -- the write helpers travelled with them
       'src/state/proposalRowMany.js',                     // T2579: the bulk edit of a proposal and its Undo, same reason
       'src/state/proposalInverse.js',                     // T2153: runInverse carved out of proposalApply.js, same reason
@@ -203,6 +204,7 @@ module.exports = [
       'src/widgets/Calendar/useCalendarDrag.js',          // calendar chip-DRAG registrar: T273 (T1479: moved out of index.jsx with the write itself, like useKanbanDrop). index.jsx came OFF this list in the same commit -- it imports no write helper any more.
       'src/hooks/useCardActions.js',                      // T1836: card swipe/button quick-action registrar -- one undoStore step per action, the toast's Undo is the same closure
       'src/widgets/Calendar/useCalendarWrites.js',        // calendar create/add/duplicate/delete registrar: T273, moved out of index.jsx by T1479
+      'src/widgets/Calendar/useTimeGrid.js',               // T2608: hour-grid move/resize registrar -- one undoStore.record per finished gesture, after the server accepted it
       'src/widgets/Timeline/index.jsx',
       'src/widgets/Timeline/useTimelineDrag.js',   // T1322: the drag hook carved out of index.jsx; registers every write on undoStore                   // timeline move/resize registrar: T37 S3
       'src/widgets/recordWidgets/RecordLayoutEngine.jsx', // commitField/save: T136 S2

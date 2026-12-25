@@ -23,10 +23,10 @@ import { asFieldId } from './constants';
 // read degrades to slow, never to a calendar quietly missing its colours.
 export default function calendarFetchFields({ dateFieldId, endFieldId, titleFieldId,
                                               colorByFieldId, labelImageFieldId,
-                                              colorRules, setupSort }) {
+                                              colorRules, setupSort, lengthFieldId = null }) {
 
     const ids = [dateFieldId, endFieldId, titleFieldId, colorByFieldId,
-                 colorRules?.backgroundField, colorRules?.leftBorderField, labelImageFieldId];
+                 colorRules?.backgroundField, colorRules?.leftBorderField, labelImageFieldId, lengthFieldId];   // T2608: the hour grid reads a length
     (Array.isArray(setupSort) ? setupSort : [])
       .forEach((s) => ids.push(asFieldId(typeof s === 'string' ? s : s?.id)));
     ['background', 'leftBorder'].forEach((ch) =>

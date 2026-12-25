@@ -138,6 +138,74 @@
       "description": "Calendar: the reader cannot change the weekend mode.",
       "x-pl": "Kalendarz: czytelnik nie zmieni trybu weekendu."
     },
+    "dayLayout": {
+      "type": "string",
+      "enum": [
+        "hours"
+      ],
+      "description": "Calendar: day, 3 days, week and custom days drawn with hours at the side (absent = day boxes).",
+      "x-pl": "Kalendarz: dzień, 3 dni, tydzień i własna liczba dni z godzinami z boku (brak = pola dni)."
+    },
+    "dayStart": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 23,
+      "description": "Calendar with hours: first hour shown (default 8).",
+      "x-pl": "Kalendarz z godzinami: pierwsza pokazana godzina (domyślnie 8)."
+    },
+    "dayEnd": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 24,
+      "description": "Calendar with hours: last hour shown (default 18).",
+      "x-pl": "Kalendarz z godzinami: ostatnia pokazana godzina (domyślnie 18)."
+    },
+    "snapMinutes": {
+      "type": "integer",
+      "enum": [
+        5,
+        10,
+        30,
+        60
+      ],
+      "description": "Calendar with hours: step of dragging in minutes (absent = 15).",
+      "x-pl": "Kalendarz z godzinami: krok przeciągania w minutach (brak = 15)."
+    },
+    "hourSize": {
+      "type": "string",
+      "enum": [
+        "S",
+        "L"
+      ],
+      "description": "Calendar with hours: height of one hour (absent = M).",
+      "x-pl": "Kalendarz z godzinami: wysokość godziny (brak = M)."
+    },
+    "lengthFieldId": {
+      "type": "string",
+      "x-ref": "field",
+      "x-fieldKinds": [
+        "number",
+        "duration"
+      ],
+      "x-role": "the calendar length",
+      "description": "Calendar with hours: field with the length of an entry, for a table without an end date.",
+      "x-pl": "Kalendarz z godzinami: pole z długością wpisu, dla tabeli bez daty końca."
+    },
+    "lengthUnit": {
+      "type": "string",
+      "enum": [
+        "hours"
+      ],
+      "description": "Calendar with hours: the length field counts hours (absent = minutes; a duration field needs none).",
+      "x-pl": "Kalendarz z godzinami: pole długości liczy godziny (brak = minuty; pole czasu trwania tego nie potrzebuje)."
+    },
+    "defaultMinutes": {
+      "type": "integer",
+      "minimum": 5,
+      "maximum": 1440,
+      "description": "Calendar with hours: drawn length of an entry without end and length (absent = 30).",
+      "x-pl": "Kalendarz z godzinami: rysowana długość wpisu bez końca i długości (brak = 30)."
+    },
     "specialDays": {
       "type": "object",
       "additionalProperties": false,

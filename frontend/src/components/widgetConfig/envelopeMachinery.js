@@ -76,6 +76,7 @@ export const TABLE_SCOPED_KEYS = [
   // share a bucket -- but a reader who takes the comment literally would add a
   // second entry for the calendar and get a duplicate that does nothing.
   'startFieldId', 'endFieldId', 'labelFieldId', 'groupFieldId',       // timeline + calendar end date
+  'lengthFieldId',                                             // T2608: calendar hour grid -- the length of an entry, a field of the OLD table
   'recordSource', 'recordLayoutId', 'pinnedRowId', 'rowId',    // record detail (row ids of the OLD table)
 ];
 

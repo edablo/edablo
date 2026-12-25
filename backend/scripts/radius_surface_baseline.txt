@@ -11,8 +11,9 @@
 # rule would have stopped the whole fleet on its first push.
 # This list may SHRINK, never grow.
 # Format: <count> <path relative to frontend/>
-4 src/widgets/Calendar/index.jsx
 2 src/components/CellEditor.jsx
+2 src/widgets/Calendar/ScaleMenus.jsx
+2 src/widgets/Calendar/index.jsx
 1 src/components/AttachmentModal.jsx
 1 src/components/FieldDisplay.jsx
 1 src/components/MiniCalendar.jsx

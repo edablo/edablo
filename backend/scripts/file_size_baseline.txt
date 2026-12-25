@@ -28,5 +28,5 @@
 919 frontend/src/components/automations/AutomationEditor.jsx
 916 frontend/src/hooks/usePageEditor.js
 1266 frontend/src/hooks/useTableData.jsx
-1034 frontend/src/widgets/Calendar/index.jsx
+967 frontend/src/widgets/Calendar/index.jsx
 1043 frontend/src/widgets/Kanban/index.jsx

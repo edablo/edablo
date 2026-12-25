@@ -55,7 +55,7 @@
 522 frontend/src/widgets/CadViewer/DxfView.jsx::DxfView
 333 frontend/src/widgets/CadViewer/DxfView.jsx::DxfView.<arg of useEffect>
 509 frontend/src/widgets/CadViewer/StepView.jsx::StepView
-905 frontend/src/widgets/Calendar/index.jsx::CalendarWidget
+840 frontend/src/widgets/Calendar/index.jsx::CalendarWidget
 488 frontend/src/widgets/Chart/index.jsx::ChartWidget
 340 frontend/src/widgets/Gallery/index.jsx::GalleryWidget
 841 frontend/src/widgets/Kanban/index.jsx::KanbanWidget

@@ -14,6 +14,7 @@
     "started": "{{name}} iniciada",
     "done": "{{name}} completada",
     "doneGeneric": "Hecho",
+    "linkedFailed": "Guardado, pero no se pudo cambiar un registro vinculado.",
     "resultClose": "Cerrar",
     "failed": "La acción falló",
     "forbidden": "No tienes permiso para ejecutar esta acción",
@@ -68,6 +69,11 @@
     "jumpTo": "Ir a una fecha"
   },
   "calendar": {
+    "timeGrid": {
+      "allDay": "Todo el día",
+      "allHours": "Mostrar todas las horas",
+      "workHours": "Mostrar el horario laboral"
+    },
     "specialDays": {
       "blocked": "Día no laborable — elige otro día",
       "loadFailed": "No se pudieron cargar los días especiales"

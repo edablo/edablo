@@ -61,15 +61,18 @@ import { EMPTY_LIST, EMPTY_OBJECT } from '../../utils/stableEmpty';   // T1557 /
 import portal from '../../utils/portal';
 import { ROW_HEIGHT, MARGIN, Z } from '../../constants';
 import { viewportFillCapPx } from '../useHeightCap';   // T867: ONE full-bleed ceiling for every Auto widget
-import { ChevronDown, Check, CalendarDays, Copy, Maximize2, Trash2 } from 'lucide-react';   // T1472: the chevrons went with TimeNav
+import { ChevronDown, CalendarDays, Copy, Maximize2, Trash2 } from 'lucide-react';   // T1472: the chevrons went with TimeNav
 import TimeNav from '../../components/TimeNav';   // T1472: one earlier/today/later across the three time widgets
 import { resolveAddActions } from '../../utils/addActions';   // T302
 import useCalendarWrites from './useCalendarWrites';   // T1479: the widget's write side
 import MonthGrid from './MonthGrid';   // T1479 action (4)
+import TimeGrid from './TimeGrid';   // T2608: days as columns, hours at the side
+import useTimeGrid from './useTimeGrid';   // T2608
 import { CalendarChipProvider, CalendarGridProvider } from './gridContext';   // T1479 action (4)
 import { useTranslation } from 'react-i18next';
 import useOpenRecord from '../../hooks/useOpenRecord';
 import useToolbarPopovers from './useToolbarPopovers';   // T1479 action (4)
+import ScaleMenus from './ScaleMenus';   // T2608: the scale and weekend dropdowns
 import { getBrFields, getBrTableData } from '../../api/baserow';   // T1479: the create/duplicate/delete calls left with useCalendarWrites, the move PATCH with useCalendarDrag
 import usePrintState from '../../hooks/usePrintState';           // T45 S6
 import { brHex, textOnBg } from '../../components/table/columnHelpers';
@@ -93,18 +96,12 @@ import { weekdaysShort, monthName } from '../../utils/calendarLabels';
 import {
   AUTO_BASE_PX,
   CHROME_PX,
-  CUSTOMW_MAX,
-  CUSTOMW_MIN,
-  CUSTOM_MAX,
-  CUSTOM_MIN,
   NEUTRAL_BG,
-  SCALE_ORDER,
   SCALE_STEP,
   SIZE_CHIPS,
   STRIP_ROW2_PX,
   STRIP_ROW_PX,
   WINDOW_PAD_DAYS,
-  WKND_MODES,
   asStr,
   autoChipPx,
   evBox,
@@ -324,8 +321,8 @@ export default function CalendarWidget({ config = {}, viewNav, actionWidgetId = 
   // T1804 S1: which COLUMNS the window asks for -> fetchFields.js (why, there).
   const fieldsParam = useMemo(
     () => calendarFetchFields({ dateFieldId, endFieldId, titleFieldId, colorByFieldId,
-                                labelImageFieldId, colorRules, setupSort }),
-    [dateFieldId, endFieldId, titleFieldId, colorByFieldId, labelImageFieldId, colorRules, setupSort]);
+                                labelImageFieldId, colorRules, setupSort, lengthFieldId: config.lengthFieldId }),
+    [dateFieldId, endFieldId, titleFieldId, colorByFieldId, labelImageFieldId, colorRules, setupSort, config.lengthFieldId]);
 
   // Everything that invalidates loaded rows no matter what the dates say. A
   // change here is always a hard reload: the window we hold describes rows
@@ -601,6 +598,9 @@ export default function CalendarWidget({ config = {}, viewNav, actionWidgetId = 
   // mode (aligned scales only). Non-aligned headers name their exact dates --
   // those columns ARE specific days, a bare weekday row would be ambiguous.
   const visibleCells   = effWeekendMode === 'hide' ? cells.filter((d) => !isWknd(d)) : cells;
+  // T2608: the hour grid -- off unless the setup says dayLayout: 'hours' (useTimeGrid.js)
+  const tg = useTimeGrid({ config, scale, rows, setRows, schemaMap, tableId, pageId, widgetId: wId, allowDragEdit, addActions,
+    createRecordOnDay, addRowOnDay, isBlockedDay, writeQueue, refetchSoft, t, days: visibleCells });
   const numCols        = effWeekendMode === 'hide' ? baseCols - 2 : baseCols;
   const visibleHeaders = aligned
     ? (effWeekendMode === 'hide' ? weekdaysShort(i18n.language).slice(0, 5) : weekdaysShort(i18n.language))
@@ -682,8 +682,9 @@ export default function CalendarWidget({ config = {}, viewNav, actionWidgetId = 
   // uses (`viewportFillCapPx`). Unmeasured (`null`) means NO cap: a ceiling you
   // have not measured is not a ceiling.
   const maxGridPx   = fillCapPx == null ? Infinity : Math.max(120, fillCapPx - filterBarH - CHROME_PX);
-  const capsGrowth  = fullBleed && !!rowPx && autoSumPx > maxGridPx;
-  const gridPx      = rowPx ? (capsGrowth ? maxGridPx : autoSumPx) : rowsN * cellPx;
+  const tgPx        = tg.on ? tg.naturalPx - 26 : 0;   // CHROME_PX already counts a 26 px header row
+  const capsGrowth  = fullBleed && (tg.on ? tgPx > maxGridPx : !!rowPx && autoSumPx > maxGridPx);
+  const gridPx      = tg.on ? Math.min(tgPx, capsGrowth ? maxGridPx : tgPx) : rowPx ? (capsGrowth ? maxGridPx : autoSumPx) : rowsN * cellPx;
   const autoScrolls = capsGrowth;
 
   // T1479 (4): the two context values. Memoised because a fresh object per render
@@ -714,11 +715,11 @@ export default function CalendarWidget({ config = {}, viewNav, actionWidgetId = 
   }), [canDrag, canResize, touchDrag, touchResize, clickable, openRecord, onChipCtxMenu, eventStyle, eventLabel, labelImage, imgSide, evbox, segOf, dragRow]);
   const gridCtx = useMemo(() => ({
     colTemplate, rowTemplate, visibleHeaders, visibleCells, byDay, maxChips,
-    isMonth, cursor, effWeekendMode, todayKey, autoScrolls, rows, canDrag, canDrop,
+    isMonth, cursor, setCursor, tg, effWeekendMode, todayKey, autoScrolls, rows, canDrag, canDrop,
     addActions, addRowOnDay, createRecordOnDay, openDayPop, dayMarks, markColor, isBlockedDay,
     sensors, handleDragStart, handleDragEnd, clearDrag, dragRow,
   }), [colTemplate, rowTemplate, visibleHeaders, visibleCells, byDay, maxChips,
-       isMonth, cursor, effWeekendMode, todayKey, autoScrolls, rows, canDrag, canDrop,
+       isMonth, cursor, tg, effWeekendMode, todayKey, autoScrolls, rows, canDrag, canDrop,
        addActions, addRowOnDay, createRecordOnDay, openDayPop, dayMarks, markColor, isBlockedDay,
        sensors, handleDragStart, handleDragEnd, clearDrag, dragRow]);
 
@@ -877,80 +878,12 @@ export default function CalendarWidget({ config = {}, viewNav, actionWidgetId = 
           what each side deliberately CANNOT reach. */}
       <CalendarChipProvider value={chipCtx}>
         <CalendarGridProvider value={gridCtx}>
-          <MonthGrid />
+          {tg.on ? <TimeGrid /> : <MonthGrid />}
         </CalendarGridProvider>
       </CalendarChipProvider>
 
-      {/* T278 scale menu -- portalled for the same clipping reason as the day
-          popover; a real backdrop element so outside-click cannot race the
-          button. Sits BELOW the day popover / context menu z-wise: picking a
-          scale repaints the grid, which closes those anyway. */}
-      {scaleMenu && portal(
-        <div className="fixed inset-0 z-[70]" onMouseDown={() => setScaleMenu(null)}>
-          <div className="absolute bg-surface border border-line rounded-lg shadow-menu py-1"
-            style={{ left: scaleMenu.x, top: scaleMenu.y, width: 208 }}
-            onMouseDown={(e) => e.stopPropagation()}>
-            {SCALE_ORDER.map((s) => (
-              <button key={s} type="button" onClick={() => { setScale(s); setScaleMenu(null); }}
-                className="w-full flex items-center justify-between gap-2 px-3 py-1.5 text-xs text-fg-2 hover:bg-surface-2 text-left">
-                <span>{t('calendar.scaleMenu.' + s)}</span>
-                {scale === s && <Check size={14} className="text-accent" />}
-              </button>
-            ))}
-            {/* T278b/T278c: the number alone said neither the unit nor which
-                unit was meant, so Custom is two rows now -- each with its own
-                inline count and a translatable unit after it. A row reads as
-                one sentence ("Custom [4] days") and matches the toolbar label.
-                Days cap at 6 and weeks at 12: past six columns a day strip is
-                unreadable and what you actually want is the week scale. */}
-            <div className={'flex items-center justify-between gap-2 px-3 py-1.5 text-xs ' + (scale === 'custom' ? 'text-accent' : 'text-fg-2')}>
-              <button type="button" className="flex-1 text-left hover:text-accent"
-                onClick={() => applyCustom(null, true)}>
-                {t('calendar.scaleMenu.custom')}
-              </button>
-              <input type="number" min={CUSTOM_MIN} max={CUSTOM_MAX}
-                value={customDraft ?? String(customDays)}
-                onChange={(e) => setCustomDraft(e.target.value)}
-                onBlur={() => { if (customDraft != null) applyCustom(customDraft, false); }}
-                onKeyDown={(e) => { if (e.key === 'Enter') applyCustom(customDraft, true); }}
-                className="w-12 px-1 py-0.5 text-xs border border-line rounded-lg bg-surface text-fg-2 text-center"
-                aria-label={t('calendar.scaleMenu.customDays')} />
-              <span className="text-fg-faint shrink-0">{t('calendar.scaleMenu.customUnit')}</span>
-            </div>
-            <div className={'flex items-center justify-between gap-2 px-3 py-1.5 text-xs ' + (scale === 'customWeeks' ? 'text-accent' : 'text-fg-2')}>
-              <button type="button" className="flex-1 text-left hover:text-accent"
-                onClick={() => applyCustomWeeks(null, true)}>
-                {t('calendar.scaleMenu.customWeeks')}
-              </button>
-              <input type="number" min={CUSTOMW_MIN} max={CUSTOMW_MAX}
-                value={customWDraft ?? String(customWeeks)}
-                onChange={(e) => setCustomWDraft(e.target.value)}
-                onBlur={() => { if (customWDraft != null) applyCustomWeeks(customWDraft, false); }}
-                onKeyDown={(e) => { if (e.key === 'Enter') applyCustomWeeks(customWDraft, true); }}
-                className="w-12 px-1 py-0.5 text-xs border border-line rounded-lg bg-surface text-fg-2 text-center"
-                aria-label={t('calendar.scaleMenu.customWeeksCount')} />
-              <span className="text-fg-faint shrink-0">{t('calendar.scaleMenu.customWeeksUnit')}</span>
-            </div>
-          </div>
-        </div>, document.body)}
-
-      {/* T284 weekend menu -- the weekend modes' own dropdown (they lived in
-          the scale menu until the designer locks made the axes independent).
-          Same portal + backdrop mechanics as the scale menu above. */}
-      {wkndMenu && portal(
-        <div className="fixed inset-0 z-[70]" onMouseDown={() => setWkndMenu(null)}>
-          <div className="absolute bg-surface border border-line rounded-lg shadow-menu py-1"
-            style={{ left: wkndMenu.x, top: wkndMenu.y, width: 190 }}
-            onMouseDown={(e) => e.stopPropagation()}>
-            {WKND_MODES.map((m) => (
-              <button key={m} type="button" onClick={() => { setWeekend(m); setWkndMenu(null); }}
-                className="w-full flex items-center justify-between gap-2 px-3 py-1.5 text-xs text-fg-2 hover:bg-surface-2 text-left">
-                <span>{t('calendar.weekend.' + m)}</span>
-                {weekendMode === m && <Check size={14} className="text-accent" />}
-              </button>
-            ))}
-          </div>
-        </div>, document.body)}
+      <ScaleMenus t={t} scale={scale} setScale={setScale} customDays={customDays} customWeeks={customWeeks} weekendMode={weekendMode} setWeekend={setWeekend}
+        pop={{ scaleMenu, setScaleMenu, customDraft, setCustomDraft, customWDraft, setCustomWDraft, applyCustom, applyCustomWeeks, wkndMenu, setWkndMenu }} />
 
       {/* T277 day popover -- the full event list for a day the cell could not
           fit. Sits OUTSIDE DndContext: these chips are reading copies, not drag

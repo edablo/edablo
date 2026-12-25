@@ -1,5 +1,5 @@
 <!-- covers: view:calendar -->
-<!-- settings: components/widgetConfig/viewDisplayCfgs/CalendarDisplayCfg.jsx, components/widgetConfig/viewDisplayCfgs/CalendarSpecialDaysCfg.jsx, widgets/Calendar/CalendarChip.jsx, widgets/Calendar/MonthGrid.jsx, widgets/Calendar/index.jsx, widgets/Calendar/useCalendarWrites.js -->
+<!-- settings: components/widgetConfig/viewDisplayCfgs/CalendarDisplayCfg.jsx, components/widgetConfig/viewDisplayCfgs/CalendarSpecialDaysCfg.jsx, components/widgetConfig/viewDisplayCfgs/CalendarHoursCfg.jsx, widgets/Calendar/CalendarChip.jsx, widgets/Calendar/ScaleMenus.jsx, widgets/Calendar/TimeGrid.jsx, widgets/Calendar/MonthGrid.jsx, widgets/Calendar/index.jsx, widgets/Calendar/useCalendarWrites.js -->
 # Calendar
 A calendar places records on days, using a date field. People can change the scale, open records and move events to another day.
 
@@ -38,6 +38,30 @@ A calendar places records on days, using a date field. People can change the sca
 | **Month** | All weeks that touch the month. |
 | **Custom days** | 1 to 6 days. The number box is next to it. The start value is 3. |
 | **Custom weeks** | 1 to 12 weeks. The start value is 3. |
+
+### Day, 3 days and week with hours
+The scales **Day**, **3 day**, **Week** and **Custom days** can show the hours at the side and the days as columns, like a diary. People then drag an entry to another day or hour, pull its lower edge to make it longer or shorter, and drag over an empty place to add a record with start and end filled in.
+
+| Setting | What it does | Default |
+|---|---|---|
+| **Day, 3 days and week** | **Day boxes** shows one box per day. **Hours** shows days as columns with the hours at the side. 2 weeks, month and custom weeks always keep their day boxes. | **Day boxes** |
+| **Hours shown** | The first and the last hour, in the boxes **First hour** and **Last hour**. An entry outside these hours widens the day by itself. | 8 to 18 |
+| **Drag step** | The step, in minutes, to which a dragged entry snaps: 5, 10, 15, 30 or 60. | 15 |
+| **Hour height** | The height of one hour: **S**, **M** or **L**. | **M** |
+| **Length field** | For a table that keeps a start and a length instead of an end: a number or a duration field. Resizing an entry writes this field. For a number field choose **Minutes** or **Hours**. Not used when **End date field** is set. | **(none)** |
+| **Shown length** | With no end and no length field, every entry is drawn this many minutes long (**Shown length in minutes**) and cannot be resized. | 30 |
+
+How the hour view behaves:
+- Entries at the same hour stand side by side. The text of an entry is its label first, then its hours when they fit.
+- A date without a time, and an entry of 24 hours or more, stand in the **All day** strip on top. Drag them to another day there.
+- A red line shows the current time.
+- The button at the top of the hour column switches between **Show all hours** and **Show working hours**.
+- While you drag, a small label shows the new hours. Press Escape to cancel. Every move, resize and added record can be undone from the undo history in the top bar.
+- Dragging over an empty place opens the form when **Create record** is on, or adds a row when **Add row** is on. With both off, nothing is added. A click alone adds nothing.
+- Dragging needs **Drag events to another day** on the **Interactions** tab, and the person must be allowed to edit the date fields. If the server refuses a change, for example for a locked record, the entry goes back and a message says why.
+- On a phone one day is shown, with round buttons for the days of the week on top. An open foldable phone shows three days. Hold a finger on an entry for half a second, then move it. A swipe only scrolls the page.
+- Times are shown in the time zone of the device. On the night the clocks change, an entry keeps its clock time when moved to that day.
+- Print and PDF show day boxes.
 
 ### Special days
 Mark days from another table, such as public holidays or days when the depot is closed.
