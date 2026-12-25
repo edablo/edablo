@@ -1,4 +1,7 @@
 {
+  "recordCard": {
+    "resizeOwn": "Resize (your own width, kept until you restore the default)"
+  },
   "toolbar": {
     "group": "Group",
     "filter": "Filter",

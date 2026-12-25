@@ -12,7 +12,8 @@
 import { useState, useEffect, useRef } from 'react';
 import { X, ChevronUp, ChevronDown, FoldHorizontal, ChevronRight, ArrowLeft } from 'lucide-react';
 import useEscapeKey from '../hooks/useEscapeKey';
-import useOverlayWidth from '../hooks/useOverlayWidth';
+import { useTranslation } from 'react-i18next';
+import useOverlayWidth, { cardWidthKey } from '../hooks/useOverlayWidth';
 import RecordDetailBody from './RecordDetailBody';
 import CopyLinkButton from './CopyLinkButton';
 import PdfButton from './PdfButton';
@@ -120,7 +121,7 @@ export default function RecordLayoutModal({
   // (default OFF — opt-in per layout) gates whether NON-designers may drag the
   // edge; the designer can always resize (and their drag/reset writes the shared
   // default back).
-  const { user } = useAuth();
+  const { user } = useAuth(), { t } = useTranslation('table');
   const { previewMode } = usePreview() ?? {};
   const editMode = canEditInterface(user, previewMode);   // designer, View-As ignored
   const layoutId = layout?.layoutId ?? null;
@@ -141,7 +142,7 @@ export default function RecordLayoutModal({
     editMode,
     min: 640,
     maxFn: () => Math.round(window.innerWidth * 0.95),
-    resetKey: layoutId,
+    resetKey: layoutId, userKey: cardWidthKey(user?.email || user?.baserow_user_id, tableId, layoutId),   // T2588
     // Partial merge onto the layout draft — saveRecordLayoutDesign keeps grid /
     // widgets / sections intact; the PUT is server-gated on can_design. Cache-bust
     // so a reopen reflects the new default.
@@ -233,7 +234,7 @@ export default function RecordLayoutModal({
       <div ref={panelRef} className="relative bg-popover shadow-modal flex flex-col overflow-hidden h-full" style={{ ...drawerStyle, pointerEvents: 'auto' }}>
         {canResize && (
           <div onPointerDown={startResize}
-            title={editMode ? "Drag to set the default width for everyone" : "Resize (session only)"}
+            title={editMode ? "Drag to set the default width for everyone" : t('recordCard.resizeOwn')}
             className="edablo-drag-surface absolute left-0 top-0 h-full w-1.5 cursor-col-resize hover:bg-accent-tint/40 z-50 hidden md:block" />
         )}
         <div
@@ -271,8 +272,8 @@ export default function RecordLayoutModal({
               users (the "Users can resize width" toggle in the right-click
               settings popover). Restore alone makes no sense once resizing is
               off, so it tracks that single flag; the lock icon was removed in
-              favour of the popover toggle. Session-only snap-back to the
-              designer's saved default; wiping the default to auto (75%) lives in
+              favour of the popover toggle. Forgets the person's own
+              width (T2588) and snaps back to the designer's saved default; wiping the default to auto (75%) lives in
               the global Topbar button (see useOverlayWidth). */}
           {usersCanResize && (
             <button onClick={restoreDefault}

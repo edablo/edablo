@@ -1,4 +1,7 @@
 {
+  "recordCard": {
+    "resizeOwn": "Breite ändern (Ihre eigene, bleibt bis zum Zurücksetzen auf den Standard)"
+  },
   "toolbar": {
     "group": "Gruppieren",
     "filter": "Filtern",

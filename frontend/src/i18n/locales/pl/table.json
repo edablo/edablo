@@ -1,4 +1,7 @@
 {
+  "recordCard": {
+    "resizeOwn": "Zmień szerokość (Twoja własna, zostaje do przywrócenia domyślnej)"
+  },
   "toolbar": {
     "group": "Grupuj",
     "filter": "Filtruj",

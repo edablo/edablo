@@ -230,7 +230,7 @@ The server checks these rules.
 | **Copy link to this record** | Copies an address that opens this card. If you came through other cards, they are part of the address. The other person must have access. |
 | **Print or save this record as PDF** | Opens the PDF preview. Off until the designer switches it on. |
 | **Restore default width** | Returns to the width that the designer chose. |
-| Left edge | In Designer: **Drag to set the default width for everyone**, so all people get this width. For others: **Resize (session only)**, which counts until they reload the page, and only if you allow it. |
+| Left edge | In Designer: **Drag to set the default width for everyone**, so all people get this width. For others: **Resize (your own width, kept until you restore the default)**, only if you allow it. Each person has their own width for each record layout, on their own device. It stays for the next record, after closing and after a reload. **Restore default width** ends it. |
 | Path at the top | When you open a linked record from a card, the path shows where you are. Click a step to go back. **Esc** goes back one step. |
 | **Close** | Closes the card. When several cards are open, the button is **Close all open records**, and it closes every one of them. |
 
