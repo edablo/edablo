@@ -1,0 +1,52 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// demo/drawings.jsx -- T2601: the line drawing on a tile of the start page.
+//
+// the maintainer's word (2026-12-25): no photos, no screenshots; one small, simple line
+// drawing per tile, in one style. These are the drawings he approved (drawn by
+// the chat): 48 x 48 box shown at 64 px, nothing filled, stroke 1.9 with round
+// caps and joins, one detail in a second colour. The two colours are the ones
+// he saw and approved, one pair for light and one for dark.
+// Only demos that exist have an entry. A demo names its drawing in its entry
+// (backend/demo_site.py: 'drawing'); a name that is not here leaves the place
+// empty, so a new demo never borrows another one's picture.
+import { useTheme } from '../context/ThemeContext';
+
+const INK = { light: '#3c4657', dark: '#c3cad6' };      // edablo-lint-allow-literal (approved drawing colours)
+const ACCENT = { light: '#2f6fed', dark: '#6b9bff' };   // edablo-lint-allow-literal (approved drawing colours)
+
+const DRAWINGS = {
+  clinic: (accent) => (
+    <>
+      <path d="M24 9c-3-2.6-6.2-3.5-9-2.3C10.6 8.5 9.5 13 10.6 18c.8 3.6 2 5.5 2.5 9.5.5 4.5 1 11.5 4 11.5 3.4 0 2.7-11 6.9-11s3.5 11 6.9 11c3 0 3.5-7 4-11.5.5-4 1.7-5.9 2.5-9.5C38.5 13 37.4 8.5 33 6.7 30.2 5.5 27 6.4 24 9z" />
+      <path stroke={accent} d="M16 14c.4-1.7 1.5-2.7 3.2-3" />
+    </>
+  ),
+  rental: (accent) => (
+    <>
+      <rect x="6" y="34" width="25" height="8" rx="4" />
+      <path d="M9 34v-6h19v6M12 28V16h9l4 12" />
+      <path d="M12 38h.1M18.5 38h.1M25 38h.1" />
+      <path stroke={accent} d="M25 26l6-17 11 8v11M38 28h7c0 4-2 6-5 6-2 0-3-2-2-6z" />
+    </>
+  ),
+  property: (accent) => (
+    <>
+      <path d="M9 41V14l14-7v34M23 18h16v23M5 41h38" />
+      <path d="M14 18h4M14 25h4M14 32h4" />
+      <path stroke={accent} d="M29 41v-8h5v8M29 25h5" />
+    </>
+  ),
+};
+
+export default function DemoDrawing({ name, className }) {
+  const { theme } = useTheme();
+  const mode = theme === 'dark' ? 'dark' : 'light';
+  const draw = DRAWINGS[name] || null;
+  return (
+    <svg viewBox="0 0 48 48" width="64" height="64" fill="none" stroke={INK[mode]} strokeWidth="1.9"
+      strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"
+      data-demo-drawing={draw ? name : ''} className={'shrink-0 ' + (className || '')}>
+      {draw ? draw(ACCENT[mode]) : null}
+    </svg>
+  );
+}
