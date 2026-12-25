@@ -12,8 +12,10 @@
 # top-level tenant_manager import, so load order can never deadlock.
 
 from contextlib import contextmanager
+from contextvars import ContextVar
 import time
 import bcrypt
+from psycopg2.errors import UndefinedTable
 from .pg import pg_connect, PgError
 from .observability.swallow import swallow
 
@@ -58,6 +60,34 @@ _U_TBL_ID = int(_U_TBL.rsplit("_", 1)[1])
 def _pg():
     # Mirrors tenant_manager._pg (kept local to avoid a top-level import cycle).
     return pg_connect(connect_timeout=5)
+
+
+class UserStoreUnavailable(Exception):
+    """T2605: the user store could not be read. Raised only inside sign_in_reads()."""
+
+
+_SIGN_IN_READ: ContextVar[bool] = ContextVar("sign_in_read", default=False)
+
+
+@contextmanager
+def sign_in_reads():
+    """T2605: inside this block a database error in the user readers below is raised as
+    UserStoreUnavailable. Everywhere else they keep answering None / {}, which their
+    other callers rely on; a sign-in would read that as a wrong password."""
+    mark = _SIGN_IN_READ.set(True)
+    try:
+        yield
+    finally:
+        _SIGN_IN_READ.reset(mark)
+
+
+def _not_read(exc, where, instead):
+    """What a reader answers after a database error: `instead`, or the error itself
+    while somebody is signing in."""
+    if _SIGN_IN_READ.get():
+        swallow(where, error=type(exc).__name__)
+        raise UserStoreUnavailable(where) from exc
+    return instead
 
 
 @contextmanager
@@ -185,8 +215,8 @@ def get_panel_user(email: str) -> dict | None:
                 f'FROM {_U_TBL} WHERE NOT trashed AND lower({_U_EMAIL}) = %s LIMIT 1',
                 (key,))
             row = cur.fetchone()
-    except Exception:
-        return None
+    except Exception as e:
+        return _not_read(e, "tenant_users.get_panel_user", None)
     if not row:
         return None
     em, ph, tid, role, name, active, must_reset = row
@@ -346,8 +376,8 @@ def _tenant_user_fieldmap(users_table_id: int):
                 "SELECT id, name FROM database_field "
                 "WHERE table_id = %s AND trashed = false", (users_table_id,))
             rows = cur.fetchall()
-    except Exception:
-        return None
+    except Exception as e:
+        return _not_read(e, "tenant_users._tenant_user_fieldmap", None)
     by_name = {(n or "").strip().lower(): fid for fid, n in rows}
     fmap = {canon: "field_%s" % by_name[canon]
             for canon in _USERS_CANON if canon in by_name}
@@ -380,9 +410,13 @@ def _read_tenant_user(users_table_id: int, email_key: str, tenant_key: str):
                 f"WHERE NOT trashed AND lower({fmap['email']}) = %s LIMIT 1",
                 (email_key,))
             row = cur.fetchone()
-    except Exception:
-        return None
+    except Exception as e:
+        return _not_read(e, "tenant_users._read_tenant_user", None)
     if not row:
+        if _SIGN_IN_READ.get():
+            # T2605: the same reads for an address nobody has, so an unreadable secret
+            # store gives both the same answer.
+            get_user_secret(tenant_key, 0)
         return None
     rid = int(row[0])
     data = dict(zip(want, row[1:]))
@@ -737,8 +771,10 @@ def get_user_secret(tenant_id, row_id) -> dict:
                 "WHERE tenant_id = %s AND user_row_id = %s LIMIT 1",
                 (tkey, int(row_id)))
             r = cur.fetchone()
-    except Exception:
+    except UndefinedTable:
         return {}
+    except Exception as e:
+        return _not_read(e, "tenant_users.get_user_secret", {})
     if not r:
         return {}
     return {"password_hash": r[0] or "", "invite": r[1], "invite_exp": r[2]}

@@ -274,10 +274,13 @@ def login(request: Request, username: str = Form(""), password: str = Form(""),
             status_code=401,
         )
     if error == "unavailable":
-        # T2437 p1: the 2FA store could not be read. No session, and not a failed
+        # T2437 p1, T2605: the 2FA store or the user store could not be read. No session, and not a failed
         # attempt either (a database blip must not lock anyone out); the user reads
         # what happened instead of "wrong password".
-        log_auth("auth.login_2fa_unavailable", username, host_tenant, ip=ip_key)
+        if tenant_id:
+            log_auth("auth.login_2fa_unavailable", username, host_tenant, ip=ip_key)
+        else:
+            log_auth("auth.login_unavailable", username, host_tenant, ip=ip_key)   # T2605
         return JSONResponse(
             {"error": "Sign-in is temporarily unavailable. Try again in a moment."},
             status_code=503,

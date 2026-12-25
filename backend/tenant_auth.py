@@ -17,6 +17,7 @@ import auth as _auth
 from .tenant_manager import (
     get_panel_user, get_tenant_user, get_tenant, hash_password, verify_password)
 from .observability.swallow import swallow
+from .tenant_users import sign_in_reads, UserStoreUnavailable   # T2605
 
 
 # T1564: what a sign-in without a usable stored hash is checked against (unknown
@@ -33,8 +34,9 @@ def tenant_login(username: str, password: str, remember: bool = False,
       None        — success (token set) or must_reset (token=None, must_reset=True)
       "invalid"   — user not found or wrong password
       "deactivated" — correct password but account is deactivated
-      "unavailable" — password right, but the 2FA store could not be read
-                      (T2437: caller answers 503, never a session)
+      "unavailable" — the 2FA store (T2437; tenant_id set) or the user store
+                      (T2605; tenant_id empty) could not be read: the caller
+                      answers 503, never a session, and counts no attempt
     tenant_id (T54-S2a) is the HOST-resolved tenant and is authoritative: the user
     is looked up inside that tenant's own users table (get_tenant_user, bcrypt).
     When None (legacy call) the lookup falls back to the shared master panel_users
@@ -44,7 +46,11 @@ def tenant_login(username: str, password: str, remember: bool = False,
     thost = (tenant_id or "").strip().lower()
 
     if thost:
-        pu = get_tenant_user(uname, thost)
+        try:
+            with sign_in_reads():
+                pu = get_tenant_user(uname, thost)
+        except UserStoreUnavailable:
+            return None, "", False, "unavailable"
         resolved_tenant = thost
     else:
         pu = get_panel_user(uname)

@@ -33,7 +33,7 @@ audit.log_change = lambda *a, **k: CAPTURED.append((a, k))   # noqa: E731
 AUTH = tuple(a for a in audit.AUDIT_ACTIONS if a.startswith("auth."))
 
 # ── 1. wszystkie akcje auth.* sa zarejestrowane i NIE sa wierszowe ───────────
-check("jest szesnascie akcji auth.* (T2399/T2403: invite_accepted, invite_deactivated, 2fa_enabled, 2fa_disabled, 2fa_disable_failed)", len(AUTH), 16)
+check("jest siedemnascie akcji auth.* (T2399/T2403: invite_accepted, invite_deactivated, 2fa_enabled, 2fa_disabled, 2fa_disable_failed; T2605: login_unavailable)", len(AUTH), 17)
 check("zadna nie trafia do strumienia wiersza",
       [a for a in AUTH if a in audit.row_actions()], [])
 check("wszystkie sa na liscie wykluczonych",

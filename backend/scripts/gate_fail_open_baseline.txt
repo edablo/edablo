@@ -13,10 +13,7 @@
 1 answer personal_tokens.py::_lookup_row  # token table absent = no token exists, refused; any other error is a 503
 1 answer tenant_users.py::_legacy_platform_hash  # an empty hash matches no password
 1 answer tenant_users.py::_parse_roles  # a list that will not parse is split as text; an unknown role name grants nothing
-1 answer tenant_users.py::_read_tenant_user  # None = no such user, sign-in refused
-1 answer tenant_users.py::_tenant_user_fieldmap  # None = the users table is not usable, sign-in refused
 1 answer tenant_users.py::find_user_by_invite  # (None, None) = no such invitation, refused
-1 answer tenant_users.py::get_panel_user  # None = no such user, sign-in refused
 1 answer tenant_users.py::get_platform_user  # None = no such user, no developer capability
 1 answer tenant_users.py::get_user_record  # None = no such user, the admin action answers 404
 1 answer tenant_users.py::get_user_secret  # no hash = no password matches

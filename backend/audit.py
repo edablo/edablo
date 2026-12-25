@@ -157,6 +157,7 @@ AUDIT_ACTIONS = {
     "auth.login":             {"rows": False, "label": "Signed in"},
     "auth.login_failed":      {"rows": False, "label": "Sign-in failed"},
     "auth.login_deactivated": {"rows": False, "label": "Sign-in refused (account deactivated)"},
+    "auth.login_unavailable": {"rows": False, "label": "Sign-in refused (user store unavailable)"},   # T2605
     "auth.login_2fa_unavailable": {"rows": False, "label": "Sign-in refused (two-factor check unavailable)"},   # T2437
     "auth.2fa_passed":        {"rows": False, "label": "Second factor passed"},
     "auth.2fa_failed":        {"rows": False, "label": "Second factor failed"},
