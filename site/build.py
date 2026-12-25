@@ -28,6 +28,11 @@
 7. The share tags (Open Graph, Twitter, canonical) from the page's own <title> and description,
    for the picture img/share.png. --share draws that picture again (site/share.cjs).
 
+8. "Run it on your own server" without a terminal (T2594), from EASY_PROVIDERS: a button per
+   server provider that opens the provider's own page with our one compose file. EASY is
+   False today: prepared, not switched, and the block stays empty. A provider is listed only
+   after its whole path was tried on a new server. The links carry no referral code.
+
     python3 site/build.py --share       draw img/share.png again (needs Playwright, Pillow)
     python3 site/build.py           rewrite index.html and the thumbnails (needs Pillow)
     python3 site/build.py --compare-md   print the comparison as Markdown (README, posts)
@@ -40,6 +45,7 @@ import re
 import shutil
 import subprocess
 import sys
+import urllib.parse
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 SITE = os.path.join(ROOT, "site")
@@ -57,6 +63,13 @@ THUMB_WIDTH = 560
 FIELD_THUMBS = "img/fields"
 FIELD_WIDTH = 720                      # the cut-outs are read, so they are larger than the widget thumbnails
 FILM = ""     # "overview" switches the video section to that film
+EASY = False  # True shows the buttons of EASY_PROVIDERS in "Run it on your own server"
+EASY_COMPOSE = "https://raw.githubusercontent.com/edablo/edablo/main/selfhosted/easy/docker-compose.yml"
+EASY_CHAPTER = "docs/manual/en/own-server.md"       # the chapter the block links to
+# (name, address of the provider's page that takes the compose file, what the smallest tried server is)
+EASY_PROVIDERS = [
+    ("Hostinger", "https://www.hostinger.com/docker-hosting?compose_url={compose}", "a server with 4 GB of RAM or more"),
+]
 SHOT_FOLDER = "img/shots"
 HERO = "page-nf-attach.png"
 HERO_WIDTHS = (800, 1440)              # the whole screen
@@ -473,6 +486,31 @@ def write_film(name):
         shutil.copyfile(os.path.join(films.HERE, part), os.path.join(SITE, part))
 
 
+def easy_links():
+    """(name, address, note) of every provider; the address is the provider's own and carries
+    nothing but the address of our compose file."""
+    return [(name, url.format(compose=urllib.parse.quote(EASY_COMPOSE, safe="")), note)
+            for name, url, note in EASY_PROVIDERS]
+
+
+def easy_section(on=None):
+    """The block between easy:start and easy:end: empty while EASY is off."""
+    if not (EASY if on is None else on):
+        return "<!-- easy:start -->\n      <!-- easy:end -->"
+    esc = html.escape
+    rows = "\n".join(
+        f'        <li><a class="btn btn-primary" href="{esc(url)}" rel="noopener">Run it at {esc(name)}</a> '
+        f'<span class="note">{esc(note)}</span></li>' for name, url, note in easy_links())
+    return f"""<!-- easy:start -->
+      <h3>No terminal? Use the button</h3>
+      <p>Choose a server at a provider, and the provider starts edablo on it from one file. Then you open the server's address in a browser and enter the name of your company, your e-mail and a password. edablo is free. You pay only for the server, directly to the provider.</p>
+      <ul class="providers">
+{rows}
+      </ul>
+      <p><a class="link" data-doc="{EASY_CHAPTER}" href="{DOCS}">Step by step, with pictures &rarr;</a></p>
+      <!-- easy:end -->"""
+
+
 def render():
     with open(PAGE, encoding="utf-8") as handle:
         page = handle.read()
@@ -486,6 +524,9 @@ def render():
     page, n = re.subn(r"<!-- compare:start.*?<!-- compare:end -->", lambda _: compare_section(comparison()), page, flags=re.S)
     if n != 1:
         raise SystemExit("site/build.py: index.html must hold exactly one compare:start ... compare:end block")
+    page, n = re.subn(r"<!-- easy:start.*?<!-- easy:end -->", lambda _: easy_section(), page, flags=re.S)
+    if n != 1:
+        raise SystemExit("site/build.py: index.html must hold exactly one easy:start ... easy:end block")
     page, n = re.subn(r"<!-- share:start.*?<!-- share:end -->", lambda _: share_block(page), page, flags=re.S)
     if n != 1:
         raise SystemExit("site/build.py: index.html must hold exactly one share:start ... share:end block")

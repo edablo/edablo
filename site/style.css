@@ -103,6 +103,7 @@ section { padding: 64px 0; }
 }
 a.tile { display: block; color: var(--ink); text-decoration: none; }
 a.tile:hover { border-color: var(--orange); }
+.uses h3 { margin-top: 4px; }
 .more { margin: 28px 0 0; }
 .tile-art {
   background: var(--band); padding: 16px; display: flex; flex-direction: column; justify-content: center; gap: 10px;
@@ -161,6 +162,9 @@ a.widget:hover { border-color: var(--orange); }
 .split { display: grid; grid-template-columns: 1fr; gap: 32px; align-items: start; }
 .facts { padding-left: 1.1em; color: var(--ink-2); margin: 20px 0; }
 .facts li { margin: 6px 0; }
+.providers { list-style: none; padding: 0; margin: 18px 0; display: grid; gap: 12px; }
+.providers li { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.providers .note { margin: 0; }
 .link { font-weight: 600; text-decoration: none; }
 .link:hover { text-decoration: underline; }
 .code { background: var(--code-bg); border-radius: var(--radius); overflow-x: auto; }
