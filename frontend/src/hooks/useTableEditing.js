@@ -5,6 +5,7 @@ import { parseDuration } from '../components/table/tableHelpers';
 import { showToast } from '../utils/toast';
 import { isDefiniteWriteFailure } from '../utils/optimisticSave';
 import { OVERLAY_TYPES } from '../components/CellEditor';
+import { listenOutsideCellEditor } from '../components/table/cellEditorClose';
 import { undoStore } from '../state/undoStore';
 import { rowTitle } from '../utils/undoLabels';
 import useEscapeKey from './useEscapeKey';
@@ -151,9 +152,7 @@ export function useTableEditing({
   // Close editing cell on outside click
   useEffect(() => {
     if (!editingCell) return;
-    const close = e => {
-      if (e.target.closest('[data-cell-editor]')) return;
-      if (e.target.closest('[data-portal]')) return; // calendar/dropdown portals - don't commit on click inside them
+    return listenOutsideCellEditor(document, () => {
       // Inline blur-commit editors (text/number/date/dateTime/duration) fire onBlur AFTER this
       // mousedown, so closing here would unmount the input before it commits and drop the edit.
       // Commit the current value instead. Overlay editors (select/multiSelect/longText/collaborators)
@@ -161,9 +160,7 @@ export function useTableEditing({
       const et = fieldType(editingCell.colId);
       if (OVERLAY_TYPES.has(et)) setEditingCell(null);
       else commitCell(editingCell.rowId, editingCell.colId, editingCell.value);
-    };
-    document.addEventListener('mousedown', close);
-    return () => document.removeEventListener('mousedown', close);
+    });
   }, [editingCell]);
 
   // Close editing cell on Escape — always cancel (no commit). T1345: on the shared
