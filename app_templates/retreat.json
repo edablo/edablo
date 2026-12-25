@@ -1,0 +1,9474 @@
+{
+ "id": "retreat",
+ "label": {
+  "en": "Retreats and courses",
+  "pl": "Wyjazdy i kursy",
+  "de": "Retreats und Kurse",
+  "es": "Retiros y cursos",
+  "it": "Ritiri e corsi"
+ },
+ "description": {
+  "en": "Sign-ups, programme, team, pick-ups, rooms and payments of a retreat organiser - eight retreats in six places as sample data.",
+  "pl": "Zgłoszenia, program, zespół, odbiory, pokoje i wpłaty organizatora wyjazdów - osiem wyjazdów w sześciu miejscach jako przykładowe dane.",
+  "de": "Anmeldungen, Programm, Team, Abholungen, Zimmer und Zahlungen eines Retreat-Veranstalters - acht Retreats an sechs Orten als Beispieldaten.",
+  "es": "Inscripciones, programa, equipo, recogidas, habitaciones y pagos de un organizador de retiros, con ocho retiros en seis lugares como datos de ejemplo.",
+  "it": "Iscrizioni, programma, team, transfer, camere e pagamenti di un organizzatore di ritiri, con otto ritiri in sei luoghi come dati di esempio."
+ },
+ "category": "other",
+ "icon": "Mountain",
+ "story": "retreat",
+ "people": {
+  "table": "team",
+  "emailField": "email"
+ },
+ "look": {
+  "globalColor": "sage",
+  "sidebarTone": "tint"
+ },
+ "tables": [
+  {
+   "key": "places",
+   "name": {
+    "en": "Places",
+    "pl": "Miejsca",
+    "de": "Orte",
+    "es": "Lugares",
+    "it": "Luoghi"
+   },
+   "primary": {
+    "key": "name",
+    "name": {
+     "en": "Place",
+     "pl": "Miejsce",
+     "de": "Ort",
+     "es": "Lugar",
+     "it": "Luogo"
+    }
+   },
+   "fields": [
+    {
+     "key": "photos",
+     "name": {
+      "en": "Photos",
+      "pl": "Zdjęcia",
+      "de": "Fotos",
+      "es": "Fotos",
+      "it": "Foto"
+     },
+     "type": "file"
+    },
+    {
+     "key": "country",
+     "name": {
+      "en": "Country",
+      "pl": "Kraj",
+      "de": "Land",
+      "es": "País",
+      "it": "Paese"
+     },
+     "type": "text"
+    },
+    {
+     "key": "region",
+     "name": {
+      "en": "Region",
+      "pl": "Region",
+      "de": "Region",
+      "es": "Región",
+      "it": "Regione"
+     },
+     "type": "text"
+    },
+    {
+     "key": "kind",
+     "name": {
+      "en": "Landscape",
+      "pl": "Krajobraz",
+      "de": "Landschaft",
+      "es": "Paisaje",
+      "it": "Paesaggio"
+     },
+     "type": "single_select",
+     "options": [
+      {
+       "id": "sea",
+       "label": {
+        "en": "Sea",
+        "pl": "Morze",
+        "de": "Meer",
+        "es": "Mar",
+        "it": "Mare"
+       },
+       "color": "blue"
+      },
+      {
+       "id": "mountains",
+       "label": {
+        "en": "Mountains",
+        "pl": "Góry",
+        "de": "Berge",
+        "es": "Montaña",
+        "it": "Montagna"
+       },
+       "color": "purple"
+      },
+      {
+       "id": "forest",
+       "label": {
+        "en": "Forest",
+        "pl": "Las",
+        "de": "Wald",
+        "es": "Bosque",
+        "it": "Bosco"
+       },
+       "color": "green"
+      },
+      {
+       "id": "desert",
+       "label": {
+        "en": "Desert",
+        "pl": "Pustynia",
+        "de": "Wüste",
+        "es": "Desierto",
+        "it": "Deserto"
+       },
+       "color": "orange"
+      },
+      {
+       "id": "countryside",
+       "label": {
+        "en": "Countryside",
+        "pl": "Wieś",
+        "de": "Land",
+        "es": "Campo",
+        "it": "Campagna"
+       },
+       "color": "light-green"
+      }
+     ]
+    },
+    {
+     "key": "description",
+     "name": {
+      "en": "Description",
+      "pl": "Opis",
+      "de": "Beschreibung",
+      "es": "Descripción",
+      "it": "Descrizione"
+     },
+     "type": "long_text"
+    },
+    {
+     "key": "months",
+     "name": {
+      "en": "Best months",
+      "pl": "Najlepsze miesiące",
+      "de": "Beste Monate",
+      "es": "Mejores meses",
+      "it": "Mesi migliori"
+     },
+     "type": "multiple_select",
+     "options": [
+      {
+       "id": "jan",
+       "label": {
+        "en": "January",
+        "pl": "styczeń",
+        "de": "Januar",
+        "es": "enero",
+        "it": "gennaio"
+       },
+       "color": "cyan"
+      },
+      {
+       "id": "feb",
+       "label": {
+        "en": "February",
+        "pl": "luty",
+        "de": "Februar",
+        "es": "febrero",
+        "it": "febbraio"
+       },
+       "color": "cyan"
+      },
+      {
+       "id": "mar",
+       "label": {
+        "en": "March",
+        "pl": "marzec",
+        "de": "März",
+        "es": "marzo",
+        "it": "marzo"
+       },
+       "color": "light-green"
+      },
+      {
+       "id": "apr",
+       "label": {
+        "en": "April",
+        "pl": "kwiecień",
+        "de": "April",
+        "es": "abril",
+        "it": "aprile"
+       },
+       "color": "light-green"
+      },
+      {
+       "id": "may",
+       "label": {
+        "en": "May",
+        "pl": "maj",
+        "de": "Mai",
+        "es": "mayo",
+        "it": "maggio"
+       },
+       "color": "light-green"
+      },
+      {
+       "id": "jun",
+       "label": {
+        "en": "June",
+        "pl": "czerwiec",
+        "de": "Juni",
+        "es": "junio",
+        "it": "giugno"
+       },
+       "color": "yellow"
+      },
+      {
+       "id": "jul",
+       "label": {
+        "en": "July",
+        "pl": "lipiec",
+        "de": "Juli",
+        "es": "julio",
+        "it": "luglio"
+       },
+       "color": "yellow"
+      },
+      {
+       "id": "aug",
+       "label": {
+        "en": "August",
+        "pl": "sierpień",
+        "de": "August",
+        "es": "agosto",
+        "it": "agosto"
+       },
+       "color": "yellow"
+      },
+      {
+       "id": "sep",
+       "label": {
+        "en": "September",
+        "pl": "wrzesień",
+        "de": "September",
+        "es": "septiembre",
+        "it": "settembre"
+       },
+       "color": "orange"
+      },
+      {
+       "id": "oct",
+       "label": {
+        "en": "October",
+        "pl": "październik",
+        "de": "Oktober",
+        "es": "octubre",
+        "it": "ottobre"
+       },
+       "color": "orange"
+      },
+      {
+       "id": "nov",
+       "label": {
+        "en": "November",
+        "pl": "listopad",
+        "de": "November",
+        "es": "noviembre",
+        "it": "novembre"
+       },
+       "color": "orange"
+      },
+      {
+       "id": "dec",
+       "label": {
+        "en": "December",
+        "pl": "grudzień",
+        "de": "Dezember",
+        "es": "diciembre",
+        "it": "dicembre"
+       },
+       "color": "cyan"
+      }
+     ]
+    },
+    {
+     "key": "price",
+     "name": {
+      "en": "Price per night",
+      "pl": "Cena za noc",
+      "de": "Preis pro Nacht",
+      "es": "Precio por noche",
+      "it": "Prezzo a notte"
+     },
+     "type": "number",
+     "money": true
+    },
+    {
+     "key": "route",
+     "name": {
+      "en": "How to get there",
+      "pl": "Dojazd",
+      "de": "Anreise",
+      "es": "Cómo llegar",
+      "it": "Come arrivare"
+     },
+     "type": "long_text"
+    },
+    {
+     "key": "airport",
+     "name": {
+      "en": "Nearest airport",
+      "pl": "Najbliższe lotnisko",
+      "de": "Nächster Flughafen",
+      "es": "Aeropuerto más cercano",
+      "it": "Aeroporto più vicino"
+     },
+     "type": "text"
+    },
+    {
+     "key": "airport_km",
+     "name": {
+      "en": "To the airport",
+      "pl": "Do lotniska",
+      "de": "Zum Flughafen",
+      "es": "Al aeropuerto",
+      "it": "All’aeroporto"
+     },
+     "type": "number",
+     "suffix": {
+      "en": "km",
+      "pl": "km",
+      "de": "km",
+      "es": "km",
+      "it": "km"
+     }
+    },
+    {
+     "key": "features",
+     "name": {
+      "en": "What is there",
+      "pl": "Co jest na miejscu",
+      "de": "Ausstattung",
+      "es": "Qué hay",
+      "it": "Cosa c’è"
+     },
+     "type": "multiple_select",
+     "options": [
+      {
+       "id": "hall",
+       "label": {
+        "en": "Hall",
+        "pl": "Sala",
+        "de": "Saal",
+        "es": "Sala",
+        "it": "Sala"
+       },
+       "color": "blue"
+      },
+      {
+       "id": "pool",
+       "label": {
+        "en": "Pool",
+        "pl": "Basen",
+        "de": "Pool",
+        "es": "Piscina",
+        "it": "Piscina"
+       },
+       "color": "cyan"
+      },
+      {
+       "id": "sauna",
+       "label": {
+        "en": "Sauna",
+        "pl": "Sauna",
+        "de": "Sauna",
+        "es": "Sauna",
+        "it": "Sauna"
+       },
+       "color": "orange"
+      },
+      {
+       "id": "kitchen",
+       "label": {
+        "en": "Kitchen",
+        "pl": "Kuchnia",
+        "de": "Küche",
+        "es": "Cocina",
+        "it": "Cucina"
+       },
+       "color": "yellow"
+      },
+      {
+       "id": "garden",
+       "label": {
+        "en": "Garden",
+        "pl": "Ogród",
+        "de": "Garten",
+        "es": "Jardín",
+        "it": "Giardino"
+       },
+       "color": "green"
+      },
+      {
+       "id": "workshop",
+       "label": {
+        "en": "Workshop",
+        "pl": "Pracownia",
+        "de": "Werkstatt",
+        "es": "Taller",
+        "it": "Laboratorio"
+       },
+       "color": "brown"
+      }
+     ]
+    },
+    {
+     "key": "contact",
+     "name": {
+      "en": "Contact",
+      "pl": "Kontakt",
+      "de": "Kontakt",
+      "es": "Contacto",
+      "it": "Contatto"
+     },
+     "type": "text"
+    },
+    {
+     "key": "phone",
+     "name": {
+      "en": "Phone",
+      "pl": "Telefon",
+      "de": "Telefon",
+      "es": "Teléfono",
+      "it": "Telefono"
+     },
+     "type": "phone_number"
+    },
+    {
+     "key": "email",
+     "name": {
+      "en": "E-mail",
+      "pl": "E-mail",
+      "de": "E-Mail",
+      "es": "Correo",
+      "it": "E-mail"
+     },
+     "type": "email"
+    },
+    {
+     "key": "rating",
+     "name": {
+      "en": "Rating of the team (1 to 5)",
+      "pl": "Ocena zespołu (1 do 5)",
+      "de": "Bewertung des Teams (1 bis 5)",
+      "es": "Nota del equipo (1 a 5)",
+      "it": "Voto del team (da 1 a 5)"
+     },
+     "type": "number"
+    },
+    {
+     "key": "beds",
+     "name": {
+      "en": "Beds",
+      "pl": "Łóżka",
+      "de": "Betten",
+      "es": "Camas",
+      "it": "Letti"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "sum({rooms.beds})",
+     "suffix": {
+      "en": "beds",
+      "pl": "łóżek",
+      "de": "Betten",
+      "es": "camas",
+      "it": "letti"
+     }
+    },
+    {
+     "key": "retreat_count",
+     "name": {
+      "en": "Retreats here",
+      "pl": "Wyjazdy tutaj",
+      "de": "Retreats hier",
+      "es": "Retiros aquí",
+      "it": "Ritiri qui"
+     },
+     "type": "count",
+     "through": "retreats"
+    }
+   ]
+  },
+  {
+   "key": "rooms",
+   "name": {
+    "en": "Rooms",
+    "pl": "Pokoje",
+    "de": "Zimmer",
+    "es": "Habitaciones",
+    "it": "Camere"
+   },
+   "primary": {
+    "key": "name",
+    "name": {
+     "en": "Room",
+     "pl": "Pokój",
+     "de": "Zimmer",
+     "es": "Habitación",
+     "it": "Camera"
+    }
+   },
+   "fields": [
+    {
+     "key": "place",
+     "name": {
+      "en": "Place",
+      "pl": "Miejsce",
+      "de": "Ort",
+      "es": "Lugar",
+      "it": "Luogo"
+     },
+     "type": "link_row",
+     "to": "places",
+     "reverse": {
+      "key": "rooms",
+      "name": {
+       "en": "Rooms",
+       "pl": "Pokoje",
+       "de": "Zimmer",
+       "es": "Habitaciones",
+       "it": "Camere"
+      }
+     }
+    },
+    {
+     "key": "kind",
+     "name": {
+      "en": "Kind",
+      "pl": "Rodzaj",
+      "de": "Art",
+      "es": "Tipo",
+      "it": "Tipo"
+     },
+     "type": "single_select",
+     "options": [
+      {
+       "id": "single",
+       "label": {
+        "en": "Single",
+        "pl": "Jednoosobowy",
+        "de": "Einzelzimmer",
+        "es": "Individual",
+        "it": "Singola"
+       },
+       "color": "blue"
+      },
+      {
+       "id": "double",
+       "label": {
+        "en": "Double",
+        "pl": "Dwuosobowy",
+        "de": "Doppelzimmer",
+        "es": "Doble",
+        "it": "Doppia"
+       },
+       "color": "green"
+      },
+      {
+       "id": "shared",
+       "label": {
+        "en": "Shared, four beds",
+        "pl": "Wspólny, cztery łóżka",
+        "de": "Mehrbettzimmer, vier Betten",
+        "es": "Compartida, cuatro camas",
+        "it": "Condivisa, quattro letti"
+       },
+       "color": "orange"
+      }
+     ]
+    },
+    {
+     "key": "beds",
+     "name": {
+      "en": "Beds",
+      "pl": "Łóżka",
+      "de": "Betten",
+      "es": "Camas",
+      "it": "Letti"
+     },
+     "type": "number"
+    },
+    {
+     "key": "photo",
+     "name": {
+      "en": "Photo",
+      "pl": "Zdjęcie",
+      "de": "Foto",
+      "es": "Foto",
+      "it": "Foto"
+     },
+     "type": "file"
+    },
+    {
+     "key": "sleeping",
+     "name": {
+      "en": "Sleeping here now",
+      "pl": "Teraz zajęte",
+      "de": "Jetzt belegt",
+      "es": "Ocupadas ahora",
+      "it": "Occupati ora"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "sum({guests.here_now})"
+    },
+    {
+     "key": "free_bed",
+     "name": {
+      "en": "Free beds in a used room",
+      "pl": "Wolne łóżka w zajętym pokoju",
+      "de": "Freie Betten in belegten Zimmern",
+      "es": "Camas libres en habitación ocupada",
+      "it": "Letti liberi in camera occupata"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "if({sleeping} > 0, {beds} - {sleeping}, 0)"
+    }
+   ]
+  },
+  {
+   "key": "team",
+   "name": {
+    "en": "Team",
+    "pl": "Zespół",
+    "de": "Team",
+    "es": "Equipo",
+    "it": "Team"
+   },
+   "primary": {
+    "key": "name",
+    "name": {
+     "en": "Full name",
+     "pl": "Imię i nazwisko",
+     "de": "Vor- und Nachname",
+     "es": "Nombre y apellido",
+     "it": "Nome e cognome"
+    }
+   },
+   "fields": [
+    {
+     "key": "photo",
+     "name": {
+      "en": "Photo",
+      "pl": "Zdjęcie",
+      "de": "Foto",
+      "es": "Foto",
+      "it": "Foto"
+     },
+     "type": "file"
+    },
+    {
+     "key": "role",
+     "name": {
+      "en": "Role",
+      "pl": "Rola",
+      "de": "Rolle",
+      "es": "Función",
+      "it": "Ruolo"
+     },
+     "type": "single_select",
+     "options": [
+      {
+       "id": "host",
+       "label": {
+        "en": "Host",
+        "pl": "Gospodyni",
+        "de": "Gastgeberin",
+        "es": "Anfitriona",
+        "it": "Padrona di casa"
+       },
+       "color": "purple"
+      },
+      {
+       "id": "yoga",
+       "label": {
+        "en": "Yoga teacher",
+        "pl": "Prowadzący jogę",
+        "de": "Yogalehrer",
+        "es": "Profesor de yoga",
+        "it": "Insegnante di yoga"
+       },
+       "color": "blue"
+      },
+      {
+       "id": "meditation",
+       "label": {
+        "en": "Meditation teacher",
+        "pl": "Prowadzący medytację",
+        "de": "Meditationslehrer",
+        "es": "Profesor de meditación",
+        "it": "Insegnante di meditazione"
+       },
+       "color": "cyan"
+      },
+      {
+       "id": "kitchen",
+       "label": {
+        "en": "Kitchen",
+        "pl": "Kuchnia",
+        "de": "Küche",
+        "es": "Cocina",
+        "it": "Cucina"
+       },
+       "color": "orange"
+      },
+      {
+       "id": "driver",
+       "label": {
+        "en": "Driver",
+        "pl": "Kierowca",
+        "de": "Fahrer",
+        "es": "Conductor",
+        "it": "Autista"
+       },
+       "color": "yellow"
+      },
+      {
+       "id": "helper",
+       "label": {
+        "en": "Helper",
+        "pl": "Pomoc",
+        "de": "Helfer",
+        "es": "Ayudante",
+        "it": "Aiutante"
+       },
+       "color": "green"
+      }
+     ]
+    },
+    {
+     "key": "languages",
+     "name": {
+      "en": "Languages",
+      "pl": "Języki",
+      "de": "Sprachen",
+      "es": "Idiomas",
+      "it": "Lingue"
+     },
+     "type": "multiple_select",
+     "options": [
+      {
+       "id": "en",
+       "label": {
+        "en": "English",
+        "pl": "angielski",
+        "de": "Englisch",
+        "es": "inglés",
+        "it": "inglese"
+       },
+       "color": "blue"
+      },
+      {
+       "id": "de",
+       "label": {
+        "en": "German",
+        "pl": "niemiecki",
+        "de": "Deutsch",
+        "es": "alemán",
+        "it": "tedesco"
+       },
+       "color": "yellow"
+      },
+      {
+       "id": "pl",
+       "label": {
+        "en": "Polish",
+        "pl": "polski",
+        "de": "Polnisch",
+        "es": "polaco",
+        "it": "polacco"
+       },
+       "color": "red"
+      },
+      {
+       "id": "es",
+       "label": {
+        "en": "Spanish",
+        "pl": "hiszpański",
+        "de": "Spanisch",
+        "es": "español",
+        "it": "spagnolo"
+       },
+       "color": "orange"
+      },
+      {
+       "id": "it",
+       "label": {
+        "en": "Italian",
+        "pl": "włoski",
+        "de": "Italienisch",
+        "es": "italiano",
+        "it": "italiano"
+       },
+       "color": "green"
+      }
+     ]
+    },
+    {
+     "key": "phone",
+     "name": {
+      "en": "Phone",
+      "pl": "Telefon",
+      "de": "Telefon",
+      "es": "Teléfono",
+      "it": "Telefono"
+     },
+     "type": "phone_number"
+    },
+    {
+     "key": "email",
+     "name": {
+      "en": "E-mail",
+      "pl": "E-mail",
+      "de": "E-Mail",
+      "es": "Correo",
+      "it": "E-mail"
+     },
+     "type": "email"
+    }
+   ]
+  },
+  {
+   "key": "retreats",
+   "name": {
+    "en": "Retreats",
+    "pl": "Wyjazdy",
+    "de": "Retreats",
+    "es": "Retiros",
+    "it": "Ritiri"
+   },
+   "primary": {
+    "key": "name",
+    "name": {
+     "en": "Retreat",
+     "pl": "Wyjazd",
+     "de": "Retreat",
+     "es": "Retiro",
+     "it": "Ritiro"
+    }
+   },
+   "fields": [
+    {
+     "key": "photo",
+     "name": {
+      "en": "Photo",
+      "pl": "Zdjęcie",
+      "de": "Foto",
+      "es": "Foto",
+      "it": "Foto"
+     },
+     "type": "file"
+    },
+    {
+     "key": "theme",
+     "name": {
+      "en": "Theme",
+      "pl": "Temat",
+      "de": "Thema",
+      "es": "Tema",
+      "it": "Tema"
+     },
+     "type": "single_select",
+     "options": [
+      {
+       "id": "yoga",
+       "label": {
+        "en": "Yoga",
+        "pl": "Joga",
+        "de": "Yoga",
+        "es": "Yoga",
+        "it": "Yoga"
+       },
+       "color": "blue"
+      },
+      {
+       "id": "meditation",
+       "label": {
+        "en": "Meditation",
+        "pl": "Medytacja",
+        "de": "Meditation",
+        "es": "Meditación",
+        "it": "Meditazione"
+       },
+       "color": "cyan"
+      },
+      {
+       "id": "creative",
+       "label": {
+        "en": "Making things",
+        "pl": "Tworzenie",
+        "de": "Kreatives",
+        "es": "Crear",
+        "it": "Creatività"
+       },
+       "color": "orange"
+      },
+      {
+       "id": "walking",
+       "label": {
+        "en": "Walking",
+        "pl": "Wędrówki",
+        "de": "Wandern",
+        "es": "Caminar",
+        "it": "Cammino"
+       },
+       "color": "green"
+      },
+      {
+       "id": "silence",
+       "label": {
+        "en": "Silence",
+        "pl": "Cisza",
+        "de": "Stille",
+        "es": "Silencio",
+        "it": "Silenzio"
+       },
+       "color": "purple"
+      }
+     ]
+    },
+    {
+     "key": "place",
+     "name": {
+      "en": "Place",
+      "pl": "Miejsce",
+      "de": "Ort",
+      "es": "Lugar",
+      "it": "Luogo"
+     },
+     "type": "link_row",
+     "to": "places",
+     "reverse": {
+      "key": "retreats",
+      "name": {
+       "en": "Retreats",
+       "pl": "Wyjazdy",
+       "de": "Retreats",
+       "es": "Retiros",
+       "it": "Ritiri"
+      }
+     }
+    },
+    {
+     "key": "start",
+     "name": {
+      "en": "Start",
+      "pl": "Początek",
+      "de": "Beginn",
+      "es": "Inicio",
+      "it": "Inizio"
+     },
+     "type": "date",
+     "format": "EU"
+    },
+    {
+     "key": "end",
+     "name": {
+      "en": "End",
+      "pl": "Koniec",
+      "de": "Ende",
+      "es": "Fin",
+      "it": "Fine"
+     },
+     "type": "date",
+     "format": "EU"
+    },
+    {
+     "key": "status",
+     "name": {
+      "en": "Status",
+      "pl": "Status",
+      "de": "Status",
+      "es": "Estado",
+      "it": "Stato"
+     },
+     "type": "single_select",
+     "options": [
+      {
+       "id": "planned",
+       "label": {
+        "en": "Planned",
+        "pl": "Planowany",
+        "de": "Geplant",
+        "es": "Planeado",
+        "it": "Pianificato"
+       },
+       "color": "gray"
+      },
+      {
+       "id": "open",
+       "label": {
+        "en": "Open",
+        "pl": "Zapisy otwarte",
+        "de": "Offen",
+        "es": "Abierto",
+        "it": "Aperto"
+       },
+       "color": "green"
+      },
+      {
+       "id": "full",
+       "label": {
+        "en": "Full",
+        "pl": "Komplet",
+        "de": "Ausgebucht",
+        "es": "Completo",
+        "it": "Al completo"
+       },
+       "color": "orange"
+      },
+      {
+       "id": "running",
+       "label": {
+        "en": "Running",
+        "pl": "Trwa",
+        "de": "Läuft",
+        "es": "En curso",
+        "it": "In corso"
+       },
+       "color": "blue"
+      },
+      {
+       "id": "finished",
+       "label": {
+        "en": "Finished",
+        "pl": "Zakończony",
+        "de": "Beendet",
+        "es": "Terminado",
+        "it": "Concluso"
+       },
+       "color": "purple"
+      }
+     ],
+     "settings": {
+      "default": "planned"
+     }
+    },
+    {
+     "key": "places",
+     "name": {
+      "en": "Places for guests",
+      "pl": "Liczba miejsc",
+      "de": "Plätze",
+      "es": "Plazas",
+      "it": "Posti"
+     },
+     "type": "number"
+    },
+    {
+     "key": "price",
+     "name": {
+      "en": "Price",
+      "pl": "Cena",
+      "de": "Preis",
+      "es": "Precio",
+      "it": "Prezzo"
+     },
+     "type": "number",
+     "money": true
+    },
+    {
+     "key": "deposit",
+     "name": {
+      "en": "Deposit",
+      "pl": "Zadatek",
+      "de": "Anzahlung",
+      "es": "Señal",
+      "it": "Acconto"
+     },
+     "type": "number",
+     "money": true
+    },
+    {
+     "key": "signed",
+     "name": {
+      "en": "Signed up",
+      "pl": "Zapisani",
+      "de": "Angemeldet",
+      "es": "Inscritos",
+      "it": "Iscritti"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "sum({registrations.taken_one})"
+    },
+    {
+     "key": "free",
+     "name": {
+      "en": "Free places",
+      "pl": "Wolne miejsca",
+      "de": "Freie Plätze",
+      "es": "Plazas libres",
+      "it": "Posti liberi"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "{places} - {signed}",
+     "suffix": {
+      "en": "free",
+      "pl": "wolne",
+      "de": "frei",
+      "es": "libres",
+      "it": "liberi"
+     }
+    },
+    {
+     "key": "waiting",
+     "name": {
+      "en": "Waiting list",
+      "pl": "Lista rezerwowa",
+      "de": "Warteliste",
+      "es": "Lista de espera",
+      "it": "Lista d’attesa"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "sum({registrations.waiting_one})"
+    },
+    {
+     "key": "filled",
+     "name": {
+      "en": "Places filled",
+      "pl": "Zajęte miejsca",
+      "de": "Belegung",
+      "es": "Ocupación",
+      "it": "Posti occupati"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "round({signed} * 100 / greatest({places}, 1), 0)",
+     "suffix": "%"
+    },
+    {
+     "key": "paid",
+     "name": {
+      "en": "Paid",
+      "pl": "Wpłacono",
+      "de": "Bezahlt",
+      "es": "Pagado",
+      "it": "Pagato"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "sum({registrations.paid})",
+     "money": true
+    },
+    {
+     "key": "open",
+     "name": {
+      "en": "Still open",
+      "pl": "Do zapłaty",
+      "de": "Noch offen",
+      "es": "Pendiente",
+      "it": "Da pagare"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "sum({registrations.open})",
+     "money": true
+    },
+    {
+     "key": "cost",
+     "name": {
+      "en": "Total costs",
+      "pl": "Koszty razem",
+      "de": "Kosten gesamt",
+      "es": "Costes totales",
+      "it": "Costi totali"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "sum({costs.amount})",
+     "money": true
+    },
+    {
+     "key": "result",
+     "name": {
+      "en": "Result",
+      "pl": "Wynik",
+      "de": "Ergebnis",
+      "es": "Resultado",
+      "it": "Risultato"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "{paid} - {cost}",
+     "money": true
+    },
+    {
+     "key": "returning",
+     "name": {
+      "en": "Were here before",
+      "pl": "Byli już wcześniej",
+      "de": "Waren schon da",
+      "es": "Ya vinieron antes",
+      "it": "Già stati qui"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "sum({registrations.returning_one})"
+    },
+    {
+     "key": "eaters",
+     "name": {
+      "en": "Guests at the table",
+      "pl": "Osoby przy stole",
+      "de": "Gäste am Tisch",
+      "es": "Comensales",
+      "it": "Ospiti a tavola"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "sum({registrations.sure_one})"
+    },
+    {
+     "key": "vegetarian",
+     "name": {
+      "en": "Vegetarian",
+      "pl": "Wegetariańskie",
+      "de": "Vegetarisch",
+      "es": "Vegetariano",
+      "it": "Vegetariano"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "sum({registrations.vegetarian_one})"
+    },
+    {
+     "key": "vegan",
+     "name": {
+      "en": "Vegan",
+      "pl": "Wegańskie",
+      "de": "Vegan",
+      "es": "Vegano",
+      "it": "Vegano"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "sum({registrations.vegan_one})"
+    },
+    {
+     "key": "ask",
+     "name": {
+      "en": "Ask first",
+      "pl": "Do dopytania",
+      "de": "Erst fragen",
+      "es": "Preguntar antes",
+      "it": "Da chiedere"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "sum({registrations.ask_one})"
+    }
+   ]
+  },
+  {
+   "key": "participants",
+   "name": {
+    "en": "Participants",
+    "pl": "Uczestnicy",
+    "de": "Gäste",
+    "es": "Participantes",
+    "it": "Partecipanti"
+   },
+   "primary": {
+    "key": "name",
+    "name": {
+     "en": "Full name",
+     "pl": "Imię i nazwisko",
+     "de": "Vor- und Nachname",
+     "es": "Nombre y apellido",
+     "it": "Nome e cognome"
+    }
+   },
+   "fields": [
+    {
+     "key": "phone",
+     "name": {
+      "en": "Phone",
+      "pl": "Telefon",
+      "de": "Telefon",
+      "es": "Teléfono",
+      "it": "Telefono"
+     },
+     "type": "phone_number"
+    },
+    {
+     "key": "email",
+     "name": {
+      "en": "E-mail",
+      "pl": "E-mail",
+      "de": "E-Mail",
+      "es": "Correo",
+      "it": "E-mail"
+     },
+     "type": "email"
+    },
+    {
+     "key": "language",
+     "name": {
+      "en": "Language",
+      "pl": "Język",
+      "de": "Sprache",
+      "es": "Idioma",
+      "it": "Lingua"
+     },
+     "type": "single_select",
+     "options": [
+      {
+       "id": "en",
+       "label": {
+        "en": "English",
+        "pl": "angielski",
+        "de": "Englisch",
+        "es": "inglés",
+        "it": "inglese"
+       },
+       "color": "blue"
+      },
+      {
+       "id": "de",
+       "label": {
+        "en": "German",
+        "pl": "niemiecki",
+        "de": "Deutsch",
+        "es": "alemán",
+        "it": "tedesco"
+       },
+       "color": "yellow"
+      },
+      {
+       "id": "pl",
+       "label": {
+        "en": "Polish",
+        "pl": "polski",
+        "de": "Polnisch",
+        "es": "polaco",
+        "it": "polacco"
+       },
+       "color": "red"
+      },
+      {
+       "id": "es",
+       "label": {
+        "en": "Spanish",
+        "pl": "hiszpański",
+        "de": "Spanisch",
+        "es": "español",
+        "it": "spagnolo"
+       },
+       "color": "orange"
+      },
+      {
+       "id": "it",
+       "label": {
+        "en": "Italian",
+        "pl": "włoski",
+        "de": "Italienisch",
+        "es": "italiano",
+        "it": "italiano"
+       },
+       "color": "green"
+      }
+     ]
+    },
+    {
+     "key": "stays",
+     "name": {
+      "en": "Stays so far",
+      "pl": "Dotychczasowe pobyty",
+      "de": "Bisherige Aufenthalte",
+      "es": "Estancias hasta ahora",
+      "it": "Soggiorni finora"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "sum({registrations.stayed_one})"
+    },
+    {
+     "key": "first_start",
+     "name": {
+      "en": "First retreat",
+      "pl": "Pierwszy wyjazd",
+      "de": "Erstes Retreat",
+      "es": "Primer retiro",
+      "it": "Primo ritiro"
+     },
+     "type": "formula",
+     "result": "date",
+     "format": "EU",
+     "formula": "min({registrations.start})"
+    },
+    {
+     "key": "open",
+     "name": {
+      "en": "Still open",
+      "pl": "Do zapłaty",
+      "de": "Noch offen",
+      "es": "Pendiente",
+      "it": "Da pagare"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "sum({registrations.open})",
+     "money": true
+    }
+   ]
+  },
+  {
+   "key": "registrations",
+   "name": {
+    "en": "Registrations",
+    "pl": "Zgłoszenia",
+    "de": "Anmeldungen",
+    "es": "Inscripciones",
+    "it": "Iscrizioni"
+   },
+   "primary": {
+    "key": "name",
+    "name": {
+     "en": "Full name",
+     "pl": "Imię i nazwisko",
+     "de": "Vor- und Nachname",
+     "es": "Nombre y apellido",
+     "it": "Nome e cognome"
+    }
+   },
+   "fields": [
+    {
+     "key": "retreat",
+     "name": {
+      "en": "Retreat",
+      "pl": "Wyjazd",
+      "de": "Retreat",
+      "es": "Retiro",
+      "it": "Ritiro"
+     },
+     "type": "link_row",
+     "to": "retreats",
+     "reverse": {
+      "key": "registrations",
+      "name": {
+       "en": "Registrations",
+       "pl": "Zgłoszenia",
+       "de": "Anmeldungen",
+       "es": "Inscripciones",
+       "it": "Iscrizioni"
+      }
+     }
+    },
+    {
+     "key": "status",
+     "name": {
+      "en": "Status",
+      "pl": "Status",
+      "de": "Status",
+      "es": "Estado",
+      "it": "Stato"
+     },
+     "type": "single_select",
+     "options": [
+      {
+       "id": "new",
+       "label": {
+        "en": "New",
+        "pl": "Nowe",
+        "de": "Neu",
+        "es": "Nueva",
+        "it": "Nuova"
+       },
+       "color": "blue"
+      },
+      {
+       "id": "confirmed",
+       "label": {
+        "en": "Confirmed",
+        "pl": "Potwierdzone",
+        "de": "Bestätigt",
+        "es": "Confirmada",
+        "it": "Confermata"
+       },
+       "color": "green"
+      },
+      {
+       "id": "waiting",
+       "label": {
+        "en": "Waiting list",
+        "pl": "Lista rezerwowa",
+        "de": "Warteliste",
+        "es": "Lista de espera",
+        "it": "Lista d’attesa"
+       },
+       "color": "orange"
+      },
+      {
+       "id": "cancelled",
+       "label": {
+        "en": "Cancelled",
+        "pl": "Anulowane",
+        "de": "Storniert",
+        "es": "Cancelada",
+        "it": "Annullata"
+       },
+       "color": "gray"
+      }
+     ],
+     "settings": {
+      "default": "new"
+     }
+    },
+    {
+     "key": "phone",
+     "name": {
+      "en": "Phone",
+      "pl": "Telefon",
+      "de": "Telefon",
+      "es": "Teléfono",
+      "it": "Telefono"
+     },
+     "type": "phone_number"
+    },
+    {
+     "key": "email",
+     "name": {
+      "en": "E-mail",
+      "pl": "E-mail",
+      "de": "E-Mail",
+      "es": "Correo",
+      "it": "E-mail"
+     },
+     "type": "email"
+    },
+    {
+     "key": "participant",
+     "name": {
+      "en": "Participant",
+      "pl": "Uczestnik",
+      "de": "Gast",
+      "es": "Participante",
+      "it": "Partecipante"
+     },
+     "type": "link_row",
+     "to": "participants",
+     "reverse": {
+      "key": "registrations",
+      "name": {
+       "en": "Registrations",
+       "pl": "Zgłoszenia",
+       "de": "Anmeldungen",
+       "es": "Inscripciones",
+       "it": "Iscrizioni"
+      }
+     }
+    },
+    {
+     "key": "room",
+     "name": {
+      "en": "Room",
+      "pl": "Pokój",
+      "de": "Zimmer",
+      "es": "Habitación",
+      "it": "Camera"
+     },
+     "type": "link_row",
+     "to": "rooms",
+     "reverse": {
+      "key": "guests",
+      "name": {
+       "en": "Participants",
+       "pl": "Uczestnicy",
+       "de": "Gäste",
+       "es": "Participantes",
+       "it": "Partecipanti"
+      }
+     }
+    },
+    {
+     "key": "diet",
+     "name": {
+      "en": "Food",
+      "pl": "Wyżywienie",
+      "de": "Essen",
+      "es": "Comida",
+      "it": "Cibo"
+     },
+     "type": "single_select",
+     "options": [
+      {
+       "id": "all",
+       "label": {
+        "en": "Everything",
+        "pl": "Wszystko",
+        "de": "Alles",
+        "es": "De todo",
+        "it": "Tutto"
+       },
+       "color": "brown"
+      },
+      {
+       "id": "vegetarian",
+       "label": {
+        "en": "Vegetarian",
+        "pl": "Wegetariańskie",
+        "de": "Vegetarisch",
+        "es": "Vegetariana",
+        "it": "Vegetariano"
+       },
+       "color": "light-green"
+      },
+      {
+       "id": "vegan",
+       "label": {
+        "en": "Vegan",
+        "pl": "Wegańskie",
+        "de": "Vegan",
+        "es": "Vegana",
+        "it": "Vegano"
+       },
+       "color": "green"
+      },
+      {
+       "id": "ask",
+       "label": {
+        "en": "Ask me",
+        "pl": "Zapytaj mnie",
+        "de": "Frag mich",
+        "es": "Pregúntame",
+        "it": "Chiedimi"
+       },
+       "color": "yellow"
+      }
+     ]
+    },
+    {
+     "key": "arrival",
+     "name": {
+      "en": "Arrives by",
+      "pl": "Przyjeżdża",
+      "de": "Reist an mit",
+      "es": "Llega en",
+      "it": "Arriva in"
+     },
+     "type": "single_select",
+     "options": [
+      {
+       "id": "plane",
+       "label": {
+        "en": "Plane",
+        "pl": "Samolot",
+        "de": "Flugzeug",
+        "es": "Avión",
+        "it": "Aereo"
+       },
+       "color": "blue"
+      },
+      {
+       "id": "train",
+       "label": {
+        "en": "Train",
+        "pl": "Pociąg",
+        "de": "Bahn",
+        "es": "Tren",
+        "it": "Treno"
+       },
+       "color": "purple"
+      },
+      {
+       "id": "bus",
+       "label": {
+        "en": "Bus",
+        "pl": "Autobus",
+        "de": "Bus",
+        "es": "Autobús",
+        "it": "Autobus"
+       },
+       "color": "orange"
+      },
+      {
+       "id": "ferry",
+       "label": {
+        "en": "Ferry",
+        "pl": "Prom",
+        "de": "Fähre",
+        "es": "Ferri",
+        "it": "Traghetto"
+       },
+       "color": "cyan"
+      },
+      {
+       "id": "car",
+       "label": {
+        "en": "Own car",
+        "pl": "Własny samochód",
+        "de": "Eigenes Auto",
+        "es": "Coche propio",
+        "it": "Auto propria"
+       },
+       "color": "gray"
+      }
+     ]
+    },
+    {
+     "key": "arrives",
+     "name": {
+      "en": "Arrives",
+      "pl": "Przyjazd",
+      "de": "Ankunft",
+      "es": "Llegada",
+      "it": "Arrivo"
+     },
+     "type": "date",
+     "format": "EU",
+     "time": true
+    },
+    {
+     "key": "pickup",
+     "name": {
+      "en": "Needs a pick-up",
+      "pl": "Potrzebuje odbioru",
+      "de": "Braucht Abholung",
+      "es": "Necesita recogida",
+      "it": "Serve il transfer"
+     },
+     "type": "boolean"
+    },
+    {
+     "key": "price",
+     "name": {
+      "en": "Price",
+      "pl": "Cena",
+      "de": "Preis",
+      "es": "Precio",
+      "it": "Prezzo"
+     },
+     "type": "number",
+     "money": true
+    },
+    {
+     "key": "received",
+     "name": {
+      "en": "Received on",
+      "pl": "Wpłynęło",
+      "de": "Eingegangen am",
+      "es": "Recibida el",
+      "it": "Ricevuta il"
+     },
+     "type": "date",
+     "format": "EU"
+    },
+    {
+     "key": "consent",
+     "name": {
+      "en": "Agrees to the use of these data for this retreat",
+      "pl": "Zgoda na użycie tych danych do organizacji wyjazdu",
+      "de": "Einverstanden mit der Nutzung dieser Daten für dieses Retreat",
+      "es": "Acepta el uso de estos datos para este retiro",
+      "it": "Accetta l’uso di questi dati per questo ritiro"
+     },
+     "type": "boolean"
+    },
+    {
+     "key": "paid",
+     "name": {
+      "en": "Paid",
+      "pl": "Wpłacono",
+      "de": "Bezahlt",
+      "es": "Pagado",
+      "it": "Pagato"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "sum({payments.counted})",
+     "money": true
+    },
+    {
+     "key": "open",
+     "name": {
+      "en": "Still open",
+      "pl": "Do zapłaty",
+      "de": "Noch offen",
+      "es": "Pendiente",
+      "it": "Da pagare"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "if({status} = {status:confirmed}, {price} - {paid}, 0)",
+     "money": true
+    },
+    {
+     "key": "start",
+     "name": {
+      "en": "Start",
+      "pl": "Początek",
+      "de": "Beginn",
+      "es": "Inicio",
+      "it": "Inizio"
+     },
+     "type": "formula",
+     "result": "date",
+     "format": "EU",
+     "formula": "max({retreat.start})"
+    },
+    {
+     "key": "end",
+     "name": {
+      "en": "End",
+      "pl": "Koniec",
+      "de": "Ende",
+      "es": "Fin",
+      "it": "Fine"
+     },
+     "type": "formula",
+     "result": "date",
+     "format": "EU",
+     "formula": "max({retreat.end})"
+    },
+    {
+     "key": "sure_one",
+     "name": {
+      "en": "Confirmed (1)",
+      "pl": "Potwierdzone (1)",
+      "de": "Bestätigt (1)",
+      "es": "Confirmada (1)",
+      "it": "Confermata (1)"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "if({status} = {status:confirmed}, 1, 0)"
+    },
+    {
+     "key": "taken_one",
+     "name": {
+      "en": "Holds a place (1)",
+      "pl": "Zajmuje miejsce (1)",
+      "de": "Belegt einen Platz (1)",
+      "es": "Ocupa plaza (1)",
+      "it": "Occupa un posto (1)"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "if(or({status} = {status:confirmed}, {status} = {status:new}), 1, 0)"
+    },
+    {
+     "key": "waiting_one",
+     "name": {
+      "en": "Waits (1)",
+      "pl": "Czeka (1)",
+      "de": "Wartet (1)",
+      "es": "Espera (1)",
+      "it": "In attesa (1)"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "if({status} = {status:waiting}, 1, 0)"
+    },
+    {
+     "key": "here_now",
+     "name": {
+      "en": "Here now (1)",
+      "pl": "Teraz na miejscu (1)",
+      "de": "Jetzt da (1)",
+      "es": "Aquí ahora (1)",
+      "it": "Presente ora (1)"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "if(and({sure_one} = 1, and({start} <= today(), {end} >= today())), 1, 0)"
+    },
+    {
+     "key": "retreat_price",
+     "name": {
+      "en": "Price of the retreat",
+      "pl": "Cena wyjazdu",
+      "de": "Preis des Retreats",
+      "es": "Precio del retiro",
+      "it": "Prezzo del ritiro"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "max({retreat.price})",
+     "money": true
+    },
+    {
+     "key": "deposit",
+     "name": {
+      "en": "Deposit",
+      "pl": "Zadatek",
+      "de": "Anzahlung",
+      "es": "Señal",
+      "it": "Acconto"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "max({retreat.deposit})",
+     "money": true
+    },
+    {
+     "key": "rest",
+     "name": {
+      "en": "Balance",
+      "pl": "Reszta",
+      "de": "Rest",
+      "es": "Resto",
+      "it": "Saldo"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "{price} - {deposit}",
+     "money": true
+    },
+    {
+     "key": "overbooked",
+     "name": {
+      "en": "Retreat is overbooked",
+      "pl": "Wyjazd ponad stan",
+      "de": "Retreat überbucht",
+      "es": "Retiro con exceso",
+      "it": "Ritiro oltre i posti"
+     },
+     "type": "formula",
+     "result": "text",
+     "formula": "if(min({retreat.free}) < 0, {:yes}, {:no})",
+     "options": [
+      {
+       "id": "yes",
+       "label": {
+        "en": "Yes",
+        "pl": "Tak",
+        "de": "Ja",
+        "es": "Sí",
+        "it": "Sì"
+       },
+       "color": "orange"
+      },
+      {
+       "id": "no",
+       "label": {
+        "en": "No",
+        "pl": "Nie",
+        "de": "Nein",
+        "es": "No",
+        "it": "No"
+       },
+       "color": "gray"
+      }
+     ]
+    },
+    {
+     "key": "ride",
+     "name": {
+      "en": "Wants a ride",
+      "pl": "Chce odbiór",
+      "de": "Möchte Abholung",
+      "es": "Quiere recogida",
+      "it": "Vuole il transfer"
+     },
+     "type": "formula",
+     "result": "text",
+     "formula": "if(and({sure_one} = 1, {pickup}), {:yes}, {:no})",
+     "options": [
+      {
+       "id": "yes",
+       "label": {
+        "en": "Yes",
+        "pl": "Tak",
+        "de": "Ja",
+        "es": "Sí",
+        "it": "Sì"
+       },
+       "color": "orange"
+      },
+      {
+       "id": "no",
+       "label": {
+        "en": "No",
+        "pl": "Nie",
+        "de": "Nein",
+        "es": "No",
+        "it": "No"
+       },
+       "color": "gray"
+      }
+     ]
+    },
+    {
+     "key": "coming_one",
+     "name": {
+      "en": "Not over yet (1)",
+      "pl": "Jeszcze trwa lub przed (1)",
+      "de": "Noch nicht vorbei (1)",
+      "es": "Aún no ha terminado (1)",
+      "it": "Non ancora finito (1)"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "if({end} >= today(), 1, 0)"
+    },
+    {
+     "key": "stayed_one",
+     "name": {
+      "en": "Was there (1)",
+      "pl": "Był na miejscu (1)",
+      "de": "War da (1)",
+      "es": "Estuvo (1)",
+      "it": "È stato qui (1)"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "if(and({sure_one} = 1, {end} < today()), 1, 0)"
+    },
+    {
+     "key": "returning_one",
+     "name": {
+      "en": "Comes again (1)",
+      "pl": "Przyjeżdża ponownie (1)",
+      "de": "Kommt wieder (1)",
+      "es": "Vuelve (1)",
+      "it": "Ritorna (1)"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "if(and({sure_one} = 1, max({participant.first_start}) < {start}), 1, 0)"
+    },
+    {
+     "key": "vegetarian_one",
+     "name": {
+      "en": "Vegetarian (1)",
+      "pl": "Wegetariańskie (1)",
+      "de": "Vegetarisch (1)",
+      "es": "Vegetariana (1)",
+      "it": "Vegetariano (1)"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "if(and({sure_one} = 1, {diet} = {diet:vegetarian}), 1, 0)"
+    },
+    {
+     "key": "vegan_one",
+     "name": {
+      "en": "Vegan (1)",
+      "pl": "Wegańskie (1)",
+      "de": "Vegan (1)",
+      "es": "Vegana (1)",
+      "it": "Vegano (1)"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "if(and({sure_one} = 1, {diet} = {diet:vegan}), 1, 0)"
+    },
+    {
+     "key": "ask_one",
+     "name": {
+      "en": "Ask first (1)",
+      "pl": "Do dopytania (1)",
+      "de": "Erst fragen (1)",
+      "es": "Preguntar (1)",
+      "it": "Da chiedere (1)"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "if(and({sure_one} = 1, {diet} = {diet:ask}), 1, 0)"
+    }
+   ]
+  },
+  {
+   "key": "payments",
+   "name": {
+    "en": "Payments",
+    "pl": "Wpłaty",
+    "de": "Zahlungen",
+    "es": "Pagos",
+    "it": "Pagamenti"
+   },
+   "primary": {
+    "key": "name",
+    "name": {
+     "en": "Payment",
+     "pl": "Wpłata",
+     "de": "Zahlung",
+     "es": "Pago",
+     "it": "Pagamento"
+    }
+   },
+   "fields": [
+    {
+     "key": "registration",
+     "name": {
+      "en": "Registration",
+      "pl": "Zgłoszenie",
+      "de": "Anmeldung",
+      "es": "Inscripción",
+      "it": "Iscrizione"
+     },
+     "type": "link_row",
+     "to": "registrations",
+     "reverse": {
+      "key": "payments",
+      "name": {
+       "en": "Payments",
+       "pl": "Wpłaty",
+       "de": "Zahlungen",
+       "es": "Pagos",
+       "it": "Pagamenti"
+      }
+     }
+    },
+    {
+     "key": "kind",
+     "name": {
+      "en": "Kind",
+      "pl": "Rodzaj",
+      "de": "Art",
+      "es": "Tipo",
+      "it": "Tipo"
+     },
+     "type": "single_select",
+     "options": [
+      {
+       "id": "deposit",
+       "label": {
+        "en": "Deposit",
+        "pl": "Zadatek",
+        "de": "Anzahlung",
+        "es": "Señal",
+        "it": "Acconto"
+       },
+       "color": "blue"
+      },
+      {
+       "id": "rest",
+       "label": {
+        "en": "Balance",
+        "pl": "Reszta",
+        "de": "Restzahlung",
+        "es": "Resto",
+        "it": "Saldo"
+       },
+       "color": "purple"
+      },
+      {
+       "id": "refund",
+       "label": {
+        "en": "Refund",
+        "pl": "Zwrot",
+        "de": "Rückzahlung",
+        "es": "Reembolso",
+        "it": "Rimborso"
+       },
+       "color": "gray"
+      }
+     ]
+    },
+    {
+     "key": "amount",
+     "name": {
+      "en": "Amount",
+      "pl": "Kwota",
+      "de": "Betrag",
+      "es": "Importe",
+      "it": "Importo"
+     },
+     "type": "number",
+     "money": true
+    },
+    {
+     "key": "due",
+     "name": {
+      "en": "Due",
+      "pl": "Termin",
+      "de": "Fällig",
+      "es": "Vence",
+      "it": "Scadenza"
+     },
+     "type": "date",
+     "format": "EU"
+    },
+    {
+     "key": "status",
+     "name": {
+      "en": "Status",
+      "pl": "Status",
+      "de": "Status",
+      "es": "Estado",
+      "it": "Stato"
+     },
+     "type": "single_select",
+     "options": [
+      {
+       "id": "expected",
+       "label": {
+        "en": "Expected",
+        "pl": "Oczekiwana",
+        "de": "Erwartet",
+        "es": "Esperado",
+        "it": "Atteso"
+       },
+       "color": "yellow"
+      },
+      {
+       "id": "received",
+       "label": {
+        "en": "Received",
+        "pl": "Otrzymana",
+        "de": "Erhalten",
+        "es": "Recibido",
+        "it": "Ricevuto"
+       },
+       "color": "green"
+      }
+     ],
+     "settings": {
+      "default": "expected"
+     }
+    },
+    {
+     "key": "received_on",
+     "name": {
+      "en": "Received on",
+      "pl": "Otrzymano",
+      "de": "Erhalten am",
+      "es": "Recibido el",
+      "it": "Ricevuto il"
+     },
+     "type": "date",
+     "format": "EU"
+    },
+    {
+     "key": "way",
+     "name": {
+      "en": "Paid by",
+      "pl": "Sposób",
+      "de": "Zahlungsart",
+      "es": "Forma de pago",
+      "it": "Metodo"
+     },
+     "type": "single_select",
+     "options": [
+      {
+       "id": "transfer",
+       "label": {
+        "en": "Transfer",
+        "pl": "Przelew",
+        "de": "Überweisung",
+        "es": "Transferencia",
+        "it": "Bonifico"
+       },
+       "color": "blue"
+      },
+      {
+       "id": "card",
+       "label": {
+        "en": "Card",
+        "pl": "Karta",
+        "de": "Karte",
+        "es": "Tarjeta",
+        "it": "Carta"
+       },
+       "color": "purple"
+      },
+      {
+       "id": "cash",
+       "label": {
+        "en": "Cash",
+        "pl": "Gotówka",
+        "de": "Bar",
+        "es": "Efectivo",
+        "it": "Contanti"
+       },
+       "color": "green"
+      }
+     ]
+    },
+    {
+     "key": "state",
+     "name": {
+      "en": "Where it stands",
+      "pl": "Stan",
+      "de": "Stand",
+      "es": "Situación",
+      "it": "Situazione"
+     },
+     "type": "formula",
+     "result": "text",
+     "formula": "if({status} = {status:received}, {:received}, if({due} < today(), {:late}, {:expected}))",
+     "options": [
+      {
+       "id": "received",
+       "label": {
+        "en": "Received",
+        "pl": "Otrzymana",
+        "de": "Erhalten",
+        "es": "Recibido",
+        "it": "Ricevuto"
+       },
+       "color": "green"
+      },
+      {
+       "id": "late",
+       "label": {
+        "en": "Late",
+        "pl": "Spóźniona",
+        "de": "Verspätet",
+        "es": "Atrasado",
+        "it": "In ritardo"
+       },
+       "color": "red"
+      },
+      {
+       "id": "expected",
+       "label": {
+        "en": "Expected",
+        "pl": "Oczekiwana",
+        "de": "Erwartet",
+        "es": "Esperado",
+        "it": "Atteso"
+       },
+       "color": "yellow"
+      }
+     ]
+    },
+    {
+     "key": "counted",
+     "name": {
+      "en": "Counts as",
+      "pl": "Liczy się jako",
+      "de": "Zählt als",
+      "es": "Cuenta como",
+      "it": "Conta come"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "if({status} = {status:received}, if({kind} = {kind:refund}, 0 - {amount}, {amount}), 0)",
+     "money": true
+    }
+   ]
+  },
+  {
+   "key": "programme",
+   "name": {
+    "en": "Programme",
+    "pl": "Program",
+    "de": "Programm",
+    "es": "Programa",
+    "it": "Programma"
+   },
+   "primary": {
+    "key": "name",
+    "name": {
+     "en": "Session",
+     "pl": "Punkt programu",
+     "de": "Programmpunkt",
+     "es": "Actividad",
+     "it": "Attività"
+    }
+   },
+   "fields": [
+    {
+     "key": "photo",
+     "name": {
+      "en": "Photo",
+      "pl": "Zdjęcie",
+      "de": "Foto",
+      "es": "Foto",
+      "it": "Foto"
+     },
+     "type": "file"
+    },
+    {
+     "key": "retreat",
+     "name": {
+      "en": "Retreat",
+      "pl": "Wyjazd",
+      "de": "Retreat",
+      "es": "Retiro",
+      "it": "Ritiro"
+     },
+     "type": "link_row",
+     "to": "retreats",
+     "reverse": {
+      "key": "programme",
+      "name": {
+       "en": "Programme",
+       "pl": "Program",
+       "de": "Programm",
+       "es": "Programa",
+       "it": "Programma"
+      }
+     }
+    },
+    {
+     "key": "start",
+     "name": {
+      "en": "From",
+      "pl": "Od",
+      "de": "Von",
+      "es": "Desde",
+      "it": "Dal"
+     },
+     "type": "date",
+     "format": "EU",
+     "time": true
+    },
+    {
+     "key": "end",
+     "name": {
+      "en": "To",
+      "pl": "Do",
+      "de": "Bis",
+      "es": "Hasta",
+      "it": "Al"
+     },
+     "type": "date",
+     "format": "EU",
+     "time": true
+    },
+    {
+     "key": "kind",
+     "name": {
+      "en": "Kind",
+      "pl": "Rodzaj",
+      "de": "Art",
+      "es": "Tipo",
+      "it": "Tipo"
+     },
+     "type": "single_select",
+     "options": [
+      {
+       "id": "yoga",
+       "label": {
+        "en": "Yoga",
+        "pl": "Joga",
+        "de": "Yoga",
+        "es": "Yoga",
+        "it": "Yoga"
+       },
+       "color": "blue"
+      },
+      {
+       "id": "meditation",
+       "label": {
+        "en": "Meditation",
+        "pl": "Medytacja",
+        "de": "Meditation",
+        "es": "Meditación",
+        "it": "Meditazione"
+       },
+       "color": "cyan"
+      },
+      {
+       "id": "workshop",
+       "label": {
+        "en": "Workshop",
+        "pl": "Warsztat",
+        "de": "Workshop",
+        "es": "Taller",
+        "it": "Laboratorio"
+       },
+       "color": "purple"
+      },
+      {
+       "id": "walk",
+       "label": {
+        "en": "Walk",
+        "pl": "Spacer",
+        "de": "Spaziergang",
+        "es": "Paseo",
+        "it": "Passeggiata"
+       },
+       "color": "green"
+      },
+      {
+       "id": "meal",
+       "label": {
+        "en": "Meal",
+        "pl": "Posiłek",
+        "de": "Mahlzeit",
+        "es": "Comida",
+        "it": "Pasto"
+       },
+       "color": "orange"
+      },
+      {
+       "id": "free",
+       "label": {
+        "en": "Free time",
+        "pl": "Czas wolny",
+        "de": "Freie Zeit",
+        "es": "Tiempo libre",
+        "it": "Tempo libero"
+       },
+       "color": "gray"
+      },
+      {
+       "id": "ceremony",
+       "label": {
+        "en": "Ceremony",
+        "pl": "Ceremonia",
+        "de": "Zeremonie",
+        "es": "Ceremonia",
+        "it": "Cerimonia"
+       },
+       "color": "yellow"
+      }
+     ]
+    },
+    {
+     "key": "leader",
+     "name": {
+      "en": "Led by",
+      "pl": "Prowadzi",
+      "de": "Leitung",
+      "es": "Dirige",
+      "it": "Guida"
+     },
+     "type": "link_row",
+     "to": "team",
+     "reverse": {
+      "key": "sessions",
+      "name": {
+       "en": "Programme",
+       "pl": "Program",
+       "de": "Programm",
+       "es": "Programa",
+       "it": "Programma"
+      }
+     }
+    },
+    {
+     "key": "where",
+     "name": {
+      "en": "Where",
+      "pl": "Gdzie",
+      "de": "Wo",
+      "es": "Dónde",
+      "it": "Dove"
+     },
+     "type": "text"
+    },
+    {
+     "key": "prepare",
+     "name": {
+      "en": "To prepare",
+      "pl": "Do przygotowania",
+      "de": "Vorbereiten",
+      "es": "Preparar",
+      "it": "Da preparare"
+     },
+     "type": "long_text"
+    }
+   ]
+  },
+  {
+   "key": "crew",
+   "name": {
+    "en": "Who does what",
+    "pl": "Kto za co odpowiada",
+    "de": "Wer macht was",
+    "es": "Quién hace qué",
+    "it": "Chi fa cosa"
+   },
+   "primary": {
+    "key": "name",
+    "name": {
+     "en": "Name",
+     "pl": "Nazwa",
+     "de": "Name",
+     "es": "Nombre",
+     "it": "Nome"
+    }
+   },
+   "fields": [
+    {
+     "key": "retreat",
+     "name": {
+      "en": "Retreat",
+      "pl": "Wyjazd",
+      "de": "Retreat",
+      "es": "Retiro",
+      "it": "Ritiro"
+     },
+     "type": "link_row",
+     "to": "retreats",
+     "reverse": {
+      "key": "crew",
+      "name": {
+       "en": "Who does what",
+       "pl": "Kto za co odpowiada",
+       "de": "Wer macht was",
+       "es": "Quién hace qué",
+       "it": "Chi fa cosa"
+      }
+     }
+    },
+    {
+     "key": "person",
+     "name": {
+      "en": "Person",
+      "pl": "Osoba",
+      "de": "Person",
+      "es": "Persona",
+      "it": "Persona"
+     },
+     "type": "link_row",
+     "to": "team",
+     "reverse": {
+      "key": "crew",
+      "name": {
+       "en": "Who does what",
+       "pl": "Kto za co odpowiada",
+       "de": "Wer macht was",
+       "es": "Quién hace qué",
+       "it": "Chi fa cosa"
+      }
+     }
+    },
+    {
+     "key": "responsible",
+     "name": {
+      "en": "Responsible for",
+      "pl": "Odpowiada za",
+      "de": "Zuständig für",
+      "es": "Responsable de",
+      "it": "Responsabile di"
+     },
+     "type": "multiple_select",
+     "options": [
+      {
+       "id": "host",
+       "label": {
+        "en": "Hosting",
+        "pl": "Prowadzenie wyjazdu",
+        "de": "Leitung",
+        "es": "Organización",
+        "it": "Accoglienza"
+       },
+       "color": "purple"
+      },
+      {
+       "id": "yoga",
+       "label": {
+        "en": "Yoga",
+        "pl": "Joga",
+        "de": "Yoga",
+        "es": "Yoga",
+        "it": "Yoga"
+       },
+       "color": "blue"
+      },
+      {
+       "id": "meditation",
+       "label": {
+        "en": "Meditation",
+        "pl": "Medytacja",
+        "de": "Meditation",
+        "es": "Meditación",
+        "it": "Meditazione"
+       },
+       "color": "cyan"
+      },
+      {
+       "id": "kitchen",
+       "label": {
+        "en": "Kitchen",
+        "pl": "Kuchnia",
+        "de": "Küche",
+        "es": "Cocina",
+        "it": "Cucina"
+       },
+       "color": "orange"
+      },
+      {
+       "id": "pickups",
+       "label": {
+        "en": "Pick-ups",
+        "pl": "Odbiory",
+        "de": "Abholungen",
+        "es": "Recogidas",
+        "it": "Transfer"
+       },
+       "color": "yellow"
+      },
+      {
+       "id": "house",
+       "label": {
+        "en": "House",
+        "pl": "Dom",
+        "de": "Haus",
+        "es": "Casa",
+        "it": "Casa"
+       },
+       "color": "green"
+      },
+      {
+       "id": "workshops",
+       "label": {
+        "en": "Workshops",
+        "pl": "Warsztaty",
+        "de": "Workshops",
+        "es": "Talleres",
+        "it": "Laboratori"
+       },
+       "color": "brown"
+      }
+     ]
+    },
+    {
+     "key": "from",
+     "name": {
+      "en": "From",
+      "pl": "Od",
+      "de": "Von",
+      "es": "Desde",
+      "it": "Dal"
+     },
+     "type": "date",
+     "format": "EU"
+    },
+    {
+     "key": "to",
+     "name": {
+      "en": "To",
+      "pl": "Do",
+      "de": "Bis",
+      "es": "Hasta",
+      "it": "Al"
+     },
+     "type": "date",
+     "format": "EU"
+    },
+    {
+     "key": "status",
+     "name": {
+      "en": "Status",
+      "pl": "Status",
+      "de": "Status",
+      "es": "Estado",
+      "it": "Stato"
+     },
+     "type": "single_select",
+     "options": [
+      {
+       "id": "asked",
+       "label": {
+        "en": "Asked",
+        "pl": "Zapytano",
+        "de": "Angefragt",
+        "es": "Preguntado",
+        "it": "Chiesto"
+       },
+       "color": "yellow"
+      },
+      {
+       "id": "confirmed",
+       "label": {
+        "en": "Confirmed",
+        "pl": "Potwierdzone",
+        "de": "Bestätigt",
+        "es": "Confirmado",
+        "it": "Confermato"
+       },
+       "color": "green"
+      },
+      {
+       "id": "replaced",
+       "label": {
+        "en": "Replaced",
+        "pl": "Zastąpione",
+        "de": "Ersetzt",
+        "es": "Sustituido",
+        "it": "Sostituito"
+       },
+       "color": "gray"
+      }
+     ],
+     "settings": {
+      "default": "asked"
+     }
+    },
+    {
+     "key": "note",
+     "name": {
+      "en": "Note",
+      "pl": "Uwaga",
+      "de": "Notiz",
+      "es": "Nota",
+      "it": "Nota"
+     },
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "key": "pickups",
+   "name": {
+    "en": "Pick-ups",
+    "pl": "Odbiory",
+    "de": "Abholungen",
+    "es": "Recogidas",
+    "it": "Transfer"
+   },
+   "primary": {
+    "key": "name",
+    "name": {
+     "en": "Pick-up",
+     "pl": "Odbiór",
+     "de": "Abholung",
+     "es": "Recogida",
+     "it": "Transfer"
+    }
+   },
+   "fields": [
+    {
+     "key": "retreat",
+     "name": {
+      "en": "Retreat",
+      "pl": "Wyjazd",
+      "de": "Retreat",
+      "es": "Retiro",
+      "it": "Ritiro"
+     },
+     "type": "link_row",
+     "to": "retreats",
+     "reverse": {
+      "key": "pickups",
+      "name": {
+       "en": "Pick-ups",
+       "pl": "Odbiory",
+       "de": "Abholungen",
+       "es": "Recogidas",
+       "it": "Transfer"
+      }
+     }
+    },
+    {
+     "key": "at",
+     "name": {
+      "en": "Day and time",
+      "pl": "Dzień i godzina",
+      "de": "Tag und Uhrzeit",
+      "es": "Día y hora",
+      "it": "Giorno e ora"
+     },
+     "type": "date",
+     "format": "EU",
+     "time": true
+    },
+    {
+     "key": "from",
+     "name": {
+      "en": "From",
+      "pl": "Od",
+      "de": "Von",
+      "es": "Desde",
+      "it": "Dal"
+     },
+     "type": "text"
+    },
+    {
+     "key": "number",
+     "name": {
+      "en": "Flight or train",
+      "pl": "Lot lub pociąg",
+      "de": "Flug oder Zug",
+      "es": "Vuelo o tren",
+      "it": "Volo o treno"
+     },
+     "type": "text"
+    },
+    {
+     "key": "passengers",
+     "name": {
+      "en": "Passengers",
+      "pl": "Pasażerowie",
+      "de": "Fahrgäste",
+      "es": "Pasajeros",
+      "it": "Passeggeri"
+     },
+     "type": "link_row",
+     "to": "registrations",
+     "reverse": {
+      "key": "pickups",
+      "name": {
+       "en": "Pick-ups",
+       "pl": "Odbiory",
+       "de": "Abholungen",
+       "es": "Recogidas",
+       "it": "Transfer"
+      }
+     }
+    },
+    {
+     "key": "driver",
+     "name": {
+      "en": "Driver",
+      "pl": "Kierowca",
+      "de": "Fahrer",
+      "es": "Conductor",
+      "it": "Autista"
+     },
+     "type": "link_row",
+     "to": "team",
+     "reverse": {
+      "key": "pickups",
+      "name": {
+       "en": "Pick-ups",
+       "pl": "Odbiory",
+       "de": "Abholungen",
+       "es": "Recogidas",
+       "it": "Transfer"
+      }
+     }
+    },
+    {
+     "key": "car",
+     "name": {
+      "en": "Car",
+      "pl": "Samochód",
+      "de": "Fahrzeug",
+      "es": "Vehículo",
+      "it": "Veicolo"
+     },
+     "type": "single_select",
+     "options": [
+      {
+       "id": "van",
+       "label": {
+        "en": "Van, 8 seats",
+        "pl": "Bus, 8 miejsc",
+        "de": "Bus, 8 Plätze",
+        "es": "Furgoneta, 8 plazas",
+        "it": "Furgone, 8 posti"
+       },
+       "color": "blue"
+      },
+      {
+       "id": "car",
+       "label": {
+        "en": "Car, 4 seats",
+        "pl": "Osobowy, 4 miejsca",
+        "de": "Auto, 4 Plätze",
+        "es": "Coche, 4 plazas",
+        "it": "Auto, 4 posti"
+       },
+       "color": "gray"
+      }
+     ]
+    },
+    {
+     "key": "status",
+     "name": {
+      "en": "Status",
+      "pl": "Status",
+      "de": "Status",
+      "es": "Estado",
+      "it": "Stato"
+     },
+     "type": "single_select",
+     "options": [
+      {
+       "id": "planned",
+       "label": {
+        "en": "Planned",
+        "pl": "Zaplanowany",
+        "de": "Geplant",
+        "es": "Planeada",
+        "it": "Previsto"
+       },
+       "color": "yellow"
+      },
+      {
+       "id": "on_the_way",
+       "label": {
+        "en": "On the way",
+        "pl": "W drodze",
+        "de": "Unterwegs",
+        "es": "En camino",
+        "it": "In viaggio"
+       },
+       "color": "blue"
+      },
+      {
+       "id": "done",
+       "label": {
+        "en": "Done",
+        "pl": "Wykonany",
+        "de": "Erledigt",
+        "es": "Hecha",
+        "it": "Fatto"
+       },
+       "color": "green"
+      }
+     ],
+     "settings": {
+      "default": "planned"
+     }
+    },
+    {
+     "key": "seats",
+     "name": {
+      "en": "People",
+      "pl": "Osoby",
+      "de": "Personen",
+      "es": "Personas",
+      "it": "Persone"
+     },
+     "type": "count",
+     "through": "passengers"
+    },
+    {
+     "key": "phones",
+     "name": {
+      "en": "Phone numbers",
+      "pl": "Numery telefonów",
+      "de": "Telefonnummern",
+      "es": "Teléfonos",
+      "it": "Numeri di telefono"
+     },
+     "type": "lookup",
+     "through": "passengers",
+     "target": "phone"
+    }
+   ]
+  },
+  {
+   "key": "tasks",
+   "name": {
+    "en": "Tasks",
+    "pl": "Zadania",
+    "de": "Aufgaben",
+    "es": "Tareas",
+    "it": "Compiti"
+   },
+   "primary": {
+    "key": "name",
+    "name": {
+     "en": "Task",
+     "pl": "Zadanie",
+     "de": "Aufgabe",
+     "es": "Tarea",
+     "it": "Compito"
+    }
+   },
+   "fields": [
+    {
+     "key": "retreat",
+     "name": {
+      "en": "Retreat",
+      "pl": "Wyjazd",
+      "de": "Retreat",
+      "es": "Retiro",
+      "it": "Ritiro"
+     },
+     "type": "link_row",
+     "to": "retreats",
+     "reverse": {
+      "key": "tasks",
+      "name": {
+       "en": "Tasks",
+       "pl": "Zadania",
+       "de": "Aufgaben",
+       "es": "Tareas",
+       "it": "Compiti"
+      }
+     }
+    },
+    {
+     "key": "responsible",
+     "name": {
+      "en": "Responsible",
+      "pl": "Odpowiada",
+      "de": "Verantwortlich",
+      "es": "Responsable",
+      "it": "Responsabile"
+     },
+     "type": "link_row",
+     "to": "team",
+     "reverse": {
+      "key": "tasks",
+      "name": {
+       "en": "Tasks",
+       "pl": "Zadania",
+       "de": "Aufgaben",
+       "es": "Tareas",
+       "it": "Compiti"
+      }
+     }
+    },
+    {
+     "key": "phase",
+     "name": {
+      "en": "When",
+      "pl": "Kiedy",
+      "de": "Wann",
+      "es": "Cuándo",
+      "it": "Quando"
+     },
+     "type": "single_select",
+     "options": [
+      {
+       "id": "before",
+       "label": {
+        "en": "Before",
+        "pl": "Przed",
+        "de": "Vorher",
+        "es": "Antes",
+        "it": "Prima"
+       },
+       "color": "blue"
+      },
+      {
+       "id": "during",
+       "label": {
+        "en": "During",
+        "pl": "W trakcie",
+        "de": "Währenddessen",
+        "es": "Durante",
+        "it": "Durante"
+       },
+       "color": "orange"
+      },
+      {
+       "id": "after",
+       "label": {
+        "en": "After",
+        "pl": "Po",
+        "de": "Danach",
+        "es": "Después",
+        "it": "Dopo"
+       },
+       "color": "purple"
+      }
+     ]
+    },
+    {
+     "key": "due",
+     "name": {
+      "en": "Due",
+      "pl": "Termin",
+      "de": "Fällig",
+      "es": "Vence",
+      "it": "Scadenza"
+     },
+     "type": "date",
+     "format": "EU"
+    },
+    {
+     "key": "status",
+     "name": {
+      "en": "Status",
+      "pl": "Status",
+      "de": "Status",
+      "es": "Estado",
+      "it": "Stato"
+     },
+     "type": "single_select",
+     "options": [
+      {
+       "id": "todo",
+       "label": {
+        "en": "To do",
+        "pl": "Do zrobienia",
+        "de": "Zu tun",
+        "es": "Por hacer",
+        "it": "Da fare"
+       },
+       "color": "gray"
+      },
+      {
+       "id": "doing",
+       "label": {
+        "en": "In progress",
+        "pl": "W toku",
+        "de": "In Arbeit",
+        "es": "En curso",
+        "it": "In corso"
+       },
+       "color": "blue"
+      },
+      {
+       "id": "done",
+       "label": {
+        "en": "Done",
+        "pl": "Gotowe",
+        "de": "Fertig",
+        "es": "Hecho",
+        "it": "Fatto"
+       },
+       "color": "green"
+      }
+     ],
+     "settings": {
+      "default": "todo"
+     }
+    }
+   ]
+  },
+  {
+   "key": "costs",
+   "name": {
+    "en": "Costs",
+    "pl": "Koszty",
+    "de": "Kosten",
+    "es": "Costes",
+    "it": "Costi"
+   },
+   "primary": {
+    "key": "name",
+    "name": {
+     "en": "Cost",
+     "pl": "Koszt",
+     "de": "Kosten",
+     "es": "Coste",
+     "it": "Costo"
+    }
+   },
+   "fields": [
+    {
+     "key": "retreat",
+     "name": {
+      "en": "Retreat",
+      "pl": "Wyjazd",
+      "de": "Retreat",
+      "es": "Retiro",
+      "it": "Ritiro"
+     },
+     "type": "link_row",
+     "to": "retreats",
+     "reverse": {
+      "key": "costs",
+      "name": {
+       "en": "Costs",
+       "pl": "Koszty",
+       "de": "Kosten",
+       "es": "Costes",
+       "it": "Costi"
+      }
+     }
+    },
+    {
+     "key": "kind",
+     "name": {
+      "en": "Kind",
+      "pl": "Rodzaj",
+      "de": "Art",
+      "es": "Tipo",
+      "it": "Tipo"
+     },
+     "type": "single_select",
+     "options": [
+      {
+       "id": "house",
+       "label": {
+        "en": "House",
+        "pl": "Dom",
+        "de": "Haus",
+        "es": "Casa",
+        "it": "Casa"
+       },
+       "color": "green"
+      },
+      {
+       "id": "food",
+       "label": {
+        "en": "Food",
+        "pl": "Jedzenie",
+        "de": "Lebensmittel",
+        "es": "Comida",
+        "it": "Cibo"
+       },
+       "color": "orange"
+      },
+      {
+       "id": "team",
+       "label": {
+        "en": "Team",
+        "pl": "Zespół",
+        "de": "Team",
+        "es": "Equipo",
+        "it": "Team"
+       },
+       "color": "blue"
+      },
+      {
+       "id": "travel",
+       "label": {
+        "en": "Pick-ups",
+        "pl": "Odbiory",
+        "de": "Abholungen",
+        "es": "Recogidas",
+        "it": "Transfer"
+       },
+       "color": "yellow"
+      },
+      {
+       "id": "materials",
+       "label": {
+        "en": "Materials",
+        "pl": "Materiały",
+        "de": "Material",
+        "es": "Material",
+        "it": "Materiali"
+       },
+       "color": "purple"
+      }
+     ]
+    },
+    {
+     "key": "amount",
+     "name": {
+      "en": "Amount",
+      "pl": "Kwota",
+      "de": "Betrag",
+      "es": "Importe",
+      "it": "Importo"
+     },
+     "type": "number",
+     "money": true
+    },
+    {
+     "key": "day",
+     "name": {
+      "en": "Date",
+      "pl": "Data",
+      "de": "Datum",
+      "es": "Fecha",
+      "it": "Data"
+     },
+     "type": "date",
+     "format": "EU"
+    }
+   ]
+  },
+  {
+   "key": "shopping",
+   "name": {
+    "en": "Shopping list",
+    "pl": "Lista zakupów",
+    "de": "Einkaufsliste",
+    "es": "Lista de la compra",
+    "it": "Lista della spesa"
+   },
+   "primary": {
+    "key": "name",
+    "name": {
+     "en": "Item",
+     "pl": "Produkt",
+     "de": "Artikel",
+     "es": "Artículo",
+     "it": "Articolo"
+    }
+   },
+   "fields": [
+    {
+     "key": "retreat",
+     "name": {
+      "en": "Retreat",
+      "pl": "Wyjazd",
+      "de": "Retreat",
+      "es": "Retiro",
+      "it": "Ritiro"
+     },
+     "type": "link_row",
+     "to": "retreats",
+     "reverse": {
+      "key": "shopping",
+      "name": {
+       "en": "Shopping list",
+       "pl": "Lista zakupów",
+       "de": "Einkaufsliste",
+       "es": "Lista de la compra",
+       "it": "Lista della spesa"
+      }
+     }
+    },
+    {
+     "key": "amount",
+     "name": {
+      "en": "Quantity",
+      "pl": "Ile",
+      "de": "Menge",
+      "es": "Cantidad",
+      "it": "Quantità"
+     },
+     "type": "number"
+    },
+    {
+     "key": "unit",
+     "name": {
+      "en": "Unit",
+      "pl": "Jednostka",
+      "de": "Einheit",
+      "es": "Unidad",
+      "it": "Unità"
+     },
+     "type": "text"
+    },
+    {
+     "key": "category",
+     "name": {
+      "en": "Kind",
+      "pl": "Rodzaj",
+      "de": "Art",
+      "es": "Tipo",
+      "it": "Tipo"
+     },
+     "type": "single_select",
+     "options": [
+      {
+       "id": "dry",
+       "label": {
+        "en": "Dry food",
+        "pl": "Produkty suche",
+        "de": "Trockenes",
+        "es": "Alimentos secos",
+        "it": "Alimenti secchi"
+       },
+       "color": "brown"
+      },
+      {
+       "id": "fresh",
+       "label": {
+        "en": "Fresh",
+        "pl": "Świeże",
+        "de": "Frisches",
+        "es": "Fresco",
+        "it": "Fresco"
+       },
+       "color": "green"
+      },
+      {
+       "id": "house",
+       "label": {
+        "en": "House",
+        "pl": "Dom",
+        "de": "Haushalt",
+        "es": "Casa",
+        "it": "Casa"
+       },
+       "color": "blue"
+      }
+     ]
+    },
+    {
+     "key": "bought",
+     "name": {
+      "en": "Bought",
+      "pl": "Kupione",
+      "de": "Gekauft",
+      "es": "Comprado",
+      "it": "Comprato"
+     },
+     "type": "boolean"
+    },
+    {
+     "key": "needed",
+     "name": {
+      "en": "Needed on",
+      "pl": "Potrzebne na",
+      "de": "Gebraucht am",
+      "es": "Necesario el",
+      "it": "Serve il"
+     },
+     "type": "date",
+     "format": "EU"
+    }
+   ]
+  }
+ ],
+ "menus": [
+  {
+   "key": "plan",
+   "label": {
+    "en": "Retreats",
+    "pl": "Wyjazdy",
+    "de": "Retreats",
+    "es": "Retiros",
+    "it": "Ritiri"
+   },
+   "icon": "Mountain"
+  },
+  {
+   "key": "people",
+   "label": {
+    "en": "Guests",
+    "pl": "Goście",
+    "de": "Gäste",
+    "es": "Huéspedes",
+    "it": "Ospiti"
+   },
+   "icon": "Users"
+  },
+  {
+   "key": "run",
+   "label": {
+    "en": "On site",
+    "pl": "Na miejscu",
+    "de": "Vor Ort",
+    "es": "En el lugar",
+    "it": "Sul posto"
+   },
+   "icon": "Sun"
+  },
+  {
+   "key": "manage",
+   "label": {
+    "en": "Management",
+    "pl": "Zarządzanie",
+    "de": "Leitung",
+    "es": "Dirección",
+    "it": "Direzione"
+   },
+   "icon": "ChartColumn"
+  }
+ ],
+ "pages": [
+  {
+   "key": "today",
+   "menu": "plan",
+   "icon": "Sun",
+   "label": {
+    "en": "Today",
+    "pl": "Dziś",
+    "de": "Heute",
+    "es": "Hoy",
+    "it": "Oggi"
+   },
+   "sections": [
+    {
+     "widgets": [
+      {
+       "w": "text",
+       "at": [
+        0,
+        0,
+        24,
+        7
+       ],
+       "body": {
+        "en": "**Larkmoss Retreats** is a made-up organiser: its people, guests and houses do not exist, and the pictures are generated. Replace them with your own.",
+        "pl": "**Larkmoss Retreats** to zmyślony organizator: ludzie, goście i domy nie istnieją, a zdjęcia są wygenerowane. Zastąp je swoimi.",
+        "de": "**Larkmoss Retreats** ist ein erfundener Veranstalter: Team, Gäste und Häuser gibt es nicht, die Bilder sind generiert. Ersetze sie durch deine eigenen.",
+        "es": "**Larkmoss Retreats** es un organizador inventado: el equipo, los huéspedes y las casas no existen y las fotos son generadas. Sustitúyelos por los tuyos.",
+        "it": "**Larkmoss Retreats** è un organizzatore inventato: team, ospiti e case non esistono e le foto sono generate. Sostituiscili con i tuoi."
+       }
+      }
+     ]
+    },
+    {
+     "title": {
+      "en": "At a glance",
+      "pl": "W skrócie",
+      "de": "Auf einen Blick",
+      "es": "De un vistazo",
+      "it": "In breve"
+     },
+     "icon": "Gauge",
+     "widgets": [
+      {
+       "w": "stat",
+       "at": [
+        0,
+        0,
+        5,
+        8
+       ],
+       "title": {
+        "en": "Guests here",
+        "pl": "Goście na miejscu",
+        "de": "Gäste vor Ort",
+        "es": "Huéspedes aquí",
+        "it": "Ospiti presenti"
+       },
+       "text": {
+        "en": "In the running retreat",
+        "pl": "Na trwającym wyjeździe",
+        "de": "Im laufenden Retreat",
+        "es": "En el retiro en curso",
+        "it": "Nel ritiro in corso"
+       },
+       "table": "registrations",
+       "where": [
+        [
+         "here_now",
+         "equal",
+         1
+        ]
+       ]
+      },
+      {
+       "w": "stat",
+       "at": [
+        5,
+        0,
+        5,
+        8
+       ],
+       "title": {
+        "en": "Pick-ups today",
+        "pl": "Odbiory dziś",
+        "de": "Abholungen heute",
+        "es": "Recogidas hoy",
+        "it": "Transfer di oggi"
+       },
+       "text": {
+        "en": "Not done yet",
+        "pl": "Jeszcze niewykonane",
+        "de": "Noch nicht erledigt",
+        "es": "Aún sin hacer",
+        "it": "Ancora da fare"
+       },
+       "table": "pickups",
+       "where": [
+        [
+         "at",
+         "date_is",
+         "today"
+        ],
+        [
+         "status",
+         "not_equal",
+         "done"
+        ]
+       ]
+      },
+      {
+       "w": "stat",
+       "at": [
+        10,
+        0,
+        4,
+        8
+       ],
+       "title": {
+        "en": "Tasks due",
+        "pl": "Zadania na dziś",
+        "de": "Fällige Aufgaben",
+        "es": "Tareas pendientes",
+        "it": "Compiti in scadenza"
+       },
+       "text": {
+        "en": "Today or late",
+        "pl": "Dziś lub po terminie",
+        "de": "Heute oder überfällig",
+        "es": "Hoy o atrasadas",
+        "it": "Oggi o in ritardo"
+       },
+       "table": "tasks",
+       "where": [
+        [
+         "due",
+         "date_is_on_or_before",
+         "days_from_now::0"
+        ],
+        [
+         "status",
+         "not_equal",
+         "done"
+        ]
+       ]
+      },
+      {
+       "w": "stat",
+       "at": [
+        14,
+        0,
+        5,
+        8
+       ],
+       "title": {
+        "en": "Late payments",
+        "pl": "Spóźnione wpłaty",
+        "de": "Verspätete Zahlungen",
+        "es": "Pagos atrasados",
+        "it": "Pagamenti in ritardo"
+       },
+       "text": {
+        "en": "Past the due date",
+        "pl": "Po terminie",
+        "de": "Nach der Fälligkeit",
+        "es": "Fuera de plazo",
+        "it": "Oltre la scadenza"
+       },
+       "table": "payments",
+       "where": [
+        [
+         "state",
+         "equal",
+         "late"
+        ]
+       ],
+       "good": "zero"
+      },
+      {
+       "w": "stat",
+       "at": [
+        19,
+        0,
+        5,
+        8
+       ],
+       "title": {
+        "en": "New registrations",
+        "pl": "Nowe zgłoszenia",
+        "de": "Neue Anmeldungen",
+        "es": "Inscripciones nuevas",
+        "it": "Nuove iscrizioni"
+       },
+       "text": {
+        "en": "Waiting for your answer",
+        "pl": "Czekają na odpowiedź",
+        "de": "Warten auf Antwort",
+        "es": "Esperan tu respuesta",
+        "it": "In attesa di risposta"
+       },
+       "table": "registrations",
+       "where": [
+        [
+         "status",
+         "equal",
+         "new"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "title": {
+      "en": "Programme of the day",
+      "pl": "Program dnia",
+      "de": "Programm des Tages",
+      "es": "Programa del día",
+      "it": "Programma del giorno"
+     },
+     "text": {
+      "en": "One row per person. Drag a session to another time or person.",
+      "pl": "Jeden wiersz to jedna osoba. Przeciągnij punkt na inną godzinę lub osobę.",
+      "de": "Eine Zeile pro Person. Ziehe einen Programmpunkt auf eine andere Zeit oder Person.",
+      "es": "Una fila por persona. Arrastra una actividad a otra hora o persona.",
+      "it": "Una riga per persona. Trascina un’attività a un’altra ora o persona."
+     },
+     "icon": "CalendarClock",
+     "widgets": [
+      {
+       "w": "scheduler",
+       "table": "programme",
+       "resource": "leader",
+       "start": "start",
+       "end": "end",
+       "shows": "name",
+       "scale": "day",
+       "hours": [
+        7,
+        22
+       ],
+       "phone": "list",
+       "color": "kind",
+       "edit": true,
+       "unassigned": true,
+       "at": [
+        0,
+        0,
+        24,
+        30
+       ]
+      }
+     ]
+    },
+    {
+     "widgets": [
+      {
+       "w": "data",
+       "at": [
+        0,
+        0,
+        12,
+        26
+       ],
+       "table": "pickups",
+       "title": {
+        "en": "Pick-ups",
+        "pl": "Odbiory",
+        "de": "Abholungen",
+        "es": "Recogidas",
+        "it": "Transfer"
+       },
+       "where": [
+        [
+         "at",
+         "date_is",
+         "today"
+        ]
+       ],
+       "views": [
+        {
+         "as": "table",
+         "cols": [
+          "at",
+          "status",
+          "name",
+          "seats"
+         ],
+         "widths": {
+          "at": 135,
+          "status": 90,
+          "name": 185,
+          "seats": 70
+         },
+         "sort": [
+          "at"
+         ]
+        }
+       ]
+      },
+      {
+       "w": "data",
+       "at": [
+        12,
+        0,
+        12,
+        26
+       ],
+       "table": "tasks",
+       "title": {
+        "en": "Tasks",
+        "pl": "Zadania",
+        "de": "Aufgaben",
+        "es": "Tareas",
+        "it": "Compiti"
+       },
+       "where": [
+        [
+         "due",
+         "date_is_on_or_before",
+         "days_from_now::3"
+        ],
+        [
+         "status",
+         "not_equal",
+         "done"
+        ]
+       ],
+       "views": [
+        {
+         "as": "table",
+         "cols": [
+          "name",
+          "status",
+          "due",
+          "responsible"
+         ],
+         "widths": {
+          "name": 180,
+          "status": 100,
+          "due": 95,
+          "responsible": 108
+         },
+         "sort": [
+          "due"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "key": "retreats",
+   "menu": "plan",
+   "icon": "CalendarRange",
+   "label": {
+    "en": "Retreats",
+    "pl": "Wyjazdy",
+    "de": "Retreats",
+    "es": "Retiros",
+    "it": "Ritiri"
+   },
+   "sections": [
+    {
+     "widgets": [
+      {
+       "w": "data",
+       "at": [
+        0,
+        0,
+        24,
+        50
+       ],
+       "table": "retreats",
+       "views": [
+        {
+         "as": "gallery",
+         "name": {
+          "en": "Cards",
+          "pl": "Karty",
+          "de": "Karten",
+          "es": "Tarjetas",
+          "it": "Schede"
+         },
+         "main": "name",
+         "more": [
+          "place",
+          "start",
+          "end",
+          "status",
+          "free"
+         ],
+         "photo": "photo",
+         "size": "L",
+         "sort": [
+          "start"
+         ],
+         "tabs": [
+          {
+           "id": "coming",
+           "label": {
+            "en": "Coming",
+            "pl": "Nadchodzące",
+            "de": "Kommende",
+            "es": "Próximos",
+            "it": "In arrivo"
+           },
+           "icon": "CalendarClock",
+           "where": [
+            [
+             "start",
+             "date_is_after",
+             "today"
+            ]
+           ]
+          },
+          {
+           "id": "running",
+           "label": {
+            "en": "Running",
+            "pl": "Trwają",
+            "de": "Laufend",
+            "es": "En curso",
+            "it": "In corso"
+           },
+           "icon": "Sun",
+           "where": [
+            [
+             "start",
+             "date_is_on_or_before",
+             "today"
+            ],
+            [
+             "end",
+             "date_is_on_or_after",
+             "today"
+            ]
+           ]
+          },
+          {
+           "id": "past",
+           "label": {
+            "en": "Finished",
+            "pl": "Zakończone",
+            "de": "Beendet",
+            "es": "Terminados",
+            "it": "Conclusi"
+           },
+           "icon": "CircleCheck",
+           "where": [
+            [
+             "end",
+             "date_is_before",
+             "today"
+            ]
+           ]
+          }
+         ]
+        },
+        {
+         "as": "timeline",
+         "name": {
+          "en": "Which place is taken when",
+          "pl": "Które miejsce kiedy zajęte",
+          "de": "Welcher Ort wann belegt ist",
+          "es": "Qué lugar está ocupado y cuándo",
+          "it": "Quale luogo è occupato e quando"
+         },
+         "start": "start",
+         "end": "end",
+         "shows": "name",
+         "resource": "place",
+         "color": "status",
+         "scale": "month"
+        },
+        {
+         "as": "calendar",
+         "name": {
+          "en": "Calendar",
+          "pl": "Kalendarz",
+          "de": "Kalender",
+          "es": "Calendario",
+          "it": "Calendario"
+         },
+         "start": "start",
+         "end": "end",
+         "shows": "name",
+         "color": "status",
+         "scale": "month"
+        },
+        {
+         "as": "table",
+         "name": {
+          "en": "Table",
+          "pl": "Tabela",
+          "de": "Tabelle",
+          "es": "Tabla",
+          "it": "Tabella"
+         },
+         "cols": [
+          "name",
+          "place",
+          "start",
+          "end",
+          "status",
+          "places",
+          "signed",
+          "free",
+          "waiting"
+         ],
+         "sort": [
+          "start"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "key": "places",
+   "menu": "plan",
+   "icon": "MapPin",
+   "label": {
+    "en": "Places",
+    "pl": "Miejsca",
+    "de": "Orte",
+    "es": "Lugares",
+    "it": "Luoghi"
+   },
+   "sections": [
+    {
+     "widgets": [
+      {
+       "w": "data",
+       "at": [
+        0,
+        0,
+        24,
+        54
+       ],
+       "table": "places",
+       "views": [
+        {
+         "as": "gallery",
+         "name": {
+          "en": "Cards",
+          "pl": "Karty",
+          "de": "Karten",
+          "es": "Tarjetas",
+          "it": "Schede"
+         },
+         "main": "name",
+         "more": [
+          "kind",
+          "country",
+          "beds",
+          "price"
+         ],
+         "photo": "photos",
+         "size": "L",
+         "sort": [
+          "name"
+         ],
+         "actions": [
+          {
+           "label": {
+            "en": "Plan a retreat here",
+            "pl": "Zaplanuj tu wyjazd",
+            "de": "Hier ein Retreat planen",
+            "es": "Planear un retiro aquí",
+            "it": "Pianifica qui un ritiro"
+           },
+           "icon": "CalendarPlus",
+           "form": "retreats"
+          }
+         ],
+         "tabs": [
+          {
+           "id": "sea",
+           "label": {
+            "en": "Sea",
+            "pl": "Morze",
+            "de": "Meer",
+            "es": "Mar",
+            "it": "Mare"
+           },
+           "icon": "Waves",
+           "where": [
+            [
+             "kind",
+             "equal",
+             "sea"
+            ]
+           ]
+          },
+          {
+           "id": "mountains",
+           "label": {
+            "en": "Mountains",
+            "pl": "Góry",
+            "de": "Berge",
+            "es": "Montaña",
+            "it": "Montagna"
+           },
+           "icon": "Mountain",
+           "where": [
+            [
+             "kind",
+             "equal",
+             "mountains"
+            ]
+           ]
+          },
+          {
+           "id": "forest",
+           "label": {
+            "en": "Forest",
+            "pl": "Las",
+            "de": "Wald",
+            "es": "Bosque",
+            "it": "Bosco"
+           },
+           "icon": "Trees",
+           "where": [
+            [
+             "kind",
+             "equal",
+             "forest"
+            ]
+           ]
+          },
+          {
+           "id": "desert",
+           "label": {
+            "en": "Desert",
+            "pl": "Pustynia",
+            "de": "Wüste",
+            "es": "Desierto",
+            "it": "Deserto"
+           },
+           "icon": "Sun",
+           "where": [
+            [
+             "kind",
+             "equal",
+             "desert"
+            ]
+           ]
+          },
+          {
+           "id": "countryside",
+           "label": {
+            "en": "Countryside",
+            "pl": "Wieś",
+            "de": "Land",
+            "es": "Campo",
+            "it": "Campagna"
+           },
+           "icon": "Wheat",
+           "where": [
+            [
+             "kind",
+             "equal",
+             "countryside"
+            ]
+           ]
+          }
+         ]
+        },
+        {
+         "as": "table",
+         "name": {
+          "en": "Table",
+          "pl": "Tabela",
+          "de": "Tabelle",
+          "es": "Tabla",
+          "it": "Tabella"
+         },
+         "cols": [
+          "name",
+          "kind",
+          "country",
+          "region",
+          "beds",
+          "price",
+          "contact",
+          "phone",
+          "email"
+         ],
+         "sort": [
+          "name"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "key": "compare",
+   "menu": "plan",
+   "icon": "Scale",
+   "label": {
+    "en": "Compare places",
+    "pl": "Porównaj miejsca",
+    "de": "Orte vergleichen",
+    "es": "Comparar lugares",
+    "it": "Confronta i luoghi"
+   },
+   "sections": [
+    {
+     "title": {
+      "en": "Side by side",
+      "pl": "Obok siebie",
+      "de": "Nebeneinander",
+      "es": "Lado a lado",
+      "it": "Fianco a fianco"
+     },
+     "text": {
+      "en": "Open a place and press \"Plan a retreat here\".",
+      "pl": "Otwórz miejsce i naciśnij „Zaplanuj tu wyjazd”.",
+      "de": "Öffne einen Ort und drücke „Hier ein Retreat planen“.",
+      "es": "Abre un lugar y pulsa «Planear un retiro aquí».",
+      "it": "Apri un luogo e premi «Pianifica qui un ritiro»."
+     },
+     "icon": "Scale",
+     "widgets": [
+      {
+       "w": "data",
+       "at": [
+        0,
+        0,
+        24,
+        34
+       ],
+       "table": "places",
+       "views": [
+        {
+         "as": "table",
+         "cols": [
+          "name",
+          "kind",
+          "country",
+          "beds",
+          "price",
+          "months",
+          "airport",
+          "airport_km",
+          "features"
+         ],
+         "widths": {
+          "name": 160,
+          "kind": 115,
+          "country": 90,
+          "beds": 85,
+          "price": 90,
+          "months": 130,
+          "airport": 115,
+          "airport_km": 105,
+          "features": 150
+         },
+         "sort": [
+          "-beds"
+         ],
+         "rowHeight": "L"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "title": {
+      "en": "Plan a retreat",
+      "pl": "Zaplanuj wyjazd",
+      "de": "Retreat planen",
+      "es": "Planear un retiro",
+      "it": "Pianifica un ritiro"
+     },
+     "icon": "CalendarPlus",
+     "widgets": [
+      {
+       "w": "form",
+       "at": [
+        0,
+        0,
+        24,
+        40
+       ],
+       "table": "retreats",
+       "title": {
+        "en": "New retreat",
+        "pl": "Nowy wyjazd",
+        "de": "Neues Retreat",
+        "es": "Nuevo retiro",
+        "it": "Nuovo ritiro"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "key": "registrations",
+   "menu": "people",
+   "icon": "ClipboardList",
+   "label": {
+    "en": "Registrations",
+    "pl": "Zgłoszenia",
+    "de": "Anmeldungen",
+    "es": "Inscripciones",
+    "it": "Iscrizioni"
+   },
+   "sections": [
+    {
+     "widgets": [
+      {
+       "w": "stat",
+       "at": [
+        0,
+        0,
+        8,
+        8
+       ],
+       "title": {
+        "en": "New",
+        "pl": "Nowe",
+        "de": "Neu",
+        "es": "Nuevas",
+        "it": "Nuove"
+       },
+       "text": {
+        "en": "To confirm",
+        "pl": "Do potwierdzenia",
+        "de": "Zu bestätigen",
+        "es": "Por confirmar",
+        "it": "Da confermare"
+       },
+       "table": "registrations",
+       "where": [
+        [
+         "status",
+         "equal",
+         "new"
+        ]
+       ]
+      },
+      {
+       "w": "stat",
+       "at": [
+        8,
+        0,
+        8,
+        8
+       ],
+       "title": {
+        "en": "Waiting list",
+        "pl": "Lista rezerwowa",
+        "de": "Warteliste",
+        "es": "Lista de espera",
+        "it": "Lista d’attesa"
+       },
+       "text": {
+        "en": "For a full retreat",
+        "pl": "Na pełny wyjazd",
+        "de": "Für ein volles Retreat",
+        "es": "Para un retiro completo",
+        "it": "Per un ritiro al completo"
+       },
+       "table": "registrations",
+       "where": [
+        [
+         "status",
+         "equal",
+         "waiting"
+        ]
+       ]
+      },
+      {
+       "w": "stat",
+       "at": [
+        16,
+        0,
+        8,
+        8
+       ],
+       "title": {
+        "en": "Without a room",
+        "pl": "Bez pokoju",
+        "de": "Ohne Zimmer",
+        "es": "Sin habitación",
+        "it": "Senza camera"
+       },
+       "text": {
+        "en": "Confirmed guests of coming retreats",
+        "pl": "Potwierdzeni goście nadchodzących wyjazdów",
+        "de": "Bestätigte Gäste kommender Retreats",
+        "es": "Huéspedes confirmados de próximos retiros",
+        "it": "Ospiti confermati dei prossimi ritiri"
+       },
+       "table": "registrations",
+       "where": [
+        [
+         "sure_one",
+         "equal",
+         1
+        ],
+        [
+         "coming_one",
+         "equal",
+         1
+        ],
+        [
+         "room",
+         "empty"
+        ]
+       ],
+       "good": "zero"
+      }
+     ]
+    },
+    {
+     "widgets": [
+      {
+       "w": "data",
+       "at": [
+        0,
+        0,
+        24,
+        46
+       ],
+       "table": "registrations",
+       "where": [
+        [
+         "coming_one",
+         "equal",
+         1
+        ]
+       ],
+       "views": [
+        {
+         "as": "kanban",
+         "name": {
+          "en": "Board",
+          "pl": "Tablica",
+          "de": "Tafel",
+          "es": "Tablero",
+          "it": "Bacheca"
+         },
+         "main": "name",
+         "more": [
+          "retreat",
+          "received"
+         ],
+         "stack": "status",
+         "hide": [
+          "cancelled"
+         ],
+         "sort": [
+          "-received"
+         ],
+         "actions": [
+          {
+           "label": {
+            "en": "Confirm",
+            "pl": "Potwierdź",
+            "de": "Bestätigen",
+            "es": "Confirmar",
+            "it": "Conferma"
+           },
+           "icon": "Check",
+           "set": {
+            "status": "confirmed"
+           }
+          }
+         ]
+        },
+        {
+         "as": "table",
+         "name": {
+          "en": "Table",
+          "pl": "Tabela",
+          "de": "Tabelle",
+          "es": "Tabla",
+          "it": "Tabella"
+         },
+         "cols": [
+          "name",
+          "retreat",
+          "status",
+          "phone",
+          "email",
+          "room",
+          "diet",
+          "arrival",
+          "arrives",
+          "open",
+          "received"
+         ],
+         "sort": [
+          "-received"
+         ],
+         "group": "retreat"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "title": {
+      "en": "Participants",
+      "pl": "Uczestnicy",
+      "de": "Gäste",
+      "es": "Participantes",
+      "it": "Partecipanti"
+     },
+     "icon": "Users",
+     "closed": true,
+     "widgets": [
+      {
+       "w": "data",
+       "at": [
+        0,
+        0,
+        24,
+        36
+       ],
+       "table": "participants",
+       "views": [
+        {
+         "as": "table",
+         "cols": [
+          "name",
+          "phone",
+          "email",
+          "language",
+          "stays",
+          "first_start",
+          "open"
+         ],
+         "sort": [
+          "name"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "key": "rooms",
+   "menu": "people",
+   "icon": "Bed",
+   "label": {
+    "en": "Rooms",
+    "pl": "Pokoje",
+    "de": "Zimmer",
+    "es": "Habitaciones",
+    "it": "Camere"
+   },
+   "sections": [
+    {
+     "widgets": [
+      {
+       "w": "stat",
+       "at": [
+        0,
+        0,
+        12,
+        8
+       ],
+       "title": {
+        "en": "Beds in use",
+        "pl": "Zajęte łóżka",
+        "de": "Belegte Betten",
+        "es": "Camas ocupadas",
+        "it": "Letti occupati"
+       },
+       "text": {
+        "en": "Tonight",
+        "pl": "Tej nocy",
+        "de": "Heute Nacht",
+        "es": "Esta noche",
+        "it": "Stanotte"
+       },
+       "table": "rooms",
+       "agg": [
+        "sum",
+        "sleeping"
+       ]
+      },
+      {
+       "w": "stat",
+       "at": [
+        12,
+        0,
+        12,
+        8
+       ],
+       "title": {
+        "en": "Free beds in used rooms",
+        "pl": "Wolne łóżka w zajętych pokojach",
+        "de": "Freie Betten in belegten Zimmern",
+        "es": "Camas libres en habitaciones ocupadas",
+        "it": "Letti liberi in camere occupate"
+       },
+       "text": {
+        "en": "Tonight",
+        "pl": "Tej nocy",
+        "de": "Heute Nacht",
+        "es": "Esta noche",
+        "it": "Stanotte"
+       },
+       "table": "rooms",
+       "where": [
+        [
+         "free_bed",
+         "higher_than",
+         0
+        ]
+       ],
+       "agg": [
+        "sum",
+        "free_bed"
+       ]
+      }
+     ]
+    },
+    {
+     "widgets": [
+      {
+       "w": "data",
+       "at": [
+        0,
+        0,
+        14,
+        48
+       ],
+       "table": "rooms",
+       "title": {
+        "en": "Rooms",
+        "pl": "Pokoje",
+        "de": "Zimmer",
+        "es": "Habitaciones",
+        "it": "Camere"
+       },
+       "views": [
+        {
+         "as": "table",
+         "name": {
+          "en": "Table",
+          "pl": "Tabela",
+          "de": "Tabelle",
+          "es": "Tabla",
+          "it": "Tabella"
+         },
+         "cols": [
+          "name",
+          "kind",
+          "beds",
+          "sleeping",
+          "free_bed"
+         ],
+         "widths": {
+          "name": 185,
+          "kind": 145,
+          "beds": 60,
+          "sleeping": 90,
+          "free_bed": 90
+         },
+         "sort": [
+          "name"
+         ],
+         "group": "place",
+         "tabs": [
+          {
+           "id": "used",
+           "label": {
+            "en": "In use now",
+            "pl": "Teraz zajęte",
+            "de": "Jetzt belegt",
+            "es": "En uso ahora",
+            "it": "In uso ora"
+           },
+           "icon": "Bed",
+           "where": [
+            [
+             "sleeping",
+             "higher_than",
+             0
+            ]
+           ]
+          },
+          {
+           "id": "free",
+           "label": {
+            "en": "With a free bed",
+            "pl": "Z wolnym łóżkiem",
+            "de": "Mit freiem Bett",
+            "es": "Con cama libre",
+            "it": "Con letto libero"
+           },
+           "icon": "BedDouble",
+           "where": [
+            [
+             "free_bed",
+             "higher_than",
+             0
+            ]
+           ]
+          }
+         ]
+        },
+        {
+         "as": "gallery",
+         "name": {
+          "en": "Cards",
+          "pl": "Karty",
+          "de": "Karten",
+          "es": "Tarjetas",
+          "it": "Schede"
+         },
+         "main": "name",
+         "more": [
+          "kind",
+          "beds",
+          "sleeping"
+         ],
+         "photo": "photo",
+         "size": "M",
+         "sort": [
+          "name"
+         ]
+        }
+       ]
+      },
+      {
+       "w": "data",
+       "at": [
+        14,
+        0,
+        10,
+        48
+       ],
+       "table": "registrations",
+       "title": {
+        "en": "Who sleeps where now",
+        "pl": "Kto gdzie teraz śpi",
+        "de": "Wer schläft jetzt wo",
+        "es": "Quién duerme dónde ahora",
+        "it": "Chi dorme dove ora"
+       },
+       "where": [
+        [
+         "here_now",
+         "equal",
+         1
+        ]
+       ],
+       "views": [
+        {
+         "as": "table",
+         "cols": [
+          "name",
+          "room"
+         ],
+         "widths": {
+          "name": 150,
+          "room": 230
+         },
+         "sort": [
+          "name"
+         ],
+         "form": false
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "key": "payments",
+   "menu": "people",
+   "icon": "Receipt",
+   "label": {
+    "en": "Payments",
+    "pl": "Wpłaty",
+    "de": "Zahlungen",
+    "es": "Pagos",
+    "it": "Pagamenti"
+   },
+   "sections": [
+    {
+     "widgets": [
+      {
+       "w": "text",
+       "at": [
+        0,
+        0,
+        24,
+        4
+       ],
+       "body": {
+        "en": "An overview of who has paid what. It does not replace your bookkeeping.",
+        "pl": "Przegląd, kto ile zapłacił. Nie zastępuje księgowości.",
+        "de": "Eine Übersicht, wer was bezahlt hat. Sie ersetzt keine Buchhaltung.",
+        "es": "Un resumen de quién ha pagado qué. No sustituye a tu contabilidad.",
+        "it": "Una panoramica di chi ha pagato cosa. Non sostituisce la contabilità."
+       }
+      },
+      {
+       "w": "stat",
+       "at": [
+        0,
+        4,
+        8,
+        8
+       ],
+       "title": {
+        "en": "Expected",
+        "pl": "Oczekiwane",
+        "de": "Erwartet",
+        "es": "Esperados",
+        "it": "Attesi"
+       },
+       "text": {
+        "en": "Not received yet",
+        "pl": "Jeszcze nie wpłynęły",
+        "de": "Noch nicht erhalten",
+        "es": "Aún no recibidos",
+        "it": "Non ancora ricevuti"
+       },
+       "table": "payments",
+       "where": [
+        [
+         "status",
+         "equal",
+         "expected"
+        ]
+       ],
+       "agg": [
+        "sum",
+        "amount"
+       ]
+      },
+      {
+       "w": "stat",
+       "at": [
+        8,
+        4,
+        8,
+        8
+       ],
+       "title": {
+        "en": "Late",
+        "pl": "Spóźnione",
+        "de": "Verspätet",
+        "es": "Atrasados",
+        "it": "In ritardo"
+       },
+       "text": {
+        "en": "Past the due date",
+        "pl": "Po terminie",
+        "de": "Nach der Fälligkeit",
+        "es": "Fuera de plazo",
+        "it": "Oltre la scadenza"
+       },
+       "table": "payments",
+       "where": [
+        [
+         "state",
+         "equal",
+         "late"
+        ]
+       ],
+       "agg": [
+        "sum",
+        "amount"
+       ],
+       "good": "zero"
+      },
+      {
+       "w": "stat",
+       "at": [
+        16,
+        4,
+        8,
+        8
+       ],
+       "title": {
+        "en": "Received in 30 days",
+        "pl": "Otrzymane w 30 dni",
+        "de": "In 30 Tagen erhalten",
+        "es": "Recibidos en 30 días",
+        "it": "Ricevuti in 30 giorni"
+       },
+       "text": {
+        "en": "After refunds",
+        "pl": "Po odjęciu zwrotów",
+        "de": "Abzüglich Rückzahlungen",
+        "es": "Menos los reembolsos",
+        "it": "Al netto dei rimborsi"
+       },
+       "table": "payments",
+       "where": [
+        [
+         "received_on",
+         "date_is_on_or_after",
+         "days_ago::30"
+        ]
+       ],
+       "agg": [
+        "sum",
+        "counted"
+       ]
+      }
+     ]
+    },
+    {
+     "widgets": [
+      {
+       "w": "data",
+       "at": [
+        0,
+        0,
+        24,
+        40
+       ],
+       "table": "payments",
+       "views": [
+        {
+         "as": "table",
+         "cols": [
+          "name",
+          "registration",
+          "kind",
+          "amount",
+          "due",
+          "state",
+          "received_on",
+          "way"
+         ],
+         "widths": {
+          "name": 190,
+          "registration": 145,
+          "kind": 105,
+          "amount": 105,
+          "due": 110,
+          "state": 125,
+          "received_on": 120,
+          "way": 105
+         },
+         "sort": [
+          "-due"
+         ],
+         "tabs": [
+          {
+           "id": "late",
+           "label": {
+            "en": "Late",
+            "pl": "Spóźnione",
+            "de": "Verspätet",
+            "es": "Atrasados",
+            "it": "In ritardo"
+           },
+           "icon": "AlarmClock",
+           "where": [
+            [
+             "state",
+             "equal",
+             "late"
+            ]
+           ]
+          },
+          {
+           "id": "expected",
+           "label": {
+            "en": "Expected",
+            "pl": "Oczekiwane",
+            "de": "Erwartet",
+            "es": "Esperados",
+            "it": "Attesi"
+           },
+           "icon": "Clock",
+           "where": [
+            [
+             "state",
+             "equal",
+             "expected"
+            ]
+           ]
+          },
+          {
+           "id": "received",
+           "label": {
+            "en": "Received",
+            "pl": "Otrzymane",
+            "de": "Erhalten",
+            "es": "Recibidos",
+            "it": "Ricevuti"
+           },
+           "icon": "CircleCheck",
+           "where": [
+            [
+             "state",
+             "equal",
+             "received"
+            ]
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "widgets": [
+      {
+       "w": "data",
+       "at": [
+        0,
+        0,
+        24,
+        30
+       ],
+       "table": "registrations",
+       "title": {
+        "en": "Open amount per person",
+        "pl": "Do zapłaty na osobę",
+        "de": "Offener Betrag pro Person",
+        "es": "Pendiente por persona",
+        "it": "Da pagare per persona"
+       },
+       "where": [
+        [
+         "open",
+         "higher_than",
+         0
+        ]
+       ],
+       "views": [
+        {
+         "as": "table",
+         "cols": [
+          "name",
+          "retreat",
+          "price",
+          "paid",
+          "open"
+         ],
+         "sort": [
+          "-open"
+         ],
+         "form": false
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "key": "programme",
+   "menu": "run",
+   "icon": "CalendarClock",
+   "label": {
+    "en": "Programme",
+    "pl": "Program",
+    "de": "Programm",
+    "es": "Programa",
+    "it": "Programma"
+   },
+   "sections": [
+    {
+     "title": {
+      "en": "By person",
+      "pl": "Według osoby",
+      "de": "Nach Person",
+      "es": "Por persona",
+      "it": "Per persona"
+     },
+     "icon": "CalendarClock",
+     "widgets": [
+      {
+       "w": "scheduler",
+       "table": "programme",
+       "resource": "leader",
+       "start": "start",
+       "end": "end",
+       "shows": "name",
+       "scale": "day",
+       "hours": [
+        7,
+        22
+       ],
+       "phone": "list",
+       "color": "kind",
+       "edit": true,
+       "unassigned": true,
+       "at": [
+        0,
+        0,
+        24,
+        30
+       ]
+      }
+     ]
+    },
+    {
+     "title": {
+      "en": "Day by day",
+      "pl": "Dzień po dniu",
+      "de": "Tag für Tag",
+      "es": "Día a día",
+      "it": "Giorno per giorno"
+     },
+     "icon": "List",
+     "widgets": [
+      {
+       "w": "data",
+       "at": [
+        0,
+        0,
+        24,
+        46
+       ],
+       "table": "programme",
+       "where": [
+        [
+         "start",
+         "date_is_on_or_after",
+         "today"
+        ]
+       ],
+       "views": [
+        {
+         "as": "table",
+         "name": {
+          "en": "Table",
+          "pl": "Tabela",
+          "de": "Tabelle",
+          "es": "Tabla",
+          "it": "Tabella"
+         },
+         "cols": [
+          "start",
+          "end",
+          "name",
+          "kind",
+          "leader",
+          "where",
+          "prepare",
+          "retreat"
+         ],
+         "widths": {
+          "start": 140,
+          "end": 140,
+          "name": 200,
+          "kind": 110,
+          "leader": 130,
+          "where": 120,
+          "prepare": 240,
+          "retreat": 180
+         },
+         "sort": [
+          "start"
+         ],
+         "all": {
+          "en": "Coming",
+          "pl": "Nadchodzące",
+          "de": "Kommende",
+          "es": "Próximos",
+          "it": "In arrivo"
+         },
+         "tabs": [
+          {
+           "id": "today",
+           "label": {
+            "en": "Today",
+            "pl": "Dziś",
+            "de": "Heute",
+            "es": "Hoy",
+            "it": "Oggi"
+           },
+           "icon": "Sun",
+           "where": [
+            [
+             "start",
+             "date_is",
+             "today"
+            ]
+           ]
+          },
+          {
+           "id": "week",
+           "label": {
+            "en": "This week",
+            "pl": "Ten tydzień",
+            "de": "Diese Woche",
+            "es": "Esta semana",
+            "it": "Questa settimana"
+           },
+           "icon": "CalendarDays",
+           "where": [
+            [
+             "start",
+             "date_is",
+             "this_week"
+            ]
+           ]
+          }
+         ]
+        },
+        {
+         "as": "gallery",
+         "name": {
+          "en": "Cards",
+          "pl": "Karty",
+          "de": "Karten",
+          "es": "Tarjetas",
+          "it": "Schede"
+         },
+         "main": "name",
+         "more": [
+          "start",
+          "leader",
+          "where"
+         ],
+         "photo": "photo",
+         "size": "M",
+         "sort": [
+          "start"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "key": "crew",
+   "menu": "run",
+   "icon": "HeartHandshake",
+   "label": {
+    "en": "Who does what",
+    "pl": "Kto za co odpowiada",
+    "de": "Wer macht was",
+    "es": "Quién hace qué",
+    "it": "Chi fa cosa"
+   },
+   "sections": [
+    {
+     "title": {
+      "en": "Team",
+      "pl": "Zespół",
+      "de": "Team",
+      "es": "Equipo",
+      "it": "Team"
+     },
+     "icon": "Users",
+     "widgets": [
+      {
+       "w": "data",
+       "at": [
+        0,
+        0,
+        24,
+        30
+       ],
+       "table": "team",
+       "views": [
+        {
+         "as": "gallery",
+         "name": {
+          "en": "Cards",
+          "pl": "Karty",
+          "de": "Karten",
+          "es": "Tarjetas",
+          "it": "Schede"
+         },
+         "main": "name",
+         "more": [
+          "role",
+          "languages",
+          "phone"
+         ],
+         "photo": "photo",
+         "size": "S",
+         "sort": [
+          "name"
+         ]
+        },
+        {
+         "as": "list",
+         "name": {
+          "en": "Table",
+          "pl": "Tabela",
+          "de": "Tabelle",
+          "es": "Tabla",
+          "it": "Tabella"
+         },
+         "main": "name",
+         "more": [
+          "role",
+          "languages",
+          "phone"
+         ],
+         "sort": [
+          "name"
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "widgets": [
+      {
+       "w": "data",
+       "at": [
+        0,
+        0,
+        24,
+        38
+       ],
+       "table": "crew",
+       "where": [
+        [
+         "to",
+         "date_is_on_or_after",
+         "today"
+        ]
+       ],
+       "views": [
+        {
+         "as": "table",
+         "name": {
+          "en": "Table",
+          "pl": "Tabela",
+          "de": "Tabelle",
+          "es": "Tabla",
+          "it": "Tabella"
+         },
+         "cols": [
+          "person",
+          "retreat",
+          "responsible",
+          "from",
+          "to",
+          "status",
+          "note"
+         ],
+         "widths": {
+          "person": 125,
+          "retreat": 170,
+          "responsible": 150,
+          "from": 95,
+          "to": 95,
+          "status": 110,
+          "note": 330
+         },
+         "sort": [
+          "from"
+         ]
+        },
+        {
+         "as": "timeline",
+         "name": {
+          "en": "Who is where",
+          "pl": "Kto gdzie jest",
+          "de": "Wer ist wo",
+          "es": "Quién está dónde",
+          "it": "Chi è dove"
+         },
+         "start": "from",
+         "end": "to",
+         "shows": "name",
+         "resource": "person",
+         "color": "status",
+         "scale": "month"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "title": {
+      "en": "Person and kind of session, today",
+      "pl": "Osoba i rodzaj zajęć, dziś",
+      "de": "Person und Art, heute",
+      "es": "Persona y tipo de actividad, hoy",
+      "it": "Persona e tipo di attività, oggi"
+     },
+     "icon": "Grid3x3",
+     "widgets": [
+      {
+       "w": "matrix",
+       "at": [
+        0,
+        0,
+        24,
+        36
+       ],
+       "table": "programme",
+       "rows": "leader",
+       "cols": "kind",
+       "shows": "name",
+       "color": "kind",
+       "where": [
+        [
+         "start",
+         "date_is",
+         "today"
+        ]
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "key": "pickups",
+   "menu": "run",
+   "icon": "Car",
+   "label": {
+    "en": "Pick-ups",
+    "pl": "Odbiory",
+    "de": "Abholungen",
+    "es": "Recogidas",
+    "it": "Transfer"
+   },
+   "sections": [
+    {
+     "widgets": [
+      {
+       "w": "image",
+       "at": [
+        0,
+        0,
+        8,
+        14
+       ],
+       "file": "{{file:transfer-van.jpg}}",
+       "fit": "cover",
+       "alt": {
+        "en": "A white van with luggage",
+        "pl": "Biały bus i bagaże",
+        "de": "Ein weißer Bus mit Gepäck",
+        "es": "Una furgoneta blanca con equipaje",
+        "it": "Un furgone bianco con bagagli"
+       }
+      },
+      {
+       "w": "stat",
+       "at": [
+        8,
+        0,
+        8,
+        14
+       ],
+       "title": {
+        "en": "Still to do today",
+        "pl": "Dziś do wykonania",
+        "de": "Heute noch offen",
+        "es": "Quedan hoy",
+        "it": "Da fare oggi"
+       },
+       "text": {
+        "en": "Trips",
+        "pl": "Kursy",
+        "de": "Fahrten",
+        "es": "Viajes",
+        "it": "Corse"
+       },
+       "table": "pickups",
+       "where": [
+        [
+         "at",
+         "date_is",
+         "today"
+        ],
+        [
+         "status",
+         "not_equal",
+         "done"
+        ]
+       ],
+       "list": [
+        "at",
+        "name",
+        "seats",
+        "driver",
+        "status"
+       ]
+      },
+      {
+       "w": "stat",
+       "at": [
+        16,
+        0,
+        8,
+        14
+       ],
+       "title": {
+        "en": "Guests to meet today",
+        "pl": "Goście do odebrania dziś",
+        "de": "Heute abzuholende Gäste",
+        "es": "Huéspedes por recoger hoy",
+        "it": "Ospiti da accogliere oggi"
+       },
+       "text": {
+        "en": "In the trips not done yet",
+        "pl": "W niewykonanych kursach",
+        "de": "In den offenen Fahrten",
+        "es": "En los viajes pendientes",
+        "it": "Nelle corse da fare"
+       },
+       "table": "pickups",
+       "where": [
+        [
+         "at",
+         "date_is",
+         "today"
+        ],
+        [
+         "status",
+         "not_equal",
+         "done"
+        ]
+       ],
+       "agg": [
+        "sum",
+        "seats"
+       ],
+       "list": [
+        "at",
+        "name",
+        "seats",
+        "driver",
+        "status"
+       ]
+      }
+     ]
+    },
+    {
+     "widgets": [
+      {
+       "w": "data",
+       "at": [
+        0,
+        0,
+        24,
+        44
+       ],
+       "table": "pickups",
+       "where": [
+        [
+         "at",
+         "date_is_on_or_after",
+         "days_ago::7"
+        ]
+       ],
+       "views": [
+        {
+         "as": "list",
+         "name": {
+          "en": "Cards",
+          "pl": "Karty",
+          "de": "Karten",
+          "es": "Tarjetas",
+          "it": "Schede"
+         },
+         "main": "name",
+         "more": [
+          "at",
+          "status",
+          "phones",
+          "seats",
+          "number",
+          "driver"
+         ],
+         "sort": [
+          "at"
+         ],
+         "actions": [
+          {
+           "label": {
+            "en": "On the way",
+            "pl": "W drodze",
+            "de": "Unterwegs",
+            "es": "En camino",
+            "it": "In viaggio"
+           },
+           "icon": "Car",
+           "set": {
+            "status": "on_the_way"
+           }
+          },
+          {
+           "label": {
+            "en": "Done",
+            "pl": "Zrobione",
+            "de": "Erledigt",
+            "es": "Hecho",
+            "it": "Fatto"
+           },
+           "icon": "Check",
+           "set": {
+            "status": "done"
+           }
+          }
+         ],
+         "tabs": [
+          {
+           "id": "today",
+           "label": {
+            "en": "Today",
+            "pl": "Dziś",
+            "de": "Heute",
+            "es": "Hoy",
+            "it": "Oggi"
+           },
+           "icon": "Sun",
+           "where": [
+            [
+             "at",
+             "date_is",
+             "today"
+            ]
+           ]
+          },
+          {
+           "id": "coming",
+           "label": {
+            "en": "Coming",
+            "pl": "Nadchodzące",
+            "de": "Kommende",
+            "es": "Próximos",
+            "it": "In arrivo"
+           },
+           "icon": "CalendarClock",
+           "where": [
+            [
+             "at",
+             "date_is_after",
+             "today"
+            ]
+           ]
+          },
+          {
+           "id": "done",
+           "label": {
+            "en": "Done",
+            "pl": "Gotowe",
+            "de": "Fertig",
+            "es": "Hecho",
+            "it": "Fatto"
+           },
+           "icon": "CircleCheck",
+           "where": [
+            [
+             "status",
+             "equal",
+             "done"
+            ]
+           ]
+          }
+         ]
+        },
+        {
+         "as": "table",
+         "name": {
+          "en": "Table",
+          "pl": "Tabela",
+          "de": "Tabelle",
+          "es": "Tabla",
+          "it": "Tabella"
+         },
+         "cols": [
+          "at",
+          "name",
+          "number",
+          "passengers",
+          "phones",
+          "driver",
+          "car",
+          "status"
+         ],
+         "sort": [
+          "at"
+         ],
+         "tabs": [
+          {
+           "id": "today",
+           "label": {
+            "en": "Today",
+            "pl": "Dziś",
+            "de": "Heute",
+            "es": "Hoy",
+            "it": "Oggi"
+           },
+           "icon": "Sun",
+           "where": [
+            [
+             "at",
+             "date_is",
+             "today"
+            ]
+           ]
+          },
+          {
+           "id": "coming",
+           "label": {
+            "en": "Coming",
+            "pl": "Nadchodzące",
+            "de": "Kommende",
+            "es": "Próximos",
+            "it": "In arrivo"
+           },
+           "icon": "CalendarClock",
+           "where": [
+            [
+             "at",
+             "date_is_after",
+             "today"
+            ]
+           ]
+          },
+          {
+           "id": "done",
+           "label": {
+            "en": "Done",
+            "pl": "Gotowe",
+            "de": "Fertig",
+            "es": "Hecho",
+            "it": "Fatto"
+           },
+           "icon": "CircleCheck",
+           "where": [
+            [
+             "status",
+             "equal",
+             "done"
+            ]
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "key": "tasks",
+   "menu": "run",
+   "icon": "ListChecks",
+   "label": {
+    "en": "Tasks",
+    "pl": "Zadania",
+    "de": "Aufgaben",
+    "es": "Tareas",
+    "it": "Compiti"
+   },
+   "sections": [
+    {
+     "widgets": [
+      {
+       "w": "data",
+       "at": [
+        0,
+        0,
+        24,
+        46
+       ],
+       "table": "tasks",
+       "where": [
+        [
+         "due",
+         "date_is_on_or_after",
+         "days_ago::30"
+        ]
+       ],
+       "views": [
+        {
+         "as": "kanban",
+         "name": {
+          "en": "Board",
+          "pl": "Tablica",
+          "de": "Tafel",
+          "es": "Tablero",
+          "it": "Bacheca"
+         },
+         "main": "name",
+         "more": [
+          "due",
+          "responsible"
+         ],
+         "stack": "status",
+         "sort": [
+          "due"
+         ],
+         "actions": [
+          {
+           "label": {
+            "en": "Done",
+            "pl": "Zrobione",
+            "de": "Erledigt",
+            "es": "Hecho",
+            "it": "Fatto"
+           },
+           "icon": "Check",
+           "set": {
+            "status": "done"
+           }
+          }
+         ],
+         "tabs": [
+          {
+           "id": "mine",
+           "label": {
+            "en": "My tasks",
+            "pl": "Moje zadania",
+            "de": "Meine Aufgaben",
+            "es": "Mis tareas",
+            "it": "I miei compiti"
+           },
+           "icon": "User",
+           "where": [
+            [
+             "responsible",
+             "me"
+            ]
+           ]
+          }
+         ]
+        },
+        {
+         "as": "table",
+         "name": {
+          "en": "Table",
+          "pl": "Tabela",
+          "de": "Tabelle",
+          "es": "Tabla",
+          "it": "Tabella"
+         },
+         "cols": [
+          "name",
+          "retreat",
+          "responsible",
+          "phase",
+          "due",
+          "status"
+         ],
+         "sort": [
+          "due"
+         ],
+         "group": "retreat"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "key": "my_sessions",
+   "menu": "run",
+   "icon": "UserCheck",
+   "label": {
+    "en": "My sessions",
+    "pl": "Moje zajęcia",
+    "de": "Meine Stunden",
+    "es": "Mis actividades",
+    "it": "Le mie attività"
+   },
+   "sections": [
+    {
+     "widgets": [
+      {
+       "w": "data",
+       "at": [
+        0,
+        0,
+        24,
+        34
+       ],
+       "table": "programme",
+       "title": {
+        "en": "Led by me",
+        "pl": "Prowadzone przeze mnie",
+        "de": "Von mir geleitet",
+        "es": "Dirigidas por mí",
+        "it": "Guidate da me"
+       },
+       "where": [
+        [
+         "leader",
+         "me"
+        ],
+        [
+         "start",
+         "date_is_on_or_after",
+         "today"
+        ]
+       ],
+       "views": [
+        {
+         "as": "list",
+         "main": "name",
+         "more": [
+          "start",
+          "end",
+          "where",
+          "prepare"
+         ],
+         "sort": [
+          "start"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "key": "kitchen",
+   "menu": "run",
+   "icon": "CookingPot",
+   "label": {
+    "en": "Kitchen",
+    "pl": "Kuchnia",
+    "de": "Küche",
+    "es": "Cocina",
+    "it": "Cucina"
+   },
+   "sections": [
+    {
+     "widgets": [
+      {
+       "w": "stat",
+       "at": [
+        0,
+        0,
+        6,
+        8
+       ],
+       "title": {
+        "en": "At the table",
+        "pl": "Przy stole",
+        "de": "Am Tisch",
+        "es": "A la mesa",
+        "it": "A tavola"
+       },
+       "text": {
+        "en": "In the running retreat",
+        "pl": "Na trwającym wyjeździe",
+        "de": "Im laufenden Retreat",
+        "es": "En el retiro en curso",
+        "it": "Nel ritiro in corso"
+       },
+       "table": "retreats",
+       "where": [
+        [
+         "start",
+         "date_is_on_or_before",
+         "today"
+        ],
+        [
+         "end",
+         "date_is_on_or_after",
+         "today"
+        ]
+       ],
+       "agg": [
+        "sum",
+        "eaters"
+       ],
+       "list": [
+        "name",
+        "eaters",
+        "vegetarian",
+        "vegan",
+        "ask"
+       ]
+      },
+      {
+       "w": "stat",
+       "at": [
+        6,
+        0,
+        6,
+        8
+       ],
+       "title": {
+        "en": "Vegetarian",
+        "pl": "Wegetariańskie",
+        "de": "Vegetarisch",
+        "es": "Vegetariano",
+        "it": "Vegetariano"
+       },
+       "text": {
+        "en": "In the running retreat",
+        "pl": "Na trwającym wyjeździe",
+        "de": "Im laufenden Retreat",
+        "es": "En el retiro en curso",
+        "it": "Nel ritiro in corso"
+       },
+       "table": "retreats",
+       "where": [
+        [
+         "start",
+         "date_is_on_or_before",
+         "today"
+        ],
+        [
+         "end",
+         "date_is_on_or_after",
+         "today"
+        ]
+       ],
+       "agg": [
+        "sum",
+        "vegetarian"
+       ],
+       "list": [
+        "name",
+        "eaters",
+        "vegetarian",
+        "vegan",
+        "ask"
+       ]
+      },
+      {
+       "w": "stat",
+       "at": [
+        12,
+        0,
+        6,
+        8
+       ],
+       "title": {
+        "en": "Vegan",
+        "pl": "Wegańskie",
+        "de": "Vegan",
+        "es": "Vegano",
+        "it": "Vegano"
+       },
+       "text": {
+        "en": "In the running retreat",
+        "pl": "Na trwającym wyjeździe",
+        "de": "Im laufenden Retreat",
+        "es": "En el retiro en curso",
+        "it": "Nel ritiro in corso"
+       },
+       "table": "retreats",
+       "where": [
+        [
+         "start",
+         "date_is_on_or_before",
+         "today"
+        ],
+        [
+         "end",
+         "date_is_on_or_after",
+         "today"
+        ]
+       ],
+       "agg": [
+        "sum",
+        "vegan"
+       ],
+       "list": [
+        "name",
+        "eaters",
+        "vegetarian",
+        "vegan",
+        "ask"
+       ]
+      },
+      {
+       "w": "stat",
+       "at": [
+        18,
+        0,
+        6,
+        8
+       ],
+       "title": {
+        "en": "Ask first",
+        "pl": "Do dopytania",
+        "de": "Erst fragen",
+        "es": "Preguntar antes",
+        "it": "Da chiedere"
+       },
+       "text": {
+        "en": "In the running retreat",
+        "pl": "Na trwającym wyjeździe",
+        "de": "Im laufenden Retreat",
+        "es": "En el retiro en curso",
+        "it": "Nel ritiro in corso"
+       },
+       "table": "retreats",
+       "where": [
+        [
+         "start",
+         "date_is_on_or_before",
+         "today"
+        ],
+        [
+         "end",
+         "date_is_on_or_after",
+         "today"
+        ]
+       ],
+       "agg": [
+        "sum",
+        "ask"
+       ],
+       "list": [
+        "name",
+        "eaters",
+        "vegetarian",
+        "vegan",
+        "ask"
+       ]
+      }
+     ]
+    },
+    {
+     "widgets": [
+      {
+       "w": "data",
+       "at": [
+        0,
+        0,
+        10,
+        40
+       ],
+       "table": "programme",
+       "title": {
+        "en": "Meals",
+        "pl": "Posiłki",
+        "de": "Mahlzeiten",
+        "es": "Comidas",
+        "it": "Pasti"
+       },
+       "where": [
+        [
+         "kind",
+         "equal",
+         "meal"
+        ],
+        [
+         "start",
+         "date_is_on_or_after",
+         "today"
+        ]
+       ],
+       "views": [
+        {
+         "as": "table",
+         "cols": [
+          "start",
+          "end",
+          "name"
+         ],
+         "widths": {
+          "start": 140,
+          "end": 140,
+          "name": 105
+         },
+         "sort": [
+          "start"
+         ],
+         "form": false
+        }
+       ]
+      },
+      {
+       "w": "data",
+       "at": [
+        10,
+        0,
+        14,
+        40
+       ],
+       "table": "shopping",
+       "title": {
+        "en": "Shopping list",
+        "pl": "Lista zakupów",
+        "de": "Einkaufsliste",
+        "es": "Lista de la compra",
+        "it": "Lista della spesa"
+       },
+       "views": [
+        {
+         "as": "table",
+         "cols": [
+          "bought",
+          "name",
+          "amount",
+          "unit",
+          "category",
+          "needed"
+         ],
+         "widths": {
+          "bought": 75,
+          "name": 155,
+          "amount": 80,
+          "unit": 70,
+          "category": 95,
+          "needed": 105
+         },
+         "sort": [
+          "needed"
+         ],
+         "tabs": [
+          {
+           "id": "open",
+           "label": {
+            "en": "To buy",
+            "pl": "Do kupienia",
+            "de": "Zu kaufen",
+            "es": "Por comprar",
+            "it": "Da comprare"
+           },
+           "icon": "ShoppingCart",
+           "where": [
+            [
+             "bought",
+             "boolean",
+             "false"
+            ]
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "key": "figures",
+   "menu": "manage",
+   "icon": "ChartColumn",
+   "label": {
+    "en": "Figures",
+    "pl": "Liczby",
+    "de": "Zahlen",
+    "es": "Cifras",
+    "it": "Numeri"
+   },
+   "sections": [
+    {
+     "widgets": [
+      {
+       "w": "stat",
+       "at": [
+        0,
+        0,
+        8,
+        8
+       ],
+       "title": {
+        "en": "Income",
+        "pl": "Przychód",
+        "de": "Einnahmen",
+        "es": "Ingresos",
+        "it": "Entrate"
+       },
+       "text": {
+        "en": "Finished retreats",
+        "pl": "Zakończone wyjazdy",
+        "de": "Beendete Retreats",
+        "es": "Retiros terminados",
+        "it": "Ritiri conclusi"
+       },
+       "table": "retreats",
+       "where": [
+        [
+         "end",
+         "date_is_before",
+         "today"
+        ]
+       ],
+       "agg": [
+        "sum",
+        "paid"
+       ]
+      },
+      {
+       "w": "stat",
+       "at": [
+        8,
+        0,
+        8,
+        8
+       ],
+       "title": {
+        "en": "Result",
+        "pl": "Wynik",
+        "de": "Ergebnis",
+        "es": "Resultado",
+        "it": "Risultato"
+       },
+       "text": {
+        "en": "Finished retreats, after costs",
+        "pl": "Zakończone wyjazdy, po kosztach",
+        "de": "Beendete Retreats, nach Kosten",
+        "es": "Retiros terminados, tras costes",
+        "it": "Ritiri conclusi, dopo i costi"
+       },
+       "table": "retreats",
+       "where": [
+        [
+         "end",
+         "date_is_before",
+         "today"
+        ]
+       ],
+       "agg": [
+        "sum",
+        "result"
+       ],
+       "good": "up"
+      },
+      {
+       "w": "stat",
+       "at": [
+        16,
+        0,
+        8,
+        8
+       ],
+       "title": {
+        "en": "Guests who come again",
+        "pl": "Goście, którzy wracają",
+        "de": "Gäste, die wiederkommen",
+        "es": "Huéspedes que repiten",
+        "it": "Ospiti che ritornano"
+       },
+       "text": {
+        "en": "In all retreats",
+        "pl": "We wszystkich wyjazdach",
+        "de": "In allen Retreats",
+        "es": "En todos los retiros",
+        "it": "In tutti i ritiri"
+       },
+       "table": "registrations",
+       "where": [
+        [
+         "returning_one",
+         "equal",
+         1
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "widgets": [
+      {
+       "w": "chart",
+       "at": [
+        0,
+        0,
+        12,
+        32
+       ],
+       "table": "retreats",
+       "kind": "bar",
+       "title": {
+        "en": "Result per retreat",
+        "pl": "Wynik wyjazdu",
+        "de": "Ergebnis je Retreat",
+        "es": "Resultado por retiro",
+        "it": "Risultato per ritiro"
+       },
+       "x": "name",
+       "y": [
+        "sum",
+        "result"
+       ],
+       "where": [
+        [
+         "end",
+         "date_is_before",
+         "today"
+        ]
+       ]
+      },
+      {
+       "w": "chart",
+       "at": [
+        12,
+        0,
+        12,
+        32
+       ],
+       "table": "retreats",
+       "kind": "bar",
+       "title": {
+        "en": "Places filled, %",
+        "pl": "Zajęte miejsca, %",
+        "de": "Belegung, %",
+        "es": "Ocupación, %",
+        "it": "Posti occupati, %"
+       },
+       "x": "name",
+       "y": [
+        "sum",
+        "filled"
+       ]
+      },
+      {
+       "w": "chart",
+       "at": [
+        0,
+        32,
+        12,
+        32
+       ],
+       "table": "costs",
+       "kind": "donut",
+       "title": {
+        "en": "What the money goes to",
+        "pl": "Na co idą pieniądze",
+        "de": "Wofür das Geld ausgegeben wird",
+        "es": "En qué se va el dinero",
+        "it": "Dove vanno i soldi"
+       },
+       "x": "kind",
+       "y": [
+        "sum",
+        "amount"
+       ]
+      },
+      {
+       "w": "chart",
+       "at": [
+        12,
+        32,
+        12,
+        32
+       ],
+       "table": "payments",
+       "kind": "bar",
+       "title": {
+        "en": "Money received per month",
+        "pl": "Wpływy w miesiącach",
+        "de": "Zahlungseingang pro Monat",
+        "es": "Dinero recibido al mes",
+        "it": "Incassi al mese"
+       },
+       "x": "received_on",
+       "bucket": "month",
+       "y": [
+        "sum",
+        "counted"
+       ],
+       "where": [
+        [
+         "status",
+         "equal",
+         "received"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "widgets": [
+      {
+       "w": "data",
+       "at": [
+        0,
+        0,
+        24,
+        26
+       ],
+       "table": "retreats",
+       "title": {
+        "en": "Every retreat",
+        "pl": "Każdy wyjazd",
+        "de": "Jedes Retreat",
+        "es": "Cada retiro",
+        "it": "Ogni ritiro"
+       },
+       "views": [
+        {
+         "as": "table",
+         "cols": [
+          "name",
+          "start",
+          "status",
+          "signed",
+          "filled",
+          "returning",
+          "paid",
+          "open",
+          "cost",
+          "result"
+         ],
+         "sort": [
+          "start"
+         ],
+         "form": false
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "title": {
+      "en": "Costs",
+      "pl": "Koszty",
+      "de": "Kosten",
+      "es": "Costes",
+      "it": "Costi"
+     },
+     "icon": "Receipt",
+     "closed": true,
+     "widgets": [
+      {
+       "w": "data",
+       "at": [
+        0,
+        0,
+        24,
+        36
+       ],
+       "table": "costs",
+       "views": [
+        {
+         "as": "table",
+         "cols": [
+          "name",
+          "retreat",
+          "kind",
+          "amount",
+          "day"
+         ],
+         "sort": [
+          "-day"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "cards": [
+  {
+   "table": "retreats",
+   "name": {
+    "en": "Retreat",
+    "pl": "Wyjazd",
+    "de": "Retreat",
+    "es": "Retiro",
+    "it": "Ritiro"
+   },
+   "header": [
+    "name",
+    "status",
+    "start",
+    "end"
+   ],
+   "print": {
+    "title": {
+     "en": "Retreat",
+     "pl": "Wyjazd",
+     "de": "Retreat",
+     "es": "Retiro",
+     "it": "Ritiro"
+    },
+    "filename": "{record}"
+   },
+   "sections": [
+    {
+     "title": {
+      "en": "Progress",
+      "pl": "Przebieg",
+      "de": "Ablauf",
+      "es": "Progreso",
+      "it": "Avanzamento"
+     },
+     "icon": "Route",
+     "color": "blue",
+     "body": [
+      {
+       "stages": "status"
+      },
+      {
+       "buttons": [
+        {
+         "label": {
+          "en": "Add registration",
+          "pl": "Dodaj zgłoszenie",
+          "de": "Anmeldung hinzufügen",
+          "es": "Añadir inscripción",
+          "it": "Aggiungi iscrizione"
+         },
+         "icon": "UserPlus",
+         "color": "green",
+         "form": "registrations"
+        },
+        {
+         "label": {
+          "en": "Add pick-up",
+          "pl": "Dodaj odbiór",
+          "de": "Abholung hinzufügen",
+          "es": "Añadir recogida",
+          "it": "Aggiungi transfer"
+         },
+         "icon": "Car",
+         "color": "amber",
+         "form": "pickups"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "title": {
+      "en": "Retreat",
+      "pl": "Wyjazd",
+      "de": "Retreat",
+      "es": "Retiro",
+      "it": "Ritiro"
+     },
+     "icon": "Mountain",
+     "color": "green",
+     "body": [
+      [
+       "photo",
+       12,
+       16
+      ],
+      [
+       "place",
+       12
+      ],
+      [
+       "theme",
+       12
+      ],
+      [
+       "start",
+       6
+      ],
+      [
+       "end",
+       6
+      ],
+      [
+       "places",
+       6
+      ],
+      [
+       "signed",
+       6
+      ],
+      [
+       "free",
+       6
+      ],
+      [
+       "waiting",
+       6
+      ]
+     ]
+    },
+    {
+     "title": {
+      "en": "Programme",
+      "pl": "Program",
+      "de": "Programm",
+      "es": "Programa",
+      "it": "Programma"
+     },
+     "icon": "CalendarClock",
+     "color": "purple",
+     "body": [
+      {
+       "linked": "programme",
+       "columns": [
+        "start",
+        "name",
+        "kind",
+        "leader",
+        "where"
+       ],
+       "sort": {
+        "field": "start",
+        "desc": false
+       },
+       "h": 24
+      }
+     ]
+    },
+    {
+     "title": {
+      "en": "Registrations",
+      "pl": "Zgłoszenia",
+      "de": "Anmeldungen",
+      "es": "Inscripciones",
+      "it": "Iscrizioni"
+     },
+     "icon": "Users",
+     "color": "blue",
+     "collapsed": true,
+     "body": [
+      {
+       "linked": "registrations",
+       "columns": [
+        "name",
+        "status",
+        "room",
+        "diet",
+        "arrives",
+        "open"
+       ],
+       "sort": {
+        "field": "name",
+        "desc": false
+       },
+       "h": 20
+      }
+     ]
+    },
+    {
+     "title": {
+      "en": "Who does what",
+      "pl": "Kto za co odpowiada",
+      "de": "Wer macht was",
+      "es": "Quién hace qué",
+      "it": "Chi fa cosa"
+     },
+     "icon": "HeartHandshake",
+     "color": "orange",
+     "collapsed": true,
+     "body": [
+      {
+       "linked": "crew",
+       "columns": [
+        "person",
+        "responsible",
+        "status",
+        "note"
+       ],
+       "sort": {
+        "field": "name",
+        "desc": false
+       },
+       "h": 14
+      }
+     ]
+    },
+    {
+     "title": {
+      "en": "Tasks",
+      "pl": "Zadania",
+      "de": "Aufgaben",
+      "es": "Tareas",
+      "it": "Compiti"
+     },
+     "icon": "ListChecks",
+     "color": "amber",
+     "collapsed": true,
+     "body": [
+      {
+       "linked": "tasks",
+       "columns": [
+        "name",
+        "responsible",
+        "due",
+        "status"
+       ],
+       "sort": {
+        "field": "due",
+        "desc": false
+       },
+       "h": 16
+      }
+     ]
+    },
+    {
+     "title": {
+      "en": "Money",
+      "pl": "Finanse",
+      "de": "Geld",
+      "es": "Dinero",
+      "it": "Soldi"
+     },
+     "icon": "Receipt",
+     "color": "green",
+     "collapsed": true,
+     "body": [
+      [
+       "price",
+       8
+      ],
+      [
+       "deposit",
+       8
+      ],
+      [
+       "open",
+       8
+      ],
+      [
+       "paid",
+       8
+      ],
+      [
+       "cost",
+       8
+      ],
+      [
+       "result",
+       8
+      ],
+      {
+       "linked": "costs",
+       "columns": [
+        "name",
+        "kind",
+        "amount",
+        "day"
+       ],
+       "sort": {
+        "field": "day",
+        "desc": false
+       },
+       "h": 12
+      }
+     ]
+    },
+    {
+     "title": {
+      "en": "History",
+      "pl": "Historia",
+      "de": "Verlauf",
+      "es": "Historial",
+      "it": "Cronologia"
+     },
+     "icon": "History",
+     "color": "slate",
+     "collapsed": true,
+     "body": [
+      {
+       "history": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "table": "places",
+   "name": {
+    "en": "Place",
+    "pl": "Miejsce",
+    "de": "Ort",
+    "es": "Lugar",
+    "it": "Luogo"
+   },
+   "header": [
+    "name",
+    "country",
+    "kind"
+   ],
+   "sections": [
+    {
+     "title": {
+      "en": "Photos",
+      "pl": "Zdjęcia",
+      "de": "Fotos",
+      "es": "Fotos",
+      "it": "Foto"
+     },
+     "icon": "Image",
+     "color": "green",
+     "body": [
+      [
+       "photos",
+       24,
+       20
+      ],
+      [
+       "description",
+       24,
+       8
+      ],
+      {
+       "buttons": [
+        {
+         "label": {
+          "en": "Plan a retreat here",
+          "pl": "Zaplanuj tu wyjazd",
+          "de": "Hier ein Retreat planen",
+          "es": "Planear un retiro aquí",
+          "it": "Pianifica qui un ritiro"
+         },
+         "icon": "CalendarPlus",
+         "color": "green",
+         "form": "retreats"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "title": {
+      "en": "At a glance",
+      "pl": "W skrócie",
+      "de": "Auf einen Blick",
+      "es": "De un vistazo",
+      "it": "In breve"
+     },
+     "icon": "Info",
+     "color": "blue",
+     "body": [
+      [
+       "country",
+       8
+      ],
+      [
+       "region",
+       8
+      ],
+      [
+       "kind",
+       8
+      ],
+      [
+       "beds",
+       8
+      ],
+      [
+       "price",
+       8
+      ],
+      [
+       "rating",
+       8
+      ],
+      [
+       "months",
+       24
+      ],
+      [
+       "features",
+       24
+      ]
+     ]
+    },
+    {
+     "title": {
+      "en": "Getting there",
+      "pl": "Dojazd",
+      "de": "Anreise",
+      "es": "Cómo llegar",
+      "it": "Come arrivare"
+     },
+     "icon": "Plane",
+     "color": "amber",
+     "body": [
+      [
+       "airport",
+       12
+      ],
+      [
+       "airport_km",
+       12
+      ],
+      [
+       "route",
+       24,
+       8
+      ]
+     ]
+    },
+    {
+     "title": {
+      "en": "Retreats",
+      "pl": "Wyjazdy",
+      "de": "Retreats",
+      "es": "Retiros",
+      "it": "Ritiri"
+     },
+     "icon": "CalendarRange",
+     "color": "purple",
+     "body": [
+      {
+       "linked": "retreats",
+       "columns": [
+        "name",
+        "start",
+        "end",
+        "status",
+        "signed",
+        "free"
+       ],
+       "sort": {
+        "field": "start",
+        "desc": true
+       },
+       "h": 14
+      }
+     ]
+    },
+    {
+     "title": {
+      "en": "Rooms",
+      "pl": "Pokoje",
+      "de": "Zimmer",
+      "es": "Habitaciones",
+      "it": "Camere"
+     },
+     "icon": "Bed",
+     "color": "orange",
+     "collapsed": true,
+     "body": [
+      {
+       "linked": "rooms",
+       "columns": [
+        "name",
+        "kind",
+        "beds",
+        "sleeping"
+       ],
+       "sort": {
+        "field": "name",
+        "desc": false
+       },
+       "h": 18
+      }
+     ]
+    },
+    {
+     "title": {
+      "en": "Contact",
+      "pl": "Kontakt",
+      "de": "Kontakt",
+      "es": "Contacto",
+      "it": "Contatto"
+     },
+     "icon": "Phone",
+     "color": "slate",
+     "collapsed": true,
+     "body": [
+      [
+       "contact",
+       8
+      ],
+      [
+       "phone",
+       8
+      ],
+      [
+       "email",
+       8
+      ]
+     ]
+    },
+    {
+     "title": {
+      "en": "History",
+      "pl": "Historia",
+      "de": "Verlauf",
+      "es": "Historial",
+      "it": "Cronologia"
+     },
+     "icon": "History",
+     "color": "slate",
+     "collapsed": true,
+     "body": [
+      {
+       "history": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "table": "registrations",
+   "name": {
+    "en": "Registration",
+    "pl": "Zgłoszenie",
+    "de": "Anmeldung",
+    "es": "Inscripción",
+    "it": "Iscrizione"
+   },
+   "header": [
+    "name",
+    "retreat",
+    "status"
+   ],
+   "sections": [
+    {
+     "title": {
+      "en": "Progress",
+      "pl": "Przebieg",
+      "de": "Ablauf",
+      "es": "Progreso",
+      "it": "Avanzamento"
+     },
+     "icon": "Route",
+     "color": "blue",
+     "body": [
+      {
+       "stages": "status"
+      },
+      {
+       "buttons": [
+        {
+         "label": {
+          "en": "Confirm",
+          "pl": "Potwierdź",
+          "de": "Bestätigen",
+          "es": "Confirmar",
+          "it": "Conferma"
+         },
+         "icon": "Check",
+         "color": "green",
+         "set": {
+          "status": "confirmed"
+         }
+        },
+        {
+         "label": {
+          "en": "Move to waiting list",
+          "pl": "Na listę rezerwową",
+          "de": "Auf die Warteliste",
+          "es": "A la lista de espera",
+          "it": "In lista d’attesa"
+         },
+         "icon": "Clock",
+         "color": "amber",
+         "set": {
+          "status": "waiting"
+         }
+        },
+        {
+         "label": {
+          "en": "Add payment",
+          "pl": "Dodaj wpłatę",
+          "de": "Zahlung hinzufügen",
+          "es": "Añadir pago",
+          "it": "Aggiungi pagamento"
+         },
+         "icon": "Receipt",
+         "color": "blue",
+         "form": "payments"
+        },
+        {
+         "label": {
+          "en": "Cancel",
+          "pl": "Anuluj",
+          "de": "Stornieren",
+          "es": "Cancelar",
+          "it": "Annulla"
+         },
+         "icon": "XCircle",
+         "color": "red",
+         "set": {
+          "status": "cancelled"
+         },
+         "confirm": {
+          "en": "Cancel this registration?",
+          "pl": "Anulować to zgłoszenie?",
+          "de": "Diese Anmeldung stornieren?",
+          "es": "¿Cancelar esta inscripción?",
+          "it": "Annullare questa iscrizione?"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "title": {
+      "en": "Contact",
+      "pl": "Kontakt",
+      "de": "Kontakt",
+      "es": "Contacto",
+      "it": "Contatto"
+     },
+     "icon": "User",
+     "color": "green",
+     "body": [
+      [
+       "phone",
+       8
+      ],
+      [
+       "email",
+       8
+      ],
+      [
+       "participant",
+       8
+      ],
+      [
+       "received",
+       12
+      ],
+      [
+       "consent",
+       12
+      ]
+     ]
+    },
+    {
+     "title": {
+      "en": "Stay",
+      "pl": "Pobyt",
+      "de": "Aufenthalt",
+      "es": "Estancia",
+      "it": "Soggiorno"
+     },
+     "icon": "Bed",
+     "color": "orange",
+     "body": [
+      [
+       "retreat",
+       12
+      ],
+      [
+       "room",
+       12
+      ],
+      [
+       "diet",
+       12
+      ],
+      [
+       "arrival",
+       12
+      ],
+      [
+       "arrives",
+       12
+      ],
+      [
+       "pickup",
+       12
+      ],
+      {
+       "linked": "pickups",
+       "columns": [
+        "name",
+        "at",
+        "driver",
+        "status"
+       ],
+       "sort": {
+        "field": "at",
+        "desc": false
+       },
+       "h": 8
+      }
+     ]
+    },
+    {
+     "title": {
+      "en": "Payments",
+      "pl": "Wpłaty",
+      "de": "Zahlungen",
+      "es": "Pagos",
+      "it": "Pagamenti"
+     },
+     "icon": "Receipt",
+     "color": "green",
+     "body": [
+      [
+       "price",
+       8
+      ],
+      [
+       "paid",
+       8
+      ],
+      [
+       "open",
+       8
+      ],
+      {
+       "linked": "payments",
+       "columns": [
+        "name",
+        "kind",
+        "amount",
+        "due",
+        "state"
+       ],
+       "sort": {
+        "field": "due",
+        "desc": false
+       },
+       "h": 10
+      }
+     ]
+    },
+    {
+     "title": {
+      "en": "History",
+      "pl": "Historia",
+      "de": "Verlauf",
+      "es": "Historial",
+      "it": "Cronologia"
+     },
+     "icon": "History",
+     "color": "slate",
+     "collapsed": true,
+     "body": [
+      {
+       "history": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "table": "participants",
+   "name": {
+    "en": "Participant",
+    "pl": "Uczestnik",
+    "de": "Gast",
+    "es": "Participante",
+    "it": "Partecipante"
+   },
+   "header": [
+    "name",
+    "stays"
+   ],
+   "sections": [
+    {
+     "title": {
+      "en": "Contact",
+      "pl": "Kontakt",
+      "de": "Kontakt",
+      "es": "Contacto",
+      "it": "Contatto"
+     },
+     "icon": "User",
+     "color": "green",
+     "body": [
+      [
+       "phone",
+       8
+      ],
+      [
+       "email",
+       8
+      ],
+      [
+       "language",
+       8
+      ]
+     ]
+    },
+    {
+     "title": {
+      "en": "Stay",
+      "pl": "Pobyt",
+      "de": "Aufenthalt",
+      "es": "Estancia",
+      "it": "Soggiorno"
+     },
+     "icon": "Bed",
+     "color": "blue",
+     "body": [
+      [
+       "stays",
+       8
+      ],
+      [
+       "first_start",
+       8
+      ],
+      [
+       "open",
+       8
+      ],
+      {
+       "linked": "registrations",
+       "columns": [
+        "retreat",
+        "status",
+        "start",
+        "open"
+       ],
+       "sort": {
+        "field": "received",
+        "desc": true
+       },
+       "h": 14
+      }
+     ]
+    },
+    {
+     "title": {
+      "en": "History",
+      "pl": "Historia",
+      "de": "Verlauf",
+      "es": "Historial",
+      "it": "Cronologia"
+     },
+     "icon": "History",
+     "color": "slate",
+     "collapsed": true,
+     "body": [
+      {
+       "history": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "table": "programme",
+   "name": {
+    "en": "Session",
+    "pl": "Punkt programu",
+    "de": "Programmpunkt",
+    "es": "Actividad",
+    "it": "Attività"
+   },
+   "header": [
+    "name",
+    "kind",
+    "start"
+   ],
+   "sections": [
+    {
+     "title": {
+      "en": "Session",
+      "pl": "Punkt programu",
+      "de": "Programmpunkt",
+      "es": "Actividad",
+      "it": "Attività"
+     },
+     "icon": "CalendarClock",
+     "color": "purple",
+     "body": [
+      [
+       "photo",
+       12,
+       16
+      ],
+      [
+       "start",
+       12
+      ],
+      [
+       "end",
+       12
+      ],
+      [
+       "leader",
+       12
+      ],
+      [
+       "where",
+       12
+      ],
+      [
+       "retreat",
+       12
+      ],
+      [
+       "kind",
+       12
+      ],
+      [
+       "prepare",
+       24,
+       8
+      ]
+     ]
+    },
+    {
+     "title": {
+      "en": "History",
+      "pl": "Historia",
+      "de": "Verlauf",
+      "es": "Historial",
+      "it": "Cronologia"
+     },
+     "icon": "History",
+     "color": "slate",
+     "collapsed": true,
+     "body": [
+      {
+       "history": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "table": "pickups",
+   "name": {
+    "en": "Pick-up",
+    "pl": "Odbiór",
+    "de": "Abholung",
+    "es": "Recogida",
+    "it": "Transfer"
+   },
+   "header": [
+    "name",
+    "at",
+    "status"
+   ],
+   "sections": [
+    {
+     "title": {
+      "en": "Pick-up",
+      "pl": "Odbiór",
+      "de": "Abholung",
+      "es": "Recogida",
+      "it": "Transfer"
+     },
+     "icon": "Car",
+     "color": "amber",
+     "body": [
+      {
+       "stages": "status"
+      },
+      {
+       "buttons": [
+        {
+         "label": {
+          "en": "On the way",
+          "pl": "W drodze",
+          "de": "Unterwegs",
+          "es": "En camino",
+          "it": "In viaggio"
+         },
+         "icon": "Car",
+         "color": "blue",
+         "set": {
+          "status": "on_the_way"
+         }
+        },
+        {
+         "label": {
+          "en": "Done",
+          "pl": "Zrobione",
+          "de": "Erledigt",
+          "es": "Hecho",
+          "it": "Fatto"
+         },
+         "icon": "Check",
+         "color": "green",
+         "set": {
+          "status": "done"
+         }
+        }
+       ]
+      },
+      [
+       "at",
+       12
+      ],
+      [
+       "from",
+       12
+      ],
+      [
+       "number",
+       12
+      ],
+      [
+       "car",
+       12
+      ],
+      [
+       "driver",
+       12
+      ],
+      [
+       "seats",
+       12
+      ],
+      [
+       "passengers",
+       24
+      ],
+      [
+       "phones",
+       24
+      ],
+      [
+       "retreat",
+       24
+      ]
+     ]
+    },
+    {
+     "title": {
+      "en": "History",
+      "pl": "Historia",
+      "de": "Verlauf",
+      "es": "Historial",
+      "it": "Cronologia"
+     },
+     "icon": "History",
+     "color": "slate",
+     "collapsed": true,
+     "body": [
+      {
+       "history": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "table": "payments",
+   "name": {
+    "en": "Payment",
+    "pl": "Wpłata",
+    "de": "Zahlung",
+    "es": "Pago",
+    "it": "Pagamento"
+   },
+   "header": [
+    "name",
+    "state",
+    "amount"
+   ],
+   "sections": [
+    {
+     "title": {
+      "en": "Payment",
+      "pl": "Wpłata",
+      "de": "Zahlung",
+      "es": "Pago",
+      "it": "Pagamento"
+     },
+     "icon": "Receipt",
+     "color": "green",
+     "body": [
+      [
+       "registration",
+       12
+      ],
+      [
+       "kind",
+       12
+      ],
+      [
+       "amount",
+       8
+      ],
+      [
+       "due",
+       8
+      ],
+      [
+       "state",
+       8
+      ],
+      [
+       "status",
+       8
+      ],
+      [
+       "received_on",
+       8
+      ],
+      [
+       "way",
+       8
+      ]
+     ]
+    },
+    {
+     "title": {
+      "en": "History",
+      "pl": "Historia",
+      "de": "Verlauf",
+      "es": "Historial",
+      "it": "Cronologia"
+     },
+     "icon": "History",
+     "color": "slate",
+     "collapsed": true,
+     "body": [
+      {
+       "history": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "table": "rooms",
+   "name": {
+    "en": "Room",
+    "pl": "Pokój",
+    "de": "Zimmer",
+    "es": "Habitación",
+    "it": "Camera"
+   },
+   "header": [
+    "name",
+    "kind"
+   ],
+   "sections": [
+    {
+     "title": {
+      "en": "Room",
+      "pl": "Pokój",
+      "de": "Zimmer",
+      "es": "Habitación",
+      "it": "Camera"
+     },
+     "icon": "Bed",
+     "color": "orange",
+     "body": [
+      [
+       "photo",
+       12,
+       16
+      ],
+      [
+       "place",
+       12
+      ],
+      [
+       "kind",
+       12
+      ],
+      [
+       "beds",
+       6
+      ],
+      [
+       "sleeping",
+       6
+      ],
+      [
+       "free_bed",
+       12
+      ]
+     ]
+    },
+    {
+     "title": {
+      "en": "Participants",
+      "pl": "Uczestnicy",
+      "de": "Gäste",
+      "es": "Participantes",
+      "it": "Partecipanti"
+     },
+     "icon": "Users",
+     "color": "blue",
+     "body": [
+      {
+       "linked": "guests",
+       "columns": [
+        "name",
+        "retreat",
+        "start",
+        "end",
+        "status"
+       ],
+       "sort": {
+        "field": "received",
+        "desc": true
+       },
+       "h": 16
+      }
+     ]
+    },
+    {
+     "title": {
+      "en": "History",
+      "pl": "Historia",
+      "de": "Verlauf",
+      "es": "Historial",
+      "it": "Cronologia"
+     },
+     "icon": "History",
+     "color": "slate",
+     "collapsed": true,
+     "body": [
+      {
+       "history": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "table": "tasks",
+   "name": {
+    "en": "Task",
+    "pl": "Zadanie",
+    "de": "Aufgabe",
+    "es": "Tarea",
+    "it": "Compito"
+   },
+   "header": [
+    "name",
+    "due",
+    "status"
+   ],
+   "sections": [
+    {
+     "title": {
+      "en": "Task",
+      "pl": "Zadanie",
+      "de": "Aufgabe",
+      "es": "Tarea",
+      "it": "Compito"
+     },
+     "icon": "ListChecks",
+     "color": "amber",
+     "body": [
+      {
+       "stages": "status"
+      },
+      [
+       "retreat",
+       12
+      ],
+      [
+       "responsible",
+       12
+      ],
+      [
+       "phase",
+       12
+      ],
+      [
+       "due",
+       12
+      ]
+     ]
+    },
+    {
+     "title": {
+      "en": "History",
+      "pl": "Historia",
+      "de": "Verlauf",
+      "es": "Historial",
+      "it": "Cronologia"
+     },
+     "icon": "History",
+     "color": "slate",
+     "collapsed": true,
+     "body": [
+      {
+       "history": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "table": "team",
+   "name": {
+    "en": "Person",
+    "pl": "Osoba",
+    "de": "Person",
+    "es": "Persona",
+    "it": "Persona"
+   },
+   "header": [
+    "name",
+    "role"
+   ],
+   "sections": [
+    {
+     "title": {
+      "en": "Contact",
+      "pl": "Kontakt",
+      "de": "Kontakt",
+      "es": "Contacto",
+      "it": "Contatto"
+     },
+     "icon": "User",
+     "color": "green",
+     "body": [
+      [
+       "photo",
+       12,
+       16
+      ],
+      [
+       "role",
+       12
+      ],
+      [
+       "phone",
+       12
+      ],
+      [
+       "email",
+       12
+      ],
+      [
+       "languages",
+       12
+      ]
+     ]
+    },
+    {
+     "title": {
+      "en": "Who does what",
+      "pl": "Kto za co odpowiada",
+      "de": "Wer macht was",
+      "es": "Quién hace qué",
+      "it": "Chi fa cosa"
+     },
+     "icon": "HeartHandshake",
+     "color": "orange",
+     "body": [
+      {
+       "linked": "crew",
+       "columns": [
+        "retreat",
+        "responsible",
+        "from",
+        "to",
+        "status"
+       ],
+       "sort": {
+        "field": "from",
+        "desc": false
+       },
+       "h": 14
+      }
+     ]
+    },
+    {
+     "title": {
+      "en": "Programme",
+      "pl": "Program",
+      "de": "Programm",
+      "es": "Programa",
+      "it": "Programma"
+     },
+     "icon": "CalendarClock",
+     "color": "purple",
+     "collapsed": true,
+     "body": [
+      {
+       "linked": "sessions",
+       "columns": [
+        "start",
+        "name",
+        "retreat",
+        "where"
+       ],
+       "sort": {
+        "field": "start",
+        "desc": false
+       },
+       "h": 20
+      }
+     ]
+    },
+    {
+     "title": {
+      "en": "History",
+      "pl": "Historia",
+      "de": "Verlauf",
+      "es": "Historial",
+      "it": "Cronologia"
+     },
+     "icon": "History",
+     "color": "slate",
+     "collapsed": true,
+     "body": [
+      {
+       "history": true
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "forms": [
+  {
+   "table": "registrations",
+   "name": {
+    "en": "Add registration",
+    "pl": "Dodaj zgłoszenie",
+    "de": "Anmeldung hinzufügen",
+    "es": "Añadir inscripción",
+    "it": "Aggiungi iscrizione"
+   },
+   "required": [
+    "name",
+    "retreat"
+   ],
+   "submit": {
+    "en": "Add registration",
+    "pl": "Dodaj zgłoszenie",
+    "de": "Anmeldung hinzufügen",
+    "es": "Añadir inscripción",
+    "it": "Aggiungi iscrizione"
+   },
+   "sections": [
+    {
+     "title": {
+      "en": "Participant",
+      "pl": "Uczestnik",
+      "de": "Gast",
+      "es": "Participante",
+      "it": "Partecipante"
+     },
+     "icon": "User",
+     "body": [
+      [
+       "name",
+       24
+      ],
+      [
+       "phone",
+       12
+      ],
+      [
+       "email",
+       12
+      ],
+      [
+       "participant",
+       24
+      ]
+     ]
+    },
+    {
+     "title": {
+      "en": "Stay",
+      "pl": "Pobyt",
+      "de": "Aufenthalt",
+      "es": "Estancia",
+      "it": "Soggiorno"
+     },
+     "icon": "Bed",
+     "body": [
+      [
+       "retreat",
+       24
+      ],
+      [
+       "room",
+       12
+      ],
+      [
+       "price",
+       12
+      ],
+      [
+       "status",
+       24,
+       4,
+       {
+        "defaultValue": "{{option:registrations__status__new}}"
+       }
+      ]
+     ]
+    },
+    {
+     "title": {
+      "en": "Food and arrival",
+      "pl": "Wyżywienie i przyjazd",
+      "de": "Essen und Anreise",
+      "es": "Comida y llegada",
+      "it": "Cibo e arrivo"
+     },
+     "icon": "Plane",
+     "body": [
+      [
+       "diet",
+       12
+      ],
+      [
+       "arrival",
+       12
+      ],
+      [
+       "arrives",
+       12
+      ],
+      [
+       "pickup",
+       12
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "table": "registrations",
+   "id": "signup",
+   "name": {
+    "en": "Sign up",
+    "pl": "Zapisz się",
+    "de": "Anmelden",
+    "es": "Inscribirme",
+    "it": "Iscriviti"
+   },
+   "required": [
+    "name",
+    "retreat",
+    "email",
+    "consent"
+   ],
+   "submit": {
+    "en": "Sign up",
+    "pl": "Zapisz się",
+    "de": "Anmelden",
+    "es": "Inscribirme",
+    "it": "Iscriviti"
+   },
+   "sections": [
+    {
+     "title": {
+      "en": "Retreat",
+      "pl": "Wyjazd",
+      "de": "Retreat",
+      "es": "Retiro",
+      "it": "Ritiro"
+     },
+     "icon": "Mountain",
+     "body": [
+      [
+       "retreat",
+       24
+      ]
+     ]
+    },
+    {
+     "title": {
+      "en": "About you",
+      "pl": "O Tobie",
+      "de": "Über dich",
+      "es": "Sobre ti",
+      "it": "Su di te"
+     },
+     "icon": "User",
+     "body": [
+      [
+       "name",
+       24
+      ],
+      [
+       "phone",
+       12
+      ],
+      [
+       "email",
+       12
+      ]
+     ]
+    },
+    {
+     "title": {
+      "en": "Food and arrival",
+      "pl": "Wyżywienie i przyjazd",
+      "de": "Essen und Anreise",
+      "es": "Comida y llegada",
+      "it": "Cibo e arrivo"
+     },
+     "icon": "Plane",
+     "body": [
+      [
+       "diet",
+       12
+      ],
+      [
+       "arrival",
+       12
+      ],
+      [
+       "arrives",
+       12
+      ],
+      [
+       "pickup",
+       12
+      ],
+      [
+       "consent",
+       24
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "table": "retreats",
+   "name": {
+    "en": "Plan a retreat",
+    "pl": "Zaplanuj wyjazd",
+    "de": "Retreat planen",
+    "es": "Planear un retiro",
+    "it": "Pianifica un ritiro"
+   },
+   "required": [
+    "name",
+    "place",
+    "start",
+    "end",
+    "places"
+   ],
+   "submit": {
+    "en": "Plan a retreat",
+    "pl": "Zaplanuj wyjazd",
+    "de": "Retreat planen",
+    "es": "Planear un retiro",
+    "it": "Pianifica un ritiro"
+   },
+   "sections": [
+    {
+     "title": {
+      "en": "Retreat",
+      "pl": "Wyjazd",
+      "de": "Retreat",
+      "es": "Retiro",
+      "it": "Ritiro"
+     },
+     "icon": "Mountain",
+     "body": [
+      [
+       "name",
+       24
+      ],
+      [
+       "theme",
+       12
+      ],
+      [
+       "place",
+       12
+      ],
+      [
+       "start",
+       12
+      ],
+      [
+       "end",
+       12
+      ]
+     ]
+    },
+    {
+     "title": {
+      "en": "Money",
+      "pl": "Finanse",
+      "de": "Geld",
+      "es": "Dinero",
+      "it": "Soldi"
+     },
+     "icon": "Receipt",
+     "body": [
+      [
+       "places",
+       8
+      ],
+      [
+       "price",
+       8
+      ],
+      [
+       "deposit",
+       8
+      ],
+      [
+       "status",
+       24,
+       4,
+       {
+        "defaultValue": "{{option:retreats__status__planned}}"
+       }
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "table": "payments",
+   "name": {
+    "en": "Add payment",
+    "pl": "Dodaj wpłatę",
+    "de": "Zahlung hinzufügen",
+    "es": "Añadir pago",
+    "it": "Aggiungi pagamento"
+   },
+   "required": [
+    "name",
+    "registration",
+    "amount"
+   ],
+   "submit": {
+    "en": "Add payment",
+    "pl": "Dodaj wpłatę",
+    "de": "Zahlung hinzufügen",
+    "es": "Añadir pago",
+    "it": "Aggiungi pagamento"
+   },
+   "sections": [
+    {
+     "title": {
+      "en": "Payment",
+      "pl": "Wpłata",
+      "de": "Zahlung",
+      "es": "Pago",
+      "it": "Pagamento"
+     },
+     "icon": "Receipt",
+     "body": [
+      [
+       "name",
+       24
+      ],
+      [
+       "registration",
+       24
+      ],
+      [
+       "kind",
+       12
+      ],
+      [
+       "amount",
+       12
+      ],
+      [
+       "due",
+       12
+      ],
+      [
+       "status",
+       12,
+       4,
+       {
+        "defaultValue": "{{option:payments__status__expected}}"
+       }
+      ],
+      [
+       "received_on",
+       12
+      ],
+      [
+       "way",
+       12
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "table": "pickups",
+   "name": {
+    "en": "Add pick-up",
+    "pl": "Dodaj odbiór",
+    "de": "Abholung hinzufügen",
+    "es": "Añadir recogida",
+    "it": "Aggiungi transfer"
+   },
+   "required": [
+    "name",
+    "at"
+   ],
+   "submit": {
+    "en": "Add pick-up",
+    "pl": "Dodaj odbiór",
+    "de": "Abholung hinzufügen",
+    "es": "Añadir recogida",
+    "it": "Aggiungi transfer"
+   },
+   "sections": [
+    {
+     "title": {
+      "en": "Pick-up",
+      "pl": "Odbiór",
+      "de": "Abholung",
+      "es": "Recogida",
+      "it": "Transfer"
+     },
+     "icon": "Car",
+     "body": [
+      [
+       "name",
+       24
+      ],
+      [
+       "retreat",
+       12
+      ],
+      [
+       "at",
+       12
+      ],
+      [
+       "from",
+       12
+      ],
+      [
+       "number",
+       12
+      ],
+      [
+       "passengers",
+       24
+      ],
+      [
+       "driver",
+       12
+      ],
+      [
+       "car",
+       12
+      ],
+      [
+       "status",
+       24,
+       4,
+       {
+        "defaultValue": "{{option:pickups__status__planned}}"
+       }
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "table": "tasks",
+   "name": {
+    "en": "Add task",
+    "pl": "Dodaj zadanie",
+    "de": "Aufgabe hinzufügen",
+    "es": "Añadir tarea",
+    "it": "Aggiungi compito"
+   },
+   "required": [
+    "name",
+    "due"
+   ],
+   "submit": {
+    "en": "Add task",
+    "pl": "Dodaj zadanie",
+    "de": "Aufgabe hinzufügen",
+    "es": "Añadir tarea",
+    "it": "Aggiungi compito"
+   },
+   "sections": [
+    {
+     "title": {
+      "en": "Task",
+      "pl": "Zadanie",
+      "de": "Aufgabe",
+      "es": "Tarea",
+      "it": "Compito"
+     },
+     "icon": "ListChecks",
+     "body": [
+      [
+       "name",
+       24
+      ],
+      [
+       "retreat",
+       12
+      ],
+      [
+       "responsible",
+       12
+      ],
+      [
+       "phase",
+       12
+      ],
+      [
+       "due",
+       12
+      ],
+      [
+       "status",
+       24,
+       4,
+       {
+        "defaultValue": "{{option:tasks__status__todo}}"
+       }
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "table": "programme",
+   "name": {
+    "en": "Add session",
+    "pl": "Dodaj punkt programu",
+    "de": "Programmpunkt hinzufügen",
+    "es": "Añadir actividad",
+    "it": "Aggiungi attività"
+   },
+   "required": [
+    "name",
+    "retreat",
+    "start",
+    "end"
+   ],
+   "submit": {
+    "en": "Add session",
+    "pl": "Dodaj punkt programu",
+    "de": "Programmpunkt hinzufügen",
+    "es": "Añadir actividad",
+    "it": "Aggiungi attività"
+   },
+   "sections": [
+    {
+     "title": {
+      "en": "Session",
+      "pl": "Punkt programu",
+      "de": "Programmpunkt",
+      "es": "Actividad",
+      "it": "Attività"
+     },
+     "icon": "CalendarClock",
+     "body": [
+      [
+       "name",
+       24
+      ],
+      [
+       "retreat",
+       12
+      ],
+      [
+       "kind",
+       12
+      ],
+      [
+       "start",
+       12
+      ],
+      [
+       "end",
+       12
+      ],
+      [
+       "leader",
+       12
+      ],
+      [
+       "where",
+       12
+      ],
+      [
+       "prepare",
+       24,
+       8
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "table": "costs",
+   "name": {
+    "en": "Add cost",
+    "pl": "Dodaj koszt",
+    "de": "Kosten hinzufügen",
+    "es": "Añadir coste",
+    "it": "Aggiungi costo"
+   },
+   "required": [
+    "name",
+    "retreat",
+    "amount"
+   ],
+   "submit": {
+    "en": "Add cost",
+    "pl": "Dodaj koszt",
+    "de": "Kosten hinzufügen",
+    "es": "Añadir coste",
+    "it": "Aggiungi costo"
+   },
+   "sections": [
+    {
+     "title": {
+      "en": "Cost",
+      "pl": "Koszt",
+      "de": "Kosten",
+      "es": "Coste",
+      "it": "Costo"
+     },
+     "icon": "Receipt",
+     "body": [
+      [
+       "name",
+       24
+      ],
+      [
+       "retreat",
+       12
+      ],
+      [
+       "kind",
+       12
+      ],
+      [
+       "amount",
+       12
+      ],
+      [
+       "day",
+       12
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "table": "shopping",
+   "name": {
+    "en": "Add item",
+    "pl": "Dodaj produkt",
+    "de": "Artikel hinzufügen",
+    "es": "Añadir artículo",
+    "it": "Aggiungi articolo"
+   },
+   "required": [
+    "name"
+   ],
+   "submit": {
+    "en": "Add item",
+    "pl": "Dodaj produkt",
+    "de": "Artikel hinzufügen",
+    "es": "Añadir artículo",
+    "it": "Aggiungi articolo"
+   },
+   "sections": [
+    {
+     "title": {
+      "en": "Item",
+      "pl": "Produkt",
+      "de": "Artikel",
+      "es": "Artículo",
+      "it": "Articolo"
+     },
+     "icon": "ShoppingCart",
+     "body": [
+      [
+       "name",
+       24
+      ],
+      [
+       "amount",
+       12
+      ],
+      [
+       "unit",
+       12
+      ],
+      [
+       "category",
+       12
+      ],
+      [
+       "needed",
+       12
+      ],
+      [
+       "retreat",
+       24
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "table": "places",
+   "name": {
+    "en": "Add place",
+    "pl": "Dodaj miejsce",
+    "de": "Ort hinzufügen",
+    "es": "Añadir lugar",
+    "it": "Aggiungi luogo"
+   },
+   "required": [
+    "name"
+   ],
+   "submit": {
+    "en": "Add place",
+    "pl": "Dodaj miejsce",
+    "de": "Ort hinzufügen",
+    "es": "Añadir lugar",
+    "it": "Aggiungi luogo"
+   },
+   "sections": [
+    {
+     "title": {
+      "en": "Place",
+      "pl": "Miejsce",
+      "de": "Ort",
+      "es": "Lugar",
+      "it": "Luogo"
+     },
+     "icon": "MapPin",
+     "body": [
+      [
+       "name",
+       24
+      ],
+      [
+       "kind",
+       12
+      ],
+      [
+       "country",
+       12
+      ],
+      [
+       "region",
+       12
+      ],
+      [
+       "price",
+       12
+      ],
+      [
+       "months",
+       24
+      ],
+      [
+       "features",
+       24
+      ],
+      [
+       "description",
+       24,
+       8
+      ],
+      [
+       "photos",
+       24,
+       8
+      ]
+     ]
+    },
+    {
+     "title": {
+      "en": "Travel and contact",
+      "pl": "Dojazd i kontakt",
+      "de": "Anreise und Kontakt",
+      "es": "Viaje y contacto",
+      "it": "Viaggio e contatto"
+     },
+     "icon": "Plane",
+     "body": [
+      [
+       "airport",
+       12
+      ],
+      [
+       "airport_km",
+       12
+      ],
+      [
+       "route",
+       24,
+       8
+      ],
+      [
+       "contact",
+       24
+      ],
+      [
+       "phone",
+       12
+      ],
+      [
+       "email",
+       12
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "table": "rooms",
+   "name": {
+    "en": "Add room",
+    "pl": "Dodaj pokój",
+    "de": "Zimmer hinzufügen",
+    "es": "Añadir habitación",
+    "it": "Aggiungi camera"
+   },
+   "required": [
+    "name",
+    "place",
+    "beds"
+   ],
+   "submit": {
+    "en": "Add room",
+    "pl": "Dodaj pokój",
+    "de": "Zimmer hinzufügen",
+    "es": "Añadir habitación",
+    "it": "Aggiungi camera"
+   },
+   "sections": [
+    {
+     "title": {
+      "en": "Room",
+      "pl": "Pokój",
+      "de": "Zimmer",
+      "es": "Habitación",
+      "it": "Camera"
+     },
+     "icon": "Bed",
+     "body": [
+      [
+       "name",
+       24
+      ],
+      [
+       "place",
+       24
+      ],
+      [
+       "kind",
+       12
+      ],
+      [
+       "beds",
+       12
+      ],
+      [
+       "photo",
+       24,
+       8
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "table": "team",
+   "name": {
+    "en": "Add person",
+    "pl": "Dodaj osobę",
+    "de": "Person hinzufügen",
+    "es": "Añadir persona",
+    "it": "Aggiungi persona"
+   },
+   "required": [
+    "name"
+   ],
+   "submit": {
+    "en": "Add person",
+    "pl": "Dodaj osobę",
+    "de": "Person hinzufügen",
+    "es": "Añadir persona",
+    "it": "Aggiungi persona"
+   },
+   "sections": [
+    {
+     "title": {
+      "en": "Person",
+      "pl": "Osoba",
+      "de": "Person",
+      "es": "Persona",
+      "it": "Persona"
+     },
+     "icon": "User",
+     "body": [
+      [
+       "name",
+       24
+      ],
+      [
+       "role",
+       12
+      ],
+      [
+       "languages",
+       12
+      ],
+      [
+       "phone",
+       12
+      ],
+      [
+       "email",
+       12
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "table": "participants",
+   "name": {
+    "en": "Add guest",
+    "pl": "Dodaj gościa",
+    "de": "Gast hinzufügen",
+    "es": "Añadir huésped",
+    "it": "Aggiungi ospite"
+   },
+   "required": [
+    "name"
+   ],
+   "submit": {
+    "en": "Add guest",
+    "pl": "Dodaj gościa",
+    "de": "Gast hinzufügen",
+    "es": "Añadir huésped",
+    "it": "Aggiungi ospite"
+   },
+   "sections": [
+    {
+     "title": {
+      "en": "Participant",
+      "pl": "Uczestnik",
+      "de": "Gast",
+      "es": "Participante",
+      "it": "Partecipante"
+     },
+     "icon": "User",
+     "body": [
+      [
+       "name",
+       24
+      ],
+      [
+       "phone",
+       12
+      ],
+      [
+       "email",
+       12
+      ],
+      [
+       "language",
+       24
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "table": "crew",
+   "name": {
+    "en": "Plan a person",
+    "pl": "Zaplanuj osobę",
+    "de": "Person einplanen",
+    "es": "Planificar a una persona",
+    "it": "Pianifica una persona"
+   },
+   "required": [
+    "name",
+    "person",
+    "retreat"
+   ],
+   "submit": {
+    "en": "Plan a person",
+    "pl": "Zaplanuj osobę",
+    "de": "Person einplanen",
+    "es": "Planificar a una persona",
+    "it": "Pianifica una persona"
+   },
+   "sections": [
+    {
+     "title": {
+      "en": "Person",
+      "pl": "Osoba",
+      "de": "Person",
+      "es": "Persona",
+      "it": "Persona"
+     },
+     "icon": "HeartHandshake",
+     "body": [
+      [
+       "name",
+       24
+      ],
+      [
+       "person",
+       12
+      ],
+      [
+       "retreat",
+       12
+      ],
+      [
+       "responsible",
+       24
+      ],
+      [
+       "from",
+       12
+      ],
+      [
+       "to",
+       12
+      ],
+      [
+       "status",
+       24,
+       4,
+       {
+        "defaultValue": "{{option:crew__status__asked}}"
+       }
+      ],
+      [
+       "note",
+       24
+      ]
+     ]
+    }
+   ]
+  }
+ ],
+ "roles": [
+  {
+   "key": "organiser",
+   "label": {
+    "en": "Organiser",
+    "pl": "Organizator",
+    "de": "Organisation",
+    "es": "Organización",
+    "it": "Organizzazione"
+   },
+   "pages": [
+    "*"
+   ],
+   "tables": {
+    "places": "edit",
+    "rooms": "edit",
+    "team": "edit",
+    "retreats": "edit",
+    "participants": "edit",
+    "registrations": "edit",
+    "payments": "edit",
+    "programme": "edit",
+    "crew": "edit",
+    "pickups": "edit",
+    "tasks": "edit",
+    "costs": "edit",
+    "shopping": "edit"
+   }
+  },
+  {
+   "key": "teacher",
+   "label": {
+    "en": "Teacher",
+    "pl": "Prowadzący",
+    "de": "Lehrende",
+    "es": "Profesorado",
+    "it": "Insegnanti"
+   },
+   "pages": [
+    "programme",
+    "my_sessions"
+   ],
+   "tables": {
+    "programme": {
+     "edit": [
+      "where",
+      "prepare"
+     ]
+    },
+    "team": {
+     "hide": [
+      "phone",
+      "email"
+     ]
+    },
+    "retreats": {
+     "hide": [
+      "price",
+      "deposit",
+      "paid",
+      "open",
+      "cost",
+      "result"
+     ]
+    }
+   }
+  },
+  {
+   "key": "driver",
+   "label": {
+    "en": "Driver",
+    "pl": "Kierowca",
+    "de": "Fahrer",
+    "es": "Conductor",
+    "it": "Autista"
+   },
+   "pages": [
+    "pickups"
+   ],
+   "tables": {
+    "pickups": {
+     "edit": [
+      "status"
+     ],
+     "rows": [
+      [
+       "driver",
+       "me"
+      ]
+     ]
+    },
+    "team": {
+     "hide": [
+      "phone",
+      "email"
+     ]
+    }
+   }
+  },
+  {
+   "key": "kitchen",
+   "label": {
+    "en": "Kitchen",
+    "pl": "Kuchnia",
+    "de": "Küche",
+    "es": "Cocina",
+    "it": "Cucina"
+   },
+   "pages": [
+    "kitchen"
+   ],
+   "tables": {
+    "retreats": {
+     "hide": [
+      "price",
+      "deposit",
+      "paid",
+      "open",
+      "cost",
+      "result"
+     ]
+    },
+    "programme": {
+     "rows": [
+      [
+       "kind",
+       "equal",
+       "meal"
+      ]
+     ]
+    },
+    "shopping": "edit"
+   }
+  }
+ ],
+ "automations": [
+  {
+   "name": {
+    "en": "New registration: note the day and the price",
+    "pl": "Nowe zgłoszenie: wpisz dzień i cenę",
+    "de": "Neue Anmeldung: Tag und Preis eintragen",
+    "es": "Nueva inscripción: anotar día y precio",
+    "it": "Nuova iscrizione: annota giorno e prezzo"
+   },
+   "on": {
+    "table": "registrations",
+    "event": "created"
+   },
+   "if": [
+    [
+     "price",
+     "less",
+     1
+    ]
+   ],
+   "steps": [
+    {
+     "update": "row",
+     "set": {
+      "received": "@today",
+      "price": "@row.retreat_price"
+     }
+    }
+   ]
+  },
+  {
+   "name": {
+    "en": "Retreat is full: put the next ones on the waiting list",
+    "pl": "Komplet: następne osoby na listę rezerwową",
+    "de": "Ausgebucht: die Nächsten auf die Warteliste",
+    "es": "Completo: los siguientes a la lista de espera",
+    "it": "Al completo: i prossimi in lista d’attesa"
+   },
+   "on": {
+    "table": "registrations",
+    "event": "created"
+   },
+   "if": [
+    [
+     "status",
+     "is",
+     "new"
+    ],
+    [
+     "overbooked",
+     "is",
+     "yes"
+    ]
+   ],
+   "steps": [
+    {
+     "update": "row",
+     "set": {
+      "status": "waiting"
+     }
+    }
+   ]
+  },
+  {
+   "name": {
+    "en": "Registration confirmed: expect deposit and balance",
+    "pl": "Zgłoszenie potwierdzone: oczekuj zadatku i reszty",
+    "de": "Anmeldung bestätigt: Anzahlung und Rest erwarten",
+    "es": "Inscripción confirmada: esperar señal y resto",
+    "it": "Iscrizione confermata: attendi acconto e saldo"
+   },
+   "on": {
+    "table": "registrations",
+    "fields": [
+     "status"
+    ]
+   },
+   "if": [
+    [
+     "status",
+     "is",
+     "confirmed"
+    ],
+    [
+     "price",
+     "more",
+     0
+    ],
+    [
+     "payments",
+     "empty"
+    ]
+   ],
+   "steps": [
+    {
+     "create": "payments",
+     "set": {
+      "name": "@row.name",
+      "registration": "@row",
+      "kind": "deposit",
+      "amount": "@row.deposit",
+      "due": "@today+14",
+      "status": "expected"
+     }
+    },
+    {
+     "create": "payments",
+     "set": {
+      "name": "@row.name",
+      "registration": "@row",
+      "kind": "rest",
+      "amount": "@row.rest",
+      "due": "@row.start",
+      "status": "expected"
+     }
+    }
+   ]
+  },
+  {
+   "name": {
+    "en": "Pick-up needed: add it to the list",
+    "pl": "Potrzebny odbiór: dopisz do listy",
+    "de": "Abholung nötig: in die Liste eintragen",
+    "es": "Recogida necesaria: añadir a la lista",
+    "it": "Serve un transfer: aggiungi alla lista"
+   },
+   "on": {
+    "table": "registrations",
+    "fields": [
+     "status",
+     "pickup"
+    ]
+   },
+   "if": [
+    [
+     "ride",
+     "is",
+     "yes"
+    ],
+    [
+     "pickups",
+     "empty"
+    ]
+   ],
+   "steps": [
+    {
+     "create": "pickups",
+     "set": {
+      "name": "@row.name",
+      "retreat": "@row.retreat",
+      "at": "@row.arrives",
+      "passengers": "@row",
+      "status": "planned"
+     }
+    }
+   ]
+  },
+  {
+   "name": {
+    "en": "New retreat: create its first tasks",
+    "pl": "Nowy wyjazd: utwórz pierwsze zadania",
+    "de": "Neues Retreat: erste Aufgaben anlegen",
+    "es": "Nuevo retiro: crear las primeras tareas",
+    "it": "Nuovo ritiro: crea i primi compiti"
+   },
+   "on": {
+    "table": "retreats",
+    "event": "created"
+   },
+   "steps": [
+    {
+     "create": "tasks",
+     "set": {
+      "name": {
+       "en": "Confirm the house and pay its deposit",
+       "pl": "Potwierdź dom i wpłać zadatek",
+       "de": "Haus bestätigen und Anzahlung leisten",
+       "es": "Confirmar la casa y pagar la señal",
+       "it": "Confermare la casa e versare l’acconto"
+      },
+      "retreat": "@row",
+      "phase": "before",
+      "due": "@today+1",
+      "status": "todo"
+     }
+    },
+    {
+     "create": "tasks",
+     "set": {
+      "name": {
+       "en": "Ask the team who has time",
+       "pl": "Zapytaj zespół, kto ma czas",
+       "de": "Das Team fragen, wer Zeit hat",
+       "es": "Preguntar al equipo quién tiene tiempo",
+       "it": "Chiedere al team chi ha tempo"
+      },
+      "retreat": "@row",
+      "phase": "before",
+      "due": "@today+3",
+      "status": "todo"
+     }
+    },
+    {
+     "create": "tasks",
+     "set": {
+      "name": {
+       "en": "Plan the programme",
+       "pl": "Zaplanuj program",
+       "de": "Das Programm planen",
+       "es": "Planificar el programa",
+       "it": "Pianificare il programma"
+      },
+      "retreat": "@row",
+      "phase": "before",
+      "due": "@today+7",
+      "status": "todo"
+     }
+    },
+    {
+     "create": "tasks",
+     "set": {
+      "name": {
+       "en": "Open the sign-up",
+       "pl": "Otwórz zapisy",
+       "de": "Anmeldung öffnen",
+       "es": "Abrir las inscripciones",
+       "it": "Aprire le iscrizioni"
+      },
+      "retreat": "@row",
+      "phase": "before",
+      "due": "@today+7",
+      "status": "todo"
+     }
+    },
+    {
+     "create": "tasks",
+     "set": {
+      "name": {
+       "en": "Plan the pick-ups",
+       "pl": "Zaplanuj odbiory",
+       "de": "Die Abholungen planen",
+       "es": "Planificar las recogidas",
+       "it": "Pianificare i transfer"
+      },
+      "retreat": "@row",
+      "phase": "before",
+      "due": "@today+14",
+      "status": "todo"
+     }
+    }
+   ]
+  }
+ ]
+}

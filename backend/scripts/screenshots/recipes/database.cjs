@@ -764,6 +764,7 @@ Object.assign(module.exports, {
     await row.locator('img').last().evaluate((el) => el.click());
     await t.page.getByTitle('Section', { exact: true }).click({ timeout: 60000 });
     await t.page.waitForTimeout(800);
+    await t.page.getByRole('button', { name: 'z', exact: true }).last().click();   // across the bracket: the whole cut face looks at the reader
     const slider = t.page.locator('input[type=range]').last();
     await slider.fill(await slider.evaluate((el) => {
       const step = Number(el.step) || 1;
