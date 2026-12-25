@@ -432,7 +432,7 @@ export default function EditableCell({
                           data-cell-chevron
                           onMouseDown={e => e.stopPropagation()}
                           onClick={e => { e.stopPropagation(); startEdit(e.currentTarget.closest('td')); }}
-                          title={t('chrome.edit')}
+                          title={_cellDA?.title ? undefined : t('chrome.edit')}   /* T2596: the hint of the light stands here */
                           style={{ ...actionMask(), zIndex:6, color:'var(--fg-faint)', cursor:'pointer' }}
                         >
                           <ChevronDown size={12} style={{ pointerEvents:'none' }} />
@@ -455,7 +455,7 @@ export default function EditableCell({
                               onMouseDown={e => e.stopPropagation()}
                               onClick={e => e.stopPropagation()}
                               style={{ ...actionMask(), zIndex:5, cursor:'pointer', lineHeight:0, color:'#3b82f6' }}
-                              title={_lbl}
+                              title={_cellDA?.title ?? _lbl}
                             >
                               <ExtLinkIcon />
                             </a>
@@ -500,7 +500,7 @@ export default function EditableCell({
                           }}
                           className=""
                           style={{ ...actionMask(), zIndex:5, cursor:'pointer', color:'var(--fg-faint)', lineHeight:0, border:'none' }}
-                          title="Expand"
+                          title={_cellDA?.title ?? 'Expand'}
                         >
                           <ExpandIcon />
                         </button>

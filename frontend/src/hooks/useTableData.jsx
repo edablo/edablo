@@ -4,7 +4,9 @@
 // column defs + Baserow fetch/patch + SSE/filter effects.
 import { useState, useEffect, useRef } from 'react';
 import { writeJSON, writeRaw, tableStateKey } from '../utils/storage';
-import { rebaseRowsOntoLive, preserveOwnEdits, changedCellKeys } from '../utils/rowSync';
+import { rebaseRowsOntoLive, preserveOwnEdits, changedCellKeys, sameValue, landOwnRow, rowsOfKeys, holdRowsOf } from '../utils/rowSync';
+import { useOwnEdits } from './useOwnEdits';   // T2596
+import { isWriteOutcomeUncertain } from '../utils/optimisticSave';
 import { planRowEvent, runRowEvent } from '../utils/mergeChangedRows';   // T1984: row-level SSE
 import { useAuth } from '../context/AuthContext';
 import { rolesOf } from '../utils/roles';
@@ -233,7 +235,7 @@ export function useTableData({
   const viewRolesRef = useRef([]);
   viewRolesRef.current = rolesOf(_authUser);
   // T53: my own Baserow account id — suppress change-flash for my OWN edits
-  // across EVERY table widget on my screen. ownPatchedRef is per-widget (only the
+  // across EVERY table widget on my screen. `own` is per-widget (only the
   // widget I edited knows the patch); native last_modified_by (_lmb.id) lets ANY
   // widget recognise "this row's last change was me" and skip the flash.
   const myBrIdRef = useRef(null);
@@ -304,7 +306,8 @@ export function useTableData({
   const [pendingFilterRowId, setPendingFilterRowId] = useState(null);
   const pendingFilterRef = useRef(null);
   const brRowsRef = useRef(null);
-  const ownPatchedRef = useRef(new Set()); // own-edit keys (rowId:fieldId) — suppress SSE flash
+  const rowNewsRef = useRef(() => false);
+  const own = useOwnEdits((keys) => rowNewsRef.current(rowsOfKeys(keys)));   // own-edit keys (rowId:fieldId); T2596: what they held back is read at the end
   const colsReadyRef = useRef(false);      // sync mirror for the stuck-load telemetry timer
   // T1028: WHERE the current load stands, for the stuck-load marker. "Not ready" on
   // its own says nothing about the cause -- a request still in flight, a load that
@@ -356,7 +359,7 @@ export function useTableData({
     const _humanFids = [];
     for (const _ft of Object.keys(payload)) {
       const _fid = _rkInv.find(([, t]) => t === _ft)?.[0];
-      if (_fid) { const _k = String(rowId) + ':' + _fid; ownPatchedRef.current.add(_k); setTimeout(() => ownPatchedRef.current.delete(_k), 5000); _humanFids.push(_fid); }
+      if (_fid) { own.mark(String(rowId) + ':' + _fid); _humanFids.push(_fid); }
     }
     // T1175: the user typed over it, so the "AI computed" marker has to go NOW.
     // The server drops the row on this same write (router_baserow_write
@@ -364,6 +367,10 @@ export function useTableData({
     // marker for a value the user just typed themselves, until the next reload.
     if (_humanFids.length) markAiHuman(tableId, rowId, _humanFids);
     pendingPatchRef.current++;
+    const _land = (fresh) => {   // the row as the server has it after this write
+      const { row, news } = landOwnRow(fresh, brRowsRef.current, own, dataKeyRef.current, { alone: pendingPatchRef.current <= 1, myUserId: myBrIdRef.current });
+      markFlashed(news); setBrRows(prev => prev?.map(r => (r.Id ?? r.id) === rowId ? row : r) ?? null);
+    };
     return patchBrRecord(tableId, rowId, payload, pageId, widgetId)
       .then(() => {
         const colOrder2 = _loadedColIds();
@@ -383,16 +390,13 @@ export function useTableData({
                   .catch(() => {});
               } else {
                 // Row still passes filter: update edited row only (single-row, preserves freshDups positioning)
-                setBrRows(prev => prev?.map(r => (r.Id??r.id)===rowId ? freshRow : r) ?? null);
+                _land(freshRow);
               }
             })
             .catch(() => {});
         } else {
           return getBrRow(tableId, rowId, fieldsParam2)
-            .then(res => {
-              const fresh = res?.list?.[0];
-              if (fresh) setBrRows(prev => prev?.map(r => (r.Id ?? r.id) === rowId ? fresh : r) ?? null);
-            })
+            .then(res => { if (res?.list?.[0]) _land(res.list[0]); })
             .catch(() => {});
         }
       })
@@ -426,22 +430,13 @@ export function useTableData({
       .catch(() => {});
   };
 
-  // T1000 S3: a write that ended in a timeout, a dropped connection or a gateway
-  // error was NOT necessarily rejected. A >=200-row Baserow batch routinely
-  // outlives the client's patience and commits anyway -- so "the request failed"
-  // and "the data did not change" are different statements, and only the second
-  // one justifies rolling optimistic values back. Anything with an explicit
-  // status from our own API (422 validation, 403 permission) IS a real refusal.
-  const _writeOutcomeUncertain = (err) =>
-    !!(err?.isTimeout || err?.isNetworkError || [502, 503, 504].includes(err?.status));
-
   const bulkPatchCells = (tableId, items) => {
     const _rkInv = Object.entries(dataKeyRef.current);
     for (const it of items) {
       for (const _ft of Object.keys(it)) {
         if (_ft === 'id' || _ft === 'Id') continue;
         const _fid = _rkInv.find(([, t]) => t === _ft)?.[0];
-        if (_fid) { const _k = String(it.id) + ':' + _fid; ownPatchedRef.current.add(_k); setTimeout(() => ownPatchedRef.current.delete(_k), 5000); }
+        if (_fid) own.mark(String(it.id) + ':' + _fid);
       }
     }
     pendingPatchRef.current++;
@@ -482,7 +477,7 @@ export function useTableData({
         // server actually holds, and flag the error so callers skip their
         // rollback. A second, delayed read covers the common case where Baserow
         // was still committing when we gave up; SSE reconciles anything later.
-        if (_writeOutcomeUncertain(err)) {
+        if (isWriteOutcomeUncertain(err)) {
           if (err) err.reconciled = true;
           _refetchTouched(tableId, items);
           setTimeout(() => _refetchTouched(tableId, items), 5000);
@@ -569,7 +564,7 @@ export function useTableData({
   // existing rows BY ID. The merged array is computed SYNCHRONOUSLY from brRowsRef
   // (deferred-updater guard — never build `next` inside a setState updater). gen-guarded +
   // yields between batches so a table switch / filter change aborts responsively. Never
-  // clobbers a cell the user just edited (ownPatchedRef, keyed rowId:field_XXXX). Row order
+  // clobbers a cell the user just edited (own, keyed rowId:field_XXXX). Row order
   // is stable across batches (same ORDER BY "order"), so merge-by-Id can't cross wires.
   const backgroundColFill = async (srcId, phase2Ids, filters, rowIds, gen, signal) => {
     if (!phase2Ids?.length) return;
@@ -601,7 +596,8 @@ export function useTableData({
         const rid = row.Id ?? row.id;
         const merged = { ...row };
         for (const [fid, title] of cols) {
-          if (ownPatchedRef.current.has(String(rid) + ':' + fid)) continue;  // don't clobber a just-edited cell
+          const k = String(rid) + ':' + fid;
+          if (own.has(k)) { if (title in add && !sameValue(add[title], row[title])) own.hold(k); continue; }  // don't clobber a just-edited cell
           if (title in add) merged[title] = add[title];
         }
         return merged;
@@ -975,15 +971,14 @@ export function useTableData({
   }, [rowIdsParam, brSourceId]); // eslint-disable-line
 
   // SSE: re-fetch data when Baserow fires a change event for our table
-  useEffect(() => {
-    if (!lastEvent || !tableId) return;
-    if (String(lastEvent.table) !== String(tableId)) return;
-    if (!brSourceId) return;
-    if (editingCellRef.current) return; // skip re-fetch while a cell overlay is open
-    if (pendingPatchRef.current > 0) return; // skip re-fetch while checkbox PATCHes are in-flight
-    if (pendingFilterRef.current) return; // don't override pending filter indicator state
-    if (hasPendingInsert()) return; // skip re-fetch while optimistic row is in-flight (avoid wiping tmp row)
-    if (fillingRef.current) return; // T108 S6: background-fill running -- its local-acc append would clobber this replace-refetch; the fill is fetching fresh chunks anyway
+  // T2596: one reader for the event and for the end of an own-edit protection; false = not now, nothing was read.
+  const rowNews = (ev) => {
+    if (!brSourceId) return false;
+    if (editingCellRef.current) return false; // skip re-fetch while a cell overlay is open
+    if (pendingPatchRef.current > 0) return false; // skip re-fetch while checkbox PATCHes are in-flight
+    if (pendingFilterRef.current) return false; // don't override pending filter indicator state
+    if (hasPendingInsert()) return false; // skip re-fetch while optimistic row is in-flight (avoid wiping tmp row)
+    if (fillingRef.current) return false; // T108 S6: background-fill running -- its local-acc append would clobber this replace-refetch; the fill is fetching fresh chunks anyway
     // T292: a link write is in flight; this event predates it or is its own echo,
     // so refetching NOW returns pre-write truth and blanks the optimistic chip
     // (appears -> disappears -> appears). Link edits use batchBrLinks, never
@@ -995,7 +990,7 @@ export function useTableData({
         clearTimeout(sseLinkRetryTimerRef.current);
         sseLinkRetryTimerRef.current = setTimeout(() => setSseLinkRetryTick(t => t + 1), SSE_LINK_RETRY_MS);
       }
-      return;
+      return false;
     }
     sseLinkDeferSinceRef.current = 0;
     // Re-fetch only data rows (not schema) — cheap
@@ -1004,12 +999,12 @@ export function useTableData({
     // T53 flash + T1292: commit the server's rows MINUS the cells this client just
     // wrote and still waits on (this read may predate that write). Both paths below.
     const _commit = (newRows) => { const prev = brRowsRef.current; const _flash = changedCellKeys(newRows, prev, dataKeyRef.current,
-      { myUserId: myBrIdRef.current, ownPatchedKeys: ownPatchedRef.current }); if (_flash.length) markFlashed(_flash);
-      setBrRows(preserveOwnEdits(newRows, prev, ownPatchedRef.current, dataKeyRef.current)); };
+      { myUserId: myBrIdRef.current, ownPatchedKeys: own }); if (_flash.length) markFlashed(_flash);
+      setBrRows(preserveOwnEdits(newRows, prev, own, dataKeyRef.current, own.hold)); };
     // T1984: the event names its rows -> read + merge only those (utils/mergeChangedRows.js), not the whole table (T1981 OOM).
-    const _plan = planRowEvent(lastEvent, brRowsRef.current, _scoped ? scopeRowIds : null);
+    const _plan = planRowEvent(ev, brRowsRef.current, _scoped ? scopeRowIds : null);
     if (_plan) { runRowEvent(_plan, () => brRowsRef.current, (ids) => getBrTableData(brSourceId, 0, fieldsParam2, effectiveFilters, pageId, widgetId, ids, 0, false,
-      abortRef.current?.signal), (m) => { _commit(m); if (!_windowed) setTotal(m.length); }); return; }
+      abortRef.current?.signal), (m) => { _commit(m); if (!_windowed) setTotal(m.length); }); return true; }
     // T108 S6: windowed -> refetch the LOADED range (limit=loadedCount, offset 0)
     // + count, instead of fetchLimit (raw's limit=0 re-parsed the whole table on
     // every SSE change; a widget's 200 cap would TRUNCATE thousands of loaded rows).
@@ -1026,6 +1021,12 @@ export function useTableData({
         }
       })
       .catch(() => {});
+    return true;
+  };
+  useEffect(() => { rowNewsRef.current = rowNews; });
+  useEffect(() => {
+    if (!lastEvent || !tableId || String(lastEvent.table) !== String(tableId)) return;
+    if (!rowNews(lastEvent)) holdRowsOf(lastEvent, own);   // T2596: skipped news of a cell I just wrote
   }, [lastEvent, sseLinkRetryTick]); // eslint-disable-line
 
   // T292: drop the deferred-refetch timer on unmount.

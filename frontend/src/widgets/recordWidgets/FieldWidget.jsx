@@ -81,6 +81,7 @@ import { useTranslation } from 'react-i18next';   // T1447, landed by T1592 once
 import IconDisplay from '../../components/IconDisplay';
 import InlineMd from '../../components/InlineMd';
 import FlashAuthor from '../../components/FlashAuthor';
+import { flashHost } from '../../hooks/useFlashCells';
 import AiFillOverlay from '../../components/AiFillOverlay';   // T1175 mark + T1963 running / failed / Recompute
 import AttachmentCell from '../../components/AttachmentCell';
 import AttachmentEditorInline from '../../components/AttachmentEditorInline';
@@ -542,7 +543,7 @@ export default function FieldWidget({ config = {}, record, schemaMap, editing = 
   };
 
   return (
-    <div ref={containerRef} className={`relative group/copy ${reportContentH ? 'h-auto' : 'h-full'} ${isInline ? 'flex flex-row flex-wrap items-start gap-x-2' : 'flex flex-col'} px-2 py-1 overflow-hidden`} style={flashed ? { animation: 'edabloFlash 1.45s ease-out', borderRadius: 'calc(8px * var(--radius-factor, 1))' } : undefined}>
+    <div ref={containerRef} {...flashHost(flashed, config.fieldId, lmb)} className={`relative group/copy ${reportContentH ? 'h-auto' : 'h-full'} ${isInline ? 'flex flex-row flex-wrap items-start gap-x-2' : 'flex flex-col'} px-2 py-1 overflow-hidden`} style={flashed ? { animation: 'edabloFlash 1.45s ease-out', borderRadius: 'calc(8px * var(--radius-factor, 1))' } : undefined}>
       {/* change-flash author: corner overlay (absolute) so it never competes with
           the title for inline width — parity with the table-cell flash badge. */}
       {flashed && lmb?.name && (
@@ -554,7 +555,7 @@ export default function FieldWidget({ config = {}, record, schemaMap, editing = 
       {/* Copy-to-clipboard lives on the outer container (not the label row) so it
           always appears top-right on hover regardless of titleMode — including
           'off', where the label row below doesn't render at all. */}
-      {!isAttachment && displayVal != null && displayVal !== '' && (
+      {!isAttachment && displayVal != null && displayVal !== '' && !(flashed && lmb?.name) && (   /* T2596: the initials stand here */
         <HoverCopyButton onCopy={handleCopy} />   /* T1962: shared with the Text widget */
       )}
       {/* Label row. visible mode: normal label. tooltip mode: in DESIGNER a faint
@@ -842,7 +843,7 @@ export default function FieldWidget({ config = {}, record, schemaMap, editing = 
             ref={longFixed ? longBoxRef : undefined}
             style={{ minHeight: ctrlMinH }}
             className={`rounded-lg px-1 py-1 border border-line bg-surface${canEdit ? ' cursor-text' : ''}${longFixed ? ' h-full overflow-auto flex flex-col' : longAuto ? ' flex flex-col' : ''}`}
-            title={canEdit ? t('chrome.clickToEdit') : undefined}
+            title={canEdit && !(flashed && lmb?.name) ? t('chrome.clickToEdit') : undefined}
           >
             <FieldValue field={displayField} value={displayVal} checkboxStyle={displayField?.checkboxStyle} ratingStyle={displayField?.ratingStyle} textCls={sizeCls} glyphPx={glyphPx} fitWidth valueAlign={valueAlign} emptyDash={false} />
           </div>

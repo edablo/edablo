@@ -56,7 +56,9 @@ An owner sees a short tour at the first visit. Small boxes explain the menu, the
 
 You do not need to reload the page. Tables, open records, comments, number tiles and charts update by themselves.
 
-When somebody else changes a value that you see, the cell lights up for a moment. Hover it to read who did it, for example "Changed by Anna". In an open record the initials of the person appear next to the field. Your own changes do not light up.
+When somebody else changes a value that you see, the cell lights up for a moment. Hover it to read who did it, for example "Changed by Anna": it stays as long as the pointer is on the cell. In an open record the initials of the person appear next to the field. Your own changes do not light up.
+
+When two people save the same value one after the other, the last one wins. If somebody saves a few seconds after you, your screen shows the new value after about five seconds.
 
 ## When the connection is lost
 

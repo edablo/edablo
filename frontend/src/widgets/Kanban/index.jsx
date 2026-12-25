@@ -92,6 +92,7 @@ import { rowPaint, channelBlinkStyle } from '../../components/table/tableHelpers
 import { brHex, textOnBg } from '../../components/table/columnHelpers';
 import { toWhereString, andWhereStrings } from '../../components/FilterControl/utils';
 import { usePageSSE } from '../../hooks/usePageSSE';
+import { createOwnMoves } from '../../utils/ownEdits';
 import { PageIdContext } from '../../context/PageIdContext';
 import ViewSwitcher from '../../components/ViewSwitcher';
 import useRowsMinusDeleted from '../../hooks/useRowsMinusDeleted';
@@ -289,7 +290,9 @@ export default function KanbanWidget({ config = EMPTY_OBJECT, viewNav, actionWid
   // (null = Uncategorized). Same lifecycle/pendingRef as `moves`; laneKeyOf reads
   // it so a card jumps to its new lane on drop before the SSE echo settles.
   const [laneMoves, setLaneMoves] = useState({});
-  const pendingRef = useRef(new Set());
+  const reloadRef = useRef(null);
+  const [ownMoves] = useState(() => createOwnMoves(() => reloadRef.current?.()));   // T2596
+  const pendingRef = useRef(ownMoves);
   const [activeRow, setActiveRow] = useState(null);
   // Drop indicator (placeholder card): the (lane x column) cell + slot the
   // card would land in. Mirrored in a ref so handleDragEnd reads the freshest
@@ -443,7 +446,10 @@ export default function KanbanWidget({ config = EMPTY_OBJECT, viewNav, actionWid
     rowIds: rowIdsParam, scopeEmpty: _scopeEmpty,
     setSchema: sch => setSchema({ list: sch, map: Object.fromEntries(sch.map(f => [f.id, f])) }),
     setRows, setErr, errText: 'Failed to load',
+    onStart: ownMoves.readBegins,
+    onRows: (read) => { setMoves((m) => ownMoves.keep(m, read)); setLaneMoves((m) => ownMoves.keep(m, read)); },   // T2596: the rows know them now
   });
+  useEffect(() => { reloadRef.current = reload; }, [reload]);
 
   useEffect(() => { reload(); }, [reload]);
 

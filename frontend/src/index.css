@@ -813,6 +813,8 @@ html.dark .shadow-lg, html.dark .shadow-xl, html.dark .shadow-2xl { box-shadow: 
 
 /* Change-flash author badge: fades out alongside the cell/field flash. */
 @keyframes edabloBadge { 0%, 65% { opacity: 1; } 100% { opacity: 0; } }
+/* T2596: under the pointer it stands still, so "Changed by ..." can be read (hooks/useFlashCells.js). */
+@media (hover: hover) { [data-flash-key]:hover [data-flash-author] { animation: none !important; } }
 
 /* Blinking conditional colour (T773 S1): a colour rule marked `blink` pulses
    instead of sitting still, so a KPI can carry alarm weight on its own. The
@@ -923,3 +925,7 @@ html.edablo-fill-dragging * { cursor: crosshair !important; }
 .recharts-wrapper .recharts-sector:focus,
 .recharts-wrapper .recharts-surface:focus { outline: none; }
 .recharts-wrapper { -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; }
+
+/* T2591: the page inside the device preview. A phone draws its scrollbars over the
+   content; the bars of a computer would take ~15 px of the width being previewed. */
+html[data-device-frame], html[data-device-frame] * { scrollbar-width: none; }

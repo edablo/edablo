@@ -7,13 +7,11 @@ import { useEffect, useState, useRef } from 'react';
 import { hasNoInlineEditor } from '../utils/readOnlyFields';   // T1364
 import { Pencil, X, ChevronUp, ChevronDown, History, Copy, Check, MessageSquare } from 'lucide-react';
 import useEscapeKey from '../hooks/useEscapeKey';
-import { usePageSSE } from '../hooks/usePageSSE';
-import { useFlashCells } from '../hooks/useFlashCells';
+import { useRecordLiveSync } from '../hooks/useRecordLiveSync';
 import { getBrFields, getBrRecord, patchBrRecord } from '../api/baserow';
 import { getFieldMeta } from '../api/builder';
 import { undoStore } from '../state/undoStore';
 import { withDraft } from '../state/interfaceView';
-import { ROWS_STALE_EVENT } from '../state/rowRefresh';
 import { showToast } from '../utils/toast';
 import { FieldValue, FieldEditor } from './FieldDisplay';
 import { copyFieldToClipboard } from '../utils/fieldClipboard';   // T1987
@@ -21,6 +19,7 @@ import Spinner from './Spinner';
 import { apiGet } from '../api/client';
 import ActionButton from './ActionButton';
 import FlashAuthor from './FlashAuthor';
+import { flashHost } from '../hooks/useFlashCells';
 import useActions from '../hooks/useActions';
 import { applyFieldMeta } from '../utils/fieldMeta';   // T981: single field_meta enrichment
 import HistoryWidget from '../widgets/recordWidgets/HistoryWidget';
@@ -48,7 +47,6 @@ export default function RecordDetailDrawer({ tableId, rowId, pageId = null, widg
   const recordRef = useRef(null);
   const fieldsRef = useRef([]);
   const busyRef   = useRef(false);
-  const ownPatchedRef = useRef(new Set()); // own-edit flash keys (f.id ?? title) — suppress SSE flash
   const [copiedField, setCopiedField] = useState(null);
   const copyTimerRef = useRef(null);
   const handleCopy = (fieldKey, field, val) => {
@@ -61,26 +59,10 @@ export default function RecordDetailDrawer({ tableId, rowId, pageId = null, widg
   useEffect(() => { recordRef.current = record; }, [record]);
   useEffect(() => { fieldsRef.current = fields; }, [fields]);
   useEffect(() => { busyRef.current = editMode || saving; }, [editMode, saving]);
-  const { flashed, flash } = useFlashCells();
-  const { lastEvent } = usePageSSE(pageId, tableId ? [String(tableId)] : []);
-  useEffect(() => {
-    if (!tableId || !rowId || busyRef.current) return;
-    if (Number(lastEvent?.table) !== Number(tableId)) return;
-    getBrRecord(tableId, rowId, pageId, widgetId).then(rec => {
-      const prev = recordRef.current;
-      if (prev && rec) {
-        const keys = [];
-        for (const f of fieldsRef.current) {
-          const a = prev[f.title], b = rec[f.title];
-          if (a === b) continue;
-          try { if (JSON.stringify(a) === JSON.stringify(b)) continue; } catch (_e) {}
-          { const _k = f.id ?? f.title; if (!ownPatchedRef.current.has(_k)) keys.push(_k); }
-        }
-        if (keys.length) flash(keys);
-      }
-      setRecord(rec);
-    }).catch(() => {});
-  }, [lastEvent]); // eslint-disable-line
+  // T2596: the shared live sync (own-edit protection, author guard, light) instead of a copy without the first two.
+  const schemaMapRef = useRef({});
+  useEffect(() => { schemaMapRef.current = Object.fromEntries(fields.map((f) => [f.id ?? f.title, f])); }, [fields]);
+  const { flashed, markOwnPatch } = useRecordLiveSync({ tableId, rowId, pageId, widgetId, recordRef, schemaMapRef, busyRef, onRecord: setRecord });
 
   useEffect(() => {
     if (!tableId || !rowId) return;
@@ -114,28 +96,10 @@ export default function RecordDetailDrawer({ tableId, rowId, pageId = null, widg
     return () => { alive = false; };
   }, [pageId, widgetId]);
 
-  // T136 fix: apply a data-undo replay to this open drawer (it has no SSE live
-  // sync of its own, so without this the reverted value only showed after a
-  // full page refresh). T983: link writes announce on the same channel, so
-  // fields derived from links refresh here too.
-  useEffect(() => {
-    if (!tableId || !rowId) return;
-    const onStale = (e) => {
-      const rows = e?.detail?.rows || [];
-      if (!rows.some(r => Number(r.tableId) === Number(tableId) && String(r.rowId) === String(rowId))) return;
-      getBrRecord(tableId, rowId, pageId, widgetId).then(rec => { if (rec) setRecord(rec); }).catch(() => {});
-    };
-    window.addEventListener(ROWS_STALE_EVENT, onStale);
-    return () => window.removeEventListener(ROWS_STALE_EVENT, onStale);
-  }, [tableId, rowId, pageId, widgetId]);
-
   async function handleSave() {
     if (!Object.keys(draft).length) { setEditMode(false); return; }
     setSaving(true);
-    for (const _t of Object.keys(draft)) {
-      const _f = fieldsRef.current.find(f => f.title === _t); const _k = _f ? (_f.id ?? _f.title) : _t;
-      ownPatchedRef.current.add(_k); setTimeout(() => ownPatchedRef.current.delete(_k), 5000);
-    }
+    markOwnPatch(Object.keys(draft));
     // T136 S2: capture pre-save values so the drawer edit lands on the global
     // undo stack (same contract as RecordLayoutEngine.save(): draft keeps the
     // display shape, links map server-side).
@@ -230,7 +194,7 @@ export default function RecordDetailDrawer({ tableId, rowId, pageId = null, widg
                 const val   = f.title in draft ? draft[f.title] : record?.[f.title];
                 const isRO  = hasNoInlineEditor(f.uidt);
                 return (
-                  <div key={f.id ?? f.title} style={flashed[f.id ?? f.title] ? { animation: 'edabloFlash 1.45s ease-out', margin: '-2px -6px', padding: '2px 6px', borderRadius: 'calc(8px * var(--radius-factor, 1))' } : undefined}>
+                  <div key={f.id ?? f.title} {...flashHost(flashed[f.id ?? f.title], f.id ?? f.title, record?._lmb)} style={flashed[f.id ?? f.title] ? { animation: 'edabloFlash 1.45s ease-out', margin: '-2px -6px', padding: '2px 6px', borderRadius: 'calc(8px * var(--radius-factor, 1))' } : undefined}>
                     <div className="flex items-center gap-1.5 mb-1 group/copy">
                       <p className="flex-1 min-w-0 text-xs font-medium text-fg-muted uppercase tracking-wide truncate">{f.title}{flashed[f.id ?? f.title] && record?._lmb?.name && <FlashAuthor lmb={record._lmb} size={14} />}</p>
                       {val != null && val !== '' && !editMode && (

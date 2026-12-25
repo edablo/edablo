@@ -85,7 +85,7 @@ import { rowFieldsParam } from '../utils/rowFieldsParam';
 
 export default function useSchemaThenRows({
   tableId, pageId, wid, wantFieldIds, where, lastEvent,
-  setSchema, setRows, setErr, onRows, errText = 'Failed to load rows',
+  setSchema, setRows, setErr, onRows, onStart, errText = 'Failed to load rows',
   rowIds = '', scopeEmpty = false, scopeRowIds,
   whereFromSchema = null, whereKey = '', wantFromSchema = null,
 }) {
@@ -110,7 +110,8 @@ export default function useSchemaThenRows({
   const gen = useRef(0);
 
   const onRowsRef = useRef(onRows);
-  useEffect(() => { onRowsRef.current = onRows; });   // before the reload effect below, so the first load already sees it
+  const onStartRef = useRef(onStart);   // T2596: what it returns comes back to onRows: which read these rows are from
+  useEffect(() => { onRowsRef.current = onRows; onStartRef.current = onStart; });   // before the reload effect below, so the first load already sees it
 
   // Held by ref for the reason spelled out above: `whereKey`, not this
   // function's identity, decides when to re-fetch.
@@ -121,7 +122,7 @@ export default function useSchemaThenRows({
 
   const reload = useCallback(() => {
     if (!tableId) { setRows(null); setSchema([]); return; }
-    const g = ++gen.current;
+    const g = ++gen.current, read = onStartRef.current?.();
     setErr(null);
     Promise.all([getBrFields(tableId, pageId, wid), getFieldMeta(tableId).catch(() => ({}))])
       .then(([fr, fm]) => {
@@ -143,7 +144,7 @@ export default function useSchemaThenRows({
       .then(dr => {
         if (!dr || g !== gen.current) return;
         setRows(dr?.list ?? []);
-        onRowsRef.current?.();
+        onRowsRef.current?.(read);
       }).catch(() => { if (g === gen.current) { setErr(errText); setRows([]); } });
     // wantFieldIds is compared BY VALUE: every caller builds it from spreads, so
     // an identity dependency would rebuild `reload` each render and re-fetch

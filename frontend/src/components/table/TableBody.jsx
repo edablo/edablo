@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // components/table/TableBody.jsx - table <tbody> + cell dispatch (extracted from TableGrid, S8.6)
+import { flashHost } from '../../hooks/useFlashCells';
 import { useState, useRef, useEffect, useMemo, useLayoutEffect, useCallback } from 'react';
 import { CheckSquare, Square, ChevronRight, Inbox, Plus, GripVertical } from 'lucide-react';
 import { isTouchUI } from '../../utils/touchUI';   // T711
@@ -627,8 +628,7 @@ export default function TableBody() {
       const _cellDA = allowFillHandle && _ri >= 0 && _ci >= 0 ? { 'data-ri': _ri, 'data-ci': _ci } : {};
       if (flashCells && flashCells[rowId + ':' + colId]) {
         _cellHL.animation = 'edabloFlash 1.45s ease-out';
-        const _lmbName = row.original?._lmb?.name;
-        if (_lmbName) _cellDA.title = 'Changed by ' + _lmbName;
+        Object.assign(_cellDA, flashHost(true, rowId + ':' + colId, row.original?._lmb));
       }
 
       // —— Frozen column panel (sticky): left offset from frozenColsMap ——

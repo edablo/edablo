@@ -11,6 +11,7 @@ export default function FlashAuthor({ lmb, size = 15 }) {
   const initials = name.split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
   return (
     <span
+      data-flash-author   /* T2596: index.css keeps it visible while the pointer is on its [data-flash-key] host */
       title={'Changed by ' + name}
       style={{
         display: 'inline-flex', alignItems: 'center', justifyContent: 'center',

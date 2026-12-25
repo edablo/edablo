@@ -27,6 +27,8 @@ import { invalidateRecord } from '../api/recordCache';
 import { ROWS_STALE_EVENT } from '../state/rowRefresh';
 import { usePageSSE } from './usePageSSE';
 import { useFlashCells } from './useFlashCells';
+import { useOwnEdits } from './useOwnEdits';   // T2596
+import { sameValue } from '../utils/rowSync';
 import { useAuth } from '../context/AuthContext';
 
 export function useRecordLiveSync({
@@ -43,20 +45,22 @@ export function useRecordLiveSync({
   const myBrIdRef = useRef(null);
   myBrIdRef.current = user?.baserow_user_id ?? null;
 
-  // own-edit fieldIds -> suppress the next SSE flash (cleared ~5s after the write)
-  const ownPatchedRef = useRef(new Set());
+  // own-edit fieldIds -> suppress the next SSE flash (cleared ~5s after the write).
+  // T2596: a value held back in that time is read again at its end.
+  const refreshRef = useRef(() => false);
+  const own = useOwnEdits(() => refreshRef.current());
   const markOwnPatch = useCallback((titles) => {
     const sm = schemaMapRef.current || {};
     for (const _t of titles) {
       const _fid = Object.keys(sm).find(f => sm[f]?.title === _t);
-      if (_fid) { ownPatchedRef.current.add(_fid); setTimeout(() => ownPatchedRef.current.delete(_fid), 5000); }
+      if (_fid) own.mark(_fid);
     }
-  }, [schemaMapRef]);
+  }, [schemaMapRef, own]);
 
   // T701: the row on screen, for answers that arrive after a no-remount row switch.
   // The own-edit marks belong to the row they were made on, so they go with it.
   const shownRef = useRef(rowId);
-  useEffect(() => { shownRef.current = rowId; ownPatchedRef.current.clear(); }, [tableId, rowId]);
+  useEffect(() => { shownRef.current = rowId; own.clear(); }, [tableId, rowId, own]);
 
   const { flashed, flash } = useFlashCells();
 
@@ -65,10 +69,9 @@ export function useRecordLiveSync({
   useEffect(() => { onRecordRef.current = onRecord; });
 
   const { lastEvent } = usePageSSE(pageId, tableId ? [String(tableId)] : []);
-  useEffect(() => {
-    if (!tableId || !rowId) return;
-    if (busyRef?.current) return;
-    if (Number(lastEvent?.table) !== Number(tableId)) return;
+  const refresh = () => {
+    if (!tableId || !rowId) return true;
+    if (busyRef?.current) return false;
     getBrRecord(tableId, rowId, pageId, widgetId).then(rec => {
       if (shownRef.current !== rowId) return;   // the previous record's answer: showing it would put its values under this one
       const prev = recordRef.current, sm = schemaMapRef.current || {};
@@ -80,10 +83,7 @@ export function useRecordLiveSync({
         const keys = [];
         for (const fid in sm) {
           const t = sm[fid]?.title; if (!t) continue;
-          const a = prev[t], b = rec[t];
-          if (a === b) continue;
-          try { if (JSON.stringify(a) === JSON.stringify(b)) continue; } catch (_e) {}
-          if (!ownPatchedRef.current.has(fid)) keys.push(fid);
+          if (!own.has(fid) && !sameValue(prev[t], rec[t])) keys.push(fid);
         }
         if (keys.length) flash(keys);
       }
@@ -95,15 +95,22 @@ export function useRecordLiveSync({
       // field still marked own-patched; the fetched value takes over once that
       // field's own echo lands and the mark expires (~5s after the last edit).
       let next = rec;
-      if (rec && prev && ownPatchedRef.current.size) {
+      if (rec && prev && own.size) {
         next = { ...rec };
-        for (const fid of ownPatchedRef.current) {
+        for (const fid of own) {
           const t = sm[fid]?.title;
-          if (t && t in prev) next[t] = prev[t];
+          if (!t || !(t in prev)) continue;
+          if (!sameValue(prev[t], rec[t])) own.hold(fid);
+          next[t] = prev[t];
         }
       }
       onRecordRef.current?.(next);
     }).catch(() => {});
+    return true;
+  };
+  useEffect(() => { refreshRef.current = refresh; });
+  useEffect(() => {
+    if (Number(lastEvent?.table) === Number(tableId) && !refresh()) own.holdAll();
   }, [lastEvent]); // eslint-disable-line
 
   // T136 fix: a data-undo replay is authoritative -- it must punch through the
@@ -120,13 +127,13 @@ export function useRecordLiveSync({
     const onStale = (e) => {
       const rows = e?.detail?.rows || [];
       if (!rows.some(r => Number(r.tableId) === Number(tableId) && String(r.rowId) === String(rowId))) return;
-      ownPatchedRef.current.clear();
+      own.clear();
       invalidateRecord(tableId, rowId);
       getBrRecord(tableId, rowId, pageId, widgetId).then(rec => { if (shownRef.current === rowId) onRecordRef.current?.(rec); }).catch(() => {});
     };
     window.addEventListener(ROWS_STALE_EVENT, onStale);
     return () => window.removeEventListener(ROWS_STALE_EVENT, onStale);
-  }, [tableId, rowId, pageId, widgetId]);
+  }, [tableId, rowId, pageId, widgetId, own]);
 
   return { flashed, markOwnPatch };
 }

@@ -61,7 +61,10 @@ export function rebaseRowsOntoLive(snapshot, live) {
 // the change-flash, never to protect the value. If the write already landed the
 // payload carries the same value and this is a no-op; if the write FAILED the
 // caller has already rolled the row back, so the preserved value is the old one.
-export function preserveOwnEdits(fresh, prev, ownPatchedKeys, dataKeyMap) {
+//
+// T2596: `onHeld(key)` hears of every cell whose fresh value was another one -- it may be older than my write, or
+// somebody else's newer one. Only a later read can tell, and the caller has to make it.
+export function preserveOwnEdits(fresh, prev, ownPatchedKeys, dataKeyMap, onHeld = null) {
   if (!Array.isArray(fresh) || !fresh.length) return fresh;
   if (!Array.isArray(prev) || !prev.length) return fresh;
   if (!ownPatchedKeys || !ownPatchedKeys.size || !dataKeyMap) return fresh;
@@ -86,6 +89,7 @@ export function preserveOwnEdits(fresh, prev, ownPatchedKeys, dataKeyMap) {
       // this column yet (phase-2 columns stream in). Copying an absent key would
       // blank a value the payload actually has.
       if (!key || !(key in old)) continue;
+      if (onHeld && !sameValue(r[key], old[key])) onHeld(String(id) + ':' + fid);
       if (row === r) row = { ...r };
       row[key] = old[key];
       changed = true;
@@ -93,6 +97,11 @@ export function preserveOwnEdits(fresh, prev, ownPatchedKeys, dataKeyMap) {
     return row;
   });
   return changed ? out : fresh;
+}
+
+export function sameValue(a, b) {
+  if (a === b) return true;
+  try { return JSON.stringify(a) === JSON.stringify(b); } catch (_e) { return false; }   // cyclic: treat as changed
 }
 
 // Which cells CHANGED between what is on screen and a fresh payload -- the input
@@ -117,11 +126,26 @@ export function changedCellKeys(fresh, prev, dataKeyMap, { myUserId, ownPatchedK
     if (myUserId != null && nr._lmb?.id === myUserId) continue;
     for (const fid in dataKeyMap) {
       const kk = dataKeyMap[fid];
-      const a = orow[kk], b = nr[kk];
-      if (a === b) continue;
-      try { if (JSON.stringify(a) === JSON.stringify(b)) continue; } catch (_e) { /* cyclic: treat as changed */ }
+      if (sameValue(orow[kk], nr[kk])) continue;
       if (!ownPatchedKeys?.has(String(rid) + ':' + fid)) keys.push(rid + ':' + fid);
     }
   }
   return keys;
+}
+
+// T2596: the row a write reads back right after its answer. Another write of mine still in the air (`alone` false):
+// this answer may be older than it, so my values stay. None: it is the truth of the server, and a value of
+// somebody else in it is news (`news` = the cells to light up; without my account id nobody can tell whose it is).
+export function landOwnRow(fresh, prev, own, dataKeyMap, { alone, myUserId }) {
+  if (!alone) return { row: preserveOwnEdits([fresh], prev, own, dataKeyMap, own.hold)[0], news: [] };
+  return { row: fresh, news: myUserId == null ? [] : changedCellKeys([fresh], prev, dataKeyMap, { myUserId }) };
+}
+
+// T2596: own-edit keys ("row:field") <-> the row event that reads or names them.
+export function rowsOfKeys(keys) {
+  return { changed: [...new Set(keys.map((k) => Number(k.split(':')[0])))], deleted: [] };
+}
+export function holdRowsOf(ev, own) {
+  const ids = ev.changed && new Set(ev.changed.map(String));
+  own.holdAll((k) => !ids || ids.has(k.split(':')[0]));
 }

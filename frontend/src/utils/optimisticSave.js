@@ -25,3 +25,12 @@ export function isDefiniteWriteFailure(err) {
     && err.status >= 400 && err.status < 500
     && !err.isDbError;
 }
+
+// T1000 S3: a write that ended in a timeout, a dropped connection or a gateway
+// error was NOT necessarily rejected. A >=200-row Baserow batch routinely
+// outlives the client's patience and commits anyway -- so "the request failed"
+// and "the data did not change" are different statements, and only the second
+// one justifies rolling optimistic values back. Anything with an explicit
+// status from our own API (422 validation, 403 permission) IS a real refusal.
+export const isWriteOutcomeUncertain = (err) =>
+  !!(err?.isTimeout || err?.isNetworkError || [502, 503, 504].includes(err?.status));
