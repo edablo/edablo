@@ -51,7 +51,7 @@ def check(today):
         need(k == offset(a['end']) and minute(a['end']) - minute(a['start']) == services[a['service'][0]]['minutes'], 'length is the service', today, i)
         need(team[who]['role'] == services[a['service'][0]]['done_by'], 'the role does the service', today, i)
         need((who, k) not in away, 'nobody works while absent', today, i)
-        need(k == 0 or clinic.WEEKDAYS[weekday:weekday + 1] and clinic.WEEKDAYS[weekday] in team[who]['days'], 'works that day', today, i)
+        need(clinic.WEEKDAYS[weekday] in team[who]['days'], 'works that day', today, i)
         need(a['status'] in (('done', 'missed', 'cancelled') if k < 0 else ('booked', 'confirmed') if k > 0 else
                              ('done', 'missed', 'cancelled', 'arrived', 'booked', 'confirmed')), 'status fits the day', today, (k, a['status']))
         need(-21 <= k <= 14, 'inside the window', today, k)
@@ -62,7 +62,11 @@ def check(today):
         need(all(x[1] <= y[0] for x, y in zip(times, times[1:])), f'no overlap: {key[0]}', today, key)
 
     now = Counter(a['status'] for a in ap if offset(a['start']) == 0)
-    need(sum(now.values()) >= 6, 'today is not empty', today, now)
+    for k in range(-2, 3):                      # whatever weekday it is, and for "me" (the first of the team) too
+        busy = Counter(a['practitioner'][0] for a in ap if offset(a['start']) == k and a['status'] != 'cancelled')
+        need(sum(busy.values()) >= (18 if k == 0 else 10), 'the days around today are full', today, (k, busy))
+        need(len(busy) >= (4 if k == 0 else 3), 'most of the team works', today, (k, busy))
+        need(busy[0] >= (4 if k == 0 else 3), 'my visits are full', today, (k, busy))
     need(now['arrived'] == 1, 'one patient is waiting', today, now)
     need(now['booked'] == 2, 'two are not confirmed', today, now)
     missed = Counter(a['patient'][0] for a in ap if a['status'] == 'missed')

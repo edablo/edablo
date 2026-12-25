@@ -35,18 +35,20 @@ def join(a, sep, b):
 
 # ------------------------------------------------------------------ the practice --
 
-# key, name, role, usual room (index), weekdays
+# The practice is open every day, and the days off are counted from today: the demo is looked at
+# on any day of the week, and today, tomorrow and yesterday must be full on each of them.
+# key, name, role, usual room (index), days off (days from today, repeated every week)
 TEAM = [
-    ('ellen', T('Ellen Marsh', 'Elena Marczak', 'Ellen Marsch', 'Elena Marín', 'Elena Marchi'), 'dentist', 0, (0, 1, 2, 3, 4)),
-    ('tom', T('Tom Reyes', 'Tomasz Rejman', 'Tom Reiss', 'Tomás Reyes', 'Tommaso Rei'), 'dentist', 1, (0, 1, 2, 3)),
-    ('nadia', T('Nadia Brandt', 'Nadia Brandt', 'Nadja Brandt', 'Nadia Blanco', 'Nadia Brandi'), 'dentist', 2, (1, 2, 3, 4, 5)),
-    ('ivy', T('Ivy Cole', 'Iwona Kolec', 'Iva Kohl', 'Iria Coll', 'Ivana Colli'), 'hygienist', 3, (0, 1, 2, 3, 4)),
-    ('jonas', T('Jonas Keller', 'Jonasz Keller', 'Jonas Keller', 'Jonás Calero', 'Giona Celli'), 'assistant', None, (0, 1, 2, 3, 4)),
-    ('mara', T('Mara Quinn', 'Marta Kwiatek', 'Mara Quint', 'Mara Quintana', 'Mara Quinti'), 'assistant', None, (1, 2, 3, 4, 5)),
-    ('rosa', T('Rosa Delgado', 'Róża Delikat', 'Rosa Delius', 'Rosa Delgado', 'Rosa Delgado'), 'reception', None, (0, 1, 2, 3, 4)),
-    ('helen', T('Helen Ward', 'Helena Warta', 'Helen Warth', 'Elena Guarda', 'Elena Guardi'), 'manager', None, (0, 1, 2, 3, 4)),
+    ('ellen', T('Ellen Marsh', 'Elena Marczak', 'Ellen Marsch', 'Elena Marín', 'Elena Marchi'), 'dentist', 0, (3, 4)),
+    ('tom', T('Tom Reyes', 'Tomasz Rejman', 'Tom Reiss', 'Tomás Reyes', 'Tommaso Rei'), 'dentist', 1, (3, 4)),
+    ('nadia', T('Nadia Brandt', 'Nadia Brandt', 'Nadja Brandt', 'Nadia Blanco', 'Nadia Brandi'), 'dentist', 2, (1, 5)),
+    ('ivy', T('Ivy Cole', 'Iwona Kolec', 'Iva Kohl', 'Iria Coll', 'Ivana Colli'), 'hygienist', 3, (2, 6)),
+    ('jonas', T('Jonas Keller', 'Jonasz Keller', 'Jonas Keller', 'Jonás Calero', 'Giona Celli'), 'assistant', None, (2, 3)),
+    ('mara', T('Mara Quinn', 'Marta Kwiatek', 'Mara Quint', 'Mara Quintana', 'Mara Quinti'), 'assistant', None, (5, 6)),
+    ('rosa', T('Rosa Delgado', 'Róża Delikat', 'Rosa Delius', 'Rosa Delgado', 'Rosa Delgado'), 'reception', None, (4, 5)),
+    ('helen', T('Helen Ward', 'Helena Warta', 'Helen Warth', 'Elena Guarda', 'Elena Guardi'), 'manager', None, (5, 6)),
 ]
-WEEKDAYS = ('mon', 'tue', 'wed', 'thu', 'fri', 'sat')
+WEEKDAYS = ('mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun')
 WHO = {t[0]: i for i, t in enumerate(TEAM)}
 
 # name, minutes, price, done by, weight, next visit after (months), category
@@ -162,10 +164,10 @@ def add_months(d, n):
 
 def absences(today):
     """[(who, first day, last day, kind, status, title)]"""
-    monday = today - today.weekday() * DAY
+    base = today - 4 * DAY
     hol, course = T('Holiday', 'Urlop', 'Urlaub', 'Vacaciones', 'Ferie'), T('Course', 'Szkolenie', 'Fortbildung', 'Curso', 'Corso')
     other = T('Day off', 'Dzień wolny', 'Freier Tag', 'Día libre', 'Giorno libero')
-    return [(WHO[who], monday + a * DAY, monday + b * DAY, kind, status, text) for who, a, b, kind, status, text in (
+    return [(WHO[who], base + a * DAY, base + b * DAY, kind, status, text) for who, a, b, kind, status, text in (
         ('tom', -21, -18, 'holiday', 'approved', hol), ('mara', -13, -11, 'course', 'approved', course),
         ('rosa', -7, -7, 'other', 'approved', other), ('nadia', 8, 11, 'course', 'approved', course),
         ('jonas', 9, 11, 'holiday', 'approved', hol), ('ivy', 28, 39, 'holiday', 'requested', hol),
@@ -178,26 +180,23 @@ def visits(today):
     month had to give so far: ([{day, start, end, who, room, service, status}], {month: minutes})"""
     R = random.Random(2593)
     away = {(who, a + i * DAY) for who, a, b, _k, st, _t in absences(today) if st == 'approved' for i in range((b - a).days + 1)}
-    closed_room = today - today.weekday() * DAY - 6 * DAY                 # room 3, last Tuesday
+    closed_room = today - 10 * DAY                                        # room 3, one day
     out, room_for = [], defaultdict(int)
     begin = dt.date(today.year - 1, today.month, 1)                       # twelve whole months
     for k in range((begin - today).days, AHEAD + 1):
         d = today + k * DAY
-        for who, (key, _name, role, room, days) in enumerate(TEAM):
+        for who, (_key, _name, role, room, off) in enumerate(TEAM):
             if room is None or (who, d) in away or (room == 2 and d == closed_room):
                 continue
-            # the practice is never closed on the day somebody looks at it
-            extra = k == 0 and d.weekday() >= 5 and key in ('ellen', 'ivy')
-            if d.weekday() not in days and not extra:
+            if k % 7 in off:
                 continue
-            short = d.weekday() >= 5
-            t, close = 9 * 60, (13 if short else 17) * 60
+            t, close = 9 * 60, 17 * 60
             if k <= 0:
-                room_for[d.year, d.month] += close - t - (0 if short else AFTER - NOON)
+                room_for[d.year, d.month] += close - t - (AFTER - NOON)
             # today is always a busy day, in August too
             fill = max(.9, SEASON[d.month]) if k == 0 else SEASON[d.month] * (1 if k < 0 else max(.25, 1 - k / 36))
             while t < close:
-                stop = close if short or t >= AFTER else NOON
+                stop = close if t >= AFTER else NOON
                 pool = [i for i, s in enumerate(SERVICES) if s[3] == role and t + s[1] <= stop]
                 if not pool:
                     if stop == close:
@@ -366,8 +365,8 @@ def rows(today):
     return {
         'patients': patients,
         'practitioners': [{'name': name, 'photo': f'team-{key}.jpg', 'role': role, 'email': f'{key}@willowlane.example' if i else '@me.email', 'phone': phone(900 + i), 'active': True,
-                           'days': [WEEKDAYS[d] for d in days], **({} if r is None else {'room': [r]})}
-                          for i, (key, name, role, r, days) in enumerate(TEAM)],
+                           'days': [WEEKDAYS[d] for d in sorted((today + k * DAY).weekday() for k in range(7) if k not in off)], **({} if r is None else {'room': [r]})}
+                          for i, (key, name, role, r, off) in enumerate(TEAM)],
         'rooms': [{'name': join(room, ' ', same(str(i + 1))), 'photo': f'room-{i + 1}.jpg', 'state': 'cleaning' if i == 1 else 'in_use'} for i in range(4)],
         'services': [{'name': s[0], 'minutes': s[1], 'price': s[2], 'category': s[6], 'done_by': s[3], 'offered': True,
                       **({'next_after': s[5]} if s[5] else {})} for s in SERVICES],

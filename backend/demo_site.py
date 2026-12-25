@@ -37,10 +37,11 @@ LANGS = ('en', 'pl', 'de', 'es', 'it')
 # `ready: False` keeps a demo off the start page until it is finished.
 DEMOS = (
     {'id': 'rental', 'template': 'rental', 'ready': True, 'dateShift': 'weeks', 'drawing': 'rental'},
-    {'id': 'property', 'template': 'property', 'ready': True, 'drawing': 'property'},
-    # its story follows the weekdays, so an old file moves by whole weeks
-    {'id': 'clinic', 'template': 'clinic', 'ready': True, 'dateShift': 'weeks', 'drawing': 'clinic'},
+    {'id': 'property', 'template': 'property', 'ready': True, 'dateShift': 'weeks', 'drawing': 'property'},
+    # open every day, so an old file follows today day by day
+    {'id': 'clinic', 'template': 'clinic', 'ready': True, 'dateShift': 'days', 'drawing': 'clinic'},
     {'id': 'retreat', 'template': 'retreat', 'ready': True, 'dateShift': 'weeks', 'drawing': 'retreat'},
+    {'id': 'kitchen', 'template': 'kitchen', 'ready': True, 'dateShift': 'weeks', 'drawing': 'kitchen'},
 )
 
 # The made-up person the widgets see as "me".
@@ -80,6 +81,7 @@ def _open_lists(node):
             node['typeConfig'].setdefault('allowDelete', True)
             # an export is made by the server, and this page has none
             node['typeConfig']['allowExport'] = False
+            node['typeConfig'].pop('pdf', None)
         for v in node.values():
             _open_lists(v)
     elif isinstance(node, list):
