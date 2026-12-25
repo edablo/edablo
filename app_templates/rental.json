@@ -1,0 +1,5889 @@
+{
+ "id": "rental",
+ "label": {
+  "en": "Equipment rental",
+  "pl": "Wypożyczalnia sprzętu",
+  "de": "Maschinenvermietung",
+  "es": "Alquiler de maquinaria",
+  "it": "Noleggio attrezzature"
+ },
+ "description": {
+  "en": "Bookings, hand-overs with photos and signature, service and invoices of a machine rental company - with five weeks of sample data.",
+  "pl": "Rezerwacje, protokoły ze zdjęciami i podpisem, serwis i faktury wypożyczalni maszyn - z pięcioma tygodniami przykładowych danych.",
+  "de": "Buchungen, Übergaben mit Fotos und Unterschrift, Wartung und Rechnungen einer Maschinenvermietung - mit fünf Wochen Beispieldaten.",
+  "es": "Reservas, entregas con fotos y firma, taller y facturas de una empresa de alquiler de maquinaria, con cinco semanas de datos de ejemplo.",
+  "it": "Prenotazioni, consegne con foto e firma, officina e fatture di un noleggio macchine, con cinque settimane di dati di esempio."
+ },
+ "category": "rental",
+ "icon": "CalendarClock",
+ "story": "rental",
+ "tables": [
+  {
+   "key": "customers",
+   "name": {
+    "en": "Customers",
+    "pl": "Klienci",
+    "de": "Kunden",
+    "es": "Clientes",
+    "it": "Clienti"
+   },
+   "primary": {
+    "key": "name",
+    "name": {
+     "en": "Name",
+     "pl": "Nazwa",
+     "de": "Name",
+     "es": "Nombre",
+     "it": "Nome"
+    }
+   },
+   "fields": [
+    {
+     "key": "type",
+     "name": {
+      "en": "Type",
+      "pl": "Typ",
+      "de": "Typ",
+      "es": "Tipo",
+      "it": "Tipo"
+     },
+     "type": "single_select",
+     "options": [
+      {
+       "id": "construction",
+       "label": {
+        "en": "Construction company",
+        "pl": "Firma budowlana",
+        "de": "Bauunternehmen",
+        "es": "Constructora",
+        "it": "Impresa edile"
+       },
+       "color": "orange"
+      },
+      {
+       "id": "installer",
+       "label": {
+        "en": "Installer",
+        "pl": "Instalator",
+        "de": "Installateur",
+        "es": "Instalador",
+        "it": "Installatore"
+       },
+       "color": "blue"
+      },
+      {
+       "id": "landscaping",
+       "label": {
+        "en": "Landscaping",
+        "pl": "Ogrodnictwo",
+        "de": "Gartenbau",
+        "es": "Paisajismo",
+        "it": "Giardinaggio"
+       },
+       "color": "green"
+      },
+      {
+       "id": "public",
+       "label": {
+        "en": "Public sector",
+        "pl": "Sektor publiczny",
+        "de": "Öffentliche Hand",
+        "es": "Sector público",
+        "it": "Ente pubblico"
+       },
+       "color": "purple"
+      },
+      {
+       "id": "private",
+       "label": {
+        "en": "Private person",
+        "pl": "Osoba prywatna",
+        "de": "Privatperson",
+        "es": "Particular",
+        "it": "Privato"
+       },
+       "color": "gray"
+      }
+     ]
+    },
+    {
+     "key": "city",
+     "name": {
+      "en": "City",
+      "pl": "Miasto",
+      "de": "Ort",
+      "es": "Ciudad",
+      "it": "Città"
+     },
+     "type": "text"
+    },
+    {
+     "key": "phone",
+     "name": {
+      "en": "Phone",
+      "pl": "Telefon",
+      "de": "Telefon",
+      "es": "Teléfono",
+      "it": "Telefono"
+     },
+     "type": "phone_number"
+    },
+    {
+     "key": "email",
+     "name": {
+      "en": "E-mail",
+      "pl": "E-mail",
+      "de": "E-Mail",
+      "es": "Correo",
+      "it": "E-mail"
+     },
+     "type": "email"
+    },
+    {
+     "key": "adviser",
+     "name": {
+      "en": "Adviser",
+      "pl": "Opiekun",
+      "de": "Berater",
+      "es": "Asesor",
+      "it": "Referente"
+     },
+     "type": "link_row",
+     "to": "team",
+     "reverse": {
+      "key": "customers",
+      "name": {
+       "en": "Customers",
+       "pl": "Klienci",
+       "de": "Kunden",
+       "es": "Clientes",
+       "it": "Clienti"
+      }
+     }
+    },
+    {
+     "key": "credit_limit",
+     "name": {
+      "en": "Credit limit",
+      "pl": "Limit kredytowy",
+      "de": "Kreditlimit",
+      "es": "Límite de crédito",
+      "it": "Limite di credito"
+     },
+     "type": "number",
+     "money": true,
+     "decimals": 0
+    },
+    {
+     "key": "status",
+     "name": {
+      "en": "Status",
+      "pl": "Status",
+      "de": "Status",
+      "es": "Estado",
+      "it": "Stato"
+     },
+     "type": "single_select",
+     "options": [
+      {
+       "id": "active",
+       "label": {
+        "en": "Active",
+        "pl": "Aktywny",
+        "de": "Aktiv",
+        "es": "Activo",
+        "it": "Attivo"
+       },
+       "color": "green"
+      },
+      {
+       "id": "on_hold",
+       "label": {
+        "en": "On hold",
+        "pl": "Wstrzymany",
+        "de": "Pausiert",
+        "es": "En espera",
+        "it": "Sospeso"
+       },
+       "color": "yellow"
+      },
+      {
+       "id": "blocked",
+       "label": {
+        "en": "Blocked",
+        "pl": "Zablokowany",
+        "de": "Gesperrt",
+        "es": "Bloqueado",
+        "it": "Bloccato"
+       },
+       "color": "red"
+      }
+     ],
+     "settings": {
+      "default": "active"
+     }
+    },
+    {
+     "key": "notes",
+     "name": {
+      "en": "Notes",
+      "pl": "Uwagi",
+      "de": "Notizen",
+      "es": "Notas",
+      "it": "Note"
+     },
+     "type": "long_text"
+    },
+    {
+     "key": "rental_count",
+     "name": {
+      "en": "Number of bookings",
+      "pl": "Liczba rezerwacji",
+      "de": "Anzahl Buchungen",
+      "es": "Número de reservas",
+      "it": "Numero di prenotazioni"
+     },
+     "type": "count",
+     "through": "rentals"
+    },
+    {
+     "key": "balance",
+     "name": {
+      "en": "Open balance",
+      "pl": "Do zapłaty",
+      "de": "Offener Betrag",
+      "es": "Saldo pendiente",
+      "it": "Saldo aperto"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "sum({invoices.open})",
+     "money": true
+    },
+    {
+     "key": "credit_used",
+     "name": {
+      "en": "Credit used",
+      "pl": "Wykorzystany limit",
+      "de": "Kredit genutzt",
+      "es": "Crédito usado",
+      "it": "Credito usato"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "if({credit_limit} > 0, round({balance} * 100 / greatest({credit_limit}, 1), 0), 0)",
+     "suffix": "%"
+    }
+   ]
+  },
+  {
+   "key": "team",
+   "name": {
+    "en": "Team",
+    "pl": "Zespół",
+    "de": "Team",
+    "es": "Equipo",
+    "it": "Squadra"
+   },
+   "primary": {
+    "key": "name",
+    "name": {
+     "en": "Name",
+     "pl": "Nazwa",
+     "de": "Name",
+     "es": "Nombre",
+     "it": "Nome"
+    }
+   },
+   "fields": [
+    {
+     "key": "photo",
+     "name": {
+      "en": "Photo",
+      "pl": "Zdjęcie",
+      "de": "Foto",
+      "es": "Foto",
+      "it": "Foto"
+     },
+     "type": "file"
+    },
+    {
+     "key": "job",
+     "name": {
+      "en": "Job",
+      "pl": "Stanowisko",
+      "de": "Aufgabe",
+      "es": "Puesto",
+      "it": "Mansione"
+     },
+     "type": "single_select",
+     "options": [
+      {
+       "id": "manager",
+       "label": {
+        "en": "Manager",
+        "pl": "Kierownik",
+        "de": "Leitung",
+        "es": "Dirección",
+        "it": "Responsabile"
+       },
+       "color": "purple"
+      },
+      {
+       "id": "office",
+       "label": {
+        "en": "Office",
+        "pl": "Biuro",
+        "de": "Büro",
+        "es": "Oficina",
+        "it": "Ufficio"
+       },
+       "color": "blue"
+      },
+      {
+       "id": "yard",
+       "label": {
+        "en": "Yard",
+        "pl": "Plac",
+        "de": "Hof",
+        "es": "Patio",
+        "it": "Piazzale"
+       },
+       "color": "orange"
+      },
+      {
+       "id": "mechanic",
+       "label": {
+        "en": "Mechanic",
+        "pl": "Mechanik",
+        "de": "Mechaniker",
+        "es": "Mecánico",
+        "it": "Meccanico"
+       },
+       "color": "green"
+      }
+     ]
+    },
+    {
+     "key": "yard",
+     "name": {
+      "en": "Yard",
+      "pl": "Plac",
+      "de": "Hof",
+      "es": "Patio",
+      "it": "Piazzale"
+     },
+     "type": "single_select",
+     "options": [
+      {
+       "id": "north",
+       "label": {
+        "en": "North yard",
+        "pl": "Plac północny",
+        "de": "Nordhof",
+        "es": "Patio norte",
+        "it": "Piazzale nord"
+       },
+       "color": "blue"
+      },
+      {
+       "id": "south",
+       "label": {
+        "en": "South yard",
+        "pl": "Plac południowy",
+        "de": "Südhof",
+        "es": "Patio sur",
+        "it": "Piazzale sud"
+       },
+       "color": "orange"
+      }
+     ]
+    },
+    {
+     "key": "phone",
+     "name": {
+      "en": "Phone",
+      "pl": "Telefon",
+      "de": "Telefon",
+      "es": "Teléfono",
+      "it": "Telefono"
+     },
+     "type": "phone_number"
+    },
+    {
+     "key": "email",
+     "name": {
+      "en": "E-mail",
+      "pl": "E-mail",
+      "de": "E-Mail",
+      "es": "Correo",
+      "it": "E-mail"
+     },
+     "type": "email"
+    },
+    {
+     "key": "started",
+     "name": {
+      "en": "Started on",
+      "pl": "Pracuje od",
+      "de": "Dabei seit",
+      "es": "Empezó el",
+      "it": "In servizio dal"
+     },
+     "type": "date",
+     "format": "EU"
+    }
+   ]
+  },
+  {
+   "key": "equipment",
+   "name": {
+    "en": "Machines",
+    "pl": "Maszyny",
+    "de": "Maschinen",
+    "es": "Máquinas",
+    "it": "Macchine"
+   },
+   "primary": {
+    "key": "name",
+    "name": {
+     "en": "Machine",
+     "pl": "Maszyna",
+     "de": "Maschine",
+     "es": "Máquina",
+     "it": "Macchina"
+    }
+   },
+   "fields": [
+    {
+     "key": "photo",
+     "name": {
+      "en": "Photo",
+      "pl": "Zdjęcie",
+      "de": "Foto",
+      "es": "Foto",
+      "it": "Foto"
+     },
+     "type": "file"
+    },
+    {
+     "key": "code",
+     "name": {
+      "en": "Code",
+      "pl": "Kod",
+      "de": "Code",
+      "es": "Código",
+      "it": "Codice"
+     },
+     "type": "text"
+    },
+    {
+     "key": "category",
+     "name": {
+      "en": "Category",
+      "pl": "Kategoria",
+      "de": "Kategorie",
+      "es": "Categoría",
+      "it": "Categoria"
+     },
+     "type": "single_select",
+     "options": [
+      {
+       "id": "earth",
+       "label": {
+        "en": "Earthmoving",
+        "pl": "Roboty ziemne",
+        "de": "Erdbau",
+        "es": "Movimiento de tierras",
+        "it": "Movimento terra"
+       },
+       "color": "orange"
+      },
+      {
+       "id": "height",
+       "label": {
+        "en": "Working at height",
+        "pl": "Praca na wysokości",
+        "de": "Höhenarbeit",
+        "es": "Trabajo en altura",
+        "it": "Lavori in quota"
+       },
+       "color": "blue"
+      },
+      {
+       "id": "compaction",
+       "label": {
+        "en": "Compaction",
+        "pl": "Zagęszczanie",
+        "de": "Verdichtung",
+        "es": "Compactación",
+        "it": "Compattazione"
+       },
+       "color": "brown"
+      },
+      {
+       "id": "building",
+       "label": {
+        "en": "Concrete and tools",
+        "pl": "Beton i narzędzia",
+        "de": "Beton und Werkzeug",
+        "es": "Hormigón y herramientas",
+        "it": "Calcestruzzo e utensili"
+       },
+       "color": "purple"
+      },
+      {
+       "id": "power",
+       "label": {
+        "en": "Power and climate",
+        "pl": "Energia i klimat",
+        "de": "Strom und Klima",
+        "es": "Energía y clima",
+        "it": "Energia e clima"
+       },
+       "color": "yellow"
+      }
+     ]
+    },
+    {
+     "key": "maker",
+     "name": {
+      "en": "Maker and model",
+      "pl": "Producent i model",
+      "de": "Hersteller und Modell",
+      "es": "Marca y modelo",
+      "it": "Marca e modello"
+     },
+     "type": "text"
+    },
+    {
+     "key": "year",
+     "name": {
+      "en": "Year built",
+      "pl": "Rok produkcji",
+      "de": "Baujahr",
+      "es": "Año",
+      "it": "Anno"
+     },
+     "type": "number"
+    },
+    {
+     "key": "yard",
+     "name": {
+      "en": "Yard",
+      "pl": "Plac",
+      "de": "Hof",
+      "es": "Patio",
+      "it": "Piazzale"
+     },
+     "type": "single_select",
+     "options": [
+      {
+       "id": "north",
+       "label": {
+        "en": "North yard",
+        "pl": "Plac północny",
+        "de": "Nordhof",
+        "es": "Patio norte",
+        "it": "Piazzale nord"
+       },
+       "color": "blue"
+      },
+      {
+       "id": "south",
+       "label": {
+        "en": "South yard",
+        "pl": "Plac południowy",
+        "de": "Südhof",
+        "es": "Patio sur",
+        "it": "Piazzale sud"
+       },
+       "color": "orange"
+      }
+     ]
+    },
+    {
+     "key": "status",
+     "name": {
+      "en": "Status",
+      "pl": "Status",
+      "de": "Status",
+      "es": "Estado",
+      "it": "Stato"
+     },
+     "type": "single_select",
+     "options": [
+      {
+       "id": "available",
+       "label": {
+        "en": "Available",
+        "pl": "Dostępna",
+        "de": "Verfügbar",
+        "es": "Disponible",
+        "it": "Disponibile"
+       },
+       "color": "green"
+      },
+      {
+       "id": "out",
+       "label": {
+        "en": "Out on hire",
+        "pl": "Wynajęta",
+        "de": "Vermietet",
+        "es": "Alquilada",
+        "it": "A noleggio"
+       },
+       "color": "blue"
+      },
+      {
+       "id": "service",
+       "label": {
+        "en": "In service",
+        "pl": "W serwisie",
+        "de": "In Wartung",
+        "es": "En taller",
+        "it": "In officina"
+       },
+       "color": "orange"
+      }
+     ],
+     "settings": {
+      "default": "available"
+     }
+    },
+    {
+     "key": "rate",
+     "name": {
+      "en": "Daily rate",
+      "pl": "Stawka dzienna",
+      "de": "Tagessatz",
+      "es": "Tarifa diaria",
+      "it": "Tariffa giornaliera"
+     },
+     "type": "number",
+     "money": true
+    },
+    {
+     "key": "deposit",
+     "name": {
+      "en": "Deposit",
+      "pl": "Kaucja",
+      "de": "Kaution",
+      "es": "Fianza",
+      "it": "Cauzione"
+     },
+     "type": "number",
+     "money": true,
+     "decimals": 0
+    },
+    {
+     "key": "worth",
+     "name": {
+      "en": "Replacement value",
+      "pl": "Wartość odtworzeniowa",
+      "de": "Wiederbeschaffungswert",
+      "es": "Valor de reposición",
+      "it": "Valore di sostituzione"
+     },
+     "type": "number",
+     "money": true,
+     "decimals": 0
+    },
+    {
+     "key": "meter_start",
+     "name": {
+      "en": "Hour meter at start",
+      "pl": "Licznik na początku",
+      "de": "Zählerstand am Anfang",
+      "es": "Horómetro inicial",
+      "it": "Contaore iniziale"
+     },
+     "type": "number",
+     "decimals": 1,
+     "suffix": "h"
+    },
+    {
+     "key": "interval",
+     "name": {
+      "en": "Service every",
+      "pl": "Przegląd co",
+      "de": "Wartung alle",
+      "es": "Mantenimiento cada",
+      "it": "Tagliando ogni"
+     },
+     "type": "number",
+     "suffix": "h"
+    },
+    {
+     "key": "last_service",
+     "name": {
+      "en": "Last service at",
+      "pl": "Ostatni przegląd przy",
+      "de": "Letzte Wartung bei",
+      "es": "Último mantenimiento a",
+      "it": "Ultimo tagliando a"
+     },
+     "type": "number",
+     "decimals": 1,
+     "suffix": "h"
+    },
+    {
+     "key": "inspection_until",
+     "name": {
+      "en": "Inspection valid until",
+      "pl": "Badanie ważne do",
+      "de": "Prüfung gültig bis",
+      "es": "Inspección válida hasta",
+      "it": "Verifica valida fino al"
+     },
+     "type": "date",
+     "format": "EU"
+    },
+    {
+     "key": "meter",
+     "name": {
+      "en": "Hour meter",
+      "pl": "Licznik godzin",
+      "de": "Betriebsstunden",
+      "es": "Horómetro",
+      "it": "Contaore"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "if(isblank({interval}), 0, greatest({meter_start}, max({handovers.hours_in})))",
+     "decimals": 1,
+     "suffix": "h"
+    },
+    {
+     "key": "to_service",
+     "name": {
+      "en": "Hours to next service",
+      "pl": "Godziny do przeglądu",
+      "de": "Stunden bis zur Wartung",
+      "es": "Horas hasta el mantenimiento",
+      "it": "Ore al prossimo tagliando"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "if(isblank({interval}), 0, round(greatest({last_service}, max({service.interval_meter})) + {interval} - {meter}, 1))",
+     "decimals": 1,
+     "suffix": "h"
+    },
+    {
+     "key": "rental_count",
+     "name": {
+      "en": "Number of bookings",
+      "pl": "Liczba rezerwacji",
+      "de": "Anzahl Buchungen",
+      "es": "Número de reservas",
+      "it": "Numero di prenotazioni"
+     },
+     "type": "count",
+     "through": "rentals"
+    }
+   ]
+  },
+  {
+   "key": "rentals",
+   "name": {
+    "en": "Bookings",
+    "pl": "Rezerwacje",
+    "de": "Buchungen",
+    "es": "Reservas",
+    "it": "Prenotazioni"
+   },
+   "primary": {
+    "key": "name",
+    "name": {
+     "en": "Booking",
+     "pl": "Rezerwacja",
+     "de": "Buchung",
+     "es": "Reserva",
+     "it": "Prenotazione"
+    }
+   },
+   "fields": [
+    {
+     "key": "nr",
+     "name": {
+      "en": "No.",
+      "pl": "Nr",
+      "de": "Nr.",
+      "es": "N.º",
+      "it": "N."
+     },
+     "type": "autonumber"
+    },
+    {
+     "key": "customer",
+     "name": {
+      "en": "Customer",
+      "pl": "Klient",
+      "de": "Kunde",
+      "es": "Cliente",
+      "it": "Cliente"
+     },
+     "type": "link_row",
+     "to": "customers",
+     "reverse": {
+      "key": "rentals",
+      "name": {
+       "en": "Bookings",
+       "pl": "Rezerwacje",
+       "de": "Buchungen",
+       "es": "Reservas",
+       "it": "Prenotazioni"
+      }
+     }
+    },
+    {
+     "key": "contact",
+     "name": {
+      "en": "Ordered by",
+      "pl": "Zamówił",
+      "de": "Bestellt von",
+      "es": "Pedido por",
+      "it": "Ordinato da"
+     },
+     "type": "text"
+    },
+    {
+     "key": "equipment",
+     "name": {
+      "en": "Machine",
+      "pl": "Maszyna",
+      "de": "Maschine",
+      "es": "Máquina",
+      "it": "Macchina"
+     },
+     "type": "link_row",
+     "to": "equipment",
+     "reverse": {
+      "key": "rentals",
+      "name": {
+       "en": "Bookings",
+       "pl": "Rezerwacje",
+       "de": "Buchungen",
+       "es": "Reservas",
+       "it": "Prenotazioni"
+      }
+     }
+    },
+    {
+     "key": "booked_on",
+     "name": {
+      "en": "Booked on",
+      "pl": "Zarezerwowano",
+      "de": "Gebucht am",
+      "es": "Reservado el",
+      "it": "Prenotato il"
+     },
+     "type": "date",
+     "format": "EU"
+    },
+    {
+     "key": "date_from",
+     "name": {
+      "en": "From",
+      "pl": "Od",
+      "de": "Von",
+      "es": "Desde",
+      "it": "Dal"
+     },
+     "type": "date",
+     "format": "EU"
+    },
+    {
+     "key": "date_to",
+     "name": {
+      "en": "To",
+      "pl": "Do",
+      "de": "Bis",
+      "es": "Hasta",
+      "it": "Al"
+     },
+     "type": "date",
+     "format": "EU"
+    },
+    {
+     "key": "status",
+     "name": {
+      "en": "Status",
+      "pl": "Status",
+      "de": "Status",
+      "es": "Estado",
+      "it": "Stato"
+     },
+     "type": "single_select",
+     "options": [
+      {
+       "id": "reserved",
+       "label": {
+        "en": "Reserved",
+        "pl": "Zarezerwowana",
+        "de": "Reserviert",
+        "es": "Reservada",
+        "it": "Prenotata"
+       },
+       "color": "yellow"
+      },
+      {
+       "id": "out",
+       "label": {
+        "en": "Out",
+        "pl": "Wydana",
+        "de": "Unterwegs",
+        "es": "Entregada",
+        "it": "Consegnata"
+       },
+       "color": "blue"
+      },
+      {
+       "id": "returned",
+       "label": {
+        "en": "Returned",
+        "pl": "Zwrócona",
+        "de": "Zurück",
+        "es": "Devuelta",
+        "it": "Rientrata"
+       },
+       "color": "purple"
+      },
+      {
+       "id": "invoiced",
+       "label": {
+        "en": "Invoiced",
+        "pl": "Zafakturowana",
+        "de": "Berechnet",
+        "es": "Facturada",
+        "it": "Fatturata"
+       },
+       "color": "green"
+      },
+      {
+       "id": "cancelled",
+       "label": {
+        "en": "Cancelled",
+        "pl": "Anulowana",
+        "de": "Storniert",
+        "es": "Cancelada",
+        "it": "Annullata"
+       },
+       "color": "gray"
+      }
+     ],
+     "settings": {
+      "default": "reserved"
+     }
+    },
+    {
+     "key": "rate",
+     "name": {
+      "en": "Daily rate",
+      "pl": "Stawka dzienna",
+      "de": "Tagessatz",
+      "es": "Tarifa diaria",
+      "it": "Tariffa giornaliera"
+     },
+     "type": "number",
+     "money": true
+    },
+    {
+     "key": "discount",
+     "name": {
+      "en": "Discount",
+      "pl": "Rabat",
+      "de": "Rabatt",
+      "es": "Descuento",
+      "it": "Sconto"
+     },
+     "type": "number",
+     "suffix": "%"
+    },
+    {
+     "key": "transport",
+     "name": {
+      "en": "Transport",
+      "pl": "Transport",
+      "de": "Transport",
+      "es": "Transporte",
+      "it": "Trasporto"
+     },
+     "type": "single_select",
+     "options": [
+      {
+       "id": "collect",
+       "label": {
+        "en": "Customer collects",
+        "pl": "Odbiór własny",
+        "de": "Selbstabholung",
+        "es": "Recoge el cliente",
+        "it": "Ritiro del cliente"
+       },
+       "color": "gray"
+      },
+      {
+       "id": "delivery",
+       "label": {
+        "en": "Delivery",
+        "pl": "Dowóz",
+        "de": "Lieferung",
+        "es": "Entrega",
+        "it": "Consegna"
+       },
+       "color": "blue"
+      },
+      {
+       "id": "both",
+       "label": {
+        "en": "Delivery and pickup",
+        "pl": "Dowóz i odbiór",
+        "de": "Lieferung und Abholung",
+        "es": "Entrega y recogida",
+        "it": "Consegna e ritiro"
+       },
+       "color": "green"
+      }
+     ]
+    },
+    {
+     "key": "transport_fee",
+     "name": {
+      "en": "Transport fee",
+      "pl": "Koszt transportu",
+      "de": "Transportkosten",
+      "es": "Coste del transporte",
+      "it": "Costo del trasporto"
+     },
+     "type": "number",
+     "money": true
+    },
+    {
+     "key": "adviser",
+     "name": {
+      "en": "Adviser",
+      "pl": "Opiekun",
+      "de": "Berater",
+      "es": "Asesor",
+      "it": "Referente"
+     },
+     "type": "link_row",
+     "to": "team",
+     "reverse": {
+      "key": "rentals",
+      "name": {
+       "en": "Bookings",
+       "pl": "Rezerwacje",
+       "de": "Buchungen",
+       "es": "Reservas",
+       "it": "Prenotazioni"
+      }
+     }
+    },
+    {
+     "key": "notes",
+     "name": {
+      "en": "Notes",
+      "pl": "Uwagi",
+      "de": "Notizen",
+      "es": "Notas",
+      "it": "Note"
+     },
+     "type": "long_text"
+    },
+    {
+     "key": "days",
+     "name": {
+      "en": "Days",
+      "pl": "Dni",
+      "de": "Tage",
+      "es": "Días",
+      "it": "Giorni"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "date_diff('dd', {date_from}, {date_to}) + 1"
+    },
+    {
+     "key": "value",
+     "name": {
+      "en": "Value",
+      "pl": "Wartość",
+      "de": "Wert",
+      "es": "Importe",
+      "it": "Valore"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "round({days} * {rate} * (100 - {discount}) / 100, 2)",
+     "money": true
+    },
+    {
+     "key": "late",
+     "name": {
+      "en": "Overdue",
+      "pl": "Po terminie",
+      "de": "Überfällig",
+      "es": "Con retraso",
+      "it": "In ritardo"
+     },
+     "type": "formula",
+     "result": "boolean",
+     "formula": "and({status} = {status:out}, {date_to} < today())"
+    },
+    {
+     "key": "invoiced",
+     "name": {
+      "en": "Invoiced net",
+      "pl": "Zafakturowano netto",
+      "de": "Netto berechnet",
+      "es": "Facturado neto",
+      "it": "Fatturato netto"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "sum({invoices.net})",
+     "money": true
+    }
+   ]
+  },
+  {
+   "key": "handovers",
+   "name": {
+    "en": "Hand-overs",
+    "pl": "Protokoły",
+    "de": "Übergaben",
+    "es": "Entregas",
+    "it": "Consegne"
+   },
+   "primary": {
+    "key": "name",
+    "name": {
+     "en": "Document",
+     "pl": "Dokument",
+     "de": "Dokument",
+     "es": "Documento",
+     "it": "Documento"
+    }
+   },
+   "fields": [
+    {
+     "key": "rental",
+     "name": {
+      "en": "Booking",
+      "pl": "Rezerwacja",
+      "de": "Buchung",
+      "es": "Reserva",
+      "it": "Prenotazione"
+     },
+     "type": "link_row",
+     "to": "rentals",
+     "reverse": {
+      "key": "handovers",
+      "name": {
+       "en": "Hand-overs",
+       "pl": "Protokoły",
+       "de": "Übergaben",
+       "es": "Entregas",
+       "it": "Consegne"
+      }
+     }
+    },
+    {
+     "key": "equipment",
+     "name": {
+      "en": "Machine",
+      "pl": "Maszyna",
+      "de": "Maschine",
+      "es": "Máquina",
+      "it": "Macchina"
+     },
+     "type": "link_row",
+     "to": "equipment",
+     "reverse": {
+      "key": "handovers",
+      "name": {
+       "en": "Hand-overs",
+       "pl": "Protokoły",
+       "de": "Übergaben",
+       "es": "Entregas",
+       "it": "Consegne"
+      }
+     }
+    },
+    {
+     "key": "customer",
+     "name": {
+      "en": "Customer",
+      "pl": "Klient",
+      "de": "Kunde",
+      "es": "Cliente",
+      "it": "Cliente"
+     },
+     "type": "link_row",
+     "to": "customers",
+     "reverse": {
+      "key": "handovers",
+      "name": {
+       "en": "Hand-overs",
+       "pl": "Protokoły",
+       "de": "Übergaben",
+       "es": "Entregas",
+       "it": "Consegne"
+      }
+     }
+    },
+    {
+     "key": "out_at",
+     "name": {
+      "en": "Handed over on",
+      "pl": "Wydano",
+      "de": "Übergeben am",
+      "es": "Entregada el",
+      "it": "Consegnata il"
+     },
+     "type": "date",
+     "format": "EU",
+     "time": true
+    },
+    {
+     "key": "out_by",
+     "name": {
+      "en": "Handed over by",
+      "pl": "Wydał",
+      "de": "Übergeben von",
+      "es": "Entregada por",
+      "it": "Consegnata da"
+     },
+     "type": "link_row",
+     "to": "team",
+     "reverse": {
+      "key": "handed_out",
+      "name": {
+       "en": "Handed over",
+       "pl": "Wydania",
+       "de": "Übergeben",
+       "es": "Entregadas",
+       "it": "Consegnate"
+      }
+     }
+    },
+    {
+     "key": "hours_out",
+     "name": {
+      "en": "Hours out",
+      "pl": "Licznik przy wydaniu",
+      "de": "Stunden bei Ausgabe",
+      "es": "Horas a la salida",
+      "it": "Ore all'uscita"
+     },
+     "type": "number",
+     "decimals": 1,
+     "suffix": "h"
+    },
+    {
+     "key": "fuel_out",
+     "name": {
+      "en": "Fuel out",
+      "pl": "Paliwo przy wydaniu",
+      "de": "Tank bei Ausgabe",
+      "es": "Combustible a la salida",
+      "it": "Carburante all'uscita"
+     },
+     "type": "single_select",
+     "options": [
+      {
+       "id": "full",
+       "label": {
+        "en": "Full",
+        "pl": "Pełny",
+        "de": "Voll",
+        "es": "Lleno",
+        "it": "Pieno"
+       },
+       "color": "green"
+      },
+      {
+       "id": "three_quarters",
+       "label": {
+        "en": "3/4",
+        "pl": "3/4",
+        "de": "3/4",
+        "es": "3/4",
+        "it": "3/4"
+       },
+       "color": "light-green"
+      },
+      {
+       "id": "half",
+       "label": {
+        "en": "1/2",
+        "pl": "1/2",
+        "de": "1/2",
+        "es": "1/2",
+        "it": "1/2"
+       },
+       "color": "yellow"
+      }
+     ]
+    },
+    {
+     "key": "photos_out",
+     "name": {
+      "en": "Photos out",
+      "pl": "Zdjęcia przy wydaniu",
+      "de": "Fotos bei Ausgabe",
+      "es": "Fotos a la salida",
+      "it": "Foto all'uscita"
+     },
+     "type": "file"
+    },
+    {
+     "key": "in_at",
+     "name": {
+      "en": "Returned on",
+      "pl": "Zwrócono",
+      "de": "Zurück am",
+      "es": "Devuelta el",
+      "it": "Rientrata il"
+     },
+     "type": "date",
+     "format": "EU",
+     "time": true
+    },
+    {
+     "key": "in_by",
+     "name": {
+      "en": "Taken back by",
+      "pl": "Przyjął",
+      "de": "Angenommen von",
+      "es": "Recibida por",
+      "it": "Ritirata da"
+     },
+     "type": "link_row",
+     "to": "team",
+     "reverse": {
+      "key": "taken_back",
+      "name": {
+       "en": "Taken back",
+       "pl": "Przyjęcia",
+       "de": "Angenommen",
+       "es": "Recibidas",
+       "it": "Ritirate"
+      }
+     }
+    },
+    {
+     "key": "hours_in",
+     "name": {
+      "en": "Hours in",
+      "pl": "Licznik przy zwrocie",
+      "de": "Stunden bei Rückgabe",
+      "es": "Horas a la vuelta",
+      "it": "Ore al rientro"
+     },
+     "type": "number",
+     "decimals": 1,
+     "suffix": "h"
+    },
+    {
+     "key": "fuel_in",
+     "name": {
+      "en": "Fuel in",
+      "pl": "Paliwo przy zwrocie",
+      "de": "Tank bei Rückgabe",
+      "es": "Combustible a la vuelta",
+      "it": "Carburante al rientro"
+     },
+     "type": "single_select",
+     "options": [
+      {
+       "id": "full",
+       "label": {
+        "en": "Full",
+        "pl": "Pełny",
+        "de": "Voll",
+        "es": "Lleno",
+        "it": "Pieno"
+       },
+       "color": "green"
+      },
+      {
+       "id": "three_quarters",
+       "label": {
+        "en": "3/4",
+        "pl": "3/4",
+        "de": "3/4",
+        "es": "3/4",
+        "it": "3/4"
+       },
+       "color": "light-green"
+      },
+      {
+       "id": "half",
+       "label": {
+        "en": "1/2",
+        "pl": "1/2",
+        "de": "1/2",
+        "es": "1/2",
+        "it": "1/2"
+       },
+       "color": "yellow"
+      }
+     ]
+    },
+    {
+     "key": "photos_in",
+     "name": {
+      "en": "Photos in",
+      "pl": "Zdjęcia przy zwrocie",
+      "de": "Fotos bei Rückgabe",
+      "es": "Fotos a la vuelta",
+      "it": "Foto al rientro"
+     },
+     "type": "file"
+    },
+    {
+     "key": "condition",
+     "name": {
+      "en": "Condition on return",
+      "pl": "Stan przy zwrocie",
+      "de": "Zustand bei Rückgabe",
+      "es": "Estado a la vuelta",
+      "it": "Condizioni al rientro"
+     },
+     "type": "single_select",
+     "options": [
+      {
+       "id": "ok",
+       "label": {
+        "en": "No remarks",
+        "pl": "Bez uwag",
+        "de": "Ohne Mängel",
+        "es": "Sin observaciones",
+        "it": "Nessuna nota"
+       },
+       "color": "green"
+      },
+      {
+       "id": "minor",
+       "label": {
+        "en": "Minor damage",
+        "pl": "Drobne uszkodzenie",
+        "de": "Leichter Schaden",
+        "es": "Daño leve",
+        "it": "Danno lieve"
+       },
+       "color": "yellow"
+      },
+      {
+       "id": "serious",
+       "label": {
+        "en": "Serious damage",
+        "pl": "Poważne uszkodzenie",
+        "de": "Schwerer Schaden",
+        "es": "Daño grave",
+        "it": "Danno grave"
+       },
+       "color": "red"
+      }
+     ]
+    },
+    {
+     "key": "damage",
+     "name": {
+      "en": "Damage notes",
+      "pl": "Opis uszkodzeń",
+      "de": "Schadensnotiz",
+      "es": "Notas de daños",
+      "it": "Note sui danni"
+     },
+     "type": "long_text"
+    },
+    {
+     "key": "signature",
+     "name": {
+      "en": "Customer signature",
+      "pl": "Podpis klienta",
+      "de": "Unterschrift des Kunden",
+      "es": "Firma del cliente",
+      "it": "Firma del cliente"
+     },
+     "type": "file"
+    },
+    {
+     "key": "due_back",
+     "name": {
+      "en": "Return due",
+      "pl": "Termin zwrotu",
+      "de": "Rückgabe fällig",
+      "es": "Devolución prevista",
+      "it": "Rientro previsto"
+     },
+     "type": "formula",
+     "result": "date",
+     "formula": "max({rental.date_to})",
+     "format": "EU"
+    },
+    {
+     "key": "hours_used",
+     "name": {
+      "en": "Hours used",
+      "pl": "Zużyte godziny",
+      "de": "Genutzte Stunden",
+      "es": "Horas usadas",
+      "it": "Ore usate"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "if(isblank({hours_in}), 0, {hours_in} - {hours_out})",
+     "decimals": 1,
+     "suffix": "h"
+    },
+    {
+     "key": "late",
+     "name": {
+      "en": "Overdue",
+      "pl": "Po terminie",
+      "de": "Überfällig",
+      "es": "Con retraso",
+      "it": "In ritardo"
+     },
+     "type": "formula",
+     "result": "boolean",
+     "formula": "and(isblank({in_at}), {due_back} < today())"
+    }
+   ]
+  },
+  {
+   "key": "service",
+   "name": {
+    "en": "Service orders",
+    "pl": "Zlecenia serwisowe",
+    "de": "Serviceaufträge",
+    "es": "Órdenes de servicio",
+    "it": "Ordini di servizio"
+   },
+   "primary": {
+    "key": "name",
+    "name": {
+     "en": "Order no.",
+     "pl": "Nr zlecenia",
+     "de": "Auftragsnr.",
+     "es": "N.º de orden",
+     "it": "N. ordine"
+    }
+   },
+   "fields": [
+    {
+     "key": "equipment",
+     "name": {
+      "en": "Machine",
+      "pl": "Maszyna",
+      "de": "Maschine",
+      "es": "Máquina",
+      "it": "Macchina"
+     },
+     "type": "link_row",
+     "to": "equipment",
+     "reverse": {
+      "key": "service",
+      "name": {
+       "en": "Service orders",
+       "pl": "Zlecenia serwisowe",
+       "de": "Serviceaufträge",
+       "es": "Órdenes de servicio",
+       "it": "Ordini di servizio"
+      }
+     }
+    },
+    {
+     "key": "kind",
+     "name": {
+      "en": "Kind",
+      "pl": "Rodzaj",
+      "de": "Art",
+      "es": "Tipo",
+      "it": "Tipo"
+     },
+     "type": "single_select",
+     "options": [
+      {
+       "id": "interval",
+       "label": {
+        "en": "Interval service",
+        "pl": "Przegląd okresowy",
+        "de": "Intervallwartung",
+        "es": "Mantenimiento periódico",
+        "it": "Tagliando"
+       },
+       "color": "blue"
+      },
+      {
+       "id": "inspection",
+       "label": {
+        "en": "Statutory inspection",
+        "pl": "Badanie okresowe",
+        "de": "Gesetzliche Prüfung",
+        "es": "Inspección obligatoria",
+        "it": "Verifica periodica"
+       },
+       "color": "purple"
+      },
+      {
+       "id": "damage",
+       "label": {
+        "en": "Damage repair",
+        "pl": "Naprawa szkody",
+        "de": "Schadensreparatur",
+        "es": "Reparación de daños",
+        "it": "Riparazione danni"
+       },
+       "color": "red"
+      },
+      {
+       "id": "wear",
+       "label": {
+        "en": "Wear repair",
+        "pl": "Naprawa zużycia",
+        "de": "Verschleißreparatur",
+        "es": "Reparación por desgaste",
+        "it": "Riparazione usura"
+       },
+       "color": "orange"
+      }
+     ]
+    },
+    {
+     "key": "status",
+     "name": {
+      "en": "Status",
+      "pl": "Status",
+      "de": "Status",
+      "es": "Estado",
+      "it": "Stato"
+     },
+     "type": "single_select",
+     "options": [
+      {
+       "id": "planned",
+       "label": {
+        "en": "Planned",
+        "pl": "Zaplanowane",
+        "de": "Geplant",
+        "es": "Prevista",
+        "it": "Pianificato"
+       },
+       "color": "yellow"
+      },
+      {
+       "id": "progress",
+       "label": {
+        "en": "In progress",
+        "pl": "W toku",
+        "de": "In Arbeit",
+        "es": "En curso",
+        "it": "In corso"
+       },
+       "color": "blue"
+      },
+      {
+       "id": "waiting",
+       "label": {
+        "en": "Waiting for parts",
+        "pl": "Czeka na części",
+        "de": "Wartet auf Teile",
+        "es": "Espera piezas",
+        "it": "In attesa di ricambi"
+       },
+       "color": "orange"
+      },
+      {
+       "id": "done",
+       "label": {
+        "en": "Done",
+        "pl": "Gotowe",
+        "de": "Fertig",
+        "es": "Terminada",
+        "it": "Completato"
+       },
+       "color": "green"
+      }
+     ],
+     "settings": {
+      "default": "planned"
+     }
+    },
+    {
+     "key": "planned",
+     "name": {
+      "en": "Planned date",
+      "pl": "Planowana data",
+      "de": "Geplant am",
+      "es": "Fecha prevista",
+      "it": "Data prevista"
+     },
+     "type": "date",
+     "format": "EU"
+    },
+    {
+     "key": "done_on",
+     "name": {
+      "en": "Done on",
+      "pl": "Wykonano",
+      "de": "Erledigt am",
+      "es": "Terminada el",
+      "it": "Completato il"
+     },
+     "type": "date",
+     "format": "EU"
+    },
+    {
+     "key": "mechanic",
+     "name": {
+      "en": "Mechanic",
+      "pl": "Mechanik",
+      "de": "Mechaniker",
+      "es": "Mecánico",
+      "it": "Meccanico"
+     },
+     "type": "link_row",
+     "to": "team",
+     "reverse": {
+      "key": "service",
+      "name": {
+       "en": "Service orders",
+       "pl": "Zlecenia serwisowe",
+       "de": "Serviceaufträge",
+       "es": "Órdenes de servicio",
+       "it": "Ordini di servizio"
+      }
+     }
+    },
+    {
+     "key": "meter",
+     "name": {
+      "en": "Hour meter",
+      "pl": "Licznik godzin",
+      "de": "Betriebsstunden",
+      "es": "Horómetro",
+      "it": "Contaore"
+     },
+     "type": "number",
+     "decimals": 1,
+     "suffix": "h"
+    },
+    {
+     "key": "hours",
+     "name": {
+      "en": "Working hours",
+      "pl": "Roboczogodziny",
+      "de": "Arbeitsstunden",
+      "es": "Horas de trabajo",
+      "it": "Ore di lavoro"
+     },
+     "type": "number",
+     "decimals": 1,
+     "suffix": "h"
+    },
+    {
+     "key": "parts_cost",
+     "name": {
+      "en": "Parts",
+      "pl": "Części",
+      "de": "Teile",
+      "es": "Piezas",
+      "it": "Ricambi"
+     },
+     "type": "number",
+     "money": true
+    },
+    {
+     "key": "charge",
+     "name": {
+      "en": "Charge the customer",
+      "pl": "Obciążyć klienta",
+      "de": "Kunde zahlt",
+      "es": "Cobrar al cliente",
+      "it": "A carico del cliente"
+     },
+     "type": "boolean"
+    },
+    {
+     "key": "handover",
+     "name": {
+      "en": "Hand-over",
+      "pl": "Protokół",
+      "de": "Übergabe",
+      "es": "Entrega",
+      "it": "Consegna"
+     },
+     "type": "link_row",
+     "to": "handovers",
+     "reverse": {
+      "key": "service",
+      "name": {
+       "en": "Service orders",
+       "pl": "Zlecenia serwisowe",
+       "de": "Serviceaufträge",
+       "es": "Órdenes de servicio",
+       "it": "Ordini di servizio"
+      }
+     }
+    },
+    {
+     "key": "photos",
+     "name": {
+      "en": "Photos",
+      "pl": "Zdjęcia",
+      "de": "Fotos",
+      "es": "Fotos",
+      "it": "Foto"
+     },
+     "type": "file"
+    },
+    {
+     "key": "description",
+     "name": {
+      "en": "Description",
+      "pl": "Opis",
+      "de": "Beschreibung",
+      "es": "Descripción",
+      "it": "Descrizione"
+     },
+     "type": "long_text"
+    },
+    {
+     "key": "labour",
+     "name": {
+      "en": "Labour",
+      "pl": "Robocizna",
+      "de": "Arbeit",
+      "es": "Mano de obra",
+      "it": "Manodopera"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "round({hours} * 68, 2)",
+     "money": true
+    },
+    {
+     "key": "total",
+     "name": {
+      "en": "Total cost",
+      "pl": "Koszt razem",
+      "de": "Gesamtkosten",
+      "es": "Coste total",
+      "it": "Costo totale"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "{labour} + {parts_cost}",
+     "money": true
+    },
+    {
+     "key": "interval_meter",
+     "name": {
+      "en": "Serviced at",
+      "pl": "Przegląd przy",
+      "de": "Gewartet bei",
+      "es": "Mantenida a",
+      "it": "Tagliando a"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "if(and({kind} = {kind:interval}, {status} = {status:done}), {meter}, 0)",
+     "decimals": 1,
+     "suffix": "h"
+    }
+   ]
+  },
+  {
+   "key": "invoices",
+   "name": {
+    "en": "Invoices",
+    "pl": "Faktury",
+    "de": "Rechnungen",
+    "es": "Facturas",
+    "it": "Fatture"
+   },
+   "primary": {
+    "key": "name",
+    "name": {
+     "en": "Number",
+     "pl": "Numer",
+     "de": "Nummer",
+     "es": "Número",
+     "it": "Numero"
+    }
+   },
+   "fields": [
+    {
+     "key": "rental",
+     "name": {
+      "en": "Booking",
+      "pl": "Rezerwacja",
+      "de": "Buchung",
+      "es": "Reserva",
+      "it": "Prenotazione"
+     },
+     "type": "link_row",
+     "to": "rentals",
+     "reverse": {
+      "key": "invoices",
+      "name": {
+       "en": "Invoices",
+       "pl": "Faktury",
+       "de": "Rechnungen",
+       "es": "Facturas",
+       "it": "Fatture"
+      }
+     }
+    },
+    {
+     "key": "customer",
+     "name": {
+      "en": "Customer",
+      "pl": "Klient",
+      "de": "Kunde",
+      "es": "Cliente",
+      "it": "Cliente"
+     },
+     "type": "link_row",
+     "to": "customers",
+     "reverse": {
+      "key": "invoices",
+      "name": {
+       "en": "Invoices",
+       "pl": "Faktury",
+       "de": "Rechnungen",
+       "es": "Facturas",
+       "it": "Fatture"
+      }
+     }
+    },
+    {
+     "key": "kind",
+     "name": {
+      "en": "Kind",
+      "pl": "Rodzaj",
+      "de": "Art",
+      "es": "Tipo",
+      "it": "Tipo"
+     },
+     "type": "single_select",
+     "options": [
+      {
+       "id": "hire",
+       "label": {
+        "en": "Hire",
+        "pl": "Wynajem",
+        "de": "Miete",
+        "es": "Alquiler",
+        "it": "Noleggio"
+       },
+       "color": "blue"
+      },
+      {
+       "id": "damage",
+       "label": {
+        "en": "Damage charge",
+        "pl": "Obciążenie za szkodę",
+        "de": "Schadensrechnung",
+        "es": "Cargo por daños",
+        "it": "Addebito danni"
+       },
+       "color": "red"
+      }
+     ],
+     "settings": {
+      "default": "hire"
+     }
+    },
+    {
+     "key": "status",
+     "name": {
+      "en": "Status",
+      "pl": "Status",
+      "de": "Status",
+      "es": "Estado",
+      "it": "Stato"
+     },
+     "type": "single_select",
+     "options": [
+      {
+       "id": "issued",
+       "label": {
+        "en": "Issued",
+        "pl": "Wystawiona",
+        "de": "Gestellt",
+        "es": "Emitida",
+        "it": "Emessa"
+       },
+       "color": "yellow"
+      },
+      {
+       "id": "paid",
+       "label": {
+        "en": "Paid",
+        "pl": "Zapłacona",
+        "de": "Bezahlt",
+        "es": "Pagada",
+        "it": "Pagata"
+       },
+       "color": "green"
+      },
+      {
+       "id": "overdue",
+       "label": {
+        "en": "Overdue",
+        "pl": "Po terminie",
+        "de": "Überfällig",
+        "es": "Vencida",
+        "it": "Scaduta"
+       },
+       "color": "red"
+      }
+     ],
+     "settings": {
+      "default": "issued"
+     }
+    },
+    {
+     "key": "issued",
+     "name": {
+      "en": "Issued on",
+      "pl": "Data wystawienia",
+      "de": "Ausgestellt am",
+      "es": "Fecha de emisión",
+      "it": "Data di emissione"
+     },
+     "type": "date",
+     "format": "EU"
+    },
+    {
+     "key": "due",
+     "name": {
+      "en": "Payment due",
+      "pl": "Termin płatności",
+      "de": "Fällig am",
+      "es": "Vencimiento",
+      "it": "Scadenza"
+     },
+     "type": "date",
+     "format": "EU"
+    },
+    {
+     "key": "other",
+     "name": {
+      "en": "Other charges",
+      "pl": "Inne opłaty",
+      "de": "Weitere Kosten",
+      "es": "Otros cargos",
+      "it": "Altri addebiti"
+     },
+     "type": "number",
+     "money": true
+    },
+    {
+     "key": "paid_on",
+     "name": {
+      "en": "Paid on",
+      "pl": "Zapłacono",
+      "de": "Bezahlt am",
+      "es": "Pagada el",
+      "it": "Pagata il"
+     },
+     "type": "date",
+     "format": "EU"
+    },
+    {
+     "key": "net",
+     "name": {
+      "en": "Net",
+      "pl": "Netto",
+      "de": "Netto",
+      "es": "Neto",
+      "it": "Netto"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "round(if({kind} = {kind:hire}, sum({rental.value}) + sum({rental.transport_fee}), 0) + {other}, 2)",
+     "money": true
+    },
+    {
+     "key": "vat",
+     "name": {
+      "en": "VAT",
+      "pl": "VAT",
+      "de": "MwSt.",
+      "es": "IVA",
+      "it": "IVA"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "round({net} * 0.19, 2)",
+     "money": true
+    },
+    {
+     "key": "gross",
+     "name": {
+      "en": "Gross",
+      "pl": "Brutto",
+      "de": "Brutto",
+      "es": "Total",
+      "it": "Lordo"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "{net} + {vat}",
+     "money": true
+    },
+    {
+     "key": "open",
+     "name": {
+      "en": "Open amount",
+      "pl": "Do zapłaty",
+      "de": "Offener Betrag",
+      "es": "Pendiente",
+      "it": "Da pagare"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "if(isblank({paid_on}), {gross}, 0)",
+     "money": true
+    }
+   ]
+  },
+  {
+   "key": "parts",
+   "name": {
+    "en": "Spare parts",
+    "pl": "Części zamienne",
+    "de": "Ersatzteile",
+    "es": "Repuestos",
+    "it": "Ricambi"
+   },
+   "primary": {
+    "key": "name",
+    "name": {
+     "en": "Name",
+     "pl": "Nazwa",
+     "de": "Name",
+     "es": "Nombre",
+     "it": "Nome"
+    }
+   },
+   "fields": [
+    {
+     "key": "code",
+     "name": {
+      "en": "Code",
+      "pl": "Kod",
+      "de": "Code",
+      "es": "Código",
+      "it": "Codice"
+     },
+     "type": "text"
+    },
+    {
+     "key": "photo",
+     "name": {
+      "en": "Photo",
+      "pl": "Zdjęcie",
+      "de": "Foto",
+      "es": "Foto",
+      "it": "Foto"
+     },
+     "type": "file"
+    },
+    {
+     "key": "price",
+     "name": {
+      "en": "Unit price",
+      "pl": "Cena",
+      "de": "Stückpreis",
+      "es": "Precio",
+      "it": "Prezzo"
+     },
+     "type": "number",
+     "money": true
+    },
+    {
+     "key": "stock",
+     "name": {
+      "en": "In stock",
+      "pl": "Na stanie",
+      "de": "Bestand",
+      "es": "Existencias",
+      "it": "Giacenza"
+     },
+     "type": "number"
+    },
+    {
+     "key": "minimum",
+     "name": {
+      "en": "Minimum",
+      "pl": "Minimum",
+      "de": "Mindestbestand",
+      "es": "Mínimo",
+      "it": "Minimo"
+     },
+     "type": "number"
+    },
+    {
+     "key": "supplier",
+     "name": {
+      "en": "Supplier",
+      "pl": "Dostawca",
+      "de": "Lieferant",
+      "es": "Proveedor",
+      "it": "Fornitore"
+     },
+     "type": "text"
+    },
+    {
+     "key": "state",
+     "name": {
+      "en": "State",
+      "pl": "Stan",
+      "de": "Zustand",
+      "es": "Situación",
+      "it": "Situazione"
+     },
+     "type": "formula",
+     "result": "text",
+     "formula": "if({stock} <= {minimum}, {:low}, {:ok})",
+     "options": [
+      {
+       "id": "ok",
+       "label": {
+        "en": "OK",
+        "pl": "OK",
+        "de": "OK",
+        "es": "OK",
+        "it": "OK"
+       },
+       "color": "green"
+      },
+      {
+       "id": "low",
+       "label": {
+        "en": "Reorder",
+        "pl": "Zamówić",
+        "de": "Nachbestellen",
+        "es": "Pedir",
+        "it": "Da ordinare"
+       },
+       "color": "orange"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "key": "months",
+   "name": {
+    "en": "Monthly figures",
+    "pl": "Wyniki miesięczne",
+    "de": "Monatszahlen",
+    "es": "Cifras mensuales",
+    "it": "Dati mensili"
+   },
+   "primary": {
+    "key": "name",
+    "name": {
+     "en": "Month",
+     "pl": "Miesiąc",
+     "de": "Monat",
+     "es": "Mes",
+     "it": "Mese"
+    }
+   },
+   "fields": [
+    {
+     "key": "month",
+     "name": {
+      "en": "First day",
+      "pl": "Pierwszy dzień",
+      "de": "Erster Tag",
+      "es": "Primer día",
+      "it": "Primo giorno"
+     },
+     "type": "date",
+     "format": "EU",
+     "shift": "month"
+    },
+    {
+     "key": "available_days",
+     "name": {
+      "en": "Available machine-days",
+      "pl": "Dostępne maszynodni",
+      "de": "Verfügbare Maschinentage",
+      "es": "Días-máquina disponibles",
+      "it": "Giorni macchina disponibili"
+     },
+     "type": "number",
+     "thousands": true
+    },
+    {
+     "key": "rented_days",
+     "name": {
+      "en": "Rented machine-days",
+      "pl": "Wynajęte maszynodni",
+      "de": "Vermietete Maschinentage",
+      "es": "Días-máquina alquilados",
+      "it": "Giorni macchina noleggiati"
+     },
+     "type": "number",
+     "thousands": true
+    },
+    {
+     "key": "revenue",
+     "name": {
+      "en": "Revenue",
+      "pl": "Przychód",
+      "de": "Umsatz",
+      "es": "Ingresos",
+      "it": "Ricavi"
+     },
+     "type": "number",
+     "money": true
+    },
+    {
+     "key": "utilisation",
+     "name": {
+      "en": "Fleet use",
+      "pl": "Wykorzystanie floty",
+      "de": "Auslastung",
+      "es": "Uso de la flota",
+      "it": "Uso del parco"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "round({rented_days} * 100 / greatest({available_days}, 1), 0)",
+     "suffix": "%"
+    }
+   ]
+  }
+ ],
+ "cards": [
+  {
+   "table": "rentals",
+   "name": {
+    "en": "Booking",
+    "pl": "Rezerwacja",
+    "de": "Buchung",
+    "es": "Reserva",
+    "it": "Prenotazione"
+   },
+   "header": [
+    "name",
+    "status",
+    "date_from",
+    "date_to"
+   ],
+   "print": {
+    "title": {
+     "en": "Booking",
+     "pl": "Rezerwacja",
+     "de": "Buchung",
+     "es": "Reserva",
+     "it": "Prenotazione"
+    },
+    "filename": "{record}"
+   },
+   "sections": [
+    {
+     "title": {
+      "en": "Progress",
+      "pl": "Przebieg",
+      "de": "Ablauf",
+      "es": "Progreso",
+      "it": "Avanzamento"
+     },
+     "icon": "Route",
+     "color": "blue",
+     "body": [
+      {
+       "stages": "status"
+      },
+      {
+       "buttons": [
+        {
+         "label": {
+          "en": "Hand over",
+          "pl": "Wydaj",
+          "de": "Übergeben",
+          "es": "Entregar",
+          "it": "Consegna"
+         },
+         "icon": "ArrowRightLeft",
+         "color": "green",
+         "form": "handovers"
+        },
+        {
+         "label": {
+          "en": "Cancel booking",
+          "pl": "Anuluj rezerwację",
+          "de": "Stornieren",
+          "es": "Cancelar reserva",
+          "it": "Annulla prenotazione"
+         },
+         "icon": "XCircle",
+         "color": "red",
+         "set": {
+          "status": "cancelled"
+         },
+         "confirm": {
+          "en": "Cancel this booking?",
+          "pl": "Anulować tę rezerwację?",
+          "de": "Diese Buchung stornieren?",
+          "es": "¿Cancelar esta reserva?",
+          "it": "Annullare questa prenotazione?"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "title": {
+      "en": "Machine and dates",
+      "pl": "Maszyna i terminy",
+      "de": "Maschine und Termine",
+      "es": "Máquina y fechas",
+      "it": "Macchina e date"
+     },
+     "icon": "CalendarRange",
+     "color": "amber",
+     "body": [
+      [
+       "customer",
+       12
+      ],
+      [
+       "equipment",
+       12
+      ],
+      [
+       "contact",
+       12
+      ],
+      [
+       "adviser",
+       12
+      ],
+      [
+       "date_from",
+       8
+      ],
+      [
+       "date_to",
+       8
+      ],
+      [
+       "days",
+       8
+      ],
+      [
+       "notes",
+       24,
+       8
+      ]
+     ]
+    },
+    {
+     "title": {
+      "en": "Price and transport",
+      "pl": "Cena i transport",
+      "de": "Preis und Transport",
+      "es": "Precio y transporte",
+      "it": "Prezzo e trasporto"
+     },
+     "icon": "Receipt",
+     "color": "green",
+     "body": [
+      [
+       "rate",
+       8
+      ],
+      [
+       "discount",
+       8
+      ],
+      [
+       "value",
+       8
+      ],
+      [
+       "transport",
+       12
+      ],
+      [
+       "transport_fee",
+       12
+      ]
+     ]
+    },
+    {
+     "title": {
+      "en": "Hand-overs",
+      "pl": "Protokoły",
+      "de": "Übergaben",
+      "es": "Entregas",
+      "it": "Consegne"
+     },
+     "icon": "ArrowRightLeft",
+     "color": "purple",
+     "body": [
+      {
+       "linked": "handovers",
+       "columns": [
+        "name",
+        "out_at",
+        "in_at",
+        "condition"
+       ],
+       "sort": {
+        "field": "out_at",
+        "desc": true
+       },
+       "h": 12
+      }
+     ]
+    },
+    {
+     "title": {
+      "en": "Invoices",
+      "pl": "Faktury",
+      "de": "Rechnungen",
+      "es": "Facturas",
+      "it": "Fatture"
+     },
+     "icon": "FileText",
+     "color": "green",
+     "collapsed": true,
+     "body": [
+      {
+       "linked": "invoices",
+       "columns": [
+        "name",
+        "kind",
+        "issued",
+        "due",
+        "gross",
+        "status"
+       ],
+       "sort": {
+        "field": "issued",
+        "desc": true
+       },
+       "h": 12
+      }
+     ]
+    },
+    {
+     "title": {
+      "en": "History",
+      "pl": "Historia",
+      "de": "Verlauf",
+      "es": "Historial",
+      "it": "Cronologia"
+     },
+     "icon": "History",
+     "color": "slate",
+     "collapsed": true,
+     "body": [
+      {
+       "history": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "table": "equipment",
+   "name": {
+    "en": "Machine",
+    "pl": "Maszyna",
+    "de": "Maschine",
+    "es": "Máquina",
+    "it": "Macchina"
+   },
+   "header": [
+    "name",
+    "status",
+    "yard"
+   ],
+   "sections": [
+    {
+     "title": {
+      "en": "Machine",
+      "pl": "Maszyna",
+      "de": "Maschine",
+      "es": "Máquina",
+      "it": "Macchina"
+     },
+     "icon": "Truck",
+     "color": "amber",
+     "body": [
+      [
+       "photo",
+       12,
+       16
+      ],
+      [
+       "category",
+       12
+      ],
+      [
+       "maker",
+       12
+      ],
+      [
+       "year",
+       6
+      ],
+      [
+       "yard",
+       6
+      ],
+      [
+       "code",
+       12
+      ],
+      [
+       "status",
+       12
+      ]
+     ]
+    },
+    {
+     "title": {
+      "en": "Rates",
+      "pl": "Stawki",
+      "de": "Preise",
+      "es": "Tarifas",
+      "it": "Tariffe"
+     },
+     "icon": "Receipt",
+     "color": "green",
+     "body": [
+      [
+       "rate",
+       8
+      ],
+      [
+       "deposit",
+       8
+      ],
+      [
+       "worth",
+       8
+      ]
+     ]
+    },
+    {
+     "title": {
+      "en": "Meter and service",
+      "pl": "Licznik i serwis",
+      "de": "Zähler und Wartung",
+      "es": "Horómetro y taller",
+      "it": "Contaore e officina"
+     },
+     "icon": "Gauge",
+     "color": "orange",
+     "body": [
+      [
+       "meter",
+       8
+      ],
+      [
+       "interval",
+       8
+      ],
+      [
+       "to_service",
+       8
+      ],
+      [
+       "last_service",
+       12
+      ],
+      [
+       "inspection_until",
+       12
+      ],
+      {
+       "linked": "service",
+       "columns": [
+        "name",
+        "kind",
+        "planned",
+        "done_on",
+        "status"
+       ],
+       "sort": {
+        "field": "planned",
+        "desc": true
+       },
+       "h": 12
+      }
+     ]
+    },
+    {
+     "title": {
+      "en": "Bookings",
+      "pl": "Rezerwacje",
+      "de": "Buchungen",
+      "es": "Reservas",
+      "it": "Prenotazioni"
+     },
+     "icon": "CalendarRange",
+     "color": "blue",
+     "body": [
+      {
+       "linked": "rentals",
+       "columns": [
+        "name",
+        "date_from",
+        "date_to",
+        "status",
+        "value"
+       ],
+       "sort": {
+        "field": "date_from",
+        "desc": true
+       },
+       "h": 16
+      }
+     ]
+    },
+    {
+     "title": {
+      "en": "History",
+      "pl": "Historia",
+      "de": "Verlauf",
+      "es": "Historial",
+      "it": "Cronologia"
+     },
+     "icon": "History",
+     "color": "slate",
+     "collapsed": true,
+     "body": [
+      {
+       "history": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "table": "handovers",
+   "name": {
+    "en": "Hand-over",
+    "pl": "Protokół",
+    "de": "Übergabe",
+    "es": "Entrega",
+    "it": "Consegna"
+   },
+   "header": [
+    "name",
+    "equipment",
+    "customer"
+   ],
+   "print": {
+    "title": {
+     "en": "Hand-over protocol",
+     "pl": "Protokół wydania i zwrotu",
+     "de": "Übergabeprotokoll",
+     "es": "Acta de entrega",
+     "it": "Verbale di consegna"
+    },
+    "filename": "{record}"
+   },
+   "sections": [
+    {
+     "title": {
+      "en": "Going out",
+      "pl": "Wydanie",
+      "de": "Ausgabe",
+      "es": "Salida",
+      "it": "Uscita"
+     },
+     "icon": "ArrowRightLeft",
+     "color": "amber",
+     "body": [
+      [
+       "rental",
+       12
+      ],
+      [
+       "due_back",
+       12
+      ],
+      [
+       "out_at",
+       12
+      ],
+      [
+       "out_by",
+       12
+      ],
+      [
+       "hours_out",
+       12
+      ],
+      [
+       "fuel_out",
+       12
+      ],
+      [
+       "photos_out",
+       24,
+       10
+      ]
+     ]
+    },
+    {
+     "title": {
+      "en": "Coming back",
+      "pl": "Zwrot",
+      "de": "Rückgabe",
+      "es": "Vuelta",
+      "it": "Rientro"
+     },
+     "icon": "Undo2",
+     "color": "green",
+     "body": [
+      {
+       "buttons": [
+        {
+         "label": {
+          "en": "Back now",
+          "pl": "Zwrócono teraz",
+          "de": "Jetzt zurück",
+          "es": "Devuelta ahora",
+          "it": "Rientrata ora"
+         },
+         "icon": "Undo2",
+         "color": "green",
+         "set": {
+          "in_at": "@now"
+         }
+        }
+       ]
+      },
+      [
+       "in_at",
+       12
+      ],
+      [
+       "in_by",
+       12
+      ],
+      [
+       "hours_in",
+       8
+      ],
+      [
+       "fuel_in",
+       8
+      ],
+      [
+       "hours_used",
+       8
+      ],
+      [
+       "condition",
+       12
+      ],
+      [
+       "late",
+       12
+      ],
+      [
+       "damage",
+       24,
+       8
+      ],
+      [
+       "photos_in",
+       24,
+       10
+      ]
+     ]
+    },
+    {
+     "title": {
+      "en": "Signature",
+      "pl": "Podpis",
+      "de": "Unterschrift",
+      "es": "Firma",
+      "it": "Firma"
+     },
+     "icon": "PenLine",
+     "color": "blue",
+     "body": [
+      {
+       "type": "signature",
+       "w": 12,
+       "h": 10,
+       "config": {
+        "fieldId": "{{field:handovers__signature}}",
+        "mode": "replace",
+        "penWidth": 2.2,
+        "editable": true
+       }
+      }
+     ]
+    },
+    {
+     "title": {
+      "en": "History",
+      "pl": "Historia",
+      "de": "Verlauf",
+      "es": "Historial",
+      "it": "Cronologia"
+     },
+     "icon": "History",
+     "color": "slate",
+     "collapsed": true,
+     "body": [
+      {
+       "history": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "table": "customers",
+   "name": {
+    "en": "Customer",
+    "pl": "Klient",
+    "de": "Kunde",
+    "es": "Cliente",
+    "it": "Cliente"
+   },
+   "header": [
+    "name",
+    "city",
+    "status"
+   ],
+   "sections": [
+    {
+     "title": {
+      "en": "Company",
+      "pl": "Firma",
+      "de": "Firma",
+      "es": "Empresa",
+      "it": "Azienda"
+     },
+     "icon": "Building2",
+     "color": "amber",
+     "body": [
+      [
+       "type",
+       12
+      ],
+      [
+       "status",
+       12
+      ],
+      [
+       "city",
+       8
+      ],
+      [
+       "phone",
+       8
+      ],
+      [
+       "email",
+       8
+      ],
+      [
+       "adviser",
+       24
+      ],
+      [
+       "notes",
+       24,
+       8
+      ]
+     ]
+    },
+    {
+     "title": {
+      "en": "Money",
+      "pl": "Finanse",
+      "de": "Finanzen",
+      "es": "Finanzas",
+      "it": "Finanze"
+     },
+     "icon": "Receipt",
+     "color": "green",
+     "body": [
+      [
+       "credit_limit",
+       8
+      ],
+      [
+       "balance",
+       8
+      ],
+      [
+       "credit_used",
+       8
+      ],
+      {
+       "linked": "invoices",
+       "columns": [
+        "name",
+        "issued",
+        "due",
+        "gross",
+        "status"
+       ],
+       "sort": {
+        "field": "issued",
+        "desc": true
+       },
+       "h": 14
+      }
+     ]
+    },
+    {
+     "title": {
+      "en": "Bookings",
+      "pl": "Rezerwacje",
+      "de": "Buchungen",
+      "es": "Reservas",
+      "it": "Prenotazioni"
+     },
+     "icon": "CalendarClock",
+     "color": "blue",
+     "body": [
+      {
+       "linked": "rentals",
+       "columns": [
+        "name",
+        "date_from",
+        "date_to",
+        "status",
+        "value"
+       ],
+       "sort": {
+        "field": "date_from",
+        "desc": true
+       },
+       "h": 16
+      }
+     ]
+    },
+    {
+     "title": {
+      "en": "History",
+      "pl": "Historia",
+      "de": "Verlauf",
+      "es": "Historial",
+      "it": "Cronologia"
+     },
+     "icon": "History",
+     "color": "slate",
+     "collapsed": true,
+     "body": [
+      {
+       "history": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "table": "service",
+   "name": {
+    "en": "Service order",
+    "pl": "Zlecenie serwisowe",
+    "de": "Serviceauftrag",
+    "es": "Orden de servicio",
+    "it": "Ordine di servizio"
+   },
+   "header": [
+    "name",
+    "equipment",
+    "status"
+   ],
+   "sections": [
+    {
+     "title": {
+      "en": "Work",
+      "pl": "Praca",
+      "de": "Arbeit",
+      "es": "Trabajo",
+      "it": "Lavoro"
+     },
+     "icon": "Wrench",
+     "color": "orange",
+     "body": [
+      {
+       "stages": "status"
+      },
+      {
+       "buttons": [
+        {
+         "label": {
+          "en": "Done today",
+          "pl": "Gotowe dziś",
+          "de": "Heute fertig",
+          "es": "Terminada hoy",
+          "it": "Completato oggi"
+         },
+         "icon": "CheckCircle2",
+         "color": "green",
+         "set": {
+          "status": "done",
+          "done_on": "@today"
+         }
+        }
+       ]
+      },
+      [
+       "kind",
+       8
+      ],
+      [
+       "planned",
+       8
+      ],
+      [
+       "done_on",
+       8
+      ],
+      [
+       "mechanic",
+       12
+      ],
+      [
+       "meter",
+       12
+      ],
+      [
+       "description",
+       24,
+       8
+      ],
+      [
+       "photos",
+       24,
+       10
+      ]
+     ]
+    },
+    {
+     "title": {
+      "en": "Cost",
+      "pl": "Koszt",
+      "de": "Kosten",
+      "es": "Coste",
+      "it": "Costo"
+     },
+     "icon": "Receipt",
+     "color": "green",
+     "body": [
+      [
+       "hours",
+       6
+      ],
+      [
+       "labour",
+       6
+      ],
+      [
+       "parts_cost",
+       6
+      ],
+      [
+       "total",
+       6
+      ],
+      [
+       "charge",
+       12
+      ],
+      [
+       "handover",
+       12
+      ]
+     ]
+    },
+    {
+     "title": {
+      "en": "History",
+      "pl": "Historia",
+      "de": "Verlauf",
+      "es": "Historial",
+      "it": "Cronologia"
+     },
+     "icon": "History",
+     "color": "slate",
+     "collapsed": true,
+     "body": [
+      {
+       "history": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "table": "invoices",
+   "name": {
+    "en": "Invoice",
+    "pl": "Faktura",
+    "de": "Rechnung",
+    "es": "Factura",
+    "it": "Fattura"
+   },
+   "header": [
+    "name",
+    "customer",
+    "status"
+   ],
+   "print": {
+    "title": {
+     "en": "Invoice",
+     "pl": "Faktura",
+     "de": "Rechnung",
+     "es": "Factura",
+     "it": "Fattura"
+    },
+    "filename": "{record}"
+   },
+   "sections": [
+    {
+     "title": {
+      "en": "Invoice",
+      "pl": "Faktura",
+      "de": "Rechnung",
+      "es": "Factura",
+      "it": "Fattura"
+     },
+     "icon": "FileText",
+     "color": "green",
+     "body": [
+      {
+       "buttons": [
+        {
+         "label": {
+          "en": "Paid today",
+          "pl": "Zapłacona dziś",
+          "de": "Heute bezahlt",
+          "es": "Pagada hoy",
+          "it": "Pagata oggi"
+         },
+         "icon": "CheckCircle2",
+         "color": "green",
+         "set": {
+          "status": "paid",
+          "paid_on": "@today"
+         }
+        }
+       ]
+      },
+      [
+       "rental",
+       12
+      ],
+      [
+       "kind",
+       12
+      ],
+      [
+       "issued",
+       8
+      ],
+      [
+       "due",
+       8
+      ],
+      [
+       "paid_on",
+       8
+      ],
+      [
+       "other",
+       6
+      ],
+      [
+       "net",
+       6
+      ],
+      [
+       "vat",
+       6
+      ],
+      [
+       "gross",
+       6
+      ]
+     ]
+    },
+    {
+     "title": {
+      "en": "History",
+      "pl": "Historia",
+      "de": "Verlauf",
+      "es": "Historial",
+      "it": "Cronologia"
+     },
+     "icon": "History",
+     "color": "slate",
+     "collapsed": true,
+     "body": [
+      {
+       "history": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "back",
+   "table": "handovers",
+   "name": {
+    "en": "Take back",
+    "pl": "Przyjmij zwrot",
+    "de": "Zurücknehmen",
+    "es": "Recibir",
+    "it": "Ritira"
+   },
+   "header": [
+    "name",
+    "equipment",
+    "customer"
+   ],
+   "sections": [
+    {
+     "title": {
+      "en": "Coming back",
+      "pl": "Zwrot",
+      "de": "Rückgabe",
+      "es": "Vuelta",
+      "it": "Rientro"
+     },
+     "icon": "Undo2",
+     "color": "green",
+     "body": [
+      {
+       "buttons": [
+        {
+         "label": {
+          "en": "Back now",
+          "pl": "Zwrócono teraz",
+          "de": "Jetzt zurück",
+          "es": "Devuelta ahora",
+          "it": "Rientrata ora"
+         },
+         "icon": "Undo2",
+         "color": "green",
+         "set": {
+          "in_at": "@now"
+         }
+        }
+       ]
+      },
+      [
+       "in_at",
+       12
+      ],
+      [
+       "in_by",
+       12
+      ],
+      [
+       "hours_in",
+       8
+      ],
+      [
+       "fuel_in",
+       8
+      ],
+      [
+       "hours_used",
+       8
+      ],
+      [
+       "condition",
+       12
+      ],
+      [
+       "late",
+       12
+      ],
+      [
+       "damage",
+       24,
+       8
+      ],
+      [
+       "photos_in",
+       24,
+       10
+      ]
+     ]
+    },
+    {
+     "title": {
+      "en": "Signature",
+      "pl": "Podpis",
+      "de": "Unterschrift",
+      "es": "Firma",
+      "it": "Firma"
+     },
+     "icon": "PenLine",
+     "color": "blue",
+     "body": [
+      {
+       "type": "signature",
+       "w": 12,
+       "h": 10,
+       "config": {
+        "fieldId": "{{field:handovers__signature}}",
+        "mode": "replace",
+        "penWidth": 2.2,
+        "editable": true
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "forms": [
+  {
+   "table": "rentals",
+   "name": {
+    "en": "New booking",
+    "pl": "Nowa rezerwacja",
+    "de": "Neue Buchung",
+    "es": "Nueva reserva",
+    "it": "Nuova prenotazione"
+   },
+   "required": [
+    "customer",
+    "equipment",
+    "date_from",
+    "date_to"
+   ],
+   "sections": [
+    {
+     "title": {
+      "en": "Customer",
+      "pl": "Klient",
+      "de": "Kunde",
+      "es": "Cliente",
+      "it": "Cliente"
+     },
+     "icon": "Building2",
+     "color": "amber",
+     "body": [
+      [
+       "name",
+       24
+      ],
+      [
+       "customer",
+       12
+      ],
+      [
+       "contact",
+       12
+      ]
+     ]
+    },
+    {
+     "title": {
+      "en": "Machine and dates",
+      "pl": "Maszyna i terminy",
+      "de": "Maschine und Termine",
+      "es": "Máquina y fechas",
+      "it": "Macchina e date"
+     },
+     "icon": "CalendarRange",
+     "color": "blue",
+     "body": [
+      [
+       "equipment",
+       24
+      ],
+      [
+       "date_from",
+       8
+      ],
+      [
+       "date_to",
+       8
+      ],
+      [
+       "rate",
+       8
+      ],
+      [
+       "discount",
+       8
+      ],
+      [
+       "transport",
+       8
+      ],
+      [
+       "transport_fee",
+       8
+      ],
+      [
+       "adviser",
+       12
+      ],
+      [
+       "status",
+       12
+      ],
+      [
+       "notes",
+       24,
+       8
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "table": "handovers",
+   "name": {
+    "en": "Hand over",
+    "pl": "Wydaj maszynę",
+    "de": "Übergeben",
+    "es": "Entregar",
+    "it": "Consegna"
+   },
+   "required": [
+    "rental",
+    "out_at"
+   ],
+   "sections": [
+    {
+     "title": {
+      "en": "Going out",
+      "pl": "Wydanie",
+      "de": "Ausgabe",
+      "es": "Salida",
+      "it": "Uscita"
+     },
+     "icon": "ArrowRightLeft",
+     "color": "amber",
+     "body": [
+      [
+       "name",
+       12
+      ],
+      [
+       "out_at",
+       12
+      ],
+      [
+       "rental",
+       12
+      ],
+      [
+       "equipment",
+       12
+      ],
+      [
+       "customer",
+       12
+      ],
+      [
+       "out_by",
+       12
+      ],
+      [
+       "hours_out",
+       12
+      ],
+      [
+       "fuel_out",
+       12
+      ],
+      [
+       "photos_out",
+       24,
+       10
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "table": "service",
+   "name": {
+    "en": "New service order",
+    "pl": "Nowe zlecenie",
+    "de": "Neuer Auftrag",
+    "es": "Nueva orden",
+    "it": "Nuovo ordine"
+   },
+   "required": [
+    "equipment",
+    "kind"
+   ],
+   "sections": [
+    {
+     "title": {
+      "en": "Work",
+      "pl": "Praca",
+      "de": "Arbeit",
+      "es": "Trabajo",
+      "it": "Lavoro"
+     },
+     "icon": "Wrench",
+     "color": "orange",
+     "body": [
+      [
+       "name",
+       12
+      ],
+      [
+       "equipment",
+       12
+      ],
+      [
+       "kind",
+       8
+      ],
+      [
+       "planned",
+       8
+      ],
+      [
+       "mechanic",
+       8
+      ],
+      [
+       "description",
+       24,
+       8
+      ]
+     ]
+    }
+   ]
+  }
+ ],
+ "pages": [
+  {
+   "label": {
+    "en": "Dashboard",
+    "pl": "Pulpit",
+    "de": "Übersicht",
+    "es": "Panel",
+    "it": "Cruscotto"
+   },
+   "icon": "LayoutDashboard",
+   "menu": "start",
+   "sections": [
+    {
+     "title": {
+      "en": "Today",
+      "pl": "Dziś",
+      "de": "Heute",
+      "es": "Hoy",
+      "it": "Oggi"
+     },
+     "text": {
+      "en": "Live counts; a tile opens its list",
+      "pl": "Liczone na żywo; kafelek otwiera swoją listę",
+      "de": "Live gezählt; eine Kachel öffnet ihre Liste",
+      "es": "Se cuenta en vivo; cada ficha abre su lista",
+      "it": "Conteggi dal vivo; ogni riquadro apre il suo elenco"
+     },
+     "icon": "Gauge",
+     "widgets": [
+      {
+       "w": "image",
+       "at": [
+        0,
+        0,
+        6,
+        8
+       ],
+       "file": "{{file:northfield-logo.png}}",
+       "alt": {
+        "en": "Northfield Rentals",
+        "pl": "Northfield Rentals",
+        "de": "Northfield Rentals",
+        "es": "Northfield Rentals",
+        "it": "Northfield Rentals"
+       }
+      },
+      {
+       "w": "text",
+       "at": [
+        6,
+        0,
+        18,
+        8
+       ],
+       "body": {
+        "en": "**Machines for hire.** What is out today, what comes back and what needs attention. The company, its people and its customers are made up.",
+        "pl": "**Wynajem maszyn.** Co jest dziś wydane, co wraca i czym trzeba się zająć. Firma, ludzie i klienci są zmyśleni.",
+        "de": "**Maschinenvermietung.** Was heute unterwegs ist, was zurückkommt und was Aufmerksamkeit braucht. Firma, Personen und Kunden sind erfunden.",
+        "es": "**Alquiler de maquinaria.** Qué está fuera hoy, qué vuelve y qué requiere atención. La empresa, las personas y los clientes son inventados.",
+        "it": "**Noleggio macchine.** Cosa è fuori oggi, cosa rientra e cosa richiede attenzione. Azienda, persone e clienti sono inventati."
+       }
+      },
+      {
+       "w": "stat",
+       "at": [
+        0,
+        8,
+        6,
+        8
+       ],
+       "title": {
+        "en": "Out on hire",
+        "pl": "Wynajęte",
+        "de": "Vermietet",
+        "es": "Alquiladas",
+        "it": "A noleggio"
+       },
+       "text": {
+        "en": "Machines at a customer",
+        "pl": "Maszyny u klienta",
+        "de": "Maschinen beim Kunden",
+        "es": "Máquinas con un cliente",
+        "it": "Macchine presso un cliente"
+       },
+       "table": "equipment",
+       "where": [
+        [
+         "status",
+         "equal",
+         "out"
+        ]
+       ]
+      },
+      {
+       "w": "stat",
+       "at": [
+        6,
+        8,
+        6,
+        8
+       ],
+       "title": {
+        "en": "Comes back today",
+        "pl": "Dziś wraca",
+        "de": "Heute zurück",
+        "es": "Vuelve hoy",
+        "it": "Rientra oggi"
+       },
+       "text": {
+        "en": "Bookings that end today",
+        "pl": "Rezerwacje, które dziś się kończą",
+        "de": "Buchungen, die heute enden",
+        "es": "Reservas que terminan hoy",
+        "it": "Prenotazioni che finiscono oggi"
+       },
+       "table": "rentals",
+       "where": [
+        [
+         "status",
+         "equal",
+         "out"
+        ],
+        [
+         "date_to",
+         "date_is",
+         "today"
+        ]
+       ]
+      },
+      {
+       "w": "stat",
+       "at": [
+        12,
+        8,
+        6,
+        8
+       ],
+       "title": {
+        "en": "Overdue returns",
+        "pl": "Zwroty po terminie",
+        "de": "Überfällige Rückgaben",
+        "es": "Devoluciones con retraso",
+        "it": "Rientri in ritardo"
+       },
+       "text": {
+        "en": "Out, and the end date has passed",
+        "pl": "Wydane, a termin minął",
+        "de": "Unterwegs, Termin überschritten",
+        "es": "Fuera y con la fecha vencida",
+        "it": "Fuori, con la data superata"
+       },
+       "table": "rentals",
+       "where": [
+        [
+         "status",
+         "equal",
+         "out"
+        ],
+        [
+         "date_to",
+         "date_is_before",
+         "today"
+        ]
+       ],
+       "good": "zero"
+      },
+      {
+       "w": "stat",
+       "at": [
+        18,
+        8,
+        6,
+        8
+       ],
+       "title": {
+        "en": "Service due",
+        "pl": "Zbliża się przegląd",
+        "de": "Wartung fällig",
+        "es": "Mantenimiento próximo",
+        "it": "Tagliando vicino"
+       },
+       "text": {
+        "en": "Less than 25 hours to go",
+        "pl": "Zostało mniej niż 25 godzin",
+        "de": "Weniger als 25 Stunden",
+        "es": "Quedan menos de 25 horas",
+        "it": "Mancano meno di 25 ore"
+       },
+       "table": "equipment",
+       "where": [
+        [
+         "interval",
+         "not_empty"
+        ],
+        [
+         "to_service",
+         "lower_than",
+         "25"
+        ]
+       ],
+       "good": "zero"
+      },
+      {
+       "w": "stat",
+       "at": [
+        0,
+        16,
+        8,
+        8
+       ],
+       "title": {
+        "en": "Invoiced this month",
+        "pl": "Zafakturowano w tym miesiącu",
+        "de": "Diesen Monat berechnet",
+        "es": "Facturado este mes",
+        "it": "Fatturato questo mese"
+       },
+       "text": {
+        "en": "Net",
+        "pl": "Netto",
+        "de": "Netto",
+        "es": "Neto",
+        "it": "Netto"
+       },
+       "table": "invoices",
+       "where": [
+        [
+         "issued",
+         "date_is",
+         "this_month"
+        ]
+       ],
+       "agg": [
+        "sum",
+        "net"
+       ]
+      },
+      {
+       "w": "stat",
+       "at": [
+        8,
+        16,
+        8,
+        8
+       ],
+       "title": {
+        "en": "Not paid yet",
+        "pl": "Jeszcze niezapłacone",
+        "de": "Noch nicht bezahlt",
+        "es": "Pendiente de cobro",
+        "it": "Ancora da pagare"
+       },
+       "text": {
+        "en": "Gross",
+        "pl": "Brutto",
+        "de": "Brutto",
+        "es": "Total con IVA",
+        "it": "Lordo"
+       },
+       "table": "invoices",
+       "where": [],
+       "agg": [
+        "sum",
+        "open"
+       ]
+      },
+      {
+       "w": "stat",
+       "at": [
+        16,
+        16,
+        8,
+        8
+       ],
+       "title": {
+        "en": "Fleet use this month",
+        "pl": "Wykorzystanie floty w tym miesiącu",
+        "de": "Auslastung diesen Monat",
+        "es": "Uso de la flota este mes",
+        "it": "Uso del parco questo mese"
+       },
+       "text": {
+        "en": "Rented out of all machine-days",
+        "pl": "Wynajęte ze wszystkich maszynodni",
+        "de": "Vermietete von allen Maschinentagen",
+        "es": "Días-máquina alquilados del total",
+        "it": "Giorni macchina noleggiati sul totale"
+       },
+       "table": "months",
+       "where": [
+        [
+         "month",
+         "date_is",
+         "this_month"
+        ]
+       ],
+       "agg": [
+        "max",
+        "utilisation"
+       ],
+       "suffix": "%",
+       "good": "up",
+       "list": [
+        "name",
+        "available_days",
+        "rented_days",
+        "utilisation",
+        "revenue"
+       ]
+      },
+      {
+       "w": "chart",
+       "at": [
+        0,
+        24,
+        16,
+        20
+       ],
+       "title": {
+        "en": "Revenue, 12 months",
+        "pl": "Przychód, 12 miesięcy",
+        "de": "Umsatz, 12 Monate",
+        "es": "Ingresos, 12 meses",
+        "it": "Ricavi, 12 mesi"
+       },
+       "table": "months",
+       "kind": "bar",
+       "x": "month",
+       "bucket": "month",
+       "y": [
+        "sum",
+        "revenue"
+       ]
+      },
+      {
+       "w": "chart",
+       "at": [
+        16,
+        24,
+        8,
+        20
+       ],
+       "title": {
+        "en": "Fleet by status",
+        "pl": "Flota według statusu",
+        "de": "Flotte nach Status",
+        "es": "Flota por estado",
+        "it": "Parco per stato"
+       },
+       "table": "equipment",
+       "kind": "donut",
+       "x": "status"
+      },
+      {
+       "w": "alerts",
+       "at": [
+        0,
+        44,
+        24,
+        18
+       ],
+       "title": {
+        "en": "Needs attention",
+        "pl": "Wymaga uwagi",
+        "de": "Braucht Aufmerksamkeit",
+        "es": "Requiere atención",
+        "it": "Richiede attenzione"
+       },
+       "rules": [
+        {
+         "label": {
+          "en": "Overdue returns",
+          "pl": "Zwroty po terminie",
+          "de": "Überfällige Rückgaben",
+          "es": "Devoluciones con retraso",
+          "it": "Rientri in ritardo"
+         },
+         "quiet": {
+          "en": "Every machine came back on time",
+          "pl": "Wszystkie maszyny wróciły na czas",
+          "de": "Alle Maschinen sind pünktlich zurück",
+          "es": "Todas las máquinas volvieron a tiempo",
+          "it": "Tutte le macchine sono rientrate in tempo"
+         },
+         "table": "rentals",
+         "where": [
+          [
+           "status",
+           "equal",
+           "out"
+          ],
+          [
+           "date_to",
+           "date_is_before",
+           "today"
+          ]
+         ],
+         "severity": "red"
+        },
+        {
+         "label": {
+          "en": "Inspections expired",
+          "pl": "Badania po terminie",
+          "de": "Prüfungen abgelaufen",
+          "es": "Inspecciones caducadas",
+          "it": "Verifiche scadute"
+         },
+         "quiet": {
+          "en": "All inspections are valid",
+          "pl": "Wszystkie badania są ważne",
+          "de": "Alle Prüfungen sind gültig",
+          "es": "Todas las inspecciones están al día",
+          "it": "Tutte le verifiche sono valide"
+         },
+         "table": "equipment",
+         "where": [
+          [
+           "inspection_until",
+           "date_is_before",
+           "today"
+          ]
+         ],
+         "severity": "red"
+        },
+        {
+         "label": {
+          "en": "Customers over the credit limit",
+          "pl": "Klienci ponad limitem",
+          "de": "Kunden über dem Kreditlimit",
+          "es": "Clientes por encima del límite",
+          "it": "Clienti oltre il limite"
+         },
+         "quiet": {
+          "en": "Every customer is within the limit",
+          "pl": "Wszyscy klienci mieszczą się w limicie",
+          "de": "Alle Kunden im Limit",
+          "es": "Todos los clientes dentro del límite",
+          "it": "Tutti i clienti entro il limite"
+         },
+         "table": "customers",
+         "where": [
+          [
+           "credit_used",
+           "higher_than",
+           "100"
+          ]
+         ]
+        },
+        {
+         "label": {
+          "en": "Parts to reorder",
+          "pl": "Części do zamówienia",
+          "de": "Teile nachbestellen",
+          "es": "Repuestos por pedir",
+          "it": "Ricambi da ordinare"
+         },
+         "quiet": {
+          "en": "Enough of every part",
+          "pl": "Części nie brakuje",
+          "de": "Genug Teile auf Lager",
+          "es": "Hay suficientes repuestos",
+          "it": "Ricambi sufficienti"
+         },
+         "table": "parts",
+         "where": [
+          [
+           "state",
+           "equal",
+           "low"
+          ]
+         ],
+         "severity": "info"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "label": {
+    "en": "Today in the yard",
+    "pl": "Dziś na placu",
+    "de": "Heute auf dem Hof",
+    "es": "Hoy en el patio",
+    "it": "Oggi in piazzale"
+   },
+   "icon": "ClipboardCheck",
+   "menu": "start",
+   "sections": [
+    {
+     "title": {
+      "en": "Goes out next",
+      "pl": "Najbliższe wydania",
+      "de": "Nächste Ausgaben",
+      "es": "Próximas salidas",
+      "it": "Prossime uscite"
+     },
+     "text": {
+      "en": "Today and the next three days; Hand over opens the protocol",
+      "pl": "Dziś i trzy kolejne dni; Wydaj otwiera protokół",
+      "de": "Heute und die nächsten drei Tage; Übergeben öffnet das Protokoll",
+      "es": "Hoy y los tres días siguientes; Entregar abre el acta",
+      "it": "Oggi e i prossimi tre giorni; Consegna apre il verbale"
+     },
+     "icon": "ArrowRightLeft",
+     "widgets": [
+      {
+       "w": "data",
+       "at": [
+        0,
+        0,
+        24,
+        20
+       ],
+       "table": "rentals",
+       "where": [
+        [
+         "date_from",
+         "date_is_on_or_before",
+         "days_from_now::3"
+        ],
+        [
+         "status",
+         "equal",
+         "reserved"
+        ]
+       ],
+       "views": [
+        {
+         "as": "list",
+         "name": {
+          "en": "Goes out next",
+          "pl": "Najbliższe wydania",
+          "de": "Nächste Ausgaben",
+          "es": "Próximas salidas",
+          "it": "Prossime uscite"
+         },
+         "main": "equipment",
+         "more": [
+          "date_from",
+          "customer",
+          "transport"
+         ],
+         "sort": [
+          "date_from"
+         ],
+         "actions": [
+          null,
+          {
+           "label": {
+            "en": "Hand over",
+            "pl": "Wydaj",
+            "de": "Übergeben",
+            "es": "Entregar",
+            "it": "Consegna"
+           },
+           "icon": "ArrowRightLeft",
+           "form": "handovers"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "title": {
+      "en": "Comes back today",
+      "pl": "Dziś wraca",
+      "de": "Heute zurück",
+      "es": "Vuelve hoy",
+      "it": "Rientra oggi"
+     },
+     "text": {
+      "en": "Take back opens the return: hours, fuel, photos, signature",
+      "pl": "Przyjmij zwrot otwiera zwrot: motogodziny, paliwo, zdjęcia, podpis",
+      "de": "Zurücknehmen öffnet die Rückgabe: Stunden, Tank, Fotos, Unterschrift",
+      "es": "Recibir abre la devolución: horas, combustible, fotos, firma",
+      "it": "Ritira apre il rientro: ore, carburante, foto, firma"
+     },
+     "icon": "Undo2",
+     "widgets": [
+      {
+       "w": "data",
+       "at": [
+        0,
+        0,
+        24,
+        20
+       ],
+       "table": "handovers",
+       "where": [
+        [
+         "in_at",
+         "empty"
+        ],
+        [
+         "due_back",
+         "date_is",
+         "today"
+        ]
+       ],
+       "views": [
+        {
+         "as": "list",
+         "name": {
+          "en": "Comes back today",
+          "pl": "Dziś wraca",
+          "de": "Heute zurück",
+          "es": "Vuelve hoy",
+          "it": "Rientra oggi"
+         },
+         "main": "equipment",
+         "more": [
+          "customer",
+          "name",
+          "due_back"
+         ],
+         "actions": [
+          null,
+          {
+           "label": {
+            "en": "Take back",
+            "pl": "Przyjmij zwrot",
+            "de": "Zurücknehmen",
+            "es": "Recibir",
+            "it": "Ritira"
+           },
+           "icon": "Undo2",
+           "card": "back"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "title": {
+      "en": "Overdue returns",
+      "pl": "Zwroty po terminie",
+      "de": "Überfällige Rückgaben",
+      "es": "Devoluciones con retraso",
+      "it": "Rientri in ritardo"
+     },
+     "icon": "AlarmClock",
+     "widgets": [
+      {
+       "w": "data",
+       "at": [
+        0,
+        0,
+        24,
+        16
+       ],
+       "table": "handovers",
+       "where": [
+        [
+         "late",
+         "boolean",
+         "1"
+        ]
+       ],
+       "views": [
+        {
+         "as": "list",
+         "name": {
+          "en": "Overdue returns",
+          "pl": "Zwroty po terminie",
+          "de": "Überfällige Rückgaben",
+          "es": "Devoluciones con retraso",
+          "it": "Rientri in ritardo"
+         },
+         "main": "equipment",
+         "more": [
+          "customer",
+          "name",
+          "due_back"
+         ],
+         "actions": [
+          null,
+          {
+           "label": {
+            "en": "Take back",
+            "pl": "Przyjmij zwrot",
+            "de": "Zurücknehmen",
+            "es": "Recibir",
+            "it": "Ritira"
+           },
+           "icon": "Undo2",
+           "card": "back"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "title": {
+      "en": "Where is what",
+      "pl": "Co gdzie stoi",
+      "de": "Was steht wo",
+      "es": "Qué hay dónde",
+      "it": "Cosa c’è dove"
+     },
+     "text": {
+      "en": "Drag a machine to the other yard",
+      "pl": "Przeciągnij maszynę na drugi plac",
+      "de": "Maschine auf den anderen Hof ziehen",
+      "es": "Arrastra una máquina al otro patio",
+      "it": "Trascina una macchina nell’altro piazzale"
+     },
+     "icon": "LayoutGrid",
+     "widgets": [
+      {
+       "w": "matrix",
+       "at": [
+        0,
+        0,
+        24,
+        30
+       ],
+       "table": "equipment",
+       "rows": "category",
+       "cols": "yard",
+       "shows": "name",
+       "color": "status",
+       "edit": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "label": {
+    "en": "Bookings",
+    "pl": "Rezerwacje",
+    "de": "Buchungen",
+    "es": "Reservas",
+    "it": "Prenotazioni"
+   },
+   "icon": "CalendarClock",
+   "menu": "rental",
+   "sections": [
+    {
+     "icon": "CalendarClock",
+     "widgets": [
+      {
+       "w": "data",
+       "at": [
+        0,
+        0,
+        24,
+        60
+       ],
+       "title": {
+        "en": "Bookings",
+        "pl": "Rezerwacje",
+        "de": "Buchungen",
+        "es": "Reservas",
+        "it": "Prenotazioni"
+       },
+       "table": "rentals",
+       "views": [
+        {
+         "as": "table",
+         "name": {
+          "en": "Table",
+          "pl": "Tabela",
+          "de": "Tabelle",
+          "es": "Tabla",
+          "it": "Tabella"
+         },
+         "cols": [
+          "name",
+          "customer",
+          "equipment",
+          "date_from",
+          "date_to",
+          "days",
+          "value",
+          "status"
+         ],
+         "sort": [
+          "-date_from"
+         ],
+         "tabs": [
+          {
+           "id": "t_res",
+           "label": {
+            "en": "Reserved",
+            "pl": "Zarezerwowane",
+            "de": "Reserviert",
+            "es": "Reservadas",
+            "it": "Prenotate"
+           },
+           "icon": "CalendarClock",
+           "where": [
+            [
+             "status",
+             "equal",
+             "reserved"
+            ]
+           ]
+          },
+          {
+           "id": "t_out",
+           "label": {
+            "en": "Out",
+            "pl": "Wydane",
+            "de": "Unterwegs",
+            "es": "Entregadas",
+            "it": "Consegnate"
+           },
+           "icon": "ArrowRightLeft",
+           "where": [
+            [
+             "status",
+             "equal",
+             "out"
+            ]
+           ]
+          },
+          {
+           "id": "t_inv",
+           "label": {
+            "en": "To invoice",
+            "pl": "Do faktury",
+            "de": "Zu berechnen",
+            "es": "Por facturar",
+            "it": "Da fatturare"
+           },
+           "icon": "Receipt",
+           "where": [
+            [
+             "status",
+             "equal",
+             "returned"
+            ]
+           ]
+          },
+          {
+           "id": "t_done",
+           "label": {
+            "en": "Invoiced",
+            "pl": "Zafakturowane",
+            "de": "Berechnet",
+            "es": "Facturadas",
+            "it": "Fatturate"
+           },
+           "icon": "CheckCheck",
+           "where": [
+            [
+             "status",
+             "equal",
+             "invoiced"
+            ]
+           ]
+          },
+          {
+           "id": "t_can",
+           "label": {
+            "en": "Cancelled",
+            "pl": "Anulowane",
+            "de": "Storniert",
+            "es": "Canceladas",
+            "it": "Annullate"
+           },
+           "icon": "XCircle",
+           "where": [
+            [
+             "status",
+             "equal",
+             "cancelled"
+            ]
+           ]
+          }
+         ],
+         "widths": {
+          "name": 280,
+          "customer": 240,
+          "equipment": 240
+         }
+        },
+        {
+         "as": "gallery",
+         "name": {
+          "en": "Cards",
+          "pl": "Karty",
+          "de": "Karten",
+          "es": "Tarjetas",
+          "it": "Schede"
+         },
+         "main": "name",
+         "more": [
+          "customer",
+          "date_from",
+          "date_to",
+          "status"
+         ],
+         "sort": [
+          "-date_from"
+         ],
+         "tabs": [
+          {
+           "id": "t_res",
+           "label": {
+            "en": "Reserved",
+            "pl": "Zarezerwowane",
+            "de": "Reserviert",
+            "es": "Reservadas",
+            "it": "Prenotate"
+           },
+           "icon": "CalendarClock",
+           "where": [
+            [
+             "status",
+             "equal",
+             "reserved"
+            ]
+           ]
+          },
+          {
+           "id": "t_out",
+           "label": {
+            "en": "Out",
+            "pl": "Wydane",
+            "de": "Unterwegs",
+            "es": "Entregadas",
+            "it": "Consegnate"
+           },
+           "icon": "ArrowRightLeft",
+           "where": [
+            [
+             "status",
+             "equal",
+             "out"
+            ]
+           ]
+          },
+          {
+           "id": "t_inv",
+           "label": {
+            "en": "To invoice",
+            "pl": "Do faktury",
+            "de": "Zu berechnen",
+            "es": "Por facturar",
+            "it": "Da fatturare"
+           },
+           "icon": "Receipt",
+           "where": [
+            [
+             "status",
+             "equal",
+             "returned"
+            ]
+           ]
+          },
+          {
+           "id": "t_done",
+           "label": {
+            "en": "Invoiced",
+            "pl": "Zafakturowane",
+            "de": "Berechnet",
+            "es": "Facturadas",
+            "it": "Fatturate"
+           },
+           "icon": "CheckCheck",
+           "where": [
+            [
+             "status",
+             "equal",
+             "invoiced"
+            ]
+           ]
+          },
+          {
+           "id": "t_can",
+           "label": {
+            "en": "Cancelled",
+            "pl": "Anulowane",
+            "de": "Storniert",
+            "es": "Canceladas",
+            "it": "Annullate"
+           },
+           "icon": "XCircle",
+           "where": [
+            [
+             "status",
+             "equal",
+             "cancelled"
+            ]
+           ]
+          }
+         ]
+        },
+        {
+         "as": "calendar",
+         "name": {
+          "en": "Calendar",
+          "pl": "Kalendarz",
+          "de": "Kalender",
+          "es": "Calendario",
+          "it": "Calendario"
+         },
+         "start": "date_from",
+         "end": "date_to",
+         "shows": "name",
+         "color": "status",
+         "tabs": [
+          {
+           "id": "t_res",
+           "label": {
+            "en": "Reserved",
+            "pl": "Zarezerwowane",
+            "de": "Reserviert",
+            "es": "Reservadas",
+            "it": "Prenotate"
+           },
+           "icon": "CalendarClock",
+           "where": [
+            [
+             "status",
+             "equal",
+             "reserved"
+            ]
+           ]
+          },
+          {
+           "id": "t_out",
+           "label": {
+            "en": "Out",
+            "pl": "Wydane",
+            "de": "Unterwegs",
+            "es": "Entregadas",
+            "it": "Consegnate"
+           },
+           "icon": "ArrowRightLeft",
+           "where": [
+            [
+             "status",
+             "equal",
+             "out"
+            ]
+           ]
+          },
+          {
+           "id": "t_inv",
+           "label": {
+            "en": "To invoice",
+            "pl": "Do faktury",
+            "de": "Zu berechnen",
+            "es": "Por facturar",
+            "it": "Da fatturare"
+           },
+           "icon": "Receipt",
+           "where": [
+            [
+             "status",
+             "equal",
+             "returned"
+            ]
+           ]
+          },
+          {
+           "id": "t_done",
+           "label": {
+            "en": "Invoiced",
+            "pl": "Zafakturowane",
+            "de": "Berechnet",
+            "es": "Facturadas",
+            "it": "Fatturate"
+           },
+           "icon": "CheckCheck",
+           "where": [
+            [
+             "status",
+             "equal",
+             "invoiced"
+            ]
+           ]
+          },
+          {
+           "id": "t_can",
+           "label": {
+            "en": "Cancelled",
+            "pl": "Anulowane",
+            "de": "Storniert",
+            "es": "Canceladas",
+            "it": "Annullate"
+           },
+           "icon": "XCircle",
+           "where": [
+            [
+             "status",
+             "equal",
+             "cancelled"
+            ]
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "label": {
+    "en": "Booking board",
+    "pl": "Tablica rezerwacji",
+    "de": "Buchungstafel",
+    "es": "Tablero de reservas",
+    "it": "Bacheca prenotazioni"
+   },
+   "icon": "KanbanSquare",
+   "menu": "rental",
+   "sections": [
+    {
+     "title": {
+      "en": "Two weeks back, two weeks ahead",
+      "pl": "Dwa tygodnie wstecz i dwa naprzód",
+      "de": "Zwei Wochen zurück, zwei voraus",
+      "es": "Dos semanas atrás y dos adelante",
+      "it": "Due settimane indietro e due avanti"
+     },
+     "text": {
+      "en": "Drag a card to change its status",
+      "pl": "Przeciągnij kartę, aby zmienić status",
+      "de": "Karte ziehen, um den Status zu ändern",
+      "es": "Arrastra una tarjeta para cambiar su estado",
+      "it": "Trascina una scheda per cambiarne lo stato"
+     },
+     "icon": "KanbanSquare",
+     "widgets": [
+      {
+       "w": "data",
+       "at": [
+        0,
+        0,
+        24,
+        40
+       ],
+       "table": "rentals",
+       "where": [
+        [
+         "date_from",
+         "date_is_on_or_after",
+         "days_ago::14"
+        ],
+        [
+         "date_from",
+         "date_is_on_or_before",
+         "days_from_now::14"
+        ]
+       ],
+       "views": [
+        {
+         "as": "kanban",
+         "main": "name",
+         "more": [
+          "date_from",
+          "date_to"
+         ],
+         "stack": "status",
+         "hide": [
+          "cancelled"
+         ],
+         "size": "S",
+         "sort": [
+          "date_from"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "label": {
+    "en": "Fleet planner",
+    "pl": "Planer floty",
+    "de": "Flottenplaner",
+    "es": "Planificador de flota",
+    "it": "Pianificatore parco"
+   },
+   "icon": "CalendarRange",
+   "menu": "rental",
+   "sections": [
+    {
+     "title": {
+      "en": "Machines and days",
+      "pl": "Maszyny i dni",
+      "de": "Maschinen und Tage",
+      "es": "Máquinas y días",
+      "it": "Macchine e giorni"
+     },
+     "text": {
+      "en": "Drag a bar to move a booking or give it to another machine",
+      "pl": "Przeciągnij pasek, aby przesunąć rezerwację albo dać jej inną maszynę",
+      "de": "Balken ziehen, um eine Buchung zu verschieben oder einer anderen Maschine zu geben",
+      "es": "Arrastra una barra para mover la reserva o darle otra máquina",
+      "it": "Trascina una barra per spostare la prenotazione o assegnarle un’altra macchina"
+     },
+     "icon": "CalendarRange",
+     "widgets": [
+      {
+       "w": "scheduler",
+       "at": [
+        0,
+        0,
+        24,
+        56
+       ],
+       "table": "rentals",
+       "resource": "equipment",
+       "start": "date_from",
+       "end": "date_to",
+       "shows": "customer",
+       "scale": "week",
+       "color": "status",
+       "edit": true,
+       "where": [
+        [
+         "status",
+         "not_equal",
+         "cancelled"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "title": {
+      "en": "The same as a timeline",
+      "pl": "To samo na osi czasu",
+      "de": "Dasselbe als Zeitachse",
+      "es": "Lo mismo en una línea de tiempo",
+      "it": "Lo stesso su una linea del tempo"
+     },
+     "icon": "GanttChart",
+     "widgets": [
+      {
+       "w": "data",
+       "at": [
+        0,
+        0,
+        24,
+        32
+       ],
+       "table": "rentals",
+       "where": [
+        [
+         "status",
+         "not_equal",
+         "cancelled"
+        ]
+       ],
+       "views": [
+        {
+         "as": "timeline",
+         "start": "date_from",
+         "end": "date_to",
+         "resource": "equipment",
+         "shows": "customer",
+         "color": "status",
+         "scale": "month"
+        }
+       ]
+      }
+     ],
+     "closed": true
+    }
+   ]
+  },
+  {
+   "label": {
+    "en": "Hand-overs",
+    "pl": "Protokoły",
+    "de": "Übergaben",
+    "es": "Entregas",
+    "it": "Consegne"
+   },
+   "icon": "ArrowRightLeft",
+   "menu": "fleet",
+   "sections": [
+    {
+     "icon": "ArrowRightLeft",
+     "widgets": [
+      {
+       "w": "data",
+       "at": [
+        0,
+        0,
+        24,
+        60
+       ],
+       "title": {
+        "en": "Hand-overs",
+        "pl": "Protokoły",
+        "de": "Übergaben",
+        "es": "Entregas",
+        "it": "Consegne"
+       },
+       "table": "handovers",
+       "views": [
+        {
+         "as": "table",
+         "name": {
+          "en": "Table",
+          "pl": "Tabela",
+          "de": "Tabelle",
+          "es": "Tabla",
+          "it": "Tabella"
+         },
+         "cols": [
+          "name",
+          "equipment",
+          "customer",
+          "out_at",
+          "due_back",
+          "in_at",
+          "condition",
+          "late"
+         ],
+         "sort": [
+          "-out_at"
+         ],
+         "tabs": [
+          {
+           "id": "t_out",
+           "label": {
+            "en": "Out now",
+            "pl": "Teraz wydane",
+            "de": "Jetzt unterwegs",
+            "es": "Fuera ahora",
+            "it": "Fuori ora"
+           },
+           "icon": "ArrowRightLeft",
+           "where": [
+            [
+             "in_at",
+             "empty"
+            ]
+           ]
+          },
+          {
+           "id": "t_late",
+           "label": {
+            "en": "Overdue",
+            "pl": "Po terminie",
+            "de": "Überfällig",
+            "es": "Con retraso",
+            "it": "In ritardo"
+           },
+           "icon": "AlarmClock",
+           "where": [
+            [
+             "late",
+             "boolean",
+             "1"
+            ]
+           ]
+          },
+          {
+           "id": "t_week",
+           "label": {
+            "en": "Back this week",
+            "pl": "Zwrócone w tym tygodniu",
+            "de": "Diese Woche zurück",
+            "es": "Devueltas esta semana",
+            "it": "Rientrate questa settimana"
+           },
+           "icon": "Undo2",
+           "where": [
+            [
+             "in_at",
+             "date_is",
+             "this_week"
+            ]
+           ]
+          },
+          {
+           "id": "t_dmg",
+           "label": {
+            "en": "Damage",
+            "pl": "Uszkodzenia",
+            "de": "Schäden",
+            "es": "Daños",
+            "it": "Danni"
+           },
+           "icon": "TriangleAlert",
+           "where": [
+            [
+             "condition",
+             "not_empty"
+            ],
+            [
+             "condition",
+             "not_equal",
+             "ok"
+            ]
+           ]
+          }
+         ],
+         "widths": {
+          "equipment": 240,
+          "customer": 240
+         }
+        },
+        {
+         "as": "gallery",
+         "name": {
+          "en": "Photos",
+          "pl": "Zdjęcia",
+          "de": "Fotos",
+          "es": "Fotos",
+          "it": "Foto"
+         },
+         "main": "equipment",
+         "photo": "photos_out",
+         "more": [
+          "customer",
+          "out_at",
+          "condition"
+         ],
+         "sort": [
+          "-out_at"
+         ],
+         "tabs": [
+          {
+           "id": "t_out",
+           "label": {
+            "en": "Out now",
+            "pl": "Teraz wydane",
+            "de": "Jetzt unterwegs",
+            "es": "Fuera ahora",
+            "it": "Fuori ora"
+           },
+           "icon": "ArrowRightLeft",
+           "where": [
+            [
+             "in_at",
+             "empty"
+            ]
+           ]
+          },
+          {
+           "id": "t_late",
+           "label": {
+            "en": "Overdue",
+            "pl": "Po terminie",
+            "de": "Überfällig",
+            "es": "Con retraso",
+            "it": "In ritardo"
+           },
+           "icon": "AlarmClock",
+           "where": [
+            [
+             "late",
+             "boolean",
+             "1"
+            ]
+           ]
+          },
+          {
+           "id": "t_week",
+           "label": {
+            "en": "Back this week",
+            "pl": "Zwrócone w tym tygodniu",
+            "de": "Diese Woche zurück",
+            "es": "Devueltas esta semana",
+            "it": "Rientrate questa settimana"
+           },
+           "icon": "Undo2",
+           "where": [
+            [
+             "in_at",
+             "date_is",
+             "this_week"
+            ]
+           ]
+          },
+          {
+           "id": "t_dmg",
+           "label": {
+            "en": "Damage",
+            "pl": "Uszkodzenia",
+            "de": "Schäden",
+            "es": "Daños",
+            "it": "Danni"
+           },
+           "icon": "TriangleAlert",
+           "where": [
+            [
+             "condition",
+             "not_empty"
+            ],
+            [
+             "condition",
+             "not_equal",
+             "ok"
+            ]
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "label": {
+    "en": "Fleet",
+    "pl": "Flota",
+    "de": "Flotte",
+    "es": "Flota",
+    "it": "Parco macchine"
+   },
+   "icon": "Truck",
+   "menu": "fleet",
+   "sections": [
+    {
+     "icon": "Truck",
+     "widgets": [
+      {
+       "w": "data",
+       "at": [
+        0,
+        0,
+        24,
+        60
+       ],
+       "title": {
+        "en": "Machines",
+        "pl": "Maszyny",
+        "de": "Maschinen",
+        "es": "Máquinas",
+        "it": "Macchine"
+       },
+       "table": "equipment",
+       "views": [
+        {
+         "as": "gallery",
+         "name": {
+          "en": "Cards",
+          "pl": "Karty",
+          "de": "Karten",
+          "es": "Tarjetas",
+          "it": "Schede"
+         },
+         "main": "name",
+         "photo": "photo",
+         "more": [
+          "status",
+          "rate",
+          "yard"
+         ],
+         "sort": [
+          "name"
+         ],
+         "tabs": [
+          {
+           "id": "t_av",
+           "label": {
+            "en": "Available",
+            "pl": "Dostępne",
+            "de": "Verfügbar",
+            "es": "Disponibles",
+            "it": "Disponibili"
+           },
+           "icon": "CircleCheck",
+           "where": [
+            [
+             "status",
+             "equal",
+             "available"
+            ]
+           ]
+          },
+          {
+           "id": "t_out",
+           "label": {
+            "en": "Out on hire",
+            "pl": "Wynajęte",
+            "de": "Vermietet",
+            "es": "Alquiladas",
+            "it": "A noleggio"
+           },
+           "icon": "Truck",
+           "where": [
+            [
+             "status",
+             "equal",
+             "out"
+            ]
+           ]
+          },
+          {
+           "id": "t_srv",
+           "label": {
+            "en": "In service",
+            "pl": "W serwisie",
+            "de": "In Wartung",
+            "es": "En taller",
+            "it": "In officina"
+           },
+           "icon": "Wrench",
+           "where": [
+            [
+             "status",
+             "equal",
+             "service"
+            ]
+           ]
+          }
+         ]
+        },
+        {
+         "as": "table",
+         "name": {
+          "en": "Table",
+          "pl": "Tabela",
+          "de": "Tabelle",
+          "es": "Tabla",
+          "it": "Tabella"
+         },
+         "cols": [
+          "name",
+          "photo",
+          "category",
+          "yard",
+          "status",
+          "rate",
+          "meter",
+          "to_service",
+          "inspection_until"
+         ],
+         "sort": [
+          "name"
+         ],
+         "group": "category",
+         "tabs": [
+          {
+           "id": "t_av",
+           "label": {
+            "en": "Available",
+            "pl": "Dostępne",
+            "de": "Verfügbar",
+            "es": "Disponibles",
+            "it": "Disponibili"
+           },
+           "icon": "CircleCheck",
+           "where": [
+            [
+             "status",
+             "equal",
+             "available"
+            ]
+           ]
+          },
+          {
+           "id": "t_out",
+           "label": {
+            "en": "Out on hire",
+            "pl": "Wynajęte",
+            "de": "Vermietet",
+            "es": "Alquiladas",
+            "it": "A noleggio"
+           },
+           "icon": "Truck",
+           "where": [
+            [
+             "status",
+             "equal",
+             "out"
+            ]
+           ]
+          },
+          {
+           "id": "t_srv",
+           "label": {
+            "en": "In service",
+            "pl": "W serwisie",
+            "de": "In Wartung",
+            "es": "En taller",
+            "it": "In officina"
+           },
+           "icon": "Wrench",
+           "where": [
+            [
+             "status",
+             "equal",
+             "service"
+            ]
+           ]
+          }
+         ],
+         "widths": {
+          "name": 260
+         },
+         "rowHeight": 1
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "label": {
+    "en": "Service",
+    "pl": "Serwis",
+    "de": "Wartung",
+    "es": "Taller",
+    "it": "Officina"
+   },
+   "icon": "Wrench",
+   "menu": "fleet",
+   "sections": [
+    {
+     "title": {
+      "en": "Orders",
+      "pl": "Zlecenia",
+      "de": "Aufträge",
+      "es": "Órdenes",
+      "it": "Ordini"
+     },
+     "text": {
+      "en": "Drag a card when the work moves on",
+      "pl": "Przeciągnij kartę, gdy praca idzie dalej",
+      "de": "Karte ziehen, wenn die Arbeit weitergeht",
+      "es": "Arrastra la tarjeta cuando avance el trabajo",
+      "it": "Trascina la scheda quando il lavoro avanza"
+     },
+     "icon": "Wrench",
+     "widgets": [
+      {
+       "w": "data",
+       "at": [
+        0,
+        0,
+        24,
+        32
+       ],
+       "table": "service",
+       "views": [
+        {
+         "as": "kanban",
+         "name": {
+          "en": "Board",
+          "pl": "Tablica",
+          "de": "Tafel",
+          "es": "Tablero",
+          "it": "Bacheca"
+         },
+         "main": "equipment",
+         "more": [
+          "kind",
+          "planned"
+         ],
+         "stack": "status",
+         "size": "S",
+         "sort": [
+          "planned"
+         ]
+        },
+        {
+         "as": "table",
+         "name": {
+          "en": "Table",
+          "pl": "Tabela",
+          "de": "Tabelle",
+          "es": "Tabla",
+          "it": "Tabella"
+         },
+         "cols": [
+          "name",
+          "equipment",
+          "kind",
+          "planned",
+          "done_on",
+          "mechanic",
+          "status",
+          "total"
+         ],
+         "sort": [
+          "-planned"
+         ],
+         "widths": {
+          "equipment": 240
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "title": {
+      "en": "Due soon",
+      "pl": "Wkrótce",
+      "de": "Bald fällig",
+      "es": "Próximos",
+      "it": "In scadenza"
+     },
+     "text": {
+      "en": "Machines with less than 100 hours to the next service",
+      "pl": "Maszyny, którym zostało mniej niż 100 godzin do przeglądu",
+      "de": "Maschinen mit weniger als 100 Stunden bis zur Wartung",
+      "es": "Máquinas con menos de 100 horas hasta el mantenimiento",
+      "it": "Macchine con meno di 100 ore al tagliando"
+     },
+     "icon": "Gauge",
+     "widgets": [
+      {
+       "w": "data",
+       "at": [
+        0,
+        0,
+        24,
+        22
+       ],
+       "table": "equipment",
+       "where": [
+        [
+         "interval",
+         "not_empty"
+        ],
+        [
+         "to_service",
+         "lower_than",
+         "100"
+        ]
+       ],
+       "views": [
+        {
+         "as": "table",
+         "cols": [
+          "name",
+          "yard",
+          "meter",
+          "interval",
+          "to_service",
+          "inspection_until",
+          "status"
+         ],
+         "sort": [
+          "to_service"
+         ],
+         "widths": {
+          "name": 260
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "title": {
+      "en": "Spare parts",
+      "pl": "Części zamienne",
+      "de": "Ersatzteile",
+      "es": "Repuestos",
+      "it": "Ricambi"
+     },
+     "icon": "Package",
+     "widgets": [
+      {
+       "w": "data",
+       "at": [
+        0,
+        0,
+        24,
+        30
+       ],
+       "table": "parts",
+       "views": [
+        {
+         "as": "table",
+         "cols": [
+          "name",
+          "photo",
+          "code",
+          "stock",
+          "minimum",
+          "state",
+          "price",
+          "supplier"
+         ],
+         "sort": [
+          "name"
+         ],
+         "widths": {
+          "name": 260
+         },
+         "rowHeight": 1
+        }
+       ]
+      }
+     ],
+     "closed": true
+    }
+   ]
+  },
+  {
+   "label": {
+    "en": "Invoices",
+    "pl": "Faktury",
+    "de": "Rechnungen",
+    "es": "Facturas",
+    "it": "Fatture"
+   },
+   "icon": "FileText",
+   "menu": "money",
+   "sections": [
+    {
+     "title": {
+      "en": "Invoices",
+      "pl": "Faktury",
+      "de": "Rechnungen",
+      "es": "Facturas",
+      "it": "Fatture"
+     },
+     "icon": "FileText",
+     "widgets": [
+      {
+       "w": "stat",
+       "at": [
+        0,
+        0,
+        8,
+        8
+       ],
+       "title": {
+        "en": "Overdue",
+        "pl": "Po terminie",
+        "de": "Überfällig",
+        "es": "Vencidas",
+        "it": "Scadute"
+       },
+       "text": {
+        "en": "Payment date has passed",
+        "pl": "Termin płatności minął",
+        "de": "Zahlungsziel überschritten",
+        "es": "Vencimiento superado",
+        "it": "Scadenza superata"
+       },
+       "table": "invoices",
+       "where": [
+        [
+         "status",
+         "equal",
+         "overdue"
+        ]
+       ],
+       "good": "zero"
+      },
+      {
+       "w": "stat",
+       "at": [
+        8,
+        0,
+        8,
+        8
+       ],
+       "title": {
+        "en": "Not paid yet",
+        "pl": "Jeszcze niezapłacone",
+        "de": "Noch nicht bezahlt",
+        "es": "Pendiente de cobro",
+        "it": "Ancora da pagare"
+       },
+       "text": {
+        "en": "Gross",
+        "pl": "Brutto",
+        "de": "Brutto",
+        "es": "Total con IVA",
+        "it": "Lordo"
+       },
+       "table": "invoices",
+       "where": [],
+       "agg": [
+        "sum",
+        "open"
+       ]
+      },
+      {
+       "w": "stat",
+       "at": [
+        16,
+        0,
+        8,
+        8
+       ],
+       "title": {
+        "en": "To invoice",
+        "pl": "Do faktury",
+        "de": "Zu berechnen",
+        "es": "Por facturar",
+        "it": "Da fatturare"
+       },
+       "text": {
+        "en": "Machines back, invoice missing",
+        "pl": "Maszyna wróciła, brak faktury",
+        "de": "Maschine zurück, Rechnung fehlt",
+        "es": "Máquina devuelta, falta la factura",
+        "it": "Macchina rientrata, manca la fattura"
+       },
+       "table": "rentals",
+       "where": [
+        [
+         "status",
+         "equal",
+         "returned"
+        ]
+       ]
+      },
+      {
+       "w": "data",
+       "at": [
+        0,
+        8,
+        24,
+        34
+       ],
+       "table": "invoices",
+       "views": [
+        {
+         "as": "table",
+         "cols": [
+          "name",
+          "customer",
+          "kind",
+          "issued",
+          "due",
+          "net",
+          "gross",
+          "open",
+          "status"
+         ],
+         "sort": [
+          "-issued"
+         ],
+         "widths": {
+          "customer": 260
+         },
+         "tabs": [
+          {
+           "id": "t_iss",
+           "label": {
+            "en": "Issued",
+            "pl": "Wystawione",
+            "de": "Gestellt",
+            "es": "Emitidas",
+            "it": "Emesse"
+           },
+           "icon": "FileText",
+           "where": [
+            [
+             "status",
+             "equal",
+             "issued"
+            ]
+           ]
+          },
+          {
+           "id": "t_over",
+           "label": {
+            "en": "Overdue",
+            "pl": "Po terminie",
+            "de": "Überfällig",
+            "es": "Vencidas",
+            "it": "Scadute"
+           },
+           "icon": "AlarmClock",
+           "where": [
+            [
+             "status",
+             "equal",
+             "overdue"
+            ]
+           ]
+          },
+          {
+           "id": "t_paid",
+           "label": {
+            "en": "Paid",
+            "pl": "Zapłacone",
+            "de": "Bezahlt",
+            "es": "Pagadas",
+            "it": "Pagate"
+           },
+           "icon": "CheckCheck",
+           "where": [
+            [
+             "status",
+             "equal",
+             "paid"
+            ]
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "title": {
+      "en": "Customers and credit",
+      "pl": "Klienci i limity",
+      "de": "Kunden und Kredit",
+      "es": "Clientes y crédito",
+      "it": "Clienti e credito"
+     },
+     "icon": "Building2",
+     "widgets": [
+      {
+       "w": "data",
+       "at": [
+        0,
+        0,
+        24,
+        34
+       ],
+       "table": "customers",
+       "views": [
+        {
+         "as": "table",
+         "cols": [
+          "name",
+          "type",
+          "city",
+          "adviser",
+          "credit_limit",
+          "balance",
+          "credit_used",
+          "status"
+         ],
+         "sort": [
+          "name"
+         ],
+         "widths": {
+          "name": 260
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "menus": [
+  {
+   "key": "start",
+   "label": {
+    "en": "Start",
+    "pl": "Start",
+    "de": "Start",
+    "es": "Inicio",
+    "it": "Inizio"
+   },
+   "icon": "Home"
+  },
+  {
+   "key": "rental",
+   "label": {
+    "en": "Rental",
+    "pl": "Wynajem",
+    "de": "Vermietung",
+    "es": "Alquiler",
+    "it": "Noleggio"
+   },
+   "icon": "CalendarClock"
+  },
+  {
+   "key": "fleet",
+   "label": {
+    "en": "Fleet",
+    "pl": "Flota",
+    "de": "Flotte",
+    "es": "Flota",
+    "it": "Parco macchine"
+   },
+   "icon": "Truck"
+  },
+  {
+   "key": "money",
+   "label": {
+    "en": "Money",
+    "pl": "Finanse",
+    "de": "Finanzen",
+    "es": "Finanzas",
+    "it": "Finanze"
+   },
+   "icon": "Receipt"
+  }
+ ]
+}

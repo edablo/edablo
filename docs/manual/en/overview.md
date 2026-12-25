@@ -54,11 +54,19 @@ Publishing changes pages, menus, widgets and record cards. It does not change yo
 
 ## Examples
 
-The companies below are made up.
+edablo is not made for one kind of business. If your work has customers, orders, dates and people, you can build it from your own tables. The companies below are made up. For rental, property, clinics, catering, orders, service and warehouse there is a ready [template](designer/templates.md) to start from.
 
 ### Equipment rental
 
-Tables: machines, customers, rentals. A **Calendar** shows which machine is out on which day. A **Kanban** board moves each rental from *Booked* to *Returned*. A number tile shows the rentals of this week. The record card of a machine lists its past rentals. The pictures in this manual show such a company.
+Tables: customers, team, machines, bookings, hand-overs, service orders, invoices, spare parts, monthly figures. The **Equipment rental** template creates them with five weeks of sample bookings and these pages:
+
+- **Dashboard**: what is out, what comes back today, what is late, revenue by month.
+- **Today in the yard**: the next hand-overs and today's returns. *Hand over* opens the form for a new hand-over; *Take back* opens the return with hours, fuel, photos and a signature.
+- **Bookings**, **Booking board** and **Fleet planner**: the same bookings as a table, as cards by status and as bars per machine. Drag a bar to move a booking or to give it to another machine.
+- **Hand-overs**, **Fleet** and **Service**: every hand-over with its photos, every machine with its hour meter, and the machines that need a service soon.
+- **Invoices**: what is overdue, and which customers are over their credit limit.
+
+The template sends no email. The pictures in this manual show such a company.
 
 ![A page of the made-up rental company](../../screenshots/page-nf-reports.png)
 
@@ -69,6 +77,22 @@ Tables: clients, orders, dishes, order lines. The office enters orders in a **fo
 ### Service workshop
 
 Tables: devices, jobs, parts, technicians. A new job starts from a form. **Stages** on the record card show how far the repair is, and the customer signs the handover in a **Signature** field. An automation sends an email when the job is finished. A **Chart** shows jobs per month.
+
+### Production
+
+Tables: orders, products, parts, operations. The parts of a product are a tree, and a **Production tree** shows which operation can start now and which one waits. A **Scheduler** shows the load of each machine. The workshop sees its own work on a tablet, without prices.
+
+### Property management
+
+Tables: units, tenants, leases, rent payments, repairs. A list sorted by end date shows which lease ends next. A colour marks rent that is late. A tenant reports a repair in a public **form**, and it lands on a **Kanban** board.
+
+### Clinic or dental practice
+
+Tables: patients, practitioners, services, appointments. A **Calendar** shows the day with start and end times. The reception moves an appointment by dragging it, and an automation can send a reminder. This plans the day. It is not a system for medical records, and names with appointments are already sensitive data: check the rules of your country before you use it with real patients.
+
+### Bakery
+
+Tables: products, recipes, standing orders, shops. In the evening a **table** adds up what to bake for the next morning. A **Route map** shows the driver the shops in order.
 
 ## Where to go next
 
