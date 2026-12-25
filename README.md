@@ -28,6 +28,8 @@ purchase orders, a property manager with flats, tenants and repairs, a catering 
 planning daily orders. It was born inside a machine-building company, which still runs its
 real work on it every day.
 
+edablo is built with [Claude Code](https://claude.com/claude-code).
+
 ## What you get
 
 ![A page built from widgets: tiles and charts over your own data](docs/screenshots/page-nf-dashboard.png)

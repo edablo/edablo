@@ -181,6 +181,7 @@ If the designer switched on the selection of cells, the table works like a sprea
 | **Ctrl** + click | Selects the cell and does not open the editor. |
 | **Enter** | Opens the editor of the selected cell. |
 | Arrow keys | Move to the next cell. |
+| **Tab**, **Shift+Tab** | Select the next cell or the one before; at the end of a row, the first cell of the next row. While you type in a cell, **Tab** saves the value first, like **Enter**; in a long text too. |
 | **Shift** + arrow keys | Make the range bigger or smaller. |
 | **Shift** + drag with the mouse | Selects a range. |
 | **Ctrl+C** | Copies the range. |

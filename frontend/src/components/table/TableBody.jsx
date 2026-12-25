@@ -773,8 +773,9 @@ export default function TableBody() {
                 const ci = Number(td.dataset.ci);
                 setSelAnchor(prev => prev && prev.ri === ri && prev.ci === ci ? prev : { ri, ci });
                 setSelFocus(prev  => prev && prev.ri === ri && prev.ci === ci ? prev : { ri, ci });
-              } else if (selAnchor || selFocus) {
-                // Anywhere that is not a data cell (lead column, group header): clear.
+              } else if ((selAnchor || selFocus) && e.currentTarget.contains(e.target)) {
+                // Anywhere that is not a data cell (lead column, group header): clear. Not a click in
+                // an editor's box: React sends it here through the portal (T2589).
                 setSelAnchor(null);
                 setSelFocus(null);
               }

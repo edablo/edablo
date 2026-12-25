@@ -33,7 +33,7 @@ There are two kinds:
 | Way | Use it when | The token lives |
 |---|---|---|
 | **A. On your computer** | One person, Claude Desktop or Claude Code | In the settings of the program on that computer |
-| **B. On the server, one address per person** | claude.ai in the browser or on the phone | In `.env` on the server |
+| **B. On the server, one address per person** | claude.ai in the browser or on the phone, ChatGPT | In `.env` on the server |
 | **C. On the server, every program sends its own token** | Several people, programs that can send a header | With each person |
 
 ## 1. Make a token
@@ -86,7 +86,7 @@ claude mcp add edablo \
 
 `EDABLO_URL` is the address you open edablo at. With many companies it is the address of your company.
 
-## 2B. On the server, one address per person (claude.ai)
+## 2B. On the server, one address per person (claude.ai, ChatGPT)
 
 claude.ai connects to an address on the internet and cannot send a token with it. So the server keeps the token, and the address itself is the secret.
 
@@ -114,6 +114,14 @@ claude.ai connects to an address on the internet and cannot send a token with it
 4. In claude.ai open **Settings → Connectors → Add custom connector**, give it a name and paste the address. Leave the OAuth fields empty.
 
 5. In a conversation, switch the connector on.
+
+**In ChatGPT** steps 4 and 5 are different. Do them in a browser on a computer:
+
+1. Open [chatgpt.com/plugins](https://chatgpt.com/plugins), click the plus button and choose **Add custom MCP server**. If the entry is missing, switch on **Developer mode** in the settings of ChatGPT first. In a company workspace an administrator may have to allow it.
+2. Type a name and paste the address from step 3 as **Server URL**.
+3. For authentication choose **No authentication**: the address itself is the secret.
+4. Accept the warning, click **Create as a plugin** and install the plugin.
+5. In a new chat type `@`, choose the plugin and ask for something.
 
 **Whoever knows the address works as that person.** Do not share it. When your program can send a header, use way C instead: there the address is no secret. The included Caddy keeps the secret out of its log; in your own reverse proxy switch the access log off for `/mcp/`. One address serves one person; for a second person run a second copy with its own token and secret, or use way C. To close an address, revoke the token (below) or change `EDABLO_MCP_SECRET` and run `docker compose up -d`.
 

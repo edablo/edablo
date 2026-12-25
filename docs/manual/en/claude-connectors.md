@@ -38,6 +38,17 @@ We run the connector for you. Ask for one and say whose account it should use an
 3. Claude opens a sign-in page. Sign in with your edablo e-mail address and password.
 4. In a conversation, switch the connector on.
 
+**ChatGPT instead of Claude.** The same address works in ChatGPT. Do this in a browser on a computer:
+
+1. Open [chatgpt.com/plugins](https://chatgpt.com/plugins), click the plus button and choose **Add custom MCP server**. If the entry is missing, switch on **Developer mode** in the settings of ChatGPT first. In a company workspace an administrator may have to allow it.
+2. Type a name, for example `edablo`, and paste the address you were given as **Server URL**. It ends with `/mcp`.
+3. For authentication choose **OAuth** and leave its advanced settings as they are.
+4. Accept the warning and click **Create as a plugin**, then install the plugin.
+5. Sign in on the edablo page that opens, with your edablo e-mail address and password.
+6. In a new chat type `@`, choose the plugin and start with a question, for example "Show me the open orders."
+
+ChatGPT asks you before it changes something. The rules below are the same: it acts as one person and sees only what that person's role allows.
+
 Keep the address to yourself, and do not share one connector between people: the history would show one name for everybody.
 
 ### On your own server

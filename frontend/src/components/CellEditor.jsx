@@ -90,11 +90,12 @@ function LongTextEditor({ value, onChange, onCommit, onCancel, mode = 'auto' }) 
           : <RichTextEditor value={value ?? '' } onChange={(v) => { setHasChanged(true); onChange(v); }} minHeight={140} />}
       </div>
       <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 6, marginTop: 6, flexShrink: 0 }}>
-        <button onClick={onCancel} title="Cancel"
+        {/* data-cell-tab (T2589): what Tab presses. Unchanged text is closed, not saved: a save would write the row for nothing. */}
+        <button onClick={onCancel} title="Cancel" data-cell-tab={hasChanged ? undefined : ''}
           style={{ display:'inline-flex', alignItems:'center', justifyContent:'center', width:26, height:26, background:'none', border:'1px solid var(--line)', borderRadius:'calc(8px * var(--radius-factor, 1))', cursor:'pointer', color:'var(--fg-faint)' }}>
           <X size={14} />
         </button>
-        <button onClick={() => onCommit()} title="Save"
+        <button onClick={() => onCommit()} title="Save" data-cell-tab={hasChanged ? '' : undefined}
           style={{ display:'inline-flex', alignItems:'center', justifyContent:'center', width:26, height:26, background: hasChanged ? 'var(--accent)' : 'var(--line)', border:'none', borderRadius:'calc(8px * var(--radius-factor, 1))', cursor:'pointer', color: hasChanged ? 'var(--accent-fg)' : 'var(--fg-faint)', transition:'background 0.15s' }}>
           <Upload size={14} />
         </button>

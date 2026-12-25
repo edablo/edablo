@@ -179,7 +179,7 @@ The owner or a designer can look at the panel as a role.
 3. Click **Apply preview**. The switch now reads "Viewing as Driver · Exit". Click it to return.
 4. Walk through the pages. Open a record. Use the search.
 
-The server really answers as that role, so an empty table is really empty for them. While you preview, **Workspace** is hidden and AI proposals cannot be applied. Rules such as "rows linked to me" use your own account, because a role is not a person. For one person, use **Preview as user…** in the same menu, or **What a role sees → By account**.
+The server really answers as that role, so an empty table is really empty for them. While you preview, **Workspace** is hidden and AI proposals cannot be applied. To see the page of one person, choose **Preview as user…** in the same menu: the preview takes over all roles of this person. Rules such as "rows linked to me" still use your own account, in both cases. What one person can really read, table by table, is in **What a role sees → By account**.
 
 ![The menu View-As on the page Team, the role Driver ticked](../../../screenshots/admin-permissions-view-as.png)
 

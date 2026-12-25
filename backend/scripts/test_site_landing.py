@@ -126,11 +126,13 @@ check("the offer of a commercial licence stays in the manual",
       "commercial licence" in open(os.path.join(ROOT, "docs/manual/en/support.md"), encoding="utf-8").read(), True)
 
 # The FAQ (T2526): the maintainer accepted this text on 2026-12-23, word for word.
+# 2026-12-25: the sentence about hosting partners added with his consent.
 FAQ = [
     ('Is edablo really free?',
      'Yes. The self-hosted version is free, with no limit on users or records. You pay only for your server and, if you use AI, for your own Anthropic key.'),
     ('May I use it in my business, or host it for my customers?',
-     'Yes, both, also for money. If you change edablo and others use your version, offer them its source code under the same licence, and give it your own name. The line "Built on edablo by EDAB Automation" stays. The licence text decides, not this summary.'),
+     'Yes, both, also for money. If you change edablo and others use your version, offer them its source code under the same licence, and give it your own name. The line "Built on edablo by EDAB Automation" stays. The licence text decides, not this summary.'
+     ' Want to become an official hosting partner? Write to contact@edablo.com.'),
     ('Do I need to know how to program?',
      'Not to build tables and pages: you do that in the browser. To install it you need a Linux server and one command.'),
     ('What server do I need?',
