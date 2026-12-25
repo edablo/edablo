@@ -144,6 +144,7 @@
     "invalid_option_multi": "Zawiera nieprawidłową opcję.",
     "linked_not_found": "Nie znaleziono powiązanego rekordu/rekordów: {{ids}}.",
     "not_unique": "Wartość musi być unikalna; ta wartość jest już używana.",
+    "file_not_allowed": "Tego pliku nie można tu dołączyć. Prześlij go ponownie albo dołącz z rekordu, który możesz otworzyć.",
     "read_only": "Zarządzane przez edablo — tego pola nie można tu edytować.",
     "transition_not_allowed": "Przejście z „{{from}}” nie jest dozwolone dla Twojej roli. Stąd można: {{allowed}}.",
     "transition_unreadable": "Nie udało się odczytać bieżącego etapu rekordu, więc zmiana została odrzucona.",
@@ -297,6 +298,8 @@
     "setupStartField": "Wybierz pole początku w ustawieniach widgetu.",
     "unassigned": "Nieprzypisane",
     "resource": "Zasób",
+    "allResources": "Wszystkie wiersze",
+    "nothingToday": "W tym dniu nic nie ma.",
     "noResources": "Brak zasobów.",
     "earlier": "Wcześniej",
     "later": "Później",
@@ -914,5 +917,14 @@
     "tooMany": "Zbyt wiele prób. Odczekaj kilka minut i spróbuj ponownie.",
     "inactive": "To konto jest nieaktywne. Skontaktuj się z administratorem.",
     "backToSignIn": "Wróć do logowania"
+  },
+  "chartMeasure": {
+    "count": "Liczba",
+    "distinct": "Unikalne",
+    "sum": "Suma",
+    "avg": "Średnia",
+    "median": "Mediana",
+    "min": "Minimum",
+    "max": "Maksimum"
   }
 }

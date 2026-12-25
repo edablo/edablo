@@ -41,7 +41,8 @@ import WidgetHeader from '../../components/WidgetHeader';
 import WidgetActionButtons, { widgetActionButtons } from '../../components/WidgetActionButtons';   // T1446: the table's Buttons chapter, same strip
 import { HEADING_SIZE } from '../../utils/textSizes';
 import useNarrowViewport from '../../hooks/useNarrowViewport';   // T1458
-import { DAY_MS, HOUR_MS, LANE_PX, ROW_PAD_PX, BLOCK_INSET_PX, BLOCK_H_PX, MIN_PLOT_PX, windowFor, stepAnchor, ticks, pctOf, blockGeometry, packLanes, dragDeltaMs, resourceKeys, blockWidthPct, labelFitsInside, nextLeftPcts } from './schedulerMath';   // T1471: a percent floor buys no pixels
+import { DAY_MS, HOUR_MS, LANE_PX, ROW_PAD_PX, BLOCK_INSET_PX, BLOCK_H_PX, MIN_PLOT_PX, windowFor, stepAnchor, ticks, pctOf, blockGeometry, packLanes, dragDeltaMs, resourceKeys,
+  blockWidthPct, labelFitsInside, nextLeftPcts, labelRoomPx } from './schedulerMath';   // T1471: a percent floor buys no pixels
 // T1404 step 2: the curated user-filter layer -- same shared pieces as the table,
 // gallery and tree; hidden/role gating, runtime state and T270 persistence live
 // in the hooks, this widget only decides what to DO with the conditions.
@@ -50,6 +51,8 @@ import useFieldLanes from '../../hooks/useFieldLanes';   // T1572: the board's f
 import { buildLanes, needsFallbackLanes } from './lanes';
 import useWorkload from './useWorkload';           // T1539: config -> hours booked per resource in THIS window
 import LaneHeader from './LaneHeader';             // T1539: the resource cell, carved out so the widget could grow a feature at its size cap
+import BoardAxis from './BoardAxis';
+import DayList from './DayList';   // T2593: the day as a list by hour, on a phone
 import SchedulerToolbar from './SchedulerToolbar';  // T1539: header right-hand end, carved out to pay for the copy button
 import { makeCopyWeek } from './copyWeek';          // T1539: one Ctrl+Z undoes the whole copied week   // T1572: lanes are never narrowed by what narrows the blocks
 import useSchedulerWindow from './useSchedulerWindow';   // T1572: the overlap window + the key that says when it moved
@@ -113,7 +116,7 @@ export default function SchedulerWidget({ config = {}, onHeightChange = null, fu
     userTabs = EMPTY_LIST, userDropdowns = EMPTY_LIST, allTab = null, defaultTabId = null,
     buttons = EMPTY_LIST,   // T1446: page-level action buttons, the table's set (record-only kinds dropped by widgetActionButtons)
     filterPersistence = 'remember', userTabsEnabled = true, allowSavedFilters = false, userDropdownsEnabled = true,
-    capacityHours = 0, overloadPct = 100, hoursFieldId = '', hoursUnit = 'minutes', capacityFieldId = '',   // T1539: hours come from a FIELD, never from block length (the maintainer 2026-09-11); capacity is a constant or a column on a LINK resource's row
+    phoneDay = 'board', resourceFilter = null, capacityHours = 0, overloadPct = 100, hoursFieldId = '', hoursUnit = 'minutes', capacityFieldId = '',   // T1539: hours come from a FIELD, never from block length (the maintainer 2026-09-11); capacity is a constant or a column on a LINK resource's row
     title = '', titleMode = 'visible', titleIcon = null, headingSize = 'sm', align = 'left',
     description = '', descriptionMode = 'visible', descriptionIcon = null,
   } = config;
@@ -150,6 +153,7 @@ export default function SchedulerWidget({ config = {}, onHeightChange = null, fu
   const narrow = useNarrowViewport();   // T1458: a shorter DATE FORMAT, not a different look
   const [moves, setMoves] = useState({});           // rowId -> {start,end,resource} optimistic overrides
   const [drag, setDrag] = useState(null);           // live preview {rowId, deltaMs, laneShift, mode, toKey}
+  const asList = narrow && phoneDay === 'list' && scale === 'day';   // T2593: DayList.jsx says why
   const plotRef = useRef(null);
   // T1471: the board's geometry is in PERCENT of the window, so until now nothing
   // here needed to know how wide the plot is. A minimum block size is in PIXELS
@@ -163,7 +167,7 @@ export default function SchedulerWidget({ config = {}, onHeightChange = null, fu
     const ro = new ResizeObserver(read);
     ro.observe(el);
     return () => ro.disconnect();
-  }, []);
+  }, [asList]);   // the plot is mounted anew when the list gives way to the board
   useEffect(() => { setScale(scaleCfg); }, [scaleCfg]);
 
   const field = useCallback(id => (id && schema.find(f => String(f.id) === String(id))) || null, [schema]);
@@ -220,7 +224,8 @@ export default function SchedulerWidget({ config = {}, onHeightChange = null, fu
   // booked still gets a row -- deriving them from the visible rows would
   // hide every empty one and look like correct output.
   // T1539: the capacity column rides along, because it lives on that same row (useLinkedLanes.js).
-  const targets = useLinkedLanes(isLink ? resF?.link_row_table_id : null, '', capacityFieldId ? [capacityFieldId] : []);
+  // T2593: resourceFilter says WHICH linked rows are rows of the board.
+  const targets = useLinkedLanes(isLink ? resF?.link_row_table_id : null, toWhereString(resourceFilter || null), capacityFieldId ? [capacityFieldId] : []);
 
   // T1572: the fallback lane source, fetched apart and WITHOUT the window (./lanes.js).
   const laneValues = useFieldLanes(tableId, resourceFieldId, devWhere,
@@ -283,7 +288,7 @@ export default function SchedulerWidget({ config = {}, onHeightChange = null, fu
         const d = drag.deltaMs || 0;
         bb = { ...b, start: drag.mode === 'resize' ? b.start : b.start + d, end: b.end + d, key: drag.toKey ?? b.key, preview: true };
       }
-      if (!byKey.has(bb.key)) { if (byKey.has(UNASSIGNED)) bb = { ...bb, key: UNASSIGNED }; else return; }
+      if (!byKey.has(bb.key)) { if (byKey.has(UNASSIGNED) && !(isLink && resourceFilter)) bb = { ...bb, key: UNASSIGNED }; else return; }
       byKey.get(bb.key).push(bb);
     });
     let top = 0;
@@ -295,11 +300,11 @@ export default function SchedulerWidget({ config = {}, onHeightChange = null, fu
       top += height;
       return row;
     });
-  }, [resources, blocks, drag, win]);
+  }, [resources, blocks, drag, win, isLink, resourceFilter]);
   const load = useWorkload({ board, win, hoursF, hoursUnit, capacityHours, capacityFieldId, isLink });   // T1539
   const [copying, setCopying] = useState(false);   // T1539
   const copyWeek = makeCopyWeek({ board, startF, endF, resF, labelF, isLink, unassignedKey: UNASSIGNED, tableId, pageId, wid, t, showToast, setCopying });   // T1539
-  const totalPx = board.reduce((a, r) => a + r.height, 0), box = useBoardHeight(config, onHeightChange, fullBleed, board.length, rows != null);
+  const totalPx = board.reduce((a, r) => a + r.height, 0), box = useBoardHeight(config, onHeightChange, fullBleed, asList ? -blocks.length : board.length, rows != null);
   const hdrTicks = useMemo(() => ticks(scale, win), [scale, win]);
 
   // T1401: a scheduler block IS a table row, so this follows the data-widget half
@@ -468,19 +473,9 @@ export default function SchedulerWidget({ config = {}, onHeightChange = null, fu
         <SetupIssueStrip issue={setupIssue} error={err} icon={AlertTriangle} />
       )}
       <div ref={box.scroll} className="flex-1 min-h-0 overflow-auto" style={box.style}>
-        <div className="min-w-[640px]">
-          <div className="sticky top-0 z-20 flex bg-surface border-b border-line">
-            {/* T1458: sticky sideways as well as down. The grid is 640px wide inside a
-                390px phone, so scrolling to the afternoon left every block without the
-                name of the row it belongs to -- the one thing that makes a scheduler
-                readable. Matrix solved the same problem with sticky left-0 z-20 on its
-                first column; this is that, on both header and body cells. z-20 on the
-                corner so it stays above the sticky body column it crosses. */}
-            <div className="sticky left-0 z-10 w-40 shrink-0 border-r border-line bg-surface px-2 py-1 text-2xs font-medium text-fg-muted uppercase tracking-wide">{resF?.title ?? t('scheduler.resource')}</div>
-            <div className="relative flex-1 h-6">
-              {hdrTicks.map(t => <span key={t.at} className="absolute top-1 text-2xs text-fg-faint tabular-nums" style={{ left: t.pct + '%' }}>{t.label}</span>)}
-            </div>
-          </div>
+        {asList ? <DayList board={board} win={win} startF={startF} endF={endF} paint={paintBlock} onOpen={canOpen ? openBlock : null} t={t} />
+        : <div className="min-w-[640px]">
+          <BoardAxis title={resF?.title ?? t('scheduler.resource')} ticks={hdrTicks} />
           <div className="flex">
             <div className="sticky left-0 z-10 w-40 shrink-0 border-r border-line bg-surface">
               {board.map(r => <LaneHeader key={r.key} row={r} load={load.get(r.key)} overloadPct={overloadPct} />)}
@@ -498,7 +493,7 @@ export default function SchedulerWidget({ config = {}, onHeightChange = null, fu
                     // but never past its lane neighbour -- an invented overlap would
                     // read as a booking conflict.
                     const wPct = blockWidthPct(geo.widthPct, geo.leftPct, plotW, _next[_bi]);
-                    const inside = labelFitsInside(wPct, plotW);
+                    const inside = labelFitsInside(wPct, plotW), room = inside ? 0 : labelRoomPx(geo.leftPct, wPct, plotW, _next[_bi]);
                     return (
                       <Fragment key={b.id + ':' + b.key}>
                       <div data-scheduler-block={b.id}
@@ -517,10 +512,10 @@ export default function SchedulerWidget({ config = {}, onHeightChange = null, fu
                           block. One letter inside is worse than no label, because it
                           looks like the answer -- and the tooltip that would have named
                           it needs a hover, which a touch screen does not have. */}
-                      {!inside && (
+                      {room > 0 && (
                         <span data-scheduler-block-label={b.id}
                           className="absolute text-2xs leading-tight text-fg-2 truncate pointer-events-none"
-                          style={{ left: 'calc(' + (geo.leftPct) + '% + ' + (wPct / 100 * plotW + 4) + 'px)', top: ROW_PAD_PX + b.lane * LANE_PX + BLOCK_INSET_PX, height: BLOCK_H_PX, maxWidth: 140, display: 'flex', alignItems: 'center' }}>
+                          style={{ left: 'calc(' + (geo.leftPct) + '% + ' + (wPct / 100 * plotW + 4) + 'px)', top: ROW_PAD_PX + b.lane * LANE_PX + BLOCK_INSET_PX, height: BLOCK_H_PX, maxWidth: room, display: 'flex', alignItems: 'center' }}>
                           {b.label}
                         </span>
                       )}
@@ -531,7 +526,7 @@ export default function SchedulerWidget({ config = {}, onHeightChange = null, fu
               ))}
             </div>
           </div>
-        </div>
+        </div>}
       </div>
     </div>
   );

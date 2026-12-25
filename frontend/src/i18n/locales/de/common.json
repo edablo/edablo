@@ -136,6 +136,7 @@
     "invalid_option_multi": "Enthält eine ungültige Option.",
     "linked_not_found": "Verknüpfte(r) Datensatz/Datensätze nicht gefunden: {{ids}}.",
     "not_unique": "Der Wert muss eindeutig sein; dieser Wert wird bereits verwendet.",
+    "file_not_allowed": "Diese Datei kann hier nicht angehängt werden. Laden Sie sie erneut hoch oder hängen Sie sie aus einem Datensatz an, den Sie öffnen können.",
     "read_only": "Von edablo verwaltet — dieses Feld kann hier nicht bearbeitet werden.",
     "transition_not_allowed": "Der Wechsel von „{{from}}“ ist für Ihre Rolle nicht erlaubt. Von hier aus möglich: {{allowed}}.",
     "transition_unreadable": "Die aktuelle Stufe des Datensatzes konnte nicht gelesen werden, daher wurde die Änderung abgelehnt.",
@@ -277,6 +278,8 @@
     "setupStartField": "Wähle das Startzeit-Feld in den Widget-Einstellungen.",
     "unassigned": "Nicht zugewiesen",
     "resource": "Ressource",
+    "allResources": "Alle Zeilen",
+    "nothingToday": "An diesem Tag gibt es nichts.",
     "noResources": "Keine Ressourcen.",
     "earlier": "Früher",
     "later": "Später",
@@ -870,5 +873,14 @@
     "tooMany": "Zu viele Versuche. Warten Sie ein paar Minuten und versuchen Sie es erneut.",
     "inactive": "Dieses Konto ist nicht aktiv. Wenden Sie sich an Ihren Administrator.",
     "backToSignIn": "Zurück zur Anmeldung"
+  },
+  "chartMeasure": {
+    "count": "Anzahl",
+    "distinct": "Eindeutige",
+    "sum": "Summe",
+    "avg": "Durchschnitt",
+    "median": "Median",
+    "min": "Minimum",
+    "max": "Maximum"
   }
 }

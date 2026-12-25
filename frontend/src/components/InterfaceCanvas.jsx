@@ -624,6 +624,10 @@ export default function InterfaceCanvas({
                 ...((isTree || isCalc) && (fullBleed || widget.config?.autoHeight !== false)
                   ? { onHeightChange: (h) => setHeightOverrides(prev => (prev[widget.id] === h ? prev : { ...prev, [widget.id]: h })), fullBleed }
                   : {}),
+                // T2593: a planner that is a list by hour on a phone is as long as the day, not as its box.
+                ...(isScheduler && narrowViewport && widget.config?.phoneDay === 'list'
+                  ? { onHeightChange: (h) => setHeightOverrides(prev => (prev[widget.id] === h ? prev : { ...prev, [widget.id]: h })), fullBleed }
+                  : {}),
                 ...(isMD ? {
                   widgetId: widget.id,
                   // T961: MD mounts in composer sections too; fullBleed picks

@@ -4,7 +4,7 @@
 const fs = require('fs'); const path = require('path'); const NL = String.fromCharCode(10);
 const src = fs.readFileSync(path.join(__dirname, '..', 'src', 'widgets/Scheduler/schedulerMath.js'), 'utf8');
 const code = src.replace(/export function/g, 'function').replace(/export const/g, 'const');
-const M = new Function(code + NL + 'return { HOUR_MS, DAY_MS, startOfDay, startOfWeek, windowFor, stepAnchor, ticks, pctOf, blockGeometry, packLanes, snapMs, dragDeltaMs, isoAt, resourceKeys, MIN_BLOCK_PX, LABEL_MIN_PX, blockWidthPct, labelFitsInside, nextLeftPcts };')();
+const M = new Function(code + NL + 'return { HOUR_MS, DAY_MS, startOfDay, startOfWeek, windowFor, stepAnchor, ticks, pctOf, blockGeometry, packLanes, snapMs, dragDeltaMs, isoAt, resourceKeys, MIN_BLOCK_PX, LABEL_MIN_PX, blockWidthPct, labelFitsInside, nextLeftPcts, byHour, labelRoomPx };')();
 let pass = 0, fail = 0; const J = x => JSON.stringify(x);
 function eq(label, got, exp) { const ok = J(got) === J(exp); ok ? pass++ : fail++; console.log((ok ? 'PASS' : 'FAIL') + '  ' + label + '  => ' + J(got) + (ok ? '' : '   expected ' + J(exp))); }
 const wed = new Date(2026, 8, 2, 13, 37).getTime();   // Wed 2026-09-02 13:37 local
@@ -84,5 +84,18 @@ eq('a lone block in its lane has no neighbour ahead',
    named(M.nextLeftPcts([{ lane: 3, start: 10 }], win2)), ['Inf']);
 eq('blocks handed over out of order are still chained by time',
    named(M.nextLeftPcts([{ lane: 0, start: 800 }, { lane: 0, start: 200 }], win2)), ['Inf', 80]);
+
+// ── T2593: the day as a list by hour, and labels that do not run over each other ──
+const at = h => day.start + (h - 6) * M.HOUR_MS;
+const rowsOf = l => l.map(h => [new Date(h.at).getHours(), h.blocks.map(b => b.id + b.who)]);
+const two = [{ key: 7, label: 'Ann', blocks: [{ id: 2, start: at(9.5), end: at(10) }, { id: 1, start: at(5), end: at(7) }] },
+             { key: 8, label: 'Bo', blocks: [{ id: 3, start: at(9), end: at(11) }, { id: 4, start: at(23), end: at(24) }] }, { key: 9, label: 'Cy' }];
+eq('by hour: sorted, an early block under the first hour, one after the window left out', rowsOf(M.byHour(two, day)), [[6, ['1Ann']], [9, ['3Bo', '2Ann']]]);
+eq('by hour: one resource, the key may come as text', rowsOf(M.byHour(two, day, '8')), [[9, ['3Bo']]]);
+eq('by hour: a resource without blocks gives no hour', M.byHour(two, day, '9'), []);
+eq('label room: full width when nothing follows', M.labelRoomPx(10, 5, 1000), 140);
+eq('label room: ends before the next block', M.labelRoomPx(10, 5, 1000, 23), 74);
+eq('label room: none when the next block touches', M.labelRoomPx(10, 5, 1000, 15), 0);
+eq('label room: none past the end of the plot', M.labelRoomPx(96, 3, 1000), 0);
 
 console.log(NL + pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);

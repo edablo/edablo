@@ -1,0 +1,350 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# backend/template_pages.py -- T2593 C2: the short notation for pages of an app template.
+#
+# A page {"label", "icon", "sections": [...]} becomes a complete page config. Written out
+# in full one table widget is sixty lines; here it is one entry, and the standard of a
+# good page (search, sort, filter and group on; import, export and empty new rows off;
+# a tile opens its list) is a default instead of something to remember.
+#
+#   section  {"title", "text", "icon", "closed": true, "widgets": [...]}
+#   widget   {"w": kind, "at": [x, y, w, h], "title", ...}, 24 columns wide:
+#     stat       table, text, where, agg ["sum", field], good "zero" | "up", list [fields],
+#                decimals, prefix, suffix
+#     data       table, where, views [view, ...]; the first view is shown first
+#     scheduler  table, resource, start, end, shows (a field), scale, hours [8, 18], color, where, edit,
+#                rows_where (which rows of the linked table), phone ("list": the day scale is a list by hour on a phone)
+#     chart      table, kind, x, bucket, y ["sum", field], by, where, sort, unit
+#     pivot      table, rows, bucket, metrics [{label, agg [..], where}], where
+#     matrix     table, rows, cols, shows (a field), color, where, edit
+#     alerts     rules [{label, quiet, table, where, severity}]
+#     text       body
+#     image      file "{{file:name.jpg}}", alt
+#     form       table, form (an id, or left out for the default form): filled in step by step
+#   view     {"as": "table", "cols": [...], "widths": {field: px}, "form": false}
+#            {"as": "gallery" | "kanban" | "list", "main", "more": [...], "photo", "size",
+#             "actions": [left, right], "stack", "hide": [option ids]}
+#            {"as": "calendar" | "timeline" | "scheduler", "start", "end", "shows", ...}
+#            each: "name", "sort": ["-field"], "group", "tabs": [{id, label, icon, where}]
+#   action   {"label", "icon", "set": {field: option id, number or text}} (no dates)
+#            | {"label", "icon", "form": "table[.form]"} | {"label", "icon", "card": id}
+#   where    [[field, operator, value], ...], all of them; {"any": [...]} = one of them.
+#            A select takes its option id. Operator "me": the link is the person signed in.
+from . import template_layouts as tl
+from .page_templates import TemplateProblem
+from .template_fields import FIELD_TYPES, _FORMULA_UIDT, tr
+
+GREEN, RED, BLUE = '#22c55e', '#ef4444', '#3b82f6'
+_LINES = ('table', 'list', 'gallery', 'kanban')
+_SETTABLE = ('single_select', 'boolean', 'number', 'text', 'long_text', 'email', 'url', 'phone_number')
+
+
+def _rule(color, op='otherwise', value=None):
+    out = {'id': 'otherwise' if op == 'otherwise' else 'match', 'operator': op, 'color': color, 'applyBg': True}
+    return out if value is None else {**out, 'value': value}
+
+
+_GOOD = {'zero': [_rule(GREEN, '=', '0'), _rule(RED)], 'up': [_rule(GREEN)], None: [_rule(BLUE)]}
+
+
+class Page:
+    """Builds one page; `tag` makes its ids unique."""
+
+    def __init__(self, tpl, ids, tag):
+        self.tpl, self.ids, self.tag, self.n = tpl, ids, tag, 0
+        self.cards, self.forms = tl.default_tables(tpl, 'cards'), tl.default_tables(tpl, 'forms')
+
+    # ---- small parts ----------------------------------------------------------
+    def new(self, kind):
+        self.n += 1
+        return f'{kind}_{self.tag}_{self.n}'
+
+    def words(self, value):
+        return self.ids.fill(value or '')
+
+    def spec(self, tk, fk):
+        spec = (self.ids.index.get(tk) or {}).get(fk)
+        if spec is None:
+            raise TemplateProblem([f'"{fk}" is not a field of "{tk}"'])
+        return spec
+
+    def f(self, tk, fk):
+        self.spec(tk, fk)
+        return self.ids.field(tk, fk)
+
+    def name(self, tk, fk):
+        return tr(self.spec(tk, fk)['name'], self.ids.lang)
+
+    def uidt(self, tk, fk):
+        spec = self.spec(tk, fk)
+        if spec.get('primary'):
+            return 'SingleLineText'
+        if spec.get('type') == 'formula':
+            return _FORMULA_UIDT.get(spec.get('result'), 'Formula')
+        if spec.get('type') == 'date' and spec.get('time'):
+            return 'DateTime'
+        return FIELD_TYPES[spec.get('type') or 'link_row'][2]
+
+    def table_id(self, tk):
+        if tk not in self.ids.tables:
+            raise TemplateProblem([f'"{tk}" is not a table of this template'])
+        return str(self.ids.tables[tk])
+
+    # ---- filters ----------------------------------------------------------------
+    def where(self, tk, conds, joined='and'):
+        return {'logicalOperator': joined, 'conditions': [self.cond(tk, c) for c in conds or []]}
+
+    def cond(self, tk, c):
+        if isinstance(c, dict):
+            return {'id': self.new('g'), 'type': 'group', **self.where(tk, c['any'], 'or')}
+        fk, op, value = c[0], c[1], c[2] if len(c) > 2 else ''
+        if op == 'me':
+            op, value = 'link_row_has', '{{currentUser}}'
+        elif value != '' and self.spec(tk, fk).get('options'):
+            value = self.ids.label(tk, fk, value)
+        return {'id': self.new('f'), 'type': 'condition', 'field': self.f(tk, fk), 'fieldUidt': self.uidt(tk, fk),
+                'operator': op, 'value': str(value), '_fieldLabel': self.name(tk, fk)}
+
+    # ---- views of a table --------------------------------------------------------
+    def tabs(self, tk, tabs, first):
+        if not tabs:
+            return {}
+        return {'allTab': {'id': 'all', 'label': self.words(first or ALL), 'icon': 'List'}, 'defaultTabId': 'all',
+                'userTabs': [{'id': t['id'], 'label': self.words(t['label']), 'icon': t.get('icon') or 'List',
+                              'filters': self.where(tk, t['where'])} for t in tabs],
+                'showTabCounts': True, 'filterPersistence': 'reset'}
+
+    def action(self, tk, a):
+        if not a:
+            return None
+        out = {'label': self.words(a['label']), 'icon': a.get('icon') or ''}
+        if a.get('form'):
+            to, _, key = a['form'].partition('.')
+            return {**out, 'type': 'form', 'tableId': self.table_id(to), 'formId': tl.item_id('form', key or None)}
+        if a.get('card'):
+            return {**out, 'type': 'open', 'recordLayoutId': tl.item_id('card', a['card'])}
+        (fk, value), = a['set'].items()
+        if self.spec(tk, fk).get('type') not in _SETTABLE:
+            raise TemplateProblem([f'a card button cannot write "{fk}"'])
+        if self.spec(tk, fk).get('options'):
+            value = self.ids.label(tk, fk, value)
+        return {**out, 'type': 'set', 'fieldId': self.f(tk, fk), 'value': value}
+
+    def color(self, tk, fk):
+        return {'colorRules': {'backgroundField': self.f(tk, fk), 'backgroundFieldLabel': self.name(tk, fk),
+                               'background': [], 'leftBorder': []}} if fk else {}
+
+    def opens(self, tk):
+        return {'recordLayoutId': tl.CARD_DEFAULT, 'allowEnlarge': True} if tk in self.cards else {}
+
+    def columns(self, tk, cols):
+        fids = [self.f(tk, c) for c in cols]
+        return {'colOrder': fids, 'columns': {i: {'visible': True} for i in fids}}
+
+    def as_table(self, tk, v):
+        out = {**self.columns(tk, v['cols']), 'allowUserGrouping': True, 'allowExcelImport': False,
+               'allowExport': False, 'allowAddRow': False}
+        out['allowCreateRecord'] = tk in self.forms and v.get('form') is not False
+        if out['allowCreateRecord']:
+            out['addFormId'] = tl.item_id('form', v.get('form') or None)
+        if v.get('widths'):
+            out['colWidths'] = {self.f(tk, k): px for k, px in v['widths'].items()}
+        if v.get('rowHeight'):
+            out['rowHeight'] = v['rowHeight']
+        return out
+
+    def as_cards(self, tk, v):
+        more = [{'fieldId': self.f(tk, c)} for c in v.get('more') or []]
+        out = {'slot1FieldId': self.f(tk, v['main']), 'slot2Fields': more, 'cardSize': v.get('size') or 'M'}
+        if v['as'] == 'gallery':            # a gallery reads "lines", the others the two slots
+            out['lines'] = [{'size': 'main', 'visibility': 'always', 'fields': [{'fieldId': out['slot1FieldId']}]}] + [
+                {'size': 'sub', 'visibility': 'always', 'fields': [c]} for c in more]
+        if v.get('photo'):
+            out['photoFieldId'] = self.f(tk, v['photo'])
+        if v['as'] == 'kanban':
+            hidden = [str(self.ids.options.get((tk, v['stack'], o)) or '') for o in v.get('hide') or []]
+            out.update({'stackFieldId': self.f(tk, v['stack']), 'hiddenColumns': hidden, 'showUncategorized': False,
+                        'autoHeight': False, 'allowDrag': True})
+        if v['as'] == 'list':               # a list grows with its rows; two hundred of them bury the page
+            out.update({'autoHeight': False, 'heightCap': v.get('height') or 560})
+        if v.get('actions'):
+            left, right = (list(v['actions']) + [None])[:2]
+            out['cardActions'] = {'buttons': True, 'left': self.action(tk, left), 'right': self.action(tk, right)}
+        return out
+
+    def as_time(self, tk, v):
+        kind, start, label = v['as'], self.f(tk, v['start']), self.f(tk, v['shows'])
+        end = self.f(tk, v.get('end') or v['start'])
+        out = self.color(tk, v.get('color'))
+        if kind == 'calendar':
+            return {**out, 'dateFieldId': start, 'dateFieldLabel': self.name(tk, v['start']), 'endFieldId': end,
+                    'titleFieldId': label, 'titleFieldLabel': self.name(tk, v['shows']), 'eventSize': 'M', 'size': 'auto',
+                    'defaultWeekendMode': 'collapse', **({'defaultScale': v['scale']} if v.get('scale') else {})}
+        out.update({'startFieldId': start, 'endFieldId': end, 'labelFieldId': label, 'allowDragEdit': bool(v.get('edit')),
+                    'allowOpenRecord': True})
+        if kind == 'timeline':
+            out.update({'zoom': v.get('scale') or 'month', 'rowHeight': 'M'})
+            if v.get('resource'):
+                out['groupFieldId'] = self.f(tk, v['resource'])
+            return out
+        hours = v.get('hours') or [8, 18]
+        out.update({'resourceFieldId': self.f(tk, v['resource']), 'scale': v.get('scale') or 'week',
+                    'dayStart': hours[0], 'dayEnd': hours[1], 'showUnassigned': bool(v.get('unassigned')), 'phoneDay': v.get('phone') or 'board'})
+        if v.get('rows_where'):
+            to = self.spec(tk, v['resource']).get('to')
+            if not to:
+                raise TemplateProblem([f'"rows_where" needs a link field, "{v["resource"]}" of "{tk}" is none'])
+            out['resourceFilter'] = self.where(to, v['rows_where'])
+        return out
+
+    def view(self, tk, v, title):
+        kind = v['as']
+        conf = (self.as_table if kind == 'table' else self.as_cards if kind in _LINES else self.as_time)(tk, v)
+        if kind in _LINES:
+            conf = {'allowUserSearch': True, 'allowUserSort': True, 'userFilterButton': True, **conf}
+        group = [{'fieldId': self.f(tk, v['group']), 'fieldName': self.name(tk, v['group']), 'desc': False}] if v.get('group') else []
+        return {'viewId': self.new('v'), 'name': self.words(v.get('name') or title or VIEW), 'type': kind, 'userFilter': {},
+                'visibleFields': conf.get('colOrder') or [], 'group': group,
+                'sort': [{'id': self.f(tk, s.lstrip('-')), 'desc': s.startswith('-')} for s in v.get('sort') or []],
+                'typeConfig': {**self.opens(tk), **conf, **self.tabs(tk, v.get('tabs'), v.get('all'))}}
+
+    # ---- widgets --------------------------------------------------------------------
+    def head(self, w):
+        title = self.words(w.get('title'))
+        return {'title': title, 'titleMode': 'visible' if title else 'hidden', 'headingSize': 'sm'}
+
+    def agg(self, tk, agg):
+        fn, fk = (list(agg) + [None])[:2] if agg else ('count', None)
+        return fn, self.f(tk, fk) if fk else '', self.name(tk, fk) if fk else ''
+
+    def w_stat(self, w):
+        tk = w['table']
+        fn, fid, _ = self.agg(tk, w.get('agg'))
+        cols = w.get('list') or list_columns(self.tpl).get(tk)
+        if not cols:
+            raise TemplateProblem([f'a tile counts "{tk}", no page shows it as a table: name the columns in "list"'])
+        out = {'tableId': self.table_id(tk), 'field': fid, 'aggregation': 'count_records' if fn == 'count' else fn,
+               'filters': self.where(tk, w.get('where')), 'onClick': {'action': 'filtered_list'},
+               'listTable': {**self.columns(tk, cols), **self.opens(tk)}, 'colorRules': _GOOD[w.get('good')],
+               'title': self.words(w['title']), 'description': self.words(w.get('text')),
+               'frameStyle': 'border', 'decimals': w.get('decimals', 0)}
+        out.update({k: w[k] for k in ('prefix', 'suffix') if w.get(k)})
+        return out
+
+    def w_data(self, w):
+        tk, title = w['table'], w.get('title')
+        views = [self.view(tk, v, title) for v in w['views']]
+        views[0]['typeConfig'].update(self.head(w) if title else {})
+        return {'config': {}, '_v': 2,
+                'shared': {'databaseId': 'baserow', 'tableId': self.table_id(tk),
+                           'developerFilter': self.where(tk, w.get('where')), 'permissions': {}},
+                'views': views,
+                'viewAccess': {'enabledTypes': sorted({v['type'] for v in views}), 'defaultViewId': views[0]['viewId'],
+                               'allowUserSwitch': len(views) > 1}}
+
+    def w_scheduler(self, w):
+        tk = w['table']
+        return {**self.head(w), 'tableId': self.table_id(tk), **self.as_time(tk, {**w, 'as': 'scheduler'}),
+                'filters': self.where(tk, w.get('where')), **self.opens(tk)}
+
+    def w_chart(self, w):
+        tk = w['table']
+        fn, fid, label = self.agg(tk, w.get('y'))
+        x = {'fieldId': self.f(tk, w['x']), 'fieldLabel': self.name(tk, w['x']), 'sort': w.get('sort') or 'x',
+             'order': 'desc' if w.get('sort') == 'y' else 'asc', 'includeEmpty': False, 'filter': None}
+        if w.get('bucket'):
+            x['dateBucket'] = w['bucket']
+        by = {'fieldId': self.f(tk, w['by']), 'fieldLabel': self.name(tk, w['by'])} if w.get('by') else None
+        return {**self.head(w), 'tableId': self.table_id(tk), 'chartType': w['kind'], 'orientation': w.get('lie') and 'horizontal' or 'vertical',
+                'stacking': 'standard' if by else 'none', 'legend': 'bottom' if by or w['kind'] in ('donut', 'pie') else 'none',
+                'align': 'left', 'print': True, 'x': x, 'y': {'agg': fn, 'fieldId': fid, 'fieldLabel': label, 'label': label},
+                'y2': None, 'group': by, 'filters': self.where(tk, w.get('where'))}
+
+    def w_pivot(self, w):
+        tk, metrics = w['table'], []
+        for i, m in enumerate(w['metrics']):
+            fn, fid, label = self.agg(tk, m.get('agg'))
+            metrics.append({'_id': f'm{i}', 'label': self.words(m.get('label')) or label, 'agg': fn,
+                            **({'fieldId': fid} if fid else {}),
+                            **({'filter': self.where(tk, m['where'])} if m.get('where') else {})})
+        rows = {'fieldId': self.f(tk, w['rows']), 'order': 'asc', **({'dateBucket': w['bucket']} if w.get('bucket') else {})}
+        return {**self.head(w), 'tableId': self.table_id(tk), 'filters': self.where(tk, w.get('where')),
+                'rows': rows, 'metrics': metrics}
+
+    def w_matrix(self, w):
+        tk = w['table']
+        if self.spec(tk, w['cols']).get('type') != 'single_select':
+            raise TemplateProblem(['the columns of a matrix are a single select'])
+        return {**self.head(w), 'tableId': self.table_id(tk), 'rowFieldId': self.f(tk, w['rows']),
+                'colFieldId': self.f(tk, w['cols']), 'labelFieldId': self.f(tk, w['shows']),
+                'allowDragEdit': bool(w.get('edit')), 'showEmpty': bool(w.get('empty')), 'filters': self.where(tk, w.get('where')),
+                **self.opens(tk), **self.color(tk, w.get('color'))}
+
+    def w_alerts(self, w):
+        return {**self.head(w), 'showQuiet': True, 'refreshSec': 60, 'rules': [
+            {'key': f'r{i}', 'label': self.words(r['label']), 'quietLabel': self.words(r['quiet']),
+             'tableId': self.table_id(r['table']), 'aggregation': 'count_records', 'op': 'gt', 'threshold': 0,
+             'severity': r.get('severity') or 'amber', 'filters': self.where(r['table'], r['where'])}
+            for i, r in enumerate(w['rules'])]}
+
+    def w_text(self, w):
+        return {**self.head(w), 'description': self.words(w['body'])}
+
+    def w_image(self, w):
+        name = self.words('{{file:%s}}' % w['file'].removeprefix('{{file:').removesuffix('}}'))
+        mime = {'png': 'image/png', 'webp': 'image/webp'}.get(w['file'].removesuffix('}}').rpartition('.')[2], 'image/jpeg')
+        return {'srcMode': 'upload', 'fileName': name, 'mimeType': mime, 'fit': w.get('fit') or 'contain', 'align': 'left',
+                'alt': self.words(w.get('alt')), 'titleMode': 'hidden'}
+
+    def w_form(self, w):
+        if w['table'] not in self.forms:
+            raise TemplateProblem([f'"{w["table"]}" has no form'])
+        return {**self.head(w), 'tableId': self.table_id(w['table']), 'formId': tl.item_id('form', w.get('form'))}
+
+    def widget(self, w):
+        make = getattr(self, 'w_' + str(w.get('w')), None)
+        if make is None:
+            raise TemplateProblem([f'unknown widget "{w.get("w")}"'])
+        x, y, wide, high = w['at']
+        if x < 0 or y < 0 or high < 1 or wide < 1 or x + wide > 24:
+            raise TemplateProblem([f'a widget at {w["at"]} does not fit into 24 columns'])
+        body = make(w)
+        kind = 'wizard' if w['w'] == 'form' else w['w']
+        return {'id': self.new('w'), 'type': kind, 'x': x, 'y': y, 'w': wide, 'h': high,
+                **(body if kind == 'data' else {'config': body})}
+
+    def section(self, s):
+        placed = [w['at'] for w in s['widgets']]
+        for i, a in enumerate(placed):
+            for b in placed[:i]:
+                if a[0] < b[0] + b[2] and b[0] < a[0] + a[2] and a[1] < b[1] + b[3] and b[1] < a[1] + a[3]:
+                    raise TemplateProblem([f'the widgets at {b} and {a} lie on each other'])
+        return {'id': self.new('sec'),
+                'header': {'visible': bool(s.get('title')), 'title': self.words(s.get('title')),
+                           'description': self.words(s.get('text')), 'titleIcon': s.get('icon') or None,
+                           'headingSize': 'sm', 'frameStyle': 'none', 'bgColor': 'none', 'buttons': [],
+                           'defaultCollapsed': bool(s.get('closed')), 'print': True},
+                'body': {'kind': 'composer', 'layout': [self.widget(w) for w in s['widgets']]}}
+
+
+ALL = {'en': 'All', 'pl': 'Wszystkie', 'de': 'Alle', 'es': 'Todos', 'it': 'Tutti'}
+VIEW = {'en': 'View', 'pl': 'Widok', 'de': 'Ansicht', 'es': 'Vista', 'it': 'Vista'}
+
+
+def list_columns(tpl):
+    """{table: the columns of the first table view a page has of it}: what a tile opens."""
+    out = {}
+    for p in tpl.get('pages') or []:
+        for s in p.get('sections') or []:
+            for w in s.get('widgets') or []:
+                for v in w.get('views') or []:
+                    if v.get('as') == 'table':
+                        out.setdefault(w['table'], v['cols'])
+    return out
+
+
+def build(tpl, page, ids, tag):
+    p = Page(tpl, ids, tag)
+    cfg = {'_v': 3, 'views': [{'id': p.new('view'), 'label': p.words(page['label']),
+                               'sections': [p.section(s) for s in page['sections']]}]}
+    ids.check()
+    return cfg

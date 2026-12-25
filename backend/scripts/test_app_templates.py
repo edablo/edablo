@@ -41,7 +41,7 @@ def untranslated(node, path=''):
         for k, v in node.items():
             if k in TEXT_KEYS and not (isinstance(v, dict) and v.get('en') and v.get('pl')):
                 out.append(f'{path}.{k}')
-            elif k not in ('map', 'columns', 'rows'):
+            elif k not in ('map', 'columns', 'rows', 'widths'):
                 out += untranslated(v, f'{path}.{k}')
     elif isinstance(node, list):
         for i, v in enumerate(node):
@@ -116,7 +116,7 @@ ok('a link to a table that is not in the template is refused',
        lambda t: t['tables'][0]['fields'].append({'key': 'zz', 'name': 'Zz', 'type': 'link_row', 'to': 'nowhere'}))))
 ok('an unknown field type is refused',
    any('unknown type' in p for p in broken(
-       lambda t: t['tables'][0]['fields'].append({'key': 'zz', 'name': 'Zz', 'type': 'formula'}))))
+       lambda t: t['tables'][0]['fields'].append({'key': 'zz', 'name': 'Zz', 'type': 'barcode'}))))
 ok('a row naming a field the table does not have is refused',
    any('is not a field of this table' in p for p in broken(lambda t: t['tables'][0]['rows'].append({'ghost': 1}))))
 ok('a select value that is not an option id is refused',
@@ -172,6 +172,14 @@ ok('a template id cannot leave the directory',
    at.load_app_template('../templates/zlecenia') is None and at.load_app_template('nope') is None)
 
 # T2571: a list page may name the order of its rows
+ok('a sample date can carry a time of day',
+   at.resolve_scalar('@today+1T09:30', 'en', DAY, None) == '2026-03-11T09:30:00Z')
+clinic = at.load_app_template('clinic')
+no_time = json.loads(json.dumps(clinic))
+for fld in next(t for t in no_time['tables'] if t['key'] == 'appointments')['fields']:
+    fld.pop('time', None)
+ok('a time of day on a plain date field is refused', any('time of day' in p for p in at.validate_template(no_time)))
+
 memory = at.load_app_template('service-memory')
 page = at.preview(memory)['pages'][0]
 raw = str(page)

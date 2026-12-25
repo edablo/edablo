@@ -1,5 +1,5 @@
 <!-- covers: view:scheduler -->
-<!-- settings: widgets/Scheduler/Config.jsx, widgets/Scheduler/SchedulerToolbar.jsx, widgets/Scheduler/index.jsx -->
+<!-- settings: widgets/Scheduler/Config.jsx, widgets/Scheduler/SchedulerToolbar.jsx, widgets/Scheduler/index.jsx, widgets/Scheduler/DayList.jsx -->
 # Scheduler
 A scheduler is a planning board. Each row is a resource, such as a person or a machine. Records are blocks on a time axis, and you drag them to plan the work.
 
@@ -22,6 +22,7 @@ A scheduler is a planning board. Each row is a resource, such as a person or a m
 |---|---|---|
 | **Table** | The table whose records become blocks. In a data widget it is on the **Data Source** tab. Changing it clears the fields below. | not set |
 | **Resource (rows)** | One row for each value: a single select field or a link field. Required. | not set |
+| **Filter the rows** | Which records of the linked table get a row, for example only the people who see customers. Blocks of a record without a row are not shown. Only when the resource is a link field. | all |
 | **Start time** | When the block begins. A date field, with or without a time. **A date without a time takes the whole day.** Required. | not set |
 | **End time** | When the block ends. A date without a time counts as the last full day of the block. Without this field, a block is drawn one hour long (one day, if the start has no time) and cannot be resized. | not set |
 | **Block label** | The text on the block. | primary field |
@@ -32,6 +33,7 @@ A scheduler is a planning board. Each row is a resource, such as a person or a m
 |---|---|---|
 | **Default scale** | What the page opens with: **Day (hours)**, **Week (days)** or **Month (days)**. People can switch. | **Week (days)** |
 | **Day starts** / **Day ends** | The hours shown in the day scale. | 06:00 and 22:00 |
+| **Day scale on a phone** | **Board (scrolls sideways)** or **List by hour**. The list has one row for each block, under its hour, and a picker on top: **All rows** shows everybody, a name shows only the blocks of that resource. Week and month always use the board. | **Board (scrolls sideways)** |
 | **Blocks can be dragged** | Lets people move and resize blocks. | on |
 | **Roles that can drag blocks** | Limits dragging to the roles you tick. | everybody |
 | **Show an Unassigned row** | A row for records without a resource. Drag them from there onto a person or machine. | on |

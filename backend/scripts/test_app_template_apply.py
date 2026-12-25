@@ -97,8 +97,9 @@ for tid, tpl in TEMPLATES:
     ok(f'{tid}: nothing written to LIVE',
        not any(n.endswith('.json') for n in os.listdir(page_configs_dir(TENANT, NS_LIVE))))
     side = json.load(open(os.path.join(sidebar_config_dir(TENANT, NS_DRAFT), 'full_config.json')))
-    sec = [s for s in side['sections'] if s['id'] == rec['sectionId']]
-    ok(f'{tid}: one menu section holding every page', len(sec) == 1 and [s['id'] for s in sec[0]['subs']] == rec['pages'])
+    sec = [s for s in side['sections'] if s['id'] in rec['sectionIds']]
+    ok(f'{tid}: the menu sections of the template hold every page once', len(sec) == len(tpl.get('menus') or [1])
+       and sec[0]['id'] == rec['sectionId'] and sorted(s['id'] for x in sec for s in x['subs']) == sorted(rec['pages']))
     ok(f'{tid}: menu revision moved past the stored one (stale tabs get refused)', side['_rev'] == 4, side.get('_rev'))
     ok(f'{tid}: untouched menu keys survive', side.get('globalColor') == 'orange')
     n_rows = sum(len(t.get('rows') or []) for t in tpl['tables'])

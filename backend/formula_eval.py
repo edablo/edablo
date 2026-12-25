@@ -20,6 +20,7 @@ from __future__ import annotations
 import re
 import datetime as _dt
 import math
+from decimal import ROUND_HALF_UP, Decimal
 from .observability.swallow import swallow
 
 
@@ -334,9 +335,19 @@ def _f_isblank(a): _arity("isblank", a, 1); return _is_blank(a[0])
 def _f_when_empty(a): _arity("when_empty", a, 2); return a[1] if _is_blank(a[0]) else a[0]
 def _f_tonumber(a): _arity("tonumber", a, 1); return _to_num(a[0])
 def _f_totext(a): _arity("totext", a, 1); return _to_text(a[0])
+def round_half_up(value, digits=0):
+    """A half goes away from zero, as Postgres rounds a numeric (T2593): 382.50 * 0.19 is 72.68
+    in the installed app, and Python's round() of the float 72.67499999999999 says 72.67. The
+    fifteen digits a float is good for are taken first, so its dust does not decide."""
+    v = float(value)
+    if not math.isfinite(v) or abs(v) >= 1e15:
+        return v
+    return float(Decimal(f'{v:.15g}').quantize(Decimal(1).scaleb(-digits), rounding=ROUND_HALF_UP))
+
+
 def _f_round(a):
     n = _to_int(a[1]) if len(a) > 1 else 0
-    return round(_to_num(a[0]), n)
+    return round_half_up(_to_num(a[0]), max(-12, min(12, n)))
 def _f_abs(a): _arity("abs", a, 1); return abs(_to_num(a[0]))
 def _f_greatest(a): return max(_to_num(x) for x in a)
 def _f_least(a): return min(_to_num(x) for x in a)

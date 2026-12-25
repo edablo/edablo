@@ -5,9 +5,11 @@ import { Select } from '../../components/FieldPrimitives';
 import { SetupGroup, ToggleRow as Toggle, RolePicker } from '../../components/widgetConfig/PanelPrimitives';
 import { HelpNote } from '../../help/HelpText';   // T1349: registry help on the load-bearing settings
 import { F, FI, EMPTY_OPTION as EMPTY } from '../../components/widgetConfig/PanelPrimitives';   // T1475: one setting row, not eleven
+import LinkedDimensionFilter, { linkTargetOf } from '../../components/widgetConfig/LinkedDimensionFilter';   // T2593: which linked rows are rows of the board
 import { labelFieldOptions } from '../../components/widgetConfig/labelFieldOptions';
 
 function S({ v, o, opts = [], dis = false }) { return <Select density="form" className="w-full" value={v ?? ''} onChange={o} options={opts} disabled={dis} />; }
+const PHONE_DAY = [{ value: 'board', label: 'Board (scrolls sideways)' }, { value: 'list', label: 'List by hour' }];   // T2593
 const SCALES = [{ value: 'day', label: 'Day (hours)' }, { value: 'week', label: 'Week (days)' }, { value: 'month', label: 'Month (days)' }];
 const HOURS = Array.from({ length: 25 }, (_, h) => ({ value: h, label: String(h).padStart(2, '0') + ':00' }));
 const UNITS = [{ value: 'minutes', label: 'Minutes' }, { value: 'hours', label: 'Hours' }];   // T1539: mirrors Timer/Config.jsx
@@ -41,7 +43,8 @@ export function SchedulerFieldsCfg({ c, ch }) {
   const capOpts = [EMPTY, ...resFields.filter(f => f.uidt === 'Number' || f.uidt === 'Decimal').map(opt)];
   return (
     <>
-        <F label="Resource (rows)" children={<S v={c.resourceFieldId} o={v => ch({ resourceFieldId: v })} opts={resOpts} />} help="scheduler.resource" />
+        <F label="Resource (rows)" children={<S v={c.resourceFieldId} o={v => ch({ resourceFieldId: v, resourceFilter: null })} opts={resOpts} />} help="scheduler.resource" />
+        <LinkedDimensionFilter linkTableId={linkTargetOf(resF)} value={c.resourceFilter} onChange={f => ch({ resourceFilter: f })} label="Filter the rows" />
         <F label="Start time" children={<S v={c.startFieldId} o={v => ch({ startFieldId: v })} opts={dateOpts} />} hint="A date without a time takes the whole day." />
         <F label="End time" children={<S v={c.endFieldId} o={v => ch({ endFieldId: v })} opts={dateOpts} />} hint="Without an end a block is one hour long (shown one hour wide on the week scale) and cannot be resized." />
         <F label="Block label" children={<S v={c.labelFieldId} o={v => ch({ labelFieldId: v })} opts={labelOpts} />} />
@@ -51,6 +54,7 @@ export function SchedulerFieldsCfg({ c, ch }) {
             <F label="Day starts" children={<S v={c.dayStart ?? 6} o={v => ch({ dayStart: Number(v) })} opts={HOURS.slice(0, 24)} />} />
             <F label="Day ends" children={<S v={c.dayEnd ?? 22} o={v => ch({ dayEnd: Number(v) })} opts={HOURS.slice(1)} />} />
           </div>
+          <F label="Day scale on a phone" children={<S v={c.phoneDay ?? 'board'} o={v => ch({ phoneDay: v })} opts={PHONE_DAY} />} hint="The list shows the day hour by hour, with one row for each block and a picker for one resource. Week and month always use the board." />
           {/* T1751: dragging or resizing a block REWRITES the start / end (and the
               resource, when it lands on another row), so it takes the same
               per-role badge every other write operation carries. Enforced by
@@ -112,7 +116,7 @@ export default function SchedulerConfig({ c, ch }) {
   const { tableOpts } = useBrMeta(c.tableId);
   return (
     <div className="space-y-3">
-      <F label="Table" children={<S v={c.tableId} o={v => ch({ tableId: v, resourceFieldId: '', startFieldId: '', endFieldId: '', labelFieldId: '' })} opts={tableOpts} />} />
+      <F label="Table" children={<S v={c.tableId} o={v => ch({ tableId: v, resourceFieldId: '', resourceFilter: null, startFieldId: '', endFieldId: '', labelFieldId: '' })} opts={tableOpts} />} />
     </div>
   );
 }

@@ -136,6 +136,7 @@
     "invalid_option_multi": "Contains an invalid option.",
     "linked_not_found": "Linked record(s) not found: {{ids}}.",
     "not_unique": "Value must be unique; this value is already in use.",
+    "file_not_allowed": "This file cannot be attached here. Upload it again, or attach it from a record you can open.",
     "read_only": "Managed by edablo — this field cannot be edited here.",
     "transition_not_allowed": "Moving from “{{from}}” is not allowed for your role. Allowed from here: {{allowed}}.",
     "transition_unreadable": "Could not read this record's current stage, so the move was refused.",
@@ -277,6 +278,8 @@
     "setupStartField": "Choose the start time field in the widget setup.",
     "unassigned": "Unassigned",
     "resource": "Resource",
+    "allResources": "All rows",
+    "nothingToday": "Nothing on this day.",
     "noResources": "No resources.",
     "earlier": "Earlier",
     "later": "Later",
@@ -870,5 +873,14 @@
     "tooMany": "Too many attempts. Wait a few minutes and try again.",
     "inactive": "This account is not active. Contact your administrator.",
     "backToSignIn": "Back to sign in"
+  },
+  "chartMeasure": {
+    "count": "Count",
+    "distinct": "Distinct",
+    "sum": "Sum",
+    "avg": "Average",
+    "median": "Median",
+    "min": "Minimum",
+    "max": "Maximum"
   }
 }

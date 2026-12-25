@@ -153,3 +153,27 @@ export function resourceKeys(v) {
   if (typeof v === 'object') return v.id != null ? [String(v.id)] : (v.value != null ? [String(v.value)] : []);
   return [String(v)];
 }
+
+// T2593: the blocks of the window as a list by hour -- [{at, blocks}], only the hours
+// that hold something. A block that began before the window stands under its first hour.
+// `only` keeps one resource; `who` names the row a block came from. A record linked to
+// two resources stays two entries, as it is two blocks on the board.
+export function byHour(board, win, only = '') {
+  const hours = new Map();
+  board.filter(r => !only || String(r.key) === only).flatMap(r => (r.blocks || []).map(b => ({ ...b, who: r.label })))
+    .filter(b => b.end > win.start && b.start < win.end)
+    .sort((a, b) => a.start - b.start || a.end - b.end)   // a tie keeps the order of the rows
+    .forEach(b => {
+      const at = new Date(Math.max(b.start, win.start)).setMinutes(0, 0, 0);
+      if (!hours.has(at)) hours.set(at, []);
+      hours.get(at).push(b);
+    });
+  return [...hours].map(([at, blocks]) => ({ at, blocks }));
+}
+
+// T2593: the pixels a label beside a block may use before it runs into the next block of
+// the lane or out of the plot. Two labels drawn over each other can be read by nobody.
+export function labelRoomPx(leftPct, widthPct, plotWidthPx, nextLeftPct = Infinity) {
+  const room = (Math.min(nextLeftPct, 100) - leftPct - widthPct) / 100 * plotWidthPx - 6;
+  return room < LABEL_MIN_PX ? 0 : Math.min(140, Math.floor(room));
+}

@@ -18,7 +18,7 @@ The window **Templates** shows a card for each one.
 | Control | What it does |
 |---|---|
 | All, Apps, Pages | Apps bring tables and several pages. Pages bring one page for tables that you already have. |
-| Category | **All categories**, Food & catering, Orders & production, Service, Warehouse, Team, Sales. |
+| Category | **All categories**, Food & catering, Orders & production, Service, Warehouse, Team, Sales, Rental, Property, Appointments & clinics. |
 | Preview on a card | Opens the details. |
 | **Close** | Closes the window. |
 
@@ -31,6 +31,8 @@ The details show:
 - A live preview with sample data. Nothing in it is saved to your panel.
 
 **Back to all templates** returns to the list.
+
+Some templates are whole small apps. The template for a practice or clinic brings 13 pages in four menu sections: the day plan by hour, the calendar, booking, confirmations, requests, patients, check-ups, rooms, supplies, the team, invoices and figures. Its sample data has pictures. Nothing in it sends an e-mail: reminders are a list that the front desk works through.
 
 ![Details of a template for warehouse stock](../../../screenshots/setup-template-detail.png)
 
@@ -47,7 +49,7 @@ Choose **Create new tables** when you have no such tables yet. Your existing tab
 | Setting | What it does |
 |---|---|
 | **Add sample data** | Adds a few example records, so that the pages are not empty. You can remove them later with one click. |
-| **Create it** | Starts. The button says **Creating…** until everything is ready. Do not close the browser tab. |
+| **Create it** | Starts. A bar shows what is being made and how far it is. A large template takes a few minutes. You may close the window or the tab: the work goes on, and the bar is there again when you open **Templates**. |
 
 ### Use my own tables
 
@@ -75,7 +77,7 @@ If you have no tables at all, the window offers a template that brings its own. 
 
 The new pages are in the draft of your menu. If the menu has sections, look in the first one. Open them, change what you want, and [publish](publishing.md). New tables exist at once, but only the owner and the designers see them at first. Open them for your roles as described in [Close a whole table](../administration/permissions.md#close-a-whole-table).
 
-If something fails, the panel removes what it created. If it cannot remove a part, it shows you the list, so that you can delete it by hand. Only one template can be added at a time.
+If something fails, the panel removes what it created. The same happens when the server was restarted in the middle: the next time you open **Templates**, the rest is removed first. If it cannot remove a part, it shows you the list, so that you can delete it by hand. Only one template can be added at a time.
 
 ## Remove sample data
 
@@ -87,6 +89,15 @@ As long as the example records are there, a bar in the **Templates** window and 
 Only the example records are deleted. Your own records, the tables and the pages stay.
 
 ![Bar that removes the sample data](../../../screenshots/setup-sample-data.png)
+
+## Move the dates of the sample data
+
+The example records lie around the day you added the template. A few weeks later the calendar looks empty and everything seems overdue. Then the same bar has a second button.
+
+1. Click **Move dates to this week**. The panel moves the example records by whole weeks.
+2. While it works, the button says **Moving the dates…** and counts the records. Then a message says by how many weeks the dates were moved.
+
+The dates move by whole weeks, so a Tuesday stays a Tuesday, and the hours stay the same. Monthly figures move by whole months. Records you added yourself do not change. The button is only there when the dates are at least one week old.
 
 ## The start screen
 

@@ -136,6 +136,7 @@
     "invalid_option_multi": "Contiene una opción no válida.",
     "linked_not_found": "Registro(s) vinculado(s) no encontrado(s): {{ids}}.",
     "not_unique": "El valor debe ser único; ya está en uso.",
+    "file_not_allowed": "Este archivo no se puede adjuntar aquí. Súbalo de nuevo o adjúntelo desde un registro que pueda abrir.",
     "read_only": "Gestionado por edablo: este campo no se puede editar aquí.",
     "transition_not_allowed": "Tu rol no puede pasar desde «{{from}}». Desde aquí se permite: {{allowed}}.",
     "transition_unreadable": "No se pudo leer la etapa actual del registro, por lo que se rechazó el cambio.",
@@ -277,6 +278,8 @@
     "setupStartField": "Elige el campo de hora de inicio en la configuración del widget.",
     "unassigned": "Sin asignar",
     "resource": "Recurso",
+    "allResources": "Todas las filas",
+    "nothingToday": "No hay nada este día.",
     "noResources": "Sin recursos.",
     "earlier": "Antes",
     "later": "Después",
@@ -871,5 +874,14 @@
     "tooMany": "Demasiados intentos. Espera unos minutos y vuelve a intentarlo.",
     "inactive": "Esta cuenta no está activa. Ponte en contacto con tu administrador.",
     "backToSignIn": "Volver al inicio de sesión"
+  },
+  "chartMeasure": {
+    "count": "Cantidad",
+    "distinct": "Distintos",
+    "sum": "Suma",
+    "avg": "Promedio",
+    "median": "Mediana",
+    "min": "Mínimo",
+    "max": "Máximo"
   }
 }

@@ -136,6 +136,7 @@
     "invalid_option_multi": "Contiene un'opzione non valida.",
     "linked_not_found": "Record collegato/i non trovato/i: {{ids}}.",
     "not_unique": "Il valore deve essere unico; è già in uso.",
+    "file_not_allowed": "Questo file non può essere allegato qui. Caricalo di nuovo o allegalo da un record che puoi aprire.",
     "read_only": "Gestito da edablo: questo campo non può essere modificato qui.",
     "transition_not_allowed": "Il tuo ruolo non può passare da «{{from}}». Da qui è consentito: {{allowed}}.",
     "transition_unreadable": "Impossibile leggere la fase attuale del record, quindi la modifica è stata rifiutata.",
@@ -277,6 +278,8 @@
     "setupStartField": "Scegli il campo dell'ora di inizio nelle impostazioni del widget.",
     "unassigned": "Non assegnato",
     "resource": "Risorsa",
+    "allResources": "Tutte le righe",
+    "nothingToday": "Niente in questo giorno.",
     "noResources": "Nessuna risorsa.",
     "earlier": "Prima",
     "later": "Dopo",
@@ -871,5 +874,14 @@
     "tooMany": "Troppi tentativi. Attendi qualche minuto e riprova.",
     "inactive": "Questo account non è attivo. Contatta il tuo amministratore.",
     "backToSignIn": "Torna all’accesso"
+  },
+  "chartMeasure": {
+    "count": "Conteggio",
+    "distinct": "Distinti",
+    "sum": "Somma",
+    "avg": "Media",
+    "median": "Mediana",
+    "min": "Minimo",
+    "max": "Massimo"
   }
 }

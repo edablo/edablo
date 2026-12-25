@@ -127,6 +127,21 @@
           "description": "Show an Unassigned row for records with no resource.",
           "x-pl": "Pokaż wiersz Nieprzypisane dla rekordów bez zasobu."
         },
+        "resourceFilter": {
+          "x-use": "filter_tree",
+          "x-table": "linked",
+          "description": "Which records of the linked table get a row (the resource must be a link); null = all. Blocks of a record without a row are not shown.",
+          "x-pl": "Które rekordy powiązanej tabeli dostają wiersz (zasób musi być linkiem); null = wszystkie. Bloki rekordu bez wiersza nie są pokazane."
+        },
+        "phoneDay": {
+          "type": "string",
+          "description": "The day scale on a phone: the board (scrolls sideways) or a list by hour.",
+          "x-pl": "Skala dnia na telefonie: tablica (przewijana w bok) albo lista godzina po godzinie.",
+          "enum": [
+            "board",
+            "list"
+          ]
+        },
         "hoursFieldId": {
           "type": "string",
           "x-ref": "field",
