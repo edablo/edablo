@@ -124,13 +124,22 @@ export default function DevicePreview({ onClose }) {
         <button className={ICON_BTN} aria-label="Close the preview" title="Close the preview" onClick={onClose}><X size={16} /></button>
       </div>
       <div ref={stageRef} className="relative flex-1 min-h-0 overflow-hidden flex items-center justify-center">
-        <div data-device-body className="relative flex-shrink-0 rounded-2xl shadow-modal overflow-hidden border-line-2 bg-surface"
-          style={{ boxSizing: 'content-box', borderStyle: 'solid', borderWidth: EDGE, width: size.w * scale, height: size.h * scale,
+        <div data-device-body className="relative flex-shrink-0 rounded-2xl shadow-modal border-line-2 bg-line-2"
+          style={{ boxSizing: 'content-box', borderStyle: 'solid', borderWidth: EDGE,
+            // T2613: whole pixels, and the colour of the device behind the page. At most scales the
+            // edge of the page falls inside a pixel, and a white box behind it drew a light line there.
+            width: Math.floor(size.w * scale), height: Math.floor(size.h * scale),
             // outer = screen + EDGE, so the two curves run parallel
             ...(radius !== null && { borderRadius: radius + EDGE }) }}>
-          {!loaded && <div className="absolute inset-0 flex items-center justify-center text-fg-faint"><Loader2 size={20} className="animate-spin" /></div>}
-          <iframe ref={frameRef} {...{ [FRAME_ATTR]: '' }} src={src} title="Page on the chosen device" onLoad={() => setLoaded(true)}
-            style={{ width: size.w, height: size.h, border: 0, transform: `scale(${scale})`, transformOrigin: '0 0' }} />
+          <div className="absolute inset-0 overflow-hidden" style={radius !== null ? { borderRadius: radius } : undefined}>
+            {!loaded && <div className="absolute inset-0 flex items-center justify-center bg-surface text-fg-faint"><Loader2 size={20} className="animate-spin" /></div>}
+            <iframe ref={frameRef} {...{ [FRAME_ATTR]: '' }} src={src} title="Page on the chosen device" onLoad={() => setLoaded(true)}
+              style={{ width: size.w, height: size.h, border: 0, transform: `scale(${scale})`, transformOrigin: '0 0' }} />
+          </div>
+          {/* T2613: the device once more, 1 px over the page. The browser smooths the round cut of the
+              page and of its dimming one after the other, which left a light rim in the corners. */}
+          <div aria-hidden="true" className="absolute rounded-2xl border-line-2 pointer-events-none"
+            style={{ inset: -EDGE, borderStyle: 'solid', borderWidth: EDGE + 1, ...(radius !== null && { borderRadius: radius + EDGE }) }} />
         </div>
       </div>
     </div>
