@@ -21,7 +21,7 @@ from .atomic_json import write_bytes_atomic   # T2404
 from . import file_tokens as _ft
 from . import cad_derivative as _cad
 from . import compose_profiles, office_convert   # T2531
-from .scripts.dxf_thumb_render import EXIT_NO_GEOMETRY
+from .scripts.dxf_thumb_render import VERDICTS as _DXF_VERDICTS
 
 router = APIRouter()
 
@@ -214,10 +214,12 @@ def _render_dxf(data: bytes, dest: str):
             )
         except subprocess.TimeoutExpired:
             raise HTTPException(504, f"DXF render timed out after {_DXF_TIMEOUT}s")
-        if proc.returncode == EXIT_NO_GEOMETRY:
-            # T2325: the ATTACHMENT, like the pdftoppm refusal (T2040) -- 4xx stays out
-            # of the error tracker and the cell falls back to the generic icon.
-            raise HTTPException(422, "DXF has no drawable geometry")
+        if proc.returncode in _DXF_VERDICTS:
+            # T2325/T2599: the ATTACHMENT (nothing to draw, or a damaged file), like the
+            # pdftoppm refusal (T2040) -- 4xx stays out of the error tracker and the cell
+            # falls back to the generic icon.
+            log_answer("router_thumbnail.dxf", proc.returncode, proc.stderr.decode(errors="replace"))
+            raise HTTPException(422, _DXF_VERDICTS[proc.returncode])
         if proc.returncode != 0:
             raise RuntimeError(
                 f"dxf render failed: {proc.stderr.decode(errors='replace')[:160]}")
@@ -582,6 +584,10 @@ def get_thumbnail(
     # Block path traversal and invalid chars
     if not _VALID_NAME.match(name) or ".." in name:
         raise HTTPException(400, "Invalid file name")
+    from . import template_files   # T2593: a picture of a template's preview
+    own = template_files.answer(name)
+    if own is not None:
+        return own
     _check_thumb_token(name, sig, exp, current, "GET /api/thumbnail")   # T137 S2
 
     if _thumb_kind(mime_type, name) is None:

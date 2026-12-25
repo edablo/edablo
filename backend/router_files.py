@@ -580,6 +580,10 @@ def proxy_file(
     import requests as _requests
     import mimetypes
 
+    from . import template_files   # T2593: a picture of a template's preview
+    own = template_files.answer(name)
+    if own is not None:
+        return own
     _check_file_token(name, sig, exp, current, "GET /api/file")   # T137 S2
     # T2403: the name becomes part of an address inside our network. The token
     # binds it when FILE_TOKEN_ENFORCE is on; this holds in the grace period too.
