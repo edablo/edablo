@@ -210,7 +210,7 @@ class Page:
     # ---- widgets --------------------------------------------------------------------
     def head(self, w):
         title = self.words(w.get('title'))
-        return {'title': title, 'titleMode': 'visible' if title else 'hidden', 'headingSize': 'sm'}
+        return {'title': title, 'titleMode': 'visible' if title else 'off', 'headingSize': 'sm'}
 
     def agg(self, tk, agg):
         fn, fk = (list(agg) + [None])[:2] if agg else ('count', None)
@@ -293,7 +293,7 @@ class Page:
         name = self.words('{{file:%s}}' % w['file'].removeprefix('{{file:').removesuffix('}}'))
         mime = {'png': 'image/png', 'webp': 'image/webp'}.get(w['file'].removesuffix('}}').rpartition('.')[2], 'image/jpeg')
         return {'srcMode': 'upload', 'fileName': name, 'mimeType': mime, 'fit': w.get('fit') or 'contain', 'align': 'left',
-                'alt': self.words(w.get('alt')), 'titleMode': 'hidden'}
+                'alt': self.words(w.get('alt')), 'titleMode': 'off'}
 
     def w_form(self, w):
         if w['table'] not in self.forms:

@@ -161,14 +161,15 @@ def _linked(ids, tk, e, title, cards):
         return {'type': 'linked', 'config': {}}
     cols = [ids.field(to, c) for c in e.get('columns') or []]
     config = {'colOrder': cols, 'columns': {c: {'visible': True} for c in cols}, 'allowLink': False,
-              'allowUnlink': False, **ids.fill(e.get('config') or {})}
+              'allowUnlink': False, 'titleMode': 'off',      # the section already carries the title
+              **ids.fill(e.get('config') or {})}
     if to in cards:
         config.setdefault('recordLayoutId', CARD_DEFAULT)
         config.setdefault('allowEnlarge', True)
     sort = e.get('sort')
     view, kind = f'lv_{tk}_{e["linked"]}', e.get('view') or 'table'
     return {'type': 'linked', 'config': {
-        'fieldId': ids.field(tk, e['linked']), 'title': title, 'size': 'default', 'titleMode': 'hidden',
+        'fieldId': ids.field(tk, e['linked']), 'title': title, 'size': 'default', 'titleMode': 'off',
         'descriptionMode': 'off', 'defaultViewType': kind, 'displayMode': view, 'allowLink': False, 'allowUnlink': False,
         'envelope': {'_v': 2, 'type': 'data',
                      'shared': {'databaseId': 'baserow', 'tableId': int(ids.tables[to]), 'permissions': {},
@@ -195,7 +196,7 @@ def _entry(ids, tk, e, n, title, cards, required):
     if e.get('linked'):
         return [(w, e.get('h') or 16, _linked(ids, tk, e, title, cards))]
     if e.get('history'):
-        return [(12, 18, {'type': 'history', 'config': {'title': '', 'titleMode': 'hidden'}}),
+        return [(12, 18, {'type': 'history', 'config': {'title': '', 'titleMode': 'off'}}),
                 (12, 18, {'type': 'comments', 'config': {}})]
     return [(w, e.get('h') or 6, {'type': e.get('type'), 'config': ids.fill(e.get('config') or {})})]
 
