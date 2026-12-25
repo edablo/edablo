@@ -15,7 +15,15 @@ What the panel adds to Baserow's run history.
    Read here for the whole page of runs at once instead of one request for each step.
    A published automation runs as a COPY whose steps have other ids: they are translated
    to the ids of the editor when the copy still has the same steps in the same order.
+3. ROWS LEFT OUT ARE SAID (T2623). A list step stops at its own "Rows at most" or, before
+   that, at the limit of the server, and Baserow calls both a success. The step gets a
+   message with the number it read. The run is marked `incomplete`, with that message, when
+   a loop goes through the list or when the server gave fewer rows than the step asks for
+   (reading the first row of a list on purpose is not a fault). A run that the engine
+   stopped for its number of steps says so in plain words.
 """
+import re
+
 from .observability.swallow import swallow
 from .pg import PgError
 
@@ -33,6 +41,18 @@ _REFUSED = """
      AND position(%s in s.url) > 0
      AND CASE WHEN r.result->>'status_code' ~ '^[0-9]+$' THEN (r.result->>'status_code')::int ELSE 0 END >= 400
    ORDER BY nh.id"""
+_LEFT_OUT = """
+  SELECT nh.id, nh.workflow_history_id, jsonb_array_length(r.result->'results'), l.default_result_count,
+         EXISTS (SELECT 1 FROM automation_automationnode n2
+                   JOIN integrations_coreiteratorservice i ON i.service_ptr_id = n2.service_id
+                  WHERE n2.workflow_id = n.workflow_id AND n2.trashed = false
+                    AND i.source::text ~ ('previous_node[.]' || n.id || '[^0-9]'))
+    FROM automation_automationnodehistory nh
+    JOIN automation_automationnode n ON n.id = nh.node_id
+    JOIN integrations_localbaserowlistrows l ON l.service_ptr_id = n.service_id
+    JOIN automation_automationnoderesult r ON r.node_history_id = nh.id
+   WHERE nh.workflow_history_id = ANY(%s) AND r.result->>'has_next_page' = 'true'
+     AND jsonb_typeof(r.result->'results') = 'array' ORDER BY nh.id"""
 _RUNS = """
   SELECT id, workflow_id, CASE WHEN length(event_payload::text) > 20000
          THEN to_jsonb(left(event_payload::text, 20000) || ' …') ELSE event_payload END FROM automation_automationworkflowhistory
@@ -61,6 +81,24 @@ def reason_of(detail, status_code) -> str:
     if isinstance(detail, list):
         detail = "; ".join(str(d.get("msg") if isinstance(d, dict) else d) for d in detail[:3])
     return str(detail or f"HTTP {status_code}")[:500]
+
+
+_TOO_LONG = re.compile(r"exceeded the maximum of (\d+) node dispatches")
+
+
+def left_out_text(read, asked) -> str:
+    """What a list step says when more rows match than it read."""
+    text = f"Read {read} rows. More rows match and were left out"
+    return text + (f": this server gives at most {read} rows to one step." if read < asked
+                   else f': "Rows at most" is {asked}.')
+
+
+def plain_error(message):
+    """The engine's stop for too many steps, in words a user can act on."""
+    m = _TOO_LONG.search(str(message or ""))
+    return message if not m else (
+        f"Stopped: one run may do at most {m[1]} steps, and each row in a loop counts once for every step inside it. "
+        "The rows before this point are done, the rest is not.")
 
 
 def parents(graph) -> dict:
@@ -101,6 +139,8 @@ def _read(wf_id, run_ids):
         runs = cur.fetchall()
         cur.execute(_STEPS, ([r[0] for r in runs],))
         steps = cur.fetchall()
+        cur.execute(_LEFT_OUT, ([r[0] for r in runs],))
+        left_out = cur.fetchall()
         wfs = sorted({wf_id} | {r[1] for r in runs})
         cur.execute(_NODES, (wfs,))
         nodes = cur.fetchall()
@@ -109,22 +149,24 @@ def _read(wf_id, run_ids):
         cur.close()
     finally:
         conn.close()
-    return refused, runs, steps, nodes, graphs
+    return refused, runs, steps, nodes, graphs, left_out
 
 
 def _iso(v):
     return v.isoformat() if v is not None else None
 
 
-def _step(row, node, reason):
+def _step(row, node, reason, left_out=None):
     hid, _run, _nid, status, message, started, done, path, text, http = row
     if reason is not None:
         status, message, text = "error", reason, None
     elif str(http or "").isdigit() and int(http) >= 400 and not message:
         message = f"HTTP {http}"
+    elif left_out and not message:
+        message = left_out
     if text and len(text) > _RESULT_MAX:
         text = text[:_RESULT_MAX] + " …"
-    return {"id": hid, "status": status, "message": message, "started_on": _iso(started), "completed_on": _iso(done),
+    return {"id": hid, "status": status, "message": plain_error(message), "started_on": _iso(started), "completed_on": _iso(done),
             "node": node["id"], "node_type": node["type"], "node_label": node["label"], "parent_node_id": node["parent"],
             "iteration": int(path.rsplit(".", 1)[-1]) if path else None, "result": None if text in ("{}", "null") else text}
 
@@ -132,7 +174,12 @@ def _step(row, node, reason):
 def overlay(page, wf_id, node_types, data):
     """Baserow's page of runs with the steps, what started each run, and refused mails.
     node_types = {step id in the editor: its type}. Pure."""
-    refused_rows, run_rows, step_rows, node_rows, graphs = data
+    refused_rows, run_rows, step_rows, node_rows, graphs, left_rows = data
+    short = {hid: left_out_text(read, asked) for hid, _run, read, asked, _loop in left_rows}
+    cut = {}
+    for hid, run, read, asked, loop in left_rows:
+        if loop or read < asked:
+            cut.setdefault(run, short[hid])
     reasons = {hid: reason_of(detail, code) for hid, _run, detail, code in refused_rows}
     by_run = {}
     for hid, run, _d, _c in refused_rows:
@@ -154,7 +201,7 @@ def overlay(page, wf_id, node_types, data):
     steps = {}
     for row in step_rows:
         node = known.get(row[2]) or {"id": row[2], "model": "", "label": "", "parent": None, "type": "deleted_step"}
-        steps.setdefault(row[1], []).append(_step(row, node, reasons.get(row[0])))
+        steps.setdefault(row[1], []).append(_step(row, node, reasons.get(row[0]), short.get(row[0])))
     payload = {r[0]: r[2] for r in run_rows}
     results = []
     for run in page.get("results") or []:
@@ -163,6 +210,10 @@ def overlay(page, wf_id, node_types, data):
         if why:
             more = f" (and {len(why) - 1} more)" if len(why) > 1 else ""
             out.update(status="error", message=f"An email was not sent: {why[0]}{more}")
+        elif out.get("message"):
+            out["message"] = plain_error(out["message"])
+        elif run.get("id") in cut:
+            out.update(incomplete=True, message=cut[run["id"]])
         results.append(out)
     n = len(by_run)
     return {**page, "results": results, "success_count": max(0, int(page.get("success_count") or 0) - n),

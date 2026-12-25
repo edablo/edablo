@@ -51,7 +51,7 @@ DATA = (
     [(100, 10, {"results": []}), (101, 10, None), (102, 10, None)],
     [step(901, 100, 11), step(902, 100, 12, text='{"edge": {"label": "x"}}'), step(903, 100, 13, "0", http="422"), step(904, 100, 13, "1", http="422"),
      step(905, 101, 14, http="404"), step(906, 102, 14, text=None, status="error", message="boom"), step(907, 101, 99, text="x" * 4001)],
-    [(10, i, m, "Mail" if i == 13 else "") for i, m in a] + [(1, i, m, "") for i, m in b], {1: GRAPH, 10: COPY})
+    [(10, i, m, "Mail" if i == 13 else "") for i, m in a] + [(1, i, m, "") for i, m in b], {1: GRAPH, 10: COPY}, [])
 out = ah.overlay(PAGE, 1, {1: "local_baserow_rows_created", 3: "http_request"}, DATA)
 r100, r101, r102 = out["results"]
 check("run failed, with the reason", (r100["status"], r100["message"]), ("error", "An email was not sent: Not a valid email address: no-mail (and 1 more)"))
@@ -76,6 +76,23 @@ ask = {"/api/automation/workflows/1/history/": PAGE, "/api/automation/workflow/1
 check("database down -> the plain list", ah.history(ask.get, 1, down), PAGE)
 check("no runs -> no question", ah.history(lambda _u: {"results": []}, 1, None), {"results": []})
 check("whole way", ah.history(ask.get, 1, lambda wf, ids: DATA if (wf, ids) == (1, [100, 101, 102]) else None)["fail_count"], 3)
+
+# T2623: rows left out are said. 101 = list read 200 of 1000 asked; the same with 3 of 3
+def lists(run, read, asked, loop):
+    return ah.overlay(PAGE, 1, {}, DATA[:5] + ([(905 if run == 101 else 901, run, read, asked, loop)],))["results"]
+
+
+r = lists(101, 200, 1000, False)[1]
+check("the server gave less than asked", (r["status"], r.get("incomplete"), r["message"]),
+      ("success", True, "Read 200 rows. More rows match and were left out: this server gives at most 200 rows to one step."))
+r = lists(101, 200, 200, True)[1]
+check("a loop over a list that was cut", (r.get("incomplete"), r["message"]), (True, 'Read 200 rows. More rows match and were left out: "Rows at most" is 200.'))
+r = ah.overlay({"results": [{"id": 101, "status": "success", "message": ""}]}, 1, {}, DATA[:2] + ([step(905, 101, 14)],) + DATA[3:5] + ([(905, 101, 3, 3, False)],))["results"][0]
+check("the first rows on purpose: only the step says it", (r.get("incomplete"), r["message"], r["node_histories"][0]["message"]),
+      (None, "", 'Read 3 rows. More rows match and were left out: "Rows at most" is 3.'))
+check("a refused mail comes first", lists(100, 200, 200, True)[0]["message"][:12], "An email was")
+check("too many steps, in plain words", ah.plain_error("Workflow exceeded the maximum of 1000 node dispatches.")[:46], "Stopped: one run may do at most 1000 steps, an")
+check("other errors stay", ah.plain_error("boom"), "boom")
 
 if fails:
     print("FAIL automation history")

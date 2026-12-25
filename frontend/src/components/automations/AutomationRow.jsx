@@ -89,6 +89,10 @@ export function runStatusColor(status) {
   return 'var(--fg-muted)';
 }
 
+// T2623 — a run that ended well but did not take every row says so next to its status.
+// `incomplete` comes from backend/automation_history.py.
+export const LEFT_OUT = { text: 'rows left out', color: 'var(--warn)' };
+
 export default function AutomationRow({ auto, onDeleted, onEdit, onHistory, onStateChange }) {
   const [open, setOpen] = useState(false);
   const [detail, setDetail] = useState(null);        // null=unloaded, {workflow,nodes}=loaded
@@ -256,6 +260,7 @@ export default function AutomationRow({ auto, onDeleted, onEdit, onHistory, onSt
                     {lastRun.status ? (
                       <span style={{ color: runStatusColor(lastRun.status) }}>{' \u00b7 ' + String(lastRun.status)}</span>
                     ) : null}
+                    {lastRun.incomplete ? <span title={lastRun.message} style={{ color: LEFT_OUT.color }}>{' \u00b7 ' + LEFT_OUT.text}</span> : null}
                     {lastRun.is_test_run ? <span className="text-fg-faint">(test)</span> : null}
                   </span>
                 ) : null}

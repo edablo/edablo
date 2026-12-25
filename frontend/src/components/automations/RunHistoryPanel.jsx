@@ -9,7 +9,8 @@
 // here — Baserow owns execution; the panel only reads. Escape + click-outside close.
 //
 // Payload shape (Baserow's list + node_histories and event_payload added by
-// backend/automation_history.py, which also turns a refused mail into a failed run, T2497):
+// backend/automation_history.py, which also turns a refused mail into a failed run, T2497,
+// and marks a run that left rows out as `incomplete`, T2623):
 //   PaginationSerializerAutomationWorkflowHistory{success_count,fail_count,count,results[]}
 //   AutomationWorkflowHistory{id,started_on,completed_on,message,status,is_test_run,event_payload,node_histories[]}
 //   AutomationNodeHistory{id,started_on,completed_on,message,status,node,node_type,node_label,parent_node_id,iteration,result}
@@ -22,7 +23,7 @@ import {
 import { ACCENT } from '../../constants';
 import { apiGet } from '../../api/client';
 import useEscapeKey from '../../hooks/useEscapeKey';
-import { relTime, prettify } from './AutomationRow';
+import { relTime, prettify, LEFT_OUT } from './AutomationRow';
 import { traceStatusColor as statusColor } from './runTrace';
 
 // statusColor is imported from runTrace (traceStatusColor) so the log panel, the editor
@@ -103,6 +104,7 @@ function RunCard({ run, open, onToggle }) {
             {run?.status ? (
               <span style={{ color: statusColor(run.status) }}>{` \u00b7 ${run.status}`}</span>
             ) : null}
+            {run?.incomplete ? <span style={{ color: LEFT_OUT.color }}>{` \u00b7 ${LEFT_OUT.text}`}</span> : null}
           </div>
           <div className="text-2xs text-fg-faint truncate">
             {fullTime(run?.started_on)}{dur ? ` \u00b7 ${dur}` : ''}
