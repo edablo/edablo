@@ -116,6 +116,11 @@ const idOf = it =>
     : it.kind === 'stat' ? `sp:${it.widgetId}`
       : `cd:${it.widgetId}`;
 
+// T2589: the prev/next context belongs to ONE record at ONE level, not to the level alone.
+// Kept per level, Back showed the earlier record with the number of the later one, and the
+// next arrow counted from there (a record was skipped).
+const navKey = (level, it) => `${level}|${idOf(it)}`;
+
 const baseToPageId = (basePath) =>
   (basePath || '').replace(/^\//, '').replace(/\//g, '-') || 'home';
 
@@ -194,14 +199,13 @@ export default function RecordHostStack({
       // record stack one modal per click.
       const depth = Math.min(Math.max(d.sourceDepth ?? 0, 0), items.length);
       const kept = items.slice(0, depth);
-      // The landing index gets FRESH nav context (or none): without the delete,
-      // a context stashed by a previously-truncated entry at the same index
-      // would leak prev/next arrows from an unrelated list into the new record.
-      navContextRef.current.delete(kept.length);
-      if (d.rowIds?.length > 0) {
-        navContextRef.current.set(kept.length, { rowIds: d.rowIds, rowIndex: d.rowIndex ?? 0 });
-      }
       const rec = { kind: 'record', tableId: String(d.tableId), rowId: String(d.rowId) };
+      // The record gets FRESH nav context (or none): without the delete, a context
+      // stashed when it was opened from another list would leak that list's arrows.
+      navContextRef.current.delete(navKey(kept.length, rec));
+      if (d.rowIds?.length > 0) {
+        navContextRef.current.set(navKey(kept.length, rec), { rowIds: d.rowIds, rowIndex: d.rowIndex ?? 0 });
+      }
       navigate({ pathname: buildPath(basePath, [...kept, rec]), search: locSearchRef.current });
     };
     window.addEventListener('edablo:open-record', h);
@@ -307,7 +311,7 @@ export default function RecordHostStack({
         }
         if (it.kind === 'record') {
           const det = pendingDetails.current.get(idOf(it)) || {};
-          const rowContext = navContextRef.current.get(i) ?? null;
+          const rowContext = navContextRef.current.get(navKey(i, it)) ?? null;
           next.push({
             key: ++_seq, kind: 'record',
             tableId: it.tableId, rowId: it.rowId,
@@ -384,7 +388,7 @@ export default function RecordHostStack({
     const { rowIds, rowIndex } = entry.rowContext;
     const newIndex = rowIndex + delta;
     if (newIndex < 0 || newIndex >= rowIds.length) return;
-    navContextRef.current.set(stackIndex, { rowIds, rowIndex: newIndex });
+    navContextRef.current.set(navKey(stackIndex, { ...entry, rowId: String(rowIds[newIndex]) }), { rowIds, rowIndex: newIndex });
     const { basePath, items } = parseStack(locRef.current);
     navigate({
       pathname: buildPath(basePath, items.map((it, i) =>

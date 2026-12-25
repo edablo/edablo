@@ -636,7 +636,7 @@ function LinkedRecordPicker({ currentLinks = [], field, brTableId, brFieldId, mu
           <Link2 size={14} strokeWidth={2} />
         </button>
       ) : (
-      <div onClick={open ? undefined : handleOpen} style={cellH}
+      <div data-cell-open="" onClick={open ? undefined : handleOpen} style={cellH}
         className={"cursor-pointer transition-colors group/lrcell " + (open ? "bg-accent-bg/60" : "hover:bg-accent-bg/40")}>
         {currentLinks.length === 0
           ? <span className="text-sm text-fg-faint flex-1">&nbsp;</span>

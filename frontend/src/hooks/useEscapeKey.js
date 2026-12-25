@@ -5,8 +5,17 @@ import { useEffect, useRef, useCallback } from 'react';
 // Each call to useEscapeKey pushes/pops from this stack.
 const _stack = [];
 
+// T2589: an Escape belongs to the layer that was on top when the key went DOWN. A cell
+// editor cancels from its own input, React unmounts it before the event gets here, and the
+// layer under it (the cell selection) used to take the same Escape as well.
+let _topAtPress = null;
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') _topAtPress = _stack[_stack.length - 1] ?? null;
+}, true);
+
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && _stack.length > 0) {
+    if (_topAtPress && !_stack.includes(_topAtPress)) return;   // it has closed itself on this key
     _stack[_stack.length - 1]();
   }
 });
