@@ -76,7 +76,7 @@ const CMDS = [
   ],
 ];
 
-export default function RichTextEditor({ value, onChange, minHeight = 140, placeholder = '', textClass = '', naked = false, fillHeight = false, color = 'var(--fg)' }) {
+export default function RichTextEditor({ value, onChange, minHeight = 140, placeholder = '', textClass = '', naked = false, fillHeight = false, color = 'var(--fg)', onEscape = undefined }) {
   const editorRef = useRef(null);
   const wrapRef   = useRef(null);
   const savedSel  = useRef(null);
@@ -190,7 +190,9 @@ export default function RichTextEditor({ value, onChange, minHeight = 140, place
   // while the AI popover is open (the popover's anchor lives inside the
   // toolbar portal). Escape closes it too (unless the AI popover owns Escape).
   const closeToolbar = useCallback(() => { if (!aiOpen) setFocused(false); }, [aiOpen]);
-  useEscapeKey(() => { setFocused(false); editorRef.current?.blur(); }, focused && !aiOpen);
+  // T2595: `onEscape` -- a host that is a box of its own closes on the first Escape, as it did when
+  // it opened without the caret; without it Escape leaves the field.
+  useEscapeKey(() => { if (onEscape) return onEscape(); setFocused(false); editorRef.current?.blur(); }, focused && !aiOpen);
 
   const showRing = focused || aiOpen;
 

@@ -155,6 +155,8 @@ If you delete from a list of linked records, the window warns you that the recor
 2. Type or choose the value.
 3. Press **Enter** or click outside to save. **Esc** keeps the old value.
 
+A long text opens in a box, with the cursor at the end of the text. There **Enter** starts a new line, **Save** or **Tab** saves, and **Esc** keeps the old value.
+
 A change is saved at once. If the server refuses it, the cell gets a red frame for about 4 seconds, with the reason, and the old value returns.
 
 How each kind of field works: [Edit every kind of field](records.md#edit-every-kind-of-field).

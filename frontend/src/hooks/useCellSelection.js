@@ -444,6 +444,8 @@ export function useCellSelection({
       const el = document.activeElement;
       const tag = el && el.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || (el && el.isContentEditable)) return;
+      if (editingCellRef && editingCellRef.current) return;
+      if (!isEscTop()) return;   // T2595: a box open over the grid keeps the paste off the cell under it
       const html = e.clipboardData ? e.clipboardData.getData('text/html') : '';
       const text = e.clipboardData ? e.clipboardData.getData('text/plain') : '';
       // T988 S4: an EDABLO copy also carries the exact values in the HTML flavour.
@@ -467,7 +469,7 @@ export function useCellSelection({
     };
     document.addEventListener('paste', onPaste);
     return () => document.removeEventListener('paste', onPaste);
-  }, [allowFillHandle]);
+  }, [allowFillHandle]); // eslint-disable-line
 
   // ——— Copy (T988 S4) ——————————————————————————————————————
   // Ctrl+C over a selection. Writes both clipboard flavours: TSV of the DISPLAYED

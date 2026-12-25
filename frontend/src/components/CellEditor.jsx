@@ -69,11 +69,37 @@ function AddOptInline({ query, fieldId, onAdded }) {
 }
 
 
+// Focus the field of a long text and put the caret after its last character: the last text node, not
+// the end of the box, where a new letter would start a line of its own under the last paragraph.
+function caretToEnd(body) {
+  const el = body?.querySelector('textarea, [contenteditable]');
+  if (!el) return;
+  el.focus({ preventScroll: true });
+  if (el.tagName === 'TEXTAREA') {
+    el.setSelectionRange(el.value.length, el.value.length);
+    el.scrollTop = el.scrollHeight;
+  } else {
+    const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    let last = null;
+    for (let n = walk.nextNode(); n; n = walk.nextNode()) if (n.data.trim()) last = n;
+    const range = document.createRange();
+    if (last) range.setStart(last, last.data.replace(/\n+$/, '').length);
+    else range.selectNodeContents(el);
+    range.collapse(!!last);
+    const s = window.getSelection();
+    s.removeAllRanges(); s.addRange(range);
+  }
+  body.scrollTop = body.scrollHeight;
+}
+
 function LongTextEditor({ value, onChange, onCommit, onCancel, mode = 'auto' }) {
   const [hasChanged, setHasChanged] = useState(false);
   // T159: explicit markdown/html fields edit as RAW source (monospace textarea);
   // WYSIWYG stays for auto so it never rewrites hand-authored markup.
   const _src = mode === 'markdown' || mode === 'html';
+  // T2595: the box opens with the caret at the end of the text, as the one-line editors do.
+  const bodyRef = useRef(null);
+  useEffect(() => { caretToEnd(bodyRef.current); }, []);
   // Bug: with no cap, a long paste grew this box past the viewport bottom.
   // SmartPortal is position:fixed, so the overflow was never reachable by
   // page scroll -- the Cancel/Save buttons (rendered after the editor)
@@ -84,10 +110,10 @@ function LongTextEditor({ value, onChange, onCommit, onCancel, mode = 'auto' }) 
     <div style={{ background: 'var(--surface)', border: '1px solid var(--line)', borderRadius: 'calc(8px * var(--radius-factor, 1))',
                   boxShadow: 'var(--shadow-menu)', padding: 8, minWidth: 420,
                   maxHeight: 'min(72vh, 560px)', maxWidth: 'min(var(--overlay-max-w), 760px)', display: 'flex', flexDirection: 'column' }}>
-      <div style={{ overflowY: 'auto', overflowX: 'auto', minHeight: 0, flex: 1 }}>
+      <div ref={bodyRef} style={{ overflowY: 'auto', overflowX: 'auto', minHeight: 0, flex: 1 }}>
         {_src
           ? <RichTextSourceEditor value={value ?? ''} mode={mode} onChange={(v) => { setHasChanged(true); onChange(v); }} minHeight={140} />
-          : <RichTextEditor value={value ?? '' } onChange={(v) => { setHasChanged(true); onChange(v); }} minHeight={140} />}
+          : <RichTextEditor value={value ?? '' } onChange={(v) => { setHasChanged(true); onChange(v); }} minHeight={140} onEscape={onCancel} />}
       </div>
       <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 6, marginTop: 6, flexShrink: 0 }}>
         {/* data-cell-tab (T2589): what Tab presses. Unchanged text is closed, not saved: a save would write the row for nothing. */}
