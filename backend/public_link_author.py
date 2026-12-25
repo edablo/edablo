@@ -41,10 +41,21 @@ def author_principal(link: dict) -> dict:
     }
 
 
+def _files_of(link: dict):
+    """T2604: from here on this request is a submit of THIS link, so a file field
+    takes only files uploaded through it (file_cell_guard). Both ways into a
+    public write pass here first: author_write_gate (create) and
+    update_author_wall (update). The author lends the table and the fields,
+    never files."""
+    from .file_cell_guard import public_scope
+    public_scope(link.get("id"))
+
+
 def author_write_gate(link: dict):
     """gate(table_id, field_titles): raises 403 unless the link's author may see
     the table and every one of these fields. Passed to create_row_core in place
     of its own caller check. Unreadable rules refuse (503)."""
+    _files_of(link)
     def gate(tid, titles):
         from fastapi import HTTPException
         from .baserow_rows_common import _reject_hidden_write

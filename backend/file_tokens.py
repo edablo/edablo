@@ -189,6 +189,10 @@ NAMES_TABLE = "panel.tenant_file_names"
 SEEDS_TABLE = "panel.tenant_file_name_seeds"
 # The rule router_thumbnail / cad_derivative already apply to a media name.
 VALID_NAME = re.compile(r"^[A-Za-z0-9_.-]{10,300}$")
+# What the ledger itself takes (T2604): a stored name keeps the ending of the
+# uploaded file, so it is one path segment without control characters, not a
+# fixed character set (router_files._safe_media_name says the same).
+LEDGER_NAME = re.compile(r"^(?!\.)[^/\\?#%\x00-\x1f\x7f]{10,300}\Z")
 _ddl_done = False
 _ddl_lock = threading.Lock()
 _SEED_CUTOFF = time.time()   # this process's start: the cutoff only if it is the tree's FIRST
@@ -299,7 +303,7 @@ def _insert(cur, tenant_id, names, source):
 
 def register(tenant_id, names, source):
     """Record that `tenant_id` owns these media names (an upload, a seed)."""
-    names = {n for n in (names or ()) if isinstance(n, str) and VALID_NAME.match(n)}
+    names = {n for n in (names or ()) if isinstance(n, str) and LEDGER_NAME.match(n)}
     if not tenant_id or not names:
         return
     conn = _conn()
@@ -344,7 +348,7 @@ def _seed_once(cur, tenant_id):
 def owned_names(tenant_id, names):
     """The subset of `names` this tenant may have signed. Raises on a database
     failure -- the caller decides (the config GET then signs nothing)."""
-    names = {n for n in (names or ()) if isinstance(n, str) and VALID_NAME.match(n)}
+    names = {n for n in (names or ()) if isinstance(n, str) and LEDGER_NAME.match(n)}
     if not tenant_id or not names:
         return set()
     tenant_id = str(tenant_id)

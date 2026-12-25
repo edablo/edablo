@@ -18,6 +18,8 @@ You can add files in four ways:
 | Size of one file | 600 MB, unless the person who runs your server set another limit |
 | Number of files in a cell | As set in the [field](../database/field-types.md#file). The window shows, for example, "3 / 5 files". If you add more, only the first ones are taken, and a message says so. |
 
+A record takes only files of your own company: a file you have just added, a file that is already in the cell, or a file from a record you can open. If you see "This file cannot be attached here", add the file again.
+
 ## The files of a record
 
 Click the cell to open the window with all files.
@@ -73,6 +75,8 @@ A DXF file opens as a drawing. You do not need a CAD program.
 ![A drawing with measurements](../../../screenshots/feature-file-dxf.png)
 
 Turn the wheel to zoom, and drag to move the drawing.
+
+The AutoCAD signs in texts and dimensions, such as diameter (%%c), degree (%%d) and plus-minus (%%p), are shown as signs.
 
 | Button | What it does |
 |---|---|
@@ -136,6 +140,10 @@ The points attract the mouse. Switch each kind on or off under Snap: **Vertex** 
 2. Choose the direction: x, y or z.
 3. Move the slider until you see the part you need.
 4. Click **Flip** (**Flip side**) to see the other half.
+
+Each part that is cut shows a flat face in its own colour, a little lighter, with a dark line around it. Holes and hollow spaces stay open. In a very large model the faces appear when you stop moving the slider. In an STL file with gaps in its surface the cut can stay open.
+
+Only what you see attracts the mouse: to measure a hole on the far side, turn the model first. While the model is cut, you measure what is left of it, the cut faces and their edges included. The points of the part that is cut away do not attract the mouse.
 
 ### Large STEP files
 

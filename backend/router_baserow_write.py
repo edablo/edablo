@@ -32,6 +32,7 @@ from .tenant_ids import request_int   # T2513
 from .audit import log_change, rekey_changes, log_changes_bulk, _actor as _audit_actor, audit_new_value as _audit_new_value   # T1429: a file logs what was STORED
 from . import write_jobs
 from . import import_match as _imp, row_exact as _exact   # T2433: modes + the key checks the preview shares
+from . import bulk_outcome as _bulk   # T2605
 from .channel_ctx import get_data_root_override, set_data_root_override, reset_data_root_override   # T1162
 from .validate import validate_write
 from .write_fairshare import heavy_write_slot
@@ -384,7 +385,8 @@ def _copy_baserow_file(f):
         new_name = nf.get("name")
         if not new_name:
             return None
-        return {"name": new_name, "visible_name": visible}
+        from .file_cell_guard import trust_server_copy   # T2604: the copy is the server's own upload
+        return trust_server_copy({"name": new_name, "visible_name": visible})
     except Exception as _e:
         print(f"[DUP] file copy skipped ({name}): {_e}")
         return None
@@ -735,6 +737,10 @@ def _run_bulk_create(tid, rows, current, on_progress=None, should_stop=None, key
     row. T2315: `created_index` (a list) receives that caller index per created id.
     T2433: `skipped` (a list) receives the index of a row `import_mode` leaves out,
     and `fold` matches keys without regard to letter case.
+
+    T2605: a batch goes row by row only when it was clearly refused. When the outcome
+    is unknown nothing is sent again and the run ends: those rows are listed first in
+    `failures` with `unknown`, the rows never sent with `not_sent`.
     """
     schema, _id_to_name = _schema_maps(tid)
     _t2c        = _field_title_to_col(tid)
@@ -767,6 +773,12 @@ def _run_bulk_create(tid, rows, current, on_progress=None, should_stop=None, key
                        {"row": rekey_changes(row, _t2c)}, current)  # T85: field_<id>-keyed
         except Exception as _ae:
             print(f"[AUDIT] bulk-create log skipped: {_ae}")
+
+    def _on_created(idx, row):
+        created.append(row.get("id"))
+        if created_index is not None:
+            created_index.append(idx)   # T2315
+        _log_create(row)
 
     # T1169: the lock is taken for the WHOLE run, not per row -- an import is one
     # logical operation, and a concurrent submit slipping between the lookup and
@@ -860,29 +872,11 @@ def _run_bulk_create(tid, rows, current, on_progress=None, should_stop=None, key
                     continue
                 prepared.append((idx, payload))
             if prepared:
-                try:
-                    res = _br_as_user(current,
-                        f"/api/database/rows/table/{tid}/batch/?user_field_names=true",
-                        "POST", {"items": [p for _, p in prepared]}, timeout=_BR_WRITE_TIMEOUT)
-                    for _pair, row in zip(prepared, (res.get("items", []) if isinstance(res, dict) else [])):
-                        created.append(row.get("id"))
-                        if created_index is not None: created_index.append(_pair[0])   # noqa: E701 -- T2315
-                        _log_create(row)
-                except Exception:
-                    # Baserow's batch is all-or-nothing: retry this chunk row-by-row so
-                    # a single offender is reported as ITS failure, not as 200 failures.
-                    for cidx, payload in prepared:
-                        try:
-                            row = _br_as_user(current,
-                                f"/api/database/rows/table/{tid}/?user_field_names=true",
-                                "POST", payload)
-                            created.append(row.get("id"))
-                            if created_index is not None: created_index.append(cidx)   # noqa: E701 -- T2315
-                            _log_create(row)
-                        except HTTPException as he:
-                            failures.append({"index": cidx, "msg": he.detail if isinstance(he.detail, str) else str(he.detail)})
-                        except Exception as e:
-                            failures.append({"index": cidx, "msg": bulk_error_text(e, "router_baserow_write.bulk")})
+                refused, unknown = _bulk.send_new_rows(current, tid, prepared, _BR_WRITE_TIMEOUT, _on_created)
+                failures.extend(refused)
+                if unknown:   # T2605: nothing is sent again and the run ends here
+                    _bulk.stop_report(failures, unknown, prepared, range(start + _BR_BATCH_MAX, len(rows)))
+                    break
             if on_progress:
                 try:
                     on_progress(min(start + _BR_BATCH_MAX, len(rows)))
@@ -911,7 +905,8 @@ def bulk_create_table_rows(
     (bulk appends in sheet order); row bodies are not echoed back -- only
     created ids (nothing rendered from them, so no role-strip surface). A chunk
     rejected by Baserow (its batch is atomic) is retried row-by-row so one bad
-    row surfaces as ITS failure instead of sinking its <=199 neighbours.
+    row surfaces as ITS failure instead of sinking its <=199 neighbours; a chunk
+    whose outcome is unknown is never sent again (T2605).
 
     T1116 S4: with {"mode": "async"} the call returns 202 + a job id and the rows
     are inserted on a worker. The job result carries created_ids (undo of an
@@ -991,6 +986,7 @@ def bulk_create_table_rows(
                 # report success just because nothing threw.
                 "errors": [{"index": f["index"], "error": f["msg"]} for f in failures[:20]],
                 "ok_count": len(created) + len(updated),
+                **_bulk.outcome_counts(failures),   # T2605
             }, stopped)
         return _spawn_write_job("bulk-create", tid, current, len(rows),
                                 {}, _runner, pageId, widgetId)
@@ -998,7 +994,8 @@ def bulk_create_table_rows(
     created_index, skipped = [], []   # T2315: created_index[k] = position in `rows` of created[k]
     created, failures, _stopped, updated = _run_bulk_create(tid, rows, current, key_fid=key_fid, created_index=created_index,
                                                             import_mode=import_mode, skipped=skipped, fold=fold)
-    return JSONResponse({"created": created, "created_index": created_index, "failures": failures, "updated": updated, "skipped": skipped})
+    return JSONResponse({"created": created, "created_index": created_index, "failures": failures, "updated": updated, "skipped": skipped,
+                         **_bulk.outcome_counts(failures)})   # T2605
 
 
 def _run_bulk_patch(tid, norm, olds, _t2c, current, on_progress=None, should_stop=None):
