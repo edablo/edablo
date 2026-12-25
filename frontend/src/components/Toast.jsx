@@ -1,12 +1,19 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // components/Toast.jsx
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
 
 import { useAuth } from '../context/AuthContext';
 import { canDesign } from '../utils/roles';
+import { useToastsHeld } from '../state/toastHold';   // T2591
 import { Z } from '../constants';   // T1598: the layer scale
+
+// loading toasts persist until dismissToast(id); others auto-expire.
+// An actionable toast gets longer: 2.5s is enough to READ a message but
+// not to decide to click one. T2591: so does one that had to wait, it may come with others.
+const lifeOf = (t) => (t.action || t.waited ? 8000 : (t.type === 'error' ? 4000 : 2500));
+
 export default function Toast() {
   const [toasts, setToasts] = useState([]);
   const navigate = useNavigate();
@@ -19,13 +26,6 @@ export default function Toast() {
       const { id, message, type = 'error', action } = e.detail;
       const tid = id ?? (Date.now() + Math.random());
       setToasts(prev => [...prev, { id: tid, message, type, action }]);
-      // loading toasts persist until dismissToast(id); others auto-expire.
-      // An actionable toast gets longer: 2.5s is enough to READ a message but
-      // not to decide to click one.
-      if (type !== 'loading') {
-        const ms = action ? 8000 : (type === 'error' ? 4000 : 2500);
-        setTimeout(() => setToasts(prev => prev.filter(t => t.id !== tid)), ms);
-      }
     };
     const dismiss = e => {
       const { id } = e.detail;
@@ -48,6 +48,25 @@ export default function Toast() {
     };
   }, []);
 
+  // The time of a toast runs only while it can be seen: a held one (T2591) starts again on release.
+  const held = useToastsHeld();
+  const timers = useRef(new Map());
+  useEffect(() => {
+    const running = timers.current;
+    for (const [id, timer] of running) {
+      if (held || !toasts.some(t => t.id === id)) { clearTimeout(timer); running.delete(id); }
+    }
+    if (held) {
+      if (toasts.some(t => !t.waited)) setToasts(prev => prev.map(t => (t.waited ? t : { ...t, waited: true })));
+      return;
+    }
+    for (const t of toasts) {
+      if (t.type === 'loading' || running.has(t.id)) continue;
+      running.set(t.id, setTimeout(() => setToasts(prev => prev.filter(x => x.id !== t.id)), lifeOf(t)));
+    }
+  }, [toasts, held]);
+  useEffect(() => { const running = timers.current; return () => { running.forEach(clearTimeout); running.clear(); }; }, []);
+
   // T1469: the container is rendered ALWAYS, empty or not. A live region has to
   // be in the document BEFORE the text lands in it -- a region that appears
   // together with its first message is commonly not announced at all, which is
@@ -57,7 +76,7 @@ export default function Toast() {
   return (
     <div role="status" aria-live="polite" aria-atomic="false"
       style={{ position:'fixed', bottom:24, left:'50%', transform:'translateX(-50%)', zIndex:Z.toast, display:'flex', flexDirection:'column', gap:6, alignItems:'center', pointerEvents:'none' }}>
-      {toasts.map(t => (
+      {!held && toasts.map(t => (
         <div key={t.id} className={(t.type === 'error' || t.type === 'success' || t.type === 'info') ? 'text-sm' : 'text-xs'} style={{
           background: t.type === 'error' ? 'rgba(239,68,68,0.92)'
             : (t.type === 'success' || t.type === 'info') ? 'rgb(var(--accent-rgb) / 0.92)'
