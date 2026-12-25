@@ -28,7 +28,8 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import JSONResponse
 
 from .router_auth import require_auth, _live_name
-from .permissions import can_design
+from .observability.swallow import swallowed
+from .permissions import can_design, effective_roles
 from .pageconfig_schema import validate_page_config, GRID_RES
 from .tenant_paths import page_configs_dir, NS_DRAFT
 from .tenant_context import require_table_in_tenant
@@ -212,6 +213,22 @@ def _me(user):
     return {'name': name, 'email': email}
 
 
+def _may_add_roles(user):
+    """T2593: roles belong to the owner in person -- not to a designer, not to a token."""
+    return 'owner' in effective_roles(user) and not (user.get('session') or {}).get('pat')
+
+
+def _roles_offer(user, cards):
+    """What the window needs to offer the roles of a template: may this person, and how many
+    unused roles are left. Counted only when a template brings roles."""
+    if not any(c.get('roleNames') for c in cards) or not _may_add_roles(user):
+        return {'may': False, 'free': 0}
+    try:
+        return {'may': True, 'free': len(BaserowOps().free_role_slots(user.get('tenant_id')))}
+    except (OSError, ValueError, RuntimeError) as e:
+        return swallowed('router_templates.roles_offer', {'may': True, 'free': 0}, error=str(e))
+
+
 def _page_cards(lang):
     """Page-template cards in the gallery's shape. `previewFrom` names the app
     template whose sample data a page template is previewed on -- a page
@@ -244,8 +261,9 @@ def templates_gallery(lang: str = 'en', user=Depends(require_auth)):
     tenant still holds sample rows from an earlier apply."""
     _require_designer(user)
     lang = _lang(lang)
+    apps = app_templates.catalog(lang)
     return JSONResponse({'pageTemplates': _page_cards(lang),
-                         'appTemplates': app_templates.catalog(lang),
+                         'appTemplates': apps, 'roles': _roles_offer(user, apps),
                          'sampleData': applier.sample_summary(user.get('tenant_id'))})
 
 
@@ -288,7 +306,8 @@ def apply_app_template(template_id: str, request: Request, body: dict = None, us
     """Create the template's tables, fields, pages and menu section in the
     caller's OWN tenant -- all of it, or none (app_template_apply.py).
 
-    Body: {sampleRows: bool, lang: 'en'|'pl', background: bool}. Any other key is ignored.
+    Body: {sampleRows: bool, roles: bool, lang: 'en'|'pl', background: bool}. Any other key is
+    ignored. `roles` (T2593) adds the roles of the template: the owner only, like Workspace > Roles.
     `background` answers 202 {jobId} at once; GET /api/templates/status tells the rest.
     T2296: this route carries NO test switch. The forced-failure rollback is
     exercised by test_app_template_apply.py and, on a real tenant, by the CLI
@@ -312,18 +331,21 @@ def apply_app_template(template_id: str, request: Request, body: dict = None, us
     if not app_id:
         raise HTTPException(status_code=409, detail='This workspace has no database yet')
     lang, me, tz = _lang(body.get('lang')), _me(user), _zone(request)
+    with_roles = bool(body.get('roles') and tpl.get('roles'))
+    if with_roles and not _may_add_roles(user):
+        raise HTTPException(status_code=403, detail='Only the owner can add roles')
 
     def work(job=None):
         ops = BaserowOps()
         applier.recover(tenant_id, ops)
         record = applier.apply(tenant_id, app_id, tpl, ops, lang=lang,
                                sample_rows=bool(body.get('sampleRows')), me=me,
-                               actor=me['email'] or None, tz=tz, job=job)
+                               actor=me['email'] or None, tz=tz, job=job, with_roles=with_roles)
         return {'applyId': record['id'], 'templateId': template_id,
                 'tables': record['tables'], 'tableNames': record['tableNames'],
                 'pages': record['pages'], 'sectionId': record['sectionId'],
                 'sampleRows': sum(len(v) for v in record['sampleRows'].values()),
-                'peopleSet': record['peopleSet']}
+                'peopleSet': record['peopleSet'], 'roles': list(record['roles'].values())}
 
     if body.get('background'):
         return _in_background(tenant_id, work)
