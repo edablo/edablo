@@ -5,8 +5,9 @@ import { showToast } from '../utils/toast';
 import { undoStore } from '../state/undoStore';
 import { parseClipboardGrid, coercePasteValue, cellClipText, buildClipboardText, buildClipboardHtml, readClipboardPayload, readClipboardTable, rawForPatch, clearValueFor, isEmptyCellValue } from '../components/table/tableHelpers';
 import useEscapeKey from './useEscapeKey';
-import { DRAG_EDGE_PX, _dragSpeed, _scrollerFor, _stickyLeft, _ensureVisible } from './cellSelectionGeometry';
+import { DRAG_EDGE_PX, _dragSpeed, _scrollerFor, _stickyLeft } from './cellSelectionGeometry';
 import useFillDragCursor from './useFillDragCursor';   // T1944
+import useCellKeys from './useCellKeys';   // T2589
 
 // Module-level token marking which selection instance most recently set an anchor,
 // so document-level handlers (paste T23, the arrow keys T988) only fire in the grid
@@ -800,71 +801,10 @@ export function useCellSelection({
     return m;
   }, [allowFillHandle, effectiveCols, colHidden]);
 
-  // ——— Keyboard cell cursor (T988 S2) ——————————————————————————
-  // Arrows walk the 1x1 selection a plain click leaves behind (TableBody's tbody
-  // mousedown); shift+arrows hold the anchor and move only the focus, so the
-  // rectangle grows exactly like a shift+drag — and paste/fill then act on it.
-  // Bounds come through a ref because the listener is registered once: the maps
-  // above rebuild on every sort/filter/hide and a captured copy would clamp to a
-  // stale row count.
+  // The keyboard cursor (arrows, Enter, Tab) lives in useCellKeys (T2589). Bounds go through a
+  // ref: its listeners are registered once, a captured copy would clamp to a stale row count.
   useEffect(() => { gridSizeRef.current = { rows: rowOrderMap.size, cols: colOrderMap.size }; }, [rowOrderMap, colOrderMap]);
-  useEffect(() => {
-    if (!allowFillHandle) return;
-    const DIRS = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] };
-    const onKey = e => {
-      if (_selOwner !== instanceTok.current) return;
-      if (e.ctrlKey || e.metaKey || e.altKey) return;
-      const d = DIRS[e.key];
-      const isEnter = e.key === 'Enter' && !e.shiftKey;
-      if (!d && !isEnter) return;
-      const foc = selFocusRef.current;
-      if (!foc || !selAnchorRef.current) return;      // no cursor yet: leave the page alone
-      // An open cell editor owns the caret — inside it the arrows are text
-      // navigation. Same guard the paste handler uses.
-      const el = document.activeElement;
-      const tag = el && el.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || (el && el.isContentEditable)) return;
-      // T988 S3, corrected S5: an editor or an overlay stacked above the grid outranks
-      // it. editingCellRef covers the inline editors (they never join the escape stack,
-      // they cancel from their own onKeyDown). For everything else the question is
-      // "is anything open ON TOP of me", and the escape stack already answers it
-      // exactly — isEscTop() is false the moment a picker registers above us.
-      // The first cut asked `document.querySelector('[data-portal]')` instead, which
-      // in a full app screen is essentially always true, so the arrows went dead
-      // everywhere: the guard was right, the question was too broad.
-      if (editingCellRef && editingCellRef.current) return;
-      if (!isEscTop()) return;
-      // Focus must be on the page background (where Esc / a click on a read-only cell
-      // leaves it) or inside this grid. A record modal, a listbox or any other widget
-      // that runs its own arrow navigation keeps its keys — the cursor left behind in
-      // the grid underneath must not eat them.
-      const host = scrollRef && scrollRef.current;
-      const tgt = e.target;
-      if (tgt && tgt !== document.body && tgt !== document.documentElement && host && !host.contains(tgt)) return;
-      if (isEnter) {
-        // Enter opens whatever THIS cell opens by replaying the click the user would
-        // have made: editor, select dropdown, linked-record picker, attachment modal,
-        // expand-row. One path, so no cell type can drift out of sync with the others
-        // and this hook never has to learn what an editor is.
-        const td = host && host.querySelector('td[data-ri="' + foc.ri + '"][data-ci="' + foc.ci + '"]');
-        if (!td) return;
-        e.preventDefault();
-        td.click();
-        return;
-      }
-      const { rows, cols } = gridSizeRef.current;
-      if (rows < 1 || cols < 1) return;
-      e.preventDefault();                              // do not scroll the page as well
-      const ri = Math.min(Math.max(foc.ri + d[0], 0), rows - 1);
-      const ci = Math.min(Math.max(foc.ci + d[1], 0), cols - 1);
-      setSelFocus(prev => prev && prev.ri === ri && prev.ci === ci ? prev : { ri, ci });
-      if (!e.shiftKey) setSelAnchor(prev => prev && prev.ri === ri && prev.ci === ci ? prev : { ri, ci });
-      // After React commits the move (the target row may still be mounting).
-      requestAnimationFrame(() => _ensureVisible(scrollRef && scrollRef.current, ri, ci));
-    };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [allowFillHandle]); // eslint-disable-line
+  useCellKeys({ allowFillHandle, isOwner: () => _selOwner === instanceTok.current, selAnchorRef, selFocusRef, editingCellRef, gridSizeRef, scrollRef, isEscTop, setSelAnchor, setSelFocus });
 
   return {
     selAnchor, setSelAnchor,
