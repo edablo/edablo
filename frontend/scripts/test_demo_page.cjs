@@ -77,6 +77,16 @@ const statusIs = (v) => JSON.stringify({ logicalOperator: 'and', conditions: [{ 
   ok('a table without a form answers an empty read', Array.isArray((await call(`/api/record-forms/${T1}`)).json.forms));
   ok('field settings are answered from the data', (await call(`/api/field-meta/${T1}`)).json.fields.field_2.required === true);
   P.setPreviewData(payload(), { writable: true });
+  const tabs = (await call(`/api/baserow/tables/${T1}/tab-counts`, 'POST', { filters: { all: '', open: statusIs('Open') }, pageId: 'p', widgetId: 'w' })).json.counts;
+  const all = (await call(`/api/baserow/tables/${T1}/data`)).json.list;
+  ok('counts on filter tabs: one number per tab, in the shape the panel sends', tabs.all === all.length && tabs.open === (await count({ filters: statusIs('Open') })).value, tabs);
+  const scoped = (await call(`/api/baserow/tables/${T1}/tab-counts`, 'POST', { filters: { all: '' }, scopeRowIds: [all[0].id] })).json.counts;
+  ok('...narrowed to the rows of a record\'s list', scoped.all === 1, scoped);
+
+  const opts = (await call(`/api/baserow/tables/${T2}/links/10/options`)).json;
+  ok('a link picker gets its candidates: the linked table\'s rows by name', Array.isArray(opts) && opts.length === all.length && opts.every(o => o.id && typeof o.label === 'string'), opts);
+  const one = (await call(`/api/baserow/tables/${T2}/links/10/options?q=${encodeURIComponent(opts[0].label)}`)).json;
+  ok('...and typing narrows them', Array.isArray(one) && one.length >= 1 && one.length <= opts.length && one[0].label === opts[0].label, one);
 
   // ---- MEMORY -------------------------------------------------------------
   const told = [];
@@ -124,6 +134,46 @@ const statusIs = (v) => JSON.stringify({ logicalOperator: 'and', conditions: [{ 
 
   P.setPreviewData(payload(), { writable: true });
   ok('registering the data again (a reload) brings the start back', (await count({ filters: statusIs('Open') })).value === 2 && (await call(`/api/baserow/tables/${T1}/data`)).json.list[0].Name === 'One');
+  // ---- links have two sides; buttons run from the template's own config ----
+  const two = payload();
+  two.tables[0].fields.push({ id: 'field_6', title: 'Jobs', uidt: 'LinkToAnotherRecord', link_row_table_id: T2 });
+  two.tables[0].rows.forEach((r) => { r.Jobs = (r.id === 1 || r.id === 3) ? [{ id: 1, value: 'J1' }] : []; });
+  two.tables[0].recordLayouts = { layouts: [{ id: 'rl', sections: [{ widgets: { w: { type: 'buttons', config: { buttons: [
+    { id: 'b_done', buttonId: 'b_done', action: { kind: 'setValues', values: { field_2: 'Done', field_3: { mode: 'dynamic', src: 'today' } } } },
+    { id: 'b_form', buttonId: 'b_form', action: { kind: 'form', tableId: String(T2), formId: 'fm' } },
+    { id: 'b_web', buttonId: 'b_web', action: { kind: 'url', url: 'https://elsewhere.example/' } },
+  ] } } } }] }] };
+  two.me = { name: 'Alex Morgan', email: 'alex.morgan@demo.example' };
+  P.setPreviewData(two, { writable: true });
+  two.tables[0].fields[3] = { ...two.tables[0].fields[3], number_prefix: '\u20ac', number_suffix: '', number_decimal_places: 2, number_separator: 'COMMA_PERIOD' };
+  P.setPreviewData(two, { writable: true });
+  const tile = (await call('/api/widget-aggregate/batch', 'POST', { queries: [{ tableId: T1, aggregation: 'sum', field: 'field_4' }] })).json.results[0];
+  ok('a money tile gets the field\'s sign and format with its value', tile.value === 60 && tile.fieldMeta && tile.fieldMeta.prefix === '\u20ac' && tile.fieldMeta.decimalPlaces === 2 && tile.fieldMeta.separator === 'comma_period', tile);
+  const jobsOf = async (id) => ((await call(`/api/baserow/tables/${T1}/data/${id}`)).json.Jobs || []).map((c) => c.id);
+  const made = (await call(`/api/baserow/tables/${T2}/rows`, 'POST', { Job: 'J2', Who: [2] })).json;
+  ok('a new record with a link shows on the linked record too', (await jobsOf(2)).includes(made.id), await jobsOf(2));
+  await call(`/api/baserow/tables/${T2}/data/${made.id}`, 'PATCH', { Who: [3] });
+  ok('moving the link moves it on the other side', !(await jobsOf(2)).includes(made.id) && (await jobsOf(3)).includes(made.id));
+  await call(`/api/baserow/tables/${T2}/rows/${made.id}`, 'DELETE');
+  ok('deleting the record removes it there', !(await jobsOf(3)).includes(made.id) && (await jobsOf(3)).includes(1));
+  two.tables[1].recordForms = { forms: [
+    { formId: 'other', sections: [{ widgets: { z: { type: 'field', config: { fieldId: 'field_9', locked: true, defaultValue: 'WRONG FORM' } } } }] },
+    { formId: 'fm', sections: [{ widgets: { a: { type: 'field', config: { fieldId: 'field_10', locked: true, defaultMode: 'dynamic', dynamicSource: 'parentRecord' } } } }] }] };
+  P.setPreviewData(two, { writable: true });
+  const sent = (await call(`/api/record-forms/${T2}/submit`, 'POST', { formId: 'fm', data: { Job: 'From a form' }, parentCtx: { tableId: String(T1), rowId: 2 } })).json;
+  const savedJob = (await call(`/api/baserow/tables/${T2}/data/${sent.rowId}`)).json;
+  ok('a form saves its record, with the record it was opened from linked', sent.created === true && savedJob.Job === 'From a form' && savedJob.Who[0].id === 2 && savedJob.Who[0].value === 'Two', savedJob);
+  ok('...and that record shows the new one', (await jobsOf(2)).includes(sent.rowId));
+  const run = (buttonId) => call('/api/actions/run', 'POST', { recordLayout: { tableId: String(T1), layoutId: 'rl' }, buttonId, context: { tableId: String(T1), rowId: 1 } });
+  const set = (await run('b_done')).json;
+  const d0 = new Date(); const ymd = `${d0.getFullYear()}-${String(d0.getMonth() + 1).padStart(2, '0')}-${String(d0.getDate()).padStart(2, '0')}`;
+  ok('a button that sets values: answered from the template, field names and today resolved',
+    set.kind === 'setValues' && set.rowId === 1 && set.values.Status === 'Done' && set.values.Day === ymd, set);
+  const frm = (await run('b_form')).json;
+  ok('a button that opens a form says which', frm.kind === 'form' && frm.tableId === String(T2) && frm.formId === 'fm', frm);
+  const web = (await run('b_web')).json;
+  ok('a button with a web address opens nothing from the demo', web.kind === 'none' && !web.url, web);
+  ok('an unknown button is refused', (await run('b_nope')).status === 404);
   P.clearPreviewData(); P.setClosedLayer(false);
 
   // ---- the network guard's rule -------------------------------------------
@@ -136,6 +186,15 @@ const statusIs = (v) => JSON.stringify({ logicalOperator: 'and', conditions: [{ 
   ok('static: an API address does not, whatever it ends in', !st('/api/x.json') && !st('/api/health'));
   ok('static: another host does not', !st('https://tile.example.org/1/2/3.png'));
   ok('static: only GET', !st('/panel/assets/a.js', 'POST'));
+  const loc = { href: 'https://x.example/demo/rental', origin: 'https://x.example' };
+  const tf = (u) => N.templateFileAddress(new URL(u, loc.href), '/demo');
+  ok('a template picture becomes its static copy (file and thumbnail)',
+    tf('/api/file?name=tplfile.rental.digger-1.jpg&inline=true') === '/demo/files/rental/digger-1.jpg' && tf('/api/thumbnail?name=tplfile.clinic.room-1.jpg&mime_type=image/jpeg') === '/demo/files/clinic/room-1.jpg');
+  ok('...only a well-formed template name: no folder, no other file, no other route',
+    tf('/api/file?name=tplfile.rental.../../x.jpg') === null && tf('/api/file?name=abc.jpg') === null && tf('/api/file?name=tplfile.rental.x.exe') === null && tf('/api/other?name=tplfile.rental.a.jpg') === null);
+  ok('an element: template picture -> copy, other API address -> nothing, anything else untouched',
+    N.elementAddress('/api/thumbnail?name=tplfile.rental.a.png', loc, '/demo') === '/demo/files/rental/a.png' && N.elementAddress('/api/file?name=secret.pdf', loc, '/demo') === ''
+    && N.elementAddress('/panel/assets/x.png', loc, '/demo') === '/panel/assets/x.png' && N.elementAddress('data:image/png;base64,AA', loc, '/demo') === 'data:image/png;base64,AA' && N.elementAddress('#self-host', loc, '/demo') === '#self-host');
   ok('loading the guard replaced fetch, the upload channel and both streams',
     !!globalThis.window.__demoNetwork && typeof globalThis.window.EventSource === 'function' && typeof globalThis.window.WebSocket === 'function'
     && typeof globalThis.window.XMLHttpRequest === 'function');
