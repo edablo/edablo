@@ -23,6 +23,7 @@ export default function WidgetHeader({
   titleClassName = 'text-base font-semibold text-fg leading-tight',
   descClassName  = 'text-xs text-fg-faint mt-0.5',
   className = '',
+  rootProps,   // T2614: extra attributes of the outer element (the stat tile finds its caption by one)
 }) {
   const [titleTipOpen, setTitleTipOpen] = useState(false);
   const [descTipOpen,  setDescTipOpen]  = useState(false);
@@ -75,13 +76,14 @@ export default function WidgetHeader({
   );
 
   return (
-    <div className={`${alignCls} ${className}`}>
+    <div className={`${alignCls} ${className}`} {...rootProps}>
       {(showTitleText || showTitleTip || showDescTip) && (
         <div className={`flex items-center gap-1 min-w-0 ${rowJustify}`}>
           {showTitleText && (
             <p className={titleClassName + (titleIcon ? ' flex items-center gap-1.5' : '')}>
               {titleIcon && <IconDisplay iconName={titleIcon} size={16} className="shrink-0 opacity-80" />}
-              {title}
+              {/* T2614: with an icon the <p> is a flex row, where a line clamp does nothing -- the text takes it over. */}
+              {titleIcon && titleClassName.includes('line-clamp') ? <span className="min-w-0 line-clamp-[inherit]">{title}</span> : title}
             </p>
           )}
           {showTitleTip && (

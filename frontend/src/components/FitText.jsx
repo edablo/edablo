@@ -19,8 +19,9 @@
 // fits, and never re-check once the real (wider) glyphs arrive -> stale clip. The
 // inner observer + document.fonts.ready catch exactly that.
 import { useRef, useState, useLayoutEffect } from 'react';
+import { fitScale } from '../utils/fitScale';
 
-export default function FitText({ children, align = 'left', minScale = 0.5 }) {
+export default function FitText({ children, align = 'left' }) {
   const boxRef = useRef(null);
   const innerRef = useRef(null);
   const [scale, setScale] = useState(1);
@@ -31,16 +32,11 @@ export default function FitText({ children, align = 'left', minScale = 0.5 }) {
   measureRef.current = () => {
     const box = boxRef.current, inner = innerRef.current;
     if (!box || !inner) return;
-    const avail = box.clientWidth;
-    const natural = inner.scrollWidth; // unaffected by the inner's own transform
-    if (!avail || !natural) return;
-    // Small slack so the last glyph isn't flush against the overflow:hidden edge.
-    // Only ~2px: the field is genuinely narrow for big bold values, so a larger
-    // slack just shrank the value MORE than necessary and left wasted horizontal
-    // space (the box already has its own padding between this clip edge and the
-    // border, and right-aligned values are pinned to that padded edge regardless).
-    const target = avail - 2;
-    const next = (natural > target && target > 0) ? Math.max(minScale, target / natural) : 1;
+    if (!box.clientWidth || !inner.scrollWidth) return;
+    // T2614: no smallest scale. The old floor (0.5, 0.3 in a stat tile) did not keep the value
+    // readable, it cut it -- and a cut amount reads as a different amount. The box also limits the
+    // HEIGHT when its container gives it less than the line needs (a low stat tile).
+    const next = fitScale(box, inner);
     setScale(prev => (Math.abs(prev - next) > 0.004 ? next : prev));
   };
 
@@ -69,24 +65,17 @@ export default function FitText({ children, align = 'left', minScale = 0.5 }) {
     return () => ro.disconnect();
   }, []);
 
-  const origin = align === 'right' ? 'right center'
-    : align === 'center' ? 'center center'
-    : 'left center';
-
-  // Wide content (the case that scales) is START-aligned by the browser and
-  // overflows toward the END regardless of text-align. For a right-aligned value
-  // the browser pins the START to the box left and lets the END run past the right
-  // edge; scaling from the right then keeps that overrun outside the box, so the
-  // last glyphs clip even though the scaled value would fit. Flipping the box to
-  // RTL makes the value hug the right edge (overflowing LEFT instead) so
-  // right-origin scaling pulls it cleanly inside; the inner is forced back to LTR
-  // so the number and its EUR prefix still read left-to-right.
+  // T2614: the line is a flex item placed by justify-content, which lets a line wider than the box
+  // overflow on the side the alignment asks for: right for left, left for right, BOTH for centre.
+  // Scaling around the same point then lands it exactly inside. As an inline-block the line always
+  // started at the left edge, so a scaled centred value hung out of the box on the right.
+  const place = align === 'right' ? 'flex-end' : align === 'center' ? 'center' : 'flex-start';
+  const origin = align === 'right' ? 'right center' : align === 'center' ? 'center center' : 'left center';
   return (
-    <div ref={boxRef} style={{ width: '100%', minWidth: 0, overflow: 'hidden', textAlign: align, direction: align === 'right' ? 'rtl' : 'ltr' }}>
+    <div ref={boxRef} data-fit-box="1" style={{ width: '100%', minWidth: 0, overflow: 'hidden', textAlign: align, display: 'flex', alignItems: 'center', justifyContent: place }}>
       <div ref={innerRef} style={{
-        display: 'inline-block',
+        flex: 'none',
         whiteSpace: 'nowrap',
-        direction: 'ltr',
         transform: scale < 1 ? `scale(${scale})` : undefined,
         transformOrigin: origin,
       }}>

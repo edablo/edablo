@@ -388,6 +388,14 @@ html[data-pointer="touch"] [data-tap] { min-width: 40px; min-height: 40px; }
 html[data-pointer="touch"] [data-tap-pad] { position: relative; }
 html[data-pointer="touch"] [data-tap-pad]::after { content: ''; position: absolute; top: -1px; bottom: -1px; left: -6px; right: -8px; }
 
+/* T2614: a stat tile too low for its caption (widgets/StatTile/useStatFit.js sets data-caption): one line
+   with an ellipsis, then no description. Not line-clamp: with pre-wrap text it cuts its own ellipsis off
+   in a box as wide as the text. A title with an icon stays a flex row, and its text is the <span>. */
+[data-stat-tile][data-caption] .stat-title:not(.flex), [data-stat-tile][data-caption] .stat-title > span,
+[data-stat-tile][data-caption] .stat-desc { display: block; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+[data-stat-tile][data-caption] .stat-title.flex { display: flex; }
+[data-stat-tile][data-caption="2"] .stat-desc { display: none; }
+
 /* T1589: "there is more that way" for a horizontally scrolling box -- a gentle
    darkening at the edge that disappears once that end is reached (the maintainer's shape,
    decision 2026-09-08). Declared ONCE here and worn by every scrolling widget and

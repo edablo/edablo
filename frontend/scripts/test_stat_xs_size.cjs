@@ -30,7 +30,7 @@ ok('title picker takes sizeOpts, defaulting to the shared list', /sizeOpts=HEADI
 ok('page WCP passes the stat options for a stat tile only', /sizeOpts=\{widgetType==="stat" \? STAT_SIZE_OPTS : undefined\}/.test(wcp));
 ok('record-layout stat setup passes them too', /<CommonFields c=\{st\} ch=\{chSt\} sizeOpts=\{STAT_SIZE_OPTS\} \/>/.test(sws));
 const st = fs.readFileSync(path.join(SRC, 'widgets', 'StatTile', 'index.jsx'), 'utf8');
-ok('value renders through FitText (one line, shrink to fit)', /<FitText align=\{align\} minScale=\{0\.3\}>/.test(st) && /import FitText from '\.\.\/\.\.\/components\/FitText'/.test(st));
+ok('value renders through FitText (one line, shrink to fit)', /<FitText align=\{align\}>/.test(st) && /import FitText from '\.\.\/\.\.\/components\/FitText'/.test(st));
 ok('value no longer breaks words', !/font-bold leading-none min-w-0 max-w-full break-words/.test(st));
 ok('title: two lines, then ellipsis', /whitespace-pre-wrap break-words line-clamp-2 \$\{STAT_TITLE_SIZE/.test(st));
 const fit = fs.readFileSync(path.join(SRC, 'components', 'FitText.jsx'), 'utf8');
