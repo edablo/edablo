@@ -37,6 +37,8 @@ Click the cell to open the window with all files.
 | **Delete all** | Removes all files. Click twice. |
 | **Add attachment** | Adds files. |
 
+The address of a file works for at most 1 hour, and only for a person who is signed in to your company. An open page gets new addresses by itself, so you can leave it open.
+
 You can change the size of the window in its corner. **Ctrl+Z** brings back a deleted file.
 
 ## Look at a file
@@ -166,5 +168,6 @@ While the server works, a line shows the step: **reading the file**, **reading t
 ## Good to know
 
 - Only people who may see the field can open its files.
+- A file you remove from a record disappears from the record at once, but it stays stored: undo, the trash, the history and snapshots can bring it back. edablo does not delete stored files by itself. If you run your own server, you can remove files that nothing has used for 12 months, as long as the history is kept: see "Files no record uses" in the README of the installation files.
 - If you look at a drawing or a model for the first time, edablo saves a small picture of it for cards and lists.
 - Which previews a record card shows is set by the designer. See [File previews](../record-card/file-previews.md).

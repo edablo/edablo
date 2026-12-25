@@ -612,6 +612,30 @@ To switch them on, add the names to `COMPOSE_PROFILES` in `.env`, keep what is t
 
 **Deleted data** can be restored for `BASEROW_TRASH_HOURS` (default 720 = 30 days).
 
+**Files no record uses.** A file taken out of a record stays on the disk, because undo, the trash,
+the history and snapshots can bring it back. This shows how many stored files nothing uses any
+more, and their size. This command deletes nothing and shows no file names:
+
+    docker compose exec panel edablo unused-files --record
+
+`--record` notes the day a file was first seen unused. A file counts as unused for good after 12
+months, as long as the history is kept. Only the dates show that, so run the command now and then, for
+example once a month. If one place cannot be searched, there is no list at all.
+
+To remove the files that are ready, make a backup, then run this at a terminal on the server:
+
+    docker compose run --rm clean-up
+
+It shows the number of files and their size and asks you to type the number back. Anything else
+stops it. It removes only files that nothing has used for 12 months and that were uploaded more
+than 12 months ago, for all companies of the installation. It searches everything again before it
+removes anything, so a file somebody used meanwhile stays. Removed files come back only from a
+backup. Without dates from `--record` it removes nothing. It does not work when Baserow keeps its
+files in S3.
+
+Do not delete files from the volume by hand: all companies share them, and the same file can be
+in many records.
+
 **Version.** `EDABLO_VERSION=stable` follows releases: `docker compose pull` brings whatever is
 newest that day. A number such as `1.0.0` stays put until you change it. Once people work in the
 installation every day, set the number: an update then happens when you decide, after a backup,
@@ -626,6 +650,7 @@ it needs:
 | Baserow | Postgres, and the internet (table webhooks, files added by address) |
 | panel, `jobs` | Postgres, Baserow, the internet; the panel also the PDF and Office services |
 | MCP server, Caddy, route server | the panel and the internet, not the database or Baserow |
+| `clean-up`, only while you run it | Postgres, the uploaded files; the panel's data without changing it |
 | Gotenberg (PDF), Office previews | nothing |
 | converter of large models | uploaded files, through `cad-gate` |
 

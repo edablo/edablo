@@ -228,6 +228,13 @@ def main():
     pinned = re.search(r"\$\{OSRM_IMAGE:-([^}]+)\}", osrm).group(1)
     ok("...and its version is the one .env.example shows", f"\n# OSRM_IMAGE={pinned}\n" in example and not pinned.endswith(":latest"))
     ok("a fresh installation does not start it", "routes" not in re.search(r"^COMPOSE_PROFILES=(.*)$", example, re.M).group(1))
+    # T2616: files are removed only by a service that never starts by itself.
+    clean = re.search(r"^  clean-up:\n(.*?)(?=^  # |^  \w|^volumes:)", compose, re.S | re.M).group(1)
+    ok("the clean-up of unused files never starts by itself and has no way out",
+       "profiles: [clean-up]" in clean and 'restart: "no"' in clean and "networks: [db]" in clean and "ports:" not in clean)
+    ok("...is alone with Baserow's files, and cannot change the panel's data",
+       compose.count("baserow_data:/") == 2 and compose.count("EDABLO_MEDIA_DIR") == 1
+       and "panel_data:/data:ro" in clean and "clean-up" not in re.search(r"^COMPOSE_PROFILES=(.*)$", example, re.M).group(1))
     ok("the browser bundle is built without telemetry", 'VITE_SENTRY_DSN=""' in read("Dockerfile")
        and "VITE_SENTRY_DSN || \"\"" in read("frontend/src/observability/sentry.js"))
     ignore = read(".dockerignore")

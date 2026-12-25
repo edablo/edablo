@@ -120,6 +120,7 @@ ALLOWED = {
             "environment.EDABLO_MCP_ALLOWED_HOSTS": "EDABLO_ADDRESS takes the place of EDABLO_DOMAIN"},
     "gotenberg": {"profiles": "PDF is always on: a profile needs a variable"},
     "print-gate": {"profiles": "PDF is always on"},
+    "clean-up": {k: v for k, v in PANEL_ENV.items() if k != "volumes"},
     "office": {}, "office-gate": {}, "cad-gate": {},
     "cad": {"image": "a default"},
     "caddy": {"profiles": "always on: it is how the installation is reached",
