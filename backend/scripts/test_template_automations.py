@@ -43,8 +43,8 @@ def refused(change, words):
 
 refused(lambda a: a[0]['steps'].append({'email': 'x', 'set': {'a': 1}}), 'a step is "create", "update" or "each"')
 refused(lambda a: a[1]['steps'][0]['set'].update(open=1), 'is computed')
-refused(lambda a: a[2]['steps'][0].pop('where'), 'every row of the table')
-refused(lambda a: a[2]['steps'][0]['set'].update(name='@row.name'), 'no starting row')
+refused(lambda a: a[3]['steps'][0].pop('where'), 'every row of the table')
+refused(lambda a: a[3]['steps'][0]['set'].update(name='@row.name'), 'no starting row')
 refused(lambda a: a[0].update(on={'table': 'requests', 'event': 'updated'}), 'it changes the rows it waits for')
 refused(lambda a: a[1]['if'][0].__setitem__(2, 'nope'), 'is not an option')
 refused(lambda a: a[0].update(name={'en': 'Only English'}), 'missing in a language')
@@ -52,7 +52,7 @@ refused(lambda a: a[0].update(name={'en': 'Only English'}), 'missing in a langua
 for lang, done in (('en', 'Done'), ('pl', None)):
     fb = FakeBaserow()
     rec = ap.apply(T, 7, CLINIC, fb, lang=lang, me={'name': 'A', 'email': 'a@example.com'}, actor='t', sample_rows=False)
-    ok(f'{lang}: three automations', len(rec['automations']) == 3 and set(rec['automations']) == set(fb.automations))
+    ok(f'{lang}: four automations', len(rec['automations']) == 4 and set(rec['automations']) == set(fb.automations))
     steps = [s for a in fb.automations.values() for s in a['steps']]
     ok(f'{lang}: only steps on rows, none that sends', {s['type'] for s in steps} <= SAFE, {s['type'] for s in steps} - SAFE)
     text = json.dumps(steps)
@@ -66,7 +66,12 @@ for lang, done in (('en', 'Done'), ('pl', None)):
     ok(f'{lang}: a number is compared as a number, also when it comes as text or empty', 'greater_than(add(if(is_empty(' in cond, cond)
     ok(f'{lang}: the condition reads the label of this language', (f"'{done}'" in cond) if done else "'Done'" not in cond, cond)
     ok(f'{lang}: a watched field: the whole row is read first', f"previous_node.{inv[1]['id']}.field_" in cond and f"{inv[0]['id']}.0" not in cond, cond)
-    loop = fb.automations[rec['automations'][2]]['steps']
+    new = fb.automations[rec['automations'][2]]['steps']       # T2621: a change of status does not start it for a new row
+    ok(f'{lang}: a visit entered as done gets its invoice too, and never a second one', new[0]['type'] == 'local_baserow_rows_created'
+       and new[-1]['type'] == 'local_baserow_create_row' and CLINIC['automations'][2]['if'] == CLINIC['automations'][1]['if']
+       and ['invoices', 'empty'] in CLINIC['automations'][2]['if'] and CLINIC['automations'][2]['steps'] == CLINIC['automations'][1]['steps'],
+       [s['type'] for s in new])
+    loop = fb.automations[rec['automations'][3]]['steps']
     ok(f'{lang}: the loop writes its own row', loop[3]['position'] == 'child' and loop[3]['after'] == loop[2]['id']
        and loop[3]['service']['row_id']['formula'] == f"get('current_iteration.{loop[2]['id']}.item.id')", loop)
 

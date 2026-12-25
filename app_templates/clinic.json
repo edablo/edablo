@@ -464,6 +464,17 @@
         "it": "sab"
        },
        "color": "purple"
+      },
+      {
+       "id": "sun",
+       "label": {
+        "en": "Sun",
+        "pl": "niedz.",
+        "de": "So",
+        "es": "dom",
+        "it": "dom"
+       },
+       "color": "red"
       }
      ]
     },
@@ -2967,7 +2978,33 @@
          "end": "end",
          "shows": "name",
          "color": "status",
-         "scale": "week"
+         "scale": "week",
+         "hours": [
+          8,
+          18
+         ],
+         "weekend": "show",
+         "add": true,
+         "tabs": [
+          {
+           "id": "mine",
+           "label": {
+            "en": "My visits",
+            "pl": "Moje wizyty",
+            "de": "Meine Termine",
+            "es": "Mis visitas",
+            "it": "Le mie visite"
+           },
+           "icon": "UserRound",
+           "where": [
+            [
+             "practitioner",
+             "me"
+            ]
+           ]
+          }
+         ],
+         "opens": "mine"
         },
         {
          "as": "table",
@@ -4245,6 +4282,7 @@
           "visits_today"
          ],
          "photo": "photo",
+         "fit": "cover",
          "sort": [
           "name"
          ],
@@ -7647,6 +7685,49 @@
   },
   {
    "name": {
+    "en": "Visit entered as done: create the invoice",
+    "pl": "Wizyta wpisana jako zakończona: utwórz fakturę",
+    "de": "Termin als erledigt eingetragen: Rechnung anlegen",
+    "es": "Cita anotada como terminada: crear la factura",
+    "it": "Visita inserita come conclusa: crea la fattura"
+   },
+   "on": {
+    "table": "appointments",
+    "event": "created"
+   },
+   "if": [
+    [
+     "status",
+     "is",
+     "done"
+    ],
+    [
+     "price",
+     "more",
+     0
+    ],
+    [
+     "invoices",
+     "empty"
+    ]
+   ],
+   "steps": [
+    {
+     "create": "invoices",
+     "set": {
+      "name": "@row.name",
+      "appointment": "@row",
+      "patient": "@row.patient",
+      "issued": "@today",
+      "due": "@today+14",
+      "amount": "@row.price",
+      "status": "issued"
+     }
+    }
+   ]
+  },
+  {
+   "name": {
     "en": "Every morning: invoices past their due date become overdue",
     "pl": "Co rano: faktury po terminie dostają status po terminie",
     "de": "Jeden Morgen: fällige Rechnungen auf überfällig setzen",
@@ -7678,5 +7759,9 @@
     }
    ]
   }
- ]
+ ],
+ "look": {
+  "globalColor": "petrol",
+  "sidebarTone": "dark"
+ }
 }
