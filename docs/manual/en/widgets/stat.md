@@ -120,5 +120,6 @@ Each can be limited to roles. The icons are in the top right corner of the tile.
 - The sparkline needs at least two periods with data and a tile about 8 grid rows tall. If you switch it on and see no line, make the tile taller. A lower tile keeps the number and cuts the rest from the bottom.
 - If the sparkline cannot be switched on, the setup says why: the date field is missing, or the summary type cannot be drawn over time.
 - If the two periods cannot be compared, for example an average with no data in one of them, the comparison shows nothing. A **Count** can always be compared: a period without records counts as 0.
+- The number is always shown in full. In a small tile the caption gives way first: it gets one line, and the description is left out. After that the number gets smaller. In a tile with a goal, a comparison or a sparkline, a line that does not fit is left out. Hover the tile to read what was shortened or left out.
 - The number covers only records that the person may read.
 - The tile updates when the data changes.

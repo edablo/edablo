@@ -9,7 +9,7 @@ import { FRAME_BORDER_CLS, frameBg } from '../../components/WidgetFrame';
 import WidgetHeader from '../../components/WidgetHeader';
 // T1527: the fetch/SSE/print hooks left with the data layer (./useStatValue.js);
 // what stays is useMemo, for the integrity groups.
-import { useMemo } from 'react';
+import { useMemo, useRef } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { canSeeByPerms } from '../../utils/roles';
 import { performPageJump } from '../../utils/pageJump';   // T2169: the go-to-page action, shared
@@ -31,6 +31,7 @@ import { resolveTimeField } from './timeField';  // T1527: ONE date field for th
 // T1047 S1: rule matching, number formatting and the ink-luminance test live in
 // one module so the section-header badge renders the same value the same way.
 import { fmtStatNum as _fmtNum, evalColorRules, statLum as _lum, effNumberFormat, statRuleInk, statRuleBg } from './statValue';
+import useStatFit from './useStatFit';           // T2614: the number stays whole and clear of the icons
 import { useTranslation } from 'react-i18next';   // T1447
 import { EMPTY_OBJECT } from '../../utils/stableEmpty';   // T1557 / KL-698: a literal default mints a new value per render
 
@@ -103,7 +104,9 @@ export default function StatTile({ config = EMPTY_OBJECT, widgetId, extraConditi
   // make taller. A tile with no chapters keeps the centring it always had.
   const _hasChapter = config.sparkline?.enabled === true
     || config.comparison?.enabled === true || config.goal?.enabled === true;
-  const _stackJustify = _hasChapter ? 'justify-start pt-3' : 'justify-center';
+  const _stackJustify = _hasChapter ? 'justify-start pt-[var(--stat-top,0.75rem)] data-tight:pt-[var(--stat-top,0.25rem)]' : 'justify-center pt-[var(--stat-top,0px)]';
+  // T2614: the lengths come from useStatFit.js; without them this is the plain full-width box.
+  const _numberBox = `${_hasChapter ? 'shrink-0' : 'shrink min-h-0 flex flex-col'} pr-[var(--stat-side,0px)] ${align === 'center' ? 'pl-[var(--stat-side,0px)]' : ''}`;
   const timeField = resolveTimeField(config);
   const comparePair = useCompareValue({
     tableId, field, aggregation, effFilters, recordScope, widgetId,
@@ -175,6 +178,10 @@ export default function StatTile({ config = EMPTY_OBJECT, widgetId, extraConditi
     && canSeeByPerms(config.statJumpPerms, user);
   const handleJump = (e) => performPageJump(statJump, navigate, e?.currentTarget ?? null);   // T2169: shared with the Progress bar
 
+  const rootRef = useRef(null);
+  useStatFit(rootRef, { align, chapters: _hasChapter,
+    deps: [loading, error, hasSource, !!matchedRule?.hide, isClickable, jumpVisible, title, titleMode, titleIcon, headingSize, description, descriptionMode, descriptionIcon, textSize] });
+
   // Optional frame (None/Border/Card) + bg tint, shared with Text/Image/sections.
   // Background precedence: colour-rule bg (existing) > frame tint > default surface.
   const frameCls  = FRAME_BORDER_CLS[config.frameStyle ?? 'none'] ?? '';
@@ -207,9 +214,9 @@ export default function StatTile({ config = EMPTY_OBJECT, widgetId, extraConditi
   }
 
   return (
-    <div className={`h-full w-full flex flex-col ${itemsA} ${_stackJustify} gap-1.5 px-4 rounded-xl overflow-hidden relative ${frameCls} ${rootBgCls} ${blinkBg ? 'edablo-blink-bg' : ''}`} style={rootStyle}>
+    <div ref={rootRef} data-stat-tile="1" className={`group/stat h-full w-full flex flex-col ${itemsA} ${_stackJustify} gap-1.5 data-tight:gap-0.5 px-4 data-tight:px-2 rounded-xl overflow-hidden relative ${frameCls} ${rootBgCls} ${blinkBg ? 'edablo-blink-bg' : ''}`} style={rootStyle}>
       {(isClickable || jumpVisible) && (
-        <div className="absolute top-2 right-2 flex items-center gap-0.5 z-10">
+        <div data-stat-icons="1" className="absolute top-2 right-2 group-data-tight/stat:top-0 group-data-tight/stat:right-0 flex items-center gap-0.5 z-10">
           {jumpVisible && (
             <button
               data-tap
@@ -218,7 +225,7 @@ export default function StatTile({ config = EMPTY_OBJECT, widgetId, extraConditi
               // desktop size under a finger -- the exact mistake T1346 closed
               // elsewhere. The coarse-pointer rule now lifts it to 40; a mouse
               // keeps 28 at every width.
-              className="inline-flex items-center justify-center w-7 h-7 text-fg-muted hover:text-accent transition-colors"
+              className="inline-flex items-center justify-center group-data-tight/stat:items-start group-data-tight/stat:justify-end group-data-tight/stat:p-1 w-7 h-7 text-fg-muted hover:text-accent transition-colors"
               onClick={handleJump}
               title={t('statTile.goToPage')} aria-label={t('statTile.goToPage')}
             >
@@ -228,7 +235,7 @@ export default function StatTile({ config = EMPTY_OBJECT, widgetId, extraConditi
           {isClickable && (
             <button
               data-tap
-              className="inline-flex items-center justify-center w-7 h-7 text-fg-muted hover:text-accent transition-colors"
+              className="inline-flex items-center justify-center group-data-tight/stat:items-start group-data-tight/stat:justify-end group-data-tight/stat:p-1 w-7 h-7 text-fg-muted hover:text-accent transition-colors"
               onClick={() => window.dispatchEvent(new CustomEvent('edablo:stat-click', { detail: { config: (_secConds.length && !multiAgg) ? { ...config, filters: effFilters } : config, widgetId, recordScope: recordScope ?? null, scopeRowIds: scopeRowIds ?? null } }))}
               title={t('statTile.showList')} aria-label={t('statTile.showList')}
             >
@@ -261,9 +268,15 @@ export default function StatTile({ config = EMPTY_OBJECT, widgetId, extraConditi
         // the sparkline added, "5135" rendered with its top third cut off.
         // T1946: ONE line, never "102 / 1" -- and shrunk to fit instead of clipped,
         // because a clipped number reads as a WRONG number (T711). FitText scales
-        // down only when the tile is too narrow; otherwise the size is untouched.
-        <div className={`shrink-0 w-full font-bold leading-none min-w-0 ${STAT_VALUE_SIZE[textSize] ?? STAT_VALUE_SIZE.md} ${blinkInk ? 'edablo-blink-ink' : ''}`} style={{ color: valueColor }}>
-          <FitText align={align} minScale={0.3}>{pre && <span className={STAT_PREFIX_SIZE[textSize] ?? STAT_PREFIX_SIZE.md}>{pre}</span>}{fmtVal(value)}{suf && <span className={STAT_PREFIX_SIZE[textSize] ?? STAT_PREFIX_SIZE.md}>{suf}</span>}</FitText>
+        // down only when the tile is too small; otherwise the size is untouched.
+        // T2614: without chapters the box may shrink, after the caption gave way
+        // (useStatFit.js), and the number is scaled into what is left.
+        <div className={`${_numberBox} w-full font-bold leading-none min-w-0 ${STAT_VALUE_SIZE[textSize] ?? STAT_VALUE_SIZE.md} ${blinkInk ? 'edablo-blink-ink' : ''}`} style={{ color: valueColor }}>
+          <FitText align={align}>
+            {pre && <span className={STAT_PREFIX_SIZE[textSize] ?? STAT_PREFIX_SIZE.md}>{pre}</span>}
+            {fmtVal(value)}
+            {suf && <span className={STAT_PREFIX_SIZE[textSize] ?? STAT_PREFIX_SIZE.md}>{suf}</span>}
+          </FitText>
         </div>
       )}
 
@@ -283,9 +296,9 @@ export default function StatTile({ config = EMPTY_OBJECT, widgetId, extraConditi
       <WidgetHeader
         title={title} titleMode={titleMode} titleIcon={titleIcon} descriptionIcon={descriptionIcon}
         description={description} descriptionMode={descriptionMode}
-        align={align}
-        titleClassName={`font-semibold text-fg-muted leading-tight whitespace-pre-wrap break-words line-clamp-2 ${STAT_TITLE_SIZE[headingSize] ?? STAT_TITLE_SIZE.md}`}   /* T1946: two lines, then an ellipsis */
-        descClassName={`text-xs text-fg-muted ${textA} leading-tight`}
+        align={align} className="shrink-0 max-w-full" rootProps={{ 'data-stat-head': '1' }}
+        titleClassName={`stat-title font-semibold text-fg-muted leading-tight whitespace-pre-wrap break-words line-clamp-2 ${STAT_TITLE_SIZE[headingSize] ?? STAT_TITLE_SIZE.md}`}   /* T1946: two lines, then an ellipsis; T2614: one in a low tile, index.css [data-caption] */
+        descClassName={`stat-desc text-xs text-fg-muted ${textA} leading-tight`}
       />
     </div>
   );
