@@ -39,9 +39,9 @@ FUNCS = {
     'totext': (1, 1), 'datetime_format': (2, 2),
 }
 _REF = re.compile(r'\{(?:([a-z][a-z0-9_]*)(?:([.:])([a-z][a-z0-9_]*))?|:([a-z][a-z0-9_]*))\}')
-# A quoted text in a formula is a unit or a date format. Words are options, so
-# that they exist in every language.
-_CODE_TEXT = re.compile(r"[YMDHhmisdw:/. -]*\Z")
+# A quoted text in a formula is a unit, a date format or a calendar date. Words are
+# options, so that they exist in every language.
+_CODE_TEXT = re.compile(r"[YMDHhmisdw:/. 0-9-]*\Z")
 _EMPTY_DATE = ('null',)
 
 

@@ -174,6 +174,18 @@ const statusIs = (v) => JSON.stringify({ logicalOperator: 'and', conditions: [{ 
   const web = (await run('b_web')).json;
   ok('a button with a web address opens nothing from the demo', web.kind === 'none' && !web.url, web);
   ok('an unknown button is refused', (await run('b_nope')).status === 404);
+  // T2607: a table button for the ticked rows; every row counts from its own date
+  const pick = { id: 'b_two', buttonId: 'b_two', action: { kind: 'setValues', scope: 'selected', values: { field_3: { mode: 'dynamic', src: 'twoWeeksAfterValue' } } } };
+  const three = { ...two, pages: [{ ...(two.pages || [])[0], pageConfig: { widgets: { w: { typeConfig: { buttons: [pick] } } } } }] };
+  P.setPreviewData(three, { writable: true });
+  const far = new Date(d0.getFullYear(), d0.getMonth(), d0.getDate() + 5), plus = (d, n) => { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate() + n); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };
+  await call(`/api/baserow/tables/${T1}/data/1`, 'PATCH', { Day: plus(far, 0) });
+  await call(`/api/baserow/tables/${T1}/data/2`, 'PATCH', { Day: '2020-01-01' });
+  const many = (ids) => call('/api/actions/run', 'POST', { pageId: 'p', widgetId: 'w', buttonId: 'b_two', context: { tableId: String(T1), rowIds: ids } });
+  const got = (await many([1, 2, 2])).json;
+  ok('a button for ticked rows answers each row with its own date', got.scope === 'selected' && got.rows.length === 2
+    && got.rows[0].values.Day === plus(far, 14) && got.rows[1].values.Day === plus(d0, 14), got);
+  ok('...and refuses more than 200 rows', (await many(Array.from({ length: 201 }, (_x, i) => i + 1))).status === 422);
   P.clearPreviewData(); P.setClosedLayer(false);
 
   // ---- the network guard's rule -------------------------------------------

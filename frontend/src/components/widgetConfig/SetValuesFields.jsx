@@ -51,6 +51,10 @@ export const DYNAMIC_SOURCES = {
   inOneMonth:  { label: 'In one month (when pressed)',   kinds: ['date'] },
   // T2035: from max(today, this field's current value) -- "extend", never shorten.
   nextFridayAfterValue: { label: 'Next Friday after the current date (extend)', kinds: ['date'] },
+  // T2607: whole weeks from the same base, so a weekday stays that weekday.
+  oneWeekAfterValue:   { label: 'One week after the current date (extend)', kinds: ['date'] },
+  twoWeeksAfterValue:  { label: 'Two weeks after the current date (extend)', kinds: ['date'] },
+  fourWeeksAfterValue: { label: 'Four weeks after the current date (extend)', kinds: ['date'] },
   // ⚠ OPEN: 'now' resolves to a date-TIME ('2026-09-13T10:30') and is offered on
   // every date field, because nothing here can tell a date-with-time from a
   // date-only one -- getFieldKind maps Date and DateTime alike to 'date', and

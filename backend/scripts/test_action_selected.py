@@ -62,6 +62,10 @@ check("each row gets ITS OWN next Friday (empty / future / past)",
       by == {1: fri(today), 2: fri(far), 3: fri(today)}, by)
 check("duplicate row ids are collapsed (3 rows, not 4)", len(out["rows"]) == 3, out["rows"])
 check("rows read with the PAGE widget as context (the scoped read)", all(p == "pg_x" and w == "w_tbl" for _, p, w in reads), reads)
+two = AS.resolve_selected({"field_501": {"mode": "dynamic", "src": "twoWeeksAfterValue"}}, {"tableId": "900", "rowIds": [1, 2, 3]}, CTX, "pg_x", "w_tbl")
+wk2 = lambda d: (d + _d.timedelta(days=14)).isoformat()
+check("extend by two weeks: each row from its own date (T2607)",
+      {r["rowId"]: r["values"]["Dostawa do"] for r in two["rows"]} == {1: wk2(today), 2: wk2(far), 3: wk2(today)}, two["rows"])
 check("answer names scope + table", out["scope"] == "selected" and out["tableId"] == "900")
 
 

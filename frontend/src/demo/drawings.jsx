@@ -45,6 +45,14 @@ const DRAWINGS = {
       <path stroke={accent} d="M12 43h24" />
     </>
   ),
+  kitchen: (accent) => (
+    <>
+      <path d="M9 20h30v15a5 5 0 0 1-5 5H14a5 5 0 0 1-5-5z" />
+      <path d="M9 25H5M39 25h4M7 20h34" />
+      <path d="M12 20c0-5 5-8 12-8s12 3 12 8M24 12V9" />
+      <path stroke={accent} d="M17 31h14" />
+    </>
+  ),
 };
 
 export default function DemoDrawing({ name, className }) {

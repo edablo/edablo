@@ -14,6 +14,9 @@
 #   {"stages": "status"}                                                  the stage path
 #   {"buttons": [{"label": T, "icon", "color", "confirm": T,
 #                 "set": {"status": "back", "day": "@now"} | "form": "table[.id]"}]}
+#       a date also takes "+1w", "+2w" or "+4w": that many weeks after the date it holds (T2607)
+#       "also": {"rental": {"status": "returned"}}   next to "set", or on a form: values for the
+#       records linked in that field, written with the same press or submit (T2602)
 #   {"linked": "rentals", "columns": [...], "sort": {"field", "desc"}, "h": 16}   related rows
 #   {"history": true}                                                     changes and comments
 #   {"type": "text", "w": 24, "h": 6, "config": {...}}                    any record widget
@@ -40,7 +43,8 @@ _PH = re.compile(r'\{\{([A-Za-z]+):([a-z0-9_.-]+)\}\}')
 _SEEN_BY_PEOPLE = frozenset(('title', 'label', 'name', 'description', 'message', 'text', 'help',
                              'submitLabel', 'placeholder', 'subtitle', 'body', 'quiet', 'alt', 'all'))
 _WORD = re.compile(r'[^\W\d_]{2,}')
-_DYNAMIC = {'@now': 'now', '@today': 'today', '@me': 'currentUser'}
+_DYNAMIC = {'@now': 'now', '@today': 'today', '@me': 'currentUser',
+            '+1w': 'oneWeekAfterValue', '+2w': 'twoWeeksAfterValue', '+4w': 'fourWeeksAfterValue'}
 
 
 def is_text(v):
@@ -137,10 +141,21 @@ def _set_values(ids, tk, values):
     return out
 
 
+def _also(ids, tk, b):
+    out = {}
+    for via, values in (b.get('also') or {}).items():
+        link = (ids.index.get(tk) or {}).get(via) or {}
+        if link.get('type') != 'link_row' or link.get('to') not in ids.tables:
+            ids.missing.add(f'"{via}" is not a link of "{tk}"')
+        else:
+            out[ids.field(tk, via)] = _set_values(ids, link['to'], values)
+    return {'alsoSet': out} if out else {}
+
+
 def button(ids, tk, b, bid):
     """One button in the shape the Designer writes. No kind of it sends anything."""
     if b.get('set'):
-        action = {'kind': 'setValues', 'values': _set_values(ids, tk, b['set'])}
+        action = {'kind': 'setValues', 'values': _set_values(ids, tk, b['set']), **_also(ids, tk, b)}
     elif b.get('form'):
         to, _, form = b['form'].partition('.')
         action = {'kind': 'form', 'tableId': ids.fill('{{table:%s}}' % to), 'formId': item_id('form', form), 'url': ''}
@@ -250,6 +265,8 @@ def envelopes(tpl, ids, kind):
                 'enabled': True, 'header': True, 'orientation': c['print'].get('orientation') or 'portrait', 'colors': True,
                 'title': ids.fill(c['print'].get('title') or ''), 'filename': ids.fill(c['print'].get('filename') or ''),
                 'visibleTo': [], 'ownerOnly': False}}
+        if one == 'form':
+            item.update(_also(ids, tk, c))
         if c.get('submit'):
             item['submitLabel'] = ids.fill(c['submit'])
         by_table.setdefault(tk, []).append(item)

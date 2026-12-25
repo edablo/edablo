@@ -1,5 +1,5 @@
 <!-- covers:  -->
-<!-- settings: components/widgetConfig/ButtonsTab.jsx, components/widgetConfig/ButtonBarEditor.jsx, components/widgetConfig/SetValuesFields.jsx, components/widgetConfig/UrlActionFields.jsx -->
+<!-- settings: components/widgetConfig/ButtonsTab.jsx, components/widgetConfig/ButtonBarEditor.jsx, components/widgetConfig/SetValuesFields.jsx, components/widgetConfig/AlsoSetFields.jsx, components/widgetConfig/UrlActionFields.jsx -->
 # Buttons
 
 A button starts an action with one press: it opens an address, calls another system, opens a form, deletes the record or fills in fields. You set up buttons on the **Buttons** tab of the setup window.
@@ -140,6 +140,7 @@ Writes prepared values into fields. One press can do what would take several cli
 | **1st of next month (when pressed)** | The first day of the following month. | Date |
 | **In one month (when pressed)** | The same day next month. If that day does not exist, the last day of the month: 31 January becomes 28 February. | Date |
 | **Next Friday after the current date (extend)** | Takes the date that is in the field and moves it to the following Friday. If the date is empty or in the past, it counts from today. Press it every week to extend a rental. | Date |
+| **One week after the current date (extend)**, **Two weeks after the current date (extend)**, **Four weeks after the current date (extend)** | Takes the date that is in the field and moves it by whole weeks, so a Friday stays a Friday. If the date is empty or in the past, it counts from today. | Date |
 | **Now (when pressed)** | The date and the time of the press. Use it for a date field with time. | Date |
 | **The person who pressed it** | The login of the person. | Text |
 
@@ -153,7 +154,17 @@ On a table widget the same action works on the rows that are selected.
 
 1. Add the button to the table and choose **Set field values**.
 2. People select rows with the boxes at the left edge. The button is in the bar that appears.
-3. One press changes all selected rows, at most 200. With more rows the server refuses and nothing changes.
+3. One press changes all selected rows, at most 200. With more rows the server refuses and nothing changes. A value that counts from the current date uses the date of each row: ten orders with ten different end dates each get two weeks more.
+
+### Also set in linked records
+
+On a record card the same press can change the records that this record links to. Example: **Back now** on a hand-over writes the return time, sets the booking to Returned and the machine to Available.
+
+1. Below the fields of the button, click **Add linked record** and choose the link in **Records linked in**.
+2. Click **Add field** and choose the field and value for the linked record.
+3. Repeat for other links. The bin **Remove this link** takes one out.
+
+The person who presses needs the right to edit those records. The server checks every linked record first. If one is not allowed, nothing changes. **Ctrl+Z** takes back the whole press. At most 50 linked records per link. A [form](forms.md) has the same setting.
 
 ## Action: Delete record
 

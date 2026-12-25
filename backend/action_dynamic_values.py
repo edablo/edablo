@@ -24,14 +24,24 @@ from datetime import datetime as _dt          # T1528: {today}/{now} dynamic val
 # exactly this. Two spellings of one idea is the duplication the project rule
 # forbids -- and worse here than usual, because a designer meets both screens.
 _DYNAMIC_SOURCES = ('today', 'tomorrow', 'nextMonday', 'inOneWeek', 'firstOfNextMonth', 'inOneMonth',
-                    'nextFridayAfterValue', 'now', 'currentUser')
+                    'nextFridayAfterValue', 'oneWeekAfterValue', 'twoWeeksAfterValue', 'fourWeeksAfterValue',
+                    'now', 'currentUser')
 
 # T2035: the one source that reads the RECORD, not only the clock. "Extend to the
 # next Friday" pressed on Monday must not SHORTEN a diet that already ends next
 # week, so the base is max(today, the field's current value). Callers that resolve
 # it must pass the target field's current value (router_actions reads the row
 # through the ordinary scoped read, get_table_record).
-VALUE_SOURCES = ('nextFridayAfterValue',)
+# T2607: the same for whole weeks ("extend by 2 weeks"): a weekday stays that weekday.
+VALUE_SOURCES = ('nextFridayAfterValue', 'oneWeekAfterValue', 'twoWeeksAfterValue', 'fourWeeksAfterValue')
+
+
+def _weeks_after_value(current_value, weeks, today):
+    """`weeks` after max(today, the field's date): an order that is already over is
+    extended from today, never into the past."""
+    from datetime import timedelta as _td
+    cur = _value_date(current_value)
+    return (max(cur or today, today) + _td(days=7 * weeks)).strftime('%Y-%m-%d')
 
 
 def _next_weekday_after(base, weekday):
@@ -136,6 +146,12 @@ def _resolve_dynamic_value(val, current, current_value=None):
         cur_d = _value_date(current_value)
         base = cur_d if (cur_d and cur_d > today) else today
         return _next_weekday_after(base, 4).strftime('%Y-%m-%d')
+    if src == 'oneWeekAfterValue':
+        return _weeks_after_value(current_value, 1, _dt.now().date())
+    if src == 'twoWeeksAfterValue':
+        return _weeks_after_value(current_value, 2, _dt.now().date())
+    if src == 'fourWeeksAfterValue':
+        return _weeks_after_value(current_value, 4, _dt.now().date())
     if src == 'now':
         return _dt.now().strftime('%Y-%m-%dT%H:%M')
     if src == 'currentUser':

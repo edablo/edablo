@@ -217,6 +217,15 @@ ok("extend: a past value counts from today",
    _fri((_today - _d.timedelta(days=30)).isoformat()) == _next_weekday_after(_today, 4).strftime("%Y-%m-%d"))
 ok("extend: a datetime-shaped value uses its date part",
    _fri(_far.isoformat() + "T10:00:00Z") == _next_weekday_after(_far, 4).strftime("%Y-%m-%d"))
+# -- T2607: whole weeks after max(today, the field's date).
+for _src, _n in (("oneWeekAfterValue", 1), ("twoWeeksAfterValue", 2), ("fourWeeksAfterValue", 4)):
+    def _wk(v, src=_src):
+        return _resolve_dynamic_value({"mode": "dynamic", "src": src}, SESSION, v)
+    ok(_src + ": counts from the date of the row and keeps the weekday",
+       _wk(_far.isoformat()) == (_far + _d.timedelta(weeks=_n)).isoformat())
+    ok(_src + ": an empty or a past date counts from today",
+       {_wk(None), _wk((_today - _d.timedelta(days=9)).isoformat())} == {(_today + _d.timedelta(weeks=_n)).isoformat()})
+    ok(_src + ": the server reads the row for it", _src in VALUE_SOURCES)
 ok("nextFridayAfterValue is declared a VALUE source (router reads the row for it)",
    "nextFridayAfterValue" in VALUE_SOURCES and "nextFridayAfterValue" in _DYNAMIC_SOURCES)
 _ra = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "router_actions.py")).read()
