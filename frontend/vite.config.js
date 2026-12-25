@@ -110,6 +110,12 @@ export default defineConfig({
     // (that compat layer only understands rollup's vocabulary), so the manual
     // chunking has to live here or it is silently a no-op.
     rolldownOptions: {
+      // T2601: two pages from one build. demo.html is the public demo page -- its
+      // own entry (src/demo/main.jsx), so it carries no sign-in code.
+      input: {
+        main: fileURLToPath(new URL("./index.html", import.meta.url)),
+        demo: fileURLToPath(new URL("./demo.html", import.meta.url)),
+      },
       output: {
         // T1196: vite 8 bundles with ROLLDOWN, not rollup, and this is rolldown's own
         // manual-chunking API. Two things had to be relearned here, and BOTH were

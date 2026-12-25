@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- T2601: the public demo page. Second wall behind src/demo/closedNetwork.js:
+         this page may load and talk to ITS OWN address only. No other host at
+         all: no map tiles, no remote pictures, no fonts from elsewhere. -->
+    <meta http-equiv="Content-Security-Policy"
+          content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'" />
+    <meta name="robots" content="noindex" />
+    <script src="/panel/prepaint.js?v=2"></script>
+    <meta name="theme-color" content="#111111" />
+    <link rel="icon" type="image/svg+xml" href="/panel/favicon.svg?v=4" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/panel/icon-32.png?v=4" />
+    <title>edablo demo</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/demo/main.jsx"></script>
+  </body>
+</html>

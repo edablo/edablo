@@ -269,7 +269,9 @@ function collectReferences(ast, file, out) {
 if (listOrphans) {
   // Reachability, not just in-degree: a module imported only by another orphan
   // is still dead. Roots are the app entry points -- anything index.html loads.
-  const ENTRIES = ['main.jsx', 'main.js'].map(n => path.join(SRC, n)).filter(f => fs.existsSync(f));
+  // T2601: demo/main.jsx is the entry of the second page of the build (demo.html, the
+  // public demo page). An entry, not an exception: it is what an HTML file loads.
+  const ENTRIES = ['main.jsx', 'main.js', 'demo/main.jsx'].map(n => path.join(SRC, n)).filter(f => fs.existsSync(f));
   const refs = new Map();
   for (const file of files) {
     const set = new Set(edgesOf.get(file) || []);

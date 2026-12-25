@@ -189,6 +189,14 @@ function getOrCreate(pageId, tableIds) {
   return entry;
 }
 
+/** T2601: a change made in THIS tab with no server behind it (the public demo
+ *  page keeps its rows in memory): tell every open page that the table changed,
+ *  through the same fanout and the same per-subscriber filter as a server event. */
+export function broadcastLocalChange(tableId) {
+  const event = { table: tableId, ts: Date.now() };
+  _registry.forEach((entry) => { try { fanout(entry, event); } catch (_) {} });
+}
+
 function deliverOrDefer(entry, data, channel) {
   if (typeof document !== 'undefined' && document.hidden) {
     const m = entry.staleWhileHidden[channel];

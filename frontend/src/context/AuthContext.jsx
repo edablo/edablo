@@ -79,3 +79,11 @@ export function AuthProvider({ children }) {
 
 /** Hook dostępu do kontekstu auth. */
 export const useAuth = () => useContext(AuthCtx);
+
+// T2601: a page with NO session to ask about (the public demo page) hands the
+// widgets a fixed, made-up person. Nothing is fetched and nothing is remembered:
+// this provider has no way to sign anybody in or out.
+const _noop = () => {};
+export function StaticAuthProvider({ user, children }) {
+  return <AuthCtx.Provider value={{ user, logout: _noop, refreshUser: _noop, applyUser: _noop, setUser: _noop }}>{children}</AuthCtx.Provider>;
+}
