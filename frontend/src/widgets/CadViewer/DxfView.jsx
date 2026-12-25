@@ -61,6 +61,7 @@ import { measureLabelEl, zoomLabelUnder, collectSnapTargets, nearestSnapTarget, 
 import fontUrl from './helvetiker_regular.typeface.json?url';
 import { attachPinch } from '../../utils/pinchZoom.js';   // T1337
 import { decodeDxfBytes } from './dxfEncoding';   // T1971: honour $DWGCODEPAGE (Polish text read as ?)
+import { acadSigns } from './dxfSigns';   // T2597: %%c %%d %%p in texts
 
 const FONT_URL = fontUrl;
 const BG = 0x0d1117;
@@ -362,6 +363,7 @@ export default function DxfView({ url, name }) {
         await ensureWmfjs();
         if (cancelled) return;
         const viewer = new DXFViewer();
+        viewer.onBeforeTextDraw = (t) => { t.text = acadSigns(t.text); };   // TEXT, MTEXT, dimensions
         let timeoutId;
         const dxf = await Promise.race([
           viewer.getFromFile(file, FONT_URL),
