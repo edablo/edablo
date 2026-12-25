@@ -54,7 +54,7 @@ Publishing changes pages, menus, widgets and record cards. It does not change yo
 
 ## Examples
 
-edablo is not made for one kind of business. If your work has customers, orders, dates and people, you can build it from your own tables. The companies below are made up. For rental, property, clinics, catering, orders, service and warehouse there is a ready [template](designer/templates.md) to start from.
+edablo is not made for one kind of business. If your work has customers, orders, dates and people, you can build it from your own tables. The companies below are made up. For rental, property, clinics, retreats, catering, orders, service and warehouse there is a ready [template](designer/templates.md) to start from.
 
 ### Equipment rental
 
