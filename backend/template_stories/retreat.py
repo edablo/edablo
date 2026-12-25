@@ -261,14 +261,14 @@ def day_plan(place, theme, day, nights):
 
 # text, who (task at the retreat), phase, days from the first day (from the last one for "after")
 TASKS = [
-    (T('Confirm the house and pay its deposit', 'Potwierdzić dom i wpłacić zadatek', 'Haus bestätigen und Anzahlung leisten', 'Confirmar la casa y pagar la señal', 'Confermare la casa e pagare l’acconto'), 'host', 'before', -120),
+    (T('Pay the house deposit', 'Potwierdzić dom i wpłacić zadatek', 'Haus bestätigen und Anzahlung leisten', 'Confirmar la casa y pagar la señal', 'Confermare la casa e pagare l’acconto'), 'host', 'before', -120),
     (T('Open the sign-up', 'Otworzyć zapisy', 'Anmeldung öffnen', 'Abrir las inscripciones', 'Aprire le iscrizioni'), 'host', 'before', -80),
-    (T('Agree the programme with the teachers', 'Uzgodnić program z prowadzącymi', 'Programm mit den Lehrenden abstimmen', 'Acordar el programa con los profesores', 'Concordare il programma con gli insegnanti'), 'host', 'before', -30),
+    (T('Agree the daily programme', 'Uzgodnić program z prowadzącymi', 'Programm mit den Lehrenden abstimmen', 'Acordar el programa con los profesores', 'Concordare il programma con gli insegnanti'), 'host', 'before', -30),
     (T('Check mats, blocks and cushions', 'Sprawdzić maty, klocki i poduszki', 'Matten, Blöcke und Kissen prüfen', 'Revisar esterillas, bloques y cojines', 'Controllare tappetini, blocchi e cuscini'), 'yoga', 'before', -10),
     (T('Assign the rooms', 'Przydzielić pokoje', 'Zimmer verteilen', 'Asignar las habitaciones', 'Assegnare le camere'), 'house', 'before', -7),
     (T('Finish the pick-up list', 'Zamknąć listę odbiorów', 'Abholliste fertigstellen', 'Cerrar la lista de recogidas', 'Chiudere l’elenco dei transfer'), 'pickups', 'before', -4),
     (T('Buy dry food', 'Kupić produkty suche', 'Trockene Lebensmittel kaufen', 'Comprar alimentos secos', 'Comprare gli alimenti secchi'), 'kitchen', 'before', -3),
-    (T('Print the programme for the notice board', 'Wydrukować program na tablicę', 'Programm für das Brett drucken', 'Imprimir el programa para el tablón', 'Stampare il programma per la bacheca'), 'host', 'before', -1),
+    (T('Print the programme', 'Wydrukować program na tablicę', 'Programm für das Brett drucken', 'Imprimir el programa para el tablón', 'Stampare il programma per la bacheca'), 'host', 'before', -1),
     (T('Fresh vegetables from the market', 'Świeże warzywa z targu', 'Frisches Gemüse vom Markt', 'Verdura fresca del mercado', 'Verdure fresche dal mercato'), 'kitchen', 'during', 1),
     (T('Refill firewood and water', 'Uzupełnić drewno i wodę', 'Holz und Wasser auffüllen', 'Reponer leña y agua', 'Rifornire legna e acqua'), 'house', 'during', 1),
     (T('Ask who needs a ride home', 'Zapytać, kto potrzebuje transportu powrotnego', 'Fragen, wer eine Rückfahrt braucht', 'Preguntar quién necesita transporte de vuelta', 'Chiedere chi ha bisogno di un passaggio al ritorno'), 'pickups', 'during', 1),
