@@ -22,12 +22,21 @@
 # test exists to catch.
 #
 # Usage: dxf_thumb_render.py <in.dxf> <out.svg>
-# Exit: 0 = out.svg written, 3 = the drawing has nothing to draw, 1 = anything else.
+# Exit: 0 = out.svg written, 3 = the drawing has nothing to draw, 4 = the file is
+# structurally broken, 1 = anything else (a fault of ours or of the machine).
 import sys
 
 # T2325: a verdict on the FILE (empty modelspace, only hidden layers, empty/cut-off
 # upload), not a renderer fault -- the endpoint answers it 422 instead of 500.
 EXIT_NO_GEOMETRY = 3
+# T2599: ezdxf refused the structure of the file -- also a verdict on the FILE.
+EXIT_BAD_FILE = 4
+# The verdicts on the attachment, one list for both callers: exit code -> message.
+# Any other non-zero exit is a renderer fault and must stay loud.
+VERDICTS = {
+    EXIT_NO_GEOMETRY: "DXF has no drawable geometry",
+    EXIT_BAD_FILE: "This DXF file is damaged and could not be drawn",
+}
 
 
 class NoGeometry(Exception):
@@ -55,6 +64,14 @@ def render(src: str, dest: str):
     __import__('os').replace(tmp_out, dest)
 
 
+def _is_bad_file(e: BaseException) -> bool:
+    """True only for ezdxf's DXFStructureError family (XData and AppData errors are
+    subclasses). Looked up in sys.modules so that a broken ezdxf install, where the
+    import itself failed, stays a fault."""
+    const = sys.modules.get("ezdxf.lldxf.const")
+    return const is not None and isinstance(e, const.DXFStructureError)
+
+
 if __name__ == "__main__":
     if len(sys.argv) != 3:
         sys.stderr.write("usage: dxf_thumb_render.py <in.dxf> <out.svg>\n")
@@ -66,4 +83,4 @@ if __name__ == "__main__":
         sys.exit(EXIT_NO_GEOMETRY)
     except Exception as e:                      # stderr is what the caller reports
         sys.stderr.write(f"{type(e).__name__}: {e}\n")
-        sys.exit(1)
+        sys.exit(EXIT_BAD_FILE if _is_bad_file(e) else 1)

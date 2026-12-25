@@ -99,6 +99,11 @@ try:
     from . import prewarm_status as _status
 except ImportError:
     import prewarm_status as _status
+# T2599: the renderer's verdicts on a file, the same list the endpoint answers 422 from.
+try:
+    from .scripts.dxf_thumb_render import VERDICTS as _DXF_VERDICTS
+except ImportError:
+    from scripts.dxf_thumb_render import VERDICTS as _DXF_VERDICTS
 import hashlib
 import shutil
 import subprocess
@@ -340,6 +345,9 @@ def render_dxf(data: bytes, dest: str):
             )
         except subprocess.TimeoutExpired:
             raise RuntimeError(f"DXF render timed out after {_DXF_TIMEOUT}s")
+        if proc.returncode in _DXF_VERDICTS:
+            # Still counted and remembered as `broken` (prewarm_status), with a reason.
+            raise RuntimeError(_DXF_VERDICTS[proc.returncode])
         if proc.returncode != 0:
             raise RuntimeError(
                 f"dxf render failed: {proc.stderr.decode(errors='replace')[:160]}")

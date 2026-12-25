@@ -4,6 +4,7 @@
 # Regression for T2325 (glitchtip:359): a DXF with nothing to draw is a property of the
 # ATTACHMENT, so the thumbnail answers 422 (not reported to the error tracker), while
 # every other renderer failure keeps answering 500.
+# T2599 (glitchtip:449): a structurally broken DXF is the same kind of verdict.
 #
 # No DB, no network: the media fetch is replaced and the cache lives in a temp dir.
 
@@ -49,6 +50,27 @@ LINE = _dxf(lambda d: d.modelspace().add_line((0, 0), (10, 10)))
 GARBAGE = b"not a dxf at all\n" * 5
 
 
+def _mtext_without_subclass() -> bytes:
+    """The file of glitchtip:449: an MTEXT without its AcDbMText subclass marker."""
+    good = _dxf(lambda d: d.modelspace().add_mtext("x", dxfattribs={"insert": (0, 0)}))
+    eol = b"\r\n" if b"\r\n" in good else b"\n"
+    marker = b"100" + eol + b"AcDbMText" + eol
+    assert good.count(marker) == 1, "the fixture did not break what it meant to break"
+    return good.replace(marker, b"")
+
+
+BROKEN = _mtext_without_subclass()
+
+
+def _broken_ezdxf(tmp: str):
+    """PYTHONPATH under which the renderer cannot import ezdxf: a fault of the machine."""
+    pkg = os.path.join(tmp, "ezdxf")
+    os.mkdir(pkg)
+    with open(os.path.join(pkg, "__init__.py"), "w") as f:
+        f.write("raise MemoryError('simulated renderer fault')\n")
+    return mock.patch.dict(os.environ, {"PYTHONPATH": tmp})
+
+
 class TestRendererExitCode(unittest.TestCase):
     def _run(self, data: bytes):
         with tempfile.TemporaryDirectory() as tmp:
@@ -61,13 +83,18 @@ class TestRendererExitCode(unittest.TestCase):
 
     def test_nothing_to_draw_has_its_own_code(self):
         for label, data in (("empty", EMPTY), ("hidden layer", HIDDEN)):
-            self.assertEqual(self._run(data), (rt.EXIT_NO_GEOMETRY, False), label)
+            self.assertEqual(self._run(data), (3, False), label)
 
     def test_drawing_renders(self):
         self.assertEqual(self._run(LINE), (0, True))
 
-    def test_other_failures_keep_the_generic_code(self):
-        self.assertEqual(self._run(GARBAGE), (1, False))
+    def test_broken_file_has_its_own_code(self):
+        for label, data in (("mtext", BROKEN), ("not a dxf", GARBAGE)):
+            self.assertEqual(self._run(data), (4, False), label)
+
+    def test_renderer_fault_keeps_the_generic_code(self):
+        with tempfile.TemporaryDirectory() as tmp, _broken_ezdxf(tmp):
+            self.assertEqual(self._run(LINE), (1, False))
 
 
 class TestEndpointStatus(unittest.TestCase):
@@ -88,8 +115,19 @@ class TestEndpointStatus(unittest.TestCase):
         self.assertEqual(self._status(EMPTY), 422)
         self.assertEqual(self._status(HIDDEN), 422)
 
-    def test_other_renderer_failure_stays_500(self):
-        self.assertEqual(self._status(GARBAGE), 500)
+    def test_broken_file_is_422(self):
+        self.assertEqual(self._status(BROKEN), 422)
+        self.assertEqual(self._status(GARBAGE), 422)
+
+    def test_renderer_fault_stays_500(self):
+        with tempfile.TemporaryDirectory() as tmp, _broken_ezdxf(tmp):
+            self.assertEqual(self._status(LINE), 500)
+
+    def test_prewarm_names_the_same_verdict(self):
+        import backend.thumbnail_prewarm as pw
+        with tempfile.TemporaryDirectory() as tmp:
+            with self.assertRaisesRegex(RuntimeError, "damaged"):
+                pw.render_dxf(BROKEN, os.path.join(tmp, "out.svg"))
 
     def test_drawing_is_served_as_svg(self):
         media, body = self._ensure(LINE)
