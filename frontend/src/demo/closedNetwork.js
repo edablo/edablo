@@ -18,12 +18,19 @@
 // Content-Security-Policy of demo.html is the second wall (no other host at
 // all, so no map tiles and no remote pictures).
 //
+// PICTURES AND LINKS. An <img>, a link or a frame asks the server without fetch,
+// so the same rule is applied where an element GETS its address (src, href,
+// data, poster): a picture of the template (the panel asks /api/file or
+// /api/thumbnail for the name tplfile.<template>.<file>) is turned into its
+// static copy <base>/files/<template>/<file>; any other API address is left
+// off the element, so the browser never asks for it.
+//
 // window.__demoNetwork counts what happened, for the proof: `passed` (static
 // files really fetched), `answered` (kept in the browser), `refused`.
-import { previewRespond, setClosedLayer } from '../api/previewData';
+import { previewRespond, setClosedLayer, closedUnheld } from '../api/previewData';
 
 const API = /^\/api(\/|$)/;      // the panel's API: never a static file, whatever it ends in
-const STATIC = /\.(?:js|mjs|css|json|woff2?|ttf|png|jpe?g|gif|svg|webp|ico|webmanifest|txt|map)$/i;
+const STATIC = /\.(?:js|mjs|css|json|woff2?|ttf|png|jpe?g|gif|svg|webp|ico|webmanifest|txt|map|pdf)$/i;
 
 export function isStaticRequest(url, method, here) {
   if (String(method || 'GET').toUpperCase() !== 'GET') return false;
@@ -32,12 +39,54 @@ export function isStaticRequest(url, method, here) {
   return STATIC.test(url.pathname);
 }
 
+// The static copy of a template's picture, or null when `url` is not one.
+const TPL_FILE = /^tplfile\.([a-z0-9][a-z0-9_-]{0,63})\.([a-z0-9][a-z0-9-]{0,80}\.(?:jpg|png|webp|pdf))$/;
+export function templateFileAddress(url, base) {
+  if (url.pathname !== '/api/file' && url.pathname !== '/api/thumbnail') return null;
+  const m = TPL_FILE.exec(url.searchParams.get('name') || '');
+  return m ? `${base}/files/${m[1]}/${m[2]}` : null;
+}
+
+// What an element may be given as its address: the value itself, the static
+// copy of a template picture, or '' for an API address nothing here can answer.
+export function elementAddress(value, here, base) {
+  let url;
+  try { url = new URL(String(value), here.href); } catch { return value; }
+  if (url.origin !== here.origin || !API.test(url.pathname)) return value;
+  return templateFileAddress(url, base) || '';
+}
+
+const ADDRESS_ATTRS = ['src', 'href', 'data', 'poster'];
+function closeElements(win, log, base) {
+  const fix = (value) => {
+    const out = elementAddress(value, win.location, base);
+    if (out === '' && value !== '') log.refused.push(`ELEMENT ${String(value).split('?')[0]}`);
+    return out;
+  };
+  const E = win.Element && win.Element.prototype;
+  if (!E || !E.setAttribute) return;
+  const setAttribute = E.setAttribute;
+  E.setAttribute = function (name, value) {
+    return setAttribute.call(this, name, ADDRESS_ATTRS.includes(String(name).toLowerCase()) ? fix(value) : value);
+  };
+  const props = [['HTMLImageElement', 'src'], ['HTMLAnchorElement', 'href'], ['HTMLIFrameElement', 'src'], ['HTMLEmbedElement', 'src'],
+    ['HTMLObjectElement', 'data'], ['HTMLSourceElement', 'src'], ['HTMLVideoElement', 'poster'], ['HTMLMediaElement', 'src']];
+  for (const [cls, prop] of props) {
+    const proto = win[cls] && win[cls].prototype;
+    const d = proto && Object.getOwnPropertyDescriptor(proto, prop);
+    if (!d || !d.set) continue;
+    Object.defineProperty(proto, prop, { ...d, set(value) { d.set.call(this, fix(value)); } });
+  }
+}
+
 export function installClosedNetwork(win = window) {
   if (win.__demoNetwork) return win.__demoNetwork;
-  const log = { passed: [], answered: [], refused: [] };
+  const log = { passed: [], answered: [], refused: [], unheld: closedUnheld };
   win.__demoNetwork = log;
   setClosedLayer(true);
   const realFetch = win.fetch.bind(win);
+  const base = `/${String(win.location.pathname || '').split('/').filter(Boolean)[0] || 'demo'}`;
+  closeElements(win, log, base);
 
   win.fetch = (input, init = {}) => {
     const isReq = typeof input === 'object' && input !== null && 'url' in input;
@@ -47,6 +96,8 @@ export function installClosedNetwork(win = window) {
       log.refused.push(String(input));
       return Promise.reject(new TypeError('The demo page sends nothing out.'));
     }
+    const copy = method === 'GET' && url.origin === win.location.origin ? templateFileAddress(url, base) : null;
+    if (copy) { log.passed.push(copy); return realFetch(copy); }
     if (isStaticRequest(url, method, win.location)) { log.passed.push(url.pathname); return realFetch(input, init); }
     if (url.origin !== win.location.origin) {
       log.refused.push(url.href);
