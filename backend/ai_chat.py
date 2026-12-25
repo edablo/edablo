@@ -139,10 +139,16 @@ def append(thread_id, role, content, meta=None):
         try:
             with conn, conn.cursor() as cur:
                 _ensure(cur)
+                # T2586: the person may delete the conversation while the answer
+                # still streams. The row comes from the thread itself, locked: a
+                # thread that is gone gives no row and no foreign key error, and a
+                # DELETE that arrives now waits for this commit.
                 cur.execute(f"INSERT INTO {MESSAGES} (thread_id, role, content, meta) "
-                            "VALUES (%s,%s,%s,%s::jsonb)",
-                            (thread_id, role, str(content or ""),
-                             json.dumps(meta or {}, ensure_ascii=False, default=str)))
+                            f"SELECT id, %s, %s, %s::jsonb FROM {THREADS} WHERE id = %s "
+                            "FOR KEY SHARE",
+                            (role, str(content or ""),
+                             json.dumps(meta or {}, ensure_ascii=False, default=str),
+                             thread_id))
                 cur.execute(f"UPDATE {THREADS} SET updated_at = now() WHERE id = %s", (thread_id,))
         finally:
             conn.close()
