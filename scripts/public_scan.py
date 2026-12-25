@@ -50,6 +50,8 @@ ALLOW = [
     (r"^THIRD_PARTY_NOTICES\.md$", r"^mail@patrickwagesreiter\.at$", "the font's own copyright notice, kept verbatim"),
     (r"^scripts/(public_scan|test_public_scan)\.py$", r".*", "the rules and their own samples"),
     (r"(^|/)test_\w+\.py$", r"^93\.184\.21[56]\.\d+$", "example.com's address, a public address of nobody's in tests (T2454)"),
+    (r"^backend/scripts/e2e_easy_install\.py$", r"^93\.184\.216\.\d+$", "the same address in the test of the one-file install (T2594)"),
+    (r"^backend/scripts/test_proxy_address\.py$", r"^151\.101\.1\.\d$", "a public CDN's address, somebody else's server in this test (T2594)"),
     (r"(^|/)package-lock\.json$", r".*", "published metadata of npm packages"),
 ]
 

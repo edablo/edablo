@@ -42,6 +42,8 @@ EXEMPT = {
                      "THUMB_PREWARM_MAX", "THUMB_PREWARM_RETRY_FAILED_H", "THUMB_PREWARM_SLEEP",
                      "THUMB_PREWARM_STEP_MAX", "EDABLO_ACCESS_LOG_DIR", "INVOCATION_ID",
                      "EDABLO_BROKER_SOCK", "THUMB_PREWARM_DB"), _HOST),
+    **dict.fromkeys(("EDABLO_SETUP", "EDABLO_SETUP_CODE", "EDABLO_SECRETS_DIR", "EDABLO_CADDYFILE_SRC"),
+                    "T2594: set by selfhosted/easy/docker-compose.yml, the installation that has no .env"),
     "UNOCONVERT_BIN": "our own servers; the package asks the service `office` over HTTP",
     **dict.fromkeys(("BUILD_OUT_DIR", "COMMIT_SHA", "GLITCHTIP_ORG", "GLITCHTIP_PROJECT",
                      "UPLOAD_SOURCEMAPS", "VITE_BASEROW_PUBLIC_URL", "VITE_SENTRY_DSN", "GLITCHTIP_URL",
@@ -57,6 +59,7 @@ EXEMPT = {
     "BASEROW_TOKEN": "made by the first start and kept in the database",
     "EDABLO_RELEASE_REQ_DIR": _MULTI,
     "AUDIT_STRICT": "for our checks: turns a programming mistake into an error",
+    "DEMO_TODAY": "for our films: pins the day of the made-up rental company when its story is run by hand",
 }
 
 _LINE = re.compile(r"^(# )?([A-Z][A-Z0-9_]{2,})=(.*)$", re.M)

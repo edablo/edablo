@@ -59,6 +59,12 @@ for text in ("security@edablo.com", "contact@edablo.com"):
 for text in ("sales@edablo.com", "dev@edablo.com"):
     if ps.allowed("README.md", text):
         fails.append(f"not found: {text}")
+# Made-up servers in two tests (T2594): only those addresses, only in those files.
+EASY, PROXY = "backend/scripts/e2e_easy_install.py", "backend/scripts/test_proxy_address.py"
+for path, text, want in ((EASY, "93.184.216.66", True), (PROXY, "151.101.1.9", True), (EASY, "51.195.10.20", False),
+                         (PROXY, "51.195.10.20", False), ("backend/main.py", "93.184.216.66", False), ("backend/main.py", "151.101.1.9", False)):
+    if ps.allowed(path, text) != want:
+        fails.append(f"{path}: {text} allowed is not {want}")
 PRIVATE = os.path.join(HERE, "..", "private", "patterns.txt")
 if os.path.exists(PRIVATE):   # private/ is not part of the export
     names = [re.compile(l.strip()) for l in open(PRIVATE, encoding="utf-8") if l.strip() and not l.startswith("#")]
