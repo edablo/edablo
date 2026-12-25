@@ -48,11 +48,12 @@ A person with the design right builds like the owner. The owner keeps only the t
 | Tables and fields, automations, notification rules | Yes | Yes |
 | Preview as another role | Yes | Yes |
 | See all data, also hidden fields and rows outside row rules | Yes | Yes |
-| Users, their roles and the design right, role names | Yes | No |
+| See the e-mail addresses of colleagues in the history, in comments and in person fields | Yes | Yes |
+| The list of users, their roles and the design right, role names | Yes | No |
 | Table access, row rules, who may see, edit or add on a field | Yes | No |
 | Tokens, API keys, two-factor rule, image domains, AI settings, plan | Yes | No |
 
-**A designer sees all data of the company**, like the owner: salaries, prices, margins. Give the design right only to people you trust with all of it.
+**A designer sees all data of the company**, like the owner: salaries, prices, margins. Give the design right only to people you trust with all of it. In **View-As** a designer sees what the chosen role sees. Everybody else sees the names of colleagues, not their addresses.
 
 ## Your first page
 

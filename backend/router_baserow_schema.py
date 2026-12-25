@@ -649,11 +649,13 @@ def get_workspace_users(current=Depends(get_current_user)):
             swallow("router_baserow_schema.workspace_users_logins", tenant=current["tenant_id"])
             logins = {}
         rows = without_deleted(current["tenant_id"], rows, logins)
+        from .person_keys import People   # T2617: the address only for the owner, a designer and for oneself
+        people = People(current)
         users = [
             {
                 "id": uid,
-                "name": ((f or "") + " " + (l or "")).strip() or logins.get(uid) or e or "",
-                "email": logins.get(uid) or e or ""
+                "name": people.label(((f or "") + " " + (l or "")).strip() or logins.get(uid) or e or ""),
+                "email": people.address(logins.get(uid) or e or "")
             }
             for uid, f, l, e in rows
         ]

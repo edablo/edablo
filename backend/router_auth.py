@@ -838,8 +838,9 @@ def delete_avatar(request: Request):
 
 @router.get("/users-map")
 def get_users_map(request: Request):
-    """Return login -> {name, avatarUrl} map for ALL panel users in this tenant.
-    Keyed by login (= the value stored in audit_log.actor), not by display name.
+    """Return person -> {name, avatarUrl} map for ALL active panel users in this tenant.
+    T2617: the key is the login for the owner, a designer and the caller's own row; everybody else
+    gets a neutral key (person_keys), the same one the history and the comments carry.
     avatarUrl is null when no avatar file exists (widget falls back to coloured initials).
     Used by HistoryWidget to resolve audit actor logins to display names + photos.
     Response: {map: {"jan": {name: "Jan Kowalski", avatarUrl: "..."}, ...}}
@@ -847,6 +848,8 @@ def get_users_map(request: Request):
     ctx = get_current_user(request)
     tenant_id = ctx["tenant_id"]
     result: dict = {}
+    from .person_keys import People
+    people = People(ctx)
 
     # T54-S3: read from the tenant's OWN users table (or the shared 850 fallback).
     # login == email; avatar from the file field.
@@ -875,7 +878,7 @@ def get_users_map(request: Request):
                         files = r[2] if av_col else None
                         if not email:
                             continue
-                        result[email] = {"name": name or email,
+                        result[people.ref(email)] = {"name": people.label(name or email),
                                          "avatarUrl": _avatar_url_from_files(files, tenant_id)}
             finally:
                 conn.close()
