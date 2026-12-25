@@ -40,7 +40,8 @@ from backend import page_templates as pt   # noqa: E402
 
 KNOWN = {"all"} | pt.PICKER_HIDDEN
 SHIPPED = {"catering-dostawy", "magazyn-stany", "panel-pracownika",
-           "pulpit-wlasciciela", "serwis-zgloszenia", "zlecenia"}
+           "pulpit-wlasciciela", "serwis-zgloszenia", "zlecenia",
+           "rentals", "appointments"}
 
 passed = failed = 0
 
@@ -57,7 +58,7 @@ def ok(name, cond, detail=None):
 
 # ---- the shipped catalogue (T2294: all six are in the gallery) --------------
 picker = {t["id"] for t in pt.picker_catalog()}
-ok("T2294: all six page templates are offered in the gallery", SHIPPED <= picker, sorted(SHIPPED - picker))
+ok("T2294: every shipped page template is offered in the gallery", SHIPPED <= picker, sorted(SHIPPED - picker))
 bad = []
 for name in sorted(os.listdir(pt.TEMPLATES_DIR)):
     if name.endswith(".json"):

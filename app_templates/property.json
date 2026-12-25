@@ -1,0 +1,1196 @@
+{
+ "id": "property",
+ "label": {
+  "en": "Property management",
+  "pl": "Zarządzanie nieruchomościami",
+  "de": "Immobilienverwaltung",
+  "es": "Gestión de inmuebles",
+  "it": "Gestione immobili"
+ },
+ "description": {
+  "en": "Flats, offices and garages with their tenants, leases, rent and repairs - and which rent is late.",
+  "pl": "Mieszkania, biura i garaże z najemcami, umowami, czynszami i usterkami - oraz kto zalega z czynszem.",
+  "de": "Wohnungen, Büros und Garagen mit Mietern, Verträgen, Mieten und Reparaturen - und welche Miete überfällig ist.",
+  "es": "Pisos, oficinas y garajes con sus inquilinos, contratos, alquileres y reparaciones, y qué pagos van con retraso.",
+  "it": "Appartamenti, uffici e garage con inquilini, contratti, affitti e riparazioni, e quali affitti sono in ritardo."
+ },
+ "category": "property",
+ "icon": "Building2",
+ "tables": [
+  {
+   "key": "units",
+   "name": {
+    "en": "Units",
+    "pl": "Lokale",
+    "de": "Einheiten",
+    "es": "Inmuebles",
+    "it": "Unità"
+   },
+   "primary": {
+    "key": "name",
+    "name": {
+     "en": "Address",
+     "pl": "Adres",
+     "de": "Adresse",
+     "es": "Dirección",
+     "it": "Indirizzo"
+    }
+   },
+   "fields": [
+    {
+     "key": "kind",
+     "name": {
+      "en": "Type",
+      "pl": "Typ",
+      "de": "Typ",
+      "es": "Tipo",
+      "it": "Tipo"
+     },
+     "type": "single_select",
+     "options": [
+      {
+       "id": "flat",
+       "label": {
+        "en": "Flat",
+        "pl": "Mieszkanie",
+        "de": "Wohnung",
+        "es": "Piso",
+        "it": "Appartamento"
+       },
+       "color": "blue"
+      },
+      {
+       "id": "office",
+       "label": {
+        "en": "Office",
+        "pl": "Biuro",
+        "de": "Büro",
+        "es": "Oficina",
+        "it": "Ufficio"
+       },
+       "color": "purple"
+      },
+      {
+       "id": "shop",
+       "label": {
+        "en": "Shop",
+        "pl": "Lokal usługowy",
+        "de": "Laden",
+        "es": "Local comercial",
+        "it": "Negozio"
+       },
+       "color": "orange"
+      },
+      {
+       "id": "garage",
+       "label": {
+        "en": "Garage",
+        "pl": "Garaż",
+        "de": "Garage",
+        "es": "Garaje",
+        "it": "Garage"
+       },
+       "color": "gray"
+      }
+     ]
+    },
+    {
+     "key": "area",
+     "name": {
+      "en": "Area (m²)",
+      "pl": "Powierzchnia (m²)",
+      "de": "Fläche (m²)",
+      "es": "Superficie (m²)",
+      "it": "Superficie (m²)"
+     },
+     "type": "number"
+    },
+    {
+     "key": "rent",
+     "name": {
+      "en": "Monthly rent",
+      "pl": "Czynsz miesięczny",
+      "de": "Monatsmiete",
+      "es": "Alquiler mensual",
+      "it": "Affitto mensile"
+     },
+     "type": "number",
+     "decimals": 2
+    },
+    {
+     "key": "status",
+     "name": {
+      "en": "Status",
+      "pl": "Status",
+      "de": "Status",
+      "es": "Estado",
+      "it": "Stato"
+     },
+     "type": "single_select",
+     "options": [
+      {
+       "id": "rented",
+       "label": {
+        "en": "Rented",
+        "pl": "Wynajęty",
+        "de": "Vermietet",
+        "es": "Alquilado",
+        "it": "Affittato"
+       },
+       "color": "green"
+      },
+      {
+       "id": "vacant",
+       "label": {
+        "en": "Vacant",
+        "pl": "Wolny",
+        "de": "Frei",
+        "es": "Libre",
+        "it": "Libero"
+       },
+       "color": "yellow"
+      },
+      {
+       "id": "works",
+       "label": {
+        "en": "Being renovated",
+        "pl": "W remoncie",
+        "de": "In Renovierung",
+        "es": "En reforma",
+        "it": "In ristrutturazione"
+       },
+       "color": "red"
+      }
+     ]
+    }
+   ],
+   "rows": [
+    {
+     "name": {
+      "en": "12 Mill St, flat 1",
+      "pl": "ul. Młyńska 12, m. 1",
+      "de": "Mühlenstraße 12, Whg. 1",
+      "es": "Calle del Molino 12, 1.º A",
+      "it": "Via del Mulino 12, int. 1"
+     },
+     "kind": "flat",
+     "area": 48,
+     "rent": 620,
+     "status": "rented"
+    },
+    {
+     "name": {
+      "en": "12 Mill St, flat 2",
+      "pl": "ul. Młyńska 12, m. 2",
+      "de": "Mühlenstraße 12, Whg. 2",
+      "es": "Calle del Molino 12, 1.º B",
+      "it": "Via del Mulino 12, int. 2"
+     },
+     "kind": "flat",
+     "area": 61,
+     "rent": 740,
+     "status": "rented"
+    },
+    {
+     "name": {
+      "en": "12 Mill St, flat 3",
+      "pl": "ul. Młyńska 12, m. 3",
+      "de": "Mühlenstraße 12, Whg. 3",
+      "es": "Calle del Molino 12, 2.º A",
+      "it": "Via del Mulino 12, int. 3"
+     },
+     "kind": "flat",
+     "area": 39,
+     "rent": 520,
+     "status": "vacant"
+    },
+    {
+     "name": {
+      "en": "5 Harbour Rd, office",
+      "pl": "ul. Portowa 5, biuro",
+      "de": "Hafenstraße 5, Büro",
+      "es": "Calle del Puerto 5, oficina",
+      "it": "Via del Porto 5, ufficio"
+     },
+     "kind": "office",
+     "area": 95,
+     "rent": 1350,
+     "status": "rented"
+    },
+    {
+     "name": {
+      "en": "5 Harbour Rd, shop",
+      "pl": "ul. Portowa 5, lokal",
+      "de": "Hafenstraße 5, Laden",
+      "es": "Calle del Puerto 5, local",
+      "it": "Via del Porto 5, negozio"
+     },
+     "kind": "shop",
+     "area": 70,
+     "rent": 1100,
+     "status": "works"
+    },
+    {
+     "name": {
+      "en": "5 Harbour Rd, garage 2",
+      "pl": "ul. Portowa 5, garaż 2",
+      "de": "Hafenstraße 5, Garage 2",
+      "es": "Calle del Puerto 5, garaje 2",
+      "it": "Via del Porto 5, garage 2"
+     },
+     "kind": "garage",
+     "area": 16,
+     "rent": 90,
+     "status": "rented"
+    }
+   ]
+  },
+  {
+   "key": "tenants",
+   "name": {
+    "en": "Tenants",
+    "pl": "Najemcy",
+    "de": "Mieter",
+    "es": "Inquilinos",
+    "it": "Inquilini"
+   },
+   "primary": {
+    "key": "name",
+    "name": {
+     "en": "Name",
+     "pl": "Nazwa",
+     "de": "Name",
+     "es": "Nombre",
+     "it": "Nome"
+    }
+   },
+   "fields": [
+    {
+     "key": "phone",
+     "name": {
+      "en": "Phone",
+      "pl": "Telefon",
+      "de": "Telefon",
+      "es": "Teléfono",
+      "it": "Telefono"
+     },
+     "type": "phone_number"
+    },
+    {
+     "key": "email",
+     "name": {
+      "en": "E-mail",
+      "pl": "E-mail",
+      "de": "E-Mail",
+      "es": "Correo electrónico",
+      "it": "E-mail"
+     },
+     "type": "email"
+    }
+   ],
+   "rows": [
+    {
+     "name": {
+      "en": "Eva Brandt",
+      "pl": "Ewa Brzoza",
+      "de": "Eva Brandt",
+      "es": "Eva Blanco",
+      "it": "Eva Bianchi"
+     },
+     "phone": {
+      "en": "+48 000 100 401",
+      "pl": "+48 000 100 401",
+      "de": "+49 40 1234 5401",
+      "es": "+34 910 123 401",
+      "it": "+39 02 1234 5401"
+     },
+     "email": "eva@tenant.example"
+    },
+    {
+     "name": {
+      "en": "Paul Linden",
+      "pl": "Paweł Lipski",
+      "de": "Paul Linden",
+      "es": "Pablo Lozano",
+      "it": "Paolo Leoni"
+     },
+     "phone": {
+      "en": "+48 000 100 402",
+      "pl": "+48 000 100 402",
+      "de": "+49 40 1234 5402",
+      "es": "+34 910 123 402",
+      "it": "+39 02 1234 5402"
+     },
+     "email": "paul@tenant.example"
+    },
+    {
+     "name": {
+      "en": "Harbour Design",
+      "pl": "Studio Portowe",
+      "de": "Hafen Design",
+      "es": "Diseño Puerto",
+      "it": "Studio Porto"
+     },
+     "phone": {
+      "en": "+48 000 100 403",
+      "pl": "+48 000 100 403",
+      "de": "+49 40 1234 5403",
+      "es": "+34 910 123 403",
+      "it": "+39 02 1234 5403"
+     },
+     "email": "office@harbourdesign.example"
+    },
+    {
+     "name": {
+      "en": "Marta Fischer",
+      "pl": "Marta Rybak",
+      "de": "Marta Fischer",
+      "es": "Marta Pescador",
+      "it": "Marta Pescatore"
+     },
+     "phone": {
+      "en": "+48 000 100 404",
+      "pl": "+48 000 100 404",
+      "de": "+49 40 1234 5404",
+      "es": "+34 910 123 404",
+      "it": "+39 02 1234 5404"
+     },
+     "email": "marta@tenant.example"
+    }
+   ]
+  },
+  {
+   "key": "leases",
+   "name": {
+    "en": "Leases",
+    "pl": "Umowy najmu",
+    "de": "Mietverträge",
+    "es": "Contratos",
+    "it": "Contratti"
+   },
+   "primary": {
+    "key": "name",
+    "name": {
+     "en": "Lease",
+     "pl": "Umowa",
+     "de": "Mietvertrag",
+     "es": "Contrato",
+     "it": "Contratto"
+    }
+   },
+   "fields": [
+    {
+     "key": "tenant",
+     "name": {
+      "en": "Tenant",
+      "pl": "Najemca",
+      "de": "Mieter",
+      "es": "Inquilino",
+      "it": "Inquilino"
+     },
+     "type": "link_row",
+     "to": "tenants"
+    },
+    {
+     "key": "unit",
+     "name": {
+      "en": "Unit",
+      "pl": "Lokal",
+      "de": "Einheit",
+      "es": "Inmueble",
+      "it": "Unità"
+     },
+     "type": "link_row",
+     "to": "units"
+    },
+    {
+     "key": "start",
+     "name": {
+      "en": "Start",
+      "pl": "Początek",
+      "de": "Beginn",
+      "es": "Inicio",
+      "it": "Inizio"
+     },
+     "type": "date"
+    },
+    {
+     "key": "end",
+     "name": {
+      "en": "End",
+      "pl": "Koniec",
+      "de": "Ende",
+      "es": "Fin",
+      "it": "Fine"
+     },
+     "type": "date"
+    },
+    {
+     "key": "rent",
+     "name": {
+      "en": "Monthly rent",
+      "pl": "Czynsz miesięczny",
+      "de": "Monatsmiete",
+      "es": "Alquiler mensual",
+      "it": "Affitto mensile"
+     },
+     "type": "number",
+     "decimals": 2
+    },
+    {
+     "key": "status",
+     "name": {
+      "en": "Status",
+      "pl": "Status",
+      "de": "Status",
+      "es": "Estado",
+      "it": "Stato"
+     },
+     "type": "single_select",
+     "options": [
+      {
+       "id": "active",
+       "label": {
+        "en": "Active",
+        "pl": "Aktywna",
+        "de": "Aktiv",
+        "es": "Activo",
+        "it": "Attivo"
+       },
+       "color": "green"
+      },
+      {
+       "id": "ending",
+       "label": {
+        "en": "Ends soon",
+        "pl": "Kończy się",
+        "de": "Läuft bald aus",
+        "es": "Termina pronto",
+        "it": "In scadenza"
+       },
+       "color": "orange"
+      },
+      {
+       "id": "ended",
+       "label": {
+        "en": "Ended",
+        "pl": "Zakończona",
+        "de": "Beendet",
+        "es": "Terminado",
+        "it": "Terminato"
+       },
+       "color": "gray"
+      }
+     ]
+    }
+   ],
+   "rows": [
+    {
+     "name": {
+      "en": "12 Mill St, flat 1 - Eva Brandt",
+      "pl": "ul. Młyńska 12, m. 1 - Ewa Brzoza",
+      "de": "Mühlenstraße 12, Whg. 1 - Eva Brandt",
+      "es": "Calle del Molino 12, 1.º A - Eva Blanco",
+      "it": "Via del Mulino 12, int. 1 - Eva Bianchi"
+     },
+     "tenant": [
+      0
+     ],
+     "unit": [
+      0
+     ],
+     "start": "@today-400",
+     "end": "@today+330",
+     "rent": 620,
+     "status": "active"
+    },
+    {
+     "name": {
+      "en": "12 Mill St, flat 2 - Paul Linden",
+      "pl": "ul. Młyńska 12, m. 2 - Paweł Lipski",
+      "de": "Mühlenstraße 12, Whg. 2 - Paul Linden",
+      "es": "Calle del Molino 12, 1.º B - Pablo Lozano",
+      "it": "Via del Mulino 12, int. 2 - Paolo Leoni"
+     },
+     "tenant": [
+      1
+     ],
+     "unit": [
+      1
+     ],
+     "start": "@today-330",
+     "end": "@today+35",
+     "rent": 740,
+     "status": "ending"
+    },
+    {
+     "name": {
+      "en": "5 Harbour Rd, office - Harbour Design",
+      "pl": "ul. Portowa 5, biuro - Studio Portowe",
+      "de": "Hafenstraße 5, Büro - Hafen Design",
+      "es": "Calle del Puerto 5, oficina - Diseño Puerto",
+      "it": "Via del Porto 5, ufficio - Studio Porto"
+     },
+     "tenant": [
+      2
+     ],
+     "unit": [
+      3
+     ],
+     "start": "@today-700",
+     "end": "@today+395",
+     "rent": 1350,
+     "status": "active"
+    },
+    {
+     "name": {
+      "en": "5 Harbour Rd, garage 2 - Marta Fischer",
+      "pl": "ul. Portowa 5, garaż 2 - Marta Rybak",
+      "de": "Hafenstraße 5, Garage 2 - Marta Fischer",
+      "es": "Calle del Puerto 5, garaje 2 - Marta Pescador",
+      "it": "Via del Porto 5, garage 2 - Marta Pescatore"
+     },
+     "tenant": [
+      3
+     ],
+     "unit": [
+      5
+     ],
+     "start": "@today-90",
+     "end": "@today+275",
+     "rent": 90,
+     "status": "active"
+    },
+    {
+     "name": {
+      "en": "12 Mill St, flat 3 - Marta Fischer",
+      "pl": "ul. Młyńska 12, m. 3 - Marta Rybak",
+      "de": "Mühlenstraße 12, Whg. 3 - Marta Fischer",
+      "es": "Calle del Molino 12, 2.º A - Marta Pescador",
+      "it": "Via del Mulino 12, int. 3 - Marta Pescatore"
+     },
+     "tenant": [
+      3
+     ],
+     "unit": [
+      2
+     ],
+     "start": "@today-500",
+     "end": "@today-20",
+     "rent": 520,
+     "status": "ended"
+    }
+   ]
+  },
+  {
+   "key": "payments",
+   "name": {
+    "en": "Rent payments",
+    "pl": "Czynsze",
+    "de": "Mietzahlungen",
+    "es": "Pagos de alquiler",
+    "it": "Pagamenti affitto"
+   },
+   "primary": {
+    "key": "name",
+    "name": {
+     "en": "Payment",
+     "pl": "Płatność",
+     "de": "Zahlung",
+     "es": "Pago",
+     "it": "Pagamento"
+    }
+   },
+   "fields": [
+    {
+     "key": "lease",
+     "name": {
+      "en": "Lease",
+      "pl": "Umowa",
+      "de": "Mietvertrag",
+      "es": "Contrato",
+      "it": "Contratto"
+     },
+     "type": "link_row",
+     "to": "leases"
+    },
+    {
+     "key": "due",
+     "name": {
+      "en": "Due date",
+      "pl": "Termin płatności",
+      "de": "Fällig am",
+      "es": "Vencimiento",
+      "it": "Scadenza"
+     },
+     "type": "date"
+    },
+    {
+     "key": "amount",
+     "name": {
+      "en": "Amount",
+      "pl": "Kwota",
+      "de": "Betrag",
+      "es": "Importe",
+      "it": "Importo"
+     },
+     "type": "number",
+     "decimals": 2
+    },
+    {
+     "key": "status",
+     "name": {
+      "en": "Status",
+      "pl": "Status",
+      "de": "Status",
+      "es": "Estado",
+      "it": "Stato"
+     },
+     "type": "single_select",
+     "options": [
+      {
+       "id": "due",
+       "label": {
+        "en": "Due",
+        "pl": "Do zapłaty",
+        "de": "Offen",
+        "es": "Pendiente",
+        "it": "Da pagare"
+       },
+       "color": "yellow"
+      },
+      {
+       "id": "paid",
+       "label": {
+        "en": "Paid",
+        "pl": "Zapłacone",
+        "de": "Bezahlt",
+        "es": "Pagado",
+        "it": "Pagato"
+       },
+       "color": "green"
+      },
+      {
+       "id": "late",
+       "label": {
+        "en": "Late",
+        "pl": "Zaległe",
+        "de": "Überfällig",
+        "es": "Con retraso",
+        "it": "In ritardo"
+       },
+       "color": "red"
+      }
+     ]
+    }
+   ],
+   "rows": [
+    {
+     "name": {
+      "en": "Rent - 12 Mill St, flat 1",
+      "pl": "Czynsz - ul. Młyńska 12, m. 1",
+      "de": "Miete - Mühlenstraße 12, Whg. 1",
+      "es": "Alquiler - Calle del Molino 12, 1.º A",
+      "it": "Affitto - Via del Mulino 12, int. 1"
+     },
+     "lease": [
+      0
+     ],
+     "due": "@today-34",
+     "amount": 620,
+     "status": "paid"
+    },
+    {
+     "name": {
+      "en": "Rent - 12 Mill St, flat 2",
+      "pl": "Czynsz - ul. Młyńska 12, m. 2",
+      "de": "Miete - Mühlenstraße 12, Whg. 2",
+      "es": "Alquiler - Calle del Molino 12, 1.º B",
+      "it": "Affitto - Via del Mulino 12, int. 2"
+     },
+     "lease": [
+      1
+     ],
+     "due": "@today-34",
+     "amount": 740,
+     "status": "paid"
+    },
+    {
+     "name": {
+      "en": "Rent - 5 Harbour Rd, office",
+      "pl": "Czynsz - ul. Portowa 5, biuro",
+      "de": "Miete - Hafenstraße 5, Büro",
+      "es": "Alquiler - Calle del Puerto 5, oficina",
+      "it": "Affitto - Via del Porto 5, ufficio"
+     },
+     "lease": [
+      2
+     ],
+     "due": "@today-34",
+     "amount": 1350,
+     "status": "paid"
+    },
+    {
+     "name": {
+      "en": "Rent - 5 Harbour Rd, garage 2",
+      "pl": "Czynsz - ul. Portowa 5, garaż 2",
+      "de": "Miete - Hafenstraße 5, Garage 2",
+      "es": "Alquiler - Calle del Puerto 5, garaje 2",
+      "it": "Affitto - Via del Porto 5, garage 2"
+     },
+     "lease": [
+      3
+     ],
+     "due": "@today-34",
+     "amount": 90,
+     "status": "paid"
+    },
+    {
+     "name": {
+      "en": "Rent - 12 Mill St, flat 1",
+      "pl": "Czynsz - ul. Młyńska 12, m. 1",
+      "de": "Miete - Mühlenstraße 12, Whg. 1",
+      "es": "Alquiler - Calle del Molino 12, 1.º A",
+      "it": "Affitto - Via del Mulino 12, int. 1"
+     },
+     "lease": [
+      0
+     ],
+     "due": "@today-4",
+     "amount": 620,
+     "status": "paid"
+    },
+    {
+     "name": {
+      "en": "Rent - 12 Mill St, flat 2",
+      "pl": "Czynsz - ul. Młyńska 12, m. 2",
+      "de": "Miete - Mühlenstraße 12, Whg. 2",
+      "es": "Alquiler - Calle del Molino 12, 1.º B",
+      "it": "Affitto - Via del Mulino 12, int. 2"
+     },
+     "lease": [
+      1
+     ],
+     "due": "@today-4",
+     "amount": 740,
+     "status": "late"
+    },
+    {
+     "name": {
+      "en": "Rent - 5 Harbour Rd, office",
+      "pl": "Czynsz - ul. Portowa 5, biuro",
+      "de": "Miete - Hafenstraße 5, Büro",
+      "es": "Alquiler - Calle del Puerto 5, oficina",
+      "it": "Affitto - Via del Porto 5, ufficio"
+     },
+     "lease": [
+      2
+     ],
+     "due": "@today-4",
+     "amount": 1350,
+     "status": "paid"
+    },
+    {
+     "name": {
+      "en": "Rent - 5 Harbour Rd, garage 2",
+      "pl": "Czynsz - ul. Portowa 5, garaż 2",
+      "de": "Miete - Hafenstraße 5, Garage 2",
+      "es": "Alquiler - Calle del Puerto 5, garaje 2",
+      "it": "Affitto - Via del Porto 5, garage 2"
+     },
+     "lease": [
+      3
+     ],
+     "due": "@today-4",
+     "amount": 90,
+     "status": "paid"
+    },
+    {
+     "name": {
+      "en": "Rent - 12 Mill St, flat 1",
+      "pl": "Czynsz - ul. Młyńska 12, m. 1",
+      "de": "Miete - Mühlenstraße 12, Whg. 1",
+      "es": "Alquiler - Calle del Molino 12, 1.º A",
+      "it": "Affitto - Via del Mulino 12, int. 1"
+     },
+     "lease": [
+      0
+     ],
+     "due": "@today+26",
+     "amount": 620,
+     "status": "due"
+    },
+    {
+     "name": {
+      "en": "Rent - 12 Mill St, flat 2",
+      "pl": "Czynsz - ul. Młyńska 12, m. 2",
+      "de": "Miete - Mühlenstraße 12, Whg. 2",
+      "es": "Alquiler - Calle del Molino 12, 1.º B",
+      "it": "Affitto - Via del Mulino 12, int. 2"
+     },
+     "lease": [
+      1
+     ],
+     "due": "@today+26",
+     "amount": 740,
+     "status": "due"
+    },
+    {
+     "name": {
+      "en": "Rent - 5 Harbour Rd, office",
+      "pl": "Czynsz - ul. Portowa 5, biuro",
+      "de": "Miete - Hafenstraße 5, Büro",
+      "es": "Alquiler - Calle del Puerto 5, oficina",
+      "it": "Affitto - Via del Porto 5, ufficio"
+     },
+     "lease": [
+      2
+     ],
+     "due": "@today+26",
+     "amount": 1350,
+     "status": "due"
+    },
+    {
+     "name": {
+      "en": "Rent - 5 Harbour Rd, garage 2",
+      "pl": "Czynsz - ul. Portowa 5, garaż 2",
+      "de": "Miete - Hafenstraße 5, Garage 2",
+      "es": "Alquiler - Calle del Puerto 5, garaje 2",
+      "it": "Affitto - Via del Porto 5, garage 2"
+     },
+     "lease": [
+      3
+     ],
+     "due": "@today+26",
+     "amount": 90,
+     "status": "due"
+    }
+   ]
+  },
+  {
+   "key": "repairs",
+   "name": {
+    "en": "Repairs",
+    "pl": "Usterki",
+    "de": "Reparaturen",
+    "es": "Reparaciones",
+    "it": "Riparazioni"
+   },
+   "primary": {
+    "key": "name",
+    "name": {
+     "en": "Problem",
+     "pl": "Usterka",
+     "de": "Problem",
+     "es": "Problema",
+     "it": "Problema"
+    }
+   },
+   "fields": [
+    {
+     "key": "unit",
+     "name": {
+      "en": "Unit",
+      "pl": "Lokal",
+      "de": "Einheit",
+      "es": "Inmueble",
+      "it": "Unità"
+     },
+     "type": "link_row",
+     "to": "units"
+    },
+    {
+     "key": "tenant",
+     "name": {
+      "en": "Reported by",
+      "pl": "Zgłosił",
+      "de": "Gemeldet von",
+      "es": "Avisado por",
+      "it": "Segnalato da"
+     },
+     "type": "link_row",
+     "to": "tenants"
+    },
+    {
+     "key": "status",
+     "name": {
+      "en": "Status",
+      "pl": "Status",
+      "de": "Status",
+      "es": "Estado",
+      "it": "Stato"
+     },
+     "type": "single_select",
+     "options": [
+      {
+       "id": "new",
+       "label": {
+        "en": "New",
+        "pl": "Nowe",
+        "de": "Neu",
+        "es": "Nuevo",
+        "it": "Nuovo"
+       },
+       "color": "light-gray"
+      },
+      {
+       "id": "progress",
+       "label": {
+        "en": "In progress",
+        "pl": "W toku",
+        "de": "In Arbeit",
+        "es": "En curso",
+        "it": "In corso"
+       },
+       "color": "blue"
+      },
+      {
+       "id": "done",
+       "label": {
+        "en": "Done",
+        "pl": "Gotowe",
+        "de": "Erledigt",
+        "es": "Hecho",
+        "it": "Fatto"
+       },
+       "color": "green"
+      }
+     ]
+    },
+    {
+     "key": "due",
+     "name": {
+      "en": "Fix by",
+      "pl": "Termin naprawy",
+      "de": "Zu erledigen bis",
+      "es": "Reparar antes de",
+      "it": "Da riparare entro"
+     },
+     "type": "date"
+    },
+    {
+     "key": "notes",
+     "name": {
+      "en": "Notes",
+      "pl": "Uwagi",
+      "de": "Notizen",
+      "es": "Notas",
+      "it": "Note"
+     },
+     "type": "long_text"
+    }
+   ],
+   "rows": [
+    {
+     "name": {
+      "en": "Dripping tap in the kitchen",
+      "pl": "Cieknący kran w kuchni",
+      "de": "Tropfender Wasserhahn in der Küche",
+      "es": "Grifo que gotea en la cocina",
+      "it": "Rubinetto che perde in cucina"
+     },
+     "unit": [
+      0
+     ],
+     "tenant": [
+      0
+     ],
+     "status": "new",
+     "due": "@today+2"
+    },
+    {
+     "name": {
+      "en": "Heating does not get warm",
+      "pl": "Grzejnik nie grzeje",
+      "de": "Heizung wird nicht warm",
+      "es": "La calefacción no calienta",
+      "it": "Il riscaldamento non scalda"
+     },
+     "unit": [
+      1
+     ],
+     "tenant": [
+      1
+     ],
+     "status": "progress",
+     "due": "@today-1"
+    },
+    {
+     "name": {
+      "en": "Lamp in the stairwell",
+      "pl": "Lampa na klatce schodowej",
+      "de": "Lampe im Treppenhaus",
+      "es": "Lámpara de la escalera",
+      "it": "Lampada nelle scale"
+     },
+     "unit": [
+      0
+     ],
+     "status": "new",
+     "due": "@today+5"
+    },
+    {
+     "name": {
+      "en": "Garage door gets stuck",
+      "pl": "Brama garażowa się zacina",
+      "de": "Garagentor klemmt",
+      "es": "La puerta del garaje se atasca",
+      "it": "La porta del garage si blocca"
+     },
+     "unit": [
+      5
+     ],
+     "tenant": [
+      3
+     ],
+     "status": "progress",
+     "due": "@today+1"
+    },
+    {
+     "name": {
+      "en": "Paint the walls of the shop",
+      "pl": "Malowanie ścian w lokalu",
+      "de": "Wände im Laden streichen",
+      "es": "Pintar las paredes del local",
+      "it": "Imbiancare le pareti del negozio"
+     },
+     "unit": [
+      4
+     ],
+     "status": "progress",
+     "due": "@today+9"
+    },
+    {
+     "name": {
+      "en": "New lock on the office door",
+      "pl": "Nowy zamek w drzwiach biura",
+      "de": "Neues Schloss an der Bürotür",
+      "es": "Cerradura nueva en la oficina",
+      "it": "Serratura nuova per l'ufficio"
+     },
+     "unit": [
+      3
+     ],
+     "tenant": [
+      2
+     ],
+     "status": "done",
+     "due": "@today-8"
+    }
+   ]
+  }
+ ],
+ "pages": [
+  {
+   "label": {
+    "en": "Units",
+    "pl": "Lokale",
+    "de": "Einheiten",
+    "es": "Inmuebles",
+    "it": "Unità"
+   },
+   "icon": "Building2",
+   "list": "units",
+   "columns": [
+    "name",
+    "kind",
+    "area",
+    "rent",
+    "status"
+   ]
+  },
+  {
+   "label": {
+    "en": "Leases",
+    "pl": "Umowy najmu",
+    "de": "Mietverträge",
+    "es": "Contratos",
+    "it": "Contratti"
+   },
+   "icon": "FileText",
+   "list": "leases",
+   "columns": [
+    "name",
+    "tenant",
+    "unit",
+    "start",
+    "end",
+    "rent",
+    "status"
+   ],
+   "sort": [
+    {
+     "field": "end",
+     "desc": false
+    }
+   ]
+  },
+  {
+   "label": {
+    "en": "Rent payments",
+    "pl": "Czynsze",
+    "de": "Mietzahlungen",
+    "es": "Pagos de alquiler",
+    "it": "Pagamenti affitto"
+   },
+   "icon": "Wallet",
+   "list": "payments",
+   "columns": [
+    "name",
+    "lease",
+    "due",
+    "amount",
+    "status"
+   ],
+   "sort": [
+    {
+     "field": "due",
+     "desc": true
+    }
+   ]
+  },
+  {
+   "label": {
+    "en": "Repairs",
+    "pl": "Usterki",
+    "de": "Reparaturen",
+    "es": "Reparaciones",
+    "it": "Riparazioni"
+   },
+   "icon": "Wrench",
+   "template": "serwis-zgloszenia",
+   "map": {
+    "main": "repairs",
+    "status": "repairs.status",
+    "due": "repairs.due",
+    "title": "repairs.name"
+   }
+  },
+  {
+   "label": {
+    "en": "Tenants",
+    "pl": "Najemcy",
+    "de": "Mieter",
+    "es": "Inquilinos",
+    "it": "Inquilini"
+   },
+   "icon": "Users",
+   "list": "tenants",
+   "columns": [
+    "name",
+    "phone",
+    "email"
+   ]
+  }
+ ],
+ "menu": {
+  "label": {
+   "en": "Property",
+   "pl": "Nieruchomości",
+   "de": "Immobilien",
+   "es": "Inmuebles",
+   "it": "Immobili"
+  },
+  "icon": "Building2"
+ }
+}
