@@ -11,7 +11,7 @@ Runs the real engine (app_template_apply.py) and the real templates against an
 in-memory Baserow and a temp data dir: no server, no tenant.
     python3 backend/scripts/test_app_template_apply.py
 """
-import copy, json, os, shutil, sys, tempfile
+import copy, json, os, re, shutil, sys, tempfile
 _ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 if _ROOT not in sys.path:
     sys.path.insert(0, _ROOT)
@@ -262,6 +262,51 @@ r = ap.add_page_to_menu(TENANT, 'x_p1', 'Worker panel', 'UserCheck')
 s0 = _side()['sections']
 ok('menu: only SYSTEM sections -> a real one is created, the system one is untouched',
    r['created'] is True and s0[0]['subs'] == [] and s0[1]['id'] == r['sectionId'], s0)
+
+# ---- the colour of the menu: only for an empty workspace, and undone with the rest ----
+from backend import template_look as look  # noqa: E402
+_menu = os.path.join(sidebar_config_dir(TENANT, NS_DRAFT), 'full_config.json')
+_look = {'globalColor': 'teal', 'sidebarTone': 'dark', 'accentColor': 'orange'}
+_tpl = {**dict(TEMPLATES)['clinic'], 'look': _look}
+
+
+def _install(menu, fail_after=None):
+    fb = fresh()
+    with open(_menu, 'w') as f:
+        json.dump(menu, f)
+    try:
+        ap.apply(TENANT, APP, _tpl, fb, lang='en', me=ME, actor='t', fail_after=fail_after)
+    except ap.ApplyFailed as e:
+        return {**_side(), 'back': e.rolled_back}
+    return _side()
+
+
+_worn = {k: None for k in look.KEYS}
+s = _install({'sections': [], 'globalColor': None, 'accentColor': None, 'sidebarTone': 'tint'})
+ok('look: an empty workspace gets the colour of the template', {k: s.get(k) for k in _worn} == _look, s)
+s = _install({'sections': [{'id': 'sys_workspace', 'system': True, 'subs': []}]})
+ok('look: a system section does not count as a menu', s.get('globalColor') == 'teal')
+for name, menu in (('a colour', {'sections': [], 'globalColor': 'blue'}), ('an accent', {'sections': [], 'accentColor': 'red'}),
+                   ('the dark tone', {'sections': [], 'sidebarTone': 'dark'}),
+                   ('a section', {'sections': [{'id': 'x', 'label': 'Mine', 'subs': []}]})):
+    s = _install(menu)
+    ok(f'look: a workspace with {name} of its own keeps its look', {k: s.get(k) for k in look.KEYS} == {k: menu.get(k) for k in look.KEYS}, s)
+_was = {'sections': [], 'globalColor': None, 'sidebarTone': 'tint'}
+s = _install(_was, fail_after='menu')
+ok('look: undone with the rest', s.pop('back') and {k: v for k, v in s.items() if k != '_rev'} == _was, s)
+m = {'sections': []}
+note = look.put_on(m, _look)
+m['globalColor'] = 'red'
+look.take_off(m, note)
+ok('look: undo leaves a colour somebody chose since', m['globalColor'] == 'red')
+_js = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'frontend', 'src', 'components', 'sidebarColors.js'), encoding='utf-8').read()
+_ids = set(re.findall(r"\{ id: '([a-z]+)'", _js))
+_accents = set(re.findall(r"'([a-z]+)'", _js.split('ACCENT_COLOR_IDS = [')[1].split(']')[0]))
+for tid, tpl in TEMPLATES:
+    if tpl.get('look'):
+        ok(f'look: {tid} uses colours the panel has', tpl['look']['globalColor'] in _ids and tpl['look'].get('accentColor', 'teal') in _accents)
+ok('look: a wrong one is refused', all(look.problems(x) for x in ({}, 'teal', {'globalColor': '#fff'}, {'globalColor': 'teal', 'x': 1},
+                                                                    {'globalColor': 'teal', 'sidebarTone': 'pale'})))
 
 # ---- T2381: Baserow's short table lock is waited out, nothing else is retried ----
 from fastapi import HTTPException  # noqa: E402

@@ -38,7 +38,7 @@ from . import app_templates as at
 from . import template_compute as tc
 from . import template_files as tplfiles
 from . import template_layouts as tl
-from . import template_automations, template_pages, template_roles
+from . import template_automations, template_look, template_pages, template_roles
 from .atomic_json import write_json_atomic
 from .field_meta_schema import normalize_field_meta, validate_field_meta
 from .history_names import reserve_snapshot
@@ -175,6 +175,7 @@ def rollback(tenant_id, journal, ops):
                 doc = dict(stored)
                 doc['sections'] = [s for s in stored.get('sections') or []
                                    if not (isinstance(s, dict) and s.get('id') in sids)]
+                template_look.take_off(doc, journal.get('look'))
                 _write_sidebar(tenant_id, doc, stored)
         except (OSError, ValueError) as e:
             leftovers.append(f'menu sections {sorted(sids)} ({type(e).__name__})')
@@ -558,6 +559,7 @@ def apply(tenant_id, app_id, template, ops, *, lang='en', sample_rows=True, me=N
                     for m in plan['menus'] if subs[m['key']]]
         journal['sectionIds'] = [x['id'] for x in sections]
         journal['sectionId'] = journal['sectionIds'][0]
+        journal['look'] = template_look.put_on(doc, template.get('look'))
         checkpoint()
         doc['sections'] = list(doc.get('sections') or []) + sections
         _write_sidebar(tenant_id, doc, stored if isinstance(stored, dict) else None)
