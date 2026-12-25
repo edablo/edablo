@@ -15,9 +15,9 @@ starlette>=1.6.0,<2              # DIRECT import, not just a fastapi transitive:
 #                                  file's header warns about, where CI validates a stack nobody runs.
 psycopg2-binary>=2.9.12,<3       # PG driver: pg.py, audit.py, validate.py, tenant_context. Was installed by hand before this file existed; listed here for CI runners + fresh-machine installs (audit 2026-07-06)
 bcrypt>=4.2.0,<5                 # password hashing (auth.py) — was installed by hand, surfaced by CI (audit 2026-07-06)
-cryptography>=43.0.0,<44         # token encryption (crypto.py) — same story (audit 2026-07-06)
-requests>=2.32.3,<3              # Baserow HTTP client — same story (audit 2026-07-06)
-urllib3>=2.3.0,<3                # T2443: DIRECT import (outbound_http.py: connects to the address it checked), not just requests' transitive
+cryptography>=50.0.2,<52        # token encryption (crypto.py) — same story (audit 2026-07-06)
+requests>=2.33.0,<3              # Baserow HTTP client — same story (audit 2026-07-06)
+urllib3>=2.8.0,<3                # T2443: DIRECT import (outbound_http.py: connects to the address it checked), not just requests' transitive
 sentry-sdk[fastapi]>=2.63.0,<3
 openpyxl>=3.1.5,<4               # T27 table export -> XLSX
 ezdxf>=1.4.4,<2                  # T116 DXF attachment thumbnail (ezdxf native SVG render)

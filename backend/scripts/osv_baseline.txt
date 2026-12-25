@@ -15,29 +15,5 @@
 # regen keeps it -- a regen is not a review. Re-stamp one after
 # actually re-checking it: check_osv.py --reviewed <id> [<id>...]
 GHSA-4r6h-8v6p-xvw6   # reviewed:2026-09-20  xlsx: known advisory; judge it for your own installation.
-GHSA-537c-gmf6-5ccf   # reviewed:2026-09-06  cryptography: known advisory; judge it for your own installation.
 GHSA-5pgg-2g8v-p4x9   # reviewed:2026-09-20  xlsx: known advisory; judge it for your own installation.
-GHSA-6q48-6c7w-9gw2   # reviewed:2026-10-23  certifi: known advisory; judge it for your own installation.
-GHSA-79v4-65xg-pq4g   # reviewed:2026-09-06  cryptography: known advisory; judge it for your own installation.
-GHSA-8988-9cw3-xx77   # reviewed:2026-10-04  urllib3: known advisory; judge it for your own installation.
-GHSA-gc5v-m9x4-r6x2   # reviewed:2026-09-06  requests: known advisory; judge it for your own installation.
-GHSA-gh4c-6fx4-qh6g   # reviewed:2026-10-04  urllib3: known advisory; judge it for your own installation.
-GHSA-jwv3-5hgf-82ww   # reviewed:2026-09-06  cryptography: known advisory; judge it for your own installation.
-GHSA-m959-cc7f-wv43   # reviewed:2026-09-06  cryptography: known advisory; judge it for your own installation.
-GHSA-mf9v-mfxr-j63j   # reviewed:2026-09-19  urllib3: known advisory; judge it for your own installation.
-GHSA-qccp-gfcp-xxvc   # reviewed:2026-09-19  urllib3: known advisory; judge it for your own installation.
-GHSA-r6ph-v2qm-q3c2   # reviewed:2026-09-06  cryptography: known advisory; judge it for your own installation.
 GHSA-rr9w-vmjp-9cg9   # reviewed:2026-12-22  pillow: known advisory; judge it for your own installation.
-GHSA-vxq7-64xx-v4gw   # reviewed:2026-10-04  urllib3: known advisory; judge it for your own installation.
-PYSEC-2026-1284   # reviewed:2026-09-06  cryptography: known advisory; judge it for your own installation.
-PYSEC-2026-141   # reviewed:2026-09-19  urllib3: known advisory; judge it for your own installation.
-PYSEC-2026-142   # reviewed:2026-09-19  urllib3: known advisory; judge it for your own installation.
-PYSEC-2026-2141   # reviewed:2026-09-06  cryptography: known advisory; judge it for your own installation.
-PYSEC-2026-2275   # reviewed:2026-09-06  requests: known advisory; judge it for your own installation.
-PYSEC-2026-35   # reviewed:2026-09-06  cryptography: known advisory; judge it for your own installation.
-PYSEC-2026-3553   # reviewed:2026-09-06  cryptography: known advisory; judge it for your own installation.
-PYSEC-2026-3554   # reviewed:2026-09-06  cryptography: known advisory; judge it for your own installation.
-PYSEC-2026-4175   # reviewed:2026-10-04  urllib3: known advisory; judge it for your own installation.
-PYSEC-2026-4176   # reviewed:2026-10-04  urllib3: known advisory; judge it for your own installation.
-PYSEC-2026-4177   # reviewed:2026-10-04  urllib3: known advisory; judge it for your own installation.
-PYSEC-2026-4320   # reviewed:2026-10-23  certifi: known advisory; judge it for your own installation.
