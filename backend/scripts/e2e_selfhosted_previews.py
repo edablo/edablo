@@ -369,7 +369,10 @@ def main():
     check("a model that needs more memory fails with that reason", st.get("status") == "failed" and "memory" in st.get("error", ""), st)
     after = container("cad", "{{.State.StartedAt}} {{.RestartCount}}"), container("panel", "{{.State.StartedAt}} {{.RestartCount}}")
     check("...and neither the service nor the panel restarted", before == after, (before, after))
-    check("...and the converter still answers", s.post(PANEL + "/api/integrations/cad/test", timeout=60).json().get("ok"))
+    # The panel allows this test once per few seconds (429 in between), and the wait above has just
+    # used it: a job that ends quickly would meet the 429, not the converter (T2591).
+    check("...and the converter still answers", bool(wait("the converter answers after the failed job",
+          lambda: s.post(PANEL + "/api/integrations/cad/test", timeout=60).json().get("ok"), 60)))
     env_set(CAD_MEMORY="2g")
     up()
     s = owner()
