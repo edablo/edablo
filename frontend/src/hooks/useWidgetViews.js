@@ -102,6 +102,8 @@ export default function useWidgetViews(widget, widgetId, isDev = false, editView
       if (!viewId) return;
       writeRaw(storageKey(widgetId), viewId);
       setPersisted(viewId);
+      // T2613: the canvas around the widget has to know as well.
+      window.dispatchEvent(new CustomEvent('edablo:set-widget-view', { detail: { widgetId, viewId } }));
     },
     [widgetId],
   );

@@ -5,7 +5,7 @@
 // a finished resize persists (heightCap on the shown view, Fixed on an Auto field,
 // grid w/h). Moved verbatim; the canvas still owns heightOverrides, selection and
 // mergeAndSave and passes them in.
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { COLS, ROW_HEIGHT, MARGIN } from '../constants.js';
 import { fieldHeightModePatch } from '../utils/textSizes';
 import { activeViewIndex } from '../hooks/useWidgetViews';
@@ -21,6 +21,14 @@ export default function useCanvasResize({
   // it fired on a bare mousedown before any real drag). Purely local/visual,
   // cleared on release; carries no side effects (no panel, no store write).
   const [resizingId, setResizingId] = useState(null);
+  // T2613: a view switched by hand changes what the widget is (handles, double click,
+  // the view a column drag writes to), and the switch happens below this canvas.
+  const [viewSwitches, setViewSwitches] = useState(0);
+  useEffect(() => {
+    const bump = () => setViewSwitches(n => n + 1);
+    window.addEventListener('edablo:set-widget-view', bump);
+    return () => window.removeEventListener('edablo:set-widget-view', bump);
+  }, []);
   const layout = useMemo(() =>
     roleVisibleWidgets.map(w => {
       const isSH    = w.type === 'section_header';
@@ -41,14 +49,11 @@ export default function useCanvasResize({
       // T80: a data widget resizes on the SOUTH edge only (a vertical drag sets the
       // shown view's heightCap; horizontal is locked) and ONLY in Fixed-height
       // mode. Auto-height views fit their content, so vertical resize is locked
-      // there too -> no handles. Resolve the shown view like the render map below
-      // (selected widget -> editViewId; others -> view 0).
+      // there too -> no handles. The shown view comes from the renderer's resolver (T2613).
       let tableHandles = ['s'];
       if (isTable) {
         const hasEnv = Array.isArray(w.views) && w.views.length > 0;
-        const shownIdx = hasEnv
-          ? Math.max(0, w.views.findIndex(v => v.viewId === (selectedId === w.id ? editViewId : null)))
-          : 0;
+        const shownIdx = activeViewIndex(w, w.id, editMode, selectedId === w.id ? editViewId : null);
         const tc = hasEnv ? (w.views[shownIdx]?.typeConfig ?? {}) : (w.config ?? {});
         const vType = hasEnv ? (w.views[shownIdx]?.type) : 'table';
         // T80 S5: list/gallery default to Auto (fit content) when unset, matching
@@ -86,7 +91,9 @@ export default function useCanvasResize({
         resizeHandles: isMD ? (mdEmbedded && !mdAuto ? ['s'] : []) : isSH ? ['s'] : isTable ? tableHandles : ['s', 'e', 'w', 'se', 'sw'],
       };
     }),
-    [roleVisibleWidgets, heightOverrides, selectedId, editViewId, revertNonce, fullBleed]
+    // viewSwitches: activeViewIndex reads the choice from storage, so the memo needs telling
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [roleVisibleWidgets, heightOverrides, selectedId, editViewId, revertNonce, fullBleed, editMode, viewSwitches]
   );
 
   const onResizeStart = (rgl, old, cur) => {

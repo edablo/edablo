@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // components/canvasHelpers.js -- T2153: module-level helpers and the resize/placeholder CSS of
 // InterfaceCanvas, carved out of it (900/900 lines). Moved verbatim.
+import { activeViewIndex } from '../hooks/useWidgetViews';
 
 // T61: value-based reset signature for a widget's error boundary. Built from
 // the inputs that change when the widget is edited/fixed in the designer
@@ -18,16 +19,13 @@ export function _t61ResetKeys(w, editViewId) {
   ];
 }
 
-// Resolve the ACTIVE view.type of a multi-view ('data') widget: the currently
-// shown view when it's the selected/configuring widget, else its first
-// (index 0) view -- same resolution the `layout` memo and the per-widget
-// render map already do inline. Centralised here so the Gallery-only
-// exceptions (width resize, double-click-to-configure, resize-grab-selects)
-// share one lookup instead of three copies of the same index math.
+// The type of the view that is ON THE SCREEN in a multi-view ('data') widget, by
+// the renderer's own resolver (T2613). It used to be the first view unless the
+// widget was selected, so a gallery behind a table in the list ignored the
+// double click. Designer only.
 export function _shownViewType(w, selectedId, editViewId) {
   if (!w || !Array.isArray(w.views) || !w.views.length) return null;
-  const shownIdx = Math.max(0, w.views.findIndex(v => v.viewId === (selectedId === w.id ? editViewId : null)));
-  return w.views[shownIdx]?.type ?? null;
+  return w.views[activeViewIndex(w, w.id, true, selectedId === w.id ? editViewId : null)]?.type ?? null;
 }
 
 // A click / double-click that happened inside a PORTAL is not a click on this

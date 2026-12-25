@@ -135,17 +135,18 @@ export const isProgressBar = (base) => base?.chartType === 'progress';
 // absent from the allow-list cannot travel, and an excluded key takes everything
 // nested inside it along.
 
-/** Which key is this widget's format vocabulary keyed on? */
-export function formatTypeKey(w) {
+/** Which key is this widget's format vocabulary keyed on? `viewIdx` = the view on the
+ *  screen (activeViewIndex, T2613); utils/ stays free of the renderer, so the caller asks. */
+export function formatTypeKey(w, viewIdx = 0) {
   const views = Array.isArray(w?.views) ? w.views : null;
-  if (views && views.length) return views[0]?.type ?? w?.type ?? null;
+  if (views && views.length) return views[viewIdx]?.type ?? w?.type ?? null;
   return w?.type ?? null;
 }
 
-/** The object this widget's format lives in: the default view's typeConfig, else the flat config. */
-export function formatBase(w) {
+/** The object this widget's format lives in: that view's typeConfig, else the flat config. */
+export function formatBase(w, viewIdx = 0) {
   const views = Array.isArray(w?.views) ? w.views : null;
-  if (views && views.length) return views[0]?.typeConfig ?? {};
+  if (views && views.length) return views[viewIdx]?.typeConfig ?? {};
   return w?.config ?? {};
 }
 

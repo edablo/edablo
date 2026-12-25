@@ -14,7 +14,7 @@ import { peekReveal } from '../utils/revealRow';
 import { formatBase, formatTypeKey, pickWidgetFormat, applyableWidgetFormat } from '../utils/widgetFormat';   // T1246
 import { setPageActions, resetPageActions } from '../state/pageActions';
 import { usePageEditor } from '../hooks/usePageEditor';
-import { resolveWidgetViews } from '../hooks/useWidgetViews';
+import { activeViewIndex, resolveWidgetViews } from '../hooks/useWidgetViews';
 import Spinner from '../components/Spinner';
 import SectionedCanvas from '../components/SectionedCanvas';
 import ViewTabs from '../components/ViewTabs';
@@ -460,7 +460,8 @@ export default function InterfacePage() {
     }
     return out;
   }, [activeView]);
-  const _widgetFormat = (w) => pickWidgetFormat(formatBase(w), formatTypeKey(w));
+  const _shownIdx = (w) => activeViewIndex(w, w.id, true, configuring?.widgetId === w.id ? editViewId : null);   // T2613: the format of the view on the screen, not of the first one
+  const _widgetFormat = (w) => pickWidgetFormat(formatBase(w, _shownIdx(w)), formatTypeKey(w, _shownIdx(w)));
   const handleCopyFormat = (secId, wid) => {
     const w = _findSecWidget(secId, wid);
     if (!w) return;
@@ -469,7 +470,7 @@ export default function InterfacePage() {
     const size = (typeof w.w === 'number' && typeof w.h === 'number') ? { w: w.w, h: w.h } : null;
     // typeKey (view type for envelope widgets, widget type for flat ones) is what
     // the type-specific half of the allow-list is keyed on at paste time.
-    setFormatClipboard({ widgetType: w.type, typeKey: formatTypeKey(w), typeConfig: _widgetFormat(w), size });
+    setFormatClipboard({ widgetType: w.type, typeKey: formatTypeKey(w, _shownIdx(w)), typeConfig: _widgetFormat(w), size });
   };
   const handlePasteFormat = (secId, wid) => {
     if (!formatClipboard) return;
@@ -492,8 +493,8 @@ export default function InterfacePage() {
       // pasting a plain tile's format onto a coloured one now clears the colours.
       // Resolved per TARGET, because the type-specific half only applies when source
       // and target are the same view/widget type.
-      const fmt = applyableWidgetFormat(formatClipboard.typeConfig, formatClipboard.typeKey, formatTypeKey(tw), formatBase(tw));   // T2209: target base -> nested progress keys merge into its own `progress`
-      if (Array.isArray(tw.views) && tw.views.length) onSectionUpdateWidgetViewTypeConfig(secId, tid, 0, fmt);
+      const fmt = applyableWidgetFormat(formatClipboard.typeConfig, formatClipboard.typeKey, formatTypeKey(tw, _shownIdx(tw)), formatBase(tw, _shownIdx(tw)));   // T2209: target base -> nested progress keys merge into its own `progress`
+      if (Array.isArray(tw.views) && tw.views.length) onSectionUpdateWidgetViewTypeConfig(secId, tid, _shownIdx(tw), fmt);
       else onSectionUpdateWidgetConfig(secId, tid, { ...(tw.config ?? {}), ...fmt });
     }
     // T18: size rides along with formatting (opt A). One compacting layout pass for
