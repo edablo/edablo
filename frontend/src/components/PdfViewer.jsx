@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import { freshFileUrl } from '../state/fileLinks';   // T2615: a document left open longer than its link
 import { useState, useEffect, useLayoutEffect, useRef, useCallback, useMemo } from 'react';
 import { attachPinch } from '../utils/pinchZoom.js';   // T1337
 import { safePdfSrc } from '../utils/safeUrl';   // T2491
@@ -409,8 +410,8 @@ export default function PdfViewer({ src: givenSrc, data = null, fileName = 'docu
         <button title="Rotate" style={btn} onClick={() => setRotation((r) => (r + 90) % 360)}><RotateCw size={16} /></button>
         <span style={sep} />
         <button title="Search (Ctrl+F)" style={btn} onClick={() => { setFindOpen((v) => !v); setTimeout(() => findInputRef.current && findInputRef.current.focus(), 0); }}><Search size={16} /></button>
-        <button title="Print" style={btn} onClick={() => printPdf(src)}><Printer size={16} /></button>
-        <button title="Download" style={btn} onClick={() => downloadPdf(src, fileName)}><Download size={16} /></button>
+        <button title="Print" style={btn} onClick={() => printPdf(freshFileUrl(src))}><Printer size={16} /></button>
+        <button title="Download" style={btn} onClick={() => downloadPdf(freshFileUrl(src), fileName)}><Download size={16} /></button>
         <button title="Fullscreen" style={btn} onClick={toggleFull}><Maximize2 size={16} /></button>
 
         {findOpen && (

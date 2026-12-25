@@ -22,9 +22,9 @@
 # without the env update never bricks file serving. A self-hosted installation
 # (EDABLO_MODE=single) does not start without the key: bootstrap.check_env (T2356).
 #
-# exp is QUANTIZED to half-TTL windows so repeated mints inside a window yield
+# exp is QUANTIZED to quarter-TTL windows so repeated mints inside a window yield
 # a byte-identical URL -> the browser cache keyed by full URL keeps working
-# across row refetches. Tokens are therefore valid for TTL/2 .. TTL.
+# across row refetches. Tokens are therefore valid for 3/4 TTL .. TTL (45..60 min).
 import base64
 import hashlib
 import hmac
@@ -34,7 +34,8 @@ import re
 import threading
 import time
 
-_DEFAULT_TTL = 24 * 3600          # seconds; override with FILE_TOKEN_TTL
+_DEFAULT_TTL = 3600               # seconds; override with FILE_TOKEN_TTL. T2615 (the maintainer, 2026-12-25): was 24 h.
+                                  # An open page asks for new links itself (frontend/src/state/fileLinks.js).
 
 
 def _key() -> bytes | None:
@@ -78,14 +79,14 @@ def _sig_for(name: str, tenant_id: str, exp: int, key: bytes) -> str:
 
 def mint(name: str, tenant_id: str, ttl: int | None = None):
     """(sig, exp) for this name+tenant, or None when no key is configured or
-    the inputs are unusable. exp = end of the SECOND next half-TTL window,
+    the inputs are unusable. exp = end of the FOURTH next quarter-TTL window,
     so the pair is stable inside a window (browser-cache friendly) and every
-    token lives at least TTL/2 and at most TTL seconds."""
+    token lives at least 3/4 TTL and at most TTL seconds."""
     key = _key()
     if key is None or not name or not tenant_id:
         return None
-    window = max(1, (ttl or _ttl()) // 2)
-    exp = (int(time.time()) // window + 2) * window
+    window = max(1, (ttl or _ttl()) // 4)
+    exp = (int(time.time()) // window + 4) * window
     return _sig_for(str(name), str(tenant_id), exp, key), exp
 
 
@@ -104,6 +105,16 @@ def verify(name: str, tenant_id: str, sig: str, exp) -> bool:
         return False
     expected = _sig_for(str(name), str(tenant_id), exp_i, key)
     return hmac.compare_digest(expected, str(sig))
+
+
+def cache_control(exp) -> str:
+    """Cache-Control of a file answer: the browser keeps its copy as long as the link
+    lives and no longer (T2615), so a link that ran out is not answered from the disk."""
+    try:
+        left = int(exp) - int(time.time())
+    except (TypeError, ValueError):   # grace mode: no link at all
+        left = _ttl()
+    return "private, max-age=%d" % max(0, min(left, _ttl()))
 
 
 # ── payload enrichment (S1) ──────────────────────────────────────

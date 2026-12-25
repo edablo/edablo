@@ -104,7 +104,7 @@ How a program sends it: the header `Authorization` with the value `Bearer edpat_
 A program writes a comment in two steps, so that it can show the person who will be notified before anything is sent.
 
 1. `POST /api/comments/preview` with `table_id`, `row_id`, `text` and, if needed, `mention` (a list of names or e-mails) and `parent_comment_id` (the comment it answers). The answer is the comment as it will look, the people who get a notification (`notify`) and the people who are mentioned but get none (`silent`), because they cannot open the record or their account is off. Nothing is saved.
-2. `POST /api/comments/send` with the same values and `notify`, the list of logins from the first answer. When other people would be notified by now, the answer is 409 and nothing is saved.
+2. `POST /api/comments/send` with the same values and `notify`, the list of `login` values from the first answer. For an owner a `login` is the e-mail of the person, for everybody else a neutral key such as `p-3f…`, the same in history and comments. When other people would be notified by now, the answer is 409 and nothing is saved.
 
 `GET /api/comments?table_id=…&row_id=…` reads the comments of a record. The comment stands under the name of the token's person. The text is plain text of at most 4000 characters and mentions at most 20 people. One token can send 30 comments an hour. A token cannot edit, resolve or delete a comment.
 
@@ -171,7 +171,7 @@ The key cannot read tables. It works only at the address of the workspace where 
 
 ## Links to files
 
-The address of a file or a picture from the panel works only for a limited time, normally up to 24 hours. Do not store such an address in another program or on a web page. Let the program read the record again when it needs the file.
+The address of a file or a picture from the panel works for at most 1 hour. Do not store such an address in another program or on a web page. Let the program read the record again when it needs the file.
 
 ## If a token leaked
 

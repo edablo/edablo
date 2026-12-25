@@ -17,6 +17,8 @@ import WidgetFrame from '../../components/WidgetFrame';
 import WidgetHeader from '../../components/WidgetHeader';   // T1053 S9
 import { HEADING_SIZE } from '../../utils/textSizes';   // T2182
 import { useImageDomains, proxiedImageSrc } from '../../utils/imageDomains';
+import { fileTokenQS } from '../../utils/attachmentThumb';   // T2615
+import { useFileLinks } from '../../hooks/useFileLinks';
 import { safeHref } from '../../utils/safeUrl';
 
 // Build the served URL for an image config (single source — reused by the config
@@ -24,8 +26,7 @@ import { safeHref } from '../../utils/safeUrl';
 export function resolveImageSrc(config = {}) {
   if (config.srcMode === 'upload' && config.fileName) {
     // T137: config GET mints fileSig/fileExp for config-stored images.
-    const tok = (config.fileSig && config.fileExp)
-      ? `&sig=${encodeURIComponent(config.fileSig)}&exp=${encodeURIComponent(config.fileExp)}` : '';
+    const tok = fileTokenQS({ name: config.fileName, sig: config.fileSig, exp: config.fileExp });
     return `/api/file?name=${encodeURIComponent(config.fileName)}&inline=true&mime_type=${encodeURIComponent(config.mimeType || 'image/png')}${tok}`;
   }
   return (config.src || '').trim();
@@ -39,6 +40,7 @@ export const IMAGE_LOAD_ERROR = 'This image could not be loaded.';
 export const IMAGE_LINK_HINT = 'Images from other websites may be blocked. Ask the workspace owner to allow the website under Workspace > API access, use Copy into edablo in the widget settings, or upload the file.';
 
 export default function ImageWidget({ config = {} }) {
+  useFileLinks();   // T2615
   const domains = useImageDomains();   // T2385: sites the owner allows -> served through our server
   const src   = proxiedImageSrc(resolveImageSrc(config), domains);
   const fit   = config.fit === 'cover' ? 'cover' : 'contain';

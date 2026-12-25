@@ -5,6 +5,8 @@ import { readClipboardWidgets } from '../utils/storage';
 import { apiGet, apiPost } from '../api/client';
 import { useDraft } from '../context/DraftContext';
 import { usePageHistory } from './usePageHistory';
+import { noteFileLinks } from '../state/fileLinks';   // T2615
+import { withDraft } from '../state/interfaceView';
 import { loadPageConfig } from '../state/pageConfigPrefetch';   // T1580: builds the URL and takes the prefetch when it matches
 import { registerPageSaveFlush } from '../state/pendingPageSave';
 import { createPageSaveQueue } from '../state/pageSaveQueue';
@@ -134,6 +136,7 @@ export function usePageEditor(pageId, editMode = false, user = null, initialView
     setLoading(true);
     loadPageConfig(pageId, (u) => apiGet(u, { cache: 'no-cache' }))   // T1580: 'no-cache' STORES and revalidates (the blanket 'no-store' would keep the browser from ever sending If-None-Match); the prefetch is used only when its URL matches exactly
       .then(data => {
+        noteFileLinks(data, { path: withDraft(`/api/page-config/${encodeURIComponent(pageId)}`) });   // T2615: the prefetch does not pass api/client
         data = normalizeLegacyFullBleed(data);
         // T1767: reset on a fresh load. Both pages count revisions separately,
         // so A's number is a VALID-looking base for B -- carrying it across would

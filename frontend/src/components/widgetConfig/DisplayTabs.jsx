@@ -42,6 +42,7 @@ import TimelineDisplayCfg from "./viewDisplayCfgs/TimelineDisplayCfg";
 import GridChromeCfg from "./viewDisplayCfgs/GridChromeCfg";   // T1140
 import HierarchyCfg from "./viewDisplayCfgs/HierarchyCfg";   // T2085
 import { IMAGE_LOAD_ERROR, IMAGE_LINK_HINT } from "../../widgets/Image";   // T2180
+import { fileTokenQS } from '../../utils/attachmentThumb';   // T2615
 import { useImageDomains, proxiedImageSrc } from '../../utils/imageDomains';
 
 const DECIMAL_OPTS_CFG = [
@@ -330,7 +331,7 @@ function ImageDisplayCfg({c,ch}){
   const inputRef=useRef(null);
   const mode = c.srcMode ?? (c.src ? 'url' : 'upload');
   const preview = mode==='upload' && c.fileName
-    ? `/api/file?name=${encodeURIComponent(c.fileName)}&inline=true&mime_type=${encodeURIComponent(c.mimeType||'image/png')}${(c.fileSig&&c.fileExp)?`&sig=${encodeURIComponent(c.fileSig)}&exp=${encodeURIComponent(c.fileExp)}`:''}`
+    ? `/api/file?name=${encodeURIComponent(c.fileName)}&inline=true&mime_type=${encodeURIComponent(c.mimeType||'image/png')}${fileTokenQS({name:c.fileName,sig:c.fileSig,exp:c.fileExp})}`
     : proxiedImageSrc((c.src||'').trim(), imgDomains);
 
   async function doUpload(file){

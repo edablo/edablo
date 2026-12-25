@@ -220,7 +220,9 @@ check("P4 payload: foreign table -> tableId/tableName None, no client fields",
 # ── point 5 ──────────────────────────────────────────────────────────────
 _th = open(os.path.join(_ROOT, "backend", "router_thumbnail.py"), encoding="utf-8").read()
 check("P5 thumbnail/preview: no shared-cache header left", "public, max-age" not in _th
-      and _th.count('"Cache-Control": "private, max-age=86400"') == 2)
+      and _th.count('"Cache-Control": _ft.cache_control(exp)') == 2)   # T2615: as long as the link lives
+from backend.file_tokens import cache_control  # noqa: E402
+check("P5 that header is always private", all(cache_control(x).startswith("private, max-age=") for x in ("", None, 0, 4102444800)))
 
 print("\n%d passed, %d failed" % (len(PASS), len(FAIL)))
 sys.exit(1 if FAIL else 0)

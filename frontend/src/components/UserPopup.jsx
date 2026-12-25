@@ -3,6 +3,7 @@
 // Fixed positioning → widoczny niezależnie od rozmiarów/overflow sidebara
 // View As przeniesione do Topbar
 
+import { freshFileUrl } from '../state/fileLinks';   // T2615
 import { useEffect, useRef } from "react";
 import { LogOut, Settings2, History } from 'lucide-react';
 import { useAuth }  from "../context/AuthContext";
@@ -71,7 +72,7 @@ export default function UserPopup({ user, C, anchorRect, onClose, onOpenSettings
       <div className="px-3 py-2.5" style={{ borderBottom: `1px solid ${C.border}` }}>
         <div className="flex items-center gap-2">
           {user.avatarUrl
-            ? <img src={user.avatarUrl} alt={user.initials ?? '?'} style={{ width:28, height:28, borderRadius:'50%', objectFit:'cover', flexShrink:0 }} />
+            ? <img src={freshFileUrl(user.avatarUrl)} alt={user.initials ?? '?'} style={{ width:28, height:28, borderRadius:'50%', objectFit:'cover', flexShrink:0 }} />
             : <div className="text-2xs" style={{ width:28, height:28, borderRadius:'50%', background:'var(--accent)', display:'flex', alignItems:'center', justifyContent:'center', fontWeight:700, color:'var(--accent-fg)' /* edablo-lint-allow-literal (white initials on accent) */, flexShrink:0 }}>{user.initials ?? '?'}</div>
           }
           <p className="text-xs font-semibold" style={{ color: P.text }}>{user.name}</p>

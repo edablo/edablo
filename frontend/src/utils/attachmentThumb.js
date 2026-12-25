@@ -6,6 +6,8 @@
 // Baserow internal `name` often lacks an extension, so DXF is detected from
 // visible_name / mime and the backend receives an explicit mime hint.
 import { useState, useEffect } from 'react';
+import { freshLink } from '../state/fileLinks';   // T2615
+import { useFileLinks } from '../hooks/useFileLinks';
 
 const q = encodeURIComponent;
 
@@ -13,9 +15,12 @@ const q = encodeURIComponent;
 // per-tenant sig/exp stamped on every attachment object by the backend; every
 // /api/file + /api/thumbnail URL must carry them or the proxy will reject the
 // request once enforcement goes hard (grace-window logs WARN until then).
+// T2615: a link lives at most an hour, so the newest one of this file is used, not
+// necessarily the one the caller's (older) row carries.
 export function fileTokenQS(file) {
   if (!file || !file.sig || !file.exp) return '';
-  return `&sig=${q(file.sig)}&exp=${q(file.exp)}`;
+  const l = freshLink(file);
+  return `&sig=${q(l.sig)}&exp=${q(l.exp)}`;
 }
 
 export function isDxfAttachment(file) {
@@ -186,6 +191,7 @@ export function attachmentThumbUrl(file) {
 // caller must pass the token (sig/exp) from the file object it was served.
 export function postStepThumbnail(fileName, dataUrl, tok) {
   if (!fileName || !dataUrl) return;
+  const link = tok && tok.sig ? freshLink({ name: fileName, ...tok }) : null;   // T2615
   fetch('/api/thumbnail/capture', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -193,8 +199,8 @@ export function postStepThumbnail(fileName, dataUrl, tok) {
     body: JSON.stringify({
       name: fileName,
       image: dataUrl,
-      sig: (tok && tok.sig) || '',
-      exp: (tok && tok.exp != null) ? String(tok.exp) : '',
+      sig: link?.sig || '',
+      exp: link?.exp != null ? String(link.exp) : '',
     }),
   })
     .then((r) => {
@@ -210,6 +216,7 @@ export function postStepThumbnail(fileName, dataUrl, tok) {
 // (STEP before its client-capture) reloads once the thumbnail exists. Callers pass
 // the returned url as both the img `src` and `key` so it remounts on the bump.
 export function useAttachmentThumb(file) {
+  useFileLinks();   // T2615
   const base = attachmentThumbUrl(file);
   const name = file && file.name;
   const [v, setV] = useState(0);

@@ -598,7 +598,7 @@ def get_thumbnail(
         raise HTTPException(404, "No thumbnail of this file")
     path, media, raw = res
     headers = {
-        "Cache-Control": "private, max-age=86400",
+        "Cache-Control": _ft.cache_control(exp),
         # T1418: keep the browser from re-interpreting these bytes as a type
         # nobody served. Absent from the whole backend before this ticket.
         "X-Content-Type-Options": "nosniff",
@@ -710,5 +710,5 @@ def get_office_preview(
 
     return FileResponse(
         dest, media_type="application/pdf",
-        headers={"Cache-Control": "private, max-age=86400"},
+        headers={"Cache-Control": _ft.cache_control(exp)},
     )

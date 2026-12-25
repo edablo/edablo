@@ -9,9 +9,12 @@
 // Fetches /api/audit/record on mount; auto-refreshes on SSE update for this record.
 //
 // Actor resolution: audit_log.actor stores the LOGIN (e.g. "jan"), not the display
-// name. /api/auth/users-map returns {login -> {name, avatarUrl}} so we can resolve
+// name (T2617: for everybody but the owner a neutral key instead of the login, the same
+// key in both answers). /api/auth/users-map returns {key -> {name, avatarUrl}} so we can resolve
 // to the full display name and photo at render time — rename-resilient.
 
+import { freshFileUrl } from '../../state/fileLinks';   // T2615
+import { useFileLinks } from '../../hooks/useFileLinks';
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { History, ChevronDown, Lock, Search, X } from 'lucide-react';
 import { usePageSSE } from '../../hooks/usePageSSE';
@@ -175,8 +178,11 @@ function LinkDiff({ fname, added, removed }) {
 
 /** Avatar circle: photo if available, coloured initials fallback.
  *  Exported for reuse by CommentsWidget (T36) — same author-resolution UI. */
-export function ActorAvatar({ displayName, avatarUrl }) {
-  const [imgError, setImgError] = useState(false);
+export function ActorAvatar({ displayName, avatarUrl: servedUrl }) {
+  useFileLinks();   // T2615
+  const avatarUrl = freshFileUrl(servedUrl);
+  const [failedUrl, setFailedUrl] = useState(null);
+  const imgError = failedUrl === avatarUrl;
   const ini   = _initials(displayName);
   const color = _hashColor(displayName);
 
@@ -186,7 +192,7 @@ export function ActorAvatar({ displayName, avatarUrl }) {
         src={avatarUrl}
         alt={displayName}
         title={displayName}
-        onError={() => setImgError(true)}
+        onError={() => setFailedUrl(avatarUrl)}
         style={{
           width: 24, height: 24, borderRadius: '50%',
           objectFit: 'cover', display: 'block', flexShrink: 0,
@@ -216,7 +222,7 @@ function EntryRow({ entry, userMap = {}, fieldTitles = {} }) {
   // entry.actor = login key (e.g. "jan"); resolve to display name + avatar via userMap
   const login      = entry.actor || 'system';
   const resolved   = userMap[login] || {};
-  const displayName = resolved.name || login;   // fallback: show raw login if not in map
+  const displayName = resolved.name || entry.actor_name || login;   // T2617: actor may be a neutral key; the server sends the name of people not in the map
   const avatarUrl  = resolved.avatarUrl || null;
   const changes    = entry.changes || {};
 
@@ -411,7 +417,7 @@ export default function HistoryWidget({ tableId, rowId, pageId = null, config = 
     const ACT = { create: 'created', update: 'updated', delete: 'deleted' };
     return entries.filter(e => {
       const login = e.actor || 'system';
-      if ((userMap[login]?.name || login).toLowerCase().includes(q)) return true;
+      if ((userMap[login]?.name || e.actor_name || login).toLowerCase().includes(q)) return true;
       if ((ACT[e.action] || e.action || '').toLowerCase().includes(q)) return true;
       const changes = e.changes || {};
       for (const [fkey, diff] of Object.entries(changes)) {

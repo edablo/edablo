@@ -686,7 +686,7 @@ def proxy_file(
         media_type=content_type,
         headers={
             "Content-Disposition": disposition,
-            "Cache-Control": "private, max-age=3600",
+            "Cache-Control": _ft.cache_control(exp),
             # T1418: without this the allow-list above can be undone by the
             # browser itself -- an octet-stream body that "looks like" HTML is
             # sniffed as HTML by some engines, which is exactly the document

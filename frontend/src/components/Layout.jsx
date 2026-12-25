@@ -12,6 +12,7 @@ import { getMenu } from "../api/system";   // T105: single-flight, so this share
 import { useTranslation } from "react-i18next";
 import { useAppSSE } from "../hooks/useAppSSE";
 import { resumeActiveJobs } from "../state/jobWatcher";   // T1116 S3
+import { useFileLinkRenewal } from "../hooks/useFileLinks";   // T2615
 import { CONNECTION_RESTORED } from "../hooks/useAppSSE";   // T1116 S6
 import Sidebar from "./Sidebar";
 import Topbar  from "./Topbar";
@@ -77,6 +78,7 @@ export default function Layout({ children }) {
   useEscapeKey(() => setSideOpen(false), sideOpen);          // T711: Escape closes the drawer (tablets with a keyboard)
   const [collapsed, setCollapsed] = useState(readCollapsed);  // desktop collapse (persisted)
   const [sidebarDraft, setSidebarDraft] = useState(null);     // live preview from setup modal
+  useFileLinkRenewal();   // T2615
   useAppSSE();   // sets up the global SSE stream (app-level events)
   // T1116 S3: a batch write outlives the tab that started it. On mount we pick
   // up anything still running (so the pill reappears after a refresh) and, more

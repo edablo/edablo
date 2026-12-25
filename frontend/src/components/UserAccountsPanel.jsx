@@ -3,6 +3,7 @@
 // Owner-only user management. Edit modal: avatar · name · email · role.
 // Danger zone (vertical list with icons): New invite link · Deactivate · Delete.
 // Password management is handled exclusively via invite/reset links — no owner-set passwords.
+import { freshFileUrl } from '../state/fileLinks';   // T2615
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import portal from '../utils/portal';
 import {
@@ -783,7 +784,7 @@ export default function UserAccountsPanel({ selfEmail }) {
                   outline: u.online ? '3px solid var(--success)' : 'none', outlineOffset: 2,
                 }}>
                   {u.avatarUrl
-                    ? <img src={u.avatarUrl} alt="" loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                    ? <img src={freshFileUrl(u.avatarUrl)} alt="" loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                     : <span className="text-xs" style={{ fontWeight: 600, color: 'var(--fg-faint)' }}>
                         {(u.name || u.email || '?').slice(0, 1).toUpperCase()}
                       </span>}

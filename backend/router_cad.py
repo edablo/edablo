@@ -23,6 +23,7 @@ from fastapi import APIRouter, Query, HTTPException, Depends
 from fastapi.responses import FileResponse
 
 from .deps import get_current_user
+from .file_tokens import cache_control
 from .pg import pg_connect, PgError
 from .router_thumbnail import _check_thumb_token
 from . import cad_derivative as cd
@@ -112,8 +113,8 @@ def derivative_file(
             path, media_type="model/gltf-binary",
             headers={
                 # private: the URL carries a tenant-bound token, the bytes are a client's
-                # model. The key changes with the file's content, so a day is safe.
-                "Cache-Control": "private, max-age=86400",
+                # model. Kept as long as the link lives (T2615).
+                "Cache-Control": cache_control(exp),
                 "X-Content-Type-Options": "nosniff",
             },
             stat_result=os.stat(path),

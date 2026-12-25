@@ -15,7 +15,7 @@ import { ChevronLeft, ChevronRight, Download, X, File, FileText, ZoomIn, ZoomOut
 import useEscapeKey from '../hooks/useEscapeKey';
 import PdfViewer from './LazyPdfViewer.jsx';   // T1448: pdfjs loads when a PDF is opened, not on every page
 import LazyCadViewer from '../widgets/CadViewer/LazyCadViewer.jsx';
-import { useAttachmentThumb, officePreviewUrl, isPreviewOff } from '../utils/attachmentThumb.js';
+import { useAttachmentThumb, officePreviewUrl, isPreviewOff, fileTokenQS } from '../utils/attachmentThumb.js';
 import { readTextHead, TEXT_HEAD_BYTES } from '../utils/readTextHead';
 import { attachPinch } from '../utils/pinchZoom.js';   // T1337
 import { isDrawingType, isPictureFile } from '../utils/pictureFile';   // T2536
@@ -93,8 +93,7 @@ const proxyUrl = (file, inline = false, thumb = false) => {
   if (file.mime_type) params.set('mime_type', file.mime_type);
   if (inline) params.set('inline', 'true');
   if (thumb) params.set('thumb', 'true');
-  if (file.sig && file.exp) { params.set('sig', file.sig); params.set('exp', String(file.exp)); }  // T137
-  return `/api/file?${params}`;
+  return `/api/file?${params}${fileTokenQS(file)}`;   // T137; T2615: the newest link
 };
 
 // Open/download via proxy in new tab (works cross-origin, handles auth)
@@ -296,13 +295,12 @@ function zoomedView(v, targetScale, cx, cy) {
   return { scale: next, x: cx - (cx - v.x) * ratio, y: cy - (cy - v.y) * ratio };
 }
 
-function ZoomableImage({ file, label }) {
+function ZoomableImage({ file, label, src: imgSrc }) {
   const [imgError, setImgError] = useState(false);
   const [view, setView] = useState({ scale: IMG_MIN_SCALE, x: 0, y: 0 });
   const [isDragging, setIsDragging] = useState(false);
   const containerRef = useRef(null);
   const dragRef = useRef(null);
-  const imgSrc = proxyUrl(file);
 
   // Native (non-passive) wheel listener: React's synthetic onWheel is passive by
   // default, so preventDefault() there can't reliably stop the browser's own
@@ -453,12 +451,16 @@ function ZoomableImage({ file, label }) {
 function PreviewContent({ file }) {
   const cat   = MIME_CAT(file.mime_type, file.visible_name || file.name);
   const label = file.visible_name || file.name || 'File';
-  const imgSrc = proxyUrl(file);
+  // T2615: the address a viewer opened stays the same while it is open -- a renewed link
+  // must not start a film, a document or a 3D model from the beginning.
+  const [imgSrc] = useState(() => proxyUrl(file));
+  const [inlineSrc] = useState(() => proxyUrl(file, true));
+  const [officeSrc] = useState(() => officePreviewUrl(file));
 
-  if (cat === 'image') return <ZoomableImage key={imgSrc} file={file} label={label} />;
+  if (cat === 'image') return <ZoomableImage key={imgSrc} file={file} label={label} src={imgSrc} />;
 
   if (cat === 'cad') return (
-    <LazyCadViewer url={proxyUrl(file, true)} name={label} fileName={file.name}
+    <LazyCadViewer url={inlineSrc} name={label} fileName={file.name}
       fileSig={file.sig} fileExp={file.exp}
       size={file.size} downloadUrl={proxyUrl(file, false)} />
   );
@@ -467,12 +469,12 @@ function PreviewContent({ file }) {
     if (isPreviewOff('office')) return <NoPreview label={label}
       text="Previews of Office files are switched off in this installation. Download the file to open it."
       hint="For the person who runs the server: add office to COMPOSE_PROFILES in .env. See Workspace, Integrations." />;
-    const src = officePreviewUrl(file);
+    const src = officeSrc;
     if (src) return <PdfViewer src={src} fileName={label}
       errorText="This document could not be shown. Download the file to open it." />;
   }
 
-  if (cat === 'pdf') return <PdfViewer src={proxyUrl(file, true)} fileName={label} />;
+  if (cat === 'pdf') return <PdfViewer src={inlineSrc} fileName={label} />;
 
   if (cat === 'video') return (
     <video controls src={imgSrc}
@@ -716,7 +718,7 @@ export default function FilePreviewModal({ files = [], initialIndex = 0, onClose
         {/* Preview + filename */}
         <div style={{ flex:1, display:'flex', flexDirection:'column', minWidth:0 }}>
           <div style={{ flex:1, minHeight:0, display:'flex', alignItems:'center', justifyContent:'center', padding:'12px 16px', overflow:'hidden' }}>
-            <PreviewContent file={file}/>
+            <PreviewContent key={file.name} file={file}/>
           </div>
           <div style={{ flexShrink:0, padding:'8px 16px', background:'rgba(0,0,0,0.45)', borderTop:'1px solid rgba(255,255,255,0.07)', display:'flex', alignItems:'center', gap:8 }}>
             <span className="text-sm" style={{ flex:1, color:'#f3f4f6', fontWeight:500, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{label}</span>

@@ -30,10 +30,27 @@ check("mint returns (sig, exp)", isinstance(tok, tuple) and len(tok) == 2)
 sig, exp = tok
 check("valid token verifies", ft.verify(NAME, "northwind", sig, exp))
 
-# exp lifetime: at least TTL/2, at most TTL ahead
-ttl = 24 * 3600
+# T2615: a link lives 45 to 60 minutes, whatever the moment it was made; then it is refused
+ttl = 3600
 now = int(time.time())
-check("exp within (TTL/2, TTL]", now + ttl // 2 <= exp <= now + ttl + 5)
+check("exp within [3/4 TTL, TTL]", now + ttl * 3 // 4 - 5 <= exp <= now + ttl + 5)
+_clock = time.time
+lives = []
+try:
+    for start in range(1_790_000_000, 1_790_000_000 + 3600, 97):
+        ft.time.time = lambda: start
+        s_, e_ = ft.mint(NAME, "northwind")
+        ft.time.time = lambda: start + 44 * 60
+        early = ft.verify(NAME, "northwind", s_, e_)
+        ft.time.time = lambda: start + 3600
+        lives.append((early, ft.verify(NAME, "northwind", s_, e_)))
+        cc = ft.cache_control(e_)
+finally:
+    ft.time.time = _clock
+check("moved clock: opens after 44 minutes, refused after 60", set(lives) == {(True, False)})
+check("moved clock: the browser keeps no copy of a dead link", cc == "private, max-age=0")
+check("the browser keeps a copy as long as the link lives", 0 < int(ft.cache_control(exp).split("=")[1]) <= 3600)
+check("a link without exp (grace mode) is cached for one life", ft.cache_control("") == "private, max-age=3600")
 
 # window-stable: immediate re-mint yields the identical pair (browser cache)
 tok2 = ft.mint(NAME, "northwind")

@@ -10,6 +10,7 @@
 // Data: GET /api/roles (config) + GET /api/provision/users (counts + per-role
 // lists). Save: PUT /api/roles -> setRolesConfig() refreshes every picker/badge
 // app-wide without a reload.
+import { freshFileUrl } from '../state/fileLinks';   // T2615
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Tags, Plus, Loader2, AlertTriangle, X, RotateCcw, ChevronRight, Users, GripVertical } from 'lucide-react';
@@ -201,7 +202,7 @@ export default function RolesPage() {
                     <span style={{ width: 22, height: 22, borderRadius: '50%', flexShrink: 0, overflow: 'hidden',
                                    background: 'var(--surface-2, #e5e7eb)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
                       {u.avatarUrl
-                        ? <img src={u.avatarUrl} alt="" loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                        ? <img src={freshFileUrl(u.avatarUrl)} alt="" loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                         : <span className="text-2xs" style={{ fontWeight: 600, color: 'var(--fg-muted)' }}>{(u.name || u.email || '?').slice(0, 1).toUpperCase()}</span>}
                     </span>
                     <span className="text-2xs truncate" style={{ color: 'var(--fg)' }}>{u.name || u.email}</span>

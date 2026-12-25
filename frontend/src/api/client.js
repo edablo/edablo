@@ -2,6 +2,7 @@
 // api/client.js — bazowy wrapper fetch dla wszystkich requestów API
 import { noteDroppedConditions } from '../state/droppedConditions';   // T2301
 import { previewRespond } from './previewData';
+import { mayHoldLinks, noteFileLinks } from '../state/fileLinks';   // T2615
 import { COLLATION_LOCALE } from '../utils/sortingFns';   // T1101: reader's alphabet, sent on every request
 import { clearInterfaceMode, isReadDraft } from '../state/interfaceView';   // T2232: isReadDraft
 import i18next from '../i18n';
@@ -167,7 +168,7 @@ async function _throwApiError(res) {
 // offline overlay. Treat it as a transient connection blip instead:
 //   empty body            -> null (graceful; next poll refills)
 //   non-empty-unparseable -> quiet isDbError so the offline overlay owns the UX.
-async function _parseJson(res, noOfflineReport = false) {
+async function _parseJson(res, noOfflineReport = false, source = null) {
   let text;
   try { text = await res.text(); }
   catch (e) {
@@ -186,7 +187,11 @@ async function _parseJson(res, noOfflineReport = false) {
     const err = new Error("Connection interrupted"); err.isDbError = true; throw err;
   }
   if (!text) return null;
-  try { return JSON.parse(text); }
+  try {
+    const json = JSON.parse(text);
+    if (mayHoldLinks(text)) noteFileLinks(json, source);   // T2615: the page keeps its file links alive
+    return json;
+  }
   catch { if (!noOfflineReport) _notifyDbError("network"); const e = new Error("Connection interrupted"); e.isDbError = true; throw e; }
 }
 // Snapshot mode — when browsing a read-only data snapshot, every request
@@ -451,7 +456,7 @@ export async function apiGet(path, opts = {}) {
   const res = await apiFetch(path, opts);
   if (res.status === 401) { _redirectToLogin(); throw _authRedirectError(path); }
   if (!res.ok) { if (!noOfflineReport) _notifyDbError(res.status); const _e = new Error(`API ${res.status}`); _e.status = res.status; _e.path = path; if ([502,503,504].includes(res.status)) _e.isDbError = true; throw _e; }
-  const json = await _parseJson(res);
+  const json = await _parseJson(res, false, { path });
   noteDroppedConditions(path, null, json);   // T2301: a skipped filter condition -> widget marker
   return json;
 }
@@ -470,7 +475,8 @@ export async function apiPost(path, data = {}, opts = {}) {
   if (!res.ok) {
     await _throwApiError(res);
   }
-  const json = await _parseJson(res, noOfflineReport);
+  // T2615: the one POST that only reads rows; every other one writes and is never sent again.
+  const json = await _parseJson(res, noOfflineReport, /\/link-children(\?|$)/.test(path) ? { path, body: data } : null);
   noteDroppedConditions(path, data, json);   // T2301
   return json;
 }

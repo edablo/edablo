@@ -79,9 +79,9 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // `onWaiting(statusAnswer)` fires on every queued/running answer so the overlay can show
 // the current step. Resolves null when the viewer was closed meanwhile.
 async function waitForDerivative(file, isCancelled, onWaiting) {
-  const tok = fileTokenQS(file);
-  const statusUrl = `/api/cad/derivative/status?name=${q(file.name)}&label=${q(file.label || '')}&size=${file.size}${tok}`;
   for (;;) {
+    const tok = fileTokenQS(file);   // T2615: per question, a conversion can outlive a link
+    const statusUrl = `/api/cad/derivative/status?name=${q(file.name)}&label=${q(file.label || '')}&size=${file.size}${tok}`;
     const resp = await fetch(statusUrl, { credentials: 'same-origin' });
     if (isCancelled()) return null;
     if (!resp.ok) throw new Error(`HTTP ${resp.status}`);

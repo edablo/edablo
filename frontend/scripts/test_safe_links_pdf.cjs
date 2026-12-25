@@ -32,7 +32,8 @@ for (const bad of ['javascript:alert(1)', 'data:application/pdf;base64,AA', 'htt
   'blob:https://evil.pl/0f-1', '/panel/x', '/api/../panel/x', '', null]) eq('refused: ' + bad, safePdfSrc(bad, O), '');
 const viewer = read('components/PdfViewer.jsx');
 eq('no window.open without noopener', /window\.open\((?![^)]*noopener,noreferrer)/.test(viewer + read('utils/pdfOutput.js')), false);
-eq('Print and Save get the checked address', /const src = safePdfSrc\(givenSrc\)/.test(viewer) && /printPdf\(src\)/.test(viewer) && /downloadPdf\(src, /.test(viewer), true);
+// T2615: freshFileUrl only changes sig/exp of our own /api address (test_file_links.cjs)
+eq('Print and Save get the checked address', /const src = safePdfSrc\(givenSrc\)/.test(viewer) && /printPdf\(freshFileUrl\(src\)\)/.test(viewer) && /downloadPdf\(freshFileUrl\(src\), /.test(viewer), true);
 eq('PDF links open in a new tab', /externalLinkTarget="_blank" externalLinkRel="noopener noreferrer"/.test(viewer), true);
 
 console.log('\n== R2-53: search marks ==');

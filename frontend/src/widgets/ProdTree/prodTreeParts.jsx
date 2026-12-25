@@ -12,6 +12,7 @@ import { MenuSurface, MenuItem, MenuSeparator } from '../../components/MenuPrimi
 import { PT_PERSON_WORD_KEYS } from './prodTreeModel';
 import { useTranslation } from 'react-i18next';
 import { imageProxyUrl, attachmentThumbUrl } from '../../utils/attachmentThumb';
+import { useFileLinks } from '../../hooks/useFileLinks';   // T2615
 import useThumbGate from '../../utils/thumbGate';
 import SvgIcon from '../../components/IconPicker/SvgIcon';
 import { isPictureFile } from '../../utils/pictureFile';   // T2536
@@ -52,6 +53,7 @@ export const READY_INK = 'text-accent';
 // record), so the pinned preview is gone; hover is the preview. No file -> nothing
 // at all; `spacer` only keeps a column of lines aligned. `px` = the box size.
 export function AssemblyThumb({ file, spacer = false, px = THUMB_PX }) {
+  useFileLinks();   // T2615
   const isImage = isPictureFile(file);
   const small = file ? (isImage ? imageProxyUrl(file, px) : attachmentThumbUrl(file)) : null;
   const big = file ? (isImage ? imageProxyUrl(file, THUMB_PREVIEW_PX) : small) : null;

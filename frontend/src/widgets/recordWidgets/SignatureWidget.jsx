@@ -24,6 +24,7 @@ import { uploadFileUrl, uploadError } from '../../utils/uploadTarget.js';   // T
 import { useAuth } from '../../context/AuthContext';
 import { canEditByRoles, canSeeByPerms } from '../../utils/roles';
 import { imageProxyUrl } from '../../utils/attachmentThumb';
+import { useFileLinks } from '../../hooks/useFileLinks';   // T2615
 import { signatureName, pickSignature, keptFiles, signatureCaption } from '../../utils/signatureFile';   // T2503
 import { useTranslation } from 'react-i18next';   // T1447
 import { ViewState } from '../../components/WidgetStates';   // T1491: one empty/loading box, not twenty-two copies
@@ -54,6 +55,7 @@ export default function SignatureWidget({ config = {}, record = null, schemaMap 
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState(null);
   const canvasRef = useRef(null);
+  useFileLinks();   // T2615
   const wrapRef = useRef(null);
   const strokes = useRef([]);      // [[{x,y}], ...] in CSS px of the pad
   const live = useRef(null);       // the stroke in progress

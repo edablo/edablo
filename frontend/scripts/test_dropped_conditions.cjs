@@ -79,7 +79,7 @@ const read = (rel) => fs.readFileSync(path.join(SRC, rel), 'utf8');
 
   // wiring
   const client = read('api/client.js');
-  ok('apiGet hands its answer to noteDroppedConditions', /const json = await _parseJson\(res\);\s*noteDroppedConditions\(path, null, json\)/.test(client));
+  ok('apiGet hands its answer to noteDroppedConditions', /const json = await _parseJson\(res[^;]*\);\s*noteDroppedConditions\(path, null, json\)/.test(client));
   ok('apiPost hands its answer (and the body) to noteDroppedConditions', /noteDroppedConditions\(path, data, json\)/.test(client));
   const ww = read('components/WidgetWrapper.jsx');
   ok('WidgetWrapper renders the marker in both branches', (ww.match(/<DroppedFilterMarker widgetId=\{id\} \/>/g) || []).length === 2);

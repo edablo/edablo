@@ -12,6 +12,7 @@
 //      accounts the server reports as unsupported (503: legacy/config users
 //      without a per-tenant row).
 // i18n: all strings via t('account.*') from the 'settings' namespace (T34).
+import { freshFileUrl } from '../state/fileLinks';   // T2615
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { KeyRound, Check, Copy, Loader2, ShieldCheck, ShieldOff, Trash2, ImageUp, LogOut } from 'lucide-react';
@@ -424,7 +425,7 @@ function AvatarRow({ P, user, t, onChanged }) {
   return (
     <div className="flex items-center gap-3 py-2">
       {user?.avatarUrl
-        ? <img src={user.avatarUrl} alt="" style={{ width: 40, height: 40, borderRadius: '50%', objectFit: 'cover', flexShrink: 0 }} />
+        ? <img src={freshFileUrl(user.avatarUrl)} alt="" style={{ width: 40, height: 40, borderRadius: '50%', objectFit: 'cover', flexShrink: 0 }} />
         : <div className="flex items-center justify-center text-xs font-semibold flex-shrink-0" style={{ width: 40, height: 40, borderRadius: '50%', background: P.hover, color: P.text }}>{user?.initials ?? '?'}</div>}
       <div className="flex-1 min-w-0">
         <div className="text-xs font-medium" style={{ color: P.text }}>{t('account.avatar')}</div>

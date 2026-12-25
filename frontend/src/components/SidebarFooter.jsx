@@ -3,6 +3,7 @@
 // Inicjały → klik → UserPopup (fixed positioning, nie przycinany przez sidebar)
 // Narzędzia DEV/LIVE (wersje, logi, publish, switch) → przeniesione do UserPopup
 
+import { freshFileUrl } from '../state/fileLinks';   // T2615
 import { useState, useEffect, useRef } from "react";
 import UserPopup     from "./UserPopup";
 import RecentOperationsModal from "./RecentOperationsModal";   // T1116 S7
@@ -84,7 +85,7 @@ export default function SidebarFooter({ user, collapsed, C, menu }) {
             }}
           >
             {user.avatarUrl
-              ? <img src={user.avatarUrl} alt={user.initials ?? '?'} style={{ width:'100%', height:'100%', objectFit:'cover' }} />
+              ? <img src={freshFileUrl(user.avatarUrl)} alt={user.initials ?? '?'} style={{ width:'100%', height:'100%', objectFit:'cover' }} />
               : (user.initials ?? "?")}
           </button>
 
