@@ -1,13 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // widgets/Scheduler/schedulerMath.js -- T1307: pure geometry for the Resource
-// scheduler. DEPENDENCY-FREE (no React, no imports) so
-// frontend/scripts/test_scheduler_math.cjs can extract the source and run it
-// headless (the levelsChain trick). Everything is in milliseconds since the
-// epoch on the time axis and in PERCENT of the window on screen, so the
-// widget never has to know how wide it is.
+// scheduler. No React. Everything is in milliseconds since the epoch on the time
+// axis and in PERCENT of the window on screen, so the widget never has to know
+// how wide it is.
+//
+// T2608: the time arithmetic itself (start of day/week/month, lane packing, ISO
+// writing) moved to utils/timeMath.js, because the calendar's hour grid needs
+// the same functions and a second copy is how two answers to one question
+// begin. They are imported and re-exported here, so every caller of this file
+// reads what it read before; frontend/scripts/test_scheduler_math.cjs loads this
+// module through src_module.cjs, which follows the `from` clause.
+import { HOUR_MS, DAY_MS, startOfDay, startOfWeek, startOfMonth, atHour, isoAt, packLanes } from '../../utils/timeMath';
 
-export const HOUR_MS = 3600 * 1000;
-export const DAY_MS = 24 * HOUR_MS;
+export { HOUR_MS, DAY_MS, startOfDay, startOfWeek, startOfMonth, isoAt, packLanes };
 export const SNAP_MS = { day: 15 * 60 * 1000, week: HOUR_MS, month: DAY_MS };
 export const LANE_PX = 28;       // one lane of blocks inside a resource row
 export const ROW_PAD_PX = 6;
@@ -23,16 +28,12 @@ export const MIN_PLOT_PX = 40;
 // follows. DESIGN_style T968 -- the call site knows the ROLE, not the pixels.
 export const BLOCK_H_PX = LANE_PX - 2 * BLOCK_INSET_PX;
 
-// Local-midnight of a date (the viewer's clock, which is what a scheduler
-// board is read in).
-export function startOfDay(ms) { const d = new Date(ms); d.setHours(0, 0, 0, 0); return d.getTime(); }
-export function startOfWeek(ms) { const d = new Date(startOfDay(ms)); const dow = (d.getDay() + 6) % 7; d.setDate(d.getDate() - dow); return d.getTime(); }
-export function startOfMonth(ms) { const d = new Date(startOfDay(ms)); d.setDate(1); return d.getTime(); }
-
 // The visible window for a scale anchored at `anchor` (any ms inside it).
 // day: dayStart..dayEnd hours of that day; week: Monday..Sunday; month: 1st..last.
 export function windowFor(scale, anchor, dayStart = 6, dayEnd = 22) {
-  if (scale === 'day') { const s = startOfDay(anchor); return { start: s + dayStart * HOUR_MS, end: s + dayEnd * HOUR_MS }; }
+  // T2608: the hours are WALL hours (atHour). `midnight + dayStart * HOUR_MS` was one hour
+  // off on the two days a year the clock changes: the board opened at 07:00 instead of 06:00.
+  if (scale === 'day') { const s = startOfDay(anchor); return { start: atHour(s, dayStart), end: atHour(s, dayEnd) }; }
   if (scale === 'month') { const s = startOfMonth(anchor); const d = new Date(s); d.setMonth(d.getMonth() + 1); return { start: s, end: d.getTime() }; }
   const s = startOfWeek(anchor); return { start: s, end: s + 7 * DAY_MS };
 }
@@ -117,20 +118,6 @@ export function nextLeftPcts(blocks, win) {
   return out;
 }
 
-// Greedy lane packing: blocks sorted by start, each takes the first lane
-// whose last block ended before it starts. Returns [{...block, lane}] and the
-// lane count (>= 1 so an empty resource still has a row).
-export function packLanes(blocks) {
-  const sorted = [...blocks].sort((a, b) => a.start - b.start || a.end - b.end);
-  const laneEnd = [];
-  const out = sorted.map(b => {
-    let lane = laneEnd.findIndex(end => end <= b.start);
-    if (lane < 0) { lane = laneEnd.length; laneEnd.push(b.end); } else laneEnd[lane] = b.end;
-    return { ...b, lane };
-  });
-  return { blocks: out, lanes: Math.max(1, laneEnd.length) };
-}
-
 export function snapMs(ms, scale) { const u = SNAP_MS[scale] || HOUR_MS; return Math.round(ms / u) * u; }
 
 // Convert a horizontal drag (px) into a snapped ms delta for the window drawn
@@ -140,9 +127,6 @@ export function dragDeltaMs(dxPx, widthPx, win, scale) {
   const raw = (dxPx / widthPx) * (win.end - win.start);
   return snapMs(raw, scale);
 }
-
-// ISO 8601 (UTC) for a ms value -- what Baserow stores for a date with time.
-export function isoAt(ms) { return new Date(ms).toISOString(); }
 
 // The resource key of a row value: single select -> its text; link_row ->
 // ONE key per linked target (a record on two resources sits in both rows);

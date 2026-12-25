@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /* frontend/scripts/test_scheduler_math.cjs -- T1307 regression guard for widgets/Scheduler/schedulerMath.js. */
 const fs = require('fs'); const path = require('path'); const NL = String.fromCharCode(10);
-const src = fs.readFileSync(path.join(__dirname, '..', 'src', 'widgets/Scheduler/schedulerMath.js'), 'utf8');
-const code = src.replace(/export function/g, 'function').replace(/export const/g, 'const');
-const M = new Function(code + NL + 'return { HOUR_MS, DAY_MS, startOfDay, startOfWeek, windowFor, stepAnchor, ticks, pctOf, blockGeometry, packLanes, snapMs, dragDeltaMs, isoAt, resourceKeys, MIN_BLOCK_PX, LABEL_MIN_PX, blockWidthPct, labelFitsInside, nextLeftPcts, byHour, labelRoomPx };')();
+// T2608: loaded as a module, not cut out of the source -- part of it now comes from utils/timeMath.js.
+const M = require('./src_module.cjs').loadModule(path.join(__dirname, '..', 'src', 'widgets', 'Scheduler', 'schedulerMath.js'));
+if (M.__error) { console.error(M.__error); process.exit(2); }
 let pass = 0, fail = 0; const J = x => JSON.stringify(x);
 function eq(label, got, exp) { const ok = J(got) === J(exp); ok ? pass++ : fail++; console.log((ok ? 'PASS' : 'FAIL') + '  ' + label + '  => ' + J(got) + (ok ? '' : '   expected ' + J(exp))); }
 const wed = new Date(2026, 8, 2, 13, 37).getTime();   // Wed 2026-09-02 13:37 local
