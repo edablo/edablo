@@ -74,8 +74,8 @@
         },
         "actor": {
           "type": "string",
-          "description": "Only this person's changes (login); empty = everyone.",
-          "x-pl": "Tylko zmiany tej osoby (login); puste = wszyscy."
+          "description": "Only this person's changes: their full name, as the user list shows it; empty = everyone. A sign-in e-mail also works, but everybody who opens the page receives it, so use the name.",
+          "x-pl": "Tylko zmiany tej osoby: imię i nazwisko, jak na liście użytkowników; puste = wszyscy. Adres e-mail do logowania też działa, ale dostaje go każdy, kto otwiera stronę, więc użyj imienia i nazwiska."
         },
         "recordLayoutId": {
           "type": [
