@@ -39,6 +39,11 @@
     "tokenFormatNote": "Numeri, date e durate usano il formato del CAMPO — cambialo in «Edit field…», non qui.",
     "tokenBlockHint": "Condizioni: {{example}} — il testo in mezzo appare solo se il campo ha un valore; anche {{forms}}. Un tag da solo sulla riga non lascia una riga vuota."
   },
+  "photoFit": {
+    "label": "Immagine",
+    "whole": "Immagine intera",
+    "fill": "Riempi l’area"
+  },
   "filterCond": {
     "noSourceRecord": "Qui non c'è un record di origine, quindi questa condizione viene ignorata e non filtra i dati. Usa invece \"value\"."
   }

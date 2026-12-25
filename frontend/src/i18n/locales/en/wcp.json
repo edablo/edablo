@@ -39,6 +39,11 @@
     "tokenFormatNote": "Numbers, dates and durations show in the field’s own display format — change it under Edit field…, not here.",
     "tokenBlockHint": "Conditions: {{example}} — the text in between shows only when the field has a value; also {{forms}}. A tag alone on its line leaves no blank line."
   },
+  "photoFit": {
+    "label": "Picture",
+    "whole": "Whole picture",
+    "fill": "Fill the area"
+  },
   "filterCond": {
     "noSourceRecord": "No source record here, so this condition is ignored and the data is not filtered by it. Use \"value\" instead."
   }

@@ -141,6 +141,7 @@ def _synth_linked_state(w, ctx):
                 # and column count like the mounted one.
                 'photoHeight': _cs.get('photoHeight') if vt == 'gallery' else None,
                 'minW': _cs.get('minW') if vt == 'gallery' else None,
+                'photoFit': tc.get('photoFit') if vt == 'gallery' else None,
                 'slot1FieldId': tc.get('slot1FieldId'),
                 'slot2Fields': tc.get('slot2Fields') if isinstance(tc.get('slot2Fields'), list) else None,
                 'lines': tc.get('lines') if isinstance(tc.get('lines'), list) else None}

@@ -57,6 +57,7 @@ OPTION_ANCHORS = {
     "frontend/src/components/PdfSettingsBlock.jsx": ["print.labelPreset"],
     "frontend/src/widgets/RouteMap/Config.jsx": ["routeMap.mapShows", "routeMap.run"],
     "frontend/src/components/widgetConfig/viewDisplayCfgs/CalendarSpecialDaysCfg.jsx": ["calendar.specialDays"],
+    "frontend/src/components/widgetConfig/viewDisplayCfgs/GalleryDisplayCfg.jsx": ["cards.photoFit"],
 }
 SETUP_GROUP_RE = re.compile(r"<SetupGroup\b(?![^>]*\bhelp=)")
 NAVCONFIG = ROOT / "frontend/src/components/widgetConfig/navConfig.jsx"

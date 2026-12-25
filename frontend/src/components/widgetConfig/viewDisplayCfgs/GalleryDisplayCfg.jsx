@@ -12,6 +12,7 @@
 // allowEnlarge lives in the Interactions tab.
 // DnD reorder added for lines.
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Trash2, X, Plus, GripVertical } from "lucide-react";
 import { DndContext, closestCenter } from "@dnd-kit/core";
 import { SortableContext, useSortable, verticalListSortingStrategy, arrayMove } from "@dnd-kit/sortable";
@@ -74,6 +75,7 @@ function SortableLine({ id, ln, i, titleOf, fields, patchLine, removeLine, remov
 }
 
 function GalleryDisplayCfg({ c, ch, fullBleed = false }) {
+  const { t } = useTranslation('wcp');
   const tableId = c.tableId;
   const [fields, setFields] = useState([]);
   useEffect(() => {
@@ -129,6 +131,11 @@ function GalleryDisplayCfg({ c, ch, fullBleed = false }) {
       <F label="Photo (top of card)">
         <SearchableSelect value={c.photoFieldId ? String(c.photoFieldId) : ''} onChange={v => ch({ photoFieldId: v || null })} options={photoOpts} />
         {attachmentFields.length === 0 && <p className="text-xs text-fg-faint mt-1">This table has no attachment field -- cards render without a photo.</p>}
+      </F>
+      {/* T2618: absent = the whole picture, so existing galleries do not change */}
+      <F label={<>{t('photoFit.label')}<HelpTip id="cards.photoFit" /></>}>
+        <Seg value={c.photoFit === 'cover' ? 'cover' : 'contain'} onChange={v => ch({ photoFit: v })}
+          options={[{ value: 'contain', label: t('photoFit.whole') }, { value: 'cover', label: t('photoFit.fill') }]} />
       </F>
       <F label={<>Lines (under the photo)<HelpTip id="cards.hoverLines" /></>}>
         <div className="space-y-1.5">

@@ -65,7 +65,7 @@ const AREA_BASE = {
   textSize: 'Title', descriptionMode: 'Title', descriptionIcon: 'Title',
   bgColor: 'Appearance', frameStyle: 'Appearance', colors: 'Appearance', selectStyle: 'Appearance',
   valueLayout: 'Appearance',   // T2031 multi-select chips: side by side | stacked
-  valueAlign: 'Appearance', size: 'Appearance', cardSize: 'Appearance', eventSize: 'Appearance',
+  valueAlign: 'Appearance', size: 'Appearance', cardSize: 'Appearance', photoFit: 'Appearance', eventSize: 'Appearance',
   bottomGap: 'Appearance', zoom: 'Appearance',
   autoHeight: 'Height', heightCap: 'Height', heightMode: 'Height', fillPage: 'Height',
   rowHeight: 'Row height', pageSize: 'Row height',

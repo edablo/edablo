@@ -39,6 +39,11 @@
     "tokenFormatNote": "Números, fechas y duraciones usan el formato del CAMPO — cámbialo en «Edit field…», no aquí.",
     "tokenBlockHint": "Condiciones: {{example}} — el texto intermedio solo aparece si el campo tiene valor; también {{forms}}. Una etiqueta sola en su línea no deja línea en blanco."
   },
+  "photoFit": {
+    "label": "Imagen",
+    "whole": "Imagen completa",
+    "fill": "Llenar el área"
+  },
   "filterCond": {
     "noSourceRecord": "Aquí no hay registro de origen, así que esta condición se ignora y no filtra los datos. Usa \"value\" en su lugar."
   }

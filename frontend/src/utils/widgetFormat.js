@@ -85,7 +85,7 @@ export const TYPE_FMT_KEYS = {
   // Painting already handles the case that matters -- a source without autoHeight
   // writes undefined, and the target falls back to its own derived default.
   timeline: ['zoom', 'rowHeight', 'colorRules'],
-  gallery: [],
+  gallery: ['photoFit'],
   miniatures: [],
   record_detail: [],
 };

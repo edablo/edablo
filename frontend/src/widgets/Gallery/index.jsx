@@ -31,6 +31,8 @@
 //                      an attachment shows a gray placeholder; a table with
 //                      no Attachment field at all -> text-only cards
 //   cardSize         - 'S'|'M'|'L' -> photo box ~64/128/256 px + column width
+//   photoFit         - 'contain' (default: the whole picture) | 'cover' (fills the
+//                      photo box, cropped at the edges; T2618)
 //   lines            - [{ size:'main'|'small', fields:[{fieldId}],
 //                         visibility:'always'|'hover' }] -- per-line
 //                      visibility replaces the Airtable Minimal/Simple/Rich
@@ -142,7 +144,7 @@ export default function GalleryWidget({ config = EMPTY_OBJECT, viewNav, actionWi
   const emitOpenRecord = useOpenRecord();
   const {
     tableId, filters, setupSort = EMPTY_LIST, grouping = null,
-    photoFieldId = null, cardSize = 'M', lines, colorRules = EMPTY_OBJECT,
+    photoFieldId = null, cardSize = 'M', photoFit = 'contain', lines, colorRules = EMPTY_OBJECT,
     title, titleMode = defaultTitleMode('gallery'), headingSize, align = 'left', allowEnlarge = true, recordLayoutId = null, recordSectionId = null,
     buttons = [],   // T787: header action buttons, same as every other page widget
     userTabs = [], userDropdowns = [], allTab = null, defaultTabId = null, filterPersistence = 'remember', userTabsEnabled = true, userDropdownsEnabled = true,
@@ -211,7 +213,7 @@ export default function GalleryWidget({ config = EMPTY_OBJECT, viewNav, actionWi
     // T795/T802: photoHeight and minW travel too -- the printout sizes its photo
     // box AND counts its columns from the SAME cardSize the screen uses
     // (CARD_CFG above), instead of one hard-coded height and a fixed four columns.
-    const card = { ...cardDefOf(config), photoFieldId: photoField ? String(photoField.id) : null, photoSide: 'top', photoHeight: photoH, minW };   // gallery cards are photo-on-top
+    const card = { ...cardDefOf(config), photoFieldId: photoField ? String(photoField.id) : null, photoSide: 'top', photoHeight: photoH, photoFit, minW };   // gallery cards are photo-on-top
     return {
       kind: 'view', viewType: 'gallery', tableId,
       filters: whereStr || '',
@@ -338,7 +340,7 @@ export default function GalleryWidget({ config = EMPTY_OBJECT, viewNav, actionWi
     return <div className="h-full flex items-center justify-center bg-surface-2 rounded-xl text-xs text-fg-faint">Select a data source.</div>;
   }
 
-  const baseDef = { photoFieldId: photoField ? String(photoField.id) : null, photoSide: 'top', photoHeight: photoH, lines: alwaysLines };
+  const baseDef = { photoFieldId: photoField ? String(photoField.id) : null, photoSide: 'top', photoHeight: photoH, photoFit, lines: alwaysLines };
   const fullDef = { ...baseDef, lines: effectiveLines };
   const photoOnly = alwaysLines.length === 0;
 

@@ -5,7 +5,8 @@
 // (widgets/Miniatures) and TABLE linked cells (LinkedRecordPicker), plus the
 // vertical photo-top variant (photoSide:'top') used by the Kanban/Gallery
 // views: full-width photo box on top (height def.photoHeight px, default 128),
-// text below, content-driven card height; the photo is OPTIONAL there
+// text below, content-driven card height; def.photoFit 'cover' fills the photo box and
+// crops the edges (T2618; absent = the whole picture); the photo is OPTIONAL there
 // (photoFieldId null -> text-only card). Pure: caller
 // supplies `row` (keyed by field title), the `def` (photoFieldId/photoSide/
 // cardHeight/lines) and the table's `schemaMap` (fieldId -> field). When a line
@@ -26,7 +27,7 @@ function firstPhoto(value) {
 
 // Reactive photo <img>: reloads when a STEP client-capture for this file lands, so
 // a just-previewed part shows its thumbnail without a manual refresh. [T116-S7]
-function CardPhotoImg({ file, eager }) {
+function CardPhotoImg({ file, eager, fill = false }) {
   const isImage = isPictureFile(file);
   const stepThumb = useAttachmentThumb(file);
   // Over the render cap there is no thumbnail to wait for, and the raw fallback URL
@@ -43,7 +44,7 @@ function CardPhotoImg({ file, eager }) {
   const src = isImage
     ? `/api/file?name=${encodeURIComponent(file.name)}&inline=true&mime_type=${encodeURIComponent(file.mime_type || 'image/jpeg')}${fileTokenQS(file)}`
     : (stepThumb || `/api/thumbnail?name=${encodeURIComponent(file.name)}&mime_type=${encodeURIComponent(file.mime_type || 'application/pdf')}${fileTokenQS(file)}`);
-  return <img key={src} src={src} alt="" className="w-full h-full object-contain dark:brightness-90" loading={eager ? 'eager' : 'lazy'} onError={(e) => { e.currentTarget.style.display = 'none'; }} />;
+  return <img key={src} src={src} alt="" className={'w-full h-full dark:brightness-90 ' + (fill ? 'object-cover' : 'object-contain')} loading={eager ? 'eager' : 'lazy'} onError={(e) => { e.currentTarget.style.display = 'none'; }} />;
 }
 
 // Merge a card cell's per-placement progress-bar settings onto its field so
@@ -219,7 +220,7 @@ export default function MiniatureCard({ def = {}, row = null, schemaMap = {}, fa
     const TopPhoto = photoField ? (
       photo
         ? <div className="shrink-0 w-full bg-surface overflow-hidden flex items-center justify-center" style={{ height: photoH }}>
-            <CardPhotoImg file={photo} eager={eager} />
+            <CardPhotoImg file={photo} eager={eager} fill={def.photoFit === 'cover'} />
           </div>
         : <div className="shrink-0 w-full bg-surface flex items-center justify-center text-fg-faint" style={{ height: photoH }}><ImageIcon size={22} /></div>
     ) : null;

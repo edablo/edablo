@@ -18,7 +18,8 @@ type `data`; `table` is the older name of the same thing.
 - a grid to edit and sort -> **Table**;
 - stages someone drags a card through -> **Kanban** (needs a single select field to stack by);
 - things on days -> **Calendar** (needs a date field; a second date makes multi-day events);
-- things with a picture -> **Gallery** (uses the first file field unless told otherwise);
+- things with a picture -> **Gallery** (uses the first file field unless told otherwise;
+  `typeConfig.photoFit`: `contain` = whole picture, the default, `cover` = fills the photo area, edges cropped);
 - phases with start and end over weeks -> **Timeline**.
 
 **Do not use it** for one number (`stat`), a trend (`chart`) or a grid of totals (`pivot`).
@@ -93,7 +94,8 @@ Nowe widgety zapisują się z typem `data`; `table` to starsza nazwa tego samego
 - siatka do edycji i sortowania -> **Table**;
 - etapy, przez które przeciąga się kartę -> **Kanban** (wymaga pola wyboru pojedynczego do stosów);
 - rzeczy na dniach -> **Calendar** (wymaga pola daty; druga data daje zdarzenia wielodniowe);
-- rzeczy ze zdjęciem -> **Gallery** (bierze pierwsze pole plików, chyba że wskażesz inne);
+- rzeczy ze zdjęciem -> **Gallery** (bierze pierwsze pole plików, chyba że wskażesz inne;
+  `typeConfig.photoFit`: `contain` = całe zdjęcie, domyślnie, `cover` = wypełnia pole zdjęcia, brzegi przycięte);
 - fazy ze startem i końcem na tygodnie -> **Timeline**.
 
 **Nie używaj** do jednej liczby (`stat`), trendu (`chart`) ani siatki sum (`pivot`).

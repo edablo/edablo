@@ -279,8 +279,9 @@ def _card_html(row, card, photos, compact=False, paint=None):
     side = card.get('photoSide') or 'left'
     img = photos.get(row.get('rowid'))
     ph_h = _card_photo_h(card) if side == 'top' else None
-    photo = ('<div class="cd-ph"%s><img src="%s"/></div>'
-             % ((' style="--ph-h:%dpx"' % ph_h) if ph_h else '', _esc(img))) if img else ''
+    fill = ' cd-fill' if side == 'top' and card.get('photoFit') == 'cover' else ''   # T2618: cropped like on screen
+    photo = ('<div class="cd-ph%s"%s><img src="%s"/></div>'
+             % (fill, (' style="--ph-h:%dpx"' % ph_h) if ph_h else '', _esc(img))) if img else ''
     head = ('<div class="cd-1">%s</div>' % _cell_html(row, s1)) if s1 else ''
     body = ''.join('<div class="cd-2">%s%s</div>'
                    % (('<span class="cd-lb">%s</span> ' % _esc(lb)) if lb else '', _cell_html(row, f))

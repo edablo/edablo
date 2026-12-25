@@ -219,6 +219,15 @@
       ],
       "description": "Gallery: card size.",
       "x-pl": "Galeria: wielkość karty."
+    },
+    "photoFit": {
+      "type": "string",
+      "enum": [
+        "contain",
+        "cover"
+      ],
+      "description": "Gallery: contain (default) shows the whole picture; cover fills the photo area and crops the edges.",
+      "x-pl": "Galeria: contain (domyślnie) pokazuje całe zdjęcie; cover wypełnia pole zdjęcia i przycina brzegi."
     }
   }
 }

@@ -39,6 +39,11 @@
     "tokenFormatNote": "Zahlen, Daten und Dauern erscheinen im Anzeigeformat des FELDES — unter „Edit field…“ ändern, nicht hier.",
     "tokenBlockHint": "Bedingungen: {{example}} — der Text dazwischen erscheint nur, wenn das Feld einen Wert hat; auch {{forms}}. Ein Tag allein in seiner Zeile hinterlässt keine Leerzeile."
   },
+  "photoFit": {
+    "label": "Bild",
+    "whole": "Ganzes Bild",
+    "fill": "Fläche füllen"
+  },
   "filterCond": {
     "noSourceRecord": "Hier gibt es keinen Quelldatensatz, daher wird diese Bedingung ignoriert und filtert die Daten nicht. Verwende stattdessen \"value\"."
   }

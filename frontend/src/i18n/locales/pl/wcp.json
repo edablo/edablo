@@ -39,6 +39,11 @@
     "tokenFormatNote": "Liczby, daty i czas trwania pokazują się w formacie POLA — zmień go w „Edit field…”, nie tutaj.",
     "tokenBlockHint": "Warunki: {{example}} — tekst pomiędzy pokazuje się tylko, gdy pole ma wartość; także {{forms}}. Tag sam w linii nie zostawia pustej linii."
   },
+  "photoFit": {
+    "label": "Zdjęcie",
+    "whole": "Całe zdjęcie",
+    "fill": "Wypełnij pole"
+  },
   "filterCond": {
     "noSourceRecord": "Tu nie ma rekordu źródłowego, więc ten warunek jest pomijany i nie filtruje danych. Użyj \"value\"."
   }

@@ -81,6 +81,10 @@ ok('calendar days that are not days are dropped', h.count('<th>') == 1, h[:300])
 for w_, h_ in ((INF, NAN), ('x', None), (NAN, INF)):
     r = safe(V._render_cards, rows(1), {**card, 'photoHeight': h_, 'minW': w_, 'photoSide': 'top', 'lines': 'x', 'slot2Fields': 7}, {0: 'data:x'}, layout='gallery')
     ok('card sizes %r / %r do not raise' % (w_, h_), '<div class="cards-grid"' in r, r)
+# T2618: a gallery that fills its photo area prints cropped too; whole picture (the default) prints as before
+for fit, side, want in (('cover', 'top', True), ('contain', 'top', False), (None, 'top', False), ('cover', 'left', False)):
+    r = safe(V._card_html, rows(1)[0], {**card, 'photoSide': side, 'photoFit': fit}, {rows(1)[0].get('rowid'): 'data:x'})
+    ok('photoFit %r on a %s photo: fills = %s' % (fit, side, want), 'class="cd-ph' in r and ('cd-fill' in r) is want, r)
 ok('column widths of any shape do not raise', not str(safe(V._colgroup, ['a', 'b'], [{'width': INF}, 5])).startswith('RAISED'))
 PI._view_rows = lambda *a, **k: (rows(700), False)
 h = safe(PI._render_timer, {'id': 'w'}, {'timer': {'cols': 'x', 'totalSeconds': INF}}, CUR, 'p')

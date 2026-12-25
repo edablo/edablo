@@ -300,7 +300,15 @@ export const HELP = {
     long:
       'Sets the photo box: S is 64 px, M 128 px, L 256 px. The number of columns follows from it ' +
       'and the width available to the widget, so a larger card means fewer per row rather than a ' +
-      'wider grid. The image is fitted to the box, never cropped to a different aspect ratio.',
+      'wider grid. Whether the image is shown whole or fills the box is a separate setting, Picture.',
+  },
+  'cards.photoFit': {
+    kb: 'docs/manual/en/views/gallery.md',
+    tone: 'info',
+    short: 'Show the whole picture, or fill the photo area and crop the edges.',
+    long:
+      'Whole picture leaves empty strips around a picture of another shape. Fill the area leaves none, but cuts ' +
+      'the edges. Choose Whole picture when they matter: documents, tall products, faces. The file never changes.',
   },
   // T1442: the Image widget had no help at all -- the oldest widget in the picker was the
   // last without it. Both entries say the thing the panel cannot: what the setting does to

@@ -22,6 +22,7 @@ A gallery shows records as picture cards in a grid. Each card has a photo and a 
 | **Card size** | The height of the photo: **S** is 64 px, **M** 128 px, **L** 256 px. The cards get wider too, and the number of columns adjusts by itself. | **M** |
 | **Widget height** | **Auto** grows with the content. **Fixed** scrolls inside the height you drag. **Fill** stretches to the bottom of the screen, where the page allows it. | **Auto** |
 | **Photo (top of card)** | The attachment field with the picture, also one looked up from a linked table. | **(auto: first attachment)** |
+| **Picture** | **Whole picture** shows all of it; a picture of another shape leaves empty strips. **Fill the area** leaves no strips and crops the edges. Printing follows the same choice. | **Whole picture** |
 | **Add line** | Adds one line of text under the photo. | no lines |
 
 Each **Line** has its own settings:
@@ -49,4 +50,5 @@ With grouping, **Expand all** and **Collapse all** open and fold all groups. A c
 - A record without a picture shows an empty box with a picture icon.
 - If the table has no attachment field, the cards show text only.
 - On a touch screen, hover lines appear only when the record is opened.
+- **Fill the area** suits places, rooms and landscapes. Keep **Whole picture** where the edges matter, for example documents, tall products or faces.
 - If several files are attached to a record, the card shows the first one.
