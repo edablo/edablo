@@ -72,7 +72,7 @@ The template sends no email. The pictures in this manual show such a company.
 
 ### Catering kitchen
 
-Tables: clients, orders, dishes, order lines. The office enters orders in a **form**. The kitchen opens a page on a tablet with a **table** of today's dishes, grouped by delivery time. A **Route map** shows the drivers their stops. Kitchen staff do not see prices, because their role hides the price fields.
+Tables: clients, orders, dishes, order lines. The office enters orders in a **form**. The kitchen opens a page on a tablet with a **table** of today's dishes, grouped by delivery time. A **Route map** shows the drivers their stops. Kitchen staff do not see prices, because their role hides the price fields. For daily deliveries with a menu, orders from one day to another and rounds, start from the template [Kitchen with daily deliveries](designer/templates.md).
 
 ### Service workshop
 
@@ -84,7 +84,7 @@ Tables: orders, products, parts, operations. The parts of a product are a tree, 
 
 ### Property management
 
-Tables: units, tenants, leases, rent payments, repairs. A list sorted by end date shows which lease ends next. A colour marks rent that is late. A tenant reports a repair in a public **form**, and it lands on a **Kanban** board.
+Tables: buildings, units, tenants, leases, rent, repairs, inspections. A list sorted by end date shows which lease ends next. A colour marks rent that is late. A tenant reports a repair in a public **form**, and it lands on a **Kanban** board.
 
 ### Clinic or dental practice
 

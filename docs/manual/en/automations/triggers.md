@@ -25,6 +25,7 @@ The trigger starts the automation. Each automation has exactly one. Choose it wi
 - They look at all fields. If only some fields matter, use [Watched fields change](#watched-fields-change).
 - An import or a bulk edit can bring many rows in one start. A value of the trigger row is then the value of the **first** row. Use [Iterate on items](actions.md#iterate-on-items) to handle each of them.
 - A person who fills in a new record slowly starts "created" with an almost empty row, and then "updated" several times. Let a status start the work, for example Status is Out.
+- If a step writes to the table the trigger watches, the automation starts itself again, for each row it writes. The editor shows a warning above the steps. Several runs then work at the same time, and a row can be done twice. Use [Watched fields change](#watched-fields-change) and watch only fields that no step writes.
 
 ## Watched fields change
 

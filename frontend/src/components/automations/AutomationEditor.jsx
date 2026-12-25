@@ -23,7 +23,7 @@
 import { Suspense, useState, useEffect, useCallback, useRef } from 'react';
 import {
   X, Save, Loader2, Plus, Trash2, AlertCircle,
-  UploadCloud, GitBranch, Workflow, List, Network,
+  UploadCloud, GitBranch, Workflow, List, Network, TriangleAlert,
 } from 'lucide-react';
 import { ACCENT } from '../../constants';
 import { apiGet, apiPost, apiPatch, apiDelete } from '../../api/client';
@@ -34,6 +34,7 @@ import { triggerVariables, nodeVariables, resultVariable, iterItemVariables, lis
 import { controlCls, nodeAction, ConditionField, AddActionMenu } from './StepCards';
 import StepCardBody from './StepCardBody';
 import TestRun from './TestRun';
+import { selfStart } from './selfStart';
 import TriggerCard, { TRIGGER_TYPES } from './TriggerCard';
 import { TraceCardWrap, TraceBar } from './TraceBits';
 import lazyWithReload from '../../utils/lazyWithReload';
@@ -286,6 +287,7 @@ export default function AutomationEditor({ workflowId, onClose, onSaved }) {
   }
 
 
+  const startsItself = selfStart(nodeById[rootId], drafts[rootId], nodes, drafts);
   // ---- container / router layout (recomputed each render) ----
   // T1056 S2 — a router closes the CONTAINER it sits in, and a container is
   // either the spine or one loop lane. The engine has always allowed a router
@@ -759,6 +761,11 @@ export default function AutomationEditor({ workflowId, onClose, onSaved }) {
               {hasTrigger && (
                 <TraceBar runs={runs} selectedRunId={selectedRunId} onSelect={setSelectedRunId}
                   matched={traceMatched} total={traceTotal} />
+              )}
+              {startsItself && (   /* T2623: above both views, the graph is the one that opens */
+                <p className="flex items-start gap-1.5 px-1 text-xs text-warn">
+                  <TriangleAlert size={14} className="mt-0.5 shrink-0" /> <span>{startsItself}</span>
+                </p>
               )}
             </>
           )}
