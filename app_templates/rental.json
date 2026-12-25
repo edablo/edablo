@@ -3591,7 +3591,12 @@
       ],
       [
        "out_at",
-       12
+       12,
+       4,
+       {
+        "defaultMode": "dynamic",
+        "dynamicSource": "now"
+       }
       ],
       [
        "rental",
@@ -4207,6 +4212,10 @@
          "status",
          "equal",
          "reserved"
+        ],
+        [
+         "handovers",
+         "empty"
         ]
        ],
        "views": [
@@ -5884,6 +5893,154 @@
     "it": "Finanze"
    },
    "icon": "Receipt"
+  }
+ ],
+ "automations": [
+  {
+   "name": {
+    "en": "Machine returned: create the invoice",
+    "pl": "Maszyna zwrócona: utwórz fakturę",
+    "de": "Maschine zurück: Rechnung anlegen",
+    "es": "Máquina devuelta: crear la factura",
+    "it": "Macchina rientrata: crea la fattura"
+   },
+   "on": {
+    "table": "rentals",
+    "fields": [
+     "status"
+    ]
+   },
+   "if": [
+    [
+     "status",
+     "is",
+     "returned"
+    ],
+    [
+     "invoices",
+     "empty"
+    ]
+   ],
+   "steps": [
+    {
+     "create": "invoices",
+     "set": {
+      "rental": "@row",
+      "customer": "@row.customer",
+      "kind": "hire",
+      "status": "issued",
+      "issued": "@today",
+      "due": "@today+14"
+     }
+    }
+   ]
+  },
+  {
+   "name": {
+    "en": "Serious damage on return: open a service order",
+    "pl": "Poważne uszkodzenie przy zwrocie: załóż zlecenie serwisowe",
+    "de": "Schwerer Schaden bei Rückgabe: Serviceauftrag anlegen",
+    "es": "Daño grave en la devolución: abrir una orden de servicio",
+    "it": "Danno grave al rientro: apri un ordine di servizio"
+   },
+   "on": {
+    "table": "handovers",
+    "fields": [
+     "condition"
+    ]
+   },
+   "if": [
+    [
+     "condition",
+     "is",
+     "serious"
+    ],
+    [
+     "service",
+     "empty"
+    ]
+   ],
+   "steps": [
+    {
+     "create": "service",
+     "set": {
+      "equipment": "@row.equipment",
+      "handover": "@row",
+      "kind": "damage",
+      "status": "planned",
+      "planned": "@today+1",
+      "description": "@row.damage"
+     }
+    }
+   ]
+  },
+  {
+   "name": {
+    "en": "Service order done: write the date",
+    "pl": "Zlecenie serwisowe zakończone: wpisz datę",
+    "de": "Serviceauftrag erledigt: Datum eintragen",
+    "es": "Orden de servicio terminada: anotar la fecha",
+    "it": "Ordine di servizio completato: scrivi la data"
+   },
+   "on": {
+    "table": "service",
+    "fields": [
+     "status"
+    ]
+   },
+   "if": [
+    [
+     "status",
+     "is",
+     "done"
+    ],
+    [
+     "done_on",
+     "empty"
+    ]
+   ],
+   "steps": [
+    {
+     "update": "row",
+     "set": {
+      "done_on": "@today"
+     }
+    }
+   ]
+  },
+  {
+   "name": {
+    "en": "Every morning: invoices past their due date become overdue",
+    "pl": "Codziennie rano: faktury po terminie dostają status przeterminowana",
+    "de": "Jeden Morgen: Rechnungen nach Fälligkeit werden überfällig",
+    "es": "Cada mañana: las facturas vencidas pasan a vencida",
+    "it": "Ogni mattina: le fatture oltre la scadenza diventano scadute"
+   },
+   "on": {
+    "every": "DAY",
+    "hour": 6,
+    "minute": 0
+   },
+   "steps": [
+    {
+     "each": "invoices",
+     "where": [
+      [
+       "status",
+       "is",
+       "issued"
+      ],
+      [
+       "due",
+       "before",
+       "today"
+      ]
+     ],
+     "set": {
+      "status": "overdue"
+     }
+    }
+   ]
   }
  ]
 }
