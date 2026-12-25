@@ -49,7 +49,7 @@ export function serializeSections(sections, widgets, schemaMap) {
 // legacy flat mode -> grid + widgets). headerGrid/headerWidgets are shared.
 export function buildDesignPayload({
   isSections, sections, widgets, grid, headerGrid, headerWidgets, formW,
-  isForm, submitLabel, upsertKey, schemaMap, views = [],
+  isForm, submitLabel, upsertKey, alsoSet, schemaMap, views = [],
 }) {
   return {
     ...(isSections
@@ -57,7 +57,7 @@ export function buildDesignPayload({
       : { grid, widgets: stampLastKnown(widgets, schemaMap), headerGrid, headerWidgets: stampLastKnown(headerWidgets, schemaMap), formW }),
     // T900: form-level submit button label. Forms only -- a record LAYOUT has no
     // submit button, so the key never enters its envelope.
-    ...(isForm ? { submitLabel, upsertKeyFieldId: upsertKey } : {}),
+    ...(isForm ? { submitLabel, upsertKeyFieldId: upsertKey, alsoSet: alsoSet || {} } : {}),
     // T684: always sent for a sections layout, [] included -- the server merges a layout
     // key by key, so an ABSENT `views` would keep the tabs an undo has just removed.
     ...(isSections && !isForm ? { views } : {}),

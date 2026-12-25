@@ -39,6 +39,7 @@ import { getButtonVis } from '../../utils/buttonVisibility';
 import RowPickerPopover from '../RowPickerPopover';
 import UrlActionFields from './UrlActionFields';   // T1956
 import SetValuesFields from './SetValuesFields';   // T1528: the 'set field values' screen
+import AlsoSetFields from './AlsoSetFields';   // T2602
 import { baseGroupLabels } from '../../utils/tableGroups';  // T38-S4: tag table options by base
 import { BUTTON_FILLS } from '../../utils/buttonColors';   // T1935: the same fills ActionButton draws
 
@@ -414,6 +415,9 @@ function ButtonEditor({ btn, onChange, meta }) {
       )}
       {a.kind === 'setValues' && (
         <SetValuesFields a={a} setAction={setAction} tableId={meta?.tableId ?? null} />
+      )}
+      {a.kind === 'setValues' && !tableSel && meta?.tableId && (
+        <AlsoSetFields value={a.alsoSet} onChange={(alsoSet) => setAction({ alsoSet })} tableId={meta.tableId} />
       )}
 
       {/* T775: nothing to configure -- the target IS the record this button

@@ -623,7 +623,8 @@ export default function RecordFormModal({ tableId, form: formProp = null, formId
       // naming fields that actually saved. Absent key = the server did not drop
       // anything, which is why this reads presence and not an empty array.
       const skipped = Array.isArray(res?.skippedFields) ? res.skippedFields : [];
-      if (skipped.length) {
+      if (res?.linkedFailed) showToast(t('actions.linkedFailed'), 'error');   // T2602
+      else if (skipped.length) {
         showToast(t('toast.recordSavedFieldsSkipped', { count: skipped.length, fields: skipped.join(', ') }), 'error');
       } else {
         showToast(res?.created === false ? t('toast.recordUpdated') : t('toast.recordCreated'), 'info');

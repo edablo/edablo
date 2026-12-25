@@ -659,8 +659,11 @@ def run_action(body: dict, ctx=Depends(require_auth)):
             raise HTTPException(status_code=422, detail={
                 'error': 'This button names field(s) that are no longer in the table',
                 'fields': missing})
-        return JSONResponse({'ok': True, 'kind': 'setValues', 'tableId': str(table_id),
-                             'rowId': row_id, 'values': resolved})
+        out = {'ok': True, 'kind': 'setValues', 'tableId': str(table_id), 'rowId': row_id, 'values': resolved}
+        from . import also_set   # T2602: values for the linked records, each one checked before the first write
+        if also_set.has(action):
+            out['also'] = also_set.resolve(action['alsoSet'], table_id, also_set.read(table_id, row_id, ctx), ctx)
+        return JSONResponse(out)
 
     if kind == 'n8n':
         from . import public_demo   # T2386: the demo calls nothing outside

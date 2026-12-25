@@ -84,7 +84,11 @@ def _button_values_errors(action, path, out):
     if action.get("kind") != "setValues" or not isinstance(action.get("values"), dict):
         return
     from .action_dynamic_values import _DYNAMIC_SOURCES
-    for key, val in action["values"].items():
+    from .also_set import problems
+    out += problems(action.get("alsoSet"), path)   # T2602
+    also = action.get("alsoSet") if isinstance(action.get("alsoSet"), dict) else {}
+    pairs = list(action["values"].items()) + [p for v in also.values() if isinstance(v, dict) for p in v.items()]
+    for key, val in pairs:
         if val is None or isinstance(val, (str, int, float, bool)):
             continue
         if isinstance(val, dict) and val.get("mode") == "dynamic" and val.get("src") in _DYNAMIC_SOURCES:

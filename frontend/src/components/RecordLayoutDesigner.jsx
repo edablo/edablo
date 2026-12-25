@@ -145,6 +145,7 @@ const RecordLayoutDesigner = forwardRef(function RecordLayoutDesigner({ tableId,
   // inserting. Empty = the pre-T1071 behaviour. Kept next to submitLabel
   // because both describe what the form DOES on submit.
   const [upsertKey, setUpsertKey] = useState(layout?.upsertKeyFieldId ?? '');
+  const [alsoSet, setAlsoSet] = useState(layout?.alsoSet ?? null);   // T2602
   const headerGridRef    = useRef(headerGrid);
   const headerWidgetsRef = useRef(headerWidgets);
   useEffect(() => { headerGridRef.current    = headerGrid;    }, [headerGrid]);
@@ -323,9 +324,9 @@ const RecordLayoutDesigner = forwardRef(function RecordLayoutDesigner({ tableId,
   // less often than it did.
   const buildDesign = useCallback(() => buildDesignPayload({
     isSections, sections, widgets, grid, headerGrid, headerWidgets, formW,
-    isForm, submitLabel, upsertKey, schemaMap, views,
+    isForm, submitLabel, upsertKey, alsoSet, schemaMap, views,
   }), [isSections, sections, widgets, grid, headerGrid, headerWidgets, formW,
-       isForm, submitLabel, upsertKey, schemaMap, views]);
+       isForm, submitLabel, upsertKey, alsoSet, schemaMap, views]);
 
   // Autosave debounce, unmount flush and Escape live in the hook; it never looks
   // at what a design contains.
@@ -1073,6 +1074,7 @@ const RecordLayoutDesigner = forwardRef(function RecordLayoutDesigner({ tableId,
           upsertKeyFieldId={upsertKey}
           onUpsertKeyChange={(v) => { setUpsertKey(v); setTouched(true); }}
           upsertKeyOptions={upsertKeyOptions}
+          alsoSet={alsoSet} tableId={tableId} onAlsoSetChange={(v) => { setAlsoSet(v); setTouched(true); }}
           onClear={() => setSampleRecord(formDefaultRecord || {})}
         />
       )}

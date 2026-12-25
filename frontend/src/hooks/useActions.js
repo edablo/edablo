@@ -16,6 +16,7 @@ import { useTranslation } from 'react-i18next';
 import { apiPost } from '../api/client';
 import { getBrRecord, patchBrRecord } from '../api/baserow';   // T1528: setValues writes the ORDINARY way
 import { undoStore } from '../state/undoStore';
+import { writeLinked } from '../utils/alsoSet';   // T2602
 import { showToast } from '../utils/toast';
 import { showActionResult } from '../utils/actionResult';   // T2328: result window
 import { isReadDraft } from '../state/interfaceView';
@@ -137,13 +138,15 @@ export default function useActions({ pageId, widgetId, recordLayout = null, pref
         try { before = await getBrRecord(res.tableId, res.rowId, recordTableId ? null : ids.pageId, recordTableId ? null : ids.widgetId, { silent: true }); }
         catch { before = null; }
         await patchBrRecord(res.tableId, res.rowId, res.values, ids.pageId, ids.widgetId, ids.recordTableId);
+        const linked = await writeLinked(res.also);   // T2602: the linked records, checked by the server beforehand
         if (before) {
           const items = Object.keys(res.values).map((ft) => ({
             tableId: res.tableId, rowId: res.rowId, ft,
             oldVal: before[ft] ?? null, newVal: res.values[ft],
-          }));
+          })).concat(linked.items);
           if (items.length) undoStore.record(items, button.label || t('actions.defaultName'), { ctx: ids, op: 'cell' });
         }
+        if (!linked.ok) { showToast(t('actions.linkedFailed')); return res; }
         showToast(button.label ? t('actions.done', { name: button.label }) : t('actions.doneGeneric'), 'success');
       } else if (res && res.kind === 'n8n') {
         // Background webhook. queued = fire-and-forget; otherwise it awaited a result.

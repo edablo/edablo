@@ -16,6 +16,7 @@
 import { useState } from 'react';
 import { RotateCcw } from 'lucide-react';
 import RenameInput from './recordDesigner/RenameInput';
+import AlsoSetButton from './recordDesigner/AlsoSetButton';   // T2602
 import { Select } from './FieldPrimitives';   // T968: metrics come from the shared density map
 
 export const DEFAULT_SUBMIT_LABEL = 'Create';
@@ -37,6 +38,10 @@ export default function FormActionBar({
   upsertKeyFieldId = '',
   onUpsertKeyChange = null,
   upsertKeyOptions = [],
+  // T2602 (designer, forms only): fields of LINKED records this form sets on submit.
+  alsoSet = null,
+  onAlsoSetChange = null,
+  tableId = null,
 }) {
   const [renaming, setRenaming] = useState(false);
   const label = submitLabel || DEFAULT_SUBMIT_LABEL;
@@ -56,6 +61,7 @@ export default function FormActionBar({
                             ...upsertKeyOptions]} />
         </label>
       )}
+      {preview && onAlsoSetChange && <AlsoSetButton value={alsoSet} onChange={onAlsoSetChange} tableId={tableId} />}
       <button type="button" onClick={onClear} disabled={busy || !onClear}
         title="Restore the form's default values"
         className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-lg text-fg-muted hover:bg-surface-2 disabled:opacity-50">
