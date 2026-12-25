@@ -106,6 +106,10 @@ def check_field(tk, spec, index):
     """Problems of one field beyond its key, name and type; [] = fine."""
     kind = spec['type']
     out = _check_settings(spec)
+    for affix in ('prefix', 'suffix'):          # Baserow refuses a longer one in the middle of the install (T2619)
+        v = spec.get(affix)
+        long = [x for x in (v.values() if isinstance(v, dict) else [v]) if isinstance(x, str) and len(x) > 10]
+        out += [f'{affix} "{x}" is longer than 10 characters' for x in long]
     if kind in tc.COMPUTED:
         out += tc.check_field(tk, spec, index)
     if any(spec.get(k) for k in ('money', 'prefix', 'suffix', 'thousands')) and not (

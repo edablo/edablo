@@ -194,6 +194,9 @@ no_time = json.loads(json.dumps(clinic))
 for fld in next(t for t in no_time['tables'] if t['key'] == 'appointments')['fields']:
     fld.pop('time', None)
 ok('a time of day on a plain date field is refused', any('time of day' in p for p in at.validate_template(no_time)))
+long_word = json.loads(json.dumps(base))
+long_word['tables'][0]['fields'].append({'key': 'zz_long', 'name': 'Zz', 'type': 'number', 'prefix': {'en': 'Open: ', 'de': 'Offene Reparaturen: '}})
+ok('a number prefix Baserow would refuse is refused, in any language', any('longer than 10' in p and 'Reparaturen' in p for p in at.validate_template(long_word)), at.validate_template(long_word))
 
 memory = at.load_app_template('service-memory')
 page = at.preview(memory)['pages'][0]
