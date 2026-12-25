@@ -35,6 +35,23 @@ const KINDS = {
   local_baserow_fields_updated: 'trigger', local_baserow_rows_created: 'trigger',
   local_baserow_rows_updated: 'trigger', local_baserow_list_rows: 'read', response: 'other_ro',
 };
+// T2623: an automation that writes what starts it is told so in the editor
+{
+  const { selfStart } = loadModule(path.join(DIR, 'selfStart.js'));
+  const T = (type, extra) => [{ id: 1, type: 'local_baserow_' + type }, { kind: 'trigger', tableId: 5, ...extra }];
+  const said = ([node, draft], type, step) => !!selfStart(node, draft, [node, { id: 2, type: 'local_baserow_' + type }], { 1: draft, 2: step });
+  const row = (tableId, ...ids) => ({ kind: 'row', tableId, mappings: ids.map(fieldId => ({ fieldId, enabled: true })) });
+  eq('updated + update, same table', said(T('rows_updated'), 'update_row', row('5', 9)), true);
+  eq('updated + update many, same table', said(T('rows_updated'), 'update_rows', { kind: 'batch', tableId: 5, rows: { text: '' } }), true);
+  eq('updated + another table', said(T('rows_updated'), 'update_row', row(6, 9)), false);
+  eq('updated + create', said(T('rows_updated'), 'create_row', row(5, 9)), false);
+  eq('created + create', said(T('rows_created'), 'create_row', row(5, 9)), true);
+  eq('created + update', said(T('rows_created'), 'update_row', row(5, 9)), false);
+  eq('watched field written', said(T('fields_updated', { fieldIds: [9] }), 'update_row', row(5, 9)), true);
+  eq('another field written', said(T('fields_updated', { fieldIds: [9] }), 'update_row', row(5, 8)), false);
+  eq('reading the table is fine', said(T('rows_updated'), 'list_rows', { kind: 'read', tableId: 5 }), false);
+  eq('no table yet', said([{ type: 'local_baserow_rows_updated' }, { tableId: null }], 'update_row', row(null)), false);
+}
 for (const [t, k] of Object.entries(KINDS)) eq('kind ' + t, S.nodeKind(t), k);
 eq('manual is not a row trigger', S.isRowTrigger('manual'), false);
 
@@ -42,8 +59,8 @@ for (const t of ['local_baserow_create_rows', 'local_baserow_update_rows']) {
   const svc = { table_id: 5, rows: F("get('previous_node.7')") };
   eq('round trip ' + t, trip(t, svc), { type: t, ...svc });
 }
-eq('literal rows stay a quoted literal', trip('local_baserow_create_rows', { table_id: 5, rows: F("'[{\"A\": \"it''s\"}]'") }).rows,
-  F("'[{\"A\": \"it''s\"}]'"));
+eq('literal rows stay a quoted literal', trip('local_baserow_create_rows', { table_id: 5, rows: F("'[{\"A\": \"it\\'s\"}]'") }).rows,
+  F("'[{\"A\": \"it\\'s\"}]'"));
 
 const csv = { input_type: 'file', separator: '\t', encoding: 'latin-1', first_line_is_header: false };
 eq('csv from a file', trip('csv_file_reader', { ...csv, file: F("get('previous_node.7.0.field_3.0')"), csv: F("'old'") }),

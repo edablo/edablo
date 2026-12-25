@@ -86,7 +86,7 @@ Reads one row, so that later steps can use its fields. Choose the **Table** and 
 |---|---|
 | **Table** | Where to read |
 | **Filters** | Which rows. **Add filter** adds a line: field, operator, value. With several lines choose AND (all must fit) or **OR** (one is enough). The field list is empty until you choose a table (**Pick a table first**). |
-| **Rows at most** | How many rows the step reads: 200 in a new step, up to 1000. The rest is left out without a message |
+| **Rows at most** | How many rows the step reads: 200 in a new step, up to 1000. If more rows match, the rest is left out, and the step says so in [the run history](runs.md) |
 | **Search (optional)** | Text that must occur anywhere in the row |
 
 | Operator | Fits when |

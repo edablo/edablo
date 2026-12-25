@@ -211,6 +211,11 @@ services:
       # 0.4-0.7 GB of memory each. 2 fits a server with 4 GB.
       BASEROW_AMOUNT_OF_GUNICORN_WORKERS: ${BASEROW_WORKERS:-2}
       BASEROW_CACHE_TTL_SECONDS: "120"
+      # Automations (T2623): rows one list step reads (the editor offers up to 1000; Baserow's
+      # own default is 200), and steps one run may do (a loop counts every row for every step
+      # inside it; the default 1000 stops a run halfway through 1000 rows).
+      BASEROW_INTEGRATION_LOCAL_BASEROW_PAGE_SIZE_LIMIT: "1000"
+      BASEROW_AUTOMATION_MAX_NODE_DISPATCHES_PER_RUN: "10000"
       TMPDIR: /tmp
     volumes:
       - baserow_data:/baserow/data
@@ -241,6 +246,31 @@ services:
       db-setup: { condition: service_completed_successfully }
       panel: { condition: service_started }
     healthcheck: { disable: true }
+
+  # Removes stored files nothing has used for as long as the history is kept (README, "Files
+  # no record uses"). Never starts by itself: `docker compose run --rm clean-up`, at a terminal.
+  # The only service of ours that reaches the uploaded files, so it has no way out and cannot
+  # change the panel's data. The files belong to Baserow's user: DAC_OVERRIDE lets it remove them.
+  clean-up:
+    <<: *panel
+    command: ["unused-files", "--clean-up"]
+    profiles: [clean-up]
+    restart: "no"
+    user: "0:0"
+    cap_add: [DAC_OVERRIDE]
+    mem_limit: 1g
+    networks: [db]
+    environment:
+      <<: *panel-env
+      EDABLO_MEDIA_DIR: /baserow-data/media
+      EDABLO_SECRETS_DIR: ""         # it needs only the database
+    depends_on:
+      postgres: { condition: service_healthy }
+    healthcheck: { disable: true }
+    volumes:
+      - panel_data:/data:ro
+      - baserow_data:/baserow-data
+      - db_secret:/run/edablo-db:ro
 
   # Your own AI assistant works in edablo (MCP). Profile `mcp`.
   mcp:

@@ -32,7 +32,8 @@ _TESTS = {'is': 3, 'not': 3, 'more': 3, 'less': 3, 'empty': 2, 'filled': 2}
 _DAYS = re.compile(r'@today(?:\+(\d{1,3}))?\Z')
 _LISTS = ('link_row', 'multiple_select')
 _READ_ONLY = ('autonumber', 'formula', 'lookup', 'count')
-_EACH_LIMIT = 1000
+_EACH_LIMIT = 1000        # the most the editor offers. The server may give less (Baserow's default is 200): the run then
+#                           says "rows left out" (automation_history.py) and the next run takes the rest (T2623)
 
 
 def formula(text):
@@ -40,7 +41,13 @@ def formula(text):
 
 
 def _q(text):
-    return "'" + str(text).replace("'", "''") + "'"
+    """A text in an automation formula. A doubled apostrophe is refused when the step is saved
+    (422, measured 2026-12-25, T2621); the backslash is what this parser reads. Another
+    backslash is an ordinary character and is not doubled (T2622; same as quoteText in formula.js)."""
+    text = str(text)
+    if "\\'" in text and '"' not in text:
+        return '"' + text + '"'
+    return "'" + text.replace("'", "\\'") + "'"
 
 
 class Builder:

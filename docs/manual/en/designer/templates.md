@@ -34,14 +34,39 @@ The details show:
 
 Some templates are whole small apps. The template for a practice or clinic brings 13 pages in four menu sections: the day plan by hour, the calendar, booking, confirmations, requests, patients, check-ups, rooms, supplies, the team, invoices and figures. Its sample data has pictures. Nothing in it sends an e-mail: reminders are a list that the front desk works through.
 
+A template can bring its own colour for the side menu. It is used only in an empty workspace. If you have already chosen a colour or have menu sections of your own, your menu keeps its look.
+
 The template **Retreats and courses** is for somebody who runs retreats, courses or camps. It brings 14 pages: today, retreats, places, a comparison of places, registrations with a waiting list, rooms, payments, the programme, who does what, pick-ups, tasks, a page for teachers, a page for the kitchen, and figures. It also brings four roles. A teacher sees the programme, a driver sees the own trips with the phone numbers of the passengers, and the kitchen sees how many people eat what, without names.
 
-It brings five automations, switched off: a new registration gets its day and price, a registration for a full retreat goes to the waiting list, a confirmed one gets its expected deposit and balance, a guest who needs a pick-up is added to the pick-ups, and a new retreat gets its first tasks. None of them sends an e-mail. The status **Full** of a retreat is set by hand.
+It brings seven automations, switched off: a new registration gets its day, one without a price gets the price of the retreat, a registration for a full retreat goes to the waiting list, a confirmed one gets its expected deposit and balance (one automation for a registration that is confirmed later, one for a registration entered as confirmed), a guest who needs a pick-up is added to the pick-ups, and a new retreat gets its first tasks. None of them sends an e-mail. The status **Full** of a retreat is set by hand.
 
+- **A cancelled registration owes nothing.** Its expected payments change to *Not needed* and do not count as late. An expected refund stays, and is late after its due date.
+- **Comes again** counts confirmed registrations only. Somebody who cancelled or stayed on the waiting list before is a new guest.
 - **Payments are an overview, not bookkeeping.** They show who has paid and what is still open. They do not replace invoices or your accounts.
 - There is no field for health data. If you need to know something about a guest's health, ask them in person.
 - The form *Sign up* is ready for guests. To put it on the internet, the owner makes a public link for it after publishing.
+
+The template **Property management** is for somebody who looks after flats, shops, offices and garages for their owners. Its sample data is a made-up firm with 45 units in six buildings and twelve months of rent. It brings 14 pages: today, repairs, hand-overs, tasks, buildings, units, inspections, contractors, free units and enquiries, viewings, leases, rent, figures, and a page for owners.
+
+It brings four roles. The manager and the office see everything they need for letting and rent. A caretaker sees repairs and hand-overs, but no rents and no leases. The owner of a building sees only the own buildings and their figures: for this, enter the owner's e-mail address in the table *People* and choose the person as the owner of the building.
+
+It brings six automations, switched off. A new lease gets the expected rent of twelve months, a notice gets the tasks for moving out, a new repair report gets its day, a finished repair gets the day it was done, a finished inspection plans the next one in a year, and rent past its due date is marked as late. None of them sends an e-mail.
+
+- **A unit changes its status with a button or a form.** The form *New lease* sets it to *Let*, and the button *Notice given* on a lease sets it to *Notice given*.
+- The twelve months of rent are counted in days from the day the lease is entered, so check the dates.
+- **Rent is an overview, not bookkeeping.**
+- The form *Report a repair* is ready for tenants. To put it on the internet, the owner makes a public link for it after publishing.
 - The places, people and pictures are made up. Replace them before you show the pages to guests.
+
+The template **Kitchen with daily deliveries** is for a kitchen that cooks every day and brings the food to its customers. It brings 11 pages: today, the kitchen tomorrow, the menu, dishes, orders, customers, payments, events, packing, the rounds of today, and figures. An order has a menu line, a number of portions, a first day and a last day. The kitchen sees how many portions of each dish it cooks tomorrow, without names and prices.
+
+- **Extend many orders at once.** On the page **Orders**, the tab **Ends within a week** opens first. Tick the orders that go on and press **Extend by 1 week**, **2 weeks** or **4 weeks**. Each order gets its own new last day, and it leaves the tab when that day is more than a week away.
+- **Skip a day.** Press **Skip a day** on the card of an order. That day is not cooked, not packed and not charged.
+- **Money is counted per customer.** The balance is what was paid, minus what was delivered up to today. A payment can cover a whole order, a part of it, or be on account. The balance does not replace your bookkeeping.
+- **Rounds.** Each customer has a round, a stop number and a driver. The packing list is in the order of the stops. A driver sees the own stops with address, phone and note, and presses **Delivered**.
+- **What an order leaves out is a choice of the customer**, such as no onions. It is not a record of allergies, and the template makes no promise about health. *Contains* on a dish is a note for your own work: check it against your recipes and the rules of your country.
+- It brings four roles (Manager, Office, Kitchen, Driver) and three automations, switched off: a new order takes the price of its menu line, a confirmed event is done the day after, and the kitchen diary gets a new entry every evening. None of them sends an e-mail.
+- The people, addresses, prices and pictures are made up. Replace them with your own.
 
 ![Details of a template for warehouse stock](../../../screenshots/setup-template-detail.png)
 
@@ -61,7 +86,9 @@ Choose **Create new tables** when you have no such tables yet. Your existing tab
 | **Add the roles of this template** | Only when the template brings roles, such as Reception or Practice manager. Adds them to **Workspace → Roles** with their pages, tables and row rules. Nobody gets a role until you give it to a person in **Workspace → Users**. Your own roles do not change and see nothing of the new tables. Without it, the new tables and pages are visible to owners and designers only. |
 | **Create it** | Starts. A bar shows what is being made and how far it is. A large template takes a few minutes. You may close the window or the tab: the work goes on, and the bar is there again when you open **Templates**. |
 
-Some templates also bring **automations, switched off**; the window lists them by name. Nothing runs until you open **Workspace → Automations**, read an automation and switch it on. No automation of a template sends a message.
+Some templates also bring **automations, switched off**; the window lists them by name. Nothing runs until you open **Workspace → Automations**, read an automation and switch it on. No automation of a template sends a message. An automation that goes through a list, such as *Every morning: invoices past their due date become overdue*, handles up to 1000 records in one run. If there are more, the run history says **rows left out**, and the rest follows in the next run.
+
+If your workspace already has a [People table](../administration/roles.md#first-the-people-table), the window says so and names the pages and tabs that are meant for one person, such as **My day** and **My visits**. The template does not change your People table, so these pages show everyone's entries until people are linked: choose the table with the people of the template as the People table, or let the pages point to your own.
 
 When the roles cannot be added, the choice is grey and says why:
 

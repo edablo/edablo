@@ -35,6 +35,7 @@ Click a run to open it.
 |---|---|
 | Time and length | When it started and how long it took |
 | test | It was a test run |
+| **rows left out** | The run ended well, but more rows matched than a list step read. The message says how many it read |
 | Message | The error, if there was one. **An email was not sent** gives the reason why the mail was refused. |
 | **Steps** | Each step with its result and, if it failed, the message. An HTTP step with an answer like **HTTP 404** does not make the run fail. What a step read or wrote also stands in the editor, see below. |
 | **No step details** | This run kept no details of its steps, for example because it stopped before the first one |
@@ -50,6 +51,8 @@ In the editor the last runs can also be shown on the steps. Choose a run in the 
 | The mail step is red, and the run failed | The mail was refused. The reason stands in the step: no valid address, an empty subject, or too many mails in one hour | Repair the address. If it may be empty, add a condition "E-mail is not empty" |
 | The HTTP step is red, or it shows an answer like **HTTP 404** | The other program is down or refused the key | Open the step and read the answer |
 | A row step is red | The row or the field was deleted, or the option does not exist | Choose the table and fields again |
+| **rows left out** next to the status | More rows match than the list step may read | Raise **Rows at most** (up to 1000), or add a filter that leaves out the rows that are done, so that the next run takes the rest |
+| **Stopped: one run may do at most … steps** | A loop with many rows and many steps. Each row counts once for every step inside the loop. The rows before that point are done | Let the list read fewer rows, with a filter that leaves out the rows that are done, or put fewer steps in the loop |
 | No run at all | It is a draft or paused, or the trigger watches another table | Look at the state in the list and publish |
 | It runs, but does nothing | No branch of the Router fits | Open the run and look at the data under **Triggered by** |
 
