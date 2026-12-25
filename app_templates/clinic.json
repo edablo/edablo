@@ -802,6 +802,19 @@
      }
     },
     {
+     "key": "patient_phone",
+     "type": "lookup",
+     "through": "patient",
+     "target": "phone",
+     "name": {
+      "en": "Phone of the patient",
+      "pl": "Telefon pacjenta",
+      "de": "Telefon des Patienten",
+      "es": "Teléfono del paciente",
+      "it": "Telefono del paziente"
+     }
+    },
+    {
      "key": "practitioner",
      "name": {
       "en": "Practitioner",
@@ -2864,6 +2877,45 @@
            "empty"
           ]
          ]
+        },
+        {
+         "label": {
+          "en": "Visits of earlier days still open",
+          "pl": "Wizyty z wcześniejszych dni wciąż otwarte",
+          "de": "Offene Termine früherer Tage",
+          "es": "Citas de días anteriores aún abiertas",
+          "it": "Visite dei giorni scorsi ancora aperte"
+         },
+         "quiet": {
+          "en": "Every earlier visit is closed",
+          "pl": "Każda wcześniejsza wizyta jest zamknięta",
+          "de": "Alle früheren Termine sind abgeschlossen",
+          "es": "Todas las citas anteriores están cerradas",
+          "it": "Tutte le visite passate sono chiuse"
+         },
+         "table": "appointments",
+         "where": [
+          [
+           "start",
+           "date_is_before",
+           "today"
+          ],
+          [
+           "status",
+           "not_equal",
+           "done"
+          ],
+          [
+           "status",
+           "not_equal",
+           "missed"
+          ],
+          [
+           "status",
+           "not_equal",
+           "cancelled"
+          ]
+         ]
         }
        ]
       }
@@ -3102,6 +3154,7 @@
          "main": "name",
          "more": [
           "start",
+          "patient_phone",
           "practitioner"
          ],
          "stack": "status",
@@ -3206,7 +3259,7 @@
          "main": "name",
          "more": [
           "start",
-          "patient",
+          "patient_phone",
           "reminder_state"
          ],
          "sort": [
@@ -3240,6 +3293,7 @@
          "cols": [
           "start",
           "patient",
+          "patient_phone",
           "service",
           "practitioner",
           "reminder_state"
@@ -5736,6 +5790,1891 @@
        24
       ]
      ]
+    }
+   ]
+  },
+  {
+   "table": "movements",
+   "id": "delivery",
+   "name": {
+    "en": "Add delivery",
+    "pl": "Dodaj dostawę",
+    "de": "Lieferung erfassen",
+    "es": "Añadir entrega",
+    "it": "Aggiungi consegna"
+   },
+   "required": [
+    "name",
+    "supply",
+    "kind",
+    "quantity",
+    "day"
+   ],
+   "sections": [
+    {
+     "title": {
+      "en": "Delivery",
+      "pl": "Dostawa",
+      "de": "Lieferung",
+      "es": "Entrega",
+      "it": "Consegna"
+     },
+     "icon": "PackagePlus",
+     "body": [
+      [
+       "supply",
+       24
+      ],
+      [
+       "kind",
+       12,
+       4,
+       {
+        "defaultValue": "{{option:movements__kind__delivery}}"
+       }
+      ],
+      [
+       "quantity",
+       12
+      ],
+      [
+       "day",
+       12,
+       4,
+       {
+        "defaultMode": "dynamic",
+        "dynamicSource": "today"
+       }
+      ],
+      [
+       "by",
+       12,
+       4,
+       {
+        "defaultMode": "dynamic",
+        "dynamicSource": "currentUser"
+       }
+      ],
+      [
+       "name",
+       24
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "table": "requests",
+   "name": {
+    "en": "Booking request",
+    "pl": "Prośba o termin",
+    "de": "Terminanfrage",
+    "es": "Solicitud de cita",
+    "it": "Richiesta di appuntamento"
+   },
+   "required": [
+    "name",
+    "phone",
+    "service"
+   ],
+   "submit": {
+    "en": "Send request",
+    "pl": "Wyślij prośbę",
+    "de": "Anfrage senden",
+    "es": "Enviar solicitud",
+    "it": "Invia richiesta"
+   },
+   "sections": [
+    {
+     "title": {
+      "en": "Your details",
+      "pl": "Twoje dane",
+      "de": "Ihre Daten",
+      "es": "Sus datos",
+      "it": "I tuoi dati"
+     },
+     "icon": "User",
+     "body": [
+      [
+       "name",
+       24
+      ],
+      [
+       "phone",
+       12
+      ],
+      [
+       "email",
+       12
+      ]
+     ]
+    },
+    {
+     "title": {
+      "en": "Your wish",
+      "pl": "Twój termin",
+      "de": "Ihr Wunschtermin",
+      "es": "Su preferencia",
+      "it": "La tua preferenza"
+     },
+     "icon": "CalendarDays",
+     "body": [
+      [
+       "service",
+       24
+      ],
+      [
+       "preferred",
+       12
+      ],
+      [
+       "part",
+       12
+      ],
+      [
+       "status",
+       12,
+       4,
+       {
+        "defaultValue": "{{option:requests__status__new}}"
+       }
+      ],
+      [
+       "received",
+       12,
+       4,
+       {
+        "defaultMode": "dynamic",
+        "dynamicSource": "today"
+       }
+      ],
+      {
+       "type": "text",
+       "h": 6,
+       "config": {
+        "title": "",
+        "body": {
+         "en": "We use these details only to arrange your visit. Please do not write anything about your health here.",
+         "pl": "Tych danych używamy tylko do umówienia wizyty. Prosimy nie pisać tu nic o zdrowiu.",
+         "de": "Wir verwenden diese Angaben nur für die Terminvereinbarung. Bitte schreiben Sie hier nichts über Ihre Gesundheit.",
+         "es": "Usamos estos datos solo para concertar su cita. Por favor, no escriba aquí nada sobre su salud.",
+         "it": "Usiamo questi dati solo per fissare la visita. Per favore, non scriva qui nulla sulla sua salute."
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "table": "practitioners",
+   "name": {
+    "en": "New person",
+    "pl": "Nowa osoba",
+    "de": "Neue Person",
+    "es": "Nueva persona",
+    "it": "Nuova persona"
+   },
+   "required": [
+    "name",
+    "role"
+   ],
+   "sections": [
+    {
+     "title": {
+      "en": "Person",
+      "pl": "Osoba",
+      "de": "Person",
+      "es": "Persona",
+      "it": "Persona"
+     },
+     "icon": "IdCard",
+     "body": [
+      [
+       "name",
+       24
+      ],
+      [
+       "role",
+       12
+      ],
+      [
+       "room",
+       12
+      ],
+      [
+       "phone",
+       12
+      ],
+      [
+       "email",
+       12
+      ],
+      [
+       "days",
+       24
+      ],
+      [
+       "active",
+       12,
+       4,
+       {
+        "defaultValue": true
+       }
+      ],
+      [
+       "photo",
+       24,
+       6
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "table": "rooms",
+   "name": {
+    "en": "New room",
+    "pl": "Nowy gabinet",
+    "de": "Neuer Raum",
+    "es": "Nueva sala",
+    "it": "Nuova sala"
+   },
+   "required": [
+    "name"
+   ],
+   "sections": [
+    {
+     "title": {
+      "en": "Room",
+      "pl": "Gabinet",
+      "de": "Raum",
+      "es": "Sala",
+      "it": "Sala"
+     },
+     "icon": "DoorOpen",
+     "body": [
+      [
+       "name",
+       24
+      ],
+      [
+       "state",
+       24,
+       4,
+       {
+        "defaultValue": "{{option:rooms__state__in_use}}"
+       }
+      ],
+      [
+       "photo",
+       24,
+       6
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "table": "services",
+   "name": {
+    "en": "New service",
+    "pl": "Nowa usługa",
+    "de": "Neue Leistung",
+    "es": "Nuevo servicio",
+    "it": "Nuovo servizio"
+   },
+   "required": [
+    "name",
+    "minutes"
+   ],
+   "sections": [
+    {
+     "title": {
+      "en": "Service",
+      "pl": "Usługa",
+      "de": "Leistung",
+      "es": "Servicio",
+      "it": "Servizio"
+     },
+     "icon": "Tags",
+     "body": [
+      [
+       "name",
+       24
+      ],
+      [
+       "minutes",
+       12
+      ],
+      [
+       "price",
+       12
+      ],
+      [
+       "category",
+       12
+      ],
+      [
+       "done_by",
+       12
+      ],
+      [
+       "next_after",
+       12
+      ],
+      [
+       "offered",
+       12,
+       4,
+       {
+        "defaultValue": true
+       }
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "table": "invoices",
+   "name": {
+    "en": "New invoice",
+    "pl": "Nowa faktura",
+    "de": "Neue Rechnung",
+    "es": "Nueva factura",
+    "it": "Nuova fattura"
+   },
+   "required": [
+    "name",
+    "patient",
+    "amount",
+    "due"
+   ],
+   "sections": [
+    {
+     "title": {
+      "en": "Invoice",
+      "pl": "Faktura",
+      "de": "Rechnung",
+      "es": "Factura",
+      "it": "Fattura"
+     },
+     "icon": "ReceiptText",
+     "body": [
+      [
+       "name",
+       24
+      ],
+      [
+       "patient",
+       12
+      ],
+      [
+       "appointment",
+       12
+      ],
+      [
+       "issued",
+       12,
+       4,
+       {
+        "defaultMode": "dynamic",
+        "dynamicSource": "today"
+       }
+      ],
+      [
+       "due",
+       12
+      ],
+      [
+       "amount",
+       12
+      ],
+      [
+       "status",
+       12,
+       4,
+       {
+        "defaultValue": "{{option:invoices__status__issued}}"
+       }
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "table": "supplies",
+   "name": {
+    "en": "New supply",
+    "pl": "Nowy materiał",
+    "de": "Neues Material",
+    "es": "Nuevo material",
+    "it": "Nuovo materiale"
+   },
+   "required": [
+    "name",
+    "minimum"
+   ],
+   "sections": [
+    {
+     "title": {
+      "en": "Supply",
+      "pl": "Materiał",
+      "de": "Material",
+      "es": "Material",
+      "it": "Materiale"
+     },
+     "icon": "Package",
+     "body": [
+      [
+       "name",
+       24
+      ],
+      [
+       "category",
+       12
+      ],
+      [
+       "unit",
+       12
+      ],
+      [
+       "supplier",
+       12
+      ],
+      [
+       "price",
+       12
+      ],
+      [
+       "minimum",
+       12
+      ],
+      [
+       "use_before",
+       12
+      ],
+      [
+       "photo",
+       24,
+       6
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "table": "suppliers",
+   "name": {
+    "en": "New supplier",
+    "pl": "Nowy dostawca",
+    "de": "Neuer Lieferant",
+    "es": "Nuevo proveedor",
+    "it": "Nuovo fornitore"
+   },
+   "required": [
+    "name"
+   ],
+   "sections": [
+    {
+     "title": {
+      "en": "Supplier",
+      "pl": "Dostawca",
+      "de": "Lieferant",
+      "es": "Proveedor",
+      "it": "Fornitore"
+     },
+     "icon": "Truck",
+     "body": [
+      [
+       "name",
+       24
+      ],
+      [
+       "contact",
+       24
+      ],
+      [
+       "phone",
+       12
+      ],
+      [
+       "email",
+       12
+      ]
+     ]
+    }
+   ]
+  }
+ ],
+ "roles": [
+  {
+   "key": "reception",
+   "label": {
+    "en": "Reception",
+    "pl": "Recepcja",
+    "de": "Empfang",
+    "es": "Recepción",
+    "it": "Reception"
+   },
+   "pages": [
+    "front",
+    "patients",
+    "supplies",
+    "team",
+    "invoices"
+   ],
+   "tables": {
+    "appointments": "edit",
+    "patients": "edit",
+    "requests": "edit",
+    "invoices": "edit",
+    "movements": "edit",
+    "practitioners": "read",
+    "rooms": "read",
+    "services": "read",
+    "supplies": "read",
+    "suppliers": "read",
+    "absences": {
+     "rows": [
+      [
+       "status",
+       "equal",
+       "approved"
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "key": "practitioner",
+   "label": {
+    "en": "Practitioner",
+    "pl": "Lekarz lub higienistka",
+    "de": "Behandler",
+    "es": "Profesional",
+    "it": "Professionista"
+   },
+   "pages": [
+    "calendar",
+    "patients",
+    "my_day",
+    "rooms",
+    "supplies"
+   ],
+   "tables": {
+    "appointments": {
+     "edit": [
+      "status",
+      "room"
+     ]
+    },
+    "patients": {
+     "rows": [
+      [
+       "practitioner",
+       "me"
+      ]
+     ]
+    },
+    "movements": "edit",
+    "practitioners": "read",
+    "rooms": "read",
+    "services": "read",
+    "supplies": "read",
+    "suppliers": "read",
+    "absences": {
+     "edit": [
+      "name",
+      "person",
+      "first_day",
+      "last_day",
+      "kind"
+     ],
+     "add": true,
+     "rows": [
+      [
+       "person",
+       "me"
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "key": "assistant",
+   "label": {
+    "en": "Assistant",
+    "pl": "Asysta",
+    "de": "Assistenz",
+    "es": "Asistente",
+    "it": "Assistente"
+   },
+   "pages": [
+    "calendar",
+    "my_day",
+    "rooms",
+    "supplies"
+   ],
+   "tables": {
+    "appointments": {
+     "edit": [
+      "status",
+      "room"
+     ]
+    },
+    "movements": "edit",
+    "patients": {
+     "hide": [
+      "phone",
+      "email",
+      "reminder",
+      "status",
+      "since",
+      "next_due",
+      "practitioner",
+      "balance"
+     ]
+    },
+    "practitioners": "read",
+    "rooms": "read",
+    "services": "read",
+    "supplies": "read",
+    "suppliers": "read",
+    "absences": {
+     "edit": [
+      "name",
+      "person",
+      "first_day",
+      "last_day",
+      "kind"
+     ],
+     "add": true,
+     "rows": [
+      [
+       "person",
+       "me"
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "key": "manager",
+   "label": {
+    "en": "Practice manager",
+    "pl": "Kierownik gabinetu",
+    "de": "Praxisleitung",
+    "es": "Dirección de la consulta",
+    "it": "Responsabile dello studio"
+   },
+   "pages": [
+    "*"
+   ],
+   "tables": {
+    "patients": "edit",
+    "practitioners": "edit",
+    "rooms": "edit",
+    "services": "edit",
+    "appointments": "edit",
+    "invoices": "edit",
+    "suppliers": "edit",
+    "supplies": "edit",
+    "movements": "edit",
+    "absences": "edit",
+    "requests": "edit",
+    "months": "edit"
+   }
+  }
+ ],
+ "cards": [
+  {
+   "table": "appointments",
+   "name": {
+    "en": "Visit",
+    "pl": "Wizyta",
+    "de": "Termin",
+    "es": "Cita",
+    "it": "Visita"
+   },
+   "header": [
+    "patient",
+    "start",
+    "status"
+   ],
+   "sections": [
+    {
+     "title": {
+      "en": "Progress",
+      "pl": "Przebieg",
+      "de": "Ablauf",
+      "es": "Progreso",
+      "it": "Avanzamento"
+     },
+     "icon": "Route",
+     "color": "blue",
+     "body": [
+      {
+       "stages": "status"
+      },
+      {
+       "buttons": [
+        {
+         "label": {
+          "en": "Confirm",
+          "pl": "Potwierdź",
+          "de": "Bestätigen",
+          "es": "Confirmar",
+          "it": "Conferma"
+         },
+         "icon": "Check",
+         "color": "blue",
+         "set": {
+          "status": "confirmed"
+         }
+        },
+        {
+         "label": {
+          "en": "Arrived",
+          "pl": "Na miejscu",
+          "de": "Angekommen",
+          "es": "En sala",
+          "it": "Arrivato"
+         },
+         "icon": "Armchair",
+         "color": "purple",
+         "set": {
+          "status": "arrived"
+         }
+        },
+        {
+         "label": {
+          "en": "Done",
+          "pl": "Zakończona",
+          "de": "Erledigt",
+          "es": "Realizada",
+          "it": "Concluso"
+         },
+         "icon": "CircleCheck",
+         "color": "green",
+         "set": {
+          "status": "done"
+         }
+        },
+        {
+         "label": {
+          "en": "Did not come",
+          "pl": "Nie przyszedł",
+          "de": "Nicht erschienen",
+          "es": "No vino",
+          "it": "Non venuto"
+         },
+         "icon": "UserX",
+         "color": "amber",
+         "set": {
+          "status": "missed"
+         }
+        },
+        {
+         "label": {
+          "en": "Cancel visit",
+          "pl": "Odwołaj wizytę",
+          "de": "Termin absagen",
+          "es": "Cancelar cita",
+          "it": "Annulla visita"
+         },
+         "icon": "XCircle",
+         "color": "red",
+         "confirm": {
+          "en": "Cancel this visit?",
+          "pl": "Odwołać tę wizytę?",
+          "de": "Diesen Termin absagen?",
+          "es": "¿Cancelar esta cita?",
+          "it": "Annullare questa visita?"
+         },
+         "set": {
+          "status": "cancelled"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "title": {
+      "en": "Visit",
+      "pl": "Wizyta",
+      "de": "Termin",
+      "es": "Cita",
+      "it": "Visita"
+     },
+     "icon": "CalendarDays",
+     "color": "amber",
+     "body": [
+      [
+       "service",
+       12
+      ],
+      [
+       "practitioner",
+       12
+      ],
+      [
+       "start",
+       8
+      ],
+      [
+       "end",
+       8
+      ],
+      [
+       "room",
+       8
+      ]
+     ]
+    },
+    {
+     "title": {
+      "en": "Contact and reminder",
+      "pl": "Kontakt i przypomnienie",
+      "de": "Kontakt und Erinnerung",
+      "es": "Contacto y recordatorio",
+      "it": "Contatto e promemoria"
+     },
+     "icon": "PhoneCall",
+     "color": "purple",
+     "body": [
+      [
+       "patient",
+       12
+      ],
+      [
+       "patient_phone",
+       12
+      ],
+      [
+       "reminder_state",
+       12
+      ],
+      [
+       "booked_by",
+       12
+      ]
+     ]
+    },
+    {
+     "title": {
+      "en": "Payment",
+      "pl": "Płatność",
+      "de": "Zahlung",
+      "es": "Pago",
+      "it": "Pagamento"
+     },
+     "icon": "Receipt",
+     "color": "green",
+     "collapsed": true,
+     "body": [
+      [
+       "price",
+       12
+      ],
+      {
+       "linked": "invoices",
+       "columns": [
+        "name",
+        "issued",
+        "amount",
+        "status"
+       ],
+       "sort": {
+        "field": "issued",
+        "desc": true
+       },
+       "h": 10
+      }
+     ]
+    },
+    {
+     "title": {
+      "en": "History",
+      "pl": "Historia",
+      "de": "Verlauf",
+      "es": "Historial",
+      "it": "Cronologia"
+     },
+     "icon": "History",
+     "color": "slate",
+     "collapsed": true,
+     "body": [
+      {
+       "history": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "table": "patients",
+   "name": {
+    "en": "Patient",
+    "pl": "Pacjent",
+    "de": "Patient",
+    "es": "Paciente",
+    "it": "Paziente"
+   },
+   "header": [
+    "name",
+    "phone",
+    "next_due"
+   ],
+   "sections": [
+    {
+     "title": {
+      "en": "Contact",
+      "pl": "Kontakt",
+      "de": "Kontakt",
+      "es": "Contacto",
+      "it": "Contatto"
+     },
+     "icon": "Phone",
+     "color": "blue",
+     "body": [
+      [
+       "phone",
+       8
+      ],
+      [
+       "email",
+       8
+      ],
+      [
+       "reminder",
+       8
+      ],
+      [
+       "practitioner",
+       8
+      ],
+      [
+       "status",
+       8
+      ],
+      [
+       "since",
+       8
+      ],
+      {
+       "buttons": [
+        {
+         "label": {
+          "en": "Book a visit",
+          "pl": "Umów wizytę",
+          "de": "Termin buchen",
+          "es": "Reservar cita",
+          "it": "Prenota visita"
+         },
+         "icon": "CalendarPlus",
+         "color": "green",
+         "form": "appointments"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "title": {
+      "en": "Visits",
+      "pl": "Wizyty",
+      "de": "Termine",
+      "es": "Citas",
+      "it": "Visite"
+     },
+     "icon": "CalendarDays",
+     "color": "amber",
+     "body": [
+      {
+       "linked": "visits",
+       "columns": [
+        "start",
+        "service",
+        "practitioner",
+        "status"
+       ],
+       "sort": {
+        "field": "start",
+        "desc": true
+       },
+       "h": 14
+      }
+     ]
+    },
+    {
+     "title": {
+      "en": "Check-ups and numbers",
+      "pl": "Przeglądy i liczby",
+      "de": "Kontrollen und Zahlen",
+      "es": "Revisiones y cifras",
+      "it": "Controlli e numeri"
+     },
+     "icon": "CalendarClock",
+     "color": "purple",
+     "body": [
+      [
+       "next_due",
+       8
+      ],
+      [
+       "last_visit",
+       8
+      ],
+      [
+       "visit_count",
+       8
+      ],
+      [
+       "missed_count",
+       8
+      ],
+      [
+       "balance",
+       8
+      ]
+     ]
+    },
+    {
+     "title": {
+      "en": "Invoices",
+      "pl": "Faktury",
+      "de": "Rechnungen",
+      "es": "Facturas",
+      "it": "Fatture"
+     },
+     "icon": "Receipt",
+     "color": "green",
+     "collapsed": true,
+     "body": [
+      {
+       "linked": "invoices",
+       "columns": [
+        "name",
+        "issued",
+        "due",
+        "amount",
+        "status"
+       ],
+       "sort": {
+        "field": "issued",
+        "desc": true
+       },
+       "h": 14
+      }
+     ]
+    },
+    {
+     "title": {
+      "en": "History",
+      "pl": "Historia",
+      "de": "Verlauf",
+      "es": "Historial",
+      "it": "Cronologia"
+     },
+     "icon": "History",
+     "color": "slate",
+     "collapsed": true,
+     "body": [
+      {
+       "history": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "table": "practitioners",
+   "name": {
+    "en": "Team member",
+    "pl": "Osoba z zespołu",
+    "de": "Teammitglied",
+    "es": "Miembro del equipo",
+    "it": "Membro del team"
+   },
+   "header": [
+    "name",
+    "role",
+    "room"
+   ],
+   "sections": [
+    {
+     "title": {
+      "en": "Contact",
+      "pl": "Kontakt",
+      "de": "Kontakt",
+      "es": "Contacto",
+      "it": "Contatto"
+     },
+     "icon": "IdCard",
+     "color": "blue",
+     "body": [
+      [
+       "photo",
+       8,
+       20
+      ],
+      [
+       "phone",
+       16
+      ],
+      [
+       "email",
+       16
+      ],
+      [
+       "role",
+       16
+      ],
+      [
+       "active",
+       16
+      ]
+     ]
+    },
+    {
+     "title": {
+      "en": "Visits",
+      "pl": "Wizyty",
+      "de": "Termine",
+      "es": "Citas",
+      "it": "Visite"
+     },
+     "icon": "CalendarDays",
+     "color": "amber",
+     "body": [
+      {
+       "linked": "visits",
+       "columns": [
+        "start",
+        "patient",
+        "service",
+        "room",
+        "status"
+       ],
+       "sort": {
+        "field": "start",
+        "desc": true
+       },
+       "h": 14
+      }
+     ]
+    },
+    {
+     "title": {
+      "en": "Absences",
+      "pl": "Nieobecności",
+      "de": "Abwesenheiten",
+      "es": "Ausencias",
+      "it": "Assenze"
+     },
+     "icon": "Palmtree",
+     "color": "purple",
+     "body": [
+      {
+       "linked": "absences",
+       "columns": [
+        "name",
+        "first_day",
+        "last_day",
+        "kind",
+        "status"
+       ],
+       "sort": {
+        "field": "first_day",
+        "desc": true
+       },
+       "h": 12
+      },
+      {
+       "buttons": [
+        {
+         "label": {
+          "en": "Ask for absence",
+          "pl": "Zgłoś nieobecność",
+          "de": "Abwesenheit beantragen",
+          "es": "Pedir ausencia",
+          "it": "Richiedi assenza"
+         },
+         "icon": "Palmtree",
+         "color": "purple",
+         "form": "absences"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "title": {
+      "en": "Working days and room",
+      "pl": "Dni pracy i gabinet",
+      "de": "Arbeitstage und Raum",
+      "es": "Días de trabajo y sala",
+      "it": "Giorni di lavoro e sala"
+     },
+     "icon": "DoorOpen",
+     "color": "green",
+     "collapsed": true,
+     "body": [
+      [
+       "days",
+       16
+      ],
+      [
+       "room",
+       8
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "table": "rooms",
+   "name": {
+    "en": "Room",
+    "pl": "Gabinet",
+    "de": "Raum",
+    "es": "Sala",
+    "it": "Sala"
+   },
+   "header": [
+    "name",
+    "state",
+    "visits_today"
+   ],
+   "sections": [
+    {
+     "title": {
+      "en": "State",
+      "pl": "Stan",
+      "de": "Zustand",
+      "es": "Estado",
+      "it": "Stato"
+     },
+     "icon": "DoorOpen",
+     "color": "blue",
+     "body": [
+      [
+       "photo",
+       12,
+       24
+      ],
+      [
+       "state",
+       12
+      ],
+      [
+       "visits_today",
+       12
+      ],
+      {
+       "buttons": [
+        {
+         "label": {
+          "en": "Being cleaned",
+          "pl": "Sprzątanie",
+          "de": "Wird gereinigt",
+          "es": "En limpieza",
+          "it": "In pulizia"
+         },
+         "icon": "Sparkles",
+         "color": "amber",
+         "set": {
+          "state": "cleaning"
+         }
+        },
+        {
+         "label": {
+          "en": "Out of order",
+          "pl": "Nieczynny",
+          "de": "Außer Betrieb",
+          "es": "Fuera de servicio",
+          "it": "Fuori servizio"
+         },
+         "icon": "Ban",
+         "color": "red",
+         "set": {
+          "state": "out"
+         }
+        },
+        {
+         "label": {
+          "en": "In use again",
+          "pl": "Znów w użyciu",
+          "de": "Wieder in Betrieb",
+          "es": "De nuevo en uso",
+          "it": "Di nuovo in uso"
+         },
+         "icon": "Check",
+         "color": "green",
+         "set": {
+          "state": "in_use"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "title": {
+      "en": "Visits",
+      "pl": "Wizyty",
+      "de": "Termine",
+      "es": "Citas",
+      "it": "Visite"
+     },
+     "icon": "CalendarDays",
+     "color": "amber",
+     "body": [
+      {
+       "linked": "visits",
+       "columns": [
+        "start",
+        "patient",
+        "service",
+        "practitioner",
+        "status"
+       ],
+       "sort": {
+        "field": "start",
+        "desc": true
+       },
+       "h": 14
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "table": "supplies",
+   "name": {
+    "en": "Supply",
+    "pl": "Materiał",
+    "de": "Material",
+    "es": "Material",
+    "it": "Materiale"
+   },
+   "header": [
+    "name",
+    "stock",
+    "state"
+   ],
+   "sections": [
+    {
+     "title": {
+      "en": "Stock",
+      "pl": "Zapas",
+      "de": "Bestand",
+      "es": "Existencias",
+      "it": "Scorta"
+     },
+     "icon": "Package",
+     "color": "blue",
+     "body": [
+      [
+       "photo",
+       8,
+       20
+      ],
+      [
+       "stock",
+       8
+      ],
+      [
+       "unit",
+       8
+      ],
+      [
+       "minimum",
+       8
+      ],
+      [
+       "use_before",
+       8
+      ],
+      [
+       "category",
+       16
+      ],
+      {
+       "buttons": [
+        {
+         "label": {
+          "en": "Take from stock",
+          "pl": "Pobierz z magazynu",
+          "de": "Entnehmen",
+          "es": "Retirar",
+          "it": "Preleva"
+         },
+         "icon": "PackageMinus",
+         "color": "amber",
+         "form": "movements"
+        },
+        {
+         "label": {
+          "en": "Add delivery",
+          "pl": "Dodaj dostawę",
+          "de": "Lieferung erfassen",
+          "es": "Añadir entrega",
+          "it": "Aggiungi consegna"
+         },
+         "icon": "PackagePlus",
+         "color": "green",
+         "form": "movements.delivery"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "title": {
+      "en": "Stock movements",
+      "pl": "Ruchy magazynowe",
+      "de": "Lagerbewegungen",
+      "es": "Movimientos de existencias",
+      "it": "Movimenti di magazzino"
+     },
+     "icon": "ArrowLeftRight",
+     "color": "amber",
+     "body": [
+      {
+       "linked": "movements",
+       "columns": [
+        "day",
+        "kind",
+        "quantity",
+        "by"
+       ],
+       "sort": {
+        "field": "day",
+        "desc": true
+       },
+       "h": 14
+      }
+     ]
+    },
+    {
+     "title": {
+      "en": "Supplier and price",
+      "pl": "Dostawca i cena",
+      "de": "Lieferant und Preis",
+      "es": "Proveedor y precio",
+      "it": "Fornitore e prezzo"
+     },
+     "icon": "Truck",
+     "color": "green",
+     "collapsed": true,
+     "body": [
+      [
+       "supplier",
+       8
+      ],
+      [
+       "price",
+       8
+      ],
+      [
+       "stock_value",
+       8
+      ]
+     ]
+    },
+    {
+     "title": {
+      "en": "History",
+      "pl": "Historia",
+      "de": "Verlauf",
+      "es": "Historial",
+      "it": "Cronologia"
+     },
+     "icon": "History",
+     "color": "slate",
+     "collapsed": true,
+     "body": [
+      {
+       "history": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "table": "invoices",
+   "name": {
+    "en": "Invoice",
+    "pl": "Faktura",
+    "de": "Rechnung",
+    "es": "Factura",
+    "it": "Fattura"
+   },
+   "header": [
+    "name",
+    "patient",
+    "status"
+   ],
+   "print": {
+    "title": {
+     "en": "Invoice",
+     "pl": "Faktura",
+     "de": "Rechnung",
+     "es": "Factura",
+     "it": "Fattura"
+    },
+    "filename": "{record}"
+   },
+   "sections": [
+    {
+     "title": {
+      "en": "Amounts",
+      "pl": "Kwoty",
+      "de": "Beträge",
+      "es": "Importes",
+      "it": "Importi"
+     },
+     "icon": "Receipt",
+     "color": "green",
+     "body": [
+      [
+       "issued",
+       8
+      ],
+      [
+       "due",
+       8
+      ],
+      [
+       "amount",
+       8
+      ],
+      [
+       "paid_on",
+       8
+      ],
+      [
+       "paid_by",
+       8
+      ],
+      [
+       "open",
+       8
+      ]
+     ]
+    },
+    {
+     "title": {
+      "en": "Payment",
+      "pl": "Płatność",
+      "de": "Zahlung",
+      "es": "Pago",
+      "it": "Pagamento"
+     },
+     "icon": "Banknote",
+     "color": "blue",
+     "body": [
+      {
+       "buttons": [
+        {
+         "label": {
+          "en": "Mark as paid",
+          "pl": "Oznacz jako zapłacone",
+          "de": "Als bezahlt markieren",
+          "es": "Marcar como pagada",
+          "it": "Segna come pagata"
+         },
+         "icon": "Check",
+         "color": "green",
+         "set": {
+          "status": "paid",
+          "paid_on": "@today"
+         }
+        }
+       ]
+      }
+     ],
+     "print": false
+    },
+    {
+     "title": {
+      "en": "Visit",
+      "pl": "Wizyta",
+      "de": "Termin",
+      "es": "Cita",
+      "it": "Visita"
+     },
+     "icon": "CalendarDays",
+     "color": "amber",
+     "body": [
+      [
+       "appointment",
+       12
+      ],
+      [
+       "patient",
+       12
+      ]
+     ]
+    },
+    {
+     "title": {
+      "en": "History",
+      "pl": "Historia",
+      "de": "Verlauf",
+      "es": "Historial",
+      "it": "Cronologia"
+     },
+     "icon": "History",
+     "color": "slate",
+     "collapsed": true,
+     "body": [
+      {
+       "history": true
+      }
+     ],
+     "print": false
+    }
+   ]
+  },
+  {
+   "table": "requests",
+   "name": {
+    "en": "Booking request",
+    "pl": "Prośba o termin",
+    "de": "Terminanfrage",
+    "es": "Solicitud de cita",
+    "it": "Richiesta di appuntamento"
+   },
+   "header": [
+    "name",
+    "phone",
+    "status"
+   ],
+   "sections": [
+    {
+     "title": {
+      "en": "Request",
+      "pl": "Prośba",
+      "de": "Anfrage",
+      "es": "Solicitud",
+      "it": "Richiesta"
+     },
+     "icon": "Inbox",
+     "color": "blue",
+     "body": [
+      [
+       "phone",
+       8
+      ],
+      [
+       "email",
+       8
+      ],
+      [
+       "received",
+       8
+      ],
+      [
+       "service",
+       8
+      ],
+      [
+       "preferred",
+       8
+      ],
+      [
+       "part",
+       8
+      ],
+      {
+       "buttons": [
+        {
+         "label": {
+          "en": "Called back",
+          "pl": "Oddzwoniono",
+          "de": "Zurückgerufen",
+          "es": "Llamada devuelta",
+          "it": "Richiamato"
+         },
+         "icon": "PhoneCall",
+         "color": "blue",
+         "set": {
+          "status": "called"
+         }
+        },
+        {
+         "label": {
+          "en": "Book a visit",
+          "pl": "Umów wizytę",
+          "de": "Termin buchen",
+          "es": "Reservar cita",
+          "it": "Prenota visita"
+         },
+         "icon": "CalendarPlus",
+         "color": "green",
+         "form": "appointments"
+        },
+        {
+         "label": {
+          "en": "Close request",
+          "pl": "Zamknij prośbę",
+          "de": "Anfrage schließen",
+          "es": "Cerrar solicitud",
+          "it": "Chiudi richiesta"
+         },
+         "icon": "Archive",
+         "color": "slate",
+         "set": {
+          "status": "closed"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "title": {
+      "en": "Turned into",
+      "pl": "Umówiona wizyta",
+      "de": "Daraus wurde",
+      "es": "Convertida en",
+      "it": "Diventata"
+     },
+     "icon": "CalendarCheck",
+     "color": "amber",
+     "body": [
+      [
+       "appointment",
+       24
+      ],
+      [
+       "status",
+       24
+      ]
+     ]
+    },
+    {
+     "title": {
+      "en": "History",
+      "pl": "Historia",
+      "de": "Verlauf",
+      "es": "Historial",
+      "it": "Cronologia"
+     },
+     "icon": "History",
+     "color": "slate",
+     "collapsed": true,
+     "body": [
+      {
+       "history": true
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "automations": [
+  {
+   "name": {
+    "en": "New booking request: set the day and the status",
+    "pl": "Nowa prośba o termin: wpisz dzień i status",
+    "de": "Neue Anfrage: Tag und Status setzen",
+    "es": "Nueva solicitud: poner día y estado",
+    "it": "Nuova richiesta: imposta giorno e stato"
+   },
+   "on": {
+    "table": "requests",
+    "event": "created"
+   },
+   "steps": [
+    {
+     "update": "row",
+     "set": {
+      "received": "@today",
+      "status": "new"
+     }
+    }
+   ]
+  },
+  {
+   "name": {
+    "en": "Visit done: create the invoice",
+    "pl": "Wizyta zakończona: utwórz fakturę",
+    "de": "Termin erledigt: Rechnung anlegen",
+    "es": "Cita terminada: crear la factura",
+    "it": "Visita conclusa: crea la fattura"
+   },
+   "on": {
+    "table": "appointments",
+    "fields": [
+     "status"
+    ]
+   },
+   "if": [
+    [
+     "status",
+     "is",
+     "done"
+    ],
+    [
+     "price",
+     "more",
+     0
+    ],
+    [
+     "invoices",
+     "empty"
+    ]
+   ],
+   "steps": [
+    {
+     "create": "invoices",
+     "set": {
+      "name": "@row.name",
+      "appointment": "@row",
+      "patient": "@row.patient",
+      "issued": "@today",
+      "due": "@today+14",
+      "amount": "@row.price",
+      "status": "issued"
+     }
+    }
+   ]
+  },
+  {
+   "name": {
+    "en": "Every morning: invoices past their due date become overdue",
+    "pl": "Co rano: faktury po terminie dostają status po terminie",
+    "de": "Jeden Morgen: fällige Rechnungen auf überfällig setzen",
+    "es": "Cada mañana: las facturas vencidas pasan a vencidas",
+    "it": "Ogni mattina: le fatture oltre la scadenza diventano scadute"
+   },
+   "on": {
+    "every": "DAY",
+    "hour": 6
+   },
+   "steps": [
+    {
+     "each": "invoices",
+     "where": [
+      [
+       "status",
+       "is",
+       "issued"
+      ],
+      [
+       "due",
+       "before",
+       "today"
+      ]
+     ],
+     "set": {
+      "status": "overdue"
+     }
     }
    ]
   }

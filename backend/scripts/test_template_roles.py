@@ -1,0 +1,196 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-or-later
+"""backend/scripts/test_template_roles.py -- T2593 E4: the roles an app template brings.
+
+What must hold, asked through the REAL gates (table_access, field rules, row rules, the menu
+predicate) on a temp data dir: a role gets exactly what the template says; a role the workspace
+had before is not touched and gets nothing; a slot in use is never taken; a failed install
+leaves no role, no rule and no open table.
+    python3 backend/scripts/test_template_roles.py
+"""
+import copy, json, os, shutil, sys, tempfile, types
+_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+if _ROOT not in sys.path:
+    sys.path.insert(0, _ROOT)
+_TMP = tempfile.mkdtemp(prefix="t2593roles_")
+os.environ["PANEL_DATA_DIR"] = _TMP
+from backend.scripts.skip_policy import skip_import  # noqa: E402
+try:
+    from backend import app_template_apply as ap, app_template_ops as real, app_templates as at
+    from backend import table_access, tenant_settings as ts
+    from backend.permissions_common import can_access_widget
+    from backend.permissions_fields import field_edit_blocked_cols
+    from backend.permissions_common import _field_meta_fields
+    from backend.row_scope_store import identity_map, load as load_rules
+    from backend.tenant_paths import NS_DRAFT, page_configs_dir, sidebar_config_dir, tenant_data_root
+except Exception as e:   # noqa: BLE001
+    skip_import("test_template_roles", e)
+from backend.scripts.app_template_fake import FakeBaserow  # noqa: E402
+
+passed = failed = 0
+def ok(label, cond, extra=''):
+    global passed, failed
+    passed += bool(cond); failed += (not cond)
+    print(("PASS" if cond else "FAIL") + "  " + label + (f"  => {extra}" if (extra != '' and not cond) else ""))
+
+TENANT, APP, ME = "tplroles", 77, {'name': 'Test Owner', 'email': 'owner@example.com'}
+USERS = [{'email': 'a@example.com', 'roles': ['owner']}, {'email': 'b@example.com', 'roles': ['role7']}]
+ap.access_audit.log_change = lambda *a, **k: None     # the history lives in the database
+real.list_tenant_users = lambda tenant_id: USERS
+
+
+class Ops(FakeBaserow):
+    """Tables in memory; roles, table access, row rules and people map are the real stores."""
+
+    def tables_kept(self, ids):
+        return {t for t in ids if t in self.tables}
+
+    def restrict_table(self, tenant_id, tid, actor=None):
+        super().restrict_table(tenant_id, tid, actor)
+        table_access.set_table_roles(tenant_id, tid, ['owner'], actor)
+
+
+for _n in ('free_role_slots', 'role_names', 'add_roles', 'remove_roles', 'set_row_rule', 'open_table',
+           'has_people_map', 'set_people_map', 'clear_people_map', 'forget_table_access'):
+    setattr(Ops, _n, types.FunctionType(getattr(real.BaserowOps, _n).__code__, vars(real), _n,
+                                        getattr(real.BaserowOps, _n).__defaults__))
+
+
+def fresh():
+    shutil.rmtree(tenant_data_root(TENANT), ignore_errors=True)
+    for store in (table_access, sys.modules['backend.row_scope_store']):
+        store._CACHE.clear()
+    os.makedirs(sidebar_config_dir(TENANT, NS_DRAFT), exist_ok=True)
+    ts.seed_tenant_roles(TENANT)
+    # role9: switched off and nameless, but a page still names it
+    with open(os.path.join(page_configs_dir(TENANT, NS_DRAFT), 'x_mine.json'), 'w') as f:
+        json.dump({'pageId': 'x_mine', 'visibleTo': ['role9']}, f)
+    return Ops()
+
+
+CLINIC = next(t for i, t, e in at.load_all() if i == 'clinic' and t and not e)
+KEYS = [r['key'] for r in CLINIC['roles']]
+
+# ---- free slots -------------------------------------------------------------------------
+fb = fresh()
+before = ts.load_tenant_roles(TENANT)
+free = fb.free_role_slots(TENANT)
+ok('a switched-on role is not free', not {'role1', 'role2', 'role3', 'role4'} & set(free), free)
+ok('a slot somebody holds is not free', 'role7' not in free)
+ok('a slot a page still names is not free', 'role9' not in free)
+ok('the others are', free[:3] == ['role5', 'role6', 'role8'], free)
+real.list_tenant_users = lambda tenant_id: []
+try:
+    fb.free_role_slots(TENANT); ok('an unreadable list of users stops it', False)
+except RuntimeError:
+    ok('an unreadable list of users stops it', True)
+real.list_tenant_users = lambda tenant_id: USERS
+
+# ---- the install ------------------------------------------------------------------------
+ts.save_tenant_roles(TENANT, {'role3': {'label': 'Practice manager'}})
+before = ts.load_tenant_roles(TENANT)
+rec = ap.apply(TENANT, APP, CLINIC, fb, lang='en', me=ME, actor='t', with_roles=True)
+after = ts.load_tenant_roles(TENANT)
+slot = {r['key']: s for r, s in zip(CLINIC['roles'], rec['roles'])}
+ok('four roles are there and on', [after[s]['label'] for s in rec['roles']][:3] == ['Reception', 'Practitioner', 'Assistant']
+   and all(after[s]['active'] for s in rec['roles']), rec['roles'])
+ok('a name that is taken gets a number', after[slot['manager']]['label'] == 'Practice manager 2')
+ok('no role from before is changed', all(after[s] == before[s] for s in before if s not in rec['roles']))
+
+T = rec['tables']
+fid = {}
+for tk, tid in T.items():
+    fid.update({(tk, f['name']): f'field_{i}' for i, f in fb.tables[tid]['fields'].items()})
+def f(tk, fk):
+    spec = at._field_index(CLINIC)[tk][fk]
+    return fid[(tk, at.tr(spec['name'], 'en'))]
+def closed(role):
+    hidden = table_access.hidden_tables({slot.get(role, role)}, TENANT)
+    return {tk for tk, tid in T.items() if tid in hidden}
+def readonly(role, tk):
+    return field_edit_blocked_cols(T[tk], {slot[role]}, TENANT)
+def hidden(role, tk):
+    return {c for c, e in _field_meta_fields(T[tk], TENANT).items() if e.get('roleAccess') and slot[role] not in e['roleAccess']}
+
+for r in CLINIC['roles']:
+    ok(f'{r["key"]}: sees exactly the tables named', closed(r['key']) == set(T) - set(r['tables']), closed(r['key']))
+ok('a role from before sees none of the new tables', closed('role1') == set(T))
+ok('practitioner: status and room of a visit, nothing else',
+   not {f('appointments', 'status'), f('appointments', 'room')} & readonly('practitioner', 'appointments')
+   and {f('appointments', k) for k in ('name', 'patient', 'start', 'price')} <= readonly('practitioner', 'appointments'))
+ok('reception: edits the visit', not readonly('reception', 'appointments'))
+ok('reception: cannot change a service, the manager can', f('services', 'price') in readonly('reception', 'services')
+   and not readonly('manager', 'services'))
+ok('assistant: a patient is a name', f('patients', 'phone') in hidden('assistant', 'patients')
+   and f('patients', 'name') not in hidden('assistant', 'patients') and not hidden('reception', 'patients'))
+rules = load_rules(TENANT)
+ok('practitioner: only the own patients', json.dumps(rules[T['patients']][slot['practitioner']]).count('{{currentUser}}') == 1
+   and f('patients', 'practitioner') in json.dumps(rules[T['patients']][slot['practitioner']]))
+ok('nobody else has a rule on patients', set(rules[T['patients']]) == {slot['practitioner']})
+ok('reception: approved absences only', 'Approved' in json.dumps(rules[T['absences']][slot['reception']]))
+menu = json.load(open(os.path.join(sidebar_config_dir(TENANT, NS_DRAFT), 'full_config.json')))
+seen = {k: [s['label'] for sec in menu['sections'] if can_access_widget({slot[k]}, sec) for s in sec['subs'] if can_access_widget({slot[k]}, s)] for k in KEYS}
+ok('the menu of the assistant', seen['assistant'] == ['Calendar', 'My day', 'Rooms', 'Supplies'], seen['assistant'])
+ok('the menu of the manager is all of it', len(seen['manager']) == len(CLINIC['pages']))
+ok('a role from before sees no new page', not [s for sec in menu['sections'] if can_access_widget({'role1'}, sec) for s in sec['subs'] if can_access_widget({'role1'}, s)])
+text = ''.join(open(os.path.join(page_configs_dir(TENANT, NS_DRAFT), p + '.json')).read() for p in rec['pages'])
+ok('Add is offered only to a role that may add', '"allowCreateRecordPerms"' in text and '"allowDragEditPerms"' in text)
+
+# ---- without roles, and undo ------------------------------------------------------------
+fb = fresh()
+rec = ap.apply(TENANT, APP, CLINIC, fb, lang='en', me=ME, actor='t')
+menu = json.load(open(os.path.join(sidebar_config_dir(TENANT, NS_DRAFT), 'full_config.json')))
+ok('without the choice nothing of it is written', rec['roles'] == {} and not load_rules(TENANT)
+   and ts.load_tenant_roles(TENANT) == ts.clamp_roles_config({}))
+ok('and every table stays with the owner', all(v == ['owner'] for v in table_access.load(TENANT).values())
+   and all(s['visibleTo'] is None for s in menu['sections']))
+
+for step in ('settings', 'menu', 'people', 'roles'):
+    fb = fresh()
+    was = ts.load_tenant_roles(TENANT)
+    try:
+        ap.apply(TENANT, APP, CLINIC, fb, lang='en', me=ME, actor='t', with_roles=True, fail_after=step); ok(f'fails after {step}', False)
+    except ap.ApplyFailed as e:
+        ok(f'failure after {step}: roles, rules, tables and people map are as before', e.rolled_back and ts.load_tenant_roles(TENANT) == was
+           and not load_rules(TENANT) and not table_access.load(TENANT) and not identity_map(TENANT), (e.leftovers, str(e)))
+
+# ---- a template that was tried and deleted gives its slots back ----------------------------
+fb = fresh()
+rec = ap.apply(TENANT, APP, CLINIC, fb, lang='en', me=ME, actor='t', with_roles=True)
+used = set(rec['roles'])
+ts.save_tenant_roles(TENANT, {s: {'label': '', 'active': False} for s in used})
+for pid in rec['pages']:
+    os.remove(os.path.join(page_configs_dir(TENANT, NS_DRAFT), f'{pid}.json'))
+shutil.rmtree(sidebar_config_dir(TENANT, NS_DRAFT))
+for tid in rec['tables'].values():
+    fb.delete_table(tid)
+kept = table_access.load(TENANT)
+ok('tables in the trash still hold their slots', not used & set(fb.free_role_slots(TENANT)), fb.free_role_slots(TENANT))
+last = max(rec['tables'].values())
+for tid in rec['tables'].values():
+    if tid != last:
+        del fb.tables[tid]
+ok('one table left in the trash still holds its slots', used - set(fb.free_role_slots(TENANT)))
+del fb.tables[last]
+ok('gone from the trash: every slot is free again', used <= set(fb.free_role_slots(TENANT)), fb.free_role_slots(TENANT))
+ok('nothing is opened by it', table_access.load(TENANT) == kept)
+
+fb = fresh()
+ts.save_tenant_roles(TENANT, {f'role{i}': {'label': f'R{i}', 'active': True} for i in range(5, 19)})
+try:
+    ap.apply(TENANT, APP, CLINIC, fb, lang='en', me=ME, with_roles=True); ok('too few free roles', False)
+except ap.ApplyFailed as e:
+    ok('too few free roles: refused before anything is made', e.status == 409 and not fb.tables and '4 roles' in str(e), str(e))
+
+# ---- the file ---------------------------------------------------------------------------
+def broken(change):
+    t = copy.deepcopy(CLINIC); change(t['roles'][1]); return ' | '.join(at.validate_template(t))
+ok('a page with a closed table is refused', 'closed to the role' in broken(lambda r: r['tables'].pop('appointments')))
+ok('an unknown page is refused', '"nope" does not exist' in broken(lambda r: r['pages'].append('nope')))
+ok('an unknown field is refused', 'field "nope" does not exist' in broken(lambda r: r['tables'].update(patients={'hide': ['nope']})))
+ok('an unknown right is refused', 'access is' in broken(lambda r: r['tables'].update(patients={'delete': True})))
+ok('a rule that cannot be written is refused', 'roles:' in broken(lambda r: r['tables'].update(appointments={'rows': [['status', 'equal', 'nope']]})))
+
+shutil.rmtree(_TMP, ignore_errors=True)
+print(f'\n{passed} passed, {failed} failed')
+sys.exit(1 if failed else 0)

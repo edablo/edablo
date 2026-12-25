@@ -1,0 +1,82 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-or-later
+"""T2593 C3: the automations an app template brings -- switched off, sending nothing,
+and gone when an install fails. Baserow is a fake here; the steps were run on beta.
+    python3 backend/scripts/test_template_automations.py"""
+import copy, json, os, sys, tempfile
+_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+if _ROOT not in sys.path:
+    sys.path.insert(0, _ROOT)
+os.environ["PANEL_DATA_DIR"] = tempfile.mkdtemp(prefix="t2593a_")
+from backend.scripts.skip_policy import skip_import  # noqa: E402
+try:
+    from backend import app_templates as at, app_template_apply as ap, automation_formula_check as afc
+    from backend.scripts.app_template_fake import FakeBaserow
+    from backend.tenant_paths import sidebar_config_dir
+except Exception as e:   # noqa: BLE001
+    skip_import("test_template_automations", e)
+
+passed = failed = 0
+
+
+def ok(label, cond, extra=''):
+    global passed, failed
+    passed += bool(cond); failed += (not cond)
+    print(('PASS  ' if cond else 'FAIL  ') + label + (f'  {extra}' if extra and not cond else ''))
+
+
+T = 'autos'
+os.makedirs(sidebar_config_dir(T, 'draft'))
+with open(os.path.join(sidebar_config_dir(T, 'draft'), 'full_config.json'), 'w') as f:
+    json.dump({'sections': []}, f)
+CLINIC = json.load(open(os.path.join(_ROOT, 'app_templates', 'clinic.json')))
+SAFE = {'local_baserow_rows_created', 'local_baserow_rows_updated', 'local_baserow_rows_deleted', 'local_baserow_fields_updated',
+        'periodic', 'router', 'iterator', 'local_baserow_list_rows', 'local_baserow_get_row', 'local_baserow_create_row', 'local_baserow_update_row'}
+
+
+def refused(change, words):
+    t = copy.deepcopy(CLINIC)
+    change(t['automations'])
+    found = at.validate_template(t)
+    ok(f'refused: {words}', any(words in p for p in found), found)
+
+
+refused(lambda a: a[0]['steps'].append({'email': 'x', 'set': {'a': 1}}), 'a step is "create", "update" or "each"')
+refused(lambda a: a[1]['steps'][0]['set'].update(open=1), 'is computed')
+refused(lambda a: a[2]['steps'][0].pop('where'), 'every row of the table')
+refused(lambda a: a[2]['steps'][0]['set'].update(name='@row.name'), 'no starting row')
+refused(lambda a: a[0].update(on={'table': 'requests', 'event': 'updated'}), 'it changes the rows it waits for')
+refused(lambda a: a[1]['if'][0].__setitem__(2, 'nope'), 'is not an option')
+refused(lambda a: a[0].update(name={'en': 'Only English'}), 'missing in a language')
+
+for lang, done in (('en', 'Done'), ('pl', None)):
+    fb = FakeBaserow()
+    rec = ap.apply(T, 7, CLINIC, fb, lang=lang, me={'name': 'A', 'email': 'a@example.com'}, actor='t', sample_rows=False)
+    ok(f'{lang}: three automations', len(rec['automations']) == 3 and set(rec['automations']) == set(fb.automations))
+    steps = [s for a in fb.automations.values() for s in a['steps']]
+    ok(f'{lang}: only steps on rows, none that sends', {s['type'] for s in steps} <= SAFE, {s['type'] for s in steps} - SAFE)
+    text = json.dumps(steps)
+    ok(f'{lang}: no web address, no unknown function, no field left open',
+       'http' not in text and 'field_None' not in text and not afc.unknown_functions(' '.join(
+           x['value']['formula'] for s in steps for x in s['service'].get('field_mappings') or [])), text[:300])
+    inv = fb.automations[rec['automations'][1]]['steps']
+    ok(f'{lang}: the invoice hangs on the branch, after the condition', [s['type'] for s in inv] == ['local_baserow_fields_updated', 'local_baserow_get_row', 'router', 'local_baserow_create_row']
+       and inv[3]['after'] == inv[2]['id'] and inv[3]['output'] == inv[2]['service']['edges'][0]['uid'], inv)
+    cond = inv[2]['service']['edges'][0]['condition']['formula']
+    ok(f'{lang}: a number is compared as a number, also when it comes as text or empty', 'greater_than(add(if(is_empty(' in cond, cond)
+    ok(f'{lang}: the condition reads the label of this language', (f"'{done}'" in cond) if done else "'Done'" not in cond, cond)
+    ok(f'{lang}: a watched field: the whole row is read first', f"previous_node.{inv[1]['id']}.field_" in cond and f"{inv[0]['id']}.0" not in cond, cond)
+    loop = fb.automations[rec['automations'][2]]['steps']
+    ok(f'{lang}: the loop writes its own row', loop[3]['position'] == 'child' and loop[3]['after'] == loop[2]['id']
+       and loop[3]['service']['row_id']['formula'] == f"get('current_iteration.{loop[2]['id']}.item.id')", loop)
+
+fb = FakeBaserow()
+real = fb.add_step
+fb.add_step = lambda *a, **k: (_ for _ in ()).throw(RuntimeError('no')) if a[2] == 'iterator' else real(*a, **k)
+try:
+    ap.apply(T, 7, CLINIC, fb, lang='en', me={'name': 'A', 'email': 'a@example.com'}, actor='t', sample_rows=False)
+    ok('a failed step fails the install', False)
+except ap.ApplyFailed:
+    ok('a failed step rolls everything back', not fb.automations and all(t.get('trashed') for t in fb.tables.values()))
+print(f'{passed} passed, {failed} failed')
+sys.exit(1 if failed else 0)

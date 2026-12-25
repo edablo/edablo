@@ -22,7 +22,11 @@ from .tenant_manager import tenant_app_ids
 from . import file_tokens
 from . import table_access
 from . import people_map
-from .row_scope_store import identity_map, set_identity_map
+from .row_scope_store import identity_map, set_identity_map, set_rule
+from . import template_roles
+from .tenant_paths import tenant_data_root
+from .tenant_settings import load_tenant_roles, save_tenant_roles
+from .tenant_users import list_tenant_users
 
 _BATCH = 200          # Baserow's batch limit per request
 _LOCK_WAITS = (0.3, 0.7, 1.5, 3, 6)     # seconds between the tries of a refused change
@@ -90,6 +94,16 @@ class BaserowOps:
             cur.execute("SELECT 1 FROM database_table WHERE id = %s AND trashed = false "
                         "AND database_id = ANY(%s)", (int(table_id), list(app_ids)))
             return cur.fetchone() is not None
+        finally:
+            conn.close()
+
+    def tables_kept(self, table_ids):
+        """Which of these ids the database still has, the trash included."""
+        conn = pg_connect()
+        try:
+            cur = conn.cursor()
+            cur.execute("SELECT id FROM database_table WHERE id = ANY(%s)", ([int(t) for t in table_ids],))
+            return {int(r[0]) for r in cur.fetchall()}
         finally:
             conn.close()
 
@@ -245,6 +259,61 @@ class BaserowOps:
         if current and int(current.get("tableId") or 0) == int(table_id):
             set_identity_map(tenant_id, None, None)
             people_map.clear_cache(tenant_id)
+
+
+    # --------------------------------------------------------------- roles --
+    def free_role_slots(self, tenant_id):
+        return template_roles.free_slots(load_tenant_roles(tenant_id), list_tenant_users(tenant_id),
+                                         tenant_data_root(tenant_id), self.tables_kept)
+
+    def role_names(self, tenant_id):
+        return [r["label"] for r in load_tenant_roles(tenant_id).values() if r["label"]]
+
+    def add_roles(self, tenant_id, by_slot):
+        now = load_tenant_roles(tenant_id)
+        if any(now[s]["active"] or now[s]["label"] for s in by_slot):
+            raise RuntimeError("a role was added in the meantime")
+        save_tenant_roles(tenant_id, {s: {"label": n, "active": True} for s, n in by_slot.items()})
+
+    def remove_roles(self, tenant_id, by_slot):
+        """Only the slots that still carry the name this apply gave them."""
+        now = load_tenant_roles(tenant_id)
+        ours = [s for s, n in by_slot.items() if now[s]["label"] == n]
+        save_tenant_roles(tenant_id, {s: {"label": "", "active": False} for s in ours})
+
+    def set_row_rule(self, tenant_id, table_id, slot, tree):
+        set_rule(tenant_id, int(table_id), slot, tree)
+
+    def open_table(self, tenant_id, table_id, roles, actor=None):
+        table_access.set_table_roles(tenant_id, int(table_id), roles, actor)
+
+    # --------------------------------------------------------- automations --
+    # The router imports half the backend, so it is read when it is needed. Same writes and
+    # guards as the editor's; nothing here publishes, so nothing here switches one on.
+    def create_automation(self, tenant_id, name):
+        from . import router_automations as ra
+        return int(ra.new_workflow(ra._resolve(tenant_id), tenant_id, name)["id"])
+
+    def add_step(self, tenant_id, wf_id, kind, service, after=None, output=None, position=None):
+        from . import router_automations as ra
+        res = ra._resolve(tenant_id)
+        wf = ra._assert_wf_in_tenant(wf_id, res["app_id"])
+        where = {"reference_node_id": after, "output": output, "position": position}
+        node = _br_j(f"/api/automation/workflow/{int(wf_id)}/nodes/", "POST",
+                     {"type": kind, **{k: v for k, v in where.items() if v is not None}}, raise_400_as_422=True)
+        body = ra.checked_service(res, tenant_id, wf, wf_id, node["id"], {"type": node["service"]["type"], **service})
+        _br_j(f"/api/automation/node/{int(node['id'])}/", "PATCH", {"service": body}, raise_400_as_422=True)
+        return int(node["id"])
+
+    def delete_automation(self, tenant_id, wf_id):
+        from . import router_automations as ra
+        try:
+            ra._assert_wf_in_tenant(wf_id, ra._resolve(tenant_id)["app_id"])
+        except HTTPException as e:
+            if e.status_code == 404:
+                return                        # the owner has deleted it already
+            raise
+        ra.drop_workflow(tenant_id, wf_id)
 
 
 class _HalfMadeTable(Exception):
