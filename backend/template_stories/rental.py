@@ -6,12 +6,14 @@
 # keeps the part a template carries, and this module only says it in five languages and in
 # the notation of a template. Rules: scripts/test_story_rental.py, 400 days in a row. PURE.
 
+import datetime as dt
 import re
 
 from ..scripts import demo_rental_story as story
 from .clinic import MONTHS, T, join, person, phone, same
 
 BACK, AHEAD = 21, 14
+OVERDUE = 8
 LANGS = tuple(MONTHS)
 
 # (photo of the fleet list) -> name of the kind of machine
@@ -217,8 +219,41 @@ def say(text):
     return out
 
 
+def settle(S):
+    """The big demo has some forty unpaid invoices past their date, enough for its films. A visitor
+    of the template would read a company in trouble, so all but OVERDUE of them are paid here.
+    Kept: three of the customer who is blocked, the two old ones of the largest customer, then the
+    newest. Done before the cut, so balances, credit status and the kept bookings follow."""
+    T, day = S.today, dt.timedelta(days=1)
+    every = {b['Number']: b for b in S['Bookings']}
+    fleet = {e['Inventory number'] for e in S['Equipment'] if e['Category'] != 'Attachments'}
+    shown = [i for i in S['Invoices'] if every[i['Booking']]['Equipment'] in fleet]
+    late = sorted((i for i in S['Invoices'] if not i['Paid on'] and i['Payment due'] < T),
+                  key=lambda i: (i['Payment due'], i['Number']), reverse=True)
+    mine = [i for i in late if every[i['Booking']]['Equipment'] in fleet]
+    blocked = next((c for c in S['Customers'] if c['Status'] == 'Blocked'), None)
+    keep = [i for i in mine if blocked and i['_customer'] == blocked['Name']][:3]
+    keep += [i for i in mine if i['_customer'] == S['Customers'][0]['Name'] and i not in keep][-2:]
+    keep += [i for i in mine if i not in keep][:max(0, OVERDUE - len(keep))]
+    for i in late:
+        if not any(i is k for k in keep):
+            paid = min(i['Payment due'] + (3 + int(i['Number'][-1])) * day, T - day)
+            while paid.weekday() >= 5 and paid > i['Issued on']:
+                paid -= day
+            i['Paid on'], i['Status'] = paid, 'Paid'
+    if blocked:                                # owes less now; the limit goes down with it
+        owed = sum(story.calc_invoice_gross(i, every) for i in shown if not i['Paid on'] and i['_customer'] == blocked['Name'])
+        blocked['Credit limit'] = float(max(500, int(owed / 1.4 / 500) * 500))
+    return S
+
+
+def cut(today):
+    """The year of the big demo, settled and cut to the days the template shows."""
+    return story.cut_window(settle(story.build_story(today)), BACK, AHEAD)
+
+
 def rows(today):
-    return tell(story.build_story(today, window=(BACK, AHEAD)), today)
+    return tell(cut(today), today)
 
 
 def tell(S, today):

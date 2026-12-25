@@ -45,7 +45,7 @@ def near(a, b, by=0.0001):
 
 
 def check(today):
-    S = story.build_story(today, window=(rental.BACK, rental.AHEAD))
+    S = rental.cut(today)
     r = rental.tell(S, today)
     raw = {tk: [{k: v if isinstance(v, list) else at.resolve_scalar(v, 'en', today, {}, at.LOCAL) for k, v in row.items()}
                 for row in table] for tk, table in r.items()}
@@ -96,6 +96,12 @@ def check(today):
     for m in r['months']:
         need((today + dt.timedelta(days=offset(m['month']))).day == 1 and 0 < m['rented_days'] <= m['available_days'], 'a month is rented at most full', today, m)
     need(len(r['months']) == 12, 'twelve months', today)
+
+    # a company that is paid by most of its customers
+    overdue = [n for n, i in enumerate(bills) if 'paid_on' not in i and offset(i['due']) < 0]
+    need(len(overdue) == rental.OVERDUE, 'about eight overdue invoices', today, len(overdue))
+    need(1 <= sum(c['status'] != 'active' for c in r['customers']) <= 4, 'a customer or two over the limit', today, Counter(c['status'] for c in r['customers']))
+    need(all('paid_on' not in i or offset(i['issued']) <= offset(i['paid_on']) <= 0 for i in bills), 'paid after it was issued', today)
 
     # the day has something to show
     need(sum(offset(h['out_at']) == 0 for h in hand) + sum(b['status'] == 'reserved' and offset(b['date_from']) == 0 for b in rentals) >= 1, 'something goes out today', today)
