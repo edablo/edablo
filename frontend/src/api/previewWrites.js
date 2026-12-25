@@ -83,6 +83,32 @@ function relabelLinks(tables, table, row) {
   return touched;
 }
 
+// A link has two sides, as in the database: set on one record, it shows on the
+// other. The template names no pair, so a pair is taken only where it cannot be
+// mistaken: ONE link column from this table to the other and ONE back.
+function mirrorLinks(tables, table, row) {
+  const touched = [];
+  const links = table.fields.filter(_isLink);
+  for (const f of links) {
+    const other = tables[String(f.link_row_table_id)];
+    if (!other || other === table) continue;
+    if (links.filter(x => String(x.link_row_table_id) === String(other.id)).length !== 1) continue;
+    const back = other.fields.filter(x => _isLink(x) && String(x.link_row_table_id) === String(table.id));
+    if (back.length !== 1) continue;
+    const g = back[0];
+    const mine = new Set((Array.isArray(row[f.title]) ? row[f.title] : []).map(c => Number(c.id)));
+    let hit = false;
+    for (const r of other.rows) {
+      const cell = Array.isArray(r[g.title]) ? r[g.title] : [];
+      const has = cell.some(c => Number(c.id) === Number(row.id));
+      if (mine.has(Number(r.id)) && !has) { r[g.title] = [...cell, { id: row.id, value: _rowLabel(table, row) }]; hit = true; }
+      else if (!mine.has(Number(r.id)) && has) { r[g.title] = cell.filter(c => Number(c.id) !== Number(row.id)); hit = true; }
+    }
+    if (hit) touched.push(String(other.id));
+  }
+  return touched;
+}
+
 function unlinkEverywhere(tables, table, ids) {
   const gone = new Set(ids.map(Number));
   const touched = [];
@@ -132,9 +158,9 @@ export function previewWrite(tables, table, rest, method, body, url) {
     if (!row) return missing();
     const changed = applyFields(tables, table, row, body);
     const also = changed.some(f => f.primary) ? relabelLinks(tables, table, row) : [];
-    return done(_copy(row), also);
+    return done(_copy(row), also.concat(changed.some(_isLink) ? mirrorLinks(tables, table, row) : []));
   }
-  if (rest === 'rows' && method === 'POST') return done(_copy(createRow(tables, table, body)));
+  if (rest === 'rows' && method === 'POST') { const row = createRow(tables, table, body); return done(_copy(row), mirrorLinks(tables, table, row)); }
   if ((m = rest.match(/^rows\/(\d+)$/)) && method === 'DELETE') {
     if (!find(m[1])) return missing();
     table.rows = table.rows.filter(r => Number(r.id) !== Number(m[1]));
@@ -170,14 +196,17 @@ export function previewWrite(tables, table, rest, method, body, url) {
       const row = it && find(it.id);
       if (!row) continue;
       const { id: _id, ...fields } = it;
-      if (applyFields(tables, table, row, fields).some(f => f.primary)) also = also.concat(relabelLinks(tables, table, row));
+      const ch = applyFields(tables, table, row, fields);
+      if (ch.some(f => f.primary)) also = also.concat(relabelLinks(tables, table, row));
+      if (ch.some(_isLink)) also = also.concat(mirrorLinks(tables, table, row));
       items.push(_copy(row));
     }
     return done({ items, errors: [] }, also);
   }
   if (rest === 'rows/bulk-create' && method === 'POST') {
-    const created = (Array.isArray(body?.rows) ? body.rows : Array.isArray(body?.items) ? body.items : []).map(r => _copy(createRow(tables, table, r)));
-    return done({ created, created_index: created.map((_r, i) => i), failures: [], updated: [], skipped: [] });
+    const created = (Array.isArray(body?.rows) ? body.rows : Array.isArray(body?.items) ? body.items : []).map(r => createRow(tables, table, r));
+    const also = created.flatMap(r => mirrorLinks(tables, table, r));
+    return done({ created: created.map(_copy), created_index: created.map((_r, i) => i), failures: [], updated: [], skipped: [] }, also);
   }
   if ((m = rest.match(/^rows\/(\d+)\/move$/)) && method === 'PATCH') {
     const row = find(m[1]);
