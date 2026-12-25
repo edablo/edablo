@@ -145,10 +145,10 @@ const payload = { tables: [{ id: T1, fields: [
   ok('a MIXED batch sends only the real queries on', sent && sent.queries.length === 2 && sent.queries.every(q => q.tableId !== T1), sent);
   ok('...and stitches the answers back in their original order', mj.results.map(r => r.value).join() === '111,4,222', mj);
 
-  const c = await J(post(`/api/baserow/tables/${T1}/chart-aggregate`, { x: { fieldId: F(2) }, y: { agg: 'count' } }));
+  const c = await J(post(`/api/baserow/tables/${T1}/chart-aggregate`, { x: { fieldId: F(2), sort: 'options', includeEmpty: true }, y: { agg: 'count' } }));
   ok('chart by select: option order, "(empty)" last', c.categories.join() === 'New,Done,(empty)' && c.series[0].data.join() === '2,1,1', c);
   ok('...with a colour per category', c.categoryColors.length === 3 && c.categoryColors.every(Boolean), c.categoryColors);
-  const cs = await J(post(`/api/baserow/tables/${T1}/chart-aggregate`, { x: { fieldId: F(2) }, y: { agg: 'sum', fieldId: F(4) } }));
+  const cs = await J(post(`/api/baserow/tables/${T1}/chart-aggregate`, { x: { fieldId: F(2), sort: 'options', includeEmpty: true }, y: { agg: 'sum', fieldId: F(4) } }));
   ok('chart sum per category', cs.series[0].data.join() === '15,30,0', cs.series[0].data);
   const a = await J(post(`/api/baserow/tables/${T1}/aggregate`, { aggregations: [{ fieldId: F(4), aggType: 'sum', key: 'k' }], includeRowCount: true }));
   ok('table footer aggregate', a.results.k.value === 45 && a.rowCount === 4, a);
@@ -162,6 +162,27 @@ const payload = { tables: [{ id: T1, fields: [
   }
   ok('a side read that names a preview table is answered empty, not sent', (await get(`/api/field-meta/${T1}`)).status === 200
      && (await get(`/api/ai/provenance?tableId=${T1}`)).status === 200);
+
+  // T2593: following a job in the background. Time is a counter, nothing really waits.
+  const run = async (answers, jobId = 'j1', step = 1000) => {
+    let clock = 0, i = 0; const seen = [];
+    const ask = async () => { const a = answers[Math.min(i++, answers.length - 1)]; if (a instanceof Error) throw a; return a; };
+    try {
+      const last = await M.followJob({ ask, jobId, onProgress: p => seen.push(p && p.done), sleep: async () => { clock += step; }, now: () => clock });
+      return { last, seen };
+    } catch (e) { return { threw: e.message, seen }; }
+  };
+  const busy = n => ({ running: true, progress: { step: 'rows', done: n, total: 10 } });
+  const over = { running: false, last: { jobId: 'j1', ok: true, pages: ['x'] } };
+  let f = await run([busy(1), busy(5), over]);
+  ok('a job is followed to its end', f.last.ok && f.seen.join() === '1,5', f);
+  f = await run([busy(1), new Error('503'), new Error('503'), over]);
+  ok('a restart of the server in between is waited out', f.last && f.last.ok, f);
+  f = await run([busy(1), new Error('offline')]);
+  ok('three minutes of silence: it says so, it claims nothing', f.threw === 'offline', f);
+  f = await run([{ running: false, last: { jobId: 'other', ok: true } }]);
+  ok('the end of ANOTHER job is not taken for ours', f.last.ok === false && f.last.rolledBack === null, f);
+  ok('percent: none without a total, never above 100', M.jobPercent({ done: 0, total: 0 }) === null && M.jobPercent({ done: 12, total: 10 }) === 100);
 
   P.clearPreviewData();
   ok('preview closed -> everything passes through again', get(`/api/baserow/tables/${T1}/fields`) === null);

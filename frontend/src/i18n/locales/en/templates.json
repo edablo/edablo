@@ -25,6 +25,9 @@
     "warehouse": "Warehouse",
     "team": "Team",
     "sales": "Sales",
+    "rental": "Rental",
+    "property": "Property",
+    "health": "Appointments & clinics",
     "other": "Other"
   },
   "card": {
@@ -99,7 +102,12 @@
     "removed_one": "{{count}} sample row removed. Rows you added yourself were kept.",
     "removed_other": "{{count}} sample rows removed. Rows you added yourself were kept.",
     "confirm": "Remove the sample rows? Rows you added yourself are kept.",
-    "failed": "The sample rows could not be removed."
+    "failed": "The sample rows could not be removed.",
+    "move": "Move dates to this week",
+    "moveHint": "Moves the dates of the sample records by whole weeks. Records you added yourself are not changed.",
+    "moved_one": "The sample dates were moved by {{count}} week.",
+    "moved_other": "The sample dates were moved by {{count}} weeks.",
+    "moveFailed": "The dates could not be moved. Try again: it goes on where it stopped."
   },
   "start": {
     "tileTitle": "Browse templates",
@@ -128,5 +136,18 @@
     "stepInvite": "Someone invited",
     "stepPublished": "Published, so your team can see it",
     "stepsNote": "The page step is the one that opens your panel — this screen steps aside once you have one."
+  },
+  "job": {
+    "start": "Starting…",
+    "tables": "Creating the tables…",
+    "fields": "Creating the fields…",
+    "files": "Uploading pictures…",
+    "rows": "Adding the sample records…",
+    "computed": "Adding the calculated fields…",
+    "pages": "Building the pages…",
+    "undo": "Removing what an interrupted start had created…",
+    "move": "Moving the dates…",
+    "note": "You can close this window. The work goes on, and you see it here when you open Templates again.",
+    "done": "The work on your template is finished."
   }
 }

@@ -6,6 +6,8 @@
 #   GET  /api/templates/gallery          -> page cards + app cards + sample-data state
 #   GET  /api/templates/preview          -> one template rendered on FAKE ids (read-only)
 #   POST /api/templates/app/{id}/apply   -> create everything, or roll all of it back
+#   GET  /api/templates/status           -> progress of the running apply, end of the last one
+#   POST /api/templates/sample-data/move-dates -> sample dates to this week (whole weeks)
 #   GET  /api/templates/sample-data      -> which applies still hold sample rows
 #   POST /api/templates/sample-data/remove -> delete exactly those rows
 #
@@ -22,7 +24,7 @@
 # would happily render a page pointed at it. require_table_in_tenant answers that
 # with a 404 per mapped table, before validation and before any write.
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import JSONResponse
 
 from .router_auth import require_auth, _live_name
@@ -40,7 +42,12 @@ from .page_templates import (picker_catalog, load_template, validate_mapping, re
 from .tenant_context import tenant_app_id
 from . import app_templates
 from . import app_template_apply as applier
+from . import app_template_job as jobs
+from . import template_dates
 from .app_template_ops import BaserowOps
+from .router_pdf import _print_tz
+from contextlib import contextmanager
+from zoneinfo import ZoneInfo
 
 import os
 
@@ -270,12 +277,19 @@ def template_preview(kind: str, id: str, lang: str = 'en', user=Depends(require_
     return JSONResponse(out)
 
 
+def _zone(request):
+    """T2593: the zone of the browser that applies, so 09:30 in a template is 09:30 there."""
+    name = _print_tz(request)
+    return ZoneInfo(name) if name else None
+
+
 @router.post('/api/templates/app/{template_id}/apply')
-def apply_app_template(template_id: str, body: dict = None, user=Depends(require_auth)):
+def apply_app_template(template_id: str, request: Request, body: dict = None, user=Depends(require_auth)):
     """Create the template's tables, fields, pages and menu section in the
     caller's OWN tenant -- all of it, or none (app_template_apply.py).
 
-    Body: {sampleRows: bool, lang: 'en'|'pl'}. Any other key is ignored.
+    Body: {sampleRows: bool, lang: 'en'|'pl', background: bool}. Any other key is ignored.
+    `background` answers 202 {jobId} at once; GET /api/templates/status tells the rest.
     T2296: this route carries NO test switch. The forced-failure rollback is
     exercised by test_app_template_apply.py and, on a real tenant, by the CLI
     backend/scripts/apply_app_template_file.py --fail-after (not HTTP)."""
@@ -297,28 +311,69 @@ def apply_app_template(template_id: str, body: dict = None, user=Depends(require
     app_id = tenant_app_id(tenant_id)
     if not app_id:
         raise HTTPException(status_code=409, detail='This workspace has no database yet')
-    ops = BaserowOps()
-    lock = applier.tenant_lock(tenant_id)
-    if not lock.acquire(blocking=False):
-        raise HTTPException(status_code=409, detail='Another template is being applied to this workspace')
-    try:
+    lang, me, tz = _lang(body.get('lang')), _me(user), _zone(request)
+
+    def work(job=None):
+        ops = BaserowOps()
+        applier.recover(tenant_id, ops)
+        record = applier.apply(tenant_id, app_id, tpl, ops, lang=lang,
+                               sample_rows=bool(body.get('sampleRows')), me=me,
+                               actor=me['email'] or None, tz=tz, job=job)
+        return {'applyId': record['id'], 'templateId': template_id,
+                'tables': record['tables'], 'tableNames': record['tableNames'],
+                'pages': record['pages'], 'sectionId': record['sectionId'],
+                'sampleRows': sum(len(v) for v in record['sampleRows'].values()),
+                'peopleSet': record['peopleSet']}
+
+    if body.get('background'):
+        return _in_background(tenant_id, work)
+    with _held(tenant_id, 'Another template is being applied to this workspace'):
         try:
-            applier.recover(tenant_id, ops)
-            record = applier.apply(
-                tenant_id, app_id, tpl, ops, lang=_lang(body.get('lang')),
-                sample_rows=bool(body.get('sampleRows')), me=_me(user),
-                actor=_me(user)['email'] or None)
+            result = work()
         except applier.ApplyFailed as e:
             raise HTTPException(status_code=e.status, detail={
                 'error': 'template_apply_failed', 'message': str(e), 'step': e.step,
                 'rolledBack': e.rolled_back, 'leftovers': e.leftovers})
+    return JSONResponse({'ok': True, **result})
+
+
+@contextmanager
+def _held(tenant_id, busy):
+    """The tenant's template lock for the length of a request, or 409."""
+    lock = jobs.TenantLock(tenant_id)
+    if not lock.acquire(jobs.START_WAIT):
+        raise HTTPException(status_code=409, detail=busy)
+    try:
+        yield
     finally:
         lock.release()
-    return JSONResponse({'ok': True, 'applyId': record['id'], 'templateId': template_id,
-                         'tables': record['tables'], 'tableNames': record['tableNames'],
-                         'pages': record['pages'], 'sectionId': record['sectionId'],
-                         'sampleRows': sum(len(v) for v in record['sampleRows'].values()),
-                         'peopleSet': record['peopleSet']})
+
+
+def _in_background(tenant_id, work):
+    """Start work(job) in a thread that keeps the lock; the window asks /status (T2593)."""
+    lock = jobs.TenantLock(tenant_id)
+    if not lock.acquire(jobs.START_WAIT):
+        raise HTTPException(status_code=409, detail='Another template is being applied to this workspace')
+    job = applier.new_id('j_')
+    jobs.start(tenant_id, lock, job, lambda: work(job))
+    return JSONResponse({'started': True, 'jobId': job}, status_code=202)
+
+
+@router.get('/api/templates/status')
+def template_status(user=Depends(require_auth)):
+    """What is being added right now, how far it is, and how the last one ended."""
+    _require_designer(user)
+    return JSONResponse(jobs.status(user.get('tenant_id'), BaserowOps))
+
+
+@router.post('/api/templates/sample-data/move-dates')
+def move_sample_dates(body: dict = None, user=Depends(require_auth)):
+    """Move the dates of one template's sample rows to this week (T2593), in the background."""
+    _require_designer(user)
+    tenant_id, apply_id = user.get('tenant_id'), str((body or {}).get('applyId') or '')
+    if not any(a['applyId'] == apply_id for a in applier.sample_summary(tenant_id)):
+        raise HTTPException(status_code=404, detail='No sample data of this template')
+    return _in_background(tenant_id, lambda job: template_dates.move(tenant_id, BaserowOps(), apply_id, job))
 
 
 @router.get('/api/templates/sample-data')
@@ -333,13 +388,8 @@ def remove_sample_data(body: dict = None, user=Depends(require_auth)):
     by hand afterwards is not in that list and cannot be touched."""
     _require_designer(user)
     tenant_id = user.get('tenant_id')
-    lock = applier.tenant_lock(tenant_id)
-    if not lock.acquire(blocking=False):
-        raise HTTPException(status_code=409, detail='A template is being applied to this workspace')
-    try:
+    with _held(tenant_id, 'A template is being applied to this workspace'):
         removed = applier.remove_sample_rows(tenant_id, BaserowOps(),
                                              apply_id=(body or {}).get('applyId') or None)
-    finally:
-        lock.release()
     return JSONResponse({'ok': True, 'removed': removed,
                          'sampleData': applier.sample_summary(tenant_id)})

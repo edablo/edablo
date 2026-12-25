@@ -25,6 +25,9 @@
     "warehouse": "Magazyn",
     "team": "Zespół",
     "sales": "Sprzedaż",
+    "rental": "Wypożyczalnia",
+    "property": "Nieruchomości",
+    "health": "Wizyty i gabinety",
     "other": "Inne"
   },
   "card": {
@@ -109,7 +112,14 @@
     "removed_many": "Usunięto {{count}} przykładowych wierszy. Wiersze dodane przez Ciebie zostały.",
     "removed_other": "Usunięto {{count}} przykładowego wiersza. Wiersze dodane przez Ciebie zostały.",
     "confirm": "Usunąć przykładowe wiersze? Wiersze dodane przez Ciebie zostaną.",
-    "failed": "Nie udało się usunąć przykładowych wierszy."
+    "failed": "Nie udało się usunąć przykładowych wierszy.",
+    "move": "Przesuń daty na ten tydzień",
+    "moveHint": "Przesuwa daty przykładowych rekordów o całe tygodnie. Rekordy dodane przez Ciebie zostają bez zmian.",
+    "moved_one": "Przykładowe daty przesunięto o {{count}} tydzień.",
+    "moved_few": "Przykładowe daty przesunięto o {{count}} tygodnie.",
+    "moved_many": "Przykładowe daty przesunięto o {{count}} tygodni.",
+    "moved_other": "Przykładowe daty przesunięto o {{count}} tygodnia.",
+    "moveFailed": "Nie udało się przesunąć dat. Spróbuj ponownie: praca ruszy od miejsca, w którym stanęła."
   },
   "start": {
     "tileTitle": "Przeglądaj szablony",
@@ -138,5 +148,18 @@
     "stepInvite": "Ktoś zaproszony",
     "stepPublished": "Opublikowane, żeby zespół to widział",
     "stepsNote": "Krok ze stroną otwiera Twój panel - ten ekran znika, gdy masz już jakąś stronę."
+  },
+  "job": {
+    "start": "Zaczynam…",
+    "tables": "Tworzę tabele…",
+    "fields": "Tworzę pola…",
+    "files": "Wgrywam zdjęcia…",
+    "rows": "Dodaję przykładowe rekordy…",
+    "computed": "Dodaję pola obliczane…",
+    "pages": "Buduję strony…",
+    "undo": "Usuwam to, co powstało przed przerwaniem…",
+    "move": "Przesuwam daty…",
+    "note": "Możesz zamknąć to okno. Praca trwa dalej, a jej stan zobaczysz tu po ponownym otwarciu szablonów.",
+    "done": "Praca nad szablonem jest skończona."
   }
 }

@@ -71,3 +71,36 @@ export function applyFailure(err) {
   // back, so we must not say so.
   return { busy: false, rolledBack: null, leftovers: [], message: err?.message || '' };
 }
+
+/** The end of a background job (`last` of /api/templates/status) in the same shape. */
+export function jobFailure(last) {
+  return { busy: false, rolledBack: last.rolledBack ?? null, leftovers: last.leftovers || [], message: last.message || '' };
+}
+
+/** How far a job is, 0-100; null = no number to show (an undo has none). */
+export function jobPercent(progress) {
+  if (!progress?.total) return null;
+  return Math.max(0, Math.min(100, Math.round((progress.done / progress.total) * 100)));
+}
+
+const SILENCE_MS = 180000;      // a restart of the server takes under a minute
+
+/** Ask until the job is over -> its `last`. A question without an answer is asked
+ *  again (the server may be restarting); after three minutes of silence it throws,
+ *  and nobody claims to know how the job ended. `jobId` null = whatever is running. */
+export async function followJob({ ask, jobId, onProgress, sleep, now = Date.now, alive = () => true }) {
+  let heard = now();
+  while (alive()) {
+    let s = null;
+    try { s = await ask(); heard = now(); } catch (e) {
+      if (now() - heard > SILENCE_MS) throw e;
+    }
+    if (s && !s.running) {
+      if (s.last && (!jobId || s.last.jobId === jobId)) return s.last;
+      return { ok: false, rolledBack: null, leftovers: [], message: '' };
+    }
+    if (s) onProgress(s.progress || null);
+    await sleep(1000);
+  }
+  return null;
+}

@@ -25,6 +25,9 @@
     "warehouse": "Magazzino",
     "team": "Team",
     "sales": "Vendite",
+    "rental": "Noleggio",
+    "property": "Immobili",
+    "health": "Appuntamenti e studi",
     "other": "Altro"
   },
   "card": {
@@ -104,7 +107,13 @@
     "removed_many": "{{count}} righe di esempio rimosse. Le righe aggiunte da te sono state mantenute.",
     "removed_other": "{{count}} righe di esempio rimosse. Le righe aggiunte da te sono state mantenute.",
     "confirm": "Rimuovere le righe di esempio? Le righe aggiunte da te vengono mantenute.",
-    "failed": "Non è stato possibile rimuovere le righe di esempio."
+    "failed": "Non è stato possibile rimuovere le righe di esempio.",
+    "move": "Sposta le date a questa settimana",
+    "moveHint": "Sposta le date dei record di esempio di settimane intere. I record aggiunti da te non cambiano.",
+    "moved_one": "Le date di esempio sono state spostate di {{count}} settimana.",
+    "moved_many": "Le date di esempio sono state spostate di {{count}} settimane.",
+    "moved_other": "Le date di esempio sono state spostate di {{count}} settimane.",
+    "moveFailed": "Non è stato possibile spostare le date. Riprova: riparte da dove si era fermato."
   },
   "start": {
     "tileTitle": "Sfoglia i modelli",
@@ -133,5 +142,18 @@
     "stepInvite": "Qualcuno invitato",
     "stepPublished": "Pubblicato, così il tuo team lo vede",
     "stepsNote": "Il passo della pagina è quello che apre il tuo pannello: questa schermata si fa da parte appena ne hai una."
+  },
+  "job": {
+    "start": "Avvio…",
+    "tables": "Creazione delle tabelle…",
+    "fields": "Creazione dei campi…",
+    "files": "Caricamento delle immagini…",
+    "rows": "Aggiunta dei record di esempio…",
+    "computed": "Aggiunta dei campi calcolati…",
+    "pages": "Creazione delle pagine…",
+    "undo": "Rimozione di quanto lasciato da un tentativo interrotto…",
+    "move": "Spostamento delle date…",
+    "note": "Puoi chiudere questa finestra. Il lavoro continua e lo vedrai qui quando riapri i modelli.",
+    "done": "Il lavoro sul tuo modello è terminato."
   }
 }

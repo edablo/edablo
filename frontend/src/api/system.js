@@ -3,6 +3,7 @@
 // Baserow data functions live in api/baserow.js
 
 import { apiGet, apiPost, apiDelete, apiFetch } from './client';
+import { isDeviceFrame } from '../state/deviceFrame';
 import { withDraft } from '../state/interfaceView';   // T58: owner draft/live read namespace
 import { fetchMenuCached, peekMenuCached } from '../state/menuCache';  // T105: single-flight dedup of /api/config/menu
 
@@ -18,6 +19,7 @@ export const getMenuAll = () => fetchMenuCached(withDraft('/api/config/menu?all=
 // T56: View-As accepts a role SET. Pass an array (or a single role string);
 // empty array clears the preview (owner mode). Sent as a CSV `roles` param.
 export const setViewAs    = (roles) => {
+  if (isDeviceFrame()) return Promise.resolve(null);   // T2591: View-As is one per session, so the preview must not move it for the window around it
   const list = Array.isArray(roles) ? roles : (roles ? [roles] : []);
   return apiPost('/panel/set-view-as', { roles: list });   // T2410: a POST, not a GET that changes the session
 };
@@ -61,11 +63,12 @@ export const getTemplatePreview = (kind, id, lang) =>
   apiGet(`/api/templates/preview?kind=${encodeURIComponent(kind)}&id=${encodeURIComponent(id)}&lang=${encodeURIComponent(lang || 'en')}`);
 // Creates tables + pages + a menu section, or nothing: a failure answers
 // {detail: {error: 'template_apply_failed', rolledBack, leftovers, message}}.
-// A long timeout on purpose -- a dozen schema calls to Baserow take a while,
-// and a client that gives up early would report a failure for an apply that
-// then completes.
+// T2593: the server works in the background and answers {jobId} at once; the rest
+// is told by getTemplateStatus (components/templates/useTemplateJob.js).
 export const applyAppTemplate = (templateId, body) =>
-  apiPost(`/api/templates/app/${encodeURIComponent(templateId)}/apply`, body, { timeoutMs: 300000 });
+  apiPost(`/api/templates/app/${encodeURIComponent(templateId)}/apply`, { ...body, background: true });
+export const getTemplateStatus = () => apiGet('/api/templates/status', { noOfflineReport: true });
+export const moveTemplateDates = (applyId) => apiPost('/api/templates/sample-data/move-dates', { applyId });
 export const getTemplateSampleData = () => apiGet('/api/templates/sample-data', { noOfflineReport: true });
 export const removeTemplateSampleData = (applyId) =>
   apiPost('/api/templates/sample-data/remove', applyId ? { applyId } : {});

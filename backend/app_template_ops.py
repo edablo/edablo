@@ -15,9 +15,11 @@ import time
 from fastapi import HTTPException
 
 from .baserow_admin import _br_j as _admin_call
+from .outbound_http import store_file
 from .pg import pg_connect
 from .rawdata_common import invalidate_schema_cache
 from .tenant_manager import tenant_app_ids
+from . import file_tokens
 from . import table_access
 from . import people_map
 from .row_scope_store import identity_map, set_identity_map
@@ -155,6 +157,24 @@ class BaserowOps:
     def rename_field(self, field_id, name):
         _br_j(f"/api/database/fields/{int(field_id)}/", "PATCH", {"name": name}, timeout=120)
 
+    def set_select_default(self, field_id, option_id):
+        _br_j(f"/api/database/fields/{int(field_id)}/", "PATCH",
+              {"single_select_default": int(option_id)}, raise_400_as_422=True, timeout=120)
+
+    def schema_changed(self, table_id):
+        invalidate_schema_cache(int(table_id))
+
+    # --------------------------------------------------------------- files --
+    def upload_file(self, tenant_id, path, name):
+        """One file of a template into Baserow's file store -> its stored name."""
+        with open(path, "rb") as f:
+            r = store_file(name, f)
+        if not r.ok:
+            raise RuntimeError(f"the file {name} was not stored ({r.status_code})")
+        made = r.json()["name"]
+        file_tokens.register(tenant_id, [made], "template")    # so a page may show it
+        return made
+
     # ---------------------------------------------------------------- rows --
     def create_rows(self, table_id, items):
         out = []
@@ -163,6 +183,23 @@ class BaserowOps:
                       {"items": items[i:i + _BATCH]}, raise_400_as_422=True, timeout=150)
             out += [int(it["id"]) for it in (r.get("items") or [])]
         return out
+
+    def date_field_ids(self, table_id):
+        return [int(f['id']) for f in _br_j(f"/api/database/fields/table/{int(table_id)}/")
+                if f.get('type') == 'date' and not f.get('read_only')]
+
+    def read_rows(self, table_id, ids, field_ids):
+        """{row id: {field id: ISO text or None}} of these rows, as far as they still exist."""
+        cols = ', '.join(f'field_{int(f)}' for f in field_ids)
+        conn = pg_connect()
+        try:
+            cur = conn.cursor()
+            cur.execute(f"SELECT id, {cols} FROM database_table_{int(table_id)} "
+                        "WHERE id = ANY(%s) AND trashed = false", ([int(i) for i in ids],))
+            return {int(r[0]): {f: (v.isoformat() if v else None) for f, v in zip(field_ids, r[1:])}
+                    for r in cur.fetchall()}
+        finally:
+            conn.close()
 
     def update_rows(self, table_id, items):
         for i in range(0, len(items), _BATCH):

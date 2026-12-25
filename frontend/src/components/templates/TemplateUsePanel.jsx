@@ -19,7 +19,8 @@ import { useTranslation } from 'react-i18next';
 import { AlertCircle, Loader2 } from 'lucide-react';
 import { applyAppTemplate } from '../../api/system';
 import TemplateMappingForm from './TemplateMappingForm';
-import { useOptions, applyFailure } from './templateGalleryModel';
+import JobProgress from './JobProgress';
+import { useOptions, applyFailure, jobFailure } from './templateGalleryModel';
 
 const PRIMARY = 'rounded-lg bg-accent px-3 py-2 text-xs font-medium text-accent-fg disabled:opacity-50 min-h-[40px] inline-flex items-center gap-1.5';
 
@@ -56,27 +57,29 @@ function Failure({ failure }) {
   );
 }
 
-export default function TemplateUsePanel({ card, cards, tableCount, lang, onAppApplied, onPageApplied, onOpenCard }) {
+export default function TemplateUsePanel({ card, cards, tableCount, lang, job, follow, onAppApplied, onPageApplied, onOpenCard }) {
   const { t } = useTranslation('templates');
   const opts = useOptions(card, { tableCount, cards });
   const [mode, setMode] = useState('new');             // 'new' | 'mine'
   const [sample, setSample] = useState(null);          // null = follow the default
   const [pagePick, setPagePick] = useState('');
-  const [busy, setBusy] = useState(false);
+  const [sending, setSending] = useState(false);
+  const busy = sending || !!job;                       // T2593: also when another window started it
   const [failure, setFailure] = useState(null);
   const [mapping, setMapping] = useState(null);        // the page-template card being mapped
 
   const withSample = sample === null ? !!opts.sampleDefault : sample;
 
   const create = async () => {
-    setBusy(true); setFailure(null);
+    setSending(true); setFailure(null);
     try {
-      const res = await applyAppTemplate(card.id, { sampleRows: withSample, lang });
-      onAppApplied(res);
+      const last = await follow(() => applyAppTemplate(card.id, { sampleRows: withSample, lang }));
+      if (!last) return;                               // the window was closed; the server goes on
+      if (last.ok) onAppApplied(last); else setFailure(jobFailure(last));
     } catch (e) {
       setFailure(applyFailure(e));
     } finally {
-      setBusy(false);
+      setSending(false);
     }
   };
 
@@ -141,6 +144,7 @@ export default function TemplateUsePanel({ card, cards, tableCount, lang, onAppA
             {busy && <Loader2 size={14} className="animate-spin" />}
             {busy ? t('use.creating') : t('use.create')}
           </button>
+          <JobProgress job={job} />
           <p className="text-2xs text-fg-faint">{t('use.draftNote')}</p>
         </>
       )}

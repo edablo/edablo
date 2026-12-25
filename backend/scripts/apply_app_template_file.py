@@ -43,6 +43,7 @@ def main(argv=None):
 
     from backend import app_templates
     from backend import app_template_apply as applier
+    from backend.app_template_job import TenantLock
     from backend.app_template_ops import BaserowOps
     from backend.tenant_context import tenant_app_id
 
@@ -57,7 +58,7 @@ def main(argv=None):
     if not app_id:
         raise SystemExit(f"tenant {a.tenant!r} has no database")
     ops = BaserowOps()
-    with applier.tenant_lock(a.tenant):
+    with TenantLock(a.tenant):
         try:
             applier.recover(a.tenant, ops)
             rec = applier.apply(a.tenant, app_id, tpl, ops, lang=a.lang, sample_rows=a.sample,

@@ -61,6 +61,11 @@ class FakeBaserow:
         self._maybe('delete_table', tid)
         self.tables[tid]['trashed'] = True
         self.deleted_tables.append(tid)
+    # files
+    def upload_file(self, tenant_id, path, name):
+        self._maybe('upload_file', name)
+        self.files = getattr(self, 'files', []) + [name]
+        return 'stored_' + name
     # fields
     def create_field(self, tid, body):
         self._maybe('create_field', body.get('name'))
@@ -78,6 +83,13 @@ class FakeBaserow:
         for t in self.tables.values():
             if fid in t['fields']:
                 t['fields'][fid]['name'] = name
+    def set_select_default(self, fid, option_id):
+        for t in self.tables.values():
+            if fid in t['fields']:
+                assert option_id in [o['id'] for o in t['fields'][fid]['select_options']]
+                t['fields'][fid]['single_select_default'] = option_id
+    def schema_changed(self, tid):
+        pass
     # rows
     def create_rows(self, tid, items):
         self._maybe('create_rows', tid)
@@ -87,6 +99,11 @@ class FakeBaserow:
             self.tables[tid]['rows'][rid] = dict(it)
             out.append(rid)
         return out
+    def date_field_ids(self, tid):
+        return [i for i, f in self.tables[tid]['fields'].items() if f['type'] == 'date']
+    def read_rows(self, tid, ids, fids):
+        return {i: {f: self.tables[tid]['rows'][i].get(f'field_{f}') for f in fids}
+                for i in ids if i in self.tables[tid]['rows']}
     def update_rows(self, tid, items):
         self._maybe('update_rows', tid)
         for it in items:

@@ -25,6 +25,9 @@
     "warehouse": "Almacén",
     "team": "Equipo",
     "sales": "Ventas",
+    "rental": "Alquiler",
+    "property": "Inmuebles",
+    "health": "Citas y consultas",
     "other": "Otros"
   },
   "card": {
@@ -104,7 +107,13 @@
     "removed_many": "Se quitaron {{count}} filas de ejemplo. Las filas que añadiste tú se conservan.",
     "removed_other": "Se quitaron {{count}} filas de ejemplo. Las filas que añadiste tú se conservan.",
     "confirm": "¿Quitar las filas de ejemplo? Las filas que añadiste tú se conservan.",
-    "failed": "No se pudieron quitar las filas de ejemplo."
+    "failed": "No se pudieron quitar las filas de ejemplo.",
+    "move": "Mover las fechas a esta semana",
+    "moveHint": "Mueve las fechas de los registros de ejemplo por semanas completas. Los registros que añadiste no cambian.",
+    "moved_one": "Las fechas de ejemplo se movieron {{count}} semana.",
+    "moved_many": "Las fechas de ejemplo se movieron {{count}} semanas.",
+    "moved_other": "Las fechas de ejemplo se movieron {{count}} semanas.",
+    "moveFailed": "No se pudieron mover las fechas. Inténtalo de nuevo: continúa donde se detuvo."
   },
   "start": {
     "tileTitle": "Ver plantillas",
@@ -133,5 +142,18 @@
     "stepInvite": "Alguien invitado",
     "stepPublished": "Publicado, para que tu equipo lo vea",
     "stepsNote": "El paso de la página es el que abre tu panel: esta pantalla se aparta en cuanto tienes una."
+  },
+  "job": {
+    "start": "Empezando…",
+    "tables": "Creando las tablas…",
+    "fields": "Creando los campos…",
+    "files": "Subiendo las imágenes…",
+    "rows": "Añadiendo los registros de ejemplo…",
+    "computed": "Añadiendo los campos calculados…",
+    "pages": "Creando las páginas…",
+    "undo": "Eliminando lo que dejó un intento interrumpido…",
+    "move": "Moviendo las fechas…",
+    "note": "Puedes cerrar esta ventana. El trabajo continúa y lo verás aquí al volver a abrir las plantillas.",
+    "done": "El trabajo con tu plantilla ha terminado."
   }
 }

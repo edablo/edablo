@@ -25,6 +25,9 @@
     "warehouse": "Lager",
     "team": "Team",
     "sales": "Vertrieb",
+    "rental": "Vermietung",
+    "property": "Immobilien",
+    "health": "Termine & Praxen",
     "other": "Sonstiges"
   },
   "card": {
@@ -99,7 +102,12 @@
     "removed_one": "{{count}} Beispielzeile entfernt. Zeilen, die Sie selbst hinzugefügt haben, bleiben erhalten.",
     "removed_other": "{{count}} Beispielzeilen entfernt. Zeilen, die Sie selbst hinzugefügt haben, bleiben erhalten.",
     "confirm": "Beispielzeilen entfernen? Zeilen, die Sie selbst hinzugefügt haben, bleiben erhalten.",
-    "failed": "Die Beispielzeilen konnten nicht entfernt werden."
+    "failed": "Die Beispielzeilen konnten nicht entfernt werden.",
+    "move": "Datumswerte auf diese Woche verschieben",
+    "moveHint": "Verschiebt die Datumswerte der Beispieldatensätze um ganze Wochen. Selbst angelegte Datensätze bleiben unverändert.",
+    "moved_one": "Die Datumswerte der Beispiele wurden um {{count}} Woche verschoben.",
+    "moved_other": "Die Datumswerte der Beispiele wurden um {{count}} Wochen verschoben.",
+    "moveFailed": "Die Datumswerte konnten nicht verschoben werden. Versuche es noch einmal: Es geht an derselben Stelle weiter."
   },
   "start": {
     "tileTitle": "Vorlagen ansehen",
@@ -128,5 +136,18 @@
     "stepInvite": "Jemand eingeladen",
     "stepPublished": "Veröffentlicht, damit Ihr Team es sieht",
     "stepsNote": "Der Seiten-Schritt öffnet Ihr Panel – dieser Bildschirm tritt zur Seite, sobald Sie eine Seite haben."
+  },
+  "job": {
+    "start": "Es geht los…",
+    "tables": "Tabellen werden angelegt…",
+    "fields": "Felder werden angelegt…",
+    "files": "Bilder werden hochgeladen…",
+    "rows": "Beispieldatensätze werden hinzugefügt…",
+    "computed": "Berechnete Felder werden hinzugefügt…",
+    "pages": "Seiten werden aufgebaut…",
+    "undo": "Reste eines unterbrochenen Versuchs werden entfernt…",
+    "move": "Datumswerte werden verschoben…",
+    "note": "Du kannst dieses Fenster schließen. Die Arbeit läuft weiter, und du siehst sie hier, wenn du die Vorlagen wieder öffnest.",
+    "done": "Die Arbeit an deiner Vorlage ist fertig."
   }
 }

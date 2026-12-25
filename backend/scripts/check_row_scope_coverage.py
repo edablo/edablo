@@ -119,6 +119,7 @@ REGISTER = {
     "backend/router_audit.py": None,          # T2147: a record's history and the activity stream -- the row's content over time
     "backend/history_links.py": None,         # T2472: names the linked rows of a history, inside the caller's boundary
     "backend/sse_row_scope.py": None,         # T2391: which changed row ids a live stream may name
+    "backend/file_cell_guard.py": None,       # T2604: a file is taken from another record only inside the caller's row boundary (row_scope_ids)
     "backend/widget_scope.py":
         "T2144 / T2147 / T2161: the WIDGET boundary, joined INTO row_scope_where "
         "(it is what makes the fragment, not a reader beside it). Its one query "
@@ -133,6 +134,12 @@ REGISTER = {
         "for a role or account the owner names -- no row and no id leaves it.",
 
     # ---- EXEMPT: reads a row table, but not as a user-facing row disclosure ----
+    "backend/app_template_ops.py":
+        "T2593: read_rows returns the date fields of rows by id to its one caller, "
+        "template_dates.move, which asks only for the sample rows an app template "
+        "recorded as its own, shifts their dates and writes them back. The route is "
+        "designer-gated and answers a number of rows and weeks -- no value and no id "
+        "of a row leaves it.",
     "backend/row_order.py":
         "T2584: writes the order column of records that share one value; returns a count, no "
         "record. Its callers (move, new record at a place) ran _require_rows_in_scope first.",

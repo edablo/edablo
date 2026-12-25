@@ -25,7 +25,7 @@ function NameList({ icon: Icon, title, names }) {
   );
 }
 
-export default function TemplateDetail({ card, cards, tableCount, lang, onBack, onAppApplied, onPageApplied, onOpenCard }) {
+export default function TemplateDetail({ card, cards, tableCount, lang, job, follow, onBack, onAppApplied, onPageApplied, onOpenCard }) {
   const { t } = useTranslation('templates');
   const hasPreview = card.kind === 'app' || !!card.previewFrom;
   return (
@@ -51,7 +51,7 @@ export default function TemplateDetail({ card, cards, tableCount, lang, onBack, 
         )}
         <div className="border-t border-line pt-3">
           <TemplateUsePanel key={`${card.kind}:${card.id}`} card={card} cards={cards} tableCount={tableCount} lang={lang}
-            onAppApplied={onAppApplied} onPageApplied={onPageApplied} onOpenCard={onOpenCard} />
+            job={job} follow={follow} onAppApplied={onAppApplied} onPageApplied={onPageApplied} onOpenCard={onOpenCard} />
         </div>
       </div>
       <div className="flex-1 min-w-0 min-h-0 flex flex-col">

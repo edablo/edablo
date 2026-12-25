@@ -17,6 +17,8 @@ import { setInterfaceMode } from '../../state/interfaceView';
 import TemplateCard from './TemplateCard';
 import TemplateDetail from './TemplateDetail';
 import SampleDataBanner from './SampleDataBanner';
+import JobProgress from './JobProgress';
+import useTemplateJob from './useTemplateJob';
 import { galleryCards, galleryCategories, filterCards } from './templateGalleryModel';
 
 const CHIP = 'rounded-lg border px-2.5 py-1 text-xs min-h-[40px] ';
@@ -59,6 +61,12 @@ export default function TemplateGalleryBody({ onClose }) {
     load();
     getBrTables().then(r => setTableCount((r?.tables || []).length)).catch(() => setTableCount(null));
   }, [load]);
+
+  // T2593: work started earlier (by a window closed since, or by a colleague) is shown on.
+  const { job, follow } = useTemplateJob({ attach: true, onAttachedEnd: (last) => {
+    load();
+    showToast(last.ok ? t('job.done') : `${t('failed.title')}. ${last.message || ''}`, last.ok ? 'success' : 'error');
+  } });
 
   const cards = useMemo(() => galleryCards(gallery || {}), [gallery]);
   const categories = useMemo(() => galleryCategories(cards), [cards]);
@@ -109,6 +117,7 @@ export default function TemplateGalleryBody({ onClose }) {
 
         {gallery && !open && (
           <div className="flex-1 min-h-0 overflow-y-auto px-5 py-4 space-y-4">
+            <JobProgress job={job} />
             <SampleDataBanner items={gallery.sampleData || []} onChanged={load} />
             <Filters kind={kind} setKind={setKind} category={category} setCategory={setCategory} categories={categories} />
             {shown.length === 0 && <p className="text-xs text-fg-faint py-6 text-center">{t('empty')}</p>}
@@ -121,7 +130,7 @@ export default function TemplateGalleryBody({ onClose }) {
         {gallery && open && (
           <TemplateDetail card={open} cards={cards} tableCount={tableCount} lang={lang}
             onBack={() => setOpen(null)} onOpenCard={setOpen}
-            onAppApplied={onAppApplied} onPageApplied={onPageApplied} />
+            job={job} follow={follow} onAppApplied={onAppApplied} onPageApplied={onPageApplied} />
         )}
       </div>
     </div>

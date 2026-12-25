@@ -27,25 +27,26 @@
 # a failure injected after every single step -- is tested against an in-memory
 # fake (test_app_template_apply.py) with no server and no tenant.
 
+import datetime
 import json
 import os
 import secrets
-import threading
 import time
 
+from . import access_audit
 from . import app_templates as at
+from . import template_compute as tc
+from . import template_files as tplfiles
+from . import template_layouts as tl
 from .atomic_json import write_json_atomic
+from .field_meta_schema import normalize_field_meta, validate_field_meta
 from .history_names import reserve_snapshot
 from .observability.swallow import swallow
 from .pageconfig_schema import validate_page_config, stamp_page_rev, GRID_RES
-from .tenant_paths import (page_configs_dir, sidebar_config_dir, tenant_settings_dir,
+from .tenant_paths import (field_meta_dir, page_configs_dir, record_forms_dir, record_layouts_dir, sidebar_config_dir, tenant_settings_dir,
                            NS_DRAFT)
 
-STEPS = ('tables', 'fields', 'rows', 'pages', 'menu', 'people')
-
-_locks = {}
-_locks_guard = threading.Lock()
-
+STEPS = ('tables', 'fields', 'files', 'rows', 'computed', 'settings', 'cards', 'pages', 'menu', 'people')
 
 class ApplyFailed(Exception):
     """Apply did not complete. `rolled_back` says whether the tenant is clean;
@@ -62,11 +63,6 @@ class ApplyFailed(Exception):
 
 class InjectedFailure(Exception):
     """The test hook: raised right after the named step has done its work."""
-
-
-def tenant_lock(tenant_id):
-    with _locks_guard:
-        return _locks.setdefault(str(tenant_id), threading.Lock())
 
 
 # ------------------------------------------------------------------- state --
@@ -106,6 +102,10 @@ def _page_path(tenant_id, page_id):
 
 def _sidebar_path(tenant_id):
     return os.path.join(sidebar_config_dir(tenant_id, NS_DRAFT), 'full_config.json')
+
+
+def _field_meta_path(tenant_id, table_id):
+    return os.path.join(field_meta_dir(tenant_id), f'{int(table_id)}.json')
 
 
 def _read_json(path, default):
@@ -165,18 +165,18 @@ def rollback(tenant_id, journal, ops):
     leftovers = []
 
     # menu: remove OUR section by id from whatever the draft menu is now.
-    sid = journal.get('sectionId')
-    if sid:
+    sids = set(journal.get('sectionIds') or [journal.get('sectionId')]) - {None}
+    if sids:
         try:
             stored = _read_json(_sidebar_path(tenant_id), None)
             if isinstance(stored, dict) and any(
-                    isinstance(s, dict) and s.get('id') == sid for s in stored.get('sections') or []):
+                    isinstance(s, dict) and s.get('id') in sids for s in stored.get('sections') or []):
                 doc = dict(stored)
                 doc['sections'] = [s for s in stored.get('sections') or []
-                                   if not (isinstance(s, dict) and s.get('id') == sid)]
+                                   if not (isinstance(s, dict) and s.get('id') in sids)]
                 _write_sidebar(tenant_id, doc, stored)
         except (OSError, ValueError) as e:
-            leftovers.append(f'menu section {sid} ({type(e).__name__})')
+            leftovers.append(f'menu sections {sorted(sids)} ({type(e).__name__})')
 
     # pages: only files this apply created (ids it minted).
     for pid in journal.get('pages') or []:
@@ -186,6 +186,25 @@ def rollback(tenant_id, journal, ops):
                 os.remove(p)
         except OSError as e:
             leftovers.append(f'page {pid} ({type(e).__name__})')
+
+    # field settings: one file per table this apply created.
+    for tid in journal.get('fieldMeta') or []:
+        try:
+            p = _field_meta_path(tenant_id, tid)
+            if os.path.exists(p):
+                os.remove(p)
+        except OSError as e:
+            leftovers.append(f'field settings of table {tid} ({type(e).__name__})')
+
+    # record cards and forms: one file per table this apply created.
+    for kind, folder in (('cards', record_layouts_dir), ('forms', record_forms_dir)):
+        for tid in journal.get(kind) or []:
+            try:
+                p = os.path.join(folder(tenant_id, NS_DRAFT), f'{int(tid)}.json')
+                if os.path.exists(p):
+                    os.remove(p)
+            except OSError as e:
+                leftovers.append(f'{kind} of table {tid} ({type(e).__name__})')
 
     # people mapping: clear it only if this apply set it AND it still points
     # at our table (somebody may have re-pointed it since).
@@ -240,8 +259,33 @@ def recover(tenant_id, ops):
 
 # ------------------------------------------------------------------- apply --
 
-def _row_payload(table, row, field_ids, option_ids, row_ids):
-    """One sample row as a Baserow body keyed by field_<id>."""
+def _size(plan, sample_rows):
+    """The work of a plan in units of about one server call, for the progress bar."""
+    fields = sum(len(t['fields']) for t in plan['tables'])
+    rows = sum(_row_units(t) for t in plan['tables']) if sample_rows else 0
+    return 4 * len(plan['tables']) + fields + len(plan['files']) + rows + len(plan['computed']) + len(plan['pages'])
+
+
+def _row_units(t):
+    return (len(t['rows']) + 9) // 10
+
+
+def _fill_order(tables):
+    """The tables with a link's target before the table that links to it, as far as there
+    is no circle: such a link goes in with its row, one write instead of two."""
+    left, out, done = list(tables), [], set()
+    while left:
+        t = next((t for t in left if all(f['to'] in done or f['to'] == t['key'] for f in t['fields']
+                                         if f['type'] == 'link_row')), left[0])
+        left.remove(t)
+        done.add(t['key'])
+        out.append(t)
+    return out
+
+
+def _row_payload(table, row, field_ids, option_ids, row_ids, stored=None):
+    """One sample row as a Baserow body keyed by field_<id>. `stored` = the uploaded
+    files by the name the template gives them; one that is not there is left out."""
     by_key = {f['key']: f for f in table['fields']}
     out = {}
     for fk, v in row.items():
@@ -257,34 +301,67 @@ def _row_payload(table, row, field_ids, option_ids, row_ids):
             out[col] = [row_ids[spec['to']][i] for i in v]
         elif spec['type'] == 'number':
             out[col] = str(v)
+        elif spec['type'] == 'file':
+            out[col] = [{'name': stored[n], 'visible_name': n} for n in tplfiles.names(v) if (stored or {}).get(n)]
         else:
             out[col] = v
     return out
 
 
+def _link_target(plan, tk, link_key):
+    """The table a link of `tk` leads to -- a link field, or a reverse link by its key."""
+    t = next(x for x in plan['tables'] if x['key'] == tk)
+    own = next((f['to'] for f in t['fields'] if f['key'] == link_key), None)
+    return own or next(r['of'][0] for r in t['reverse'] if r['key'] == link_key)
+
+
+def _computed_body(plan, tk, f, field_ids):
+    """The request body of a computed field, with the ids that exist by now."""
+    body = {**f['body'], 'name': f['name']}
+    if f['type'] in ('lookup', 'count'):
+        body['through_field_id'] = field_ids[(tk, f['through'])]
+    if f['type'] == 'lookup':
+        body['target_field_id'] = field_ids[(_link_target(plan, tk, f['through']), f['target'])]
+    return body
+
+
 def apply(tenant_id, app_id, template, ops, *, lang='en', sample_rows=True, me=None,
-          actor=None, fail_after=None, today=None):
+          actor=None, fail_after=None, today=None, tz=None, job=None):
     """Create everything `template` describes in the tenant, or nothing.
 
     Returns the applied record ({id, templateId, tables, pages, sectionId,
     sampleRows, ...}). Raises ApplyFailed after rolling back. The caller holds
-    tenant_lock(tenant_id) and has called recover()."""
+    app_template_job.TenantLock(tenant_id) and has called recover()."""
     if fail_after is not None and fail_after not in STEPS:
         raise ApplyFailed(f'Unknown test step "{fail_after}"', status=400)
 
+    from . import template_dates        # it reads this module's state functions
+    today = today or datetime.datetime.now(tz).date()
     taken = ops.table_names(tenant_id)
     plan = at.plan(template, lang=lang, taken_names=taken, today=today, me=me,
-                   with_rows=sample_rows)
+                   with_rows=sample_rows, tz=tz)
 
     state = load_state(tenant_id)
     journal = {'id': new_id('a_'), 'templateId': template['id'], 'startedAt': int(time.time()),
                'by': actor, 'appId': int(app_id), 'tables': [], 'tableKeys': {},
                'pages': [], 'sectionId': None, 'sampleRows': {}, 'peopleSet': None,
-               'pendingTable': None}
+               'pendingTable': None, 'fieldMeta': [], 'sectionIds': [],
+               'cards': [], 'forms': [], 'job': job,
+               'progress': {'step': 'tables', 'done': 0, 'total': _size(plan, sample_rows)}}
     state['inProgress'] = journal
 
     def checkpoint():
         save_state(tenant_id, state)
+
+    def tick(at, units=1):
+        """Progress for the window, saved at most twice a second."""
+        nonlocal saved_at
+        journal['progress'].update(step=at, done=journal['progress']['done'] + units)
+        if time.monotonic() - saved_at > 0.5:
+            saved_at = time.monotonic()
+            checkpoint()
+
+    saved_at = 0.0
 
     def hook(step):
         if fail_after == step:
@@ -317,6 +394,7 @@ def apply(tenant_id, app_id, template, ops, *, lang='en', sample_rows=True, me=N
             ops.restrict_table(tenant_id, tid, actor)
             table_ids[t['key']] = int(tid)
             field_ids[(t['key'], t['primary']['key'])] = int(primary_fid)
+            tick('tables', 4)
         hook('tables')
 
         # 2. fields -- plain ones first, links once every table exists
@@ -324,7 +402,7 @@ def apply(tenant_id, app_id, template, ops, *, lang='en', sample_rows=True, me=N
         for links in (False, True):
             for t in plan['tables']:
                 for f in t['fields']:
-                    if (f['type'] == 'link_row') != links:
+                    if f['type'] in tc.COMPUTED or (f['type'] == 'link_row') != links:
                         continue
                     body = dict(f['body'])
                     body['name'] = f['name']
@@ -334,24 +412,44 @@ def apply(tenant_id, app_id, template, ops, *, lang='en', sample_rows=True, me=N
                             body['has_related_field'] = True
                     made = ops.create_field(table_ids[t['key']], body)
                     field_ids[(t['key'], f['key'])] = int(made['id'])
+                    tick('fields')
                     if f['options']:
                         by_value = {o['value']: o['id'] for o in made.get('select_options') or []}
                         option_ids[(t['key'], f['key'])] = {
                             o['id']: by_value[o['value']] for o in f['options']}
+                        if f['default']:
+                            ops.set_select_default(int(made['id']), option_ids[(t['key'], f['key'])][f['default']])
                     if links and f['to'] != t['key'] and made.get('link_row_related_field_id'):
+                        back = next((r for x in plan['tables'] if x['key'] == f['to']
+                                     for r in x['reverse'] if r['of'] == [t['key'], f['key']]), None)
+                        if back:
+                            field_ids[(f['to'], back['key'])] = int(made['link_row_related_field_id'])
                         ops.rename_field(made['link_row_related_field_id'],
-                                         f'{t["name"]} - {f["name"]}')
+                                         back['name'] if back else f'{t["name"]} - {f["name"]}')
         hook('fields')
 
-        # 3. sample rows, in declaration order so a link can name earlier rows
+        # 3. pictures and documents, each uploaded once. Undo takes them out with the rows
+        # and pages; the bytes stay in Baserow's file store, one copy for every install.
+        step = 'files'
+        stored = dict.fromkeys(plan['files'], '')
+        for name in plan['files']:
+            path = tplfiles.path(template['id'], name)
+            if path:
+                stored[name] = ops.upload_file(tenant_id, path, name)
+            tick('files')
+        hook('files')
+
+        # 4. sample rows, a link's target before the table that links to it
         step = 'rows'
         row_ids = {}
         if sample_rows:
             pending_links = []
-            for t in plan['tables']:
-                link_keys = {f['key'] for f in t['fields'] if f['type'] == 'link_row'}
+            for t in _fill_order(plan['tables']):
+                # a link to rows that exist already goes in with the row (T2593): one write, not two
+                link_keys = {f['key'] for f in t['fields']
+                             if f['type'] == 'link_row' and f['to'] not in row_ids}
                 plain = [{k: v for k, v in r.items() if k not in link_keys} for r in t['rows']]
-                items = [_row_payload(t, r, field_ids, option_ids, row_ids) for r in plain]
+                items = [_row_payload(t, r, field_ids, option_ids, row_ids, stored) for r in plain]
                 ids = ops.create_rows(table_ids[t['key']], items) if items else []
                 if len(ids) != len(items):
                     raise RuntimeError(f'{len(items)} sample rows sent, {len(ids)} created')
@@ -360,7 +458,8 @@ def apply(tenant_id, app_id, template, ops, *, lang='en', sample_rows=True, me=N
                     journal['sampleRows'][str(table_ids[t['key']])] = row_ids[t['key']]
                     checkpoint()
                 pending_links.append((t, link_keys))
-            # links second: every target row exists now, whatever the table order
+                tick('rows', _row_units(t))
+            # the other links second: every target row exists now, whatever the table order
             for t, link_keys in pending_links:
                 patches = []
                 for i, r in enumerate(t['rows']):
@@ -373,15 +472,62 @@ def apply(tenant_id, app_id, template, ops, *, lang='en', sample_rows=True, me=N
                     ops.update_rows(table_ids[t['key']], patches)
         hook('rows')
 
-        # 4. pages (draft). New ids only -- an existing page is never written over.
-        step = 'pages'
-        fids_for_pages = dict(field_ids)
-        subs = []
-        for i, pg in enumerate(plan['pages']):
+        # 5. computed fields, after the rows: Baserow fills each one once for all rows,
+        # instead of again with every batch, and a running number follows the row order.
+        step = 'computed'
+        fields_by_key = {(t['key'], f['key']): f for t in plan['tables'] for f in t['fields']}
+        for tk, fk in plan['computed']:
+            f = fields_by_key[(tk, fk)]
+            made = ops.create_field(table_ids[tk], _computed_body(plan, tk, f, field_ids))
+            field_ids[(tk, fk)] = int(made['id'])
+            if made.get('error'):
+                raise RuntimeError(f'the formula "{f["name"]}" was refused: {made["error"]}')
+            tick('computed', 2)
+        hook('computed')
+
+        # 6. the panel's own settings of these fields (allowed steps, required, colours)
+        step = 'settings'
+        for t in plan['tables']:
+            tid = table_ids[t['key']]
+            entries = {f'field_{field_ids[(t["key"], f["key"])]}': f['settings']
+                       for f in t['fields'] if f['settings']}
+            if entries:
+                doc = normalize_field_meta({'fields': entries}, tid)
+                errs = validate_field_meta(doc)
+                if errs:
+                    raise RuntimeError(f'the field settings of "{t["name"]}" are not valid: {errs[:3]}')
+                journal['fieldMeta'].append(tid)
+                checkpoint()
+                access_audit.write_field_meta(_field_meta_path(tenant_id, tid), doc, tenant_id, tid, actor)
+                ops.schema_changed(tid)
+        hook('settings')
+
+        # 7. record cards and create forms (draft). Page ids are chosen first: a card or a
+        # page may name another page.
+        step = 'cards'
+        page_ids = []
+        for _ in plan['pages']:
             page_id = new_id()
-            while os.path.exists(_page_path(tenant_id, page_id)):
+            while page_id in page_ids or os.path.exists(_page_path(tenant_id, page_id)):
                 page_id = new_id()
-            cfg = at.build_page_config(template, pg, table_ids, fids_for_pages, f'{journal["id"]}_{i}', lang)
+            page_ids.append(page_id)
+        ids = tl.Ids(at._field_index(template), lang, table_ids, field_ids,
+                     {(tk, fk, o): i for (tk, fk), by in option_ids.items() for o, i in by.items()},
+                     {pg['key']: page_ids[i] for i, pg in enumerate(plan['pages']) if pg.get('key')}, stored)
+        for kind, folder in (('cards', record_layouts_dir), ('forms', record_forms_dir)):
+            for tk, env in tl.envelopes(template, ids, kind).items():
+                journal[kind].append(table_ids[tk])
+                checkpoint()
+                write_json_atomic(os.path.join(folder(tenant_id, NS_DRAFT), f'{table_ids[tk]}.json'),
+                                  env, ensure_ascii=False, indent=2)
+        hook('cards')
+
+        # 8. pages (draft). New ids only -- an existing page is never written over.
+        step = 'pages'
+        subs = {m['key']: [] for m in plan['menus']}
+        for i, pg in enumerate(plan['pages']):
+            page_id = page_ids[i]
+            cfg = at.build_page_config(template, template['pages'][i], ids, f'{journal["id"]}_{i}')
             cfg['pageId'] = page_id
             cfg['_gridRes'] = GRID_RES
             errs = validate_page_config(cfg)
@@ -390,24 +536,26 @@ def apply(tenant_id, app_id, template, ops, *, lang='en', sample_rows=True, me=N
             journal['pages'].append(page_id)
             checkpoint()
             write_json_atomic(_page_path(tenant_id, page_id), cfg, ensure_ascii=False, indent=2)
-            subs.append({'id': page_id, 'label': pg['label'], 'icon': pg.get('icon') or None,
+            subs[pg['menu']].append({'id': page_id, 'label': pg['label'], 'icon': pg.get('icon') or None,
                          'url': '', 'visibleTo': None, 'hidden': False})
+            tick('pages')
         hook('pages')
 
-        # 5. one menu section in the DRAFT menu (decision 7: the tenant publishes)
+        # 9. the menu sections in the DRAFT menu (decision 7: the tenant publishes)
         step = 'menu'
         stored = _read_json(_sidebar_path(tenant_id), None)
         doc = dict(stored) if isinstance(stored, dict) else {'sections': []}
-        section_id = new_id()
-        journal['sectionId'] = section_id
+        sections = [{'id': new_id(), 'label': m['label'], 'icon': m['icon'], 'color': None,
+                     'visibleTo': None, 'hidden': False, 'system': False, 'subs': subs[m['key']]}
+                    for m in plan['menus'] if subs[m['key']]]
+        journal['sectionIds'] = [x['id'] for x in sections]
+        journal['sectionId'] = journal['sectionIds'][0]
         checkpoint()
-        doc['sections'] = list(doc.get('sections') or []) + [{
-            'id': section_id, 'label': plan['menu']['label'], 'icon': plan['menu']['icon'],
-            'color': None, 'visibleTo': None, 'hidden': False, 'system': False, 'subs': subs}]
+        doc['sections'] = list(doc.get('sections') or []) + sections
         _write_sidebar(tenant_id, doc, stored if isinstance(stored, dict) else None)
         hook('menu')
 
-        # 6. the people mapping, only when the tenant has none (see the router)
+        # 10. the people mapping, only when the tenant has none (see the router)
         step = 'people'
         people = plan.get('people')
         if people and not ops.has_people_map(tenant_id):
@@ -421,8 +569,11 @@ def apply(tenant_id, app_id, template, ops, *, lang='en', sample_rows=True, me=N
         record = {'id': journal['id'], 'templateId': template['id'], 'label': plan['label'],
                   'at': int(time.time()), 'by': actor,
                   'tables': journal['tableKeys'], 'tableNames': {t['key']: t['name'] for t in plan['tables']},
-                  'pages': journal['pages'], 'sectionId': section_id,
-                  'sampleRows': journal['sampleRows'], 'peopleSet': journal['peopleSet']}
+                  'pages': journal['pages'], 'sectionId': journal['sectionId'],
+                  'sectionIds': journal['sectionIds'], 'cards': journal['cards'], 'forms': journal['forms'],
+                  'sampleRows': journal['sampleRows'], 'peopleSet': journal['peopleSet'],
+                  'anchor': today.isoformat(), 'tz': getattr(tz, 'key', None),
+                  'dateFields': template_dates.date_fields(plan, table_ids, field_ids)}
         state['applied'].append(record)
         state['inProgress'] = None
         checkpoint()
@@ -448,13 +599,14 @@ def apply(tenant_id, app_id, template, ops, *, lang='en', sample_rows=True, me=N
 # ------------------------------------------------------------- sample data --
 
 def sample_summary(tenant_id):
+    from . import template_dates
     """[{applyId, templateId, label, rows}] for applies that still hold sample rows."""
     out = []
     for a in load_state(tenant_id).get('applied') or []:
         n = sum(len(v) for v in (a.get('sampleRows') or {}).values())
         if n:
             out.append({'applyId': a['id'], 'templateId': a.get('templateId'),
-                        'label': a.get('label'), 'rows': n})
+                        'label': a.get('label'), 'rows': n, 'weeksBehind': template_dates.weeks_behind(a)})
     return out
 
 
