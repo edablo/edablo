@@ -68,7 +68,7 @@ export default function SidebarFooter({ user, collapsed, C, menu }) {
         <div className="flex items-center gap-2">
 
           {/* Inicjały */}
-          <button
+          <button data-tap
             ref={btnRef}
             onClick={handleOpenPopup}
             title={tc('chrome.account')}
