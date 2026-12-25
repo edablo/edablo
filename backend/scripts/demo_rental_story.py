@@ -1297,7 +1297,7 @@ class _Builder:
         for c in custs:
             o = openb[c["Name"]]
             lim = c["Credit limit"]
-            c["Status"] = "Blocked" if lim and o > 1.25 * lim else "On hold" if lim and o > lim else "Active"
+            c["Status"] = credit_status(lim, o)
             c["_open"] = round(o, 2)
         blocked = [c for c in custs if c["Status"] == "Blocked"]
         if blocked:
@@ -1661,8 +1661,64 @@ def monthly_figures(S):
     return rows
 
 
-def build_story(today=None, seed=DEFAULT_SEED):
-    """The whole story for `today` (a date; default: the run day)."""
+def credit_status(limit, owed):
+    return "Blocked" if limit and owed > 1.25 * limit else "On hold" if limit and owed > limit else "Active"
+
+
+def cut_window(S, back, ahead):
+    """T2602: the same story, cut down for the template gallery: the 48 machines without the
+    attachments, the bookings that touch the days `back` before to `ahead` after today, and
+    every older booking with an unpaid invoice, so that open balances stay complete. What
+    the dropped rows had counted stays as a number: `_meter` (hour meter before the first
+    hand-over kept), `_stats` (machine_stats of the whole year), `_hours` and `_parts` of a
+    service order, `Revenue` of a month."""
+    T = S.today
+    out = Story(T, S.seed)
+    machines = [e for e in S["Equipment"] if e["Category"] != "Attachments"]
+    inv = {e["Inventory number"] for e in machines}
+    every = {b["Number"]: b for b in S["Bookings"] if b["Equipment"] in inv}
+    unpaid = {i["Booking"] for i in S["Invoices"] if not i["Paid on"]}
+    first, last = T - back * DAY, T + ahead * DAY
+    keep = {n for n, b in every.items() if n in unpaid or (b["To"] >= first and b["From"] <= last)}
+
+    stats = machine_stats(S)
+    meter = {e["Inventory number"]: e["Hour meter at purchase"] for e in machines}
+    for h in S["Handovers"]:
+        b = every.get(h["Booking"])
+        if b and h["Booking"] not in keep and h["Hours in"] is not None:
+            meter[b["Equipment"]] = max(meter[b["Equipment"]], h["Hours in"])
+    hours, parts = defaultdict(float), defaultdict(float)
+    for w in S["Service work"]:
+        hours[w["Service order"]] += (w["Duration"] or 0) / 3600.0
+    for u in S["Parts used"]:
+        parts[u["Service order"]] += u["Qty"] * u["_price"]
+
+    out.tables = {
+        "Employees": S["Employees"], "Customers": S["Customers"], "Parts": S["Parts"],
+        "Equipment": [dict(e, _meter=meter[e["Inventory number"]], _stats=stats[e["Inventory number"]]) for e in machines],
+        "Bookings": [b for b in S["Bookings"] if b["Number"] in keep],
+        "Handovers": [h for h in S["Handovers"] if h["Booking"] in keep],
+        "Invoices": [i for i in S["Invoices"] if i["Booking"] in keep],
+        "Service orders": [dict(s, _hours=round(hours[s["Order"]], 1), _parts=money(parts[s["Order"]]))
+                           for s in S["Service orders"] if s["Equipment"] in inv
+                           and (s["Done on"] is None or s["Done on"] >= first)],
+    }
+    owed = defaultdict(float)                  # without the invoices of the attachments
+    for i in out["Invoices"]:
+        if not i["Paid on"]:
+            owed[i["_customer"]] += calc_invoice_gross(i, every)
+    out.tables["Customers"] = [dict(c, Status=credit_status(c["Credit limit"], owed[c["Name"]])) for c in S["Customers"]]
+    revenue = defaultdict(Decimal)
+    for i in S["Invoices"]:
+        if i["Booking"] in every:
+            revenue[month_key(i["Issued on"])] += _d(calc_invoice_net(i, every))
+    out.tables["Monthly figures"] = [dict(m, Revenue=money(revenue[m["Month"]])) for m in S["Monthly figures"]]
+    return out
+
+
+def build_story(today=None, seed=DEFAULT_SEED, window=None):
+    """The whole story for `today` (a date; default: the run day), or with
+    `window=(days back, days ahead)` the part of it that cut_window() keeps."""
     today = today or dt.date.today()
     b = _Builder(today, seed)
     b.employees()
@@ -1687,7 +1743,7 @@ def build_story(today=None, seed=DEFAULT_SEED):
     S.conflicts = [(o["Number"], d["Number"]) for o, d in b.conflicts]
     S.expired = list(b.expired)
     S.six_hours_machine = b.six_hours_machine
-    return S
+    return cut_window(S, *window) if window else S
 
 
 # ------------------------------------------------------------------- checks --

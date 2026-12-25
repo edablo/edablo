@@ -24,15 +24,25 @@ docs/manual/en/images
 **/__pycache__
 **/*.pyc
 **/.env*
-# selfhosted/ by name too: whoever installs from a clone keeps a backup key, backups and maps there.
+# selfhosted/ by name too, file by file and never a folder: whoever installs from a clone keeps a backup key, backups and maps there.
 !selfhosted/.env.example
 !selfhosted/Caddyfile
 !selfhosted/README.md
 !selfhosted/backup.sh
-!selfhosted/baserow-patch
-!selfhosted/cad
+!selfhosted/baserow-patch/01-formula-updates.patch
+!selfhosted/baserow-patch/02-row-create-speed.patch
+!selfhosted/baserow-patch/03-sorted-join.patch
+!selfhosted/baserow-patch/Dockerfile
+!selfhosted/baserow-patch/README.md
+!selfhosted/baserow-patch/sort_contract.json
+!selfhosted/baserow-patch/test_sort_contract.py
+!selfhosted/cad/Dockerfile
+!selfhosted/cad/package-lock.json
+!selfhosted/cad/package.json
+!selfhosted/cad/requirements.lock
 !selfhosted/db-setup.sh
 !selfhosted/docker-compose.yml
+!selfhosted/easy/docker-compose.yml
 !selfhosted/entrypoint.sh
 !selfhosted/env-read.sh
 !selfhosted/init-env.sh
@@ -45,6 +55,7 @@ docs/manual/en/images
 # when the code starts importing another one.
 backend/scripts/*
 !backend/scripts/cad_step_to_glb.py
+!backend/scripts/demo_rental_story.py
 !backend/scripts/dxf_thumb_render.py
 !backend/scripts/notification_scan.py
 !backend/scripts/automation_alert_scan.py
