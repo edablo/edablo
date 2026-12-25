@@ -120,7 +120,7 @@ If AI is [switched on](../administration/ai.md), click **Ask AI**, describe what
 
 | Function | What it gives | Example |
 |---|---|---|
-| `add(a, b)` | Sum. Also `a + b`. `add(x, 0)` turns text into a number. Empty or other text stops the run. |  |
+| `add(a, b)` | Sum. Also `a + b`. `add(x, 0)` turns text into a number. Empty or other text stops the run. Also moves a moment forward: start from `now()`, not from `today()`. |  |
 | `minus(a, b)` | Difference. Also `a - b`. Also takes a duration away from a date. | `minus(now(), to_duration('1d'))` is yesterday |
 | `multiply(a, b)` | Product. Also `a * b`. |  |
 | `divide(a, b)` | Quotient. Also `a / b`. |  |

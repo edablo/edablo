@@ -15,6 +15,7 @@ class FakeBaserow:
     a test can say WHICH ids were deleted."""
 
     def __init__(self):
+        self.automations = {}
         self.tables = {}          # id -> {name, app, trashed, fields: {fid: body}, rows: {rid: body}}
         self.seq = 1000
         self.deleted_tables = []
@@ -112,6 +113,19 @@ class FakeBaserow:
         for i in ids:
             self.tables[tid]['rows'].pop(i, None)
         return len(ids)
+    # automations: {workflow id: [step]}, never switched on
+    def create_automation(self, tenant_id, name):
+        self._maybe('create_automation', name)
+        wf = self._id(); self.automations[wf] = {'name': name, 'steps': []}
+        return wf
+    def add_step(self, tenant_id, wf, kind, service, after=None, output=None, position=None):
+        self._maybe('add_step', kind)
+        nid = self._id()
+        self.automations[wf]['steps'].append({'id': nid, 'type': kind, 'service': service, 'after': after, 'output': output, 'position': position})
+        return nid
+    def delete_automation(self, tenant_id, wf):
+        self._maybe('delete_automation', wf)
+        self.automations.pop(wf, None)
     # people
     def has_people_map(self, tenant_id):
         return tenant_id in self.people

@@ -770,6 +770,12 @@ def _set_active(uid, active):
         conn.close()
 
 
+def _account_name(name):
+    """Baserow refuses a new account whose name is over 60 characters (T2593: an automation with
+    a longer name could not save a single step). _set_name writes the full name afterwards."""
+    return (name or "").strip()[:60].strip() or "Automation"
+
+
 def ensure_automation_bot(tenant_id, workspace_id, wf_id, name):
     """Find-or-create the bot ACCOUNT for one automation workflow; returns its
     auth_user id. Idempotent: reactivates a previously deactivated bot (covers
@@ -779,7 +785,7 @@ def ensure_automation_bot(tenant_id, workspace_id, wf_id, name):
     uid = _auth_user_id(email)
     if uid is None:
         pw = _secrets.token_urlsafe(30)      # ephemeral, discarded
-        uid = (_create_account(email, (name or "Automation").strip() or "Automation", pw)
+        uid = (_create_account(email, _account_name(name), pw)
                or _auth_user_id(email))
     if not uid:
         raise RuntimeError(f"bot account {email} has no auth_user row")
@@ -823,7 +829,7 @@ def ensure_n8n_bot(tenant_id, workspace_id, name="Automation (n8n)", slug=None):
     uid = _auth_user_id(email)
     if uid is None:
         pw = _secrets.token_urlsafe(30)      # ephemeral, discarded
-        uid = (_create_account(email, (name or "Automation").strip() or "Automation", pw)
+        uid = (_create_account(email, _account_name(name), pw)
                or _auth_user_id(email))
     if not uid:
         raise RuntimeError(f"n8n bot account {email} has no auth_user row")
