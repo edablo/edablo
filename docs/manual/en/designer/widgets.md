@@ -219,6 +219,8 @@ If you choose another table under **Data Source**, all settings that use fields 
 
 A click on a stat tile or a chart can open the records behind the number as a list. Right-click that list and choose **Settings** to set it up. In it, **Data Source** is fixed, and the filters of the first widget are shown with a lock. Under **Narrow further** you can add conditions. They can only make the list shorter.
 
+The list opens at two thirds of the width of the screen. In Designer, drag its left edge to set the default width for everyone. Other people can drag the edge only if you allow it: in Designer, right-click the bar at the top of the open list and switch on **Users can resize width**. It is off by default. Each person then has their own width for each tile or chart, on their own device. It stays after closing and after a reload. **Restore default width** ends it.
+
 ## Title & frame
 
 ![Title and frame settings of the stat tile Out on hire](../../../screenshots/setup-title-frame.png)

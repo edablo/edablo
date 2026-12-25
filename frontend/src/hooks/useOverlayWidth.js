@@ -15,8 +15,9 @@
 //   - Seeded from the designer's saved default (savedPx); re-seeded when the host
 //     swaps surface identity (resetKey, e.g. layoutId / widgetId).
 //   - editMode (designer): drag-end PERSISTS the shared default via
-//     onPersist({ widthPx }). A live user's drag is SESSION-only, snapped back
-//     with restoreDefault().
+//     onPersist({ widthPx }). A live user's drag is their own: with a userKey it
+//     is kept in localStorage, like column widths (useTableColumns), until
+//     restoreDefault() (T2588); without one it lasts while the surface is mounted.
 //   - usersCanResize (default true) gates whether NON-designers may drag the
 //     edge; the designer can always resize. toggleUsersResize persists the flag.
 //
@@ -33,6 +34,21 @@
 // can have a saved default to clear).
 import { useState, useEffect, useRef } from 'react';
 import startPointerDrag from '../utils/pointerDrag';
+import { readJSON, writeJSON, removeKey, tableStateKey } from '../utils/storage';
+
+/** T2588: key of one person's own card width; null (= not kept) when a part is unknown.
+ *  The list from a stat tile / chart passes 'list' and the id of that widget (T2590).
+ *  The table is part of it: the first layout of EVERY table is called 'rl_default'. */
+export const cardWidthKey = (person, tableId, layoutId) =>
+  (person && layoutId ? tableStateKey('edablo_cardwidth_', tableId, layoutId + '__' + person) : null);
+
+/** Width a surface opens at: the person's own while they may resize, else the designer's (null = auto).
+ *  A width kept on a wider screen is clamped to this one. */
+export function initialOverlayWidth({ savedPx, savedResizable, editMode, userKey, min, max }) {
+  const own = !editMode && savedResizable !== false && userKey ? readJSON(userKey, null) : null;
+  if (Number.isFinite(own)) return Math.max(min, Math.min(own, max));
+  return typeof savedPx === 'number' ? savedPx : null;
+}
 
 export default function useOverlayWidth({
   savedPx = null,                 // designer default (number) or null (auto)
@@ -42,17 +58,34 @@ export default function useOverlayWidth({
   maxFn = () => Math.round(window.innerWidth * 0.95), // clamp ceiling (px)
   onPersist = null,               // (patch:{widthPx?|resizable?}) => void, designer only
   resetKey = null,                // change => re-seed from saved (surface identity)
+  userKey = null,                 // cardWidthKey(...) => a user's own width is kept there
 } = {}) {
-  const seedPx = typeof savedPx === 'number' ? savedPx : null;
-  const [widthPx, setWidthPx] = useState(seedPx);
+  // What the designer saved since this surface opened; the host's savedPx can lag behind it
+  // (an open record card keeps the layout it was opened with). undefined = nothing saved.
+  const [persistedPx, setPersistedPx] = useState(undefined);
+  const seedPx = persistedPx !== undefined ? persistedPx : (typeof savedPx === 'number' ? savedPx : null);
+  const openingPx = (px, resizable) =>
+    initialOverlayWidth({ savedPx: px, savedResizable: resizable, editMode, userKey, min, max: maxFn() });
+  const [widthPx, setWidthPx] = useState(() => openingPx(savedPx, savedResizable));
   const [usersCanResize, setUsersCanResize] = useState(savedResizable !== false);
 
   useEffect(() => {
-    setWidthPx(typeof savedPx === 'number' ? savedPx : null);
+    setPersistedPx(undefined);
+    setWidthPx(openingPx(savedPx, savedResizable));
     setUsersCanResize(savedResizable !== false);
   }, [resetKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Designer <-> Live on an open surface: the shared width in one, the person's own in the other.
+  const shownFor = useRef({ editMode, userKey });
+  useEffect(() => {
+    if (shownFor.current.editMode === editMode && shownFor.current.userKey === userKey) return;
+    shownFor.current = { editMode, userKey };
+    if (userKey) setWidthPx(openingPx(seedPx, usersCanResize));
+  }, [editMode, userKey]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const canResize = editMode || usersCanResize;
+
+  const persistWidth = (px) => { setPersistedPx(px); onPersist?.({ widthPx: px }); };
 
   // T857: pointer events, so the edge grip works under a finger too. The grip
   // element carries .edablo-drag-surface for the touch-action half of the fix.
@@ -65,17 +98,24 @@ export default function useOverlayWidth({
         last = Math.max(min, Math.min(window.innerWidth - ev.clientX, maxFn()));
         setWidthPx(last);
       },
-      onEnd: () => { if (editMode && last != null) onPersist?.({ widthPx: last }); },
+      onEnd: () => {
+        if (last == null) return;
+        if (editMode) persistWidth(last);
+        else if (userKey) writeJSON(userKey, last);
+      },
     });
   };
 
-  // Live user: snap back to the designer's saved default (or auto). Session-only.
-  const restoreDefault = () => setWidthPx(seedPx);
+  // Back to the designer's saved default (or auto); forgets the person's own width.
+  const restoreDefault = () => {
+    if (userKey) removeKey(userKey);
+    setWidthPx(seedPx);
+  };
 
   // Designer: back to auto (host default) AND clear the saved default for all.
   const resetToAuto = () => {
     setWidthPx(null);
-    if (editMode) onPersist?.({ widthPx: null });
+    if (editMode) persistWidth(null);
   };
 
   // Designer: allow / forbid non-designers from resizing (persists the flag).
@@ -87,18 +127,18 @@ export default function useOverlayWidth({
 
   // --- Global Topbar reset (open-counter + broadcast listener) --------------
   // Stable listener via refs so it always sees the LATEST widthPx/seedPx/
-  // editMode/onPersist without re-subscribing on every render (mount-once).
+  // editMode/persistWidth without re-subscribing on every render (mount-once).
   const liveRef = useRef();
-  liveRef.current = { widthPx, seedPx, editMode, onPersist };
+  liveRef.current = { widthPx, seedPx, editMode, persistWidth };
   useEffect(() => {
     window.dispatchEvent(new CustomEvent('edablo:resizable-modal-open'));
     const onReset = () => {
-      const { widthPx: w, seedPx: s, editMode: em, onPersist: op } = liveRef.current;
+      const { widthPx: w, seedPx: s, editMode: em, persistWidth: save } = liveRef.current;
       if (w !== s) {
         setWidthPx(s); // step 1: restore the saved default (or auto if none saved)
       } else if (em && s != null) {
         setWidthPx(null); // step 2 (designer only, only once already at a saved default): clear it
-        op?.({ widthPx: null });
+        save(null);
       }
     };
     window.addEventListener('edablo:reset-modal-width', onReset);

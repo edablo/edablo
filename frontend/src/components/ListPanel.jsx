@@ -11,7 +11,8 @@ import { X, FoldHorizontal, Printer } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import portal from '../utils/portal';
 import useEscapeKey from '../hooks/useEscapeKey';
-import useOverlayWidth from '../hooks/useOverlayWidth';
+import useOverlayWidth, { cardWidthKey } from '../hooks/useOverlayWidth';
+import { useTranslation } from 'react-i18next';
 import useNarrowViewport from '../hooks/useNarrowViewport';   // T711
 import CopyLinkButton from './CopyLinkButton';
 import PdfButton from './PdfButton';
@@ -94,7 +95,7 @@ export default function ListPanel({ config, onClose, widgetId, onPatchLinkedTabl
   // what the chart counted.
   const [segOnly, setSegOnly] = useState(false);
   const effScopeRowIds = (segOnly && segment && Array.isArray(segment.ids)) ? segment.ids : scopeRowIds;
-  const { user } = useAuth();
+  const { user } = useAuth(), { t } = useTranslation('table');
   const { previewMode } = usePreview() ?? {};
   // T63-S2: drill-table config gear follows the `designer` capability, not owner-only.
   const editMode = canEditInterface(user, previewMode);
@@ -109,9 +110,8 @@ export default function ListPanel({ config, onClose, widgetId, onPatchLinkedTabl
     savedPx: config.drillWidthPx,
     savedResizable: config.drillWidthResizable === true,
     editMode,
-    min: 420,
-    maxFn: () => window.innerWidth - 60,
-    resetKey: widgetId,
+    min: 640,   // T2590: the limits of the record card (the hook's 95% of the window is the ceiling)
+    resetKey: widgetId, userKey: cardWidthKey(user?.email || user?.baserow_user_id, 'list', widgetId),   // own width per tile / chart
     onPersist: onPatchConfig ? (patch) => {
       const cfg = {};
       if ('widthPx' in patch) cfg.drillWidthPx = patch.widthPx;
@@ -246,7 +246,7 @@ export default function ListPanel({ config, onClose, widgetId, onPatchLinkedTabl
           <div
             className="edablo-drag-surface absolute left-0 top-0 bottom-0 w-2 cursor-col-resize z-10 group select-none"
             onPointerDown={startResize}
-            title={editMode ? "Drag to set the default width for everyone" : "Resize (session only)"}
+            title={editMode ? "Drag to set the default width for everyone" : t('recordCard.resizeOwn')}
           >
             <div className="absolute inset-y-0 left-0 w-px bg-chip group-hover:bg-accent transition-colors" />
             <div className="absolute inset-0 group-hover:bg-accent-tint/10 transition-colors" />
