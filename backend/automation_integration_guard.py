@@ -120,7 +120,8 @@ def owner_gets_failures(br_j, tenant_id, res, wf):
     try:
         ids = owner_recipient_ids(tenant_id, res["workspace_id"])
         out = br_j(f"/api/automation/workflows/{wf['id']}/", "PATCH", {"notification_recipient_ids": ids})
-        return out if isinstance(out, dict) else wf
+        # T2621: an answer without the id must not cost the caller the id of what it just made
+        return out if isinstance(out, dict) and out.get("id") else wf
     except Exception:
         swallow("automations.owner_gets_failures", tenant=tenant_id)
         return wf

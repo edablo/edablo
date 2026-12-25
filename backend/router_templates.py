@@ -34,7 +34,7 @@ from .pageconfig_schema import validate_page_config, GRID_RES
 from .tenant_paths import page_configs_dir, NS_DRAFT
 from .tenant_context import require_table_in_tenant
 from .atomic_json import write_json_atomic
-from .pg import pg_connect
+from .pg import pg_connect, PgError
 from .schema_lookup import field_catalog, link_meta_many
 from . import people_map   # T1762: is this link the tenant's people table?
 from .page_templates import (picker_catalog, load_template, validate_mapping, render,
@@ -225,8 +225,17 @@ def _roles_offer(user, cards):
         return {'may': False, 'free': 0}
     try:
         return {'may': True, 'free': len(BaserowOps().free_role_slots(user.get('tenant_id')))}
-    except (OSError, ValueError, RuntimeError) as e:
+    except (OSError, ValueError, RuntimeError, PgError) as e:       # T2621: the gallery opens without the database, too
         return swallowed('router_templates.roles_offer', {'may': True, 'free': 0}, error=str(e))
+
+
+def _own_people(user):
+    """Has this workspace a list of people already? An install never changes it, so "me" in the
+    pages of a new template finds nobody, and the window says so (T2593)."""
+    try:
+        return BaserowOps().has_people_map(user.get('tenant_id'))
+    except (OSError, ValueError, RuntimeError, PgError) as e:
+        return swallowed('router_templates.own_people', False, error=str(e))
 
 
 def _page_cards(lang):
@@ -264,6 +273,7 @@ def templates_gallery(lang: str = 'en', user=Depends(require_auth)):
     apps = app_templates.catalog(lang)
     return JSONResponse({'pageTemplates': _page_cards(lang),
                          'appTemplates': apps, 'roles': _roles_offer(user, apps),
+                         'ownPeople': _own_people(user),
                          'sampleData': applier.sample_summary(user.get('tenant_id'))})
 
 

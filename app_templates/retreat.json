@@ -22,8 +22,8 @@
   "emailField": "email"
  },
  "look": {
-  "globalColor": "sage",
-  "sidebarTone": "tint"
+  "globalColor": "olive",
+  "sidebarTone": "dark"
  },
  "tables": [
   {
@@ -1421,7 +1421,7 @@
      "type": "formula",
      "result": "date",
      "format": "EU",
-     "formula": "min({registrations.start})"
+     "formula": "min({registrations.sure_start})"
     },
     {
      "key": "open",
@@ -1887,6 +1887,19 @@
      "formula": "if({status} = {status:waiting}, 1, 0)"
     },
     {
+     "key": "cancelled_one",
+     "name": {
+      "en": "Cancelled (1)",
+      "pl": "Anulowane (1)",
+      "de": "Storniert (1)",
+      "es": "Cancelada (1)",
+      "it": "Annullata (1)"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "if({status} = {status:cancelled}, 1, 0)"
+    },
+    {
      "key": "here_now",
      "name": {
       "en": "Here now (1)",
@@ -2040,6 +2053,20 @@
      "type": "formula",
      "result": "number",
      "formula": "if(and({sure_one} = 1, {end} < today()), 1, 0)"
+    },
+    {
+     "key": "sure_start",
+     "name": {
+      "en": "Start, if confirmed",
+      "pl": "Początek, gdy potwierdzone",
+      "de": "Beginn, wenn bestätigt",
+      "es": "Inicio, si está confirmada",
+      "it": "Inizio, se confermata"
+     },
+     "type": "formula",
+     "result": "date",
+     "format": "EU",
+     "formula": "if({sure_one} = 1, {start}, todate('', 'YYYY-MM-DD'))"
     },
     {
      "key": "returning_one",
@@ -2314,7 +2341,7 @@
      },
      "type": "formula",
      "result": "text",
-     "formula": "if({status} = {status:received}, {:received}, if({due} < today(), {:late}, {:expected}))",
+     "formula": "if({status} = {status:received}, {:received}, if(and(max({registration.cancelled_one}) = 1, if({kind} = {kind:refund}, 0, 1) = 1), {:off}, if({due} < today(), {:late}, {:expected})))",
      "options": [
       {
        "id": "received",
@@ -2348,6 +2375,17 @@
         "it": "Atteso"
        },
        "color": "yellow"
+      },
+      {
+       "id": "off",
+       "label": {
+        "en": "Not needed",
+        "pl": "Nieaktualna",
+        "de": "Entfällt",
+        "es": "Ya no procede",
+        "it": "Non più dovuto"
+       },
+       "color": "gray"
       }
      ]
     },
@@ -3877,15 +3915,13 @@
          "as": "table",
          "cols": [
           "name",
-          "status",
           "due",
           "responsible"
          ],
          "widths": {
-          "name": 180,
-          "status": 100,
-          "due": 95,
-          "responsible": 108
+          "name": 240,
+          "due": 105,
+          "responsible": 130
          },
          "sort": [
           "due"
@@ -3939,6 +3975,7 @@
           "free"
          ],
          "photo": "photo",
+         "fit": "cover",
          "size": "L",
          "sort": [
           "start"
@@ -4107,6 +4144,7 @@
           "price"
          ],
          "photo": "photos",
+         "fit": "cover",
          "size": "L",
          "sort": [
           "name"
@@ -4134,7 +4172,7 @@
             "es": "Mar",
             "it": "Mare"
            },
-           "icon": "Waves",
+           "icon": "Sailboat",
            "where": [
             [
              "kind",
@@ -4778,6 +4816,7 @@
           "sleeping"
          ],
          "photo": "photo",
+         "fit": "cover",
          "size": "M",
          "sort": [
           "name"
@@ -5280,6 +5319,7 @@
           "where"
          ],
          "photo": "photo",
+         "fit": "cover",
          "size": "M",
          "sort": [
           "start"
@@ -6905,7 +6945,7 @@
       "es": "Historial",
       "it": "Cronologia"
      },
-     "icon": "History",
+     "icon": "RotateCcw",
      "color": "slate",
      "collapsed": true,
      "body": [
@@ -7132,7 +7172,7 @@
       "es": "Historial",
       "it": "Cronologia"
      },
-     "icon": "History",
+     "icon": "RotateCcw",
      "color": "slate",
      "collapsed": true,
      "body": [
@@ -7222,7 +7262,7 @@
           "es": "Cancelar",
           "it": "Annulla"
          },
-         "icon": "XCircle",
+         "icon": "CircleX",
          "color": "red",
          "set": {
           "status": "cancelled"
@@ -7371,7 +7411,7 @@
       "es": "Historial",
       "it": "Cronologia"
      },
-     "icon": "History",
+     "icon": "RotateCcw",
      "color": "slate",
      "collapsed": true,
      "body": [
@@ -7468,7 +7508,7 @@
       "es": "Historial",
       "it": "Cronologia"
      },
-     "icon": "History",
+     "icon": "RotateCcw",
      "color": "slate",
      "collapsed": true,
      "body": [
@@ -7549,7 +7589,7 @@
       "es": "Historial",
       "it": "Cronologia"
      },
-     "icon": "History",
+     "icon": "RotateCcw",
      "color": "slate",
      "collapsed": true,
      "body": [
@@ -7667,7 +7707,7 @@
       "es": "Historial",
       "it": "Cronologia"
      },
-     "icon": "History",
+     "icon": "RotateCcw",
      "color": "slate",
      "collapsed": true,
      "body": [
@@ -7746,7 +7786,7 @@
       "es": "Historial",
       "it": "Cronologia"
      },
-     "icon": "History",
+     "icon": "RotateCcw",
      "color": "slate",
      "collapsed": true,
      "body": [
@@ -7845,7 +7885,7 @@
       "es": "Historial",
       "it": "Cronologia"
      },
-     "icon": "History",
+     "icon": "RotateCcw",
      "color": "slate",
      "collapsed": true,
      "body": [
@@ -7911,7 +7951,7 @@
       "es": "Historial",
       "it": "Cronologia"
      },
-     "icon": "History",
+     "icon": "RotateCcw",
      "color": "slate",
      "collapsed": true,
      "body": [
@@ -8034,7 +8074,7 @@
       "es": "Historial",
       "it": "Cronologia"
      },
-     "icon": "History",
+     "icon": "RotateCcw",
      "color": "slate",
      "collapsed": true,
      "body": [
@@ -9221,11 +9261,38 @@
  "automations": [
   {
    "name": {
-    "en": "New registration: note the day and the price",
-    "pl": "Nowe zgłoszenie: wpisz dzień i cenę",
-    "de": "Neue Anmeldung: Tag und Preis eintragen",
-    "es": "Nueva inscripción: anotar día y precio",
-    "it": "Nuova iscrizione: annota giorno e prezzo"
+    "en": "New registration: note the day",
+    "pl": "Nowe zgłoszenie: wpisz dzień",
+    "de": "Neue Anmeldung: Tag eintragen",
+    "es": "Nueva inscripción: anotar el día",
+    "it": "Nuova iscrizione: annota il giorno"
+   },
+   "on": {
+    "table": "registrations",
+    "event": "created"
+   },
+   "if": [
+    [
+     "received",
+     "empty"
+    ]
+   ],
+   "steps": [
+    {
+     "update": "row",
+     "set": {
+      "received": "@today"
+     }
+    }
+   ]
+  },
+  {
+   "name": {
+    "en": "New registration without a price: take the price of the retreat",
+    "pl": "Nowe zgłoszenie bez ceny: weź cenę wyjazdu",
+    "de": "Neue Anmeldung ohne Preis: Preis des Retreats übernehmen",
+    "es": "Nueva inscripción sin precio: tomar el precio del retiro",
+    "it": "Nuova iscrizione senza prezzo: prendi il prezzo del ritiro"
    },
    "on": {
     "table": "registrations",
@@ -9242,7 +9309,6 @@
     {
      "update": "row",
      "set": {
-      "received": "@today",
       "price": "@row.retreat_price"
      }
     }
@@ -9292,8 +9358,62 @@
    "on": {
     "table": "registrations",
     "fields": [
-     "status"
+     "status",
+     "price"
     ]
+   },
+   "if": [
+    [
+     "status",
+     "is",
+     "confirmed"
+    ],
+    [
+     "price",
+     "more",
+     0
+    ],
+    [
+     "payments",
+     "empty"
+    ]
+   ],
+   "steps": [
+    {
+     "create": "payments",
+     "set": {
+      "name": "@row.name",
+      "registration": "@row",
+      "kind": "deposit",
+      "amount": "@row.deposit",
+      "due": "@today+14",
+      "status": "expected"
+     }
+    },
+    {
+     "create": "payments",
+     "set": {
+      "name": "@row.name",
+      "registration": "@row",
+      "kind": "rest",
+      "amount": "@row.rest",
+      "due": "@row.start",
+      "status": "expected"
+     }
+    }
+   ]
+  },
+  {
+   "name": {
+    "en": "Registration entered as confirmed: expect deposit and balance",
+    "pl": "Zgłoszenie wpisane od razu jako potwierdzone: oczekuj zadatku i reszty",
+    "de": "Anmeldung gleich bestätigt eingetragen: Anzahlung und Rest erwarten",
+    "es": "Inscripción creada ya confirmada: esperar señal y resto",
+    "it": "Iscrizione inserita già confermata: attendi acconto e saldo"
+   },
+   "on": {
+    "table": "registrations",
+    "event": "created"
    },
    "if": [
     [
@@ -9392,7 +9512,7 @@
      "create": "tasks",
      "set": {
       "name": {
-       "en": "Confirm the house and pay its deposit",
+       "en": "Pay the house deposit",
        "pl": "Potwierdź dom i wpłać zadatek",
        "de": "Haus bestätigen und Anzahlung leisten",
        "es": "Confirmar la casa y pagar la señal",
