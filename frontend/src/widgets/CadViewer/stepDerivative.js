@@ -98,7 +98,7 @@ async function waitForDerivative(file, isCancelled, onWaiting) {
 // One instance of a distinct geometry, in the shape StepView.buildScene() takes:
 // `share` lets it reuse one BufferGeometry for every instance, `matrix` places it.
 const EMPTY = new Float32Array(0);   // edges arrive in the second answer
-const toMeshes = (geoms, instances) => instances.map((i) => ({ ...geoms[i.g], share: i.g, matrix: i.matrix, edges: EMPTY }));
+const toMeshes = (geoms, instances) => instances.map((i) => ({ ...geoms[i.g], share: i.g, matrix: i.matrix, body: i.body, edges: EMPTY }));
 
 // Whole flow for one file. Callbacks:
 //   onWaiting(st)            still converting -- show the overlay text

@@ -46,6 +46,16 @@ function floatNormals(attr) {
   return out;
 }
 
+// T2600: gltfpack stores a face that repeats between the copies of a part once, so one body arrives
+// as a named node plus unnamed children, and only together do they close. The key of a node: its own
+// id when the file names it, else that of the nearest named node above. GLTFLoader puts a node's own
+// name in userData; parser.associations is no use, copies of one mesh share a record there.
+function bodyKey(o) {
+  let n = o;
+  while (n.parent && n.userData.name === undefined) n = n.parent;
+  return n.id;
+}
+
 function parseGlb(buffer) {
   const loader = new GLTFLoader();
   loader.setMeshoptDecoder(MeshoptDecoder);
@@ -80,7 +90,7 @@ self.onmessage = async (e) => {
         });
         sources.push(o.geometry);
       }
-      instances.push({ g, matrix: Float32Array.from(o.matrixWorld.elements), name: o.userData?.name || o.name || '' });
+      instances.push({ g, matrix: Float32Array.from(o.matrixWorld.elements), name: o.userData?.name || o.name || '', body: bodyKey(o) });
     });
     if (!geoms.length) throw new Error('This model contains no drawable geometry');
 

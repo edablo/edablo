@@ -27,6 +27,7 @@ export function buildScene(meshes, engine, render) {
     const mesh = new THREE.Mesh(part.geom, part.mat);
     const lines = new THREE.LineSegments(part.edges, part.edgeMat);
     if (m.share != null) lines.userData.share = m.share;
+    if (m.body != null) mesh.userData.body = m.body;   // T2600: pieces of one body, cut together
     const partBox = part.geom.boundingBox ? part.geom.boundingBox.clone() : null;
     if (m.matrix) {
       const mx = new THREE.Matrix4().fromArray(m.matrix);
@@ -52,7 +53,8 @@ function buildPart(m) {
   geom.setAttribute('position', new THREE.BufferAttribute(m.position, 3));
   if (m.normal) geom.setAttribute('normal', new THREE.BufferAttribute(m.normal, 3));
   if (m.index) geom.setIndex(new THREE.BufferAttribute(m.index, 1));
-  if (!m.normal) geom.computeVertexNormals();
+  // T2598: some STL writers leave every normal 0 0 0, which shades the whole model black.
+  if (!m.normal?.some((v) => v !== 0)) geom.computeVertexNormals();
   geom.computeBoundingBox();
 
   const color = m.color
