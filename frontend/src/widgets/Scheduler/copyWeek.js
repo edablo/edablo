@@ -86,7 +86,7 @@ export async function copyWeekRows({ tableId, payloads, pageId = null, widgetId 
       if (onChanged) onChanged();
     },
   });
-  return { created: ids.length };
+  return { created: ids.length, unknown: first?.unknown || 0, note: first?.failures?.[0]?.msg };   // T2605: unknown rows come first
 }
 
 /* The click handler, assembled where its dependencies are named rather than in
@@ -104,11 +104,11 @@ export function makeCopyWeek(d) {
     if (!payloads.length) { d.showToast(d.t('scheduler.copyWeekEmpty')); return; }
     d.setCopying(true);
     try {
-      const { created } = await copyWeekRows({
+      const { created, unknown, note } = await copyWeekRows({
         tableId: d.tableId, payloads, pageId: d.pageId, widgetId: d.wid,
         label: d.t('scheduler.undoCopyWeek'),
       });
-      d.showToast(d.t('scheduler.copyWeekDone', { count: created }));
+      d.showToast(unknown ? note : d.t('scheduler.copyWeekDone', { count: created }));
     } catch (e) {
       d.showToast(e?.message || d.t('scheduler.copyWeekFailed'));
     } finally {

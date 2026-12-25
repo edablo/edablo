@@ -179,9 +179,12 @@ The summary shows:
 
 - how many rows were added, updated and skipped,
 - rows that failed, with the reason (the first 100),
+- rows that the server did not confirm, if the connection broke or the answer took too long,
 - cells that were left empty, with the reason (the first 60),
 - how many empty rows were skipped,
 - the fields or the table that the import created.
+
+If the server does not confirm a group of rows, the import stops and does not send them again. These rows may already be in the table. Check the table first, and then import only the rows that are missing. **Undo import** does not remove unconfirmed rows, because the panel does not know their numbers.
 
 If the import stops after it created fields, for example because a field could not be made or you clicked **Abort import**, the fields stay. The summary names them, and **Undo import** removes them.
 

@@ -52,6 +52,12 @@ import { inputCls as mkInputCls } from './fieldDensity';
 import { EMPTY_LIST } from '../utils/stableEmpty';   // T1557 / KL-698: a literal default mints a new value per render
 
 
+// f.index is the row's position in what we sent, which is `rows` itself now that
+// the server does the chunking -- no chunk offset to add back.
+const failedRows = (list, rows) => (list || []).map(f => ({
+  sheetRow: rows[f.index]?.sheetRow ?? '?', msg: f.msg || 'rejected by server', unknown: f.unknown, notSent: f.not_sent,
+}));
+
 export default function ExcelImportModal({ open, onClose, tableId, tableName = null, fields = EMPTY_LIST, onImported = null, canManagePresets = true, pageId = null, widgetId = null,
                                            canCreateFields = false, newTable = null, onTableCreated = null }) {
   const [fileName,  setFileName]  = useState(null);
@@ -450,7 +456,9 @@ export default function ExcelImportModal({ open, onClose, tableId, tableName = n
       accepted = await bulkCreateBrRows(tid, rows.map(r => r.payload), pageId, widgetId,
                                         { mode: 'async', ...(keyField ? { keyFieldId: keyField, importMode: matchMode, ignoreCase: !matchCase } : {}) });
     } catch (e) {
-      for (const r of rows) failures.push({ sheetRow: r.sheetRow, msg: e?.message || 'request failed' });
+      // T2605: no answer in time is not a refusal -- the server may have accepted the run.
+      const unknown = !!e?.isTimeout;
+      for (const r of rows) failures.push({ sheetRow: r.sheetRow, unknown, msg: unknown ? 'No answer from the server: the import may still be running.' : (e?.message || 'request failed') });
     }
     if (accepted?.job_id) {
       jobIdRef.current = accepted.job_id;
@@ -462,13 +470,8 @@ export default function ExcelImportModal({ open, onClose, tableId, tableName = n
       createdIds = (res.created_ids || []).filter(id => id != null);
       inserted = createdIds.length;
       updatedCount = res.updated || 0; updatedIds = res.updated_ids || []; notWanted = res.skipped || 0;
-      for (const f of (res.failures || [])) {
-        // f.index is the row's position in what we sent, which is `rows` itself
-        // now that the server does the chunking -- no chunk offset to add back.
-        const src = rows[f.index];
-        failures.push({ sheetRow: src ? src.sheetRow : '?', msg: f.msg || 'rejected by server' });
-      }
-      if (job && !['done', 'cancelled'].includes(job.status)) {
+      failures.push(...failedRows(res.failures, rows));
+      if (job && !res.unknown && !['done', 'cancelled'].includes(job.status)) {
         // interrupted / error / unknown: an import that did not finish must say
         // so in the summary. Reporting inserted-vs-total and nothing else would
         // read as a clean partial run.
@@ -481,10 +484,7 @@ export default function ExcelImportModal({ open, onClose, tableId, tableName = n
       inserted = accepted.created.length;
       createdIds = [...accepted.created];
       updatedIds = accepted.updated || []; updatedCount = updatedIds.length; notWanted = (accepted.skipped || []).length;
-      for (const f of (accepted.failures || [])) {
-        const src = rows[f.index];
-        failures.push({ sheetRow: src ? src.sheetRow : '?', msg: f.msg || 'rejected by server' });
-      }
+      failures.push(...failedRows(accepted.failures, rows));
       setProgress({ done: rows.length, total: rows.length });
     }
     const cellErrors = rows.flatMap(r =>

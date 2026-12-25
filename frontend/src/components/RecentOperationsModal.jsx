@@ -56,6 +56,7 @@ function outcome(job) {
   if (job.status === 'cancelled') return `stopped after ${ok} of ${job.total ?? 0}`;
   if (job.status === 'error') return humanError(job.error);
   if (job.status === 'interrupted') return `interrupted after ${ok} of ${job.total ?? 0}`;
+  if (r.unknown) return `${ok} of ${job.total ?? 0}, ${r.unknown} not confirmed`;   // T2605
   if (failed) return `${ok} of ${job.total ?? 0}, ${failed} failed`;
   return `${ok} row${ok === 1 ? '' : 's'}`;
 }

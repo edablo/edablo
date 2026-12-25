@@ -61,6 +61,22 @@ class _DeadUserToken(Exception):
 _ROW_GONE_ERRORS = frozenset({"ERROR_ROW_DOES_NOT_EXIST"})
 
 
+def _not_written(exc):
+    """T2605: mark an error that proves nothing was stored although its status alone
+    (5xx) does not say so. Read by write_refused()."""
+    exc.not_written = True
+    return exc
+
+
+def write_refused(exc) -> bool:
+    """T2605: True only when the write was clearly refused, so sending it again cannot
+    store it twice. A timeout, a dropped connection or a gateway error is not a refusal:
+    the outcome is unknown. 408 counts as unknown for the same reason."""
+    if not isinstance(exc, HTTPException):
+        return False
+    return bool(getattr(exc, "not_written", False)) or (400 <= exc.status_code < 500 and exc.status_code != 408)
+
+
 def _raise_br_error_body(code: int, raw: str):
     """Map a Baserow error (status code + raw body) to a clean panel error. A 400
     field-validation error becomes a 422 {field_title: message} map so the panel
@@ -110,7 +126,8 @@ def _raise_br_error_body(code: int, raw: str):
             _e404 = None
         if isinstance(_e404, dict) and _e404.get("error") in _ROW_GONE_ERRORS:
             raise HTTPException(status_code=404, detail=f"Baserow {code}: {raw[:400]}")
-    raise HTTPException(502, f"Baserow {code}: {raw[:400]}")
+    err = HTTPException(502, f"Baserow {code}: {raw[:400]}")
+    raise _not_written(err) if 400 <= code < 500 and code != 408 else err   # T2605
 
 
 def _raise_br_http_error(e: urllib.error.HTTPError):
@@ -135,8 +152,8 @@ def _ensure_acting_token(tenant_id: str, login: str) -> str:
     ws_id = baserow_identity.tenant_workspace_id(tenant_id)
     app_id = tenant_app_id(tenant_id)
     if not ws_id or not app_id:
-        raise HTTPException(status_code=503,
-            detail="Write identity unavailable: tenant workspace is not provisioned.")
+        raise _not_written(HTTPException(status_code=503,
+            detail="Write identity unavailable: tenant workspace is not provisioned."))
     # Resolve the panel user's display name so Baserow attributes writes to their real
     # name (not the email prefix). Best-effort — provisioning still works without it.
     try:
@@ -155,10 +172,10 @@ def _ensure_acting_token(tenant_id: str, login: str) -> str:
                 reason=str(exc)[:600])
         tok = None
     if not tok:
-        raise HTTPException(status_code=503,
+        raise _not_written(HTTPException(status_code=503,
             detail="Saving is not available for your account yet: the workspace could "
                    "not set up your data access. Please ask the workspace owner to "
-                   "contact edablo support.")
+                   "contact edablo support."))
     return tok
 
 
@@ -318,7 +335,7 @@ def _br_as_user(current: dict, path: str, method: str, body: dict = None,
         tok = baserow_identity.get_token(tenant_id, login)
     except crypto.CryptoKeyMissing:
         # config error, not the user's fault — surface clearly, never write unattributed
-        raise HTTPException(status_code=500, detail="Write identity key is not configured.")
+        raise _not_written(HTTPException(status_code=500, detail="Write identity key is not configured."))
     except crypto.CryptoError:
         tok = None  # corrupt/rotated ciphertext -> re-provision below
     if not tok:
@@ -339,7 +356,7 @@ def _br_as_user(current: dict, path: str, method: str, body: dict = None,
         try:
             return _br_user_write(path, method, body, tok, timeout)
         except _DeadUserToken:
-            raise HTTPException(502, "Baserow rejected a freshly provisioned write token.")
+            raise _not_written(HTTPException(502, "Baserow rejected a freshly provisioned write token."))
 
 
 def _br_read(path: str) -> dict:

@@ -14,7 +14,10 @@ export default function ImportSummary({ result }) {
     skippedEmpty = 0, warned = 0, updatedCount = 0,
     notWanted = 0, undoable = 0,   // T2433: left out by the chosen mode; updates undo can restore
   } = result;
-  const fail = failures.length;
+  // T2605: "we do not know" and "never sent" are not "failed".
+  const unknown = failures.filter(f => f.unknown).length;
+  const notSent = failures.filter(f => f.notSent).length;
+  const fail = failures.length - unknown - notSent;
 
   return (
     <div className="space-y-3">
@@ -40,6 +43,13 @@ export default function ImportSummary({ result }) {
           {result.structure.table
             ? <>Created the table <span className="font-semibold">{result.structure.table.name}</span> with {result.structure.fields.length} field{result.structure.fields.length === 1 ? '' : 's'}.</>
             : <>Created {result.structure.fields.length} field{result.structure.fields.length === 1 ? '' : 's'}: {result.structure.fields.map(f => f.name).join(', ')}.</>}
+        </div>
+      )}
+      {unknown > 0 && (
+        <div className="flex items-start gap-1.5 text-xs text-warn" data-import-unknown>
+          <AlertTriangle size={14} className="flex-shrink-0 mt-px" />
+          <span>The server did not confirm {unknown} row{unknown === 1 ? '' : 's'}. They may already be in the table, so check it before you import them again.
+            {notSent > 0 && <> The import stopped there: {notSent} later row{notSent === 1 ? ' was' : 's were'} not sent.</>} Undo import does not remove unconfirmed rows.</span>
         </div>
       )}
       {result.aborted && (
@@ -78,9 +88,9 @@ export default function ImportSummary({ result }) {
         )}
       </div>
 
-      {fail > 0 && (
+      {failures.length > 0 && (
         <div>
-          <div className="text-xs font-medium text-fg-2 mb-1">Failed rows</div>
+          <div className="text-xs font-medium text-fg-2 mb-1">{unknown > 0 ? 'Rows to check' : 'Failed rows'}</div>
           <div className="rounded-lg border border-red-100 bg-red-50/50 divide-y divide-red-100 max-h-40 overflow-y-auto text-xs">
             {failures.slice(0, 100).map((f, i) => (
               <div key={i} className="px-3 py-1.5 flex gap-2">
