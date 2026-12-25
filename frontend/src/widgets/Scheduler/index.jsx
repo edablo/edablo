@@ -48,7 +48,7 @@ import { DAY_MS, HOUR_MS, LANE_PX, ROW_PAD_PX, BLOCK_INSET_PX, BLOCK_H_PX, MIN_P
 // in the hooks, this widget only decides what to DO with the conditions.
 import useLinkedLanes from '../../hooks/useLinkedLanes';   // T1474: every row of a linked table as a lane
 import useFieldLanes from '../../hooks/useFieldLanes';   // T1572: the board's frame, fetched apart from the windowed rows
-import { buildLanes, needsFallbackLanes } from './lanes';
+import { buildLanes, laneColumnPx, needsFallbackLanes } from './lanes';
 import useWorkload from './useWorkload';           // T1539: config -> hours booked per resource in THIS window
 import LaneHeader from './LaneHeader';             // T1539: the resource cell, carved out so the widget could grow a feature at its size cap
 import BoardAxis from './BoardAxis';
@@ -475,9 +475,9 @@ export default function SchedulerWidget({ config = {}, onHeightChange = null, fu
       <div ref={box.scroll} className="flex-1 min-h-0 overflow-auto" style={box.style}>
         {asList ? <DayList board={board} win={win} startF={startF} endF={endF} paint={paintBlock} onOpen={canOpen ? openBlock : null} t={t} />
         : <div className="min-w-[640px]">
-          <BoardAxis title={resF?.title ?? t('scheduler.resource')} ticks={hdrTicks} />
+          <BoardAxis title={resF?.title ?? t('scheduler.resource')} ticks={hdrTicks} width={laneColumnPx(resources, window.innerWidth)} />
           <div className="flex">
-            <div className="sticky left-0 z-10 w-40 shrink-0 border-r border-line bg-surface">
+            <div className="sticky left-0 z-10 shrink-0 border-r border-line bg-surface" style={{ width: laneColumnPx(resources, window.innerWidth) }}>
               {board.map(r => <LaneHeader key={r.key} row={r} load={load.get(r.key)} overloadPct={overloadPct} />)}
               {board.length === 0 && !setupIssue && <div className="px-2 py-3 text-2xs text-fg-faint">{t('scheduler.noResources')}</div>}
             </div>

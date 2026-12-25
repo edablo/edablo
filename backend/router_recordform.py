@@ -44,7 +44,7 @@ from .permissions import effective_role, interface_namespace, can_design
 from .access_audit import write_field_meta   # T2256
 from .atomic_json import (write_json_atomic, read_json_or_empty,
                           guard_collection_not_emptied, CollectionEmptied)
-from .permissions_common import refuse_unreadable, read_config_or_refuse   # T1422, T2455
+from .permissions_common import gate_namespace, refuse_unreadable, read_config_or_refuse   # T1422, T2455
 router = APIRouter()
 
 
@@ -250,6 +250,9 @@ def _enforce_form(tid, tenant_id, form, data, parent_ctx, user, parent_link_titl
                 data[title] = [{'id': rid}]
                 if parent_link_titles is not None:
                     parent_link_titles.add(title)
+            elif rid is not None:   # T2602: what the parent record links to in that table
+                from .form_parent_link import links_of_parent
+                data[title] = links_of_parent(ptid, rid, link_tt, user)
             else:
                 data[title] = []
         elif mode == 'dynamic' and src == 'today':
@@ -431,11 +434,14 @@ def submit_record_form(table_id: str, body: dict, user=Depends(require_auth),
         require_table_in_tenant(pctx_tid, tenant_id)
         require_parent_row(user, pctx_tid, parent_ctx.get('rowId'))   # T2439 p.2
 
-    # Authoritative server-side form config (live / published; never the client's).
+    # Authoritative server-side form config (never the client's).
     # T2455 (R2-04): a form file that will not read is a 503. `cfg = {}` read "this
     # table has no form" -- the one case that is still a plain create -- so every
     # rule of the form (locked, required, currentUser, upsert key) was switched off.
-    cfg = read_config_or_refuse(_path(tid, tenant_id, NS_LIVE),
+    # T2602: a designer who works in the draft is shown the draft form, so the submit applies that one.
+    # It used to read the published form, and a form not published yet was a plain create: no rule applied.
+    ns = gate_namespace(user) if os.path.exists(_path(tid, tenant_id, NS_DRAFT)) else NS_LIVE
+    cfg = read_config_or_refuse(_path(tid, tenant_id, ns),
                                 'router_recordform.submit_record_form.config', tid=tid)
     cfg = normalize_record_forms(cfg, tid)
     forms = cfg.get('forms') or []
@@ -458,6 +464,8 @@ def submit_record_form(table_id: str, body: dict, user=Depends(require_auth),
         if errs:
             raise HTTPException(status_code=422, detail=errs)
 
+    from . import also_set   # T2602: checked here, before the record exists; written after it
+    also = also_set.resolve(form['alsoSet'], tid, data, user) if also_set.has(form) else []
     from .router_baserow import create_row_core
     # T1071 S2/S3: UPSERT -- match on the form's key field instead of always
     # inserting. Scope decided by the maintainer 2026-08-26: the PANEL form only; the
@@ -478,12 +486,12 @@ def submit_record_form(table_id: str, body: dict, user=Depends(require_auth),
         # beats a form that stops working when Postgres hiccups.
         from . import upsert as _ups
         with _ups.key_lock(tid, key_fld):
-            return _upsert_submit(tid, tenant_id, key_fid, key_fld, data, user,
-                                  parent_ctx, parent_link_titles, skipped, person_titles)
+            return also_set.after_submit(_upsert_submit(tid, tenant_id, key_fid, key_fld, data, user,
+                                         parent_ctx, parent_link_titles, skipped, person_titles), also, user)
     # T2439 p.2: skip_edit_roles is earned by _enforce_form having stripped the
     # role's blocked input. With NO designed form nothing stripped it, so the
     # table's editRoles must apply in full, like the grid's add-row.
-    return _tag_created(create_row_core(tid, data, user, None, None, skip_edit_roles=form is not None), skipped)
+    return also_set.after_submit(_tag_created(create_row_core(tid, data, user, None, None, skip_edit_roles=form is not None), skipped), also, user)
 
 
 def _upsert_submit(tid, tenant_id, key_fid, key_fld, data, user,

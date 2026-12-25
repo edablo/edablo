@@ -205,6 +205,7 @@ const _closedAnswer = (method, path) => { _unheld(method, path); return _json(_C
 // Here the stored config is the template's own, already in memory.
 const _ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const _plus = (days) => { const d = new Date(); d.setDate(d.getDate() + days); return d; };
+const _WEEKS = { oneWeekAfterValue: 1, twoWeeksAfterValue: 2, fourWeeksAfterValue: 4 };
 function _dynamic(val, current) {
   if (!val || typeof val !== 'object') return val;
   const now = new Date();
@@ -221,6 +222,11 @@ function _dynamic(val, current) {
       const base = cur && !Number.isNaN(cur.getTime()) && cur > now ? cur : now;
       const d = new Date(base); d.setDate(d.getDate() + (((5 - d.getDay() + 7) % 7) || 7)); return _ymd(d);
     }
+    case 'oneWeekAfterValue': case 'twoWeeksAfterValue': case 'fourWeeksAfterValue': {
+      const cur = String(current || '').slice(0, 10);          // plain dates compare as text
+      const [y, m, d] = (cur > _ymd(now) ? cur : _ymd(now)).split('-').map(Number);
+      return _ymd(new Date(y, m - 1, d + 7 * _WEEKS[val.src]));
+    }
     case 'currentUser': return _me;
     default: return undefined;                    // unknown source: the button refuses, as on the server
   }
@@ -231,6 +237,45 @@ function _findButton(node, id) {
   for (const v of Array.isArray(node) ? node : Object.values(node)) { const hit = _findButton(v, id); if (hit) return hit; }
   return null;
 }
+const _fieldOf = (table, key) => table.fields.find(f => String(f.id).replace(/^field_/, '') === String(key).replace(/^field_/, ''));
+// {field id: value} -> {title: value} into `out`; false when the demo cannot set one of them.
+function _named(table, byId, row, out) {
+  for (const [key, val] of Object.entries(byId || {})) {
+    const field = _fieldOf(table, key);
+    const v = field ? _dynamic(val, row[field.title]) : undefined;
+    if (v === undefined) return false;
+    out[field.title] = v;
+  }
+  return true;
+}
+// T2602: "Also set in linked records" (backend/also_set.py), over the rows held here.
+function _alsoSet(host, also, row) {
+  const out = [];
+  for (const [via, byId] of Object.entries(also || {})) {
+    const link = _fieldOf(host, via);
+    const target = link && _tables[String(link.link_row_table_id)];
+    for (const item of (target && Array.isArray(row[link.title])) ? row[link.title] : []) {
+      const there = target.rows.find(r => Number(r.id) === Number(item.id));
+      const values = {};
+      if (there && _named(target, byId, there, values)) out.push({ tableId: String(target.id), rowId: Number(item.id), values });
+    }
+  }
+  return out;
+}
+// T2035 / T2607: a button of a table that writes the rows the visitor ticked
+// (backend/action_selected.py): every row gets the value worked out from its own.
+function _runSelected(action, context) {
+  const table = _tables[String(context.tableId)];
+  if (context.rowIds.length > 200) return _json({ detail: { error: 'Too many rows selected for this button', max: 200 } }, 422);
+  const rows = [];
+  for (const rowId of [...new Set(context.rowIds.map(Number))]) {
+    const values = {};
+    const row = table && table.rows.find(r => Number(r.id) === rowId);
+    if (!row || !_named(table, action.values, row, values)) return _json({ detail: 'This button names a row, a field or a value the demo cannot set' }, 422);
+    rows.push({ rowId, values });
+  }
+  return _json({ ok: true, kind: 'setValues', scope: 'selected', tableId: String(context.tableId), rows });
+}
 function _runButton(body) {
   const rl = body && body.recordLayout;
   const host = rl && _tables[String(rl.tableId)];
@@ -238,19 +283,15 @@ function _runButton(body) {
     || _findButton(Object.values(_tables).map(t => t.recordLayouts), body && body.buttonId);
   const action = button && button.action;
   if (!action) return _json({ detail: 'Button not found' }, 404);
+  if (action.kind === 'setValues' && action.scope === 'selected' && action.values && body.context?.rowIds?.length) return _runSelected(action, body.context);
   const rowId = Number(body.context && body.context.rowId);
   if (action.kind === 'form' && action.tableId) return _json({ ok: true, kind: 'form', tableId: String(action.tableId), formId: action.formId || null });
   if (action.kind === 'delete' && host && rowId > 0) return _json({ ok: true, kind: 'delete', tableId: String(host.id), rowId });
   if (action.kind === 'setValues' && host && rowId > 0 && action.values) {
     const row = host.rows.find(r => Number(r.id) === rowId) || {};
     const values = {};
-    for (const [key, val] of Object.entries(action.values)) {
-      const field = host.fields.find(f => String(f.id).replace(/^field_/, '') === String(key).replace(/^field_/, ''));
-      const v = field ? _dynamic(val, row[field.title]) : undefined;
-      if (v === undefined) return _json({ detail: 'This button names a field or a value the demo cannot set' }, 422);
-      values[field.title] = v;
-    }
-    return _json({ ok: true, kind: 'setValues', tableId: String(host.id), rowId, values });
+    if (!_named(host, action.values, row, values)) return _json({ detail: 'This button names a field or a value the demo cannot set' }, 422);
+    return _json({ ok: true, kind: 'setValues', tableId: String(host.id), rowId, values, also: _alsoSet(host, action.alsoSet, row) });
   }
   // A web address or a webhook: nothing leaves the demo page.
   return _json({ ok: false, kind: 'none' });
@@ -278,12 +319,17 @@ function _submitForm(table, body) {
     const src = cfg.defaultMode === 'dynamic' ? cfg.dynamicSource : null;
     if (src === 'parentRecord') {
       const rid = Number(pctx.rowId);
-      data[field.title] = rid > 0 && (pctx.tableId == null || String(field.link_row_table_id) === String(pctx.tableId)) ? [rid] : [];
+      data[field.title] = rid > 0 && (pctx.tableId == null || String(field.link_row_table_id) === String(pctx.tableId)) ? [rid] : (data[field.title] || []);
     } else if (src === 'today' || src === 'now') data[field.title] = _dynamic({ mode: 'dynamic', src });
     else if (src === 'currentUser') { if (_me) data[field.title] = _me; }
     else data[field.title] = cfg.defaultValue;
   }
   const w = previewWrite(_tables, table, 'rows', 'POST', data);
+  const links = Object.fromEntries(Object.entries(data).map(([k, v]) => [k, Array.isArray(v) ? v.map(x => (x && typeof x === 'object' ? x : { id: x })) : v]));
+  for (const t of (w.status || 200) < 400 ? _alsoSet(table, form && form.alsoSet, links) : []) {   // T2602
+    const x = previewWrite(_tables, _tables[t.tableId], `data/${t.rowId}`, 'PATCH', t.values);
+    w.tables = [...new Set([...w.tables, ...x.tables])];
+  }
   if (w.tables.length) _writeListeners.forEach(fn => { try { fn(w.tables); } catch { /* a listener must not undo the change */ } });
   return _json({ ...w.body, created: true, rowId: w.body.id }, w.status);
 }

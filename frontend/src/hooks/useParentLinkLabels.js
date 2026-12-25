@@ -19,6 +19,7 @@
 import { useEffect, useRef, useCallback } from 'react';
 import { getBrLinkOptions } from '../api/baserow';
 import { hasExplicitDefault } from '../utils/formDefaults';
+import { linksOfParent } from '../utils/parentLinks';
 
 export default function useParentLinkLabels({ formWidgets, schemaMap, tableId, parentCtx, seedRef, setDraft }) {
   const parentLabelDoneRef = useRef(false); // at most once per open
@@ -32,6 +33,7 @@ export default function useParentLinkLabels({ formWidgets, schemaMap, tableId, p
     // stopping at the first left the second as a chip with no name -- a value
     // nobody can read and everybody can submit.
     const targets = [];
+    const others = [];   // T2602: "Parent record" on a link to another table
     for (const widget of Object.values(formWidgets)) {
       if (widget?.type !== 'field') continue;
       const cfg = widget.config || {};
@@ -42,14 +44,24 @@ export default function useParentLinkLabels({ formWidgets, schemaMap, tableId, p
       // than the config that asked for it. An explicit non-parent default (or
       // 'none') claimed the field there, so it is skipped here too.
       if (!fs?.title || fs?.link_row_table_id == null) continue;
-      if (Number(fs.link_row_table_id) !== Number(parentCtx.tableId)) continue;
       const isExplicitParent = cfg.defaultMode === 'dynamic' && cfg.dynamicSource === 'parentRecord';
+      if (Number(fs.link_row_table_id) !== Number(parentCtx.tableId)) {
+        if (isExplicitParent && parentCtx.tableId != null) others.push({ title: fs.title, target: fs.link_row_table_id });
+        continue;
+      }
       if (!isExplicitParent && hasExplicitDefault(cfg)) continue;
       targets.push({ fid: cfg.fieldId, title: fs.title });
     }
     parentLabelDoneRef.current = true;
-    if (!targets.length) return;
+    if (!targets.length && !others.length) return;
     let alive = true;
+    if (others.length) linksOfParent(parentCtx, others).then(found => {
+      if (!alive) return;
+      const was = seedRef.current || {};
+      seedRef.current = { ...was, ...found };
+      // Only a field nobody has touched: empty, or still what the form opened with.
+      setDraft(d => ({ ...d, ...Object.fromEntries(Object.entries(found).filter(([k]) => !d[k]?.length || d[k] === was[k])) }));
+    }).catch(() => { /* not readable for this person: the field stays empty, picked by hand */ });
     // T915 follow-up: NUMBER once, here. Everything below compared with Number()
     // and then wrote parentCtx.rowId back raw -- and the parent id is a STRING
     // whenever the record came from a URL (/r/{tableId}/{rowId}), so this effect

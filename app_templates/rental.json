@@ -2871,6 +2871,14 @@
          "color": "green",
          "set": {
           "in_at": "@now"
+         },
+         "also": {
+          "rental": {
+           "status": "returned"
+          },
+          "equipment": {
+           "status": "available"
+          }
          }
         }
        ]
@@ -3391,6 +3399,14 @@
          "color": "green",
          "set": {
           "in_at": "@now"
+         },
+         "also": {
+          "rental": {
+           "status": "returned"
+          },
+          "equipment": {
+           "status": "available"
+          }
          }
         }
        ]
@@ -3571,8 +3587,17 @@
    },
    "required": [
     "rental",
+    "equipment",
     "out_at"
    ],
+   "also": {
+    "rental": {
+     "status": "out"
+    },
+    "equipment": {
+     "status": "out"
+    }
+   },
    "sections": [
     {
      "title": {
@@ -3604,11 +3629,21 @@
       ],
       [
        "equipment",
-       12
+       12,
+       4,
+       {
+        "defaultMode": "dynamic",
+        "dynamicSource": "parentRecord"
+       }
       ],
       [
        "customer",
-       12
+       12,
+       4,
+       {
+        "defaultMode": "dynamic",
+        "dynamicSource": "parentRecord"
+       }
       ],
       [
        "out_by",
@@ -3679,6 +3714,323 @@
       [
        "description",
        24,
+       8
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "table": "customers",
+   "name": {
+    "en": "New customer",
+    "pl": "Nowy klient",
+    "de": "Neuer Kunde",
+    "es": "Nuevo cliente",
+    "it": "Nuovo cliente"
+   },
+   "required": [
+    "name"
+   ],
+   "sections": [
+    {
+     "title": {
+      "en": "Company",
+      "pl": "Firma",
+      "de": "Firma",
+      "es": "Empresa",
+      "it": "Azienda"
+     },
+     "icon": "Building2",
+     "color": "amber",
+     "body": [
+      [
+       "name",
+       24
+      ],
+      [
+       "type",
+       12
+      ],
+      [
+       "city",
+       12
+      ],
+      [
+       "phone",
+       12
+      ],
+      [
+       "email",
+       12
+      ]
+     ]
+    },
+    {
+     "title": {
+      "en": "Terms",
+      "pl": "Warunki",
+      "de": "Konditionen",
+      "es": "Condiciones",
+      "it": "Condizioni"
+     },
+     "icon": "Receipt",
+     "color": "green",
+     "body": [
+      [
+       "adviser",
+       12
+      ],
+      [
+       "credit_limit",
+       12
+      ],
+      [
+       "notes",
+       24,
+       8
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "table": "equipment",
+   "name": {
+    "en": "New machine",
+    "pl": "Nowa maszyna",
+    "de": "Neue Maschine",
+    "es": "Nueva máquina",
+    "it": "Nuova macchina"
+   },
+   "required": [
+    "name",
+    "category",
+    "rate"
+   ],
+   "sections": [
+    {
+     "title": {
+      "en": "Machine",
+      "pl": "Maszyna",
+      "de": "Maschine",
+      "es": "Máquina",
+      "it": "Macchina"
+     },
+     "icon": "Truck",
+     "color": "amber",
+     "body": [
+      [
+       "name",
+       24
+      ],
+      [
+       "photo",
+       12,
+       10
+      ],
+      [
+       "category",
+       12
+      ],
+      [
+       "maker",
+       12
+      ],
+      [
+       "code",
+       8
+      ],
+      [
+       "year",
+       8
+      ],
+      [
+       "yard",
+       8
+      ]
+     ]
+    },
+    {
+     "title": {
+      "en": "Rates",
+      "pl": "Stawki",
+      "de": "Preise",
+      "es": "Tarifas",
+      "it": "Tariffe"
+     },
+     "icon": "Receipt",
+     "color": "green",
+     "body": [
+      [
+       "rate",
+       8
+      ],
+      [
+       "deposit",
+       8
+      ],
+      [
+       "worth",
+       8
+      ]
+     ]
+    },
+    {
+     "title": {
+      "en": "Meter and service",
+      "pl": "Licznik i serwis",
+      "de": "Zähler und Wartung",
+      "es": "Horómetro y taller",
+      "it": "Contaore e officina"
+     },
+     "icon": "Gauge",
+     "color": "orange",
+     "body": [
+      [
+       "meter_start",
+       8
+      ],
+      [
+       "interval",
+       8
+      ],
+      [
+       "last_service",
+       8
+      ],
+      [
+       "inspection_until",
+       8
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "table": "parts",
+   "name": {
+    "en": "New spare part",
+    "pl": "Nowa część",
+    "de": "Neues Ersatzteil",
+    "es": "Nuevo repuesto",
+    "it": "Nuovo ricambio"
+   },
+   "required": [
+    "name",
+    "stock",
+    "minimum"
+   ],
+   "sections": [
+    {
+     "title": {
+      "en": "Spare part",
+      "pl": "Część zamienna",
+      "de": "Ersatzteil",
+      "es": "Repuesto",
+      "it": "Ricambio"
+     },
+     "icon": "Package",
+     "color": "amber",
+     "body": [
+      [
+       "name",
+       24
+      ],
+      [
+       "photo",
+       12,
+       10
+      ],
+      [
+       "code",
+       12
+      ],
+      [
+       "supplier",
+       12
+      ],
+      [
+       "price",
+       8
+      ],
+      [
+       "stock",
+       8
+      ],
+      [
+       "minimum",
+       8
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "table": "invoices",
+   "name": {
+    "en": "New invoice",
+    "pl": "Nowa faktura",
+    "de": "Neue Rechnung",
+    "es": "Nueva factura",
+    "it": "Nuova fattura"
+   },
+   "required": [
+    "name",
+    "rental",
+    "customer",
+    "kind",
+    "issued",
+    "due"
+   ],
+   "sections": [
+    {
+     "title": {
+      "en": "Invoice",
+      "pl": "Faktura",
+      "de": "Rechnung",
+      "es": "Factura",
+      "it": "Fattura"
+     },
+     "icon": "FileText",
+     "color": "green",
+     "body": [
+      [
+       "name",
+       12
+      ],
+      [
+       "kind",
+       12
+      ],
+      [
+       "rental",
+       12
+      ],
+      [
+       "customer",
+       12,
+       4,
+       {
+        "defaultMode": "dynamic",
+        "dynamicSource": "parentRecord"
+       }
+      ],
+      [
+       "issued",
+       8,
+       4,
+       {
+        "defaultMode": "dynamic",
+        "dynamicSource": "today"
+       }
+      ],
+      [
+       "due",
+       8
+      ],
+      [
+       "other",
        8
       ]
      ]
@@ -5219,6 +5571,13 @@
    "menu": "fleet",
    "sections": [
     {
+     "title": {
+      "en": "Machines",
+      "pl": "Maszyny",
+      "de": "Maschinen",
+      "es": "Máquinas",
+      "it": "Macchine"
+     },
      "icon": "Truck",
      "widgets": [
       {
@@ -5229,13 +5588,6 @@
         24,
         60
        ],
-       "title": {
-        "en": "Machines",
-        "pl": "Maszyny",
-        "de": "Maschinen",
-        "es": "Máquinas",
-        "it": "Macchine"
-       },
        "table": "equipment",
        "views": [
         {
@@ -5313,7 +5665,38 @@
            ]
           }
          ]
-        },
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "title": {
+      "en": "Machine list",
+      "pl": "Lista maszyn",
+      "de": "Maschinenliste",
+      "es": "Lista de máquinas",
+      "it": "Elenco macchine"
+     },
+     "text": {
+      "en": "Add a new machine here",
+      "pl": "Tu dodasz nową maszynę",
+      "de": "Hier kommt eine neue Maschine dazu",
+      "es": "Añade aquí una máquina nueva",
+      "it": "Qui si aggiunge una nuova macchina"
+     },
+     "icon": "List",
+     "widgets": [
+      {
+       "w": "data",
+       "at": [
+        0,
+        0,
+        24,
+        40
+       ],
+       "table": "equipment",
+       "views": [
         {
          "as": "table",
          "name": {
@@ -5533,6 +5916,7 @@
        "views": [
         {
          "as": "table",
+         "form": false,
          "cols": [
           "name",
           "yard",
@@ -5595,8 +5979,7 @@
         }
        ]
       }
-     ],
-     "closed": true
+     ]
     }
    ]
   },
@@ -5646,9 +6029,13 @@
        "table": "invoices",
        "where": [
         [
-         "status",
-         "equal",
-         "overdue"
+         "paid_on",
+         "empty"
+        ],
+        [
+         "due",
+         "date_is_before",
+         "today"
         ]
        ],
        "good": "zero"
@@ -5755,9 +6142,13 @@
            "icon": "FileText",
            "where": [
             [
-             "status",
-             "equal",
-             "issued"
+             "paid_on",
+             "empty"
+            ],
+            [
+             "due",
+             "date_is_on_or_after",
+             "today"
             ]
            ]
           },
@@ -5773,9 +6164,13 @@
            "icon": "AlarmClock",
            "where": [
             [
-             "status",
-             "equal",
-             "overdue"
+             "paid_on",
+             "empty"
+            ],
+            [
+             "due",
+             "date_is_before",
+             "today"
             ]
            ]
           },
@@ -5791,9 +6186,8 @@
            "icon": "CheckCheck",
            "where": [
             [
-             "status",
-             "equal",
-             "paid"
+             "paid_on",
+             "not_empty"
             ]
            ]
           }
@@ -6042,5 +6436,10 @@
     }
    ]
   }
- ]
+ ],
+ "look": {
+  "globalColor": "graphite",
+  "sidebarTone": "dark",
+  "accentColor": "orange"
+ }
 }

@@ -45,8 +45,10 @@ let pass = 0; const fails = [];
 const ok = (c, w) => { if (c) pass++; else fails.push(w); };
 
 // ── the resource column stays while the grid scrolls sideways
-const stickyCells = (sched.match(/className="sticky left-0 z-10 w-40 shrink-0[^"]*"/g) || []);
+const stickyCells = (sched.match(/className="sticky left-0 z-10 shrink-0[^"]*" style=\{\{ width/g) || []);
 ok(stickyCells.length === 2, `both resource cells are sticky — header and body (found ${stickyCells.length})`);
+// T2602: one width for both, or the ticks stand beside their blocks
+ok((sched.match(/laneColumnPx\(resources, window\.innerWidth\)/g) || []).length === 2, 'the head and the rows take the same width');
 // A sticky cell without its own background lets the rows scroll THROUGH it, which
 // looks like a rendering fault rather than a fixed column.
 ok(stickyCells.every((c) => /bg-surface/.test(c)), 'and each carries its own background');

@@ -62,3 +62,13 @@ export function buildLanes({ resF, isLink, targets, laneValues, showUnassigned,
     ? [...list, { key: unassignedKey, label: unassignedLabel, unassigned: true }]
     : list;
 }
+
+// T2602: the name column fits its longest name, between 160 and 260 px. It was 160 for
+// every board, which cut "EX-001 Mini excavator 1.8 t" in the middle. An estimate from
+// the letters (text-xs), not a measurement: the head and the rows need the same number
+// before anything is drawn. A phone keeps 160, the plot needs the room.
+export function laneColumnPx(rows, screenPx = 1280) {
+  if (screenPx < 768) return 160;
+  const longest = Math.max(0, ...(rows || []).map(r => String(r?.label ?? '').length));
+  return Math.min(260, Math.max(160, Math.ceil(longest * 6.6) + 20));
+}

@@ -1,5 +1,5 @@
 <!-- covers:  -->
-<!-- settings: components/RecordFormModal.jsx, components/StandingFormLinkModal.jsx, components/RecordLayoutsPanel.jsx -->
+<!-- settings: components/RecordFormModal.jsx, components/StandingFormLinkModal.jsx, components/RecordLayoutsPanel.jsx, components/recordDesigner/AlsoSetButton.jsx -->
 # Forms
 
 A form is a window for a new record. It asks only for the fields that you choose, in the order that you choose. You can also give a form to people without an account, as a public link.
@@ -51,6 +51,8 @@ Click a field. The group Form field on the Data Source tab has these settings:
 | Auto | A value that the panel fills in: today for a date, now for a date with time, the open record for a link back to it, the signed-in person for a person field. A link field offers two choices: **Parent record** and **Signed-in person**. The server fills in the person, so nobody can pretend to be somebody else. |
 | None | The field always starts empty, also when the panel could guess a value. |
 
+**Parent record in a link to another table.** A hand-over is opened from a booking. The field Booking takes the booking itself. Give the field Machine the default **Parent record** too: it takes the machine that the booking links to. The same works for the customer. The parent record must have exactly one link to that table; with two the field stays empty and is picked by hand. People can change the value, unless the field is locked.
+
 **Signed-in person in a link field.** Use it for a field such as "Created by" that links to your Employees table. It works only for a link to the People table, which the owner sets in [Roles](../administration/roles.md#first-the-people-table). The person is found by the e-mail they sign in with. For a found person the field cannot be changed in the form, and it is saved also when the role may not edit it. An account that is not in the People table, for example one shared by a workshop, gets an empty field and picks the person by hand. The rights of the role apply to that choice. Keep the field editable for such accounts: a locked field stays empty. If two people have the same e-mail, the form is not saved and a message says why. A form that updates a matching record leaves the first person in place.
 
 Without a default, the panel fills in what it knows: the record from which the form was opened, or the filter of the view. If people make a rental from a list that is filtered to one customer, the customer is already there.
@@ -74,6 +76,7 @@ A date field can be compared with an exact date, for example Delivery date **is 
 |---|---|---|
 | Submit button | The text of the button. Click it in the designer to change it. | Create |
 | Match on | Updates an existing record instead of making a new one. Choose a key field, for example Email. If a record has the same value, it is updated. You can choose text, number, email, URL and phone fields that are on the form. | Off, always add |
+| **Linked records** | Sets fields in the records that the new record links to, when the form is sent. Example: the form Hand over sets the booking to Out. The person needs the right to edit those records; if one is not allowed, nothing is saved. A public form link does not do this. See [Also set in linked records](buttons.md). | Nothing |
 | Clear form | Empties the form and puts the default values back. | |
 
 After saving, a message says if the record was created or updated. It also says if some fields were left out because the person may not edit them.

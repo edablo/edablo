@@ -348,7 +348,9 @@ export function FieldDataCfg({ c = {}, ch, schemaMap = {}, isForm = false, table
                   : 'Signed-in person works only for a link to the People table.'}</p>
               )}
               {c.dynamicSource === 'parentRecord' && (
-                <p className="text-xs text-fg-faint">Links the record this form was opened from, such as the parent behind a linked "+ New record" button. Empty when the form is opened on its own.</p>
+                <p className="text-xs text-fg-faint">Links the record this form was opened from, such as the parent behind a linked "+ New record" button.
+                  A link to another table takes the record that the parent links to there, if the parent has exactly one such link.
+                  Empty when the form is opened on its own.</p>
               )}
               {c.dynamicSource === 'currentUser' && (
                 <p className="text-xs text-fg-faint">Sets this field to the person creating the record. Filled by the server on submit, so it cannot be faked.{f?.link_row_table_id != null && ' An account that is not in the People table picks a person by hand.'}</p>
