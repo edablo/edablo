@@ -88,7 +88,7 @@ import useUserFilters from '../../hooks/useUserFilters';
 import { useVisibleUserTabs, useVisibleUserDropdowns } from '../../hooks/useVisibleUserFilters';   // T1012/T1014
 import useUserFilterReorder from '../../hooks/useUserFilterReorder';   // T1015
 import { useTheme } from '../../context/ThemeContext';
-import { WEEKDAYS_SHORT, monthName } from '../../utils/calendarLabels';
+import { weekdaysShort, monthName } from '../../utils/calendarLabels';
 
 import {
   AUTO_BASE_PX,
@@ -603,8 +603,8 @@ export default function CalendarWidget({ config = {}, viewNav, actionWidgetId = 
   const visibleCells   = effWeekendMode === 'hide' ? cells.filter((d) => !isWknd(d)) : cells;
   const numCols        = effWeekendMode === 'hide' ? baseCols - 2 : baseCols;
   const visibleHeaders = aligned
-    ? (effWeekendMode === 'hide' ? WEEKDAYS_SHORT.slice(0, 5) : WEEKDAYS_SHORT)
-    : visibleCells.map((d) => `${WEEKDAYS_SHORT[(d.getDay() + 6) % 7]} ${d.getDate()}`);
+    ? (effWeekendMode === 'hide' ? weekdaysShort(i18n.language).slice(0, 5) : weekdaysShort(i18n.language))
+    : visibleCells.map((d) => `${weekdaysShort(i18n.language)[(d.getDay() + 6) % 7]} ${d.getDate()}`);
   const wkndColPx = wkndColPxFor(eventSize);
   const colTemplate = effWeekendMode === 'collapse'
     ? `repeat(5, 1fr) ${wkndColPx}px ${wkndColPx}px`

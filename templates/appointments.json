@@ -1,0 +1,339 @@
+{
+ "id": "appointments",
+ "label": "Appointment calendar",
+ "description": "Appointments with their start and end: a calendar, a board by status, today's count and a chart.",
+ "icon": "CalendarClock",
+ "category": "health",
+ "requires": [
+  {
+   "key": "main",
+   "kind": "table",
+   "label": "Appointments table"
+  },
+  {
+   "key": "start",
+   "kind": "field",
+   "table": "main",
+   "fieldType": "datefield",
+   "label": "Start field"
+  },
+  {
+   "key": "end",
+   "kind": "field",
+   "table": "main",
+   "fieldType": "datefield",
+   "label": "End field"
+  },
+  {
+   "key": "status",
+   "kind": "field",
+   "table": "main",
+   "fieldType": "singleselectfield",
+   "label": "Appointment status field"
+  },
+  {
+   "key": "title",
+   "kind": "field",
+   "table": "main",
+   "fieldType": "textfield",
+   "label": "Appointment name field"
+  }
+ ],
+ "pageConfig": {
+  "_v": 3,
+  "views": [
+   {
+    "id": "v_tpl_app",
+    "label": "Appointments",
+    "sections": [
+     {
+      "id": "s_tpl_app",
+      "header": {
+       "visible": false,
+       "title": "",
+       "frameStyle": "none",
+       "bgColor": "none",
+       "buttons": []
+      },
+      "body": {
+       "kind": "composer",
+       "layout": [
+        {
+         "id": "w_tpl_app_today",
+         "type": "stat",
+         "x": 0,
+         "y": 0,
+         "w": 6,
+         "h": 6,
+         "config": {
+          "tableId": "{{table:main}}",
+          "field": "",
+          "aggregation": "count_records",
+          "title": "Appointments today",
+          "frameStyle": "border",
+          "decimals": 0,
+          "filters": {
+           "logicalOperator": "and",
+           "conditions": [
+            {
+             "id": "tpl_today",
+             "type": "condition",
+             "field": "{{field:start}}",
+             "fieldUidt": "Date",
+             "operator": "date_is",
+             "value": "today",
+             "_fieldLabel": "Start"
+            }
+           ]
+          },
+          "onClick": {
+           "action": "filtered_list"
+          }
+         }
+        },
+        {
+         "id": "w_tpl_app_all",
+         "type": "stat",
+         "x": 0,
+         "y": 6,
+         "w": 6,
+         "h": 6,
+         "config": {
+          "tableId": "{{table:main}}",
+          "field": "",
+          "aggregation": "count_records",
+          "title": "All appointments",
+          "frameStyle": "border",
+          "decimals": 0
+         }
+        },
+        {
+         "id": "w_tpl_app_chart",
+         "type": "chart",
+         "x": 6,
+         "y": 0,
+         "w": 18,
+         "h": 12,
+         "config": {
+          "tableId": "{{table:main}}",
+          "x": {
+           "fieldId": "{{field:status}}",
+           "fieldLabel": "Status",
+           "filter": null
+          },
+          "group": null,
+          "y": {
+           "agg": "count",
+           "fieldId": "",
+           "fieldLabel": "",
+           "label": ""
+          },
+          "y2": null,
+          "stacking": "standard"
+         }
+        },
+        {
+         "id": "w_tpl_app_data",
+         "type": "data",
+         "x": 0,
+         "y": 12,
+         "w": 24,
+         "h": 28,
+         "config": {
+          "_initViewType": "calendar"
+         },
+         "_v": 2,
+         "shared": {
+          "databaseId": "baserow",
+          "tableId": "{{table:main}}"
+         },
+         "views": [
+          {
+           "viewId": "v_tpl_app_cal",
+           "name": "Calendar",
+           "type": "calendar",
+           "userFilter": {},
+           "visibleFields": [],
+           "sort": [],
+           "group": [],
+           "typeConfig": {
+            "dateFieldId": "{{field:start}}",
+            "dateFieldLabel": "Start",
+            "titleFieldId": "{{field:title}}",
+            "titleFieldLabel": "Appointment",
+            "eventSize": "M",
+            "size": "auto",
+            "endFieldId": "{{field:end}}"
+           }
+          },
+          {
+           "viewId": "v_tpl_app_board",
+           "name": "By status",
+           "type": "kanban",
+           "userFilter": {},
+           "visibleFields": [],
+           "sort": [],
+           "group": [],
+           "typeConfig": {
+            "stackFieldId": "{{field:status}}",
+            "showUncategorized": true,
+            "cardSize": "S",
+            "autoHeight": true,
+            "lines": [
+             {
+              "size": "main",
+              "fields": [
+               {
+                "fieldId": "{{field:title}}"
+               }
+              ],
+              "visibility": "always"
+             }
+            ]
+           }
+          },
+          {
+           "viewId": "v_tpl_app_grid",
+           "name": "List",
+           "type": "table",
+           "userFilter": {},
+           "visibleFields": [],
+           "sort": [],
+           "group": [],
+           "typeConfig": {
+            "allowUserSearch": true,
+            "columns": {
+             "{{field:title}}": {
+              "visible": true
+             },
+             "{{field:start}}": {
+              "visible": true
+             },
+             "{{field:status}}": {
+              "visible": true
+             },
+             "{{field:end}}": {
+              "visible": true
+             }
+            },
+            "colOrder": [
+             "{{field:title}}",
+             "{{field:start}}",
+             "{{field:end}}",
+             "{{field:status}}"
+            ],
+            "sort": [
+             {
+              "field": "{{field:start}}",
+              "dir": "asc"
+             }
+            ]
+           }
+          }
+         ],
+         "viewAccess": {
+          "enabledTypes": [
+           "calendar",
+           "kanban",
+           "table"
+          ],
+          "defaultViewId": "v_tpl_app_cal",
+          "allowUserSwitch": true
+         }
+        }
+       ]
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "pl": {
+  "label": "Kalendarz wizyt",
+  "description": "Wizyty z początkiem i końcem: kalendarz, tablica według statusu, licznik na dziś i wykres.",
+  "requires": {
+   "main": "Tabela wizyt",
+   "start": "Pole początku",
+   "end": "Pole końca",
+   "status": "Pole statusu wizyty",
+   "title": "Pole nazwy wizyty"
+  },
+  "texts": {
+   "Status": "Status",
+   "By status": "Według statusu",
+   "Calendar": "Kalendarz",
+   "List": "Lista",
+   "Appointments": "Wizyty",
+   "Appointment": "Wizyta",
+   "Appointments today": "Wizyty dziś",
+   "All appointments": "Wszystkie wizyty",
+   "Start": "Początek"
+  }
+ },
+ "de": {
+  "label": "Terminkalender",
+  "description": "Termine mit Beginn und Ende: ein Kalender, ein Board nach Status, die Anzahl für heute und ein Diagramm.",
+  "requires": {
+   "main": "Tabelle der Termine",
+   "start": "Feld für den Beginn",
+   "end": "Feld für das Ende",
+   "status": "Feld für den Terminstatus",
+   "title": "Feld für den Terminnamen"
+  },
+  "texts": {
+   "Status": "Status",
+   "By status": "Nach Status",
+   "Calendar": "Kalender",
+   "List": "Liste",
+   "Appointments": "Termine",
+   "Appointment": "Termin",
+   "Appointments today": "Termine heute",
+   "All appointments": "Alle Termine",
+   "Start": "Beginn"
+  }
+ },
+ "es": {
+  "label": "Calendario de citas",
+  "description": "Citas con inicio y fin: un calendario, un tablero por estado, el recuento de hoy y un gráfico.",
+  "requires": {
+   "main": "Tabla de citas",
+   "start": "Campo de inicio",
+   "end": "Campo de fin",
+   "status": "Campo de estado de la cita",
+   "title": "Campo de nombre de la cita"
+  },
+  "texts": {
+   "Status": "Estado",
+   "By status": "Por estado",
+   "Calendar": "Calendario",
+   "List": "Lista",
+   "Appointments": "Citas",
+   "Appointment": "Cita",
+   "Appointments today": "Citas de hoy",
+   "All appointments": "Todas las citas",
+   "Start": "Inicio"
+  }
+ },
+ "it": {
+  "label": "Calendario appuntamenti",
+  "description": "Appuntamenti con inizio e fine: un calendario, una bacheca per stato, il conteggio di oggi e un grafico.",
+  "requires": {
+   "main": "Tabella degli appuntamenti",
+   "start": "Campo di inizio",
+   "end": "Campo di fine",
+   "status": "Campo dello stato dell'appuntamento",
+   "title": "Campo del nome dell'appuntamento"
+  },
+  "texts": {
+   "Status": "Stato",
+   "By status": "Per stato",
+   "Calendar": "Calendario",
+   "List": "Elenco",
+   "Appointments": "Appuntamenti",
+   "Appointment": "Appuntamento",
+   "Appointments today": "Appuntamenti di oggi",
+   "All appointments": "Tutti gli appuntamenti",
+   "Start": "Inizio"
+  }
+ }
+}

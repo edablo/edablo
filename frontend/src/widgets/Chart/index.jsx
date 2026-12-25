@@ -51,7 +51,7 @@ import { HEADING_SIZE } from '../../utils/textSizes';
 import { fieldOptionsMap } from '../../utils/fieldOptionsMap';   // T1474: ten widgets built this map themselves
 import { fmtNumber, renderNumberAffix } from '../../components/table/columnHelpers';   // T1183: the grid's OWN number rendering
 import { barTone } from './progressModel';
-import { autoLabelAngle, axisTopFor, axisPeak, PERCENT_AXIS, yBody, y2Body } from './chartMath';   // T2396
+import { autoLabelAngle, axisTopFor, axisPeak, PERCENT_AXIS, yBody, y2Body, namedMeasure } from './chartMath';   // T2396
 import { buildChartRows } from './stackRows';   // T1190: stack arithmetic, guarded headlessly
 import { renderChartInner } from './chartInner';   // T1527: the chart TYPE dispatch (see that file)
 import { SERIES_COLORS, categoricalTone } from '../../utils/categoricalColors';
@@ -284,6 +284,7 @@ export default function ChartWidget({ config = {}, viewNav, actionWidgetId = nul
   const wid = actionWidgetId || widgetId;
   const { lastEvent } = usePageSSE(pageId, tableId ? [tableId] : []);
   const { t } = useTranslation('common');
+  const measureName = useCallback((agg) => t(`chartMeasure.${agg}`, { defaultValue: '' }), [t]);   // T2601
 
   const [data, setData] = useState(null);
   const [err, setErr] = useState(null), [boxW, setBoxW] = useState(null);   // boxW (T2385): measured chart width, for the x-label rule
@@ -407,8 +408,8 @@ export default function ChartWidget({ config = {}, viewNav, actionWidgetId = nul
           limit: (x && x.limit) || undefined,
           filter: xDimWhere,
         },
-        y: yBody(y),
-        y2: y2Body(config.y2),
+        y: namedMeasure(yBody(y), measureName),
+        y2: namedMeasure(y2Body(config.y2), measureName),
       };
       if (group && group.fieldId) body.group = { fieldId: group.fieldId, filter: gDimWhere };
       if (_scoped) body.scopeRowIds = scopeRowIds;
@@ -472,8 +473,8 @@ export default function ChartWidget({ config = {}, viewNav, actionWidgetId = nul
         limit: (x && x.limit) || undefined,
         filter: xDimWhere,
       },
-      y: yBody(y),
-      y2: y2Body(config.y2),
+      y: namedMeasure(yBody(y), measureName),
+      y2: namedMeasure(y2Body(config.y2), measureName),
     };
     if (group && group.fieldId) body.group = { fieldId: group.fieldId, filter: gDimWhere };
     if (_scoped) body.scopeRowIds = scopeRowIds;

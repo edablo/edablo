@@ -17,6 +17,7 @@
       "Response deadline": "Termin reakcji",
       "Status": "Status",
       "Service": "Serwis",
+      "Ticket": "Zgłoszenie",
       "Board": "Tablica",
       "By deadline": "Po terminie",
       "Calendar": "Kalendarz",
@@ -41,6 +42,7 @@
       "Past the deadline": "Überfällig",
       "Response deadline": "Reaktionsfrist",
       "Service": "Service",
+      "Ticket": "Ticket",
       "Status": "Status"
     }
   },
@@ -61,6 +63,7 @@
       "Past the deadline": "Fuera de plazo",
       "Response deadline": "Plazo de respuesta",
       "Service": "Servicio",
+      "Ticket": "Incidencia",
       "Status": "Estado"
     }
   },
@@ -81,6 +84,7 @@
       "Past the deadline": "Scadute",
       "Response deadline": "Termine di risposta",
       "Service": "Assistenza",
+      "Ticket": "Richiesta",
       "Status": "Stato"
     }
   },
@@ -136,8 +140,8 @@
                   "type": "stat",
                   "x": 0,
                   "y": 0,
-                  "w": 8,
-                  "h": 8,
+                  "w": 6,
+                  "h": 6,
                   "config": {
                     "tableId": "{{table:main}}",
                     "field": "",
@@ -167,10 +171,10 @@
                 {
                   "id": "w_tpl_srv_all",
                   "type": "stat",
-                  "x": 8,
-                  "y": 0,
-                  "w": 8,
-                  "h": 8,
+                  "x": 0,
+                  "y": 6,
+                  "w": 6,
+                  "h": 6,
                   "config": {
                     "tableId": "{{table:main}}",
                     "field": "",
@@ -183,10 +187,10 @@
                 {
                   "id": "w_tpl_srv_chart",
                   "type": "chart",
-                  "x": 16,
+                  "x": 6,
                   "y": 0,
-                  "w": 8,
-                  "h": 8,
+                  "w": 18,
+                  "h": 12,
                   "config": {
                     "tableId": "{{table:main}}",
                     "x": {
@@ -209,7 +213,7 @@
                   "id": "w_tpl_srv_data",
                   "type": "data",
                   "x": 0,
-                  "y": 8,
+                  "y": 12,
                   "w": 24,
                   "h": 28,
                   "config": {

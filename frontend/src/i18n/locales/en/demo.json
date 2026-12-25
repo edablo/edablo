@@ -1,0 +1,21 @@
+{
+  "loading": "Loading the demo…",
+  "loadFailed": "The demo could not be loaded. Reload the page to try again.",
+  "bar": {
+    "note": "This is a demo. Your changes stay in this browser and disappear when you reload the page.",
+    "all": "All demos",
+    "use": "Use this template",
+    "dark": "Dark",
+    "light": "Light",
+    "language": "Language",
+    "langRestart": "Changing the language starts the demo anew. Your changes will be lost.",
+    "langGo": "Change language",
+    "langKeep": "Keep my changes"
+  },
+  "start": {
+    "title": "Try edablo on a ready example",
+    "lead": "Pick a kind of business and click through it. Everything can be changed to fit your business: tables, pages, cards, roles.",
+    "note": "This is a demo, so your changes work only until you reload the page.",
+    "contains": "{{pages}} pages · {{tables}} tables"
+  }
+}

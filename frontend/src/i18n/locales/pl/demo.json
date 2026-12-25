@@ -1,0 +1,21 @@
+{
+  "loading": "Wczytywanie demo…",
+  "loadFailed": "Nie udało się wczytać demo. Odśwież stronę, aby spróbować ponownie.",
+  "bar": {
+    "note": "To jest demo. Twoje zmiany zostają w tej przeglądarce i znikają po odświeżeniu strony.",
+    "all": "Wszystkie dema",
+    "use": "Użyj tego szablonu",
+    "dark": "Ciemny",
+    "light": "Jasny",
+    "language": "Język",
+    "langRestart": "Zmiana języka uruchamia demo od nowa. Twoje zmiany przepadną.",
+    "langGo": "Zmień język",
+    "langKeep": "Zostaw moje zmiany"
+  },
+  "start": {
+    "title": "Wypróbuj edablo na gotowym przykładzie",
+    "lead": "Wybierz rodzaj działalności i przeklikaj go. Wszystko można zmienić pod swoją firmę: tabele, strony, karty, role.",
+    "note": "To jest demo, więc Twoje zmiany działają tylko do odświeżenia strony.",
+    "contains": "Strony: {{pages}} · Tabele: {{tables}}"
+  }
+}

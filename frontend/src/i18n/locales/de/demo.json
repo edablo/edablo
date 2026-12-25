@@ -1,0 +1,21 @@
+{
+  "loading": "Demo wird geladen…",
+  "loadFailed": "Die Demo konnte nicht geladen werden. Laden Sie die Seite neu, um es erneut zu versuchen.",
+  "bar": {
+    "note": "Dies ist eine Demo. Ihre Änderungen bleiben in diesem Browser und verschwinden, wenn Sie die Seite neu laden.",
+    "all": "Alle Demos",
+    "use": "Diese Vorlage verwenden",
+    "dark": "Dunkel",
+    "light": "Hell",
+    "language": "Sprache",
+    "langRestart": "Ein Sprachwechsel startet die Demo neu. Ihre Änderungen gehen verloren.",
+    "langGo": "Sprache wechseln",
+    "langKeep": "Änderungen behalten"
+  },
+  "start": {
+    "title": "edablo an einem fertigen Beispiel ausprobieren",
+    "lead": "Wählen Sie eine Branche und klicken Sie sich durch. Alles lässt sich an Ihr Unternehmen anpassen: Tabellen, Seiten, Karten, Rollen.",
+    "note": "Dies ist eine Demo, daher gelten Ihre Änderungen nur, bis Sie die Seite neu laden.",
+    "contains": "Seiten: {{pages}} · Tabellen: {{tables}}"
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "loading": "Caricamento della demo…",
+  "loadFailed": "Impossibile caricare la demo. Ricarichi la pagina per riprovare.",
+  "bar": {
+    "note": "Questa è una demo. Le modifiche restano in questo browser e scompaiono quando ricarica la pagina.",
+    "all": "Tutte le demo",
+    "use": "Usa questo modello",
+    "dark": "Scuro",
+    "light": "Chiaro",
+    "language": "Lingua",
+    "langRestart": "Cambiare lingua riavvia la demo. Le tue modifiche andranno perse.",
+    "langGo": "Cambia lingua",
+    "langKeep": "Mantieni le modifiche"
+  },
+  "start": {
+    "title": "Provi edablo su un esempio pronto",
+    "lead": "Scelga un tipo di attività e la esplori. Tutto si può modificare per adattarlo alla sua attività: tabelle, pagine, schede, ruoli.",
+    "note": "Questa è una demo, quindi le modifiche valgono solo finché non ricarica la pagina.",
+    "contains": "Pagine: {{pages}} · Tabelle: {{tables}}"
+  }
+}

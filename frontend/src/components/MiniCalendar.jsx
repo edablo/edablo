@@ -9,7 +9,7 @@ import { useTranslation } from 'react-i18next';
 import { ACCENT } from '../constants';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import SmartPortal from './SmartPortal';
-import { WEEKDAYS_SHORT, monthName } from '../utils/calendarLabels';
+import { weekdaysShort, monthName } from '../utils/calendarLabels';
 
 const _cpad = n => String(n).padStart(2, '0');
 const _cIso = (y, m, d) => y + '-' + _cpad(m + 1) + '-' + _cpad(d);
@@ -51,7 +51,7 @@ export default function MiniCalendar({ isoVal, anchorRef, onPick, onClose, allow
           <button onMouseDown={e => { e.preventDefault(); setVy(vy + 1); }} style={_navBtn} title={t('datePicker.nextYear')}><ChevronRight size={14} /><ChevronRight size={14} style={{ marginLeft: -9 }} /></button>
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7,1fr)', gap: 2, marginBottom: 4 }}>
-          {WEEKDAYS_SHORT.map(w => <div key={w} className="text-2xs" style={{ textAlign: 'center', color: 'var(--fg-faint)', fontWeight: 500 }}>{w}</div>)}
+          {weekdaysShort(i18n.language).map(w => <div key={w} className="text-2xs" style={{ textAlign: 'center', color: 'var(--fg-faint)', fontWeight: 500 }}>{w}</div>)}
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7,1fr)', gap: 2 }}>
           {cells.map((d, i) => {

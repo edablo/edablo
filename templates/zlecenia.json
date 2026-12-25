@@ -105,8 +105,8 @@
                   "type": "stat",
                   "x": 0,
                   "y": 0,
-                  "w": 8,
-                  "h": 8,
+                  "w": 6,
+                  "h": 12,
                   "config": {
                     "tableId": "{{table:main}}",
                     "field": "",
@@ -119,10 +119,10 @@
                 {
                   "id": "w_tpl_zl_chart",
                   "type": "chart",
-                  "x": 8,
+                  "x": 6,
                   "y": 0,
-                  "w": 16,
-                  "h": 8,
+                  "w": 18,
+                  "h": 12,
                   "config": {
                     "tableId": "{{table:main}}",
                     "x": {
@@ -145,7 +145,7 @@
                   "id": "w_tpl_zl_table",
                   "type": "data",
                   "x": 0,
-                  "y": 8,
+                  "y": 12,
                   "w": 24,
                   "h": 24,
                   "config": {

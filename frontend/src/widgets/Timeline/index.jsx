@@ -91,7 +91,7 @@ import useRowsMinusDeleted from '../../hooks/useRowsMinusDeleted';
 import WidgetActionButtons from '../../components/WidgetActionButtons';
 import { useTheme } from '../../context/ThemeContext';
 import { readJSON, writeJSON } from '../../utils/storage';
-import { monthName, WEEKDAYS_SHORT } from '../../utils/calendarLabels';
+import { monthName, weekdaysShort } from '../../utils/calendarLabels';
 import {
   ZOOM_LEVELS, WINDOW_BUCKETS, NAV_STEP, ROW_PX,
   atMidnight, dayDiff, startOfBucket, addBuckets, bucketStarts, windowDays, barGeometry,
@@ -135,7 +135,7 @@ const parseDate = (v) => {
 const monAbbr = (lang, m) => String(monthName(lang, m) || '').slice(0, 3);
 const bucketLabel = (zoom, d, lang) => {
   switch (zoom) {
-    case 'day':     return `${WEEKDAYS_SHORT[(d.getDay() + 6) % 7]} ${d.getDate()}`;
+    case 'day':     return `${weekdaysShort(lang)[(d.getDay() + 6) % 7]} ${d.getDate()}`;
     case 'week':    return `${d.getDate()} ${monAbbr(lang, d.getMonth())}`;
     case 'month':   return `${monAbbr(lang, d.getMonth())} ${d.getFullYear()}`;
     case 'quarter': return `Q${Math.floor(d.getMonth() / 3) + 1} ${d.getFullYear()}`;

@@ -1,0 +1,360 @@
+{
+ "id": "rentals",
+ "label": "Rental calendar",
+ "description": "Rentals from the first to the last day: a calendar, a board by status, and what goes out and comes back today.",
+ "icon": "CalendarDays",
+ "category": "rental",
+ "requires": [
+  {
+   "key": "main",
+   "kind": "table",
+   "label": "Rentals table"
+  },
+  {
+   "key": "from",
+   "kind": "field",
+   "table": "main",
+   "fieldType": "datefield",
+   "label": "First day field"
+  },
+  {
+   "key": "to",
+   "kind": "field",
+   "table": "main",
+   "fieldType": "datefield",
+   "label": "Last day field"
+  },
+  {
+   "key": "status",
+   "kind": "field",
+   "table": "main",
+   "fieldType": "singleselectfield",
+   "label": "Rental status field"
+  },
+  {
+   "key": "title",
+   "kind": "field",
+   "table": "main",
+   "fieldType": "textfield",
+   "label": "Rental name field"
+  }
+ ],
+ "pageConfig": {
+  "_v": 3,
+  "views": [
+   {
+    "id": "v_tpl_ren",
+    "label": "Rentals",
+    "sections": [
+     {
+      "id": "s_tpl_ren",
+      "header": {
+       "visible": false,
+       "title": "",
+       "frameStyle": "none",
+       "bgColor": "none",
+       "buttons": []
+      },
+      "body": {
+       "kind": "composer",
+       "layout": [
+        {
+         "id": "w_tpl_ren_today",
+         "type": "stat",
+         "x": 0,
+         "y": 0,
+         "w": 6,
+         "h": 6,
+         "config": {
+          "tableId": "{{table:main}}",
+          "field": "",
+          "aggregation": "count_records",
+          "title": "Going out today",
+          "frameStyle": "border",
+          "decimals": 0,
+          "filters": {
+           "logicalOperator": "and",
+           "conditions": [
+            {
+             "id": "tpl_today",
+             "type": "condition",
+             "field": "{{field:from}}",
+             "fieldUidt": "Date",
+             "operator": "date_is",
+             "value": "today",
+             "_fieldLabel": "First day"
+            }
+           ]
+          },
+          "onClick": {
+           "action": "filtered_list"
+          }
+         }
+        },
+        {
+         "id": "w_tpl_ren_all",
+         "type": "stat",
+         "x": 0,
+         "y": 6,
+         "w": 6,
+         "h": 6,
+         "config": {
+          "tableId": "{{table:main}}",
+          "field": "",
+          "aggregation": "count_records",
+          "title": "Coming back today",
+          "frameStyle": "border",
+          "decimals": 0,
+          "filters": {
+           "logicalOperator": "and",
+           "conditions": [
+            {
+             "id": "tpl_today2",
+             "type": "condition",
+             "field": "{{field:to}}",
+             "fieldUidt": "Date",
+             "operator": "date_is",
+             "value": "today",
+             "_fieldLabel": "Last day"
+            }
+           ]
+          },
+          "onClick": {
+           "action": "filtered_list"
+          }
+         }
+        },
+        {
+         "id": "w_tpl_ren_chart",
+         "type": "chart",
+         "x": 6,
+         "y": 0,
+         "w": 18,
+         "h": 12,
+         "config": {
+          "tableId": "{{table:main}}",
+          "x": {
+           "fieldId": "{{field:status}}",
+           "fieldLabel": "Status",
+           "filter": null
+          },
+          "group": null,
+          "y": {
+           "agg": "count",
+           "fieldId": "",
+           "fieldLabel": "",
+           "label": ""
+          },
+          "y2": null,
+          "stacking": "standard"
+         }
+        },
+        {
+         "id": "w_tpl_ren_data",
+         "type": "data",
+         "x": 0,
+         "y": 12,
+         "w": 24,
+         "h": 28,
+         "config": {
+          "_initViewType": "calendar"
+         },
+         "_v": 2,
+         "shared": {
+          "databaseId": "baserow",
+          "tableId": "{{table:main}}"
+         },
+         "views": [
+          {
+           "viewId": "v_tpl_ren_cal",
+           "name": "Calendar",
+           "type": "calendar",
+           "userFilter": {},
+           "visibleFields": [],
+           "sort": [],
+           "group": [],
+           "typeConfig": {
+            "dateFieldId": "{{field:from}}",
+            "dateFieldLabel": "First day",
+            "titleFieldId": "{{field:title}}",
+            "titleFieldLabel": "Rental",
+            "eventSize": "M",
+            "size": "auto",
+            "endFieldId": "{{field:to}}"
+           }
+          },
+          {
+           "viewId": "v_tpl_ren_board",
+           "name": "By status",
+           "type": "kanban",
+           "userFilter": {},
+           "visibleFields": [],
+           "sort": [],
+           "group": [],
+           "typeConfig": {
+            "stackFieldId": "{{field:status}}",
+            "showUncategorized": true,
+            "cardSize": "S",
+            "autoHeight": true,
+            "lines": [
+             {
+              "size": "main",
+              "fields": [
+               {
+                "fieldId": "{{field:title}}"
+               }
+              ],
+              "visibility": "always"
+             }
+            ]
+           }
+          },
+          {
+           "viewId": "v_tpl_ren_grid",
+           "name": "List",
+           "type": "table",
+           "userFilter": {},
+           "visibleFields": [],
+           "sort": [],
+           "group": [],
+           "typeConfig": {
+            "allowUserSearch": true,
+            "columns": {
+             "{{field:title}}": {
+              "visible": true
+             },
+             "{{field:from}}": {
+              "visible": true
+             },
+             "{{field:status}}": {
+              "visible": true
+             },
+             "{{field:to}}": {
+              "visible": true
+             }
+            },
+            "colOrder": [
+             "{{field:title}}",
+             "{{field:from}}",
+             "{{field:to}}",
+             "{{field:status}}"
+            ],
+            "sort": [
+             {
+              "field": "{{field:from}}",
+              "dir": "asc"
+             }
+            ]
+           }
+          }
+         ],
+         "viewAccess": {
+          "enabledTypes": [
+           "calendar",
+           "kanban",
+           "table"
+          ],
+          "defaultViewId": "v_tpl_ren_cal",
+          "allowUserSwitch": true
+         }
+        }
+       ]
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "pl": {
+  "label": "Kalendarz wypożyczeń",
+  "description": "Wypożyczenia od pierwszego do ostatniego dnia: kalendarz, tablica według statusu oraz to, co dziś wyjeżdża i wraca.",
+  "requires": {
+   "main": "Tabela wypożyczeń",
+   "from": "Pole pierwszego dnia",
+   "to": "Pole ostatniego dnia",
+   "status": "Pole statusu wypożyczenia",
+   "title": "Pole nazwy wypożyczenia"
+  },
+  "texts": {
+   "Status": "Status",
+   "By status": "Według statusu",
+   "Calendar": "Kalendarz",
+   "List": "Lista",
+   "Rentals": "Wypożyczenia",
+   "Rental": "Wypożyczenie",
+   "Going out today": "Dziś wyjeżdża",
+   "Coming back today": "Dziś wraca",
+   "First day": "Pierwszy dzień",
+   "Last day": "Ostatni dzień"
+  }
+ },
+ "de": {
+  "label": "Mietkalender",
+  "description": "Vermietungen vom ersten bis zum letzten Tag: ein Kalender, ein Board nach Status und was heute hinausgeht und zurückkommt.",
+  "requires": {
+   "main": "Tabelle der Vermietungen",
+   "from": "Feld für den ersten Tag",
+   "to": "Feld für den letzten Tag",
+   "status": "Feld für den Mietstatus",
+   "title": "Feld für den Namen der Vermietung"
+  },
+  "texts": {
+   "Status": "Status",
+   "By status": "Nach Status",
+   "Calendar": "Kalender",
+   "List": "Liste",
+   "Rentals": "Vermietungen",
+   "Rental": "Vermietung",
+   "Going out today": "Geht heute hinaus",
+   "Coming back today": "Kommt heute zurück",
+   "First day": "Erster Tag",
+   "Last day": "Letzter Tag"
+  }
+ },
+ "es": {
+  "label": "Calendario de alquileres",
+  "description": "Alquileres del primer al último día: un calendario, un tablero por estado y lo que hoy sale y vuelve.",
+  "requires": {
+   "main": "Tabla de alquileres",
+   "from": "Campo del primer día",
+   "to": "Campo del último día",
+   "status": "Campo de estado del alquiler",
+   "title": "Campo de nombre del alquiler"
+  },
+  "texts": {
+   "Status": "Estado",
+   "By status": "Por estado",
+   "Calendar": "Calendario",
+   "List": "Lista",
+   "Rentals": "Alquileres",
+   "Rental": "Alquiler",
+   "Going out today": "Salen hoy",
+   "Coming back today": "Vuelven hoy",
+   "First day": "Primer día",
+   "Last day": "Último día"
+  }
+ },
+ "it": {
+  "label": "Calendario noleggi",
+  "description": "Noleggi dal primo all'ultimo giorno: un calendario, una bacheca per stato e ciò che oggi esce e rientra.",
+  "requires": {
+   "main": "Tabella dei noleggi",
+   "from": "Campo del primo giorno",
+   "to": "Campo dell'ultimo giorno",
+   "status": "Campo dello stato del noleggio",
+   "title": "Campo del nome del noleggio"
+  },
+  "texts": {
+   "Status": "Stato",
+   "By status": "Per stato",
+   "Calendar": "Calendario",
+   "List": "Elenco",
+   "Rentals": "Noleggi",
+   "Rental": "Noleggio",
+   "Going out today": "In uscita oggi",
+   "Coming back today": "In rientro oggi",
+   "First day": "Primo giorno",
+   "Last day": "Ultimo giorno"
+  }
+ }
+}

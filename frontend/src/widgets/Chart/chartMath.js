@@ -94,4 +94,9 @@ export function pieOuterPct(boxW, labelW) {
 // an unfinished second measure is not drawn.
 const measureReady = (m) => !m || !m.agg || m.agg === 'count' || !!m.fieldId;
 export const yBody = (y) => (measureReady(y) ? { fieldId: (y && y.fieldId) || undefined, agg: (y && y.agg) || 'count', label: (y && y.label) || undefined } : { agg: 'count' });
+// T2601: a measure without a label of its own is named in the language of the
+// interface ("Count" -> "Liczba"). The server echoes the label as the series
+// name, so legend, tooltip and data keys all agree. `name(agg)` returns the word.
+export const namedMeasure = (body, name) => (body && !body.label && typeof name === 'function'
+  ? { ...body, label: name(body.agg || 'count') || undefined } : body);
 export const y2Body = (y2) => (y2 && y2.agg && measureReady(y2) ? { fieldId: y2.fieldId || undefined, agg: y2.agg, label: y2.label || undefined } : undefined);

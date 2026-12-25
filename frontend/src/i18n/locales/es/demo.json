@@ -1,0 +1,21 @@
+{
+  "loading": "Cargando la demo…",
+  "loadFailed": "No se pudo cargar la demo. Recargue la página para intentarlo de nuevo.",
+  "bar": {
+    "note": "Esto es una demo. Sus cambios se quedan en este navegador y desaparecen al recargar la página.",
+    "all": "Todas las demos",
+    "use": "Usar esta plantilla",
+    "dark": "Oscuro",
+    "light": "Claro",
+    "language": "Idioma",
+    "langRestart": "Cambiar el idioma reinicia la demo. Tus cambios se perderán.",
+    "langGo": "Cambiar idioma",
+    "langKeep": "Conservar mis cambios"
+  },
+  "start": {
+    "title": "Pruebe edablo con un ejemplo listo",
+    "lead": "Elija un tipo de negocio y recórralo. Todo se puede cambiar para adaptarlo a su negocio: tablas, páginas, fichas, roles.",
+    "note": "Esto es una demo, así que sus cambios solo funcionan hasta que recargue la página.",
+    "contains": "Páginas: {{pages}} · Tablas: {{tables}}"
+  }
+}
