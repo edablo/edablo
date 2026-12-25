@@ -86,6 +86,14 @@ def _pyflakes(root, targets):
     # missing module or a crash (no output at all on a non-empty target) is a
     # reason to stop -- silently reporting "clean" would turn this gate into
     # the stub it exists to prevent.
+    # T2593: `python -m` on a missing module exits 1 too, the code of "findings", and
+    # an empty answer then read as "OK". CI stops; a workstation is told it checked nothing.
+    if 'No module named pyflakes' in proc.stderr:
+        print('check_dead_imports: NOT CHECKED, pyflakes is not installed here '
+              '(pip install pyflakes); CI runs it', file=sys.stderr)
+        if os.environ.get('CI'):
+            return None
+        sys.exit(0)
     if proc.returncode not in (0, 1):
         print('check_dead_imports: pyflakes failed (rc=%d)\n%s'
               % (proc.returncode, proc.stderr.strip()), file=sys.stderr)
