@@ -18,7 +18,7 @@ The window **Templates** shows a card for each one.
 | Control | What it does |
 |---|---|
 | All, Apps, Pages | Apps bring tables and several pages. Pages bring one page for tables that you already have. |
-| Category | **All categories**, Food & catering, Orders & production, Service, Warehouse, Team, Sales, Rental, Property, Appointments & clinics. |
+| Category | **All categories**, Food & catering, Orders & production, Service, Warehouse, Team, Sales, Rental, Property, Appointments & clinics, Other. |
 | Preview on a card | Opens the details. |
 | **Close** | Closes the window. |
 
@@ -33,6 +33,15 @@ The details show:
 **Back to all templates** returns to the list.
 
 Some templates are whole small apps. The template for a practice or clinic brings 13 pages in four menu sections: the day plan by hour, the calendar, booking, confirmations, requests, patients, check-ups, rooms, supplies, the team, invoices and figures. Its sample data has pictures. Nothing in it sends an e-mail: reminders are a list that the front desk works through.
+
+The template **Retreats and courses** is for somebody who runs retreats, courses or camps. It brings 14 pages: today, retreats, places, a comparison of places, registrations with a waiting list, rooms, payments, the programme, who does what, pick-ups, tasks, a page for teachers, a page for the kitchen, and figures. It also brings four roles. A teacher sees the programme, a driver sees the own trips with the phone numbers of the passengers, and the kitchen sees how many people eat what, without names.
+
+It brings five automations, switched off: a new registration gets its day and price, a registration for a full retreat goes to the waiting list, a confirmed one gets its expected deposit and balance, a guest who needs a pick-up is added to the pick-ups, and a new retreat gets its first tasks. None of them sends an e-mail. The status **Full** of a retreat is set by hand.
+
+- **Payments are an overview, not bookkeeping.** They show who has paid and what is still open. They do not replace invoices or your accounts.
+- There is no field for health data. If you need to know something about a guest's health, ask them in person.
+- The form *Sign up* is ready for guests. To put it on the internet, the owner makes a public link for it after publishing.
+- The places, people and pictures are made up. Replace them before you show the pages to guests.
 
 ![Details of a template for warehouse stock](../../../screenshots/setup-template-detail.png)
 
@@ -49,7 +58,15 @@ Choose **Create new tables** when you have no such tables yet. Your existing tab
 | Setting | What it does |
 |---|---|
 | **Add sample data** | Adds a few example records, so that the pages are not empty. You can remove them later with one click. |
+| **Add the roles of this template** | Only when the template brings roles, such as Reception or Practice manager. Adds them to **Workspace → Roles** with their pages, tables and row rules. Nobody gets a role until you give it to a person in **Workspace → Users**. Your own roles do not change and see nothing of the new tables. Without it, the new tables and pages are visible to owners and designers only. |
 | **Create it** | Starts. A bar shows what is being made and how far it is. A large template takes a few minutes. You may close the window or the tab: the work goes on, and the bar is there again when you open **Templates**. |
+
+Some templates also bring **automations, switched off**; the window lists them by name. Nothing runs until you open **Workspace → Automations**, read an automation and switch it on. No automation of a template sends a message.
+
+When the roles cannot be added, the choice is grey and says why:
+
+- **Only the owner of the workspace can add roles.** You are a designer. Add the template without its roles, or ask the owner.
+- **The template needs** … **unused roles**: a workspace has 20 roles. Only roles that are switched off, have no name and are used nowhere count as unused.
 
 ### Use my own tables
 
