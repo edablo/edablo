@@ -1,0 +1,6982 @@
+{
+ "id": "kitchen",
+ "label": {
+  "en": "Kitchen with daily deliveries",
+  "pl": "Kuchnia z codzienną dostawą",
+  "de": "Küche mit täglicher Lieferung",
+  "es": "Cocina con reparto diario",
+  "it": "Cucina con consegne ogni giorno"
+ },
+ "description": {
+  "en": "Menu with pictures, orders from a day to a day, portions for tomorrow, packing, rounds, payments and events - 90 made-up customers as sample data.",
+  "pl": "Menu ze zdjęciami, zamówienia od dnia do dnia, porcje na jutro, pakowanie, trasy, wpłaty i przyjęcia - 90 zmyślonych klientów jako przykładowe dane.",
+  "de": "Speiseplan mit Bildern, Bestellungen von Tag bis Tag, Portionen für morgen, Packen, Touren, Zahlungen und Veranstaltungen - 90 erfundene Kunden als Beispieldaten.",
+  "es": "Menú con fotos, pedidos de un día a otro, raciones para mañana, bolsas, rutas, pagos y eventos, con 90 clientes inventados como datos de ejemplo.",
+  "it": "Menù con foto, ordini da un giorno all’altro, porzioni per domani, borse, giri, pagamenti ed eventi, con 90 clienti inventati come dati di esempio."
+ },
+ "category": "food",
+ "icon": "ChefHat",
+ "story": "kitchen",
+ "people": {
+  "table": "team",
+  "emailField": "email"
+ },
+ "look": {
+  "globalColor": "brown",
+  "sidebarTone": "dark"
+ },
+ "tables": [
+  {
+   "key": "team",
+   "name": {
+    "en": "Team",
+    "pl": "Zespół",
+    "de": "Team",
+    "es": "Equipo",
+    "it": "Team"
+   },
+   "primary": {
+    "key": "name",
+    "name": {
+     "en": "Person",
+     "pl": "Osoba",
+     "de": "Person",
+     "es": "Persona",
+     "it": "Persona"
+    }
+   },
+   "fields": [
+    {
+     "key": "role",
+     "name": {
+      "en": "Role",
+      "pl": "Rola",
+      "de": "Rolle",
+      "es": "Función",
+      "it": "Ruolo"
+     },
+     "type": "single_select",
+     "options": [
+      {
+       "id": "manager",
+       "label": {
+        "en": "Manager",
+        "pl": "Kierownik",
+        "de": "Leitung",
+        "es": "Dirección",
+        "it": "Direzione"
+       },
+       "color": "purple"
+      },
+      {
+       "id": "office",
+       "label": {
+        "en": "Office",
+        "pl": "Biuro",
+        "de": "Büro",
+        "es": "Oficina",
+        "it": "Ufficio"
+       },
+       "color": "blue"
+      },
+      {
+       "id": "kitchen",
+       "label": {
+        "en": "Kitchen",
+        "pl": "Kuchnia",
+        "de": "Küche",
+        "es": "Cocina",
+        "it": "Cucina"
+       },
+       "color": "orange"
+      },
+      {
+       "id": "driver",
+       "label": {
+        "en": "Driver",
+        "pl": "Kierowca",
+        "de": "Fahrer",
+        "es": "Conductor",
+        "it": "Autista"
+       },
+       "color": "green"
+      }
+     ]
+    },
+    {
+     "key": "phone",
+     "name": {
+      "en": "Phone",
+      "pl": "Telefon",
+      "de": "Telefon",
+      "es": "Teléfono",
+      "it": "Telefono"
+     },
+     "type": "phone_number"
+    },
+    {
+     "key": "email",
+     "name": {
+      "en": "E-mail",
+      "pl": "E-mail",
+      "de": "E-Mail",
+      "es": "Correo",
+      "it": "E-mail"
+     },
+     "type": "email"
+    }
+   ]
+  },
+  {
+   "key": "lines",
+   "name": {
+    "en": "Menu lines",
+    "pl": "Linie menu",
+    "de": "Menülinien",
+    "es": "Líneas de menú",
+    "it": "Linee di menù"
+   },
+   "primary": {
+    "key": "name",
+    "name": {
+     "en": "Menu line",
+     "pl": "Linia menu",
+     "de": "Menülinie",
+     "es": "Línea de menú",
+     "it": "Linea di menù"
+    }
+   },
+   "fields": [
+    {
+     "key": "description",
+     "name": {
+      "en": "Description",
+      "pl": "Opis",
+      "de": "Beschreibung",
+      "es": "Descripción",
+      "it": "Descrizione"
+     },
+     "type": "long_text"
+    },
+    {
+     "key": "price",
+     "name": {
+      "en": "Price per day",
+      "pl": "Cena za dzień",
+      "de": "Preis pro Tag",
+      "es": "Precio por día",
+      "it": "Prezzo al giorno"
+     },
+     "type": "number",
+     "money": true
+    },
+    {
+     "key": "today_n",
+     "name": {
+      "en": "Portions today",
+      "pl": "Porcje dziś",
+      "de": "Portionen heute",
+      "es": "Raciones hoy",
+      "it": "Porzioni oggi"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "sum({orders.today_n})"
+    },
+    {
+     "key": "tomorrow_n",
+     "name": {
+      "en": "Portions tomorrow",
+      "pl": "Porcje jutro",
+      "de": "Portionen morgen",
+      "es": "Raciones mañana",
+      "it": "Porzioni domani"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "sum({orders.tomorrow_n})"
+    }
+   ]
+  },
+  {
+   "key": "dishes",
+   "name": {
+    "en": "Dishes",
+    "pl": "Dania",
+    "de": "Gerichte",
+    "es": "Platos",
+    "it": "Piatti"
+   },
+   "primary": {
+    "key": "name",
+    "name": {
+     "en": "Dish",
+     "pl": "Danie",
+     "de": "Gericht",
+     "es": "Plato",
+     "it": "Piatto"
+    }
+   },
+   "fields": [
+    {
+     "key": "photo",
+     "name": {
+      "en": "Photo",
+      "pl": "Zdjęcie",
+      "de": "Foto",
+      "es": "Foto",
+      "it": "Foto"
+     },
+     "type": "file"
+    },
+    {
+     "key": "course",
+     "name": {
+      "en": "Course",
+      "pl": "Część posiłku",
+      "de": "Gang",
+      "es": "Parte del menú",
+      "it": "Portata"
+     },
+     "type": "single_select",
+     "options": [
+      {
+       "id": "soup",
+       "label": {
+        "en": "Soup",
+        "pl": "Zupa",
+        "de": "Suppe",
+        "es": "Sopa",
+        "it": "Zuppa"
+       },
+       "color": "orange"
+      },
+      {
+       "id": "main",
+       "label": {
+        "en": "Main course",
+        "pl": "Danie główne",
+        "de": "Hauptgericht",
+        "es": "Plato principal",
+        "it": "Piatto principale"
+       },
+       "color": "green"
+      },
+      {
+       "id": "sweet",
+       "label": {
+        "en": "Sweet",
+        "pl": "Deser",
+        "de": "Dessert",
+        "es": "Postre",
+        "it": "Dolce"
+       },
+       "color": "pink"
+      }
+     ]
+    },
+    {
+     "key": "kind",
+     "name": {
+      "en": "Kind",
+      "pl": "Rodzaj",
+      "de": "Art",
+      "es": "Tipo",
+      "it": "Tipo"
+     },
+     "type": "single_select",
+     "options": [
+      {
+       "id": "meat",
+       "label": {
+        "en": "With meat",
+        "pl": "Z mięsem",
+        "de": "Mit Fleisch",
+        "es": "Con carne",
+        "it": "Con carne"
+       },
+       "color": "brown"
+      },
+      {
+       "id": "fish",
+       "label": {
+        "en": "With fish",
+        "pl": "Z rybą",
+        "de": "Mit Fisch",
+        "es": "Con pescado",
+        "it": "Con pesce"
+       },
+       "color": "blue"
+      },
+      {
+       "id": "vegetarian",
+       "label": {
+        "en": "Vegetarian",
+        "pl": "Wegetariańskie",
+        "de": "Vegetarisch",
+        "es": "Vegetariano",
+        "it": "Vegetariano"
+       },
+       "color": "light-green"
+      },
+      {
+       "id": "vegan",
+       "label": {
+        "en": "Vegan",
+        "pl": "Wegańskie",
+        "de": "Vegan",
+        "es": "Vegano",
+        "it": "Vegano"
+       },
+       "color": "green"
+      }
+     ]
+    },
+    {
+     "key": "description",
+     "name": {
+      "en": "Description",
+      "pl": "Opis",
+      "de": "Beschreibung",
+      "es": "Descripción",
+      "it": "Descrizione"
+     },
+     "type": "long_text"
+    },
+    {
+     "key": "contains",
+     "name": {
+      "en": "Contains",
+      "pl": "Zawiera",
+      "de": "Enthält",
+      "es": "Contiene",
+      "it": "Contiene"
+     },
+     "type": "multiple_select",
+     "options": [
+      {
+       "id": "gluten",
+       "label": {
+        "en": "Gluten",
+        "pl": "Gluten",
+        "de": "Gluten",
+        "es": "Gluten",
+        "it": "Glutine"
+       },
+       "color": "yellow"
+      },
+      {
+       "id": "milk",
+       "label": {
+        "en": "Milk",
+        "pl": "Mleko",
+        "de": "Milch",
+        "es": "Leche",
+        "it": "Latte"
+       },
+       "color": "light-blue"
+      },
+      {
+       "id": "egg",
+       "label": {
+        "en": "Egg",
+        "pl": "Jaja",
+        "de": "Ei",
+        "es": "Huevo",
+        "it": "Uova"
+       },
+       "color": "orange"
+      },
+      {
+       "id": "fish",
+       "label": {
+        "en": "Fish",
+        "pl": "Ryby",
+        "de": "Fisch",
+        "es": "Pescado",
+        "it": "Pesce"
+       },
+       "color": "blue"
+      },
+      {
+       "id": "celery",
+       "label": {
+        "en": "Celery",
+        "pl": "Seler",
+        "de": "Sellerie",
+        "es": "Apio",
+        "it": "Sedano"
+       },
+       "color": "light-green"
+      },
+      {
+       "id": "nuts",
+       "label": {
+        "en": "Nuts",
+        "pl": "Orzechy",
+        "de": "Nüsse",
+        "es": "Frutos secos",
+        "it": "Frutta a guscio"
+       },
+       "color": "brown"
+      }
+     ]
+    },
+    {
+     "key": "cost",
+     "name": {
+      "en": "Cost per portion",
+      "pl": "Koszt porcji",
+      "de": "Kosten pro Portion",
+      "es": "Coste por ración",
+      "it": "Costo a porzione"
+     },
+     "type": "number",
+     "money": true
+    },
+    {
+     "key": "times",
+     "name": {
+      "en": "Times on the menu",
+      "pl": "Ile razy w menu",
+      "de": "Wie oft im Speiseplan",
+      "es": "Veces en el menú",
+      "it": "Volte nel menù"
+     },
+     "type": "count",
+     "through": "menu"
+    },
+    {
+     "key": "tomorrow_n",
+     "name": {
+      "en": "Portions tomorrow",
+      "pl": "Porcje jutro",
+      "de": "Portionen morgen",
+      "es": "Raciones mañana",
+      "it": "Porzioni domani"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "sum({menu.tomorrow_n}) + sum({events.tomorrow_n})",
+     "suffix": {
+      "en": " portions",
+      "pl": " porcji",
+      "de": " Portionen",
+      "es": " raciones",
+      "it": " porzioni"
+     }
+    },
+    {
+     "key": "cost_tomorrow",
+     "name": {
+      "en": "Cost tomorrow",
+      "pl": "Koszt jutro",
+      "de": "Kosten morgen",
+      "es": "Coste mañana",
+      "it": "Costo domani"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "{tomorrow_n} * {cost}",
+     "money": true
+    }
+   ]
+  },
+  {
+   "key": "customers",
+   "name": {
+    "en": "Customers",
+    "pl": "Klienci",
+    "de": "Kunden",
+    "es": "Clientes",
+    "it": "Clienti"
+   },
+   "primary": {
+    "key": "name",
+    "name": {
+     "en": "Customer",
+     "pl": "Klient",
+     "de": "Kunde",
+     "es": "Cliente",
+     "it": "Cliente"
+    }
+   },
+   "fields": [
+    {
+     "key": "kind",
+     "name": {
+      "en": "Kind",
+      "pl": "Rodzaj",
+      "de": "Art",
+      "es": "Tipo",
+      "it": "Tipo"
+     },
+     "type": "single_select",
+     "options": [
+      {
+       "id": "private",
+       "label": {
+        "en": "Private",
+        "pl": "Prywatny",
+        "de": "Privat",
+        "es": "Particular",
+        "it": "Privato"
+       },
+       "color": "green"
+      },
+      {
+       "id": "office",
+       "label": {
+        "en": "Company",
+        "pl": "Firma",
+        "de": "Firma",
+        "es": "Empresa",
+        "it": "Azienda"
+       },
+       "color": "blue"
+      },
+      {
+       "id": "school",
+       "label": {
+        "en": "School or nursery",
+        "pl": "Szkoła lub przedszkole",
+        "de": "Schule oder Kita",
+        "es": "Colegio o guardería",
+        "it": "Scuola o asilo"
+       },
+       "color": "yellow"
+      }
+     ]
+    },
+    {
+     "key": "phone",
+     "name": {
+      "en": "Phone",
+      "pl": "Telefon",
+      "de": "Telefon",
+      "es": "Teléfono",
+      "it": "Telefono"
+     },
+     "type": "phone_number"
+    },
+    {
+     "key": "email",
+     "name": {
+      "en": "E-mail",
+      "pl": "E-mail",
+      "de": "E-Mail",
+      "es": "Correo",
+      "it": "E-mail"
+     },
+     "type": "email"
+    },
+    {
+     "key": "address",
+     "name": {
+      "en": "Address",
+      "pl": "Adres",
+      "de": "Adresse",
+      "es": "Dirección",
+      "it": "Indirizzo"
+     },
+     "type": "text"
+    },
+    {
+     "key": "note",
+     "name": {
+      "en": "Note for the driver",
+      "pl": "Uwaga dla kierowcy",
+      "de": "Hinweis für den Fahrer",
+      "es": "Nota para el conductor",
+      "it": "Nota per l’autista"
+     },
+     "type": "text"
+    },
+    {
+     "key": "round",
+     "name": {
+      "en": "Round",
+      "pl": "Trasa",
+      "de": "Tour",
+      "es": "Ruta",
+      "it": "Giro"
+     },
+     "type": "single_select",
+     "options": [
+      {
+       "id": "north",
+       "label": {
+        "en": "North round",
+        "pl": "Trasa północna",
+        "de": "Nordtour",
+        "es": "Ruta norte",
+        "it": "Giro nord"
+       },
+       "color": "blue"
+      },
+      {
+       "id": "river",
+       "label": {
+        "en": "River round",
+        "pl": "Trasa nad rzeką",
+        "de": "Flusstour",
+        "es": "Ruta del río",
+        "it": "Giro del fiume"
+       },
+       "color": "cyan"
+      },
+      {
+       "id": "hill",
+       "label": {
+        "en": "Hill round",
+        "pl": "Trasa na wzgórzu",
+        "de": "Hügeltour",
+        "es": "Ruta de la colina",
+        "it": "Giro della collina"
+       },
+       "color": "purple"
+      }
+     ]
+    },
+    {
+     "key": "stop",
+     "name": {
+      "en": "Stop",
+      "pl": "Przystanek",
+      "de": "Stopp",
+      "es": "Parada",
+      "it": "Tappa"
+     },
+     "type": "number"
+    },
+    {
+     "key": "driver",
+     "name": {
+      "en": "Driver",
+      "pl": "Kierowca",
+      "de": "Fahrer",
+      "es": "Conductor",
+      "it": "Autista"
+     },
+     "type": "link_row",
+     "to": "team",
+     "reverse": {
+      "key": "stops",
+      "name": {
+       "en": "Stops",
+       "pl": "Przystanki",
+       "de": "Stopps",
+       "es": "Paradas",
+       "it": "Tappe"
+      }
+     }
+    },
+    {
+     "key": "delivered",
+     "name": {
+      "en": "Last delivered on",
+      "pl": "Ostatnia dostawa",
+      "de": "Zuletzt geliefert am",
+      "es": "Última entrega",
+      "it": "Ultima consegna"
+     },
+     "type": "date",
+     "format": "EU"
+    },
+    {
+     "key": "until",
+     "name": {
+      "en": "Active until",
+      "pl": "Aktywny do",
+      "de": "Aktiv bis",
+      "es": "Activo hasta",
+      "it": "Attivo fino al"
+     },
+     "type": "formula",
+     "result": "date",
+     "format": "EU",
+     "formula": "max({orders.end})"
+    },
+    {
+     "key": "today_n",
+     "name": {
+      "en": "Portions today",
+      "pl": "Porcje dziś",
+      "de": "Portionen heute",
+      "es": "Raciones hoy",
+      "it": "Porzioni oggi"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "sum({orders.today_n})"
+    },
+    {
+     "key": "tomorrow_n",
+     "name": {
+      "en": "Portions tomorrow",
+      "pl": "Porcje jutro",
+      "de": "Portionen morgen",
+      "es": "Raciones mañana",
+      "it": "Porzioni domani"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "sum({orders.tomorrow_n})"
+    },
+    {
+     "key": "used",
+     "name": {
+      "en": "Delivered so far",
+      "pl": "Dostarczono dotąd",
+      "de": "Bisher geliefert",
+      "es": "Entregado hasta hoy",
+      "it": "Consegnato finora"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "sum({orders.used}) + sum({events.used})",
+     "money": true
+    },
+    {
+     "key": "paid",
+     "name": {
+      "en": "Paid",
+      "pl": "Wpłacono",
+      "de": "Bezahlt",
+      "es": "Pagado",
+      "it": "Pagato"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "sum({payments.amount})",
+     "money": true
+    },
+    {
+     "key": "balance",
+     "name": {
+      "en": "Balance",
+      "pl": "Saldo",
+      "de": "Saldo",
+      "es": "Saldo",
+      "it": "Saldo"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "{paid} - {used}",
+     "money": true,
+     "negative": true
+    },
+    {
+     "key": "owes",
+     "name": {
+      "en": "Owes",
+      "pl": "Do zapłaty",
+      "de": "Offen",
+      "es": "Debe",
+      "it": "Da pagare"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "greatest({used} - {paid}, 0)",
+     "money": true
+    },
+    {
+     "key": "money_state",
+     "name": {
+      "en": "Money",
+      "pl": "Rozliczenie",
+      "de": "Konto",
+      "es": "Cuenta",
+      "it": "Conto"
+     },
+     "type": "formula",
+     "result": "text",
+     "formula": "if({balance} < 0, {:owes}, if({balance} > 0, {:ahead}, {:even}))",
+     "options": [
+      {
+       "id": "owes",
+       "label": {
+        "en": "Owes money",
+        "pl": "Zalega",
+        "de": "Schuldet Geld",
+        "es": "Debe dinero",
+        "it": "Deve pagare"
+       },
+       "color": "red"
+      },
+      {
+       "id": "ahead",
+       "label": {
+        "en": "Paid ahead",
+        "pl": "Nadpłata",
+        "de": "Vorausbezahlt",
+        "es": "Pagado por adelantado",
+        "it": "Pagato in anticipo"
+       },
+       "color": "green"
+      },
+      {
+       "id": "even",
+       "label": {
+        "en": "Settled",
+        "pl": "Rozliczony",
+        "de": "Ausgeglichen",
+        "es": "Al día",
+        "it": "In pari"
+       },
+       "color": "gray"
+      }
+     ]
+    },
+    {
+     "key": "no_address",
+     "name": {
+      "en": "Address is missing",
+      "pl": "Brak adresu",
+      "de": "Adresse fehlt",
+      "es": "Falta la dirección",
+      "it": "Manca l’indirizzo"
+     },
+     "type": "formula",
+     "result": "text",
+     "formula": "if(and(isblank({address}), {until} >= today()), {:yes}, {:no})",
+     "options": [
+      {
+       "id": "yes",
+       "label": {
+        "en": "Yes",
+        "pl": "Tak",
+        "de": "Ja",
+        "es": "Sí",
+        "it": "Sì"
+       },
+       "color": "red"
+      },
+      {
+       "id": "no",
+       "label": {
+        "en": "No",
+        "pl": "Nie",
+        "de": "Nein",
+        "es": "No",
+        "it": "No"
+       },
+       "color": "gray"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "key": "orders",
+   "name": {
+    "en": "Orders",
+    "pl": "Zamówienia",
+    "de": "Bestellungen",
+    "es": "Pedidos",
+    "it": "Ordini"
+   },
+   "primary": {
+    "key": "name",
+    "name": {
+     "en": "Order number",
+     "pl": "Numer zamówienia",
+     "de": "Bestellnummer",
+     "es": "Número de pedido",
+     "it": "Numero d’ordine"
+    }
+   },
+   "fields": [
+    {
+     "key": "customer",
+     "name": {
+      "en": "Customer",
+      "pl": "Klient",
+      "de": "Kunde",
+      "es": "Cliente",
+      "it": "Cliente"
+     },
+     "type": "link_row",
+     "to": "customers",
+     "reverse": {
+      "key": "orders",
+      "name": {
+       "en": "Orders",
+       "pl": "Zamówienia",
+       "de": "Bestellungen",
+       "es": "Pedidos",
+       "it": "Ordini"
+      }
+     }
+    },
+    {
+     "key": "line",
+     "name": {
+      "en": "Menu line",
+      "pl": "Linia menu",
+      "de": "Menülinie",
+      "es": "Línea de menú",
+      "it": "Linea di menù"
+     },
+     "type": "link_row",
+     "to": "lines",
+     "reverse": {
+      "key": "orders",
+      "name": {
+       "en": "Orders",
+       "pl": "Zamówienia",
+       "de": "Bestellungen",
+       "es": "Pedidos",
+       "it": "Ordini"
+      }
+     }
+    },
+    {
+     "key": "portions",
+     "name": {
+      "en": "Portions a day",
+      "pl": "Porcje dziennie",
+      "de": "Portionen pro Tag",
+      "es": "Raciones al día",
+      "it": "Porzioni al giorno"
+     },
+     "type": "number"
+    },
+    {
+     "key": "start",
+     "name": {
+      "en": "First day",
+      "pl": "Pierwszy dzień",
+      "de": "Erster Tag",
+      "es": "Primer día",
+      "it": "Primo giorno"
+     },
+     "type": "date",
+     "format": "EU"
+    },
+    {
+     "key": "end",
+     "name": {
+      "en": "Last day",
+      "pl": "Ostatni dzień",
+      "de": "Letzter Tag",
+      "es": "Último día",
+      "it": "Ultimo giorno"
+     },
+     "type": "date",
+     "format": "EU"
+    },
+    {
+     "key": "days",
+     "name": {
+      "en": "Which days",
+      "pl": "Które dni",
+      "de": "Welche Tage",
+      "es": "Qué días",
+      "it": "Quali giorni"
+     },
+     "type": "single_select",
+     "options": [
+      {
+       "id": "every",
+       "label": {
+        "en": "Every day",
+        "pl": "Codziennie",
+        "de": "Jeden Tag",
+        "es": "Todos los días",
+        "it": "Ogni giorno"
+       },
+       "color": "green"
+      },
+      {
+       "id": "weekdays",
+       "label": {
+        "en": "Monday to Friday",
+        "pl": "Od poniedziałku do piątku",
+        "de": "Montag bis Freitag",
+        "es": "De lunes a viernes",
+        "it": "Dal lunedì al venerdì"
+       },
+       "color": "blue"
+      }
+     ],
+     "settings": {
+      "default": "every"
+     }
+    },
+    {
+     "key": "leave_out",
+     "name": {
+      "en": "Leave out",
+      "pl": "Bez",
+      "de": "Weglassen",
+      "es": "Sin",
+      "it": "Senza"
+     },
+     "type": "single_select",
+     "options": [
+      {
+       "id": "fish",
+       "label": {
+        "en": "No fish",
+        "pl": "Bez ryb",
+        "de": "Kein Fisch",
+        "es": "Sin pescado",
+        "it": "Senza pesce"
+       },
+       "color": "blue"
+      },
+      {
+       "id": "mushrooms",
+       "label": {
+        "en": "No mushrooms",
+        "pl": "Bez grzybów",
+        "de": "Keine Pilze",
+        "es": "Sin setas",
+        "it": "Senza funghi"
+       },
+       "color": "brown"
+      },
+      {
+       "id": "cheese",
+       "label": {
+        "en": "No cheese",
+        "pl": "Bez sera",
+        "de": "Kein Käse",
+        "es": "Sin queso",
+        "it": "Senza formaggio"
+       },
+       "color": "yellow"
+      },
+      {
+       "id": "onions",
+       "label": {
+        "en": "No onions",
+        "pl": "Bez cebuli",
+        "de": "Keine Zwiebeln",
+        "es": "Sin cebolla",
+        "it": "Senza cipolla"
+       },
+       "color": "purple"
+      },
+      {
+       "id": "spicy",
+       "label": {
+        "en": "Nothing spicy",
+        "pl": "Nic ostrego",
+        "de": "Nichts Scharfes",
+        "es": "Nada picante",
+        "it": "Niente di piccante"
+       },
+       "color": "red"
+      }
+     ]
+    },
+    {
+     "key": "price",
+     "name": {
+      "en": "Price per day",
+      "pl": "Cena za dzień",
+      "de": "Preis pro Tag",
+      "es": "Precio por día",
+      "it": "Prezzo al giorno"
+     },
+     "type": "number",
+     "money": true
+    },
+    {
+     "key": "line_price",
+     "name": {
+      "en": "Price of the line",
+      "pl": "Cena linii",
+      "de": "Preis der Linie",
+      "es": "Precio de la línea",
+      "it": "Prezzo della linea"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "max({line.price})",
+     "money": true
+    },
+    {
+     "key": "stop",
+     "name": {
+      "en": "Stop",
+      "pl": "Przystanek",
+      "de": "Stopp",
+      "es": "Parada",
+      "it": "Tappa"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "max({customer.stop})"
+    },
+    {
+     "key": "start_no",
+     "name": {
+      "en": "First day, counted (1)",
+      "pl": "Pierwszy dzień, numer (1)",
+      "de": "Erster Tag, gezählt (1)",
+      "es": "Primer día, contado (1)",
+      "it": "Primo giorno, contato (1)"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "date_diff('dd', todate('2024-01-01', 'YYYY-MM-DD'), {start})"
+    },
+    {
+     "key": "end_no",
+     "name": {
+      "en": "Day after the last (1)",
+      "pl": "Dzień po ostatnim (1)",
+      "de": "Tag nach dem letzten (1)",
+      "es": "Día después del último (1)",
+      "it": "Giorno dopo l’ultimo (1)"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "date_diff('dd', todate('2024-01-01', 'YYYY-MM-DD'), {end}) + 1"
+    },
+    {
+     "key": "upto_no",
+     "name": {
+      "en": "Counted up to (1)",
+      "pl": "Policzone do (1)",
+      "de": "Gezählt bis (1)",
+      "es": "Contado hasta (1)",
+      "it": "Contato fino a (1)"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "greatest(least({end_no}, date_diff('dd', todate('2024-01-01', 'YYYY-MM-DD'), today()) + 1), {start_no})"
+    },
+    {
+     "key": "skipped",
+     "name": {
+      "en": "Number of skipped days",
+      "pl": "Liczba dni przerwy",
+      "de": "Anzahl ausgelassener Tage",
+      "es": "Número de días sin entrega",
+      "it": "Numero di giorni saltati"
+     },
+     "type": "count",
+     "through": "skips"
+    },
+    {
+     "key": "skipped_past",
+     "name": {
+      "en": "Skipped so far (1)",
+      "pl": "Przerwy dotąd (1)",
+      "de": "Bisher ausgelassen (1)",
+      "es": "Sin entrega hasta hoy (1)",
+      "it": "Saltati finora (1)"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "sum({skips.past_one})"
+    },
+    {
+     "key": "skip_today",
+     "name": {
+      "en": "Skipped today (1)",
+      "pl": "Dziś przerwa (1)",
+      "de": "Heute ausgelassen (1)",
+      "es": "Hoy sin entrega (1)",
+      "it": "Oggi saltato (1)"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "sum({skips.today_one})"
+    },
+    {
+     "key": "skip_tomorrow",
+     "name": {
+      "en": "Skipped tomorrow (1)",
+      "pl": "Jutro przerwa (1)",
+      "de": "Morgen ausgelassen (1)",
+      "es": "Mañana sin entrega (1)",
+      "it": "Domani saltato (1)"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "sum({skips.tomorrow_one})"
+    },
+    {
+     "key": "today_n",
+     "name": {
+      "en": "Portions today",
+      "pl": "Porcje dziś",
+      "de": "Portionen heute",
+      "es": "Raciones hoy",
+      "it": "Porzioni oggi"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "if(and(and({start_no} <= (date_diff('dd', todate('2024-01-01', 'YYYY-MM-DD'), today()) + 0), {end_no} > (date_diff('dd', todate('2024-01-01', 'YYYY-MM-DD'), today()) + 0)), and({skip_today} = 0, or({days} = {days:every}, (((date_diff('dd', todate('2024-01-01', 'YYYY-MM-DD'), today()) + 0)) - 7 * round(((date_diff('dd', todate('2024-01-01', 'YYYY-MM-DD'), today()) + 0)) / 7 - 0.43, 0)) < 5))), {portions}, 0)"
+    },
+    {
+     "key": "tomorrow_n",
+     "name": {
+      "en": "Portions tomorrow",
+      "pl": "Porcje jutro",
+      "de": "Portionen morgen",
+      "es": "Raciones mañana",
+      "it": "Porzioni domani"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "if(and(and({start_no} <= (date_diff('dd', todate('2024-01-01', 'YYYY-MM-DD'), today()) + 1), {end_no} > (date_diff('dd', todate('2024-01-01', 'YYYY-MM-DD'), today()) + 1)), and({skip_tomorrow} = 0, or({days} = {days:every}, (((date_diff('dd', todate('2024-01-01', 'YYYY-MM-DD'), today()) + 1)) - 7 * round(((date_diff('dd', todate('2024-01-01', 'YYYY-MM-DD'), today()) + 1)) / 7 - 0.43, 0)) < 5))), {portions}, 0)"
+    },
+    {
+     "key": "left",
+     "name": {
+      "en": "Days left",
+      "pl": "Zostało dni",
+      "de": "Tage übrig",
+      "es": "Días restantes",
+      "it": "Giorni rimasti"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "greatest({end_no} - 1 - date_diff('dd', todate('2024-01-01', 'YYYY-MM-DD'), today()), 0)"
+    },
+    {
+     "key": "length",
+     "name": {
+      "en": "Delivery days",
+      "pl": "Dni dostaw",
+      "de": "Liefertage",
+      "es": "Días de entrega",
+      "it": "Giorni di consegna"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "greatest(if({days} = {days:every}, ({end_no}) - ({start_no}), (5 * round(({end_no}) / 7 - 0.43, 0) + least((({end_no}) - 7 * round(({end_no}) / 7 - 0.43, 0)), 5)) - (5 * round(({start_no}) / 7 - 0.43, 0) + least((({start_no}) - 7 * round(({start_no}) / 7 - 0.43, 0)), 5))) - {skipped}, 0)"
+    },
+    {
+     "key": "value",
+     "name": {
+      "en": "Value of the order",
+      "pl": "Wartość zamówienia",
+      "de": "Wert der Bestellung",
+      "es": "Valor del pedido",
+      "it": "Valore dell’ordine"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "{length} * {portions} * {price}",
+     "money": true
+    },
+    {
+     "key": "used",
+     "name": {
+      "en": "Delivered so far",
+      "pl": "Dostarczono dotąd",
+      "de": "Bisher geliefert",
+      "es": "Entregado hasta hoy",
+      "it": "Consegnato finora"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "greatest(if({days} = {days:every}, ({upto_no}) - ({start_no}), (5 * round(({upto_no}) / 7 - 0.43, 0) + least((({upto_no}) - 7 * round(({upto_no}) / 7 - 0.43, 0)), 5)) - (5 * round(({start_no}) / 7 - 0.43, 0) + least((({start_no}) - 7 * round(({start_no}) / 7 - 0.43, 0)), 5))) - {skipped_past}, 0) * {portions} * {price}",
+     "money": true
+    },
+    {
+     "key": "state",
+     "name": {
+      "en": "State",
+      "pl": "Stan",
+      "de": "Stand",
+      "es": "Situación",
+      "it": "Situazione"
+     },
+     "type": "formula",
+     "result": "text",
+     "formula": "if({start_no} > date_diff('dd', todate('2024-01-01', 'YYYY-MM-DD'), today()), {:soon}, if({end_no} <= date_diff('dd', todate('2024-01-01', 'YYYY-MM-DD'), today()), {:over}, if({end_no} - 1 - date_diff('dd', todate('2024-01-01', 'YYYY-MM-DD'), today()) <= 7, {:ends}, {:running})))",
+     "options": [
+      {
+       "id": "soon",
+       "label": {
+        "en": "Starts soon",
+        "pl": "Wkrótce rusza",
+        "de": "Beginnt bald",
+        "es": "Empieza pronto",
+        "it": "Inizia presto"
+       },
+       "color": "blue"
+      },
+      {
+       "id": "running",
+       "label": {
+        "en": "Running",
+        "pl": "Trwa",
+        "de": "Läuft",
+        "es": "En curso",
+        "it": "In corso"
+       },
+       "color": "green"
+      },
+      {
+       "id": "ends",
+       "label": {
+        "en": "Ends within a week",
+        "pl": "Kończy się",
+        "de": "Endet bald",
+        "es": "Termina pronto",
+        "it": "Finisce presto"
+       },
+       "color": "orange"
+      },
+      {
+       "id": "over",
+       "label": {
+        "en": "Over",
+        "pl": "Zakończone",
+        "de": "Beendet",
+        "es": "Terminado",
+        "it": "Concluso"
+       },
+       "color": "gray"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "key": "skips",
+   "name": {
+    "en": "Skipped days",
+    "pl": "Dni przerwy",
+    "de": "Ausgelassene Tage",
+    "es": "Días sin entrega",
+    "it": "Giorni saltati"
+   },
+   "primary": {
+    "key": "name",
+    "name": {
+     "en": "Reason",
+     "pl": "Powód",
+     "de": "Grund",
+     "es": "Motivo",
+     "it": "Motivo"
+    }
+   },
+   "fields": [
+    {
+     "key": "order",
+     "name": {
+      "en": "Order number",
+      "pl": "Numer zamówienia",
+      "de": "Bestellnummer",
+      "es": "Número de pedido",
+      "it": "Numero d’ordine"
+     },
+     "type": "link_row",
+     "to": "orders",
+     "reverse": {
+      "key": "skips",
+      "name": {
+       "en": "Skipped days",
+       "pl": "Dni przerwy",
+       "de": "Ausgelassene Tage",
+       "es": "Días sin entrega",
+       "it": "Giorni saltati"
+      }
+     }
+    },
+    {
+     "key": "day",
+     "name": {
+      "en": "Day",
+      "pl": "Dzień",
+      "de": "Tag",
+      "es": "Día",
+      "it": "Giorno"
+     },
+     "type": "date",
+     "format": "EU"
+    },
+    {
+     "key": "past_one",
+     "name": {
+      "en": "Is over (1)",
+      "pl": "Minął (1)",
+      "de": "Vorbei (1)",
+      "es": "Ya pasó (1)",
+      "it": "Passato (1)"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "if({day} <= today(), 1, 0)"
+    },
+    {
+     "key": "today_one",
+     "name": {
+      "en": "Is today (1)",
+      "pl": "Jest dziś (1)",
+      "de": "Ist heute (1)",
+      "es": "Es hoy (1)",
+      "it": "È oggi (1)"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "if(date_diff('dd', today(), {day}) = 0, 1, 0)"
+    },
+    {
+     "key": "tomorrow_one",
+     "name": {
+      "en": "Is tomorrow (1)",
+      "pl": "Jest jutro (1)",
+      "de": "Ist morgen (1)",
+      "es": "Es mañana (1)",
+      "it": "È domani (1)"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "if(date_diff('dd', today(), {day}) = 1, 1, 0)"
+    }
+   ]
+  },
+  {
+   "key": "menu",
+   "name": {
+    "en": "Menu",
+    "pl": "Menu",
+    "de": "Speiseplan",
+    "es": "Menú",
+    "it": "Menù"
+   },
+   "primary": {
+    "key": "name",
+    "name": {
+     "en": "On the menu",
+     "pl": "W menu",
+     "de": "Auf dem Speiseplan",
+     "es": "En el menú",
+     "it": "Nel menù"
+    }
+   },
+   "fields": [
+    {
+     "key": "photo",
+     "name": {
+      "en": "Photo",
+      "pl": "Zdjęcie",
+      "de": "Foto",
+      "es": "Foto",
+      "it": "Foto"
+     },
+     "type": "file"
+    },
+    {
+     "key": "day",
+     "name": {
+      "en": "Day",
+      "pl": "Dzień",
+      "de": "Tag",
+      "es": "Día",
+      "it": "Giorno"
+     },
+     "type": "date",
+     "format": "EU"
+    },
+    {
+     "key": "line",
+     "name": {
+      "en": "Menu line",
+      "pl": "Linia menu",
+      "de": "Menülinie",
+      "es": "Línea de menú",
+      "it": "Linea di menù"
+     },
+     "type": "link_row",
+     "to": "lines",
+     "reverse": {
+      "key": "menu",
+      "name": {
+       "en": "Menu",
+       "pl": "Menu",
+       "de": "Speiseplan",
+       "es": "Menú",
+       "it": "Menù"
+      }
+     }
+    },
+    {
+     "key": "course",
+     "name": {
+      "en": "Course",
+      "pl": "Część posiłku",
+      "de": "Gang",
+      "es": "Parte del menú",
+      "it": "Portata"
+     },
+     "type": "single_select",
+     "options": [
+      {
+       "id": "soup",
+       "label": {
+        "en": "Soup",
+        "pl": "Zupa",
+        "de": "Suppe",
+        "es": "Sopa",
+        "it": "Zuppa"
+       },
+       "color": "orange"
+      },
+      {
+       "id": "main",
+       "label": {
+        "en": "Main course",
+        "pl": "Danie główne",
+        "de": "Hauptgericht",
+        "es": "Plato principal",
+        "it": "Piatto principale"
+       },
+       "color": "green"
+      },
+      {
+       "id": "sweet",
+       "label": {
+        "en": "Sweet",
+        "pl": "Deser",
+        "de": "Dessert",
+        "es": "Postre",
+        "it": "Dolce"
+       },
+       "color": "pink"
+      }
+     ]
+    },
+    {
+     "key": "dish",
+     "name": {
+      "en": "Dish",
+      "pl": "Danie",
+      "de": "Gericht",
+      "es": "Plato",
+      "it": "Piatto"
+     },
+     "type": "link_row",
+     "to": "dishes",
+     "reverse": {
+      "key": "menu",
+      "name": {
+       "en": "Menu",
+       "pl": "Menu",
+       "de": "Speiseplan",
+       "es": "Menú",
+       "it": "Menù"
+      }
+     }
+    },
+    {
+     "key": "tomorrow_n",
+     "name": {
+      "en": "Portions tomorrow",
+      "pl": "Porcje jutro",
+      "de": "Portionen morgen",
+      "es": "Raciones mañana",
+      "it": "Porzioni domani"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "if(date_diff('dd', today(), {day}) = 1, max({line.tomorrow_n}), 0)"
+    }
+   ]
+  },
+  {
+   "key": "payments",
+   "name": {
+    "en": "Payments",
+    "pl": "Wpłaty",
+    "de": "Zahlungen",
+    "es": "Pagos",
+    "it": "Pagamenti"
+   },
+   "primary": {
+    "key": "name",
+    "name": {
+     "en": "From",
+     "pl": "Od kogo",
+     "de": "Von",
+     "es": "De",
+     "it": "Da"
+    }
+   },
+   "fields": [
+    {
+     "key": "customer",
+     "name": {
+      "en": "Customer",
+      "pl": "Klient",
+      "de": "Kunde",
+      "es": "Cliente",
+      "it": "Cliente"
+     },
+     "type": "link_row",
+     "to": "customers",
+     "reverse": {
+      "key": "payments",
+      "name": {
+       "en": "Payments",
+       "pl": "Wpłaty",
+       "de": "Zahlungen",
+       "es": "Pagos",
+       "it": "Pagamenti"
+      }
+     }
+    },
+    {
+     "key": "day",
+     "name": {
+      "en": "Received on",
+      "pl": "Otrzymano",
+      "de": "Erhalten am",
+      "es": "Recibido el",
+      "it": "Ricevuto il"
+     },
+     "type": "date",
+     "format": "EU"
+    },
+    {
+     "key": "amount",
+     "name": {
+      "en": "Amount",
+      "pl": "Kwota",
+      "de": "Betrag",
+      "es": "Importe",
+      "it": "Importo"
+     },
+     "type": "number",
+     "money": true
+    },
+    {
+     "key": "way",
+     "name": {
+      "en": "Paid by",
+      "pl": "Sposób",
+      "de": "Zahlungsart",
+      "es": "Forma de pago",
+      "it": "Metodo"
+     },
+     "type": "single_select",
+     "options": [
+      {
+       "id": "transfer",
+       "label": {
+        "en": "Transfer",
+        "pl": "Przelew",
+        "de": "Überweisung",
+        "es": "Transferencia",
+        "it": "Bonifico"
+       },
+       "color": "blue"
+      },
+      {
+       "id": "card",
+       "label": {
+        "en": "Card",
+        "pl": "Karta",
+        "de": "Karte",
+        "es": "Tarjeta",
+        "it": "Carta"
+       },
+       "color": "purple"
+      },
+      {
+       "id": "cash",
+       "label": {
+        "en": "Cash",
+        "pl": "Gotówka",
+        "de": "Bar",
+        "es": "Efectivo",
+        "it": "Contanti"
+       },
+       "color": "green"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "key": "events",
+   "name": {
+    "en": "Events",
+    "pl": "Przyjęcia",
+    "de": "Veranstaltungen",
+    "es": "Eventos",
+    "it": "Eventi"
+   },
+   "primary": {
+    "key": "name",
+    "name": {
+     "en": "Event",
+     "pl": "Przyjęcie",
+     "de": "Veranstaltung",
+     "es": "Evento",
+     "it": "Evento"
+    }
+   },
+   "fields": [
+    {
+     "key": "customer",
+     "name": {
+      "en": "Customer",
+      "pl": "Klient",
+      "de": "Kunde",
+      "es": "Cliente",
+      "it": "Cliente"
+     },
+     "type": "link_row",
+     "to": "customers",
+     "reverse": {
+      "key": "events",
+      "name": {
+       "en": "Events",
+       "pl": "Przyjęcia",
+       "de": "Veranstaltungen",
+       "es": "Eventos",
+       "it": "Eventi"
+      }
+     }
+    },
+    {
+     "key": "at",
+     "name": {
+      "en": "Day and time",
+      "pl": "Dzień i godzina",
+      "de": "Tag und Uhrzeit",
+      "es": "Día y hora",
+      "it": "Giorno e ora"
+     },
+     "type": "date",
+     "format": "EU",
+     "time": true
+    },
+    {
+     "key": "guests",
+     "name": {
+      "en": "Guests",
+      "pl": "Goście",
+      "de": "Gäste",
+      "es": "Invitados",
+      "it": "Ospiti"
+     },
+     "type": "number"
+    },
+    {
+     "key": "status",
+     "name": {
+      "en": "Status",
+      "pl": "Status",
+      "de": "Status",
+      "es": "Estado",
+      "it": "Stato"
+     },
+     "type": "single_select",
+     "options": [
+      {
+       "id": "enquiry",
+       "label": {
+        "en": "Enquiry",
+        "pl": "Zapytanie",
+        "de": "Anfrage",
+        "es": "Consulta",
+        "it": "Richiesta"
+       },
+       "color": "blue"
+      },
+      {
+       "id": "offer",
+       "label": {
+        "en": "Offer sent",
+        "pl": "Oferta wysłana",
+        "de": "Angebot gesendet",
+        "es": "Oferta enviada",
+        "it": "Offerta inviata"
+       },
+       "color": "yellow"
+      },
+      {
+       "id": "confirmed",
+       "label": {
+        "en": "Confirmed",
+        "pl": "Potwierdzone",
+        "de": "Bestätigt",
+        "es": "Confirmado",
+        "it": "Confermato"
+       },
+       "color": "green"
+      },
+      {
+       "id": "done",
+       "label": {
+        "en": "Done",
+        "pl": "Zakończone",
+        "de": "Erledigt",
+        "es": "Hecho",
+        "it": "Concluso"
+       },
+       "color": "gray"
+      }
+     ],
+     "settings": {
+      "default": "enquiry"
+     }
+    },
+    {
+     "key": "dishes",
+     "name": {
+      "en": "Dishes",
+      "pl": "Dania",
+      "de": "Gerichte",
+      "es": "Platos",
+      "it": "Piatti"
+     },
+     "type": "link_row",
+     "to": "dishes",
+     "reverse": {
+      "key": "events",
+      "name": {
+       "en": "Events",
+       "pl": "Przyjęcia",
+       "de": "Veranstaltungen",
+       "es": "Eventos",
+       "it": "Eventi"
+      }
+     }
+    },
+    {
+     "key": "place",
+     "name": {
+      "en": "Where",
+      "pl": "Gdzie",
+      "de": "Wo",
+      "es": "Dónde",
+      "it": "Dove"
+     },
+     "type": "text"
+    },
+    {
+     "key": "price",
+     "name": {
+      "en": "Price per guest",
+      "pl": "Cena za gościa",
+      "de": "Preis pro Gast",
+      "es": "Precio por invitado",
+      "it": "Prezzo a ospite"
+     },
+     "type": "number",
+     "money": true
+    },
+    {
+     "key": "total",
+     "name": {
+      "en": "Total",
+      "pl": "Razem",
+      "de": "Gesamt",
+      "es": "Total",
+      "it": "Totale"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "{guests} * {price}",
+     "money": true
+    },
+    {
+     "key": "used",
+     "name": {
+      "en": "Counts as delivered",
+      "pl": "Liczy się jako dostarczone",
+      "de": "Zählt als geliefert",
+      "es": "Cuenta como entregado",
+      "it": "Conta come consegnato"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "if({status} = {status:done}, {guests} * {price}, 0)",
+     "money": true
+    },
+    {
+     "key": "tomorrow_n",
+     "name": {
+      "en": "Portions tomorrow",
+      "pl": "Porcje jutro",
+      "de": "Portionen morgen",
+      "es": "Raciones mañana",
+      "it": "Porzioni domani"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "if(and({status} = {status:confirmed}, date_diff('dd', today(), {at}) = 1), {guests}, 0)"
+    }
+   ]
+  },
+  {
+   "key": "diary",
+   "name": {
+    "en": "Kitchen diary",
+    "pl": "Dziennik kuchni",
+    "de": "Küchentagebuch",
+    "es": "Diario de cocina",
+    "it": "Diario di cucina"
+   },
+   "primary": {
+    "key": "name",
+    "name": {
+     "en": "Entry",
+     "pl": "Wpis",
+     "de": "Eintrag",
+     "es": "Entrada",
+     "it": "Voce"
+    }
+   },
+   "fields": [
+    {
+     "key": "day",
+     "name": {
+      "en": "Day",
+      "pl": "Dzień",
+      "de": "Tag",
+      "es": "Día",
+      "it": "Giorno"
+     },
+     "type": "date",
+     "format": "EU"
+    },
+    {
+     "key": "cooked",
+     "name": {
+      "en": "Portions cooked",
+      "pl": "Porcje ugotowane",
+      "de": "Gekochte Portionen",
+      "es": "Raciones cocinadas",
+      "it": "Porzioni cucinate"
+     },
+     "type": "number"
+    },
+    {
+     "key": "left",
+     "name": {
+      "en": "Left over",
+      "pl": "Zostało",
+      "de": "Übrig",
+      "es": "Sobrantes",
+      "it": "Avanzate"
+     },
+     "type": "number"
+    },
+    {
+     "key": "share",
+     "name": {
+      "en": "Left over, %",
+      "pl": "Zostało, %",
+      "de": "Übrig, %",
+      "es": "Sobrantes, %",
+      "it": "Avanzate, %"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "round({left} * 100 / greatest({cooked}, 1), 1)",
+     "decimals": 1
+    },
+    {
+     "key": "note",
+     "name": {
+      "en": "Note",
+      "pl": "Notatka",
+      "de": "Notiz",
+      "es": "Nota",
+      "it": "Nota"
+     },
+     "type": "text"
+    }
+   ]
+  }
+ ],
+ "menus": [
+  {
+   "key": "kitchen",
+   "label": {
+    "en": "Kitchen",
+    "pl": "Kuchnia",
+    "de": "Küche",
+    "es": "Cocina",
+    "it": "Cucina"
+   },
+   "icon": "ChefHat"
+  },
+  {
+   "key": "people",
+   "label": {
+    "en": "Customers",
+    "pl": "Klienci",
+    "de": "Kunden",
+    "es": "Clientes",
+    "it": "Clienti"
+   },
+   "icon": "Users"
+  },
+  {
+   "key": "delivery",
+   "label": {
+    "en": "Delivery",
+    "pl": "Dostawa",
+    "de": "Lieferung",
+    "es": "Entrega",
+    "it": "Consegna"
+   },
+   "icon": "Truck"
+  },
+  {
+   "key": "manage",
+   "label": {
+    "en": "Management",
+    "pl": "Zarządzanie",
+    "de": "Leitung",
+    "es": "Gestión",
+    "it": "Gestione"
+   },
+   "icon": "ChartColumn"
+  }
+ ],
+ "pages": [
+  {
+   "key": "today",
+   "menu": "kitchen",
+   "icon": "Sun",
+   "label": {
+    "en": "Today",
+    "pl": "Dziś",
+    "de": "Heute",
+    "es": "Hoy",
+    "it": "Oggi"
+   },
+   "sections": [
+    {
+     "widgets": [
+      {
+       "w": "text",
+       "at": [
+        0,
+        0,
+        24,
+        7
+       ],
+       "body": {
+        "en": "**Quillmere Kitchen** is a made-up kitchen: its people, customers, addresses and prices do not exist, and the pictures are generated. Replace them with your own.",
+        "pl": "**Quillmere Kitchen** to zmyślona kuchnia: zespół, klienci, adresy i ceny nie istnieją, a zdjęcia są wygenerowane. Zastąp je swoimi.",
+        "de": "**Quillmere Kitchen** ist eine erfundene Küche: Team, Kunden, Adressen und Preise gibt es nicht, die Bilder sind generiert. Ersetze sie durch deine eigenen.",
+        "es": "**Quillmere Kitchen** es una cocina inventada: el equipo, los clientes, las direcciones y los precios no existen y las fotos son generadas. Sustitúyelos por los tuyos.",
+        "it": "**Quillmere Kitchen** è una cucina inventata: team, clienti, indirizzi e prezzi non esistono e le foto sono generate. Sostituiscili con i tuoi."
+       }
+      }
+     ]
+    },
+    {
+     "widgets": [
+      {
+       "w": "stat",
+       "at": [
+        0,
+        0,
+        5,
+        8
+       ],
+       "title": {
+        "en": "Portions today",
+        "pl": "Porcje dziś",
+        "de": "Portionen heute",
+        "es": "Raciones hoy",
+        "it": "Porzioni oggi"
+       },
+       "text": {
+        "en": "In all orders",
+        "pl": "We wszystkich zamówieniach",
+        "de": "In allen Bestellungen",
+        "es": "En todos los pedidos",
+        "it": "In tutti gli ordini"
+       },
+       "table": "lines",
+       "agg": [
+        "sum",
+        "today_n"
+       ]
+      },
+      {
+       "w": "stat",
+       "at": [
+        5,
+        0,
+        5,
+        8
+       ],
+       "title": {
+        "en": "Still on the van",
+        "pl": "Jeszcze w drodze",
+        "de": "Noch im Wagen",
+        "es": "Aún en reparto",
+        "it": "Ancora sul furgone"
+       },
+       "text": {
+        "en": "Stops to do today",
+        "pl": "Przystanki na dziś",
+        "de": "Stopps heute",
+        "es": "Paradas de hoy",
+        "it": "Tappe di oggi"
+       },
+       "table": "customers",
+       "where": [
+        [
+         "today_n",
+         "higher_than",
+         0
+        ],
+        {
+         "any": [
+          [
+           "delivered",
+           "empty"
+          ],
+          [
+           "delivered",
+           "date_is_before",
+           "today"
+          ]
+         ]
+        }
+       ],
+       "list": [
+        "stop",
+        "name",
+        "address",
+        "phone",
+        "driver"
+       ]
+      },
+      {
+       "w": "stat",
+       "at": [
+        10,
+        0,
+        5,
+        8
+       ],
+       "title": {
+        "en": "Orders ending",
+        "pl": "Kończące się",
+        "de": "Enden bald",
+        "es": "Terminan pronto",
+        "it": "In scadenza"
+       },
+       "text": {
+        "en": "Within 7 days",
+        "pl": "W ciągu 7 dni",
+        "de": "In 7 Tagen",
+        "es": "En 7 días",
+        "it": "Entro 7 giorni"
+       },
+       "table": "orders",
+       "where": [
+        [
+         "end",
+         "date_is_on_or_after",
+         "today"
+        ],
+        [
+         "end",
+         "date_is_on_or_before",
+         "days_from_now::7"
+        ]
+       ]
+      },
+      {
+       "w": "stat",
+       "at": [
+        15,
+        0,
+        5,
+        8
+       ],
+       "title": {
+        "en": "Customers who owe",
+        "pl": "Klienci z zaległością",
+        "de": "Offene Konten",
+        "es": "Clientes que deben",
+        "it": "Clienti in debito"
+       },
+       "text": {
+        "en": "Delivered, not paid",
+        "pl": "Dostarczone, niezapłacone",
+        "de": "Geliefert, nicht bezahlt",
+        "es": "Entregado y no pagado",
+        "it": "Consegnato, non pagato"
+       },
+       "table": "customers",
+       "where": [
+        [
+         "money_state",
+         "equal",
+         "owes"
+        ]
+       ],
+       "good": "zero",
+       "list": [
+        "name",
+        "phone",
+        "paid",
+        "used",
+        "balance"
+       ]
+      },
+      {
+       "w": "stat",
+       "at": [
+        20,
+        0,
+        4,
+        8
+       ],
+       "title": {
+        "en": "No address",
+        "pl": "Brak adresu",
+        "de": "Ohne Adresse",
+        "es": "Sin dirección",
+        "it": "Senza indirizzo"
+       },
+       "text": {
+        "en": "Active customers",
+        "pl": "Aktywni klienci",
+        "de": "Aktive Kunden",
+        "es": "Clientes activos",
+        "it": "Clienti attivi"
+       },
+       "table": "customers",
+       "where": [
+        [
+         "no_address",
+         "equal",
+         "yes"
+        ]
+       ],
+       "good": "zero",
+       "list": [
+        "name",
+        "phone",
+        "email",
+        "until"
+       ]
+      }
+     ],
+     "title": {
+      "en": "At a glance",
+      "pl": "W skrócie",
+      "de": "Auf einen Blick",
+      "es": "De un vistazo",
+      "it": "In breve"
+     },
+     "icon": "Gauge"
+    },
+    {
+     "widgets": [
+      {
+       "w": "data",
+       "at": [
+        0,
+        0,
+        24,
+        44
+       ],
+       "table": "menu",
+       "views": [
+        {
+         "as": "gallery",
+         "main": "name",
+         "more": [
+          "line"
+         ],
+         "photo": "photo",
+         "fit": "cover",
+         "size": "M",
+         "sort": [
+          "line"
+         ]
+        }
+       ],
+       "where": [
+        [
+         "day",
+         "date_is",
+         "today"
+        ],
+        [
+         "course",
+         "equal",
+         "main"
+        ]
+       ]
+      }
+     ],
+     "title": {
+      "en": "On the table today",
+      "pl": "Dziś na stole",
+      "de": "Heute auf dem Tisch",
+      "es": "Hoy en la mesa",
+      "it": "Oggi in tavola"
+     },
+     "icon": "Utensils"
+    },
+    {
+     "widgets": [
+      {
+       "w": "data",
+       "at": [
+        0,
+        0,
+        12,
+        26
+       ],
+       "table": "orders",
+       "views": [
+        {
+         "as": "table",
+         "cols": [
+          "name",
+          "customer",
+          "end"
+         ],
+         "widths": {
+          "name": 120,
+          "customer": 200,
+          "end": 110
+         },
+         "sort": [
+          "end"
+         ],
+         "form": false
+        }
+       ],
+       "title": {
+        "en": "Ends within a week",
+        "pl": "Kończy się w ciągu tygodnia",
+        "de": "Endet innerhalb einer Woche",
+        "es": "Termina en una semana",
+        "it": "Finisce entro una settimana"
+       },
+       "where": [
+        [
+         "end",
+         "date_is_on_or_after",
+         "today"
+        ],
+        [
+         "end",
+         "date_is_on_or_before",
+         "days_from_now::7"
+        ]
+       ]
+      },
+      {
+       "w": "data",
+       "at": [
+        12,
+        0,
+        12,
+        26
+       ],
+       "table": "events",
+       "views": [
+        {
+         "as": "table",
+         "cols": [
+          "at",
+          "name",
+          "guests"
+         ],
+         "widths": {
+          "at": 145,
+          "name": 190,
+          "guests": 75
+         },
+         "sort": [
+          "at"
+         ],
+         "form": false
+        }
+       ],
+       "title": {
+        "en": "Next events",
+        "pl": "Najbliższe przyjęcia",
+        "de": "Nächste Veranstaltungen",
+        "es": "Próximos eventos",
+        "it": "Prossimi eventi"
+       },
+       "where": [
+        [
+         "at",
+         "date_is_on_or_after",
+         "today"
+        ],
+        [
+         "status",
+         "equal",
+         "confirmed"
+        ]
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "key": "tomorrow",
+   "menu": "kitchen",
+   "icon": "ChefHat",
+   "label": {
+    "en": "Kitchen tomorrow",
+    "pl": "Kuchnia na jutro",
+    "de": "Küche morgen",
+    "es": "Cocina de mañana",
+    "it": "Cucina di domani"
+   },
+   "sections": [
+    {
+     "widgets": [
+      {
+       "w": "stat",
+       "at": [
+        0,
+        0,
+        6,
+        9
+       ],
+       "title": {
+        "en": "Portions tomorrow",
+        "pl": "Porcje na jutro",
+        "de": "Portionen morgen",
+        "es": "Raciones mañana",
+        "it": "Porzioni domani"
+       },
+       "text": {
+        "en": "In all orders",
+        "pl": "We wszystkich zamówieniach",
+        "de": "In allen Bestellungen",
+        "es": "En todos los pedidos",
+        "it": "In tutti gli ordini"
+       },
+       "table": "lines",
+       "agg": [
+        "sum",
+        "tomorrow_n"
+       ]
+      },
+      {
+       "w": "stat",
+       "at": [
+        6,
+        0,
+        6,
+        9
+       ],
+       "title": {
+        "en": "Dishes to cook",
+        "pl": "Dania do ugotowania",
+        "de": "Gerichte zu kochen",
+        "es": "Platos por cocinar",
+        "it": "Piatti da cucinare"
+       },
+       "text": {
+        "en": "All lines and events",
+        "pl": "Wszystkie linie i przyjęcia",
+        "de": "Alle Linien und Veranstaltungen",
+        "es": "Todas las líneas y eventos",
+        "it": "Tutte le linee e gli eventi"
+       },
+       "table": "dishes",
+       "where": [
+        [
+         "tomorrow_n",
+         "higher_than",
+         0
+        ]
+       ],
+       "list": [
+        "name",
+        "course",
+        "tomorrow_n",
+        "contains"
+       ]
+      },
+      {
+       "w": "stat",
+       "at": [
+        12,
+        0,
+        6,
+        9
+       ],
+       "title": {
+        "en": "With a change",
+        "pl": "Ze zmianą",
+        "de": "Mit Änderung",
+        "es": "Con cambios",
+        "it": "Con modifiche"
+       },
+       "text": {
+        "en": "Something is left out",
+        "pl": "Bez jednego składnika",
+        "de": "Etwas wird weggelassen",
+        "es": "Se quita algo",
+        "it": "Senza un ingrediente"
+       },
+       "table": "orders",
+       "where": [
+        [
+         "tomorrow_n",
+         "higher_than",
+         0
+        ],
+        [
+         "leave_out",
+         "not_empty"
+        ]
+       ],
+       "agg": [
+        "sum",
+        "tomorrow_n"
+       ],
+       "list": [
+        "name",
+        "line",
+        "leave_out",
+        "tomorrow_n"
+       ]
+      },
+      {
+       "w": "stat",
+       "at": [
+        18,
+        0,
+        6,
+        9
+       ],
+       "title": {
+        "en": "Guests at events",
+        "pl": "Goście na przyjęciach",
+        "de": "Gäste bei Veranstaltungen",
+        "es": "Invitados en eventos",
+        "it": "Ospiti agli eventi"
+       },
+       "text": {
+        "en": "Tomorrow",
+        "pl": "Jutro",
+        "de": "Morgen",
+        "es": "Mañana",
+        "it": "Domani"
+       },
+       "table": "events",
+       "where": [
+        [
+         "tomorrow_n",
+         "higher_than",
+         0
+        ]
+       ],
+       "agg": [
+        "sum",
+        "tomorrow_n"
+       ],
+       "list": [
+        "at",
+        "name",
+        "guests",
+        "dishes"
+       ]
+      }
+     ]
+    },
+    {
+     "widgets": [
+      {
+       "w": "data",
+       "at": [
+        0,
+        0,
+        24,
+        62
+       ],
+       "table": "dishes",
+       "views": [
+        {
+         "as": "gallery",
+         "name": {
+          "en": "Cards",
+          "pl": "Karty",
+          "de": "Karten",
+          "es": "Tarjetas",
+          "it": "Schede"
+         },
+         "main": "name",
+         "more": [
+          "tomorrow_n",
+          "course"
+         ],
+         "photo": "photo",
+         "fit": "cover",
+         "size": "L",
+         "sort": [
+          "-tomorrow_n"
+         ]
+        },
+        {
+         "as": "table",
+         "name": {
+          "en": "Kitchen sheet",
+          "pl": "Lista dla kuchni",
+          "de": "Küchenliste",
+          "es": "Hoja de cocina",
+          "it": "Foglio cucina"
+         },
+         "cols": [
+          "name",
+          "tomorrow_n",
+          "course",
+          "kind",
+          "contains"
+         ],
+         "widths": {
+          "name": 300,
+          "tomorrow_n": 130,
+          "course": 140,
+          "kind": 130,
+          "contains": 220
+         },
+         "sort": [
+          "course",
+          "-tomorrow_n"
+         ],
+         "rowHeight": "M",
+         "form": false,
+         "print": {
+          "en": "Kitchen sheet for tomorrow",
+          "pl": "Lista dla kuchni na jutro",
+          "de": "Küchenliste für morgen",
+          "es": "Hoja de cocina para mañana",
+          "it": "Foglio cucina per domani"
+         }
+        }
+       ],
+       "where": [
+        [
+         "tomorrow_n",
+         "higher_than",
+         0
+        ]
+       ]
+      }
+     ],
+     "title": {
+      "en": "What we cook",
+      "pl": "Co gotujemy",
+      "de": "Was wir kochen",
+      "es": "Qué cocinamos",
+      "it": "Cosa cuciniamo"
+     },
+     "text": {
+      "en": "Portions for tomorrow, cooked, delivered and eaten on the same day.",
+      "pl": "Porcje na jutro: gotowane, dostarczane i zjadane tego samego dnia.",
+      "de": "Portionen für morgen, am selben Tag gekocht, geliefert und gegessen.",
+      "es": "Raciones para mañana, cocinadas, entregadas y consumidas el mismo día.",
+      "it": "Porzioni per domani, cucinate, consegnate e mangiate lo stesso giorno."
+     },
+     "icon": "CookingPot"
+    },
+    {
+     "widgets": [
+      {
+       "w": "data",
+       "at": [
+        0,
+        0,
+        12,
+        24
+       ],
+       "table": "lines",
+       "views": [
+        {
+         "as": "table",
+         "cols": [
+          "name",
+          "tomorrow_n",
+          "today_n"
+         ],
+         "widths": {
+          "name": 160,
+          "tomorrow_n": 140,
+          "today_n": 130
+         },
+         "sort": [
+          "name"
+         ],
+         "form": false
+        }
+       ],
+       "title": {
+        "en": "Portions per line",
+        "pl": "Porcje na linię",
+        "de": "Portionen je Linie",
+        "es": "Raciones por línea",
+        "it": "Porzioni per linea"
+       }
+      },
+      {
+       "w": "pivot",
+       "at": [
+        12,
+        0,
+        12,
+        24
+       ],
+       "table": "orders",
+       "title": {
+        "en": "What to leave out",
+        "pl": "Co pominąć",
+        "de": "Was wegbleibt",
+        "es": "Qué quitar",
+        "it": "Cosa togliere"
+       },
+       "rows": "leave_out",
+       "where": [
+        [
+         "tomorrow_n",
+         "higher_than",
+         0
+        ],
+        [
+         "leave_out",
+         "not_empty"
+        ]
+       ],
+       "metrics": [
+        {
+         "label": {
+          "en": "Portions tomorrow",
+          "pl": "Porcje jutro",
+          "de": "Portionen morgen",
+          "es": "Raciones mañana",
+          "it": "Porzioni domani"
+         },
+         "agg": [
+          "sum",
+          "tomorrow_n"
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "widgets": [
+      {
+       "w": "data",
+       "at": [
+        0,
+        0,
+        24,
+        30
+       ],
+       "table": "orders",
+       "views": [
+        {
+         "as": "table",
+         "cols": [
+          "name",
+          "line",
+          "leave_out",
+          "tomorrow_n"
+         ],
+         "widths": {
+          "name": 150,
+          "line": 130,
+          "leave_out": 170,
+          "tomorrow_n": 140
+         },
+         "sort": [
+          "line",
+          "leave_out"
+         ],
+         "form": false
+        }
+       ],
+       "where": [
+        [
+         "tomorrow_n",
+         "higher_than",
+         0
+        ],
+        [
+         "leave_out",
+         "not_empty"
+        ]
+       ]
+      }
+     ],
+     "title": {
+      "en": "Bags with a change",
+      "pl": "Torby ze zmianą",
+      "de": "Taschen mit Änderung",
+      "es": "Bolsas con cambios",
+      "it": "Borse con modifiche"
+     },
+     "icon": "PackageOpen"
+    }
+   ]
+  },
+  {
+   "key": "menu",
+   "menu": "kitchen",
+   "icon": "CalendarDays",
+   "label": {
+    "en": "Menu",
+    "pl": "Menu",
+    "de": "Speiseplan",
+    "es": "Menú",
+    "it": "Menù"
+   },
+   "sections": [
+    {
+     "widgets": [
+      {
+       "w": "data",
+       "at": [
+        0,
+        0,
+        24,
+        62
+       ],
+       "table": "menu",
+       "views": [
+        {
+         "as": "gallery",
+         "name": {
+          "en": "Cards",
+          "pl": "Karty",
+          "de": "Karten",
+          "es": "Tarjetas",
+          "it": "Schede"
+         },
+         "main": "name",
+         "more": [
+          "day",
+          "line",
+          "course"
+         ],
+         "photo": "photo",
+         "fit": "cover",
+         "size": "M",
+         "sort": [
+          "day",
+          "line",
+          "course"
+         ],
+         "all": {
+          "en": "Three weeks",
+          "pl": "Trzy tygodnie",
+          "de": "Drei Wochen",
+          "es": "Tres semanas",
+          "it": "Tre settimane"
+         },
+         "opens": "tomorrow",
+         "tabs": [
+          {
+           "id": "today",
+           "label": {
+            "en": "Today",
+            "pl": "Dziś",
+            "de": "Heute",
+            "es": "Hoy",
+            "it": "Oggi"
+           },
+           "icon": "Sun",
+           "where": [
+            [
+             "day",
+             "date_is",
+             "today"
+            ]
+           ]
+          },
+          {
+           "id": "tomorrow",
+           "label": {
+            "en": "Tomorrow",
+            "pl": "Jutro",
+            "de": "Morgen",
+            "es": "Mañana",
+            "it": "Domani"
+           },
+           "icon": "Sunrise",
+           "where": [
+            [
+             "day",
+             "date_is",
+             "tomorrow"
+            ]
+           ]
+          },
+          {
+           "id": "week",
+           "label": {
+            "en": "This week",
+            "pl": "Ten tydzień",
+            "de": "Diese Woche",
+            "es": "Esta semana",
+            "it": "Questa settimana"
+           },
+           "icon": "CalendarDays",
+           "where": [
+            [
+             "day",
+             "date_is",
+             "this_week"
+            ]
+           ]
+          }
+         ]
+        },
+        {
+         "as": "calendar",
+         "name": {
+          "en": "Calendar",
+          "pl": "Kalendarz",
+          "de": "Kalender",
+          "es": "Calendario",
+          "it": "Calendario"
+         },
+         "start": "day",
+         "shows": "name",
+         "color": "course",
+         "scale": "week",
+         "weekend": "show",
+         "tabs": [
+          {
+           "id": "classic",
+           "label": {
+            "en": "Classic",
+            "pl": "Classic",
+            "de": "Classic",
+            "es": "Classic",
+            "it": "Classic"
+           },
+           "icon": "Layers",
+           "where": [
+            [
+             "line",
+             "link_row_contains",
+             "Classic"
+            ]
+           ]
+          },
+          {
+           "id": "green",
+           "label": {
+            "en": "Green",
+            "pl": "Green",
+            "de": "Green",
+            "es": "Green",
+            "it": "Green"
+           },
+           "icon": "Layers",
+           "where": [
+            [
+             "line",
+             "link_row_contains",
+             "Green"
+            ]
+           ]
+          },
+          {
+           "id": "light",
+           "label": {
+            "en": "Light",
+            "pl": "Light",
+            "de": "Light",
+            "es": "Light",
+            "it": "Light"
+           },
+           "icon": "Layers",
+           "where": [
+            [
+             "line",
+             "link_row_contains",
+             "Light"
+            ]
+           ]
+          },
+          {
+           "id": "kids",
+           "label": {
+            "en": "Kids",
+            "pl": "Kids",
+            "de": "Kids",
+            "es": "Kids",
+            "it": "Kids"
+           },
+           "icon": "Layers",
+           "where": [
+            [
+             "line",
+             "link_row_contains",
+             "Kids"
+            ]
+           ]
+          }
+         ]
+        },
+        {
+         "as": "table",
+         "name": {
+          "en": "Table",
+          "pl": "Tabela",
+          "de": "Tabelle",
+          "es": "Tabla",
+          "it": "Tabella"
+         },
+         "cols": [
+          "day",
+          "line",
+          "course",
+          "dish",
+          "tomorrow_n"
+         ],
+         "widths": {
+          "day": 115,
+          "line": 120,
+          "course": 140,
+          "dish": 290,
+          "tomorrow_n": 140
+         },
+         "sort": [
+          "day",
+          "line",
+          "course"
+         ],
+         "print": {
+          "en": "Menu",
+          "pl": "Menu",
+          "de": "Speiseplan",
+          "es": "Menú",
+          "it": "Menù"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "widgets": [
+      {
+       "w": "data",
+       "at": [
+        0,
+        0,
+        24,
+        30
+       ],
+       "table": "lines",
+       "views": [
+        {
+         "as": "table",
+         "cols": [
+          "name",
+          "description",
+          "price",
+          "today_n",
+          "tomorrow_n"
+         ],
+         "widths": {
+          "name": 110,
+          "description": 430,
+          "price": 110,
+          "today_n": 120,
+          "tomorrow_n": 140
+         },
+         "sort": [
+          "name"
+         ]
+        }
+       ]
+      }
+     ],
+     "title": {
+      "en": "Menu lines",
+      "pl": "Linie menu",
+      "de": "Menülinien",
+      "es": "Líneas de menú",
+      "it": "Linee di menù"
+     },
+     "icon": "Layers"
+    }
+   ]
+  },
+  {
+   "key": "dishes",
+   "menu": "kitchen",
+   "icon": "Utensils",
+   "label": {
+    "en": "Dishes",
+    "pl": "Dania",
+    "de": "Gerichte",
+    "es": "Platos",
+    "it": "Piatti"
+   },
+   "sections": [
+    {
+     "widgets": [
+      {
+       "w": "data",
+       "at": [
+        0,
+        0,
+        24,
+        62
+       ],
+       "table": "dishes",
+       "views": [
+        {
+         "as": "gallery",
+         "name": {
+          "en": "Cards",
+          "pl": "Karty",
+          "de": "Karten",
+          "es": "Tarjetas",
+          "it": "Schede"
+         },
+         "main": "name",
+         "more": [
+          "kind",
+          "contains"
+         ],
+         "photo": "photo",
+         "fit": "cover",
+         "size": "L",
+         "sort": [
+          "course",
+          "name"
+         ],
+         "tabs": [
+          {
+           "id": "soup",
+           "label": {
+            "en": "Soup",
+            "pl": "Zupa",
+            "de": "Suppe",
+            "es": "Sopa",
+            "it": "Zuppa"
+           },
+           "icon": "Soup",
+           "where": [
+            [
+             "course",
+             "equal",
+             "soup"
+            ]
+           ]
+          },
+          {
+           "id": "main",
+           "label": {
+            "en": "Main course",
+            "pl": "Danie główne",
+            "de": "Hauptgericht",
+            "es": "Plato principal",
+            "it": "Piatto principale"
+           },
+           "icon": "Utensils",
+           "where": [
+            [
+             "course",
+             "equal",
+             "main"
+            ]
+           ]
+          },
+          {
+           "id": "sweet",
+           "label": {
+            "en": "Sweet",
+            "pl": "Deser",
+            "de": "Dessert",
+            "es": "Postre",
+            "it": "Dolce"
+           },
+           "icon": "CakeSlice",
+           "where": [
+            [
+             "course",
+             "equal",
+             "sweet"
+            ]
+           ]
+          }
+         ]
+        },
+        {
+         "as": "table",
+         "name": {
+          "en": "Table",
+          "pl": "Tabela",
+          "de": "Tabelle",
+          "es": "Tabla",
+          "it": "Tabella"
+         },
+         "cols": [
+          "name",
+          "course",
+          "kind",
+          "contains",
+          "cost",
+          "times",
+          "tomorrow_n"
+         ],
+         "widths": {
+          "name": 270,
+          "course": 125,
+          "kind": 125,
+          "contains": 200,
+          "cost": 125,
+          "times": 135,
+          "tomorrow_n": 135
+         },
+         "sort": [
+          "name"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "key": "orders",
+   "menu": "people",
+   "icon": "ClipboardList",
+   "label": {
+    "en": "Orders",
+    "pl": "Zamówienia",
+    "de": "Bestellungen",
+    "es": "Pedidos",
+    "it": "Ordini"
+   },
+   "sections": [
+    {
+     "widgets": [
+      {
+       "w": "data",
+       "at": [
+        0,
+        0,
+        24,
+        58
+       ],
+       "table": "orders",
+       "views": [
+        {
+         "as": "table",
+         "name": {
+          "en": "Table",
+          "pl": "Tabela",
+          "de": "Tabelle",
+          "es": "Tabla",
+          "it": "Tabella"
+         },
+         "cols": [
+          "name",
+          "customer",
+          "line",
+          "portions",
+          "start",
+          "end",
+          "state",
+          "leave_out",
+          "value"
+         ],
+         "widths": {
+          "name": 120,
+          "customer": 180,
+          "line": 100,
+          "portions": 115,
+          "start": 110,
+          "end": 110,
+          "state": 160,
+          "leave_out": 130,
+          "value": 135
+         },
+         "sort": [
+          "end"
+         ],
+         "selected": [
+          {
+           "label": {
+            "en": "Extend by 1 week",
+            "pl": "Przedłuż o 1 tydzień",
+            "de": "Um 1 Woche verlängern",
+            "es": "Ampliar 1 semana",
+            "it": "Prolunga di 1 settimana"
+           },
+           "icon": "CalendarPlus",
+           "color": "blue",
+           "set": {
+            "end": "+1w"
+           }
+          },
+          {
+           "label": {
+            "en": "Extend by 2 weeks",
+            "pl": "Przedłuż o 2 tygodnie",
+            "de": "Um 2 Wochen verlängern",
+            "es": "Ampliar 2 semanas",
+            "it": "Prolunga di 2 settimane"
+           },
+           "icon": "CalendarPlus",
+           "color": "blue",
+           "set": {
+            "end": "+2w"
+           }
+          },
+          {
+           "label": {
+            "en": "Extend by 4 weeks",
+            "pl": "Przedłuż o 4 tygodnie",
+            "de": "Um 4 Wochen verlängern",
+            "es": "Ampliar 4 semanas",
+            "it": "Prolunga di 4 settimane"
+           },
+           "icon": "CalendarPlus",
+           "color": "blue",
+           "set": {
+            "end": "+4w"
+           }
+          }
+         ],
+         "opens": "ending",
+         "all": {
+          "en": "All orders",
+          "pl": "Wszystkie",
+          "de": "Alle Bestellungen",
+          "es": "Todos",
+          "it": "Tutti"
+         },
+         "tabs": [
+          {
+           "id": "ending",
+           "label": {
+            "en": "Ends within a week",
+            "pl": "Kończy się w ciągu tygodnia",
+            "de": "Endet innerhalb einer Woche",
+            "es": "Termina en una semana",
+            "it": "Finisce entro una settimana"
+           },
+           "icon": "CalendarClock",
+           "where": [
+            [
+             "end",
+             "date_is_on_or_after",
+             "today"
+            ],
+            [
+             "end",
+             "date_is_on_or_before",
+             "days_from_now::7"
+            ]
+           ]
+          },
+          {
+           "id": "running",
+           "label": {
+            "en": "Running",
+            "pl": "Trwające",
+            "de": "Laufend",
+            "es": "En curso",
+            "it": "In corso"
+           },
+           "icon": "Play",
+           "where": [
+            [
+             "start",
+             "date_is_on_or_before",
+             "today"
+            ],
+            [
+             "end",
+             "date_is_on_or_after",
+             "today"
+            ]
+           ]
+          },
+          {
+           "id": "soon",
+           "label": {
+            "en": "Starting soon",
+            "pl": "Wkrótce ruszają",
+            "de": "Beginnen bald",
+            "es": "Empiezan pronto",
+            "it": "In partenza"
+           },
+           "icon": "CalendarPlus",
+           "where": [
+            [
+             "start",
+             "date_is_after",
+             "today"
+            ]
+           ]
+          },
+          {
+           "id": "over",
+           "label": {
+            "en": "Over",
+            "pl": "Zakończone",
+            "de": "Beendet",
+            "es": "Terminados",
+            "it": "Conclusi"
+           },
+           "icon": "CircleCheck",
+           "where": [
+            [
+             "end",
+             "date_is_before",
+             "today"
+            ]
+           ]
+          }
+         ]
+        },
+        {
+         "as": "timeline",
+         "name": {
+          "en": "Timeline",
+          "pl": "Oś czasu",
+          "de": "Zeitleiste",
+          "es": "Cronología",
+          "it": "Cronologia"
+         },
+         "start": "start",
+         "end": "end",
+         "shows": "name",
+         "resource": "line",
+         "color": "days",
+         "scale": "month"
+        }
+       ]
+      }
+     ],
+     "title": {
+      "en": "Orders",
+      "pl": "Zamówienia",
+      "de": "Bestellungen",
+      "es": "Pedidos",
+      "it": "Ordini"
+     },
+     "text": {
+      "en": "Tick the orders that go on, then press Extend. Each one gets its own new last day.",
+      "pl": "Zaznacz zamówienia, które trwają dalej, i naciśnij Przedłuż. Każde dostanie własny nowy ostatni dzień.",
+      "de": "Hake die Bestellungen an, die weiterlaufen, und drücke Verlängern. Jede bekommt ihren eigenen neuen letzten Tag.",
+      "es": "Marca los pedidos que continúan y pulsa Ampliar. Cada uno recibe su propio último día.",
+      "it": "Spunta gli ordini che continuano e premi Prolunga. Ognuno riceve il suo nuovo ultimo giorno."
+     },
+     "icon": "ClipboardList"
+    },
+    {
+     "widgets": [
+      {
+       "w": "data",
+       "at": [
+        0,
+        0,
+        24,
+        28
+       ],
+       "table": "skips",
+       "views": [
+        {
+         "as": "table",
+         "cols": [
+          "day",
+          "order",
+          "name"
+         ],
+         "widths": {
+          "day": 115,
+          "order": 160,
+          "name": 260
+         },
+         "sort": [
+          "day"
+         ]
+        }
+       ],
+       "where": [
+        [
+         "day",
+         "date_is_on_or_after",
+         "today"
+        ]
+       ]
+      }
+     ],
+     "title": {
+      "en": "Days to skip",
+      "pl": "Dni do pominięcia",
+      "de": "Tage zum Auslassen",
+      "es": "Días sin entrega",
+      "it": "Giorni da saltare"
+     },
+     "icon": "CalendarX"
+    }
+   ]
+  },
+  {
+   "key": "customers",
+   "menu": "people",
+   "icon": "Users",
+   "label": {
+    "en": "Customers",
+    "pl": "Klienci",
+    "de": "Kunden",
+    "es": "Clientes",
+    "it": "Clienti"
+   },
+   "sections": [
+    {
+     "widgets": [
+      {
+       "w": "data",
+       "at": [
+        0,
+        0,
+        24,
+        62
+       ],
+       "table": "customers",
+       "views": [
+        {
+         "as": "table",
+         "name": {
+          "en": "Table",
+          "pl": "Tabela",
+          "de": "Tabelle",
+          "es": "Tabla",
+          "it": "Tabella"
+         },
+         "cols": [
+          "name",
+          "kind",
+          "phone",
+          "address",
+          "until",
+          "balance",
+          "money_state",
+          "round"
+         ],
+         "widths": {
+          "name": 185,
+          "kind": 115,
+          "phone": 150,
+          "address": 180,
+          "until": 115,
+          "balance": 110,
+          "money_state": 135,
+          "round": 120
+         },
+         "sort": [
+          "name"
+         ],
+         "tabs": [
+          {
+           "id": "active",
+           "label": {
+            "en": "Active",
+            "pl": "Aktywni",
+            "de": "Aktiv",
+            "es": "Activos",
+            "it": "Attivi"
+           },
+           "icon": "CircleCheck",
+           "where": [
+            [
+             "today_n",
+             "higher_than",
+             0
+            ]
+           ]
+          },
+          {
+           "id": "firms",
+           "label": {
+            "en": "Companies and schools",
+            "pl": "Firmy i szkoły",
+            "de": "Firmen und Schulen",
+            "es": "Empresas y colegios",
+            "it": "Aziende e scuole"
+           },
+           "icon": "Building2",
+           "where": [
+            [
+             "kind",
+             "not_equal",
+             "private"
+            ]
+           ]
+          },
+          {
+           "id": "address",
+           "label": {
+            "en": "No address",
+            "pl": "Brak adresu",
+            "de": "Ohne Adresse",
+            "es": "Sin dirección",
+            "it": "Senza indirizzo"
+           },
+           "icon": "MapPinOff",
+           "where": [
+            [
+             "no_address",
+             "equal",
+             "yes"
+            ]
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "key": "payments",
+   "menu": "people",
+   "icon": "Receipt",
+   "label": {
+    "en": "Payments",
+    "pl": "Wpłaty",
+    "de": "Zahlungen",
+    "es": "Pagos",
+    "it": "Pagamenti"
+   },
+   "sections": [
+    {
+     "widgets": [
+      {
+       "w": "text",
+       "at": [
+        0,
+        0,
+        24,
+        4
+       ],
+       "body": {
+        "en": "An overview of who has paid what. It does not replace your bookkeeping.",
+        "pl": "Przegląd, kto ile zapłacił. Nie zastępuje księgowości.",
+        "de": "Eine Übersicht, wer was bezahlt hat. Sie ersetzt keine Buchhaltung.",
+        "es": "Un resumen de quién ha pagado qué. No sustituye a tu contabilidad.",
+        "it": "Una panoramica di chi ha pagato cosa. Non sostituisce la contabilità."
+       }
+      },
+      {
+       "w": "stat",
+       "at": [
+        0,
+        4,
+        8,
+        8
+       ],
+       "title": {
+        "en": "Owed to us",
+        "pl": "Należności",
+        "de": "Offene Beträge",
+        "es": "Nos deben",
+        "it": "Da incassare"
+       },
+       "text": {
+        "en": "Delivered, not paid",
+        "pl": "Dostarczone, niezapłacone",
+        "de": "Geliefert, nicht bezahlt",
+        "es": "Entregado y no pagado",
+        "it": "Consegnato, non pagato"
+       },
+       "table": "customers",
+       "where": [
+        [
+         "money_state",
+         "equal",
+         "owes"
+        ]
+       ],
+       "agg": [
+        "sum",
+        "owes"
+       ],
+       "good": "zero",
+       "list": [
+        "name",
+        "phone",
+        "paid",
+        "used",
+        "balance"
+       ]
+      },
+      {
+       "w": "stat",
+       "at": [
+        8,
+        4,
+        8,
+        8
+       ],
+       "title": {
+        "en": "Paid ahead",
+        "pl": "Zapłacone z góry",
+        "de": "Vorausbezahlt",
+        "es": "Pagado por adelantado",
+        "it": "Pagato in anticipo"
+       },
+       "text": {
+        "en": "For days still to come",
+        "pl": "Za przyszłe dni",
+        "de": "Für kommende Tage",
+        "es": "Por días futuros",
+        "it": "Per i giorni a venire"
+       },
+       "table": "customers",
+       "where": [
+        [
+         "balance",
+         "higher_than",
+         0
+        ]
+       ],
+       "agg": [
+        "sum",
+        "balance"
+       ],
+       "list": [
+        "name",
+        "phone",
+        "paid",
+        "used",
+        "balance"
+       ]
+      },
+      {
+       "w": "stat",
+       "at": [
+        16,
+        4,
+        8,
+        8
+       ],
+       "title": {
+        "en": "Received in 30 days",
+        "pl": "Otrzymane w 30 dni",
+        "de": "In 30 Tagen erhalten",
+        "es": "Recibido en 30 días",
+        "it": "Ricevuto in 30 giorni"
+       },
+       "text": {
+        "en": "All payments",
+        "pl": "Wszystkie wpłaty",
+        "de": "Alle Zahlungen",
+        "es": "Todos los pagos",
+        "it": "Tutti i pagamenti"
+       },
+       "table": "payments",
+       "where": [
+        [
+         "day",
+         "date_is_on_or_after",
+         "days_ago::30"
+        ]
+       ],
+       "agg": [
+        "sum",
+        "amount"
+       ]
+      }
+     ]
+    },
+    {
+     "widgets": [
+      {
+       "w": "data",
+       "at": [
+        0,
+        0,
+        24,
+        18
+       ],
+       "table": "customers",
+       "views": [
+        {
+         "as": "table",
+         "cols": [
+          "name",
+          "phone",
+          "paid",
+          "used",
+          "balance"
+         ],
+         "widths": {
+          "name": 230,
+          "phone": 160,
+          "paid": 130,
+          "used": 150,
+          "balance": 130
+         },
+         "sort": [
+          "balance"
+         ],
+         "form": false
+        }
+       ],
+       "where": [
+        [
+         "money_state",
+         "equal",
+         "owes"
+        ]
+       ]
+      }
+     ],
+     "title": {
+      "en": "Customers who owe",
+      "pl": "Klienci z zaległością",
+      "de": "Offene Konten",
+      "es": "Clientes que deben",
+      "it": "Clienti in debito"
+     },
+     "icon": "AlarmClock"
+    },
+    {
+     "widgets": [
+      {
+       "w": "data",
+       "at": [
+        0,
+        0,
+        24,
+        40
+       ],
+       "table": "payments",
+       "views": [
+        {
+         "as": "table",
+         "cols": [
+          "day",
+          "name",
+          "amount",
+          "way",
+          "customer"
+         ],
+         "widths": {
+          "day": 120,
+          "name": 220,
+          "amount": 130,
+          "way": 120,
+          "customer": 220
+         },
+         "sort": [
+          "-day"
+         ]
+        }
+       ]
+      }
+     ],
+     "title": {
+      "en": "Payments",
+      "pl": "Wpłaty",
+      "de": "Zahlungen",
+      "es": "Pagos",
+      "it": "Pagamenti"
+     },
+     "icon": "Receipt"
+    }
+   ]
+  },
+  {
+   "key": "events",
+   "menu": "people",
+   "icon": "PartyPopper",
+   "label": {
+    "en": "Events",
+    "pl": "Przyjęcia",
+    "de": "Veranstaltungen",
+    "es": "Eventos",
+    "it": "Eventi"
+   },
+   "sections": [
+    {
+     "widgets": [
+      {
+       "w": "image",
+       "at": [
+        0,
+        0,
+        10,
+        18
+       ],
+       "file": "{{file:event-buffet.jpg}}",
+       "fit": "cover",
+       "alt": {
+        "en": "A buffet on a long wooden table",
+        "pl": "Bufet na długim drewnianym stole",
+        "de": "Ein Büfett auf einem langen Holztisch",
+        "es": "Un bufé en una mesa larga de madera",
+        "it": "Un buffet su un lungo tavolo di legno"
+       }
+      },
+      {
+       "w": "stat",
+       "at": [
+        10,
+        0,
+        7,
+        9
+       ],
+       "title": {
+        "en": "Confirmed events",
+        "pl": "Potwierdzone",
+        "de": "Bestätigt",
+        "es": "Confirmados",
+        "it": "Confermati"
+       },
+       "text": {
+        "en": "Still to come",
+        "pl": "Przed nami",
+        "de": "Stehen noch bevor",
+        "es": "Por celebrar",
+        "it": "Ancora da fare"
+       },
+       "table": "events",
+       "where": [
+        [
+         "status",
+         "equal",
+         "confirmed"
+        ]
+       ]
+      },
+      {
+       "w": "stat",
+       "at": [
+        17,
+        0,
+        7,
+        9
+       ],
+       "title": {
+        "en": "Their value",
+        "pl": "Ich wartość",
+        "de": "Ihr Wert",
+        "es": "Su valor",
+        "it": "Il loro valore"
+       },
+       "text": {
+        "en": "Guests × price",
+        "pl": "Goście × cena",
+        "de": "Gäste × Preis",
+        "es": "Invitados × precio",
+        "it": "Ospiti × prezzo"
+       },
+       "table": "events",
+       "where": [
+        [
+         "status",
+         "equal",
+         "confirmed"
+        ]
+       ],
+       "agg": [
+        "sum",
+        "total"
+       ]
+      },
+      {
+       "w": "stat",
+       "at": [
+        10,
+        9,
+        14,
+        9
+       ],
+       "title": {
+        "en": "Open enquiries and offers",
+        "pl": "Otwarte zapytania i oferty",
+        "de": "Offene Anfragen und Angebote",
+        "es": "Consultas y ofertas abiertas",
+        "it": "Richieste e offerte aperte"
+       },
+       "text": {
+        "en": "Waiting for an answer",
+        "pl": "Czekają na odpowiedź",
+        "de": "Warten auf Antwort",
+        "es": "Esperan respuesta",
+        "it": "In attesa di risposta"
+       },
+       "table": "events",
+       "where": [
+        {
+         "any": [
+          [
+           "status",
+           "equal",
+           "enquiry"
+          ],
+          [
+           "status",
+           "equal",
+           "offer"
+          ]
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "widgets": [
+      {
+       "w": "data",
+       "at": [
+        0,
+        0,
+        24,
+        46
+       ],
+       "table": "events",
+       "views": [
+        {
+         "as": "kanban",
+         "name": {
+          "en": "Board",
+          "pl": "Tablica",
+          "de": "Board",
+          "es": "Tablero",
+          "it": "Bacheca"
+         },
+         "main": "name",
+         "more": [
+          "at",
+          "guests",
+          "total"
+         ],
+         "stack": "status",
+         "sort": [
+          "at"
+         ],
+         "actions": [
+          {
+           "label": {
+            "en": "Confirm",
+            "pl": "Potwierdź",
+            "de": "Bestätigen",
+            "es": "Confirmar",
+            "it": "Conferma"
+           },
+           "icon": "Check",
+           "set": {
+            "status": "confirmed"
+           }
+          }
+         ]
+        },
+        {
+         "as": "calendar",
+         "name": {
+          "en": "Calendar",
+          "pl": "Kalendarz",
+          "de": "Kalender",
+          "es": "Calendario",
+          "it": "Calendario"
+         },
+         "start": "at",
+         "shows": "name",
+         "color": "status",
+         "scale": "month",
+         "weekend": "show"
+        },
+        {
+         "as": "table",
+         "name": {
+          "en": "Table",
+          "pl": "Tabela",
+          "de": "Tabelle",
+          "es": "Tabla",
+          "it": "Tabella"
+         },
+         "cols": [
+          "at",
+          "name",
+          "customer",
+          "guests",
+          "status",
+          "dishes",
+          "total"
+         ],
+         "widths": {
+          "at": 145,
+          "name": 190,
+          "customer": 180,
+          "guests": 80,
+          "status": 125,
+          "dishes": 260,
+          "total": 110
+         },
+         "sort": [
+          "at"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "key": "packing",
+   "menu": "delivery",
+   "icon": "Package",
+   "label": {
+    "en": "Packing",
+    "pl": "Pakowanie",
+    "de": "Packen",
+    "es": "Preparar bolsas",
+    "it": "Preparazione"
+   },
+   "sections": [
+    {
+     "widgets": [
+      {
+       "w": "image",
+       "at": [
+        0,
+        0,
+        10,
+        14
+       ],
+       "file": "{{file:kitchen-boxes.jpg}}",
+       "fit": "cover",
+       "alt": {
+        "en": "Meal boxes in rows on a steel table",
+        "pl": "Pudełka z jedzeniem na stalowym stole",
+        "de": "Essensboxen in Reihen auf einem Stahltisch",
+        "es": "Cajas de comida en filas sobre una mesa de acero",
+        "it": "Scatole di pasti in fila su un tavolo d’acciaio"
+       }
+      },
+      {
+       "w": "stat",
+       "at": [
+        10,
+        0,
+        7,
+        14
+       ],
+       "title": {
+        "en": "Bags tomorrow",
+        "pl": "Torby na jutro",
+        "de": "Taschen morgen",
+        "es": "Bolsas mañana",
+        "it": "Borse domani"
+       },
+       "text": {
+        "en": "One bag per order",
+        "pl": "Jedna torba na zamówienie",
+        "de": "Eine Tasche pro Bestellung",
+        "es": "Una bolsa por pedido",
+        "it": "Una borsa per ordine"
+       },
+       "table": "orders",
+       "where": [
+        [
+         "tomorrow_n",
+         "higher_than",
+         0
+        ]
+       ],
+       "list": [
+        "stop",
+        "customer",
+        "line",
+        "portions",
+        "leave_out"
+       ]
+      },
+      {
+       "w": "stat",
+       "at": [
+        17,
+        0,
+        7,
+        14
+       ],
+       "title": {
+        "en": "Stops tomorrow",
+        "pl": "Przystanki jutro",
+        "de": "Stopps morgen",
+        "es": "Paradas mañana",
+        "it": "Tappe domani"
+       },
+       "text": {
+        "en": "On three rounds",
+        "pl": "Na trzech trasach",
+        "de": "Auf drei Touren",
+        "es": "En tres rutas",
+        "it": "In tre giri"
+       },
+       "table": "customers",
+       "where": [
+        [
+         "tomorrow_n",
+         "higher_than",
+         0
+        ]
+       ],
+       "list": [
+        "stop",
+        "name",
+        "address",
+        "tomorrow_n",
+        "driver"
+       ]
+      }
+     ]
+    },
+    {
+     "widgets": [
+      {
+       "w": "data",
+       "at": [
+        0,
+        0,
+        24,
+        58
+       ],
+       "table": "orders",
+       "views": [
+        {
+         "as": "table",
+         "cols": [
+          "stop",
+          "customer",
+          "name",
+          "line",
+          "tomorrow_n",
+          "leave_out"
+         ],
+         "widths": {
+          "stop": 85,
+          "customer": 220,
+          "name": 140,
+          "line": 120,
+          "tomorrow_n": 145,
+          "leave_out": 160
+         },
+         "sort": [
+          "stop",
+          "line"
+         ],
+         "form": false,
+         "print": {
+          "en": "Packing list for tomorrow",
+          "pl": "Lista pakowania na jutro",
+          "de": "Packliste für morgen",
+          "es": "Lista de bolsas para mañana",
+          "it": "Lista borse per domani"
+         },
+         "tabs": [
+          {
+           "id": "north",
+           "label": {
+            "en": "North round",
+            "pl": "Trasa północna",
+            "de": "Nordtour",
+            "es": "Ruta norte",
+            "it": "Giro nord"
+           },
+           "icon": "Truck",
+           "where": [
+            [
+             "stop",
+             "higher_than",
+             100
+            ],
+            [
+             "stop",
+             "lower_than",
+             200
+            ]
+           ]
+          },
+          {
+           "id": "river",
+           "label": {
+            "en": "River round",
+            "pl": "Trasa nad rzeką",
+            "de": "Flusstour",
+            "es": "Ruta del río",
+            "it": "Giro del fiume"
+           },
+           "icon": "Truck",
+           "where": [
+            [
+             "stop",
+             "higher_than",
+             200
+            ],
+            [
+             "stop",
+             "lower_than",
+             300
+            ]
+           ]
+          },
+          {
+           "id": "hill",
+           "label": {
+            "en": "Hill round",
+            "pl": "Trasa na wzgórzu",
+            "de": "Hügeltour",
+            "es": "Ruta de la colina",
+            "it": "Giro della collina"
+           },
+           "icon": "Truck",
+           "where": [
+            [
+             "stop",
+             "higher_than",
+             300
+            ],
+            [
+             "stop",
+             "lower_than",
+             400
+            ]
+           ]
+          }
+         ]
+        }
+       ],
+       "where": [
+        [
+         "tomorrow_n",
+         "higher_than",
+         0
+        ]
+       ]
+      }
+     ],
+     "title": {
+      "en": "In the order of the stops",
+      "pl": "W kolejności przystanków",
+      "de": "In der Reihenfolge der Stopps",
+      "es": "En el orden de las paradas",
+      "it": "Nell’ordine delle tappe"
+     },
+     "icon": "ListOrdered"
+    }
+   ]
+  },
+  {
+   "key": "round",
+   "menu": "delivery",
+   "icon": "Truck",
+   "label": {
+    "en": "Rounds today",
+    "pl": "Trasy dziś",
+    "de": "Touren heute",
+    "es": "Rutas de hoy",
+    "it": "Giri di oggi"
+   },
+   "sections": [
+    {
+     "widgets": [
+      {
+       "w": "stat",
+       "at": [
+        0,
+        0,
+        12,
+        8
+       ],
+       "title": {
+        "en": "Stops to do",
+        "pl": "Do odwiedzenia",
+        "de": "Offene Stopps",
+        "es": "Paradas pendientes",
+        "it": "Tappe da fare"
+       },
+       "text": {
+        "en": "Today",
+        "pl": "Dziś",
+        "de": "Heute",
+        "es": "Hoy",
+        "it": "Oggi"
+       },
+       "table": "customers",
+       "where": [
+        [
+         "today_n",
+         "higher_than",
+         0
+        ],
+        {
+         "any": [
+          [
+           "delivered",
+           "empty"
+          ],
+          [
+           "delivered",
+           "date_is_before",
+           "today"
+          ]
+         ]
+        }
+       ],
+       "list": [
+        "stop",
+        "name",
+        "address",
+        "phone",
+        "driver"
+       ]
+      },
+      {
+       "w": "stat",
+       "at": [
+        12,
+        0,
+        12,
+        8
+       ],
+       "title": {
+        "en": "Delivered",
+        "pl": "Dostarczone",
+        "de": "Geliefert",
+        "es": "Entregadas",
+        "it": "Consegnate"
+       },
+       "text": {
+        "en": "Today",
+        "pl": "Dziś",
+        "de": "Heute",
+        "es": "Hoy",
+        "it": "Oggi"
+       },
+       "table": "customers",
+       "where": [
+        [
+         "today_n",
+         "higher_than",
+         0
+        ],
+        [
+         "delivered",
+         "date_is",
+         "today"
+        ]
+       ],
+       "list": [
+        "stop",
+        "name",
+        "address",
+        "phone",
+        "driver"
+       ]
+      }
+     ]
+    },
+    {
+     "widgets": [
+      {
+       "w": "data",
+       "at": [
+        0,
+        0,
+        24,
+        60
+       ],
+       "table": "customers",
+       "views": [
+        {
+         "as": "list",
+         "name": {
+          "en": "Cards",
+          "pl": "Karty",
+          "de": "Karten",
+          "es": "Tarjetas",
+          "it": "Schede"
+         },
+         "main": "name",
+         "more": [
+          "stop",
+          "address",
+          "delivered",
+          "today_n",
+          "phone",
+          "note"
+         ],
+         "sort": [
+          "stop"
+         ],
+         "height": 640,
+         "tabs": [
+          {
+           "id": "mine",
+           "label": {
+            "en": "My round",
+            "pl": "Moja trasa",
+            "de": "Meine Tour",
+            "es": "Mi ruta",
+            "it": "Il mio giro"
+           },
+           "icon": "User",
+           "where": [
+            [
+             "driver",
+             "me"
+            ]
+           ]
+          },
+          {
+           "id": "north",
+           "label": {
+            "en": "North round",
+            "pl": "Trasa północna",
+            "de": "Nordtour",
+            "es": "Ruta norte",
+            "it": "Giro nord"
+           },
+           "icon": "Truck",
+           "where": [
+            [
+             "round",
+             "equal",
+             "north"
+            ]
+           ]
+          },
+          {
+           "id": "river",
+           "label": {
+            "en": "River round",
+            "pl": "Trasa nad rzeką",
+            "de": "Flusstour",
+            "es": "Ruta del río",
+            "it": "Giro del fiume"
+           },
+           "icon": "Truck",
+           "where": [
+            [
+             "round",
+             "equal",
+             "river"
+            ]
+           ]
+          },
+          {
+           "id": "hill",
+           "label": {
+            "en": "Hill round",
+            "pl": "Trasa na wzgórzu",
+            "de": "Hügeltour",
+            "es": "Ruta de la colina",
+            "it": "Giro della collina"
+           },
+           "icon": "Truck",
+           "where": [
+            [
+             "round",
+             "equal",
+             "hill"
+            ]
+           ]
+          }
+         ]
+        },
+        {
+         "as": "table",
+         "name": {
+          "en": "Table",
+          "pl": "Tabela",
+          "de": "Tabelle",
+          "es": "Tabla",
+          "it": "Tabella"
+         },
+         "cols": [
+          "stop",
+          "name",
+          "address",
+          "note",
+          "today_n",
+          "phone",
+          "delivered",
+          "driver"
+         ],
+         "widths": {
+          "stop": 85,
+          "name": 185,
+          "address": 180,
+          "note": 240,
+          "today_n": 125,
+          "phone": 150,
+          "delivered": 150,
+          "driver": 120
+         },
+         "sort": [
+          "stop"
+         ],
+         "form": false,
+         "tabs": [
+          {
+           "id": "north",
+           "label": {
+            "en": "North round",
+            "pl": "Trasa północna",
+            "de": "Nordtour",
+            "es": "Ruta norte",
+            "it": "Giro nord"
+           },
+           "icon": "Truck",
+           "where": [
+            [
+             "round",
+             "equal",
+             "north"
+            ]
+           ]
+          },
+          {
+           "id": "river",
+           "label": {
+            "en": "River round",
+            "pl": "Trasa nad rzeką",
+            "de": "Flusstour",
+            "es": "Ruta del río",
+            "it": "Giro del fiume"
+           },
+           "icon": "Truck",
+           "where": [
+            [
+             "round",
+             "equal",
+             "river"
+            ]
+           ]
+          },
+          {
+           "id": "hill",
+           "label": {
+            "en": "Hill round",
+            "pl": "Trasa na wzgórzu",
+            "de": "Hügeltour",
+            "es": "Ruta de la colina",
+            "it": "Giro della collina"
+           },
+           "icon": "Truck",
+           "where": [
+            [
+             "round",
+             "equal",
+             "hill"
+            ]
+           ]
+          }
+         ]
+        }
+       ],
+       "where": [
+        [
+         "today_n",
+         "higher_than",
+         0
+        ]
+       ]
+      }
+     ],
+     "title": {
+      "en": "Stop by stop",
+      "pl": "Przystanek po przystanku",
+      "de": "Stopp für Stopp",
+      "es": "Parada a parada",
+      "it": "Tappa per tappa"
+     },
+     "text": {
+      "en": "Open a stop and press Delivered.",
+      "pl": "Otwórz przystanek i naciśnij Dostarczone.",
+      "de": "Öffne einen Stopp und drücke Geliefert.",
+      "es": "Abre una parada y pulsa Entregado.",
+      "it": "Apri una tappa e premi Consegnato."
+     },
+     "icon": "MapPin"
+    }
+   ]
+  },
+  {
+   "key": "figures",
+   "menu": "manage",
+   "icon": "ChartColumn",
+   "label": {
+    "en": "Figures",
+    "pl": "Liczby",
+    "de": "Zahlen",
+    "es": "Cifras",
+    "it": "Numeri"
+   },
+   "sections": [
+    {
+     "widgets": [
+      {
+       "w": "stat",
+       "at": [
+        0,
+        0,
+        8,
+        8
+       ],
+       "title": {
+        "en": "Portions in 7 days",
+        "pl": "Porcje w 7 dni",
+        "de": "Portionen in 7 Tagen",
+        "es": "Raciones en 7 días",
+        "it": "Porzioni in 7 giorni"
+       },
+       "text": {
+        "en": "Kitchen diary",
+        "pl": "Dziennik kuchni",
+        "de": "Küchentagebuch",
+        "es": "Diario de cocina",
+        "it": "Diario di cucina"
+       },
+       "table": "diary",
+       "where": [
+        [
+         "day",
+         "date_is_on_or_after",
+         "days_ago::7"
+        ]
+       ],
+       "agg": [
+        "sum",
+        "cooked"
+       ]
+      },
+      {
+       "w": "stat",
+       "at": [
+        8,
+        0,
+        8,
+        8
+       ],
+       "title": {
+        "en": "Left over",
+        "pl": "Zostało",
+        "de": "Übrig",
+        "es": "Sobrantes",
+        "it": "Avanzate"
+       },
+       "text": {
+        "en": "Portions in 7 days",
+        "pl": "Porcje w 7 dni",
+        "de": "Portionen in 7 Tagen",
+        "es": "Raciones en 7 días",
+        "it": "Porzioni in 7 giorni"
+       },
+       "table": "diary",
+       "where": [
+        [
+         "day",
+         "date_is_on_or_after",
+         "days_ago::7"
+        ]
+       ],
+       "agg": [
+        "sum",
+        "left"
+       ]
+      },
+      {
+       "w": "stat",
+       "at": [
+        16,
+        0,
+        8,
+        8
+       ],
+       "title": {
+        "en": "Food cost tomorrow",
+        "pl": "Koszt jedzenia jutro",
+        "de": "Warenkosten morgen",
+        "es": "Coste de comida mañana",
+        "it": "Costo del cibo domani"
+       },
+       "text": {
+        "en": "Portions × cost",
+        "pl": "Porcje × koszt",
+        "de": "Portionen × Kosten",
+        "es": "Raciones × coste",
+        "it": "Porzioni × costo"
+       },
+       "table": "dishes",
+       "where": [
+        [
+         "tomorrow_n",
+         "higher_than",
+         0
+        ]
+       ],
+       "agg": [
+        "sum",
+        "cost_tomorrow"
+       ],
+       "list": [
+        "name",
+        "tomorrow_n",
+        "cost",
+        "cost_tomorrow"
+       ]
+      }
+     ]
+    },
+    {
+     "widgets": [
+      {
+       "w": "chart",
+       "at": [
+        0,
+        0,
+        24,
+        30
+       ],
+       "table": "diary",
+       "kind": "bar",
+       "title": {
+        "en": "Portions cooked per day",
+        "pl": "Porcje ugotowane dziennie",
+        "de": "Gekochte Portionen pro Tag",
+        "es": "Raciones cocinadas al día",
+        "it": "Porzioni cucinate al giorno"
+       },
+       "x": "day",
+       "bucket": "day",
+       "y": [
+        "sum",
+        "cooked"
+       ]
+      },
+      {
+       "w": "chart",
+       "at": [
+        0,
+        30,
+        12,
+        30
+       ],
+       "table": "lines",
+       "kind": "donut",
+       "title": {
+        "en": "Portions today by line",
+        "pl": "Porcje dziś według linii",
+        "de": "Portionen heute je Linie",
+        "es": "Raciones de hoy por línea",
+        "it": "Porzioni di oggi per linea"
+       },
+       "x": "name",
+       "y": [
+        "sum",
+        "today_n"
+       ]
+      },
+      {
+       "w": "chart",
+       "at": [
+        12,
+        30,
+        12,
+        30
+       ],
+       "table": "payments",
+       "kind": "bar",
+       "title": {
+        "en": "Money received per week",
+        "pl": "Wpływy w tygodniach",
+        "de": "Zahlungseingang pro Woche",
+        "es": "Dinero recibido por semana",
+        "it": "Incassi a settimana"
+       },
+       "x": "day",
+       "bucket": "week",
+       "y": [
+        "sum",
+        "amount"
+       ]
+      }
+     ]
+    },
+    {
+     "widgets": [
+      {
+       "w": "data",
+       "at": [
+        0,
+        0,
+        24,
+        36
+       ],
+       "table": "diary",
+       "views": [
+        {
+         "as": "table",
+         "cols": [
+          "day",
+          "cooked",
+          "left",
+          "share"
+         ],
+         "widths": {
+          "day": 120,
+          "cooked": 170,
+          "left": 120,
+          "share": 130
+         },
+         "sort": [
+          "-day"
+         ]
+        }
+       ]
+      }
+     ],
+     "title": {
+      "en": "Kitchen diary",
+      "pl": "Dziennik kuchni",
+      "de": "Küchentagebuch",
+      "es": "Diario de cocina",
+      "it": "Diario di cucina"
+     },
+     "icon": "BookOpen"
+    },
+    {
+     "widgets": [
+      {
+       "w": "data",
+       "at": [
+        0,
+        0,
+        24,
+        24
+       ],
+       "table": "team",
+       "views": [
+        {
+         "as": "table",
+         "cols": [
+          "name",
+          "role",
+          "phone",
+          "email"
+         ],
+         "sort": [
+          "name"
+         ]
+        }
+       ]
+      }
+     ],
+     "title": {
+      "en": "Team",
+      "pl": "Zespół",
+      "de": "Team",
+      "es": "Equipo",
+      "it": "Team"
+     },
+     "icon": "Users",
+     "closed": true
+    }
+   ]
+  }
+ ],
+ "cards": [
+  {
+   "table": "orders",
+   "name": {
+    "en": "Order",
+    "pl": "Zamówienie",
+    "de": "Bestellung",
+    "es": "Pedido",
+    "it": "Ordine"
+   },
+   "header": [
+    "name",
+    "customer",
+    "state"
+   ],
+   "sections": [
+    {
+     "title": {
+      "en": "Order",
+      "pl": "Zamówienie",
+      "de": "Bestellung",
+      "es": "Pedido",
+      "it": "Ordine"
+     },
+     "icon": "ClipboardList",
+     "color": "green",
+     "body": [
+      [
+       "line",
+       8
+      ],
+      [
+       "portions",
+       8
+      ],
+      [
+       "days",
+       8
+      ],
+      [
+       "start",
+       8
+      ],
+      [
+       "end",
+       8
+      ],
+      [
+       "left",
+       8
+      ],
+      [
+       "leave_out",
+       8
+      ],
+      [
+       "tomorrow_n",
+       8
+      ],
+      [
+       "length",
+       8
+      ],
+      {
+       "buttons": [
+        {
+         "label": {
+          "en": "Extend by 1 week",
+          "pl": "Przedłuż o 1 tydzień",
+          "de": "Um 1 Woche verlängern",
+          "es": "Ampliar 1 semana",
+          "it": "Prolunga di 1 settimana"
+         },
+         "icon": "CalendarPlus",
+         "color": "blue",
+         "set": {
+          "end": "+1w"
+         }
+        },
+        {
+         "label": {
+          "en": "Extend by 2 weeks",
+          "pl": "Przedłuż o 2 tygodnie",
+          "de": "Um 2 Wochen verlängern",
+          "es": "Ampliar 2 semanas",
+          "it": "Prolunga di 2 settimane"
+         },
+         "icon": "CalendarPlus",
+         "color": "blue",
+         "set": {
+          "end": "+2w"
+         }
+        },
+        {
+         "label": {
+          "en": "Extend by 4 weeks",
+          "pl": "Przedłuż o 4 tygodnie",
+          "de": "Um 4 Wochen verlängern",
+          "es": "Ampliar 4 semanas",
+          "it": "Prolunga di 4 settimane"
+         },
+         "icon": "CalendarPlus",
+         "color": "blue",
+         "set": {
+          "end": "+4w"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "title": {
+      "en": "Skipped days",
+      "pl": "Dni przerwy",
+      "de": "Ausgelassene Tage",
+      "es": "Días sin entrega",
+      "it": "Giorni saltati"
+     },
+     "icon": "CalendarX",
+     "color": "amber",
+     "body": [
+      {
+       "buttons": [
+        {
+         "label": {
+          "en": "Skip a day",
+          "pl": "Pomiń dzień",
+          "de": "Einen Tag auslassen",
+          "es": "Saltar un día",
+          "it": "Salta un giorno"
+         },
+         "icon": "CalendarX",
+         "color": "amber",
+         "form": "skips"
+        }
+       ]
+      },
+      {
+       "linked": "skips",
+       "columns": [
+        "day",
+        "name"
+       ],
+       "sort": {
+        "field": "day",
+        "desc": false
+       },
+       "h": 12
+      }
+     ]
+    },
+    {
+     "title": {
+      "en": "Money",
+      "pl": "Finanse",
+      "de": "Geld",
+      "es": "Dinero",
+      "it": "Soldi"
+     },
+     "icon": "Receipt",
+     "color": "blue",
+     "body": [
+      [
+       "price",
+       8
+      ],
+      [
+       "value",
+       8
+      ],
+      [
+       "used",
+       8
+      ]
+     ]
+    },
+    {
+     "title": {
+      "en": "History",
+      "pl": "Historia",
+      "de": "Verlauf",
+      "es": "Historial",
+      "it": "Cronologia"
+     },
+     "icon": "RotateCcw",
+     "color": "slate",
+     "collapsed": true,
+     "body": [
+      {
+       "history": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "table": "customers",
+   "name": {
+    "en": "Customer",
+    "pl": "Klient",
+    "de": "Kunde",
+    "es": "Cliente",
+    "it": "Cliente"
+   },
+   "header": [
+    "name",
+    "money_state",
+    "until"
+   ],
+   "sections": [
+    {
+     "title": {
+      "en": "Orders",
+      "pl": "Zamówienia",
+      "de": "Bestellungen",
+      "es": "Pedidos",
+      "it": "Ordini"
+     },
+     "icon": "ClipboardList",
+     "color": "green",
+     "body": [
+      {
+       "buttons": [
+        {
+         "label": {
+          "en": "New order",
+          "pl": "Nowe zamówienie",
+          "de": "Neue Bestellung",
+          "es": "Nuevo pedido",
+          "it": "Nuovo ordine"
+         },
+         "icon": "Plus",
+         "color": "green",
+         "form": "orders"
+        },
+        {
+         "label": {
+          "en": "Add payment",
+          "pl": "Dodaj wpłatę",
+          "de": "Zahlung hinzufügen",
+          "es": "Añadir pago",
+          "it": "Aggiungi pagamento"
+         },
+         "icon": "Receipt",
+         "color": "blue",
+         "form": "payments"
+        }
+       ]
+      },
+      {
+       "linked": "orders",
+       "columns": [
+        "name",
+        "portions",
+        "start",
+        "end",
+        "state"
+       ],
+       "sort": {
+        "field": "start",
+        "desc": true
+       },
+       "h": 14
+      }
+     ]
+    },
+    {
+     "title": {
+      "en": "Delivery",
+      "pl": "Dostawa",
+      "de": "Lieferung",
+      "es": "Entrega",
+      "it": "Consegna"
+     },
+     "icon": "Truck",
+     "color": "amber",
+     "body": [
+      [
+       "address",
+       12
+      ],
+      [
+       "phone",
+       12
+      ],
+      [
+       "note",
+       24
+      ],
+      [
+       "round",
+       8
+      ],
+      [
+       "stop",
+       8
+      ],
+      [
+       "driver",
+       8
+      ],
+      [
+       "delivered",
+       24
+      ],
+      {
+       "buttons": [
+        {
+         "label": {
+          "en": "Delivered",
+          "pl": "Dostarczone",
+          "de": "Geliefert",
+          "es": "Entregado",
+          "it": "Consegnato"
+         },
+         "icon": "Check",
+         "color": "green",
+         "set": {
+          "delivered": "@today"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "title": {
+      "en": "Money",
+      "pl": "Finanse",
+      "de": "Geld",
+      "es": "Dinero",
+      "it": "Soldi"
+     },
+     "icon": "Receipt",
+     "color": "blue",
+     "body": [
+      [
+       "paid",
+       8
+      ],
+      [
+       "used",
+       8
+      ],
+      [
+       "balance",
+       8
+      ],
+      {
+       "linked": "payments",
+       "columns": [
+        "day",
+        "amount",
+        "way"
+       ],
+       "sort": {
+        "field": "day",
+        "desc": true
+       },
+       "h": 12
+      }
+     ]
+    },
+    {
+     "title": {
+      "en": "Contact",
+      "pl": "Kontakt",
+      "de": "Kontakt",
+      "es": "Contacto",
+      "it": "Contatto"
+     },
+     "icon": "User",
+     "color": "slate",
+     "collapsed": true,
+     "body": [
+      [
+       "kind",
+       12
+      ],
+      [
+       "email",
+       12
+      ]
+     ]
+    },
+    {
+     "title": {
+      "en": "Events",
+      "pl": "Przyjęcia",
+      "de": "Veranstaltungen",
+      "es": "Eventos",
+      "it": "Eventi"
+     },
+     "icon": "PartyPopper",
+     "color": "purple",
+     "collapsed": true,
+     "body": [
+      {
+       "linked": "events",
+       "columns": [
+        "name",
+        "at",
+        "guests",
+        "status"
+       ],
+       "sort": {
+        "field": "at",
+        "desc": true
+       },
+       "h": 10
+      }
+     ]
+    },
+    {
+     "title": {
+      "en": "History",
+      "pl": "Historia",
+      "de": "Verlauf",
+      "es": "Historial",
+      "it": "Cronologia"
+     },
+     "icon": "RotateCcw",
+     "color": "slate",
+     "collapsed": true,
+     "body": [
+      {
+       "history": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "table": "dishes",
+   "name": {
+    "en": "Dish",
+    "pl": "Danie",
+    "de": "Gericht",
+    "es": "Plato",
+    "it": "Piatto"
+   },
+   "header": [
+    "name",
+    "course",
+    "kind"
+   ],
+   "sections": [
+    {
+     "title": {
+      "en": "Dish",
+      "pl": "Danie",
+      "de": "Gericht",
+      "es": "Plato",
+      "it": "Piatto"
+     },
+     "icon": "Utensils",
+     "color": "green",
+     "body": [
+      [
+       "photo",
+       12,
+       20
+      ],
+      [
+       "description",
+       12,
+       8
+      ],
+      [
+       "contains",
+       12
+      ],
+      [
+       "tomorrow_n",
+       6
+      ],
+      [
+       "times",
+       6
+      ],
+      [
+       "cost",
+       12
+      ]
+     ]
+    },
+    {
+     "title": {
+      "en": "Menu",
+      "pl": "Menu",
+      "de": "Speiseplan",
+      "es": "Menú",
+      "it": "Menù"
+     },
+     "icon": "CalendarDays",
+     "color": "orange",
+     "collapsed": true,
+     "body": [
+      {
+       "linked": "menu",
+       "columns": [
+        "day",
+        "line",
+        "course",
+        "tomorrow_n"
+       ],
+       "sort": {
+        "field": "day",
+        "desc": false
+       },
+       "h": 18
+      }
+     ]
+    },
+    {
+     "title": {
+      "en": "History",
+      "pl": "Historia",
+      "de": "Verlauf",
+      "es": "Historial",
+      "it": "Cronologia"
+     },
+     "icon": "RotateCcw",
+     "color": "slate",
+     "collapsed": true,
+     "body": [
+      {
+       "history": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "table": "menu",
+   "name": {
+    "en": "Menu",
+    "pl": "Menu",
+    "de": "Speiseplan",
+    "es": "Menú",
+    "it": "Menù"
+   },
+   "header": [
+    "name",
+    "day",
+    "line"
+   ],
+   "sections": [
+    {
+     "title": {
+      "en": "Menu",
+      "pl": "Menu",
+      "de": "Speiseplan",
+      "es": "Menú",
+      "it": "Menù"
+     },
+     "icon": "CalendarDays",
+     "color": "orange",
+     "body": [
+      [
+       "photo",
+       12,
+       20
+      ],
+      [
+       "day",
+       12
+      ],
+      [
+       "line",
+       12
+      ],
+      [
+       "course",
+       12
+      ],
+      [
+       "dish",
+       12
+      ],
+      [
+       "tomorrow_n",
+       12
+      ]
+     ]
+    },
+    {
+     "title": {
+      "en": "History",
+      "pl": "Historia",
+      "de": "Verlauf",
+      "es": "Historial",
+      "it": "Cronologia"
+     },
+     "icon": "RotateCcw",
+     "color": "slate",
+     "collapsed": true,
+     "body": [
+      {
+       "history": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "table": "lines",
+   "name": {
+    "en": "Menu line",
+    "pl": "Linia menu",
+    "de": "Menülinie",
+    "es": "Línea de menú",
+    "it": "Linea di menù"
+   },
+   "header": [
+    "name",
+    "tomorrow_n",
+    "today_n"
+   ],
+   "sections": [
+    {
+     "title": {
+      "en": "Menu line",
+      "pl": "Linia menu",
+      "de": "Menülinie",
+      "es": "Línea de menú",
+      "it": "Linea di menù"
+     },
+     "icon": "Layers",
+     "color": "green",
+     "body": [
+      [
+       "description",
+       24,
+       8
+      ],
+      [
+       "price",
+       8
+      ],
+      [
+       "today_n",
+       8
+      ],
+      [
+       "tomorrow_n",
+       8
+      ]
+     ]
+    },
+    {
+     "title": {
+      "en": "Orders",
+      "pl": "Zamówienia",
+      "de": "Bestellungen",
+      "es": "Pedidos",
+      "it": "Ordini"
+     },
+     "icon": "ClipboardList",
+     "color": "blue",
+     "body": [
+      {
+       "linked": "orders",
+       "columns": [
+        "name",
+        "customer",
+        "portions",
+        "end",
+        "state"
+       ],
+       "sort": {
+        "field": "end",
+        "desc": true
+       },
+       "h": 20
+      }
+     ]
+    },
+    {
+     "title": {
+      "en": "History",
+      "pl": "Historia",
+      "de": "Verlauf",
+      "es": "Historial",
+      "it": "Cronologia"
+     },
+     "icon": "RotateCcw",
+     "color": "slate",
+     "collapsed": true,
+     "body": [
+      {
+       "history": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "table": "events",
+   "name": {
+    "en": "Event",
+    "pl": "Przyjęcie",
+    "de": "Veranstaltung",
+    "es": "Evento",
+    "it": "Evento"
+   },
+   "header": [
+    "name",
+    "at",
+    "status"
+   ],
+   "print": {
+    "title": {
+     "en": "Event",
+     "pl": "Przyjęcie",
+     "de": "Veranstaltung",
+     "es": "Evento",
+     "it": "Evento"
+    },
+    "filename": "{record}"
+   },
+   "sections": [
+    {
+     "title": {
+      "en": "Event",
+      "pl": "Przyjęcie",
+      "de": "Veranstaltung",
+      "es": "Evento",
+      "it": "Evento"
+     },
+     "icon": "PartyPopper",
+     "color": "purple",
+     "body": [
+      {
+       "stages": "status"
+      },
+      {
+       "buttons": [
+        {
+         "label": {
+          "en": "Confirm",
+          "pl": "Potwierdź",
+          "de": "Bestätigen",
+          "es": "Confirmar",
+          "it": "Conferma"
+         },
+         "icon": "Check",
+         "color": "green",
+         "set": {
+          "status": "confirmed"
+         }
+        },
+        {
+         "label": {
+          "en": "Done",
+          "pl": "Zakończone",
+          "de": "Erledigt",
+          "es": "Hecho",
+          "it": "Concluso"
+         },
+         "icon": "CircleCheck",
+         "color": "slate",
+         "set": {
+          "status": "done"
+         }
+        }
+       ]
+      },
+      [
+       "customer",
+       12
+      ],
+      [
+       "guests",
+       12
+      ],
+      [
+       "at",
+       12
+      ],
+      [
+       "place",
+       12
+      ],
+      [
+       "dishes",
+       24
+      ]
+     ]
+    },
+    {
+     "title": {
+      "en": "Money",
+      "pl": "Finanse",
+      "de": "Geld",
+      "es": "Dinero",
+      "it": "Soldi"
+     },
+     "icon": "Receipt",
+     "color": "blue",
+     "body": [
+      [
+       "price",
+       12
+      ],
+      [
+       "total",
+       12
+      ]
+     ]
+    },
+    {
+     "title": {
+      "en": "History",
+      "pl": "Historia",
+      "de": "Verlauf",
+      "es": "Historial",
+      "it": "Cronologia"
+     },
+     "icon": "RotateCcw",
+     "color": "slate",
+     "collapsed": true,
+     "body": [
+      {
+       "history": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "table": "payments",
+   "name": {
+    "en": "Payment",
+    "pl": "Wpłata",
+    "de": "Zahlung",
+    "es": "Pago",
+    "it": "Pagamento"
+   },
+   "header": [
+    "name",
+    "day",
+    "amount"
+   ],
+   "sections": [
+    {
+     "title": {
+      "en": "Payment",
+      "pl": "Wpłata",
+      "de": "Zahlung",
+      "es": "Pago",
+      "it": "Pagamento"
+     },
+     "icon": "Receipt",
+     "color": "blue",
+     "body": [
+      [
+       "customer",
+       12
+      ],
+      [
+       "way",
+       12
+      ],
+      [
+       "day",
+       12
+      ],
+      [
+       "amount",
+       12
+      ]
+     ]
+    },
+    {
+     "title": {
+      "en": "History",
+      "pl": "Historia",
+      "de": "Verlauf",
+      "es": "Historial",
+      "it": "Cronologia"
+     },
+     "icon": "RotateCcw",
+     "color": "slate",
+     "collapsed": true,
+     "body": [
+      {
+       "history": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "table": "skips",
+   "name": {
+    "en": "Skipped day",
+    "pl": "Dzień przerwy",
+    "de": "Ausgelassener Tag",
+    "es": "Día sin entrega",
+    "it": "Giorno saltato"
+   },
+   "header": [
+    "name",
+    "day"
+   ],
+   "sections": [
+    {
+     "title": {
+      "en": "Skipped day",
+      "pl": "Dzień przerwy",
+      "de": "Ausgelassener Tag",
+      "es": "Día sin entrega",
+      "it": "Giorno saltato"
+     },
+     "icon": "CalendarX",
+     "color": "amber",
+     "body": [
+      [
+       "order",
+       12
+      ],
+      [
+       "day",
+       12
+      ]
+     ]
+    },
+    {
+     "title": {
+      "en": "History",
+      "pl": "Historia",
+      "de": "Verlauf",
+      "es": "Historial",
+      "it": "Cronologia"
+     },
+     "icon": "RotateCcw",
+     "color": "slate",
+     "collapsed": true,
+     "body": [
+      {
+       "history": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "table": "team",
+   "name": {
+    "en": "Person",
+    "pl": "Osoba",
+    "de": "Person",
+    "es": "Persona",
+    "it": "Persona"
+   },
+   "header": [
+    "name",
+    "role"
+   ],
+   "sections": [
+    {
+     "title": {
+      "en": "Contact",
+      "pl": "Kontakt",
+      "de": "Kontakt",
+      "es": "Contacto",
+      "it": "Contatto"
+     },
+     "icon": "User",
+     "color": "green",
+     "body": [
+      [
+       "role",
+       8
+      ],
+      [
+       "phone",
+       8
+      ],
+      [
+       "email",
+       8
+      ]
+     ]
+    },
+    {
+     "title": {
+      "en": "Stops",
+      "pl": "Przystanki",
+      "de": "Stopps",
+      "es": "Paradas",
+      "it": "Tappe"
+     },
+     "icon": "Truck",
+     "color": "amber",
+     "body": [
+      {
+       "linked": "stops",
+       "columns": [
+        "stop",
+        "name",
+        "address",
+        "delivered"
+       ],
+       "sort": {
+        "field": "stop",
+        "desc": false
+       },
+       "h": 24
+      }
+     ]
+    },
+    {
+     "title": {
+      "en": "History",
+      "pl": "Historia",
+      "de": "Verlauf",
+      "es": "Historial",
+      "it": "Cronologia"
+     },
+     "icon": "RotateCcw",
+     "color": "slate",
+     "collapsed": true,
+     "body": [
+      {
+       "history": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "table": "diary",
+   "name": {
+    "en": "Kitchen diary",
+    "pl": "Dziennik kuchni",
+    "de": "Küchentagebuch",
+    "es": "Diario de cocina",
+    "it": "Diario di cucina"
+   },
+   "header": [
+    "name",
+    "share"
+   ],
+   "sections": [
+    {
+     "title": {
+      "en": "Kitchen diary",
+      "pl": "Dziennik kuchni",
+      "de": "Küchentagebuch",
+      "es": "Diario de cocina",
+      "it": "Diario di cucina"
+     },
+     "icon": "BookOpen",
+     "color": "orange",
+     "body": [
+      [
+       "day",
+       8
+      ],
+      [
+       "cooked",
+       8
+      ],
+      [
+       "left",
+       8
+      ],
+      [
+       "note",
+       24
+      ]
+     ]
+    },
+    {
+     "title": {
+      "en": "History",
+      "pl": "Historia",
+      "de": "Verlauf",
+      "es": "Historial",
+      "it": "Cronologia"
+     },
+     "icon": "RotateCcw",
+     "color": "slate",
+     "collapsed": true,
+     "body": [
+      {
+       "history": true
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "forms": [
+  {
+   "table": "orders",
+   "name": {
+    "en": "New order",
+    "pl": "Nowe zamówienie",
+    "de": "Neue Bestellung",
+    "es": "Nuevo pedido",
+    "it": "Nuovo ordine"
+   },
+   "required": [
+    "name",
+    "customer",
+    "line",
+    "portions",
+    "start",
+    "end"
+   ],
+   "submit": {
+    "en": "New order",
+    "pl": "Nowe zamówienie",
+    "de": "Neue Bestellung",
+    "es": "Nuevo pedido",
+    "it": "Nuovo ordine"
+   },
+   "sections": [
+    {
+     "title": {
+      "en": "Order",
+      "pl": "Zamówienie",
+      "de": "Bestellung",
+      "es": "Pedido",
+      "it": "Ordine"
+     },
+     "icon": "ClipboardList",
+     "body": [
+      [
+       "name",
+       12
+      ],
+      [
+       "customer",
+       12
+      ],
+      [
+       "line",
+       12
+      ],
+      [
+       "portions",
+       12,
+       4,
+       {
+        "defaultValue": 1
+       }
+      ],
+      [
+       "start",
+       12
+      ],
+      [
+       "end",
+       12
+      ],
+      [
+       "days",
+       12,
+       4,
+       {
+        "defaultValue": "{{option:orders__days__every}}"
+       }
+      ],
+      [
+       "leave_out",
+       12
+      ],
+      [
+       "price",
+       24
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "table": "skips",
+   "name": {
+    "en": "Skip a day",
+    "pl": "Pomiń dzień",
+    "de": "Einen Tag auslassen",
+    "es": "Saltar un día",
+    "it": "Salta un giorno"
+   },
+   "required": [
+    "name",
+    "order",
+    "day"
+   ],
+   "submit": {
+    "en": "Skip a day",
+    "pl": "Pomiń dzień",
+    "de": "Einen Tag auslassen",
+    "es": "Saltar un día",
+    "it": "Salta un giorno"
+   },
+   "sections": [
+    {
+     "title": {
+      "en": "Skipped day",
+      "pl": "Dzień przerwy",
+      "de": "Ausgelassener Tag",
+      "es": "Día sin entrega",
+      "it": "Giorno saltato"
+     },
+     "icon": "CalendarX",
+     "body": [
+      [
+       "order",
+       24
+      ],
+      [
+       "day",
+       12
+      ],
+      [
+       "name",
+       12
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "table": "customers",
+   "name": {
+    "en": "New customer",
+    "pl": "Nowy klient",
+    "de": "Neuer Kunde",
+    "es": "Nuevo cliente",
+    "it": "Nuovo cliente"
+   },
+   "required": [
+    "name",
+    "address"
+   ],
+   "submit": {
+    "en": "New customer",
+    "pl": "Nowy klient",
+    "de": "Neuer Kunde",
+    "es": "Nuevo cliente",
+    "it": "Nuovo cliente"
+   },
+   "sections": [
+    {
+     "title": {
+      "en": "Customer",
+      "pl": "Klient",
+      "de": "Kunde",
+      "es": "Cliente",
+      "it": "Cliente"
+     },
+     "icon": "User",
+     "body": [
+      [
+       "name",
+       24
+      ],
+      [
+       "kind",
+       12,
+       4,
+       {
+        "defaultValue": "{{option:customers__kind__private}}"
+       }
+      ],
+      [
+       "phone",
+       12
+      ],
+      [
+       "email",
+       24
+      ]
+     ]
+    },
+    {
+     "title": {
+      "en": "Delivery",
+      "pl": "Dostawa",
+      "de": "Lieferung",
+      "es": "Entrega",
+      "it": "Consegna"
+     },
+     "icon": "Truck",
+     "body": [
+      [
+       "address",
+       24
+      ],
+      [
+       "note",
+       24
+      ],
+      [
+       "round",
+       8
+      ],
+      [
+       "stop",
+       8
+      ],
+      [
+       "driver",
+       8
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "table": "payments",
+   "name": {
+    "en": "Add payment",
+    "pl": "Dodaj wpłatę",
+    "de": "Zahlung hinzufügen",
+    "es": "Añadir pago",
+    "it": "Aggiungi pagamento"
+   },
+   "required": [
+    "name",
+    "customer",
+    "amount",
+    "day"
+   ],
+   "submit": {
+    "en": "Add payment",
+    "pl": "Dodaj wpłatę",
+    "de": "Zahlung hinzufügen",
+    "es": "Añadir pago",
+    "it": "Aggiungi pagamento"
+   },
+   "sections": [
+    {
+     "title": {
+      "en": "Payment",
+      "pl": "Wpłata",
+      "de": "Zahlung",
+      "es": "Pago",
+      "it": "Pagamento"
+     },
+     "icon": "Receipt",
+     "body": [
+      [
+       "customer",
+       24
+      ],
+      [
+       "name",
+       24
+      ],
+      [
+       "amount",
+       12
+      ],
+      [
+       "day",
+       12
+      ],
+      [
+       "way",
+       24
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "table": "menu",
+   "name": {
+    "en": "Add to the menu",
+    "pl": "Dodaj do menu",
+    "de": "In den Speiseplan",
+    "es": "Añadir al menú",
+    "it": "Aggiungi al menù"
+   },
+   "required": [
+    "name",
+    "day",
+    "line",
+    "dish"
+   ],
+   "submit": {
+    "en": "Add to the menu",
+    "pl": "Dodaj do menu",
+    "de": "In den Speiseplan",
+    "es": "Añadir al menú",
+    "it": "Aggiungi al menù"
+   },
+   "sections": [
+    {
+     "title": {
+      "en": "Menu",
+      "pl": "Menu",
+      "de": "Speiseplan",
+      "es": "Menú",
+      "it": "Menù"
+     },
+     "icon": "CalendarDays",
+     "body": [
+      [
+       "dish",
+       24
+      ],
+      [
+       "name",
+       24
+      ],
+      [
+       "day",
+       12
+      ],
+      [
+       "line",
+       12
+      ],
+      [
+       "course",
+       24
+      ],
+      [
+       "photo",
+       24,
+       8
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "table": "dishes",
+   "name": {
+    "en": "New dish",
+    "pl": "Nowe danie",
+    "de": "Neues Gericht",
+    "es": "Nuevo plato",
+    "it": "Nuovo piatto"
+   },
+   "required": [
+    "name",
+    "course"
+   ],
+   "submit": {
+    "en": "New dish",
+    "pl": "Nowe danie",
+    "de": "Neues Gericht",
+    "es": "Nuevo plato",
+    "it": "Nuovo piatto"
+   },
+   "sections": [
+    {
+     "title": {
+      "en": "Dish",
+      "pl": "Danie",
+      "de": "Gericht",
+      "es": "Plato",
+      "it": "Piatto"
+     },
+     "icon": "Utensils",
+     "body": [
+      [
+       "name",
+       24
+      ],
+      [
+       "course",
+       12
+      ],
+      [
+       "kind",
+       12
+      ],
+      [
+       "description",
+       24,
+       8
+      ],
+      [
+       "contains",
+       12
+      ],
+      [
+       "cost",
+       12
+      ],
+      [
+       "photo",
+       24,
+       8
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "table": "lines",
+   "name": {
+    "en": "New menu line",
+    "pl": "Nowa linia menu",
+    "de": "Neue Menülinie",
+    "es": "Nueva línea de menú",
+    "it": "Nuova linea di menù"
+   },
+   "required": [
+    "name",
+    "price"
+   ],
+   "submit": {
+    "en": "New menu line",
+    "pl": "Nowa linia menu",
+    "de": "Neue Menülinie",
+    "es": "Nueva línea de menú",
+    "it": "Nuova linea di menù"
+   },
+   "sections": [
+    {
+     "title": {
+      "en": "Menu line",
+      "pl": "Linia menu",
+      "de": "Menülinie",
+      "es": "Línea de menú",
+      "it": "Linea di menù"
+     },
+     "icon": "Layers",
+     "body": [
+      [
+       "name",
+       12
+      ],
+      [
+       "price",
+       12
+      ],
+      [
+       "description",
+       24,
+       8
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "table": "events",
+   "name": {
+    "en": "New event",
+    "pl": "Nowe przyjęcie",
+    "de": "Neue Veranstaltung",
+    "es": "Nuevo evento",
+    "it": "Nuovo evento"
+   },
+   "required": [
+    "name",
+    "at",
+    "guests"
+   ],
+   "submit": {
+    "en": "New event",
+    "pl": "Nowe przyjęcie",
+    "de": "Neue Veranstaltung",
+    "es": "Nuevo evento",
+    "it": "Nuovo evento"
+   },
+   "sections": [
+    {
+     "title": {
+      "en": "Event",
+      "pl": "Przyjęcie",
+      "de": "Veranstaltung",
+      "es": "Evento",
+      "it": "Evento"
+     },
+     "icon": "PartyPopper",
+     "body": [
+      [
+       "name",
+       24
+      ],
+      [
+       "customer",
+       12
+      ],
+      [
+       "at",
+       12
+      ],
+      [
+       "guests",
+       12
+      ],
+      [
+       "price",
+       12
+      ],
+      [
+       "place",
+       24
+      ],
+      [
+       "dishes",
+       24
+      ],
+      [
+       "status",
+       24,
+       4,
+       {
+        "defaultValue": "{{option:events__status__enquiry}}"
+       }
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "table": "diary",
+   "name": {
+    "en": "New entry",
+    "pl": "Nowy wpis",
+    "de": "Neuer Eintrag",
+    "es": "Nueva entrada",
+    "it": "Nuova voce"
+   },
+   "required": [
+    "name",
+    "day",
+    "cooked"
+   ],
+   "submit": {
+    "en": "New entry",
+    "pl": "Nowy wpis",
+    "de": "Neuer Eintrag",
+    "es": "Nueva entrada",
+    "it": "Nuova voce"
+   },
+   "sections": [
+    {
+     "title": {
+      "en": "Kitchen diary",
+      "pl": "Dziennik kuchni",
+      "de": "Küchentagebuch",
+      "es": "Diario de cocina",
+      "it": "Diario di cucina"
+     },
+     "icon": "BookOpen",
+     "body": [
+      [
+       "name",
+       12
+      ],
+      [
+       "day",
+       12
+      ],
+      [
+       "cooked",
+       12
+      ],
+      [
+       "left",
+       12
+      ],
+      [
+       "note",
+       24
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "table": "team",
+   "name": {
+    "en": "Add person",
+    "pl": "Dodaj osobę",
+    "de": "Person hinzufügen",
+    "es": "Añadir persona",
+    "it": "Aggiungi persona"
+   },
+   "required": [
+    "name"
+   ],
+   "submit": {
+    "en": "Add person",
+    "pl": "Dodaj osobę",
+    "de": "Person hinzufügen",
+    "es": "Añadir persona",
+    "it": "Aggiungi persona"
+   },
+   "sections": [
+    {
+     "title": {
+      "en": "Person",
+      "pl": "Osoba",
+      "de": "Person",
+      "es": "Persona",
+      "it": "Persona"
+     },
+     "icon": "User",
+     "body": [
+      [
+       "name",
+       24
+      ],
+      [
+       "role",
+       24
+      ],
+      [
+       "phone",
+       12
+      ],
+      [
+       "email",
+       12
+      ]
+     ]
+    }
+   ]
+  }
+ ],
+ "roles": [
+  {
+   "key": "manager",
+   "label": {
+    "en": "Manager",
+    "pl": "Kierownik",
+    "de": "Leitung",
+    "es": "Dirección",
+    "it": "Direzione"
+   },
+   "pages": [
+    "*"
+   ],
+   "tables": {
+    "team": "edit",
+    "lines": "edit",
+    "dishes": "edit",
+    "customers": "edit",
+    "orders": "edit",
+    "skips": "edit",
+    "menu": "edit",
+    "payments": "edit",
+    "events": "edit",
+    "diary": "edit"
+   }
+  },
+  {
+   "key": "office",
+   "label": {
+    "en": "Office",
+    "pl": "Biuro",
+    "de": "Büro",
+    "es": "Oficina",
+    "it": "Ufficio"
+   },
+   "pages": [
+    "today",
+    "tomorrow",
+    "menu",
+    "dishes",
+    "orders",
+    "customers",
+    "payments",
+    "events",
+    "packing",
+    "round"
+   ],
+   "tables": {
+    "lines": "edit",
+    "dishes": "edit",
+    "customers": "edit",
+    "orders": "edit",
+    "skips": "edit",
+    "menu": "edit",
+    "payments": "edit",
+    "events": "edit",
+    "diary": "edit",
+    "team": "read"
+   }
+  },
+  {
+   "key": "kitchen",
+   "label": {
+    "en": "Kitchen",
+    "pl": "Kuchnia",
+    "de": "Küche",
+    "es": "Cocina",
+    "it": "Cucina"
+   },
+   "pages": [
+    "tomorrow",
+    "menu",
+    "dishes"
+   ],
+   "tables": {
+    "dishes": {
+     "hide": [
+      "cost",
+      "cost_tomorrow"
+     ]
+    },
+    "menu": "edit",
+    "lines": {
+     "hide": [
+      "price"
+     ]
+    },
+    "orders": {
+     "hide": [
+      "customer",
+      "stop",
+      "price",
+      "line_price",
+      "value",
+      "used"
+     ]
+    },
+    "events": {
+     "hide": [
+      "customer",
+      "place",
+      "price",
+      "total",
+      "used"
+     ]
+    }
+   }
+  },
+  {
+   "key": "driver",
+   "label": {
+    "en": "Driver",
+    "pl": "Kierowca",
+    "de": "Fahrer",
+    "es": "Conductor",
+    "it": "Autista"
+   },
+   "pages": [
+    "round"
+   ],
+   "tables": {
+    "customers": {
+     "edit": [
+      "delivered"
+     ],
+     "hide": [
+      "email",
+      "paid",
+      "used",
+      "balance",
+      "owes",
+      "money_state"
+     ],
+     "rows": [
+      [
+       "driver",
+       "me"
+      ]
+     ]
+    },
+    "team": {
+     "hide": [
+      "phone",
+      "email"
+     ]
+    }
+   }
+  }
+ ],
+ "automations": [
+  {
+   "name": {
+    "en": "New order: take the price of its menu line",
+    "pl": "Nowe zamówienie: wpisz cenę linii menu",
+    "de": "Neue Bestellung: Preis der Menülinie übernehmen",
+    "es": "Nuevo pedido: tomar el precio de su línea",
+    "it": "Nuovo ordine: prendi il prezzo della linea"
+   },
+   "on": {
+    "table": "orders",
+    "event": "created"
+   },
+   "if": [
+    [
+     "price",
+     "less",
+     0.01
+    ]
+   ],
+   "steps": [
+    {
+     "update": "row",
+     "set": {
+      "price": "@row.line_price"
+     }
+    }
+   ]
+  },
+  {
+   "name": {
+    "en": "Every night: yesterday’s confirmed events are done",
+    "pl": "Co noc: wczorajsze potwierdzone przyjęcia są zakończone",
+    "de": "Jede Nacht: bestätigte Veranstaltungen von gestern sind erledigt",
+    "es": "Cada noche: los eventos confirmados de ayer están hechos",
+    "it": "Ogni notte: gli eventi confermati di ieri sono conclusi"
+   },
+   "on": {
+    "every": "DAY",
+    "hour": 3,
+    "minute": 0
+   },
+   "steps": [
+    {
+     "each": "events",
+     "where": [
+      [
+       "status",
+       "is",
+       "confirmed"
+      ],
+      [
+       "at",
+       "before",
+       "today"
+      ]
+     ],
+     "set": {
+      "status": "done"
+     }
+    }
+   ]
+  },
+  {
+   "name": {
+    "en": "Every evening: a new entry in the kitchen diary",
+    "pl": "Co wieczór: nowy wpis w dzienniku kuchni",
+    "de": "Jeden Abend: neuer Eintrag im Küchentagebuch",
+    "es": "Cada noche: nueva entrada en el diario de cocina",
+    "it": "Ogni sera: nuova voce nel diario di cucina"
+   },
+   "on": {
+    "every": "DAY",
+    "hour": 18,
+    "minute": 0
+   },
+   "steps": [
+    {
+     "create": "diary",
+     "set": {
+      "name": {
+       "en": "To fill in",
+       "pl": "Do uzupełnienia",
+       "de": "Noch ausfüllen",
+       "es": "Por completar",
+       "it": "Da compilare"
+      },
+      "day": "@today"
+     }
+    }
+   ]
+  }
+ ]
+}
