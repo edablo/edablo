@@ -18,6 +18,8 @@ from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, HTML
 # the log -- no traceback, and no half-started panel.
 from .bootstrap import start as _ensure_installation
 from .legacy_names import OldHeaderNames
+from .access_log import install as _install_access_log
+_install_access_log()   # T2605: before anything can answer a request
 _ensure_installation()
 
 from .router_auth    import router as auth_router
