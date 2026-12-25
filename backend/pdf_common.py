@@ -48,7 +48,8 @@ _BG_TINTS = {
     'azure': '#f2faff', 'periwinkle': '#f2f2ff', 'magenta': '#fbf5ff',
     'cerise': '#fff3f9', 'brown': '#fef6f1', 'sand': '#fbf7f0',
     'olive': '#f7f9f1', 'sage': '#f4f9f5', 'stone': '#faf7f5',
-    'zinc': '#f6f8fb', 'graphite': '#f8f8f7',
+    'zinc': '#f6f8fb', 'graphite': '#f8f8f7', 'navy': '#f5f8fb',
+    'petrol': '#f3f9f9',
     # Legacy id, never in the picker but possibly persisted on old widgets.
     'gray': '#f3f4f6',
 }
@@ -476,6 +477,7 @@ table.mx .mx-ex{color:#6b7280;margin-left:4px}
 .cd-ph{flex:0 0 auto;width:44px;height:44px;overflow:hidden;border-radius:4px;background:#f3f4f6}
 .cd-top .cd-ph{width:100%;height:var(--ph-h,74px)}
 .cd-ph img{width:100%;height:100%;object-fit:contain}
+.cd-fill img{object-fit:cover}
 .cd-tx{min-width:0;flex:1 1 auto}
 .cd-1{font-size:10.5px;font-weight:600;color:#111827;line-height:1.3;word-wrap:break-word;overflow-wrap:anywhere}
 .cd-2{font-size:9px;color:#4b5563;line-height:1.35;word-wrap:break-word;overflow-wrap:anywhere}

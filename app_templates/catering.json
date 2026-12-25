@@ -16,6 +16,7 @@
  },
  "category": "food",
  "icon": "Truck",
+ "look": {"globalColor": "brown", "sidebarTone": "dark"},
  "tables": [
   {
    "key": "customers",

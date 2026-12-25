@@ -196,7 +196,7 @@ export default function SidebarSetupModal({ onDraftChange }) {
           <SidebarLogoSetup draft={draft} setDraft={setDraft} boot={logoBoot} />
           {/* Global sidebar color */}
           <div className="rounded-xl border border-line px-3 py-2">
-            {/* T752: 36 colours as a fixed 2 x SIDEBAR_COLOR_ROW grid. Explicit grid
+            {/* T752: 38 colours as a fixed 2 x SIDEBAR_COLOR_ROW grid. Explicit grid
                 (not flex-wrap) so the rows stay even instead of reflowing 20/16 etc.
                 as the modal is resized; swatches flex with the column width. */}
             <div className="flex items-start gap-3">
@@ -215,7 +215,7 @@ export default function SidebarSetupModal({ onDraftChange }) {
               </div>
               <span className="text-2xs text-fg-faint flex-shrink-0 pt-1 w-16 text-right">{draft.globalColor ? SIDEBAR_COLOR_MAP[draft.globalColor]?.label : 'Default'}</span>
             </div>
-            {/* T952: TONE. A second dimension over the same 36 hues, not 36 more
+            {/* T952: TONE. A second dimension over the same 38 hues, not 38 more
                 rows -- the swatches above re-render in the picked tone, so the
                 grid previews the decision instead of describing it. Dark is a
                 config choice, independent of the app theme: navy sidebar + light

@@ -33,7 +33,7 @@ The upload itself is saved at once, not when you close the window.
 
 | Setting | What it does | Default |
 |---|---|---|
-| Sidebar colour | 36 colours for the menu on the left, from Orange to Graphite. The last choice returns to the default. | Default colour |
+| Sidebar colour | 38 colours for the menu on the left, from Orange to Petrol. The last choice returns to the default. | Default colour |
 | Sidebar tone | **Light**: a pale shade with dark text. **Dark**: a deep shade with white text. | Light |
 | Accent colour | The colour of buttons, links and marked items. The default **Same as sidebar** has the hint **Accent follows the sidebar colour**. Or choose one of 12: Orange, Amber, Red, Pink, Purple, Indigo, Blue, Sky, Teal, Emerald, Green, Slate. | **Same as sidebar** |
 

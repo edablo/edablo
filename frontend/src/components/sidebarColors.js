@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // components/sidebarColors.js
-// Shared sidebar color palette (E3, extended to 36 in T752). Stored per-item as
+// Shared sidebar color palette (E3, extended to 36 in T752, 38 in T2619). Stored per-item as
 // the `id` string (e.g. 'orange'), NEVER as raw hex.
 //
 //   .light      sidebar bg tint (Tailwind 100/200 level)
@@ -74,13 +74,16 @@ export const SIDEBAR_COLORS = [
   { id: 'stone',      label: 'Stone',      light: '#ebe2db', hover: '#f3eeea', sectionBg: '#faf7f5', border: '#afa399', dark: '#6a625b', accent: '#857970' },
   { id: 'zinc',       label: 'Zinc',       light: '#e0e4ee', hover: '#edeff4', sectionBg: '#f6f8fb', border: '#9fa5b4', dark: '#5f636d', accent: '#767c89' },
   { id: 'graphite',   label: 'Graphite',   light: '#e4e4e2', hover: '#efefee', sectionBg: '#f8f8f7', border: '#a6a5a2', dark: '#646361', accent: '#7d7c79' },
+  // -- T2619: 2 muted deep hues. Indigo and teal stay vivid in the dark tone; these stay calm.
+  { id: 'navy',       label: 'Navy',       light: '#dbe3ee', hover: '#eaeff5', sectionBg: '#f5f8fb', border: '#8fa5c4', dark: '#3d5475', accent: '#5f7ba3' },
+  { id: 'petrol',     label: 'Petrol',     light: '#d3e5e7', hover: '#e5f0f1', sectionBg: '#f3f9f9', border: '#86aeb2', dark: '#3a666b', accent: '#568990' },
 ];
 
-/** Picker layout: 36 colours render as 2 rows of 18 (T752). */
-export const SIDEBAR_COLOR_ROW = 18;
+/** Picker layout: 38 colours render as 2 rows of 19 (T752, T2619). */
+export const SIDEBAR_COLOR_ROW = 19;
 
 /** T938: curated subset offered as GLOBAL ACCENT choices (SidebarSetupModal).
- *  Deliberately shorter than the 36-row sidebar/section palette: the accent
+ *  Deliberately shorter than the 38-row sidebar/section palette: the accent
  *  recolors small chrome (buttons, links, selections), where near-duplicate
  *  hues add choice cost but no value. Every id is a regular palette row, so
  *  the whole contrast machinery applies unchanged: AA on white in light mode
