@@ -138,7 +138,10 @@ LAST = {
     'it': 'Monti Amato Basile Conti Donati Esposito Fontana Greco Lombardi Innocenti Longo Leone Lupo Marino Neri Orlando Palumbo Riva '
           'Sala Testa Valenti Villa Zanetti Amici Bruno Caruso De-Luca Ferri Ferrara'.split(),
 }
-PHONE = T('+44 20 7946 0{:03d}', '+48 500 100 {:03d}', '+49 30 23125 {:03d}', '+34 910 123 {:03d}', '+39 02 1234 5{:03d}')
+# Nobody's numbers: the ranges Ofcom and the Bundesnetzagentur keep free for films. Poland, Spain and
+# Italy have no such range, so they show the English one.
+_UK = '+44 20 7946 0{:03d}'
+PHONE = T(_UK, _UK, '+49 30 23125 {:03d}', _UK, _UK)
 
 
 def person(n):

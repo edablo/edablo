@@ -9,11 +9,12 @@ costs a failed apply and a rollback in front of the person we are trying to
 convince the panel works.
     python3 backend/scripts/test_app_templates.py
 """
-import datetime, json, os, sys
+import datetime, json, os, re, sys
 _ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 if _ROOT not in sys.path:
     sys.path.insert(0, _ROOT)
 from backend.scripts.skip_policy import skip_import  # noqa: E402
+from backend.template_stories import clinic as clinic_story  # noqa: E402
 try:
     from backend import app_templates as at
     from backend import page_templates as pt
@@ -41,7 +42,7 @@ def untranslated(node, path=''):
         for k, v in node.items():
             if k in TEXT_KEYS and not (isinstance(v, dict) and v.get('en') and v.get('pl')):
                 out.append(f'{path}.{k}')
-            elif k not in ('map', 'columns', 'rows', 'widths'):
+            elif k not in ('map', 'columns', 'rows', 'widths', 'set'):   # 'set' = values by field key
                 out += untranslated(v, f'{path}.{k}')
     elif isinstance(node, list):
         for i, v in enumerate(node):
@@ -49,7 +50,21 @@ def untranslated(node, path=''):
     return out
 
 
+def real_phones(node):
+    """Phone numbers that somebody could own: the pages are public (T2593)."""
+    if isinstance(node, dict):
+        return [x for v in node.values() for x in real_phones(v)]
+    if isinstance(node, list):
+        return [x for v in node for x in real_phones(v)]
+    text = str(node) if isinstance(node, str) else ''
+    return [n for n in re.findall(r'\+\d[\d ()/-]{7,}\d', text)
+            if not re.fullmatch(r'\+44 20 7946 0\d{3}|\+49 30 23125 \d{3}', n)]
+
+
+ok('the check finds a number that may be real', real_phones({'a': [{'en': 'call +48 000 100 201'}]}) == ['+48 000 100 201'])
+ok('the stories take their numbers from those ranges', not real_phones([clinic_story.phone(n) for n in range(0, 1200, 7)]))
 for tid, tpl, err in ALL:
+    ok(f'{tid}: every phone number is from a range reserved for fiction', not real_phones(tpl), real_phones(tpl)[:3])
     ok(f'{tid}: parses and validates', tpl is not None and not err, err)
     if tpl is None or err:
         continue
