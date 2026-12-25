@@ -10,7 +10,7 @@
 /** Both kinds in one list, apps first -- an empty tenant can use an app
  *  template at once, a page template only after it has a table. */
 export function galleryCards(gallery) {
-  const apps = (gallery?.appTemplates || []).map(c => ({ ...c, kind: 'app' }));
+  const apps = (gallery?.appTemplates || []).map(c => ({ ...c, kind: 'app', rolesOffer: gallery.roles }));
   const pages = (gallery?.pageTemplates || []).map(c => ({ ...c, kind: 'page' }));
   return [...apps, ...pages];
 }
@@ -28,6 +28,15 @@ export function galleryCategories(cards) {
 export function filterCards(cards, { kind = 'all', category = '' } = {}) {
   return cards.filter(c => (kind === 'all' || c.kind === kind)
     && (!category || (c.category || 'other') === category));
+}
+
+/** T2593: may the roles of a template be added here? `why` names the reason when not. */
+export function rolesOption(card) {
+  const need = (card?.roleNames || []).length;
+  if (!need) return null;
+  const { may = false, free = 0 } = card.rolesOffer || {};
+  const why = !may ? 'owner' : free < need ? 'full' : '';
+  return { names: card.roleNames.join(', '), possible: !why, why, free, need };
 }
 
 /** What "Use this template" can do here.
