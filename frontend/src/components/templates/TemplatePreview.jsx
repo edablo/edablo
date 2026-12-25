@@ -50,15 +50,22 @@ export default function TemplatePreview({ kind, id, lang }) {
   return (
     <div className="flex flex-1 min-h-0 flex-col" data-template-preview={`${kind}:${id}`}>
       <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-2" data-toolbar="1">
-        <span className="text-xs font-medium text-fg">{t('detail.previewTitle')}</span>
-        <span className="text-2xs text-fg-faint flex-1 min-w-0">{t('detail.previewNote')}</span>
-        {pages.length > 1 && pages.map((p, i) => (
-          <button key={i} onClick={() => setPage(i)} aria-pressed={i === page} data-preview-page={i}
-            className={'rounded-lg border px-2.5 py-1 text-xs ' + (i === page
-              ? 'border-accent text-accent-strong' : 'border-line text-fg-2 hover:border-accent')}>
-            {p.label}
-          </button>
-        ))}
+        {/* two groups: when both do not fit on one line the page buttons go below, the note is never squeezed */}
+        <div className="flex flex-auto min-w-0 items-baseline gap-2" data-preview-note="1">
+          <span className="shrink-0 text-xs font-medium text-fg">{t('detail.previewTitle')}</span>
+          <span className="min-w-0 text-2xs text-fg-faint">{t('detail.previewNote')}</span>
+        </div>
+        {pages.length > 1 && (
+          <div className="flex flex-wrap items-center gap-2">
+            {pages.map((p, i) => (
+              <button key={i} onClick={() => setPage(i)} aria-pressed={i === page} data-preview-page={i}
+                className={'rounded-lg border px-2.5 py-1 text-xs ' + (i === page
+                  ? 'border-accent text-accent-strong' : 'border-line text-fg-2 hover:border-accent')}>
+                {p.label}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
       <div className="flex-1 min-h-0 overflow-auto bg-canvas p-3" data-preview-canvas="1">
         {current && (
