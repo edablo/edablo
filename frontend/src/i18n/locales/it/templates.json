@@ -65,6 +65,7 @@
     "rolesHint": "{{names}}. Nuovi ruoli con le loro pagine e i loro permessi. Nessuno li riceve finché non li assegni in Workspace > Users. I tuoi ruoli non cambiano.",
     "rolesOwner": "Solo il proprietario dello spazio può aggiungere ruoli.",
     "rolesFull": "Il modello richiede {{need}} ruoli inutilizzati; in questo spazio ne restano {{free}}.",
+    "ownPeople": "Questo spazio ha già un proprio elenco di persone; finché non vengono collegate, vedrai le voci di tutti in: {{names}}.",
     "automations_one": "{{count}} automazione, disattivata",
     "automations_many": "{{count}} automazioni, disattivate",
     "automations_other": "{{count}} automazioni, disattivate",

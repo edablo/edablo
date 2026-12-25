@@ -10,7 +10,7 @@
 /** Both kinds in one list, apps first -- an empty tenant can use an app
  *  template at once, a page template only after it has a table. */
 export function galleryCards(gallery) {
-  const apps = (gallery?.appTemplates || []).map(c => ({ ...c, kind: 'app', rolesOffer: gallery.roles }));
+  const apps = (gallery?.appTemplates || []).map(c => ({ ...c, kind: 'app', rolesOffer: gallery.roles, ownPeople: !!gallery.ownPeople }));
   const pages = (gallery?.pageTemplates || []).map(c => ({ ...c, kind: 'page' }));
   return [...apps, ...pages];
 }
@@ -37,6 +37,14 @@ export function rolesOption(card) {
   const { may = false, free = 0 } = card.rolesOffer || {};
   const why = !may ? 'owner' : free < need ? 'full' : '';
   return { names: card.roleNames.join(', '), possible: !why, why, free, need };
+}
+
+/** T2593: pages and tabs "of whoever is signed in" that will show everybody's entries, because
+ *  the workspace already has its own list of people. '' = nothing to say. */
+export function everyonesNames(card, lang) {
+  const names = card?.personalNames || [];
+  if (!card?.ownPeople || !names.length) return '';
+  return new Intl.ListFormat(lang, { type: 'conjunction' }).format(names);
 }
 
 /** What "Use this template" can do here.

@@ -45,6 +45,13 @@ ok('filter by category crosses kinds', M.filterCards(cards, { category: 'food' }
 ok('both filters combine', M.filterCards(cards, { kind: 'app', category: 'food' }).length === 1);
 ok('no filter, everything', M.filterCards(cards, {}).length === 5);
 
+console.log('\n== a workspace that has its own list of people ==');
+const own = (ownPeople, personalNames) => M.galleryCards({ ownPeople, appTemplates: [{ id: 'x', personalNames }] })[0];
+ok('the pages of one person are named', M.everyonesNames(own(true, ['My visits', 'My day']), 'en') === 'My visits and My day');
+ok('...in the words of the language', M.everyonesNames(own(true, ['Moje wizyty', 'Mój dzień']), 'pl') === 'Moje wizyty i Mój dzień');
+ok('no list of people yet: nothing to say', M.everyonesNames(own(false, ['My day']), 'en') === '' && M.everyonesNames(own(undefined, ['My day']), 'en') === '');
+ok('no such page: nothing to say', M.everyonesNames(own(true, []), 'en') === '' && M.everyonesNames(own(true, undefined), 'en') === '');
+
 console.log('\n== what "Use this template" offers (decision 4) ==');
 const app = cards[0], page = cards[3];
 let o = M.useOptions(app, { tableCount: 0, cards });

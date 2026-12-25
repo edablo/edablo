@@ -62,6 +62,7 @@
     "rolesHint": "{{names}}. Neue Rollen mit ihren Seiten und Rechten. Niemand erhält sie, bis Sie sie unter Workspace > Users vergeben. Ihre eigenen Rollen ändern sich nicht.",
     "rolesOwner": "Nur der Inhaber des Arbeitsbereichs kann Rollen hinzufügen.",
     "rolesFull": "Die Vorlage braucht {{need}} unbenutzte Rollen, dieser Arbeitsbereich hat noch {{free}}.",
+    "ownPeople": "Dieser Arbeitsbereich hat schon eine eigene Personenliste. Bis die Personen verknüpft sind, sehen Sie hier die Einträge aller: {{names}}.",
     "automations_one": "{{count}} Automation, ausgeschaltet",
     "automations_other": "{{count}} Automationen, ausgeschaltet",
     "automationsHint": "Unter Workspace > Automations lesen und einschalten. Keine davon sendet eine Nachricht.",

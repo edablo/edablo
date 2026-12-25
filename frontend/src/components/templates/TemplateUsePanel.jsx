@@ -20,7 +20,7 @@ import { AlertCircle, Loader2 } from 'lucide-react';
 import { applyAppTemplate } from '../../api/system';
 import TemplateMappingForm from './TemplateMappingForm';
 import JobProgress from './JobProgress';
-import { useOptions, rolesOption, applyFailure, jobFailure } from './templateGalleryModel';
+import { useOptions, rolesOption, everyonesNames, applyFailure, jobFailure } from './templateGalleryModel';
 
 const PRIMARY = 'rounded-lg bg-accent px-3 py-2 text-xs font-medium text-accent-fg disabled:opacity-50 min-h-[40px] inline-flex items-center gap-1.5';
 
@@ -70,6 +70,7 @@ export default function TemplateUsePanel({ card, cards, tableCount, lang, job, f
   const [mapping, setMapping] = useState(null);        // the page-template card being mapped
 
   const roleOpt = rolesOption(card);
+  const everyones = everyonesNames(card, lang);
   const withRoles = !!roleOpt?.possible && roles;
   const withSample = sample === null ? !!opts.sampleDefault : sample;
 
@@ -163,6 +164,7 @@ export default function TemplateUsePanel({ card, cards, tableCount, lang, job, f
               <span className="block text-2xs text-fg-faint leading-snug">{t('use.automationsHint')}</span>
             </div>
           )}
+          {everyones && <p className="text-2xs text-fg-2 leading-snug" data-use-people="1">{t('use.ownPeople', { names: everyones })}</p>}
           <button onClick={create} disabled={busy} data-use-create={card.id} className={PRIMARY}>
             {busy && <Loader2 size={14} className="animate-spin" />}
             {busy ? t('use.creating') : t('use.create')}

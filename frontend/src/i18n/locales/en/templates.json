@@ -62,6 +62,7 @@
     "rolesHint": "{{names}}. New roles with their pages and rights. Nobody gets one until you give it in Workspace > Users. Your own roles do not change.",
     "rolesOwner": "Only the owner of the workspace can add roles.",
     "rolesFull": "The template needs {{need}} unused roles, this workspace has {{free}} left.",
+    "ownPeople": "Your workspace already has its own list of people, so until people are linked you will see everyone's entries in {{names}}.",
     "automations_one": "{{count}} automation, switched off",
     "automations_other": "{{count}} automations, switched off",
     "automationsHint": "Read and switch them on under Workspace > Automations. None of them sends a message.",

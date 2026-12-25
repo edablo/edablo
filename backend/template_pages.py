@@ -20,17 +20,27 @@
 #     text       body
 #     image      file "{{file:name.jpg}}", alt
 #     form       table, form (an id, or left out for the default form): filled in step by step
-#   view     {"as": "table", "cols": [...], "widths": {field: px}, "form": false}
+#   view     {"as": "table", "cols": [...], "widths": {field: px}, "form": false,
+#             "selected": [{"label", "icon", "color", "set": {field: value}}]}   buttons for the rows
+#             the reader ticks (T2607); values as in a button of a card, "+2w" included;
+#             "print": T = a PDF button, T is the title of the printed sheet
 #            {"as": "gallery" | "kanban" | "list", "main", "more": [...], "photo", "size",
+#             "fit" (gallery: "cover" fills the photo area, left out = the whole picture),
 #             "actions": [left, right], "stack", "hide": [option ids]}
 #            {"as": "calendar" | "timeline" | "scheduler", "start", "end", "shows", ...}
-#            each: "name", "sort": ["-field"], "group", "tabs": [{id, label, icon, where}]
+#            calendar also: "hours": [8, 18] = day, 3 days and week with hours at the side (T2608),
+#            "weekend": "show" | "collapse" | "hide", "add": true (a record can be added from the calendar)
+#            each: "name", "sort": ["-field"], "group", "tabs": [{id, label, icon, where}],
+#            "opens": a tab id (the tab shown first; left out = the tab of all records)
 #   action   {"label", "icon", "set": {field: option id, number or text}} (no dates)
 #            | {"label", "icon", "form": "table[.form]"} | {"label", "icon", "card": id}
 #   where    [[field, operator, value], ...], all of them; {"any": [...]} = one of them.
 #            A select takes its option id. Operator "me": the link is the person signed in.
+import json
+
 from . import template_layouts as tl
-from .page_templates import TemplateProblem
+from .filter_ops import CANONICAL_OPS, canonical_op
+from .page_templates import TemplateProblem, load_template
 from .template_fields import FIELD_TYPES, _FORMULA_UIDT, tr
 
 GREEN, RED, BLUE = '#22c55e', '#ef4444', '#3b82f6'
@@ -101,14 +111,16 @@ class Page:
             op, value = 'link_row_has', '{{currentUser}}'
         elif value != '' and self.spec(tk, fk).get('options'):
             value = self.ids.label(tk, fk, value)
+        if canonical_op(op) not in CANONICAL_OPS:         # dropped by the server without a word: it would show every row
+            raise TemplateProblem([f'"{op}" on "{fk}" is not a filter operator'])
         return {'id': self.new('f'), 'type': 'condition', 'field': self.f(tk, fk), 'fieldUidt': self.uidt(tk, fk),
                 'operator': op, 'value': str(value), '_fieldLabel': self.name(tk, fk)}
 
     # ---- views of a table --------------------------------------------------------
-    def tabs(self, tk, tabs, first):
+    def tabs(self, tk, tabs, first, opens=None):
         if not tabs:
             return {}
-        return {'allTab': {'id': 'all', 'label': self.words(first or ALL), 'icon': 'List'}, 'defaultTabId': 'all',
+        return {'allTab': {'id': 'all', 'label': self.words(first or ALL), 'icon': 'List'}, 'defaultTabId': opens or 'all',
                 'userTabs': [{'id': t['id'], 'label': self.words(t['label']), 'icon': t.get('icon') or 'List',
                               'filters': self.where(tk, t['where'])} for t in tabs],
                 'showTabCounts': True, 'filterPersistence': 'reset'}
@@ -150,6 +162,12 @@ class Page:
             out['colWidths'] = {self.f(tk, k): px for k, px in v['widths'].items()}
         if v.get('rowHeight'):
             out['rowHeight'] = v['rowHeight']
+        if v.get('print'):
+            out['pdf'] = {'enabled': True, 'header': True, 'orientation': v.get('paper') or 'portrait', 'title': self.words(v['print'])}
+        if v.get('selected'):
+            out['buttons'] = [tl.button(self.ids, tk, b, self.new('b')) for b in v['selected']]
+            for b in out['buttons']:
+                b['action']['scope'] = 'selected'
         return out
 
     def as_cards(self, tk, v):
@@ -160,6 +178,10 @@ class Page:
                 {'size': 'sub', 'visibility': 'always', 'fields': [c]} for c in more]
         if v.get('photo'):
             out['photoFieldId'] = self.f(tk, v['photo'])
+        if v.get('fit'):
+            if v['as'] != 'gallery' or v['fit'] not in ('contain', 'cover'):
+                raise TemplateProblem(['"fit" is for a gallery: "contain" or "cover"'])
+            out['photoFit'] = v['fit']
         if v['as'] == 'kanban':
             hidden = [str(self.ids.options.get((tk, v['stack'], o)) or '') for o in v.get('hide') or []]
             out.update({'stackFieldId': self.f(tk, v['stack']), 'hiddenColumns': hidden, 'showUncategorized': False,
@@ -178,7 +200,12 @@ class Page:
         if kind == 'calendar':
             return {**out, 'dateFieldId': start, 'dateFieldLabel': self.name(tk, v['start']), 'endFieldId': end,
                     'titleFieldId': label, 'titleFieldLabel': self.name(tk, v['shows']), 'eventSize': 'M', 'size': 'auto',
-                    'defaultWeekendMode': 'collapse', **({'defaultScale': v['scale']} if v.get('scale') else {})}
+                    **({} if v.get('weekend') == 'show' else {'defaultWeekendMode': v.get('weekend') or 'collapse'}), **({'defaultScale': v['scale']} if v.get('scale') else {}),
+                    # T2608: "hours": [8, 18] draws day, 3 days and week with hours at the side
+                    **({'dayLayout': 'hours', 'dayStart': v['hours'][0], 'dayEnd': v['hours'][1]} if v.get('hours') else {}),
+                    # "add": true = a record can be added from the calendar (by its form when the table has one)
+                    **(({'allowAddRow': False, 'allowCreateRecord': True, 'addFormId': tl.item_id('form', None)} if tk in self.forms
+                        else {'allowAddRow': True, 'allowCreateRecord': False}) if v.get('add') else {})}
         out.update({'startFieldId': start, 'endFieldId': end, 'labelFieldId': label, 'allowDragEdit': bool(v.get('edit')),
                     'allowOpenRecord': True})
         if kind == 'timeline':
@@ -205,7 +232,7 @@ class Page:
         return {'viewId': self.new('v'), 'name': self.words(v.get('name') or title or VIEW), 'type': kind, 'userFilter': {},
                 'visibleFields': conf.get('colOrder') or [], 'group': group,
                 'sort': [{'id': self.f(tk, s.lstrip('-')), 'desc': s.startswith('-')} for s in v.get('sort') or []],
-                'typeConfig': {**self.opens(tk), **conf, **self.tabs(tk, v.get('tabs'), v.get('all'))}}
+                'typeConfig': {**self.opens(tk), **conf, **self.tabs(tk, v.get('tabs'), v.get('all'), v.get('opens'))}}
 
     # ---- widgets --------------------------------------------------------------------
     def head(self, w):
@@ -328,6 +355,32 @@ class Page:
 
 ALL = {'en': 'All', 'pl': 'Wszystkie', 'de': 'Alle', 'es': 'Todos', 'it': 'Tutti'}
 VIEW = {'en': 'View', 'pl': 'Widok', 'de': 'Ansicht', 'es': 'Vista', 'it': 'Vista'}
+
+
+def personal_names(tpl, lang='en'):
+    """The names of the pages, or of the tabs on a page, that show only the entries of whoever is
+    signed in ("me" in their conditions). For an install into a workspace that has its own list
+    of people: "me" finds nobody there, and they show everybody's."""
+    found = []
+
+    def look(node, name):
+        if isinstance(node, dict):
+            for k, v in node.items():
+                if k == 'tabs' and isinstance(v, list):
+                    for tab in v:
+                        look(tab.get('where'), tab.get('label'))
+                else:
+                    look(v, name)
+        elif isinstance(node, list):
+            if len(node) == 2 and node[1] == 'me' and tr(name, lang) not in found:
+                found.append(tr(name, lang))
+            for x in node:
+                look(x, name)
+
+    for p in tpl.get('pages') or []:
+        shared = load_template(p['template']) if p.get('template') else None
+        look([['', 'me']] if '{{currentUser}}' in json.dumps(shared) else p.get('sections'), p.get('label'))
+    return found
 
 
 def list_columns(tpl):

@@ -33,9 +33,10 @@ WIDGETS = [
     {'w': 'stat', 'at': [0, 0, 6, 8], 'table': 'trips', 'title': T('Out now', 'Teraz'), 'where': [['state', 'equal', 'out']], 'good': 'zero'},
     {'w': 'stat', 'at': [6, 0, 6, 8], 'table': 'trips', 'title': T('Income', 'Przychód'), 'agg': ['sum', 'price'], 'list': ['name'], 'suffix': '%'},
     {'w': 'data', 'at': [0, 8, 24, 20], 'table': 'trips', 'title': T('Trips', 'Rejsy'), 'where': [{'any': [['boat', 'me'], ['price', 'higher_than', 5]]}],
-     'views': [{'as': 'table', 'cols': ['name', 'day', 'state'], 'sort': ['-day'], 'group': 'state', 'widths': {'name': 200},
+     'views': [{'as': 'table', 'cols': ['name', 'day', 'state'], 'sort': ['-day'], 'group': 'state', 'widths': {'name': 200}, 'print': T('Trips', 'Rejsy'),
+                'selected': [{'label': T('Later', 'Później'), 'icon': 'CalendarPlus', 'set': {'day': '+2w'}}],
                 'tabs': [{'id': 'back', 'label': T('Back', 'Wróciły'), 'where': [['state', 'equal', 'back']]}]},
-               {'as': 'gallery', 'name': T('Cards', 'Karty'), 'main': 'name', 'more': ['day', 'state'], 'photo': 'photo',
+               {'as': 'gallery', 'name': T('Cards', 'Karty'), 'main': 'name', 'more': ['day', 'state'], 'photo': 'photo', 'fit': 'cover',
                 'actions': [{'label': T('Back', 'Wrócił'), 'icon': 'Check', 'set': {'state': 'back'}},
                             {'label': T('New', 'Nowy'), 'icon': 'Plus', 'form': 'trips'}]},
                {'as': 'kanban', 'main': 'name', 'stack': 'state', 'hide': ['back']},
@@ -90,13 +91,19 @@ ok('a click opens the card, + opens the form', all(v.get('recordLayoutId') == 'r
 g = w[2]['shared']['developerFilter']['conditions'][0]
 ok('"one of them" and "me"', g['type'] == 'group' and g['logicalOperator'] == 'or'
    and (g['conditions'][0]['operator'], g['conditions'][0]['value']) == ('link_row_has', '{{currentUser}}'), g)
+ok('"fit" of a gallery is written, and only there', [k for k, v in views.items() if 'photoFit' in v] == ['gallery'] and views['gallery']['photoFit'] == 'cover')
+b = t['buttons'][0]
+ok('T2607: a button for the ticked rows', b['action'] == {'kind': 'setValues', 'scope': 'selected', 'values': {fid['Dzień']: {'mode': 'dynamic', 'src': 'twoWeeksAfterValue'}}} and b['label'] == 'Później', b)
+ok('T2607: a table to print carries its title', t['pdf']['enabled'] and t['pdf']['title'] == 'Rejsy' and not any('pdf' in v for k, v in views.items() if k != 'table'), t['pdf'])
 a = views['gallery']['cardActions']
 ok('buttons on a card set a value or open a form', a['left'] == {'label': 'Wrócił', 'icon': 'Check', 'type': 'set', 'fieldId': fid['Stan'], 'value': 'Wrócił'}
    and a['right']['type'] == 'form' and a['right']['formId'] == 'fm_default', a)
 ok('no placeholder is left', '{{file' not in json.dumps(page) and '{{field' not in json.dumps(page))
 
 for label, words, change in [
+        ('an unknown fit', '"fit" is for a gallery', lambda s: s[2]['views'][1].update(fit='stretch')),
         ('an unknown field', 'is not a field', lambda s: s[0]['where'].append(['wind', 'equal', 1])),
+        ('an unknown operator', 'is not a filter operator', lambda s: s[0]['where'].append(['day', 'is_empty'])),
         ('an unknown option', 'is not an option', lambda s: s[0]['where'].append(['state', 'equal', 'sunk'])),
         ('an unknown table', 'is not a', lambda s: s[4].update(table='cars')),
         ('an unknown widget', 'unknown widget', lambda s: s[0].update(w='map')),
@@ -126,6 +133,12 @@ x['tables'][0]['rows'] = [{'name': 'Red', 'mail': 'red@boats.example'}, {'name':
 x['people'] = {'table': 'boats', 'emailField': 'mail'}
 got = json.dumps(at.preview(x, lang='en')['pages'][0]['pageConfig'])
 ok('"me" in the preview is the person with my e-mail', '{{currentUser}}' not in got and '"value": "Blue"' in got)
+
+# the pages "of whoever is signed in", named for a workspace that has its own list of people
+names = {i: at.card(t, 'en')['personalNames'] for i, t, e in at.load_all() if t and not e}
+ok('a tab and a page of one person are named', names['clinic'] == ['My visits', 'My day'], names['clinic'])
+ok('a shared page of one person too', names['team'] == ['My tasks'], names['team'])
+ok('a template without such a page names none', names['crm'] == [], names['crm'])
 x = copy.deepcopy(TPL); x['pages'][0]['sections'][0]['widgets'][7]['rules'][0]['quiet'] = 'All back'
 ok('a text in one language is reported', any('quiet' in m for m in at.missing_translations(x)), at.missing_translations(x))
 

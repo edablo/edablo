@@ -68,6 +68,7 @@
     "rolesHint": "{{names}}. Nowe role z ich stronami i uprawnieniami. Nikt ich nie dostaje, dopóki nie nadasz ich w Workspace > Users. Twoje role się nie zmieniają.",
     "rolesOwner": "Role może dodać tylko właściciel przestrzeni.",
     "rolesFull": "Szablon potrzebuje nieużywanych ról: {{need}}. W tej przestrzeni zostało: {{free}}.",
+    "ownPeople": "Ta przestrzeń ma już własną listę osób, dlatego do czasu powiązania osób zobaczysz wpisy wszystkich w: {{names}}.",
     "automations_one": "{{count}} automat, wyłączony",
     "automations_few": "{{count}} automaty, wyłączone",
     "automations_many": "{{count}} automatów, wyłączonych",
