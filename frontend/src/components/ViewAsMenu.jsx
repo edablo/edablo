@@ -25,7 +25,7 @@ import { ACCENT, DESIGNER_BLUE } from '../constants';
 import { activeBusinessRoles, roleLabel, sortRoles } from '../utils/roles';   // T1107: roles have no colour; T1868: one display order
 import { apiGet } from '../api/client';
 import { previewRoles } from '../utils/roles';
-import { getInterfaceMode, switchInterfaceMode } from '../state/interfaceView';
+import { getInterfaceMode, shownPreviewRoles, switchInterfaceMode } from '../state/interfaceView';
 import { isDeviceFrame } from '../state/deviceFrame';   // T2591
 import { longPressProps } from '../utils/longPress';   // T2223: the beta entry by long-press
 
@@ -56,7 +56,7 @@ function ModePill({ user, setPreviewMode }) {
   const [pillHover, setPillHover] = useState(false);
 
   const mode       = getInterfaceMode();           // 'live' | 'viewas' | 'design'
-  const active     = previewRoles(user);           // server truth: roles being previewed
+  const active     = shownPreviewRoles(user);      // server truth, or the set just applied (T2613)
   // T63 follow-up: the edit segment is ALWAYS "Designer" now — no more "Developer"
   // relabel/recolour in the dev tenant. Developer capability is signalled purely by
   // the dev-only topbar icons (Display parameters, stats pill), which already appear

@@ -86,12 +86,19 @@ export function setInterfaceMode(mode) {
 // read it as "a Live reader on a Designer page" and flipped both straight back,
 // so the reload came up in Designer again. An in-place carry must not fight a
 // switch the reader just asked for.
-let switching = false;
-export function isModeSwitching() { return switching; }
+let switching = null;   // { mode, roles } while a switch is on its way
+export function isModeSwitching() { return !!switching; }
+
+/** The roles the pill may NAME (T2613). Between Apply and the reload the marker says
+ *  View-As while `user` still carries the old, empty set -- which reads as "Owner". */
+export function shownPreviewRoles(user) {
+  return switching?.mode === 'viewas' ? switching.roles : previewRoles(user);
+}
 
 export async function switchInterfaceMode(mode, { setPreviewMode, roles = [] } = {}) {
   if (isDeviceFrame()) { showToast('Close the preview to change the mode.'); return; }   // T2591
-  switching = true;
+  const was = getInterfaceMode();
+  switching = { mode, roles };
   // T1883: a deliberate switch ends any builder excursion. Switching BACK to the
   // mode the excursion left from also returns to where it left from -- "Live" on
   // the Databases page an empty tenant was sent to means "take me back", and
@@ -100,7 +107,14 @@ export async function switchInterfaceMode(mode, { setPreviewMode, roles = [] } =
   clearBuilderExcursion();
   setInterfaceMode(mode);
   setPreviewMode?.(mode !== 'design');   // edit chrome on ONLY in design
-  await setViewAs(roles);
+  try { await setViewAs(roles); } catch {
+    // T2613: the server did not take the role, so nothing may go on naming it.
+    switching = null;
+    setInterfaceMode(was);
+    setPreviewMode?.(was !== 'design');
+    showToast('Could not change the mode. Try again.');
+    return;
+  }
   if (exc && exc.from === mode && exc.at) window.location.assign(exc.at);
   // T1924: leaving Designer while standing on a Designer-only page must LEAVE the
   // page. Reloading in place landed Live on Raw Data, where useCarryIntoDesigner
