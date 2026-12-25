@@ -62,7 +62,9 @@
 //     parses to null and the UI stays in raw-formula mode — we never rewrite a
 //     hand-written (or AI-written) formula behind the user's back.
 //
-// Pure, no imports: covered by scripts/test_condition_tree.cjs.
+// Pure: covered by scripts/test_condition_tree.cjs.
+
+import { quoteText, unquoteText } from './formula';
 
 // Baserow FILTER operator names (FilterControl/utils OPERATORS) we can compile.
 // Anything else the picker can produce (contains_word, date_*, starts_with,
@@ -101,8 +103,7 @@ const CMP_BACK = { equal: 'equal', not_equal: 'not_equal',
   greater_than: 'higher_than', greater_than_or_equal: 'higher_than_or_equal',
   less_than: 'lower_than', less_than_or_equal: 'lower_than_or_equal' };
 
-const q = (s) => "'" + String(s ?? '').replace(/'/g, "''") + "'";
-const unq = (s) => String(s ?? '').replace(/''/g, "'");
+const q = quoteText;
 const genId = () => 'f' + Math.random().toString(36).slice(2, 7);
 
 // T2489 — a row trigger hands over a LIST of rows, so its values are read with a row
@@ -416,7 +417,8 @@ function splitArgs(s) {
   for (let i = 0; i < s.length; i++) {
     const ch = s[i];
     if (quote) {
-      if (ch === quote) quote = (s[i + 1] === quote) ? (i++, quote) : null;
+      if (ch === '\\') i++;                       // \' does not end the text (T2622)
+      else if (ch === quote) quote = null;
       continue;
     }
     if (ch === "'" || ch === '"') { quote = ch; continue; }
@@ -436,7 +438,7 @@ function unwrapCall(s, name) {
   let depth = 0, quote = null;
   for (let i = head.length - 1; i < s.length; i++) {
     const ch = s[i];
-    if (quote) { if (ch === quote) quote = (s[i + 1] === quote) ? (i++, quote) : null; continue; }
+    if (quote) { if (ch === '\\') i++; else if (ch === quote) quote = null; continue; }
     if (ch === "'" || ch === '"') { quote = ch; continue; }
     if (ch === '(') depth++;
     else if (ch === ')') { depth--; if (depth === 0) return i === s.length - 1 ? s.slice(head.length, -1) : null; }
@@ -459,7 +461,7 @@ function refRe(source) {
 // A right-hand-side VARIABLE may come from any node (T1056) — it is stored
 // verbatim, so there is nothing to translate and no reason to reject it.
 const VAR_RE = "get\\('((?:previous_node|current_iteration)\\.[^']+)'\\)";
-const LIT_RE = "'((?:[^']|'')*)'";
+const LIT_RE = "('(?:\\\\[\\s\\S]|[^'\\\\])*'|\"(?:\\\\[\\s\\S]|[^\"\\\\])*\")";   // with its quotes
 const NUM_RE = '(-?[0-9]+(?:\\.[0-9]+)?)';
 // comparison function names, LONGEST FIRST so the alternation cannot stop early
 const CMP_RE = '(equal|not_equal|greater_than_or_equal|greater_than|less_than_or_equal|less_than)';
@@ -469,7 +471,8 @@ const CMP_RE = '(equal|not_equal|greater_than_or_equal|greater_than|less_than_or
 function rhsValue(m, i) {
   const lit = m[i], varPath = m[i + 1];
   if (varPath != null) return { kind: 'var', expr: "get('" + varPath + "')" };
-  return lit == null ? '' : unq(lit);
+  if (lit == null) return '';
+  return unquoteText(lit) ?? lit;   // a number stands without quotes
 }
 
 // `ni` = the match group holding the source id (the field ref is always ni + 1).

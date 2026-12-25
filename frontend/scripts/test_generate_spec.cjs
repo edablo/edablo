@@ -14,7 +14,7 @@
  * Asserts: V -> {text,advanced} coercion, {{trigger}} substitution ONLY inside
  * formula expressions, spec-action -> serde-draft shapes, and the full
  * spec -> draft -> Baserow service pipeline (upsert echo, quoted literals with
- * '' escaping, verbatim advanced formulas, raw router edge conditions).
+ * \' escaping, verbatim advanced formulas, raw router edge conditions).
  * Exit 0 = all pass, 1 = any fail.
  */
 const fs = require('fs');
@@ -47,6 +47,7 @@ const gen = readLines('components/automations/generateSpec.js');
 
 const source = [
   lineOf(fml, 'export const FORMULA_VERSION'),
+  fnBlock(fml, 'export function quoteText'),
   fnBlock(fml, 'export function litFormula'),
   fnBlock(fml, 'export function writeFormula'),
   fnBlock(srd, 'function draftToService'),
@@ -127,7 +128,7 @@ check('delete draft subtype', G.actionToDraft({ type: 'local_baserow_delete_row'
 
 // ---- full pipeline: spec action -> draft -> Baserow service ------------------
 // Service `type` must ECHO the node's real service.type (upsert for update/create
-// -- S2 live-verified), literals become quoted formulas ('' escaping), advanced
+// -- S2 live-verified), literals become quoted formulas (\' escaping), advanced
 // expressions pass verbatim.
 const updNode = { type: 'local_baserow_update_row', service: { type: 'local_baserow_upsert_row' } };
 const updSvc = G.draftToService(updNode, updDraft);
@@ -144,7 +145,7 @@ const quoteDraft = G.actionToDraft({
   mappings: [{ fieldId: 2, value: { text: "It's", formula: false } }],
 }, 1);
 const quoteSvc = G.draftToService(updNode, quoteDraft);
-check('svc literal doubles interior quotes', quoteSvc.field_mappings[0].value.formula === "'It''s'");
+check('svc literal writes an apostrophe as \\\'', quoteSvc.field_mappings[0].value.formula === "'It\\'s'");
 
 const createSvc = G.draftToService(
   { type: 'local_baserow_create_row', service: { type: 'local_baserow_upsert_row' } },

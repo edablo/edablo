@@ -78,6 +78,8 @@ AUTOMATION_FORMULA_SYNTAX = (
     "- Types: there is NO totext() and NO tonumber(). Coerce to text with concat(x, '') and to a "
     "number with add(x, 0). add() RAISES on '' or non-numeric text, and a raised formula aborts the "
     "whole workflow run mid-way, so never force a number out of a column that can be blank.\n"
+    "- A text stands in quotes, 'Done' or \"Done\". An apostrophe inside single quotes is written with a backslash, "
+    "'It\\'s ready'; a doubled one ('') cannot be saved.\n"
     "- Text: concat, upper, lower, capitalize, length, contains(text, search), replace, split, join, "
     "reverse, strip, is_empty(x).\n"
     "- Numbers: add, minus, multiply, divide, round, abs, is_even, is_odd, sum, avg, number_format, "

@@ -5,8 +5,7 @@
  * Regression guard for the automation condition tree (T142, retargeted in T1055).
  * Run: node frontend/scripts/test_condition_tree.cjs   (plain node, no build / no framework)
  *
- * Extracts the REAL functions from components/automations/conditionTree.js (pure,
- * no imports) and asserts the contract the Builder <-> Formula toggle depends on:
+ * Extracts the REAL functions from components/automations/conditionTree.js and asserts the contract the Builder <-> Formula toggle depends on:
  *   compileTree(tree) -> canonical Baserow formula (and/or nested RIGHT, binary)
  *   parseTree(compileTree(t)) == t                      (lossless round-trip)
  *   values may be constants OR variables ({kind:'var'}) on the right-hand side
@@ -21,12 +20,12 @@
  */
 const fs = require('fs');
 const path = require('path');
+const { loadModule } = require('./src_module.cjs');
 const SRC = path.join(__dirname, '..', 'src');
 
-const src = fs.readFileSync(path.join(SRC, 'components/automations/conditionTree.js'), 'utf8')
-  .replace(/^export /gm, '');
 const { compileTree, parseTree, parseTreeAny, asSource, triggerVariables, nodeVariables, iterItemVariables, resultVariable, refsUsed, refExpr, refExprRowId, refExprItem, isVarValue, numericFields, firstRowRefs, linkValueVariables } =
-  new Function(src + '\n; return { compileTree, parseTree, parseTreeAny, asSource, triggerVariables, nodeVariables, iterItemVariables, resultVariable, refsUsed, refExpr, refExprRowId, refExprItem, isVarValue, numericFields, firstRowRefs, linkValueVariables };')();
+  loadModule(path.join(SRC, 'components/automations/conditionTree.js'));
+const { quoteText, unquoteText, readFormula, writeFormula } = loadModule(path.join(SRC, 'components/automations/formula.js'));
 
 let pass = 0, fail = 0;
 const eq = (name, got, want) => {
@@ -81,7 +80,7 @@ eq('boolean checked', f(tree('and', [C('field_3', 'boolean', 'true')])),
 eq('boolean not checked', f(tree('and', [C('field_3', 'boolean', 'false')])),
   'if(contains(lower(' + T3 + "), 'true'), false, true)");
 eq('quote escaping', f(tree('and', [C('field_9', 'equal', "O'Brien")])),
-  'equal(' + T9 + ", 'O''Brien')");
+  'equal(' + T9 + ", 'O\\'Brien')");
 eq('empty tree -> empty formula (always matches)', f(tree('and', [])), '');
 
 // ── compile: the value is a VARIABLE, not a constant ────────────────────────
@@ -347,6 +346,24 @@ eq('variables read the text', nodeVariables(9, SF, 'Get row').map(v => v.expr), 
 eq('loop variables read the text', iterItemVariables(6, SF, 'L')[2].expr, "get('current_iteration.6.item.Status.value')");
 eq('into a link field the records are kept', linkValueVariables(nodeVariables(9, SF, 'g')).map(v => v.expr).slice(2, 4), ["get('previous_node.9.field_2.*.value')", "get('previous_node.9.field_3')"]);
 eq('the label under the box knows both forms', refsUsed("get('previous_node.9.field_3')", nodeVariables(9, SF, 'g')), ['g → Client']);
+
+// ── T2622: a text and its literal. `reads` is Baserow's own rule (parser.py,
+// convert_string_literal_token_to_string + the lexer's '\\'. | ~quote): what the engine makes of it.
+const reads = (lit) => {
+  const m = lit.match(/^(['"])((?:\\[\s\S]|(?!\1)[^\\])*)\1$/);
+  return m ? m[2].split('\\' + m[1]).join(m[1]) : 'SYNTAX ERROR';
+};
+for (const t of ["It's ready", "Can't do", "'", "''", "a 'b' c", 'say "hi"', `it's "so"`, 'C:\\new', "a\\'b", 'two\nlines', '', 'x, y) (z']) {
+  eq('engine reads ' + JSON.stringify(t), reads(quoteText(t)), t);
+  eq('the field shows it again ' + JSON.stringify(t), readFormula(writeFormula({ text: t, advanced: false })), { text: t, advanced: false });
+  for (const op of ['equal', 'not_equal', 'contains', 'contains_not']) {
+    const a = tree('or', [C('field_9', op, t), C('field_9', 'equal', 'x')]);
+    eq(op + ' opens in the builder ' + JSON.stringify(t), bare(parseTree(f(a), N)), bare(a));
+  }
+}
+const picked = one('field_1', 'single_select_is_any_of', "Can't do,Done");
+eq("a choice named Can't do opens in the builder", bare(parseTree(cf(picked, NS).formula, NS)), bare(picked));
+eq('two texts side by side are not one text', [unquoteText("'It''s'"), unquoteText("'a' + 'b'"), readFormula("'a' + 'b'").advanced], [null, null, true]);
 
 console.log((fail ? 'FAIL' : 'PASS') + ' condition tree — ' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

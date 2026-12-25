@@ -175,6 +175,7 @@ If AI is [switched on](../administration/ai.md), click **Ask AI**, describe what
 ## Rules and common mistakes
 
 - Text stands in single quotes: `'Returned'`.
+- An apostrophe inside such a text needs a backslash before it: `'It\'s ready'`. Double quotes work too: `"It's ready"`. In a field set to **Text** you type it as it is.
 - Compare like with like. If one side may be a number, turn both into text with `concat(x, '')`.
 - An empty number stops the run in a calculation. Check it first with a [Router](actions.md#router), because `if()` calculates both sides.
 - In a loop the fields of the current item are taken by their name. If you rename the field, repair the formula.

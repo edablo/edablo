@@ -33,8 +33,8 @@ _CALL = re.compile(r"([A-Za-z_][A-Za-z0-9_]*)\s*\(")
 
 def _strip_strings(formula: str) -> str:
     """Blank out string literals so a name inside quotes is not read as a call.
-    Both quote kinds, backslash escapes (Baserow's grammar) and doubled quotes
-    (what conditionTree.q() emits) are handled."""
+    Both quote kinds, and backslash escapes: the only escape Baserow's grammar has.
+    A doubled quote ends one text and starts the next, which Baserow refuses (T2622)."""
     out = []
     quote = None
     i = 0
@@ -46,9 +46,6 @@ def _strip_strings(formula: str) -> str:
                 i += 2
                 continue
             if ch == quote:
-                if i + 1 < n and formula[i + 1] == quote:
-                    i += 2
-                    continue
                 quote = None
                 out.append(" ")
             i += 1

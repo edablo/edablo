@@ -4,7 +4,7 @@
 // row-action field values / row_id) are NOT plain strings: Baserow stores them as
 // { formula, version:"0.1", mode:"simple" } and PARSES `formula` as a formula
 // expression even in "simple" mode. A literal value must therefore be a quoted
-// formula string literal: 'text', with interior single quotes doubled to escape.
+// formula string literal: 'text', an apostrophe inside written \'.
 // These helpers let the editor show plain inputs while sending valid formulas.
 // Anything that is not a single plain quoted literal (i.e. a real formula that
 // references other nodes) is surfaced raw and flagged `advanced`, so we never
@@ -12,27 +12,27 @@
 
 export const FORMULA_VERSION = '0.1';
 
-// Wrap plain literal text as a Baserow formula object.
-export function litFormula(text) {
+// Text <-> string literal, the ONE place that knows the escape (T2622, measured on
+// Baserow 2.4.1). Its parser reads \' inside '...' (and \" inside "..."); a doubled
+// apostrophe is a syntax error (422 on save). A backslash before anything else is an
+// ordinary character: doubling it would write two of them.
+export function quoteText(text) {
   const s = String(text ?? '');
-  return { formula: `'${s.replace(/'/g, "''")}'`, version: FORMULA_VERSION, mode: 'simple' };
+  // \' inside the text itself fits only between double quotes
+  if (s.includes("\\'") && !s.includes('"')) return `"${s}"`;
+  return `'${s.replace(/'/g, "\\'")}'`;
 }
 
-// True if a formula string is a single simple quoted literal we can show as plain text.
-function isSimpleLiteral(formula) {
+// The text of a formula that is one string literal and nothing else; otherwise null.
+export function unquoteText(formula) {
   const f = String(formula ?? '').trim();
-  if (f === '') return true;
-  if (f.length < 2 || f[0] !== "'" || f[f.length - 1] !== "'") return false;
-  const inner = f.slice(1, -1);
-  let i = 0;
-  while (i < inner.length) {
-    if (inner[i] === "'") {
-      if (inner[i + 1] === "'") { i += 2; continue; }
-      return false; // a lone interior quote means this is not a single closed literal
-    }
-    i += 1;
-  }
-  return true;
+  const m = f.match(/^(['"])((?:\\[\s\S]|(?!\1)[^\\])*)\1$/);
+  return m ? m[2].split('\\' + m[1]).join(m[1]) : null;
+}
+
+// Wrap plain literal text as a Baserow formula object.
+export function litFormula(text) {
+  return { formula: quoteText(text), version: FORMULA_VERSION, mode: 'simple' };
 }
 
 // Read a formula object -> { text, advanced }.
@@ -41,10 +41,8 @@ function isSimpleLiteral(formula) {
 export function readFormula(obj) {
   const formula = (obj && typeof obj === 'object') ? obj.formula : obj;
   const f = String(formula ?? '');
-  if (isSimpleLiteral(f)) {
-    const inner = f.trim() === '' ? '' : f.trim().slice(1, -1).replace(/''/g, "'");
-    return { text: inner, advanced: false };
-  }
+  const text = f.trim() === '' ? '' : unquoteText(f);
+  if (text !== null) return { text, advanced: false };
   return { text: f, advanced: true };
 }
 

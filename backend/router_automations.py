@@ -656,7 +656,7 @@ from .pg import pg_connect                                             # noqa: E
 _NL_DEFAULT_MODEL = MODEL_SONNET   # override via AUTOMATION_NL_MODEL
 # T1753 S7 -- prompt version; bump it when the prompt text changes.
 # Why, and what pins it: backend/scripts/test_ai_evals.py, section 1.
-AUTOMATION_PROMPT_VERSION = 5
+AUTOMATION_PROMPT_VERSION = 6
 
 _NL_MAX_PROMPT = 2000
 _NL_MAX_TABLES = 40      # catalog caps -- keep the prompt bounded on big tenants
@@ -791,7 +791,7 @@ def _nl_stable_prompt(catalog_text: str) -> str:
         "\"rowId\": {\"text\":\"get('previous_node.{{trigger}}.0.id')\",\"formula\":true}.\n"
         "- A branch \"formula\" is a raw formula STRING (no V wrapper), e.g. "
         "get('previous_node.{{trigger}}.0.field_123.value') = 'Done'. A single select is read with .value at the end; a multi-select and a link with .*.value (names joined with commas), "
-        "tested with contains(concat(',', get('previous_node.{{trigger}}.0.field_123.*.value'), ','), ',Urgent,'). Option labels are quoted strings: single quotes, an interior quote doubled ('').\n"
+        "tested with contains(concat(',', get('previous_node.{{trigger}}.0.field_123.*.value'), ','), ',Urgent,'). Option labels are quoted strings: single quotes, an apostrophe inside written with a backslash ('Can\\'t do'), never doubled.\n"
         "- Formulas may use Baserow functions (today(), now(), concat(), upper(), ...). Airtable functions do NOT exist.\n"
         "- The engine sees only the row's NEW values -- there is no previous/old value. If the user asks "
         "\"when X changes to Y\", the closest expressible model is \"when a row is updated\" + a branch condition "
