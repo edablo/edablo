@@ -24,9 +24,11 @@ import datetime
 import json
 import os
 import re
+import shutil
 import tempfile
 
 from . import app_templates
+from . import template_files
 from .atomic_json import write_json_atomic
 
 LANGS = ('en', 'pl', 'de', 'es', 'it')
@@ -38,6 +40,7 @@ DEMOS = (
     {'id': 'property', 'template': 'property', 'ready': True, 'drawing': 'property'},
     # its story follows the weekdays, so an old file moves by whole weeks
     {'id': 'clinic', 'template': 'clinic', 'ready': True, 'dateShift': 'weeks', 'drawing': 'clinic'},
+    {'id': 'retreat', 'template': 'retreat', 'ready': True, 'dateShift': 'weeks', 'drawing': 'retreat'},
 )
 
 # The made-up person the widgets see as "me".
@@ -117,6 +120,20 @@ def check_public(payload):
                 raise DemoRefused(f'another host named at {path}: {node[:60]!r}')
 
 
+def look_of(tpl):
+    """The template's own look of the side menu, in the panel's names (the three
+    the sidebar's full_config holds): globalColor, sidebarTone, accentColor.
+    Only plain words pass; a template without one keeps the light default."""
+    look = tpl.get('look') if isinstance(tpl.get('look'), dict) else {}
+    out = {}
+    for key in ('globalColor', 'accentColor'):
+        if isinstance(look.get(key), str) and re.fullmatch(r'[a-z]{2,20}', look[key]):
+            out[key] = look[key]
+    if out.get('globalColor'):
+        out['sidebarTone'] = 'dark' if look.get('sidebarTone') == 'dark' else 'tint'
+    return out if out.get('globalColor') else None
+
+
 def build_demo(entry, lang, today):
     tpl = app_templates.load_app_template(entry['template'])
     data = _to_example(app_templates.preview(tpl, lang=lang, today=today, me=ME), entry['id'])
@@ -128,6 +145,7 @@ def build_demo(entry, lang, today):
     # says 'weeks' in its entry.
     data['dateShift'] = entry.get('dateShift') or 'days'
     data['me'] = dict(ME)
+    data['look'] = look_of(tpl)
     check_public(data)
     return data
 
@@ -143,7 +161,7 @@ def build_index(entries, today):
             'description': {lang: cards[lang]['description'] for lang in LANGS},
             'pages': cards['en']['creates']['pages'], 'tables': cards['en']['creates']['tables'],
         })
-    return {'builtOn': today.isoformat(), 'langs': list(LANGS), 'demos': demos}
+    return {'builtOn': today.isoformat(), 'source': _source_stamp(), 'langs': list(LANGS), 'demos': demos}
 
 
 def _write(path, data):
@@ -167,9 +185,44 @@ def build(out_dir, today=None, demos=DEMOS):
             continue
         for lang, data in files.items():
             _write(os.path.join(out_dir, f"{entry['id']}.{lang}.json"), data)
+        copy_files(entry['template'], out_dir)
         written.append(entry)
     _write(os.path.join(out_dir, 'index.json'), build_index(written, today))
     return {'written': [e['id'] for e in written], 'refused': refused}
+
+
+def copy_files(template_id, out_dir):
+    """The template's pictures as plain files: <out>/files/<template>/<name>. The
+    page asks for them there instead of the panel's file routes. Only names the
+    engine itself accepts (template_files.path)."""
+    src = os.path.join(template_files.FILES_DIR, template_id)
+    if not os.path.isdir(src):
+        return 0
+    dst = os.path.join(out_dir, 'files', template_id)
+    os.makedirs(dst, exist_ok=True)
+    n = 0
+    for name in sorted(os.listdir(src)):
+        path = template_files.path(template_id, name)
+        if path:
+            shutil.copyfile(path, os.path.join(dst, name))
+            n += 1
+    return n
+
+
+def _source_stamp():
+    """Changes whenever a template, a page template or this builder changes, so
+    a deploy during the day is followed by fresh files."""
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    newest = 0.0
+    for folder in ('app_templates', 'templates', 'backend'):
+        base = os.path.join(root, folder)
+        try:
+            names = [n for n in os.listdir(base) if n.endswith(('.json', '.py'))]
+        except OSError:
+            continue
+        for n in names:
+            newest = max(newest, os.path.getmtime(os.path.join(base, n)))
+    return f'{newest:.0f}'
 
 
 def fresh_dir(tag='beta', today=None):
@@ -179,7 +232,8 @@ def fresh_dir(tag='beta', today=None):
     out = os.path.join(tempfile.gettempdir(), f'edablo_demo_{tag}_{os.getuid()}')
     try:
         with open(os.path.join(out, 'index.json'), encoding='utf-8') as handle:
-            if json.load(handle).get('builtOn') == today.isoformat():
+            index = json.load(handle)
+            if index.get('builtOn') == today.isoformat() and index.get('source') == _source_stamp():
                 return out
     except (OSError, ValueError):
         pass   # no folder yet, or a half-written one: build it

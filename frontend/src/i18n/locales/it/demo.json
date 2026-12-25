@@ -3,6 +3,8 @@
   "loadFailed": "Impossibile caricare la demo. Ricarichi la pagina per riprovare.",
   "bar": {
     "note": "Questa è una demo. Le modifiche restano in questo browser e scompaiono quando ricarica la pagina.",
+    "noteShort": "Demo: le modifiche spariscono al ricaricamento.",
+    "closeMenu": "Chiudi menu",
     "all": "Tutte le demo",
     "use": "Usa questo modello",
     "dark": "Scuro",

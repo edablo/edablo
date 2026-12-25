@@ -3,6 +3,8 @@
   "loadFailed": "Nie udało się wczytać demo. Odśwież stronę, aby spróbować ponownie.",
   "bar": {
     "note": "To jest demo. Twoje zmiany zostają w tej przeglądarce i znikają po odświeżeniu strony.",
+    "noteShort": "Demo: zmiany znikają po odświeżeniu.",
+    "closeMenu": "Zamknij menu",
     "all": "Wszystkie dema",
     "use": "Użyj tego szablonu",
     "dark": "Ciemny",

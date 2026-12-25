@@ -3,6 +3,8 @@
   "loadFailed": "No se pudo cargar la demo. Recargue la página para intentarlo de nuevo.",
   "bar": {
     "note": "Esto es una demo. Sus cambios se quedan en este navegador y desaparecen al recargar la página.",
+    "noteShort": "Demo: los cambios se pierden al recargar.",
+    "closeMenu": "Cerrar menú",
     "all": "Todas las demos",
     "use": "Usar esta plantilla",
     "dark": "Oscuro",

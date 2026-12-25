@@ -3,6 +3,8 @@
   "loadFailed": "The demo could not be loaded. Reload the page to try again.",
   "bar": {
     "note": "This is a demo. Your changes stay in this browser and disappear when you reload the page.",
+    "noteShort": "Demo: changes are gone after a reload.",
+    "closeMenu": "Close menu",
     "all": "All demos",
     "use": "Use this template",
     "dark": "Dark",
