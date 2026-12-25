@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Set up edablo</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{min-height:100vh;display:flex;align-items:flex-start;justify-content:center;background:#f9fafb;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#111827;padding:24px 12px}
+.card{background:#fff;border-radius:20px;box-shadow:0 4px 24px rgba(0,0,0,.07);max-width:460px;width:100%;padding:36px 28px;margin-top:4vh}
+.logo{display:inline-flex;align-items:center;justify-content:center;width:48px;height:48px;background:#f47c20;border-radius:12px;color:#fff;font-size:1.4rem;font-weight:700;margin-bottom:20px}
+h1{font-size:1.3rem;font-weight:700;letter-spacing:-.01em;margin-bottom:8px}
+p{font-size:.92rem;color:#4b5563;line-height:1.55;margin-bottom:14px}
+label{display:block;font-size:.82rem;font-weight:600;color:#374151;margin:14px 0 5px}
+input,select{width:100%;font:inherit;font-size:1rem;padding:11px 12px;border:1px solid #d1d5db;border-radius:10px;background:#fff;color:#111827}
+input:focus,select:focus{outline:2px solid #f47c20;outline-offset:1px;border-color:#f47c20}
+input.bad{border-color:#dc2626}
+.hint{font-size:.8rem;color:#6b7280;margin-top:5px;line-height:1.45}
+.err{font-size:.82rem;color:#b91c1c;margin-top:5px}
+.box{font-size:.88rem;border-radius:10px;padding:11px 13px;margin:14px 0;line-height:1.5}
+.box.red{background:#fef2f2;color:#991b1b}
+.box.amber{background:#fffbeb;color:#92400e}
+.box.grey{background:#f3f4f6;color:#374151}
+button{font:inherit;font-size:1rem;font-weight:600;border:0;border-radius:10px;padding:12px 16px;cursor:pointer}
+button.main{width:100%;background:#f47c20;color:#fff;margin-top:22px}
+button.main:disabled{opacity:.55;cursor:default}
+button.link{background:none;color:#b45309;padding:0;font-size:.88rem;font-weight:600;margin-top:18px}
+button.small{background:#f3f4f6;color:#111827;font-size:.9rem;padding:9px 14px;margin-top:10px}
+code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.86rem;background:#f3f4f6;padding:2px 6px;border-radius:6px;word-break:break-all}
+.dots{display:flex;gap:7px;margin:22px 0 6px}
+.dots[hidden]{display:none}
+/* small phones: the button must be visible without scrolling */
+@media (max-height:700px){body{padding:8px 12px}.card{padding:18px 20px;margin-top:0}.logo{width:36px;height:36px;font-size:1.1rem;margin-bottom:10px}.dots{margin:12px 0 4px}button.main{margin-top:14px}}
+.dot{width:8px;height:8px;border-radius:50%;background:#f47c20;animation:pulse .8s ease-in-out infinite}
+.dot:nth-child(2){animation-delay:.16s}
+.dot:nth-child(3){animation-delay:.32s}
+@keyframes pulse{0%,100%{transform:translateY(0);opacity:.4}50%{transform:translateY(-6px);opacity:1}}
+[hidden]{display:none!important}
+.code{letter-spacing:.08em;text-transform:uppercase}
+</style>
+</head>
+<body>
+<main class="card">
+  <div class="logo" aria-hidden="true">e</div>
+
+  <section id="v-wait">
+    <h1 id="wait-title">One moment</h1>
+    <p id="wait-text">Connecting to your server.</p>
+    <div class="dots" aria-hidden="true"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+    <div id="wait-extra" class="box amber" hidden></div>
+    <button id="wait-go" class="main" hidden></button>
+  </section>
+
+  <section id="v-address" hidden>
+    <h1>Is this your server?</h1>
+    <p>You opened this page at <code id="here"></code>. Check that this is the address your provider shows for your server. Then enter the setup code.</p>
+    <form id="address-form" novalidate>
+      <label for="code0">Setup code</label>
+      <input id="code0" class="code" name="code0" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX" required>
+      <div class="hint">Shown in the log of the container <b>panel</b>, in the control panel of your server provider (Docker, then Logs). It proves that this server is yours.</div>
+      <div class="err" id="e-code0" role="alert" hidden></div>
+      <button class="main" id="address-submit" type="submit">Yes, use this address</button>
+    </form>
+  </section>
+
+  <section id="v-form" hidden>
+    <h1>Set up edablo</h1>
+    <p>You are creating the first account, the owner of this installation. It takes a minute.</p>
+    <div id="form-error" class="box red" role="alert" hidden></div>
+    <form id="form" novalidate>
+      <label for="code">Setup code</label>
+      <input id="code" class="code" name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX" required>
+      <div class="hint">Shown in the log of the container <b>panel</b>, in the control panel of your server provider (Docker, then Logs). It proves that this server is yours.</div>
+      <div class="err" id="e-code" hidden></div>
+
+      <label for="company">Company or team name</label>
+      <input id="company" name="company" autocomplete="organization" maxlength="80" required>
+      <div class="err" id="e-company" hidden></div>
+
+      <label for="language">Language of the first pages</label>
+      <select id="language" name="language"></select>
+
+      <label for="email">Your e-mail</label>
+      <input id="email" name="email" type="email" autocomplete="username" inputmode="email" required>
+      <div class="err" id="e-email" hidden></div>
+
+      <label for="password">Password</label>
+      <input id="password" name="password" type="password" autocomplete="new-password" minlength="8" required>
+      <div class="hint">At least 8 characters.</div>
+      <div class="err" id="e-password" hidden></div>
+
+      <label for="password2">Password again</label>
+      <input id="password2" name="password2" type="password" autocomplete="new-password" required>
+      <div class="err" id="e-password2" hidden></div>
+
+      <button class="main" id="submit" type="submit">Create my account</button>
+    </form>
+
+    <div id="domain-part" hidden>
+      <button class="link" id="domain-open" type="button">Use my own domain instead of this address</button>
+      <div id="domain-box" hidden>
+        <label for="domain">Your domain</label>
+        <input id="domain" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="panel.example.com">
+        <div class="box grey" id="domain-record"></div>
+        <div class="err" id="e-domain" hidden></div>
+        <button class="small" id="domain-check" type="button">Check and switch</button>
+        <div class="hint">Needs the setup code above. This address keeps working too.</div>
+        <div class="hint" id="suggest" hidden>Your provider calls this server <code id="suggest-name"></code>. If you recognise this name, you can use it here instead of a domain of your own.</div>
+      </div>
+    </div>
+  </section>
+</main>
+<script src="/setup/app.js"></script>
+</body>
+</html>

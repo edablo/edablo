@@ -514,8 +514,8 @@ def _registry_rows(cur) -> int:
     return int(_scalar(cur, f"SELECT count(*) FROM {cp.table('tenants')} WHERE NOT trashed"))
 
 
-def ensure_tenant(cur):
-    """-> (tenant_id, created: bool)."""
+def ensure_tenant(cur, settings=None):
+    """-> (tenant_id, created: bool). `settings`: from the setup page (T2594, setup_flow.py)."""
     from . import tenant_manager as tm
     if _registry_rows(cur):
         tm.invalidate_tenant_cache()
@@ -523,7 +523,7 @@ def ensure_tenant(cur):
         if not tid:
             raise BootstrapError("the tenant registry has rows but none could be read")
         return tid, False
-    s = tenant_settings()
+    s = settings or tenant_settings()
     from fastapi import HTTPException
     from .router_provision import _do_provision_tenant
     log(f"creating the tenant {s['slug']!r} with owner {s['email']}")
@@ -537,7 +537,7 @@ def ensure_tenant(cur):
     if not out.get("owner_write_identity"):
         log("note: the owner's Baserow write identity was not created now; it is created at their first save")
     if s["password"]:
-        log(f"READY: sign in as {s['email']} with the password from EDABLO_ADMIN_PASSWORD")
+        log(s.get("ready") or f"READY: sign in as {s['email']} with the password from EDABLO_ADMIN_PASSWORD")
     else:
         _print_link(s["email"], s["slug"], out.get("inviteToken"), out.get("emailed"))
     return out["tenant_id"], True
@@ -737,7 +737,7 @@ def reset_twofa(login: str, company: str = "") -> int:
 
 
 # ── entry points ─────────────────────────────────────────────────────────────
-def ensure_installation() -> dict | None:
+def ensure_installation(room=None) -> dict | None:
     """Bring a self-hosted installation up; no-op on our servers. Raises
     BootstrapError with a message an installer can act on."""
     if not cp._self_hosted():
@@ -770,6 +770,9 @@ def ensure_installation() -> dict | None:
         many = not cp._single()
         if many:
             tenant_id, created = ensure_operator(cur, doc)
+        elif room is not None or _env("EDABLO_SETUP").lower() == "browser":
+            from . import setup_flow                         # T2594: the owner comes from a page
+            tenant_id, created = setup_flow.tenant(cur, room)
         else:
             tenant_id, created = ensure_tenant(cur)
         want = "multi" if many else "single"
@@ -802,8 +805,11 @@ def start() -> None:
     """What main.py calls. Same as ensure_installation(), except that a failure
     ends the process with the reason as the LAST lines of the log instead of a
     traceback an installer has to read upwards through."""
+    room = None
     try:
-        ensure_installation()
+        from . import setup_flow
+        room = setup_flow.open_setup()          # None unless EDABLO_SETUP=browser (T2594)
+        ensure_installation(room)
     except BootstrapError as e:
         log("=" * 72)
         log("edablo DID NOT START.")
@@ -811,6 +817,9 @@ def start() -> None:
             log(line)
         log("=" * 72)
         raise SystemExit(1) from None
+    finally:
+        if room is not None:
+            room.close()        # the port belongs to the application from here on
 
 
 def check() -> int:
@@ -887,4 +896,6 @@ def main(argv=None) -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    # setup_flow imports this file a second time, with its own BootstrapError: run THAT copy.
+    from backend.bootstrap import main as _main
+    sys.exit(_main())

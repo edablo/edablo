@@ -133,6 +133,13 @@ def load_template(template_id):
 # for it comes back unchanged, so English stays the fallback, not an error.
 _TEXT_KEYS = ('title', 'label', 'name', '_fieldLabel', 'fieldLabel')
 
+
+def _is_text_key(key):
+    """_TEXT_KEYS, and every caption of a chosen field: titleFieldLabel,
+    dateFieldLabel, endFieldLabel ... (T2594). The setup shows it when the field is
+    gone, so an English one in a Polish panel names a field nobody has."""
+    return key in _TEXT_KEYS or str(key).endswith('FieldLabel')
+
 # T2297: the interface languages a template's words must exist in. The panel has
 # five (frontend/src/i18n/locales); a template that knows two showed a German
 # user a German gallery over English names. app_templates.LANGS is THIS tuple.
@@ -147,7 +154,7 @@ def page_config_texts(template):
     def walk(node):
         if isinstance(node, dict):
             for k, v in node.items():
-                if k in _TEXT_KEYS and isinstance(v, str) and v.strip():
+                if _is_text_key(k) and isinstance(v, str) and v.strip():
                     found.add(v)
                 else:
                     walk(v)
@@ -200,7 +207,7 @@ def localized(template, lang):
     def walk(node):
         if isinstance(node, dict):
             for k, v in node.items():
-                if k in _TEXT_KEYS and isinstance(v, str) and v in texts:
+                if _is_text_key(k) and isinstance(v, str) and v in texts:
                     node[k] = texts[v]
                 else:
                     walk(v)

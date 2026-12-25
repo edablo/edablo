@@ -234,8 +234,13 @@ def main():
     ok("the build context is an allow-list", "\n*\n" in ignore)
     # T2514: selfhosted/ file by file. An installation run from a clone keeps its .env, a backup key and backups there.
     let_in = set(re.findall(r"^!selfhosted/?(\S*)$", ignore, re.M))
-    tracked = {f.split("/")[1] for f in subprocess.run(["git", "ls-files", "selfhosted"], cwd=ROOT, capture_output=True,
-                                                       text=True).stdout.split()}
+    # T2594: by whole path, never a folder -- `!selfhosted/easy` let a selfhosted/easy/.env back in,
+    # because a later rule wins over `**/.env*`.
+    tracked = {f[len("selfhosted/"):] for f in subprocess.run(["git", "ls-files", "selfhosted"], cwd=ROOT, capture_output=True,
+                                                              text=True).stdout.split()}
+    folders = sorted(f for f in let_in if os.path.isdir(os.path.join(ROOT, "selfhosted", f)))
+    ok("no folder of selfhosted/ is let into the image as a whole (an .env, a key or a backup in it would follow)",
+       not folders, ", ".join(folders))
     ok("the image carries the install files and the CHANGELOG, and nothing else from selfhosted/",
        "" not in let_in and (let_in == tracked or not tracked) and "\n!CHANGELOG.md\n" in ignore
        and ignore.index("\n**/.env*\n") < ignore.index("\n!selfhosted/.env.example\n")
