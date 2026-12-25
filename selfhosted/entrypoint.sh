@@ -26,6 +26,21 @@ if [ -n "${PG_PASS_FILE:-}" ]; then
   fi
 fi
 
+# T2594: an installation without .env (selfhosted/easy) keeps these three as files in a
+# volume, made once by its service `secrets`. Each becomes the variable of its name when
+# that variable is empty. Without EDABLO_SECRETS_DIR nothing here runs. Not printed.
+if [ -n "${EDABLO_SECRETS_DIR:-}" ] && [ "${1:-serve}" != healthcheck ] && [ "${1:-}" != mcp ]; then
+  for pair in BASEROW_ADMIN_PASS:baserow-admin-pass BASEROW_TOKEN_KEY:baserow-token-key FILE_TOKEN_KEY:file-token-key; do
+    var=${pair%%:*}; file="$EDABLO_SECRETS_DIR/${pair##*:}"
+    [ -z "${!var:-}" ] || continue
+    if [ -r "$file" ] && [ -s "$file" ]; then
+      export "$var=$(cat "$file")"
+    else
+      echo "[edablo] the secret $file is missing: the service secrets makes it. Start the whole project again." >&2
+    fi
+  done
+fi
+
 health() {   # health <url>
   python3 - "$1" <<'PY'
 import sys, urllib.request
