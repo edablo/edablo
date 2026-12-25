@@ -40,7 +40,7 @@ def offset(token):
     return int(DAY.match(token).group(1) or 0)
 
 
-def near(a, b, by=0.011):
+def near(a, b, by=0.0001):
     return abs((a or 0) - (b or 0)) <= by
 
 
