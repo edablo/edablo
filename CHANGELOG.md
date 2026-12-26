@@ -54,6 +54,10 @@ there is a new small service, `print-gate`; your data and `.env` stay as they ar
   **Put a copy back** checks a copy, shows what is in it, snapshots the present state and adds
   the tables and pages next to what is there; one click removes them again.
   The person who asked for a copy gets an e-mail when it is ready, or when it could not be made.
+  **Automations are in the copy too**, without the keys, tokens, passwords and secret addresses
+  that can be recognised in them (a secret that looks like ordinary text cannot);
+  the copy lists what was left out. Put back, they come in switched off and not published, and
+  the report says what to fill in for each one. Snapshots hold the automations of their moment.
   Manual: "My copy".
 
 - **Encrypted backups of the server, by themselves.** `./backup.sh --new-key FILE` encrypts every

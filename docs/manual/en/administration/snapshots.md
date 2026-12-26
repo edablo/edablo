@@ -24,7 +24,7 @@ Open **Workspace → Snapshots**. The part is called **Read-only data snapshots*
 1. Type a label if you like, for example "before price import".
 2. Click **New**, the button next to the label.
 
-It works in the background. Take one before an import, a bulk edit or a change of fields. A snapshot holds the rows, the structure, and the pages, layouts and settings of that moment. Uploaded files are not copied. A restore from a snapshot brings back rows and fields only. One snapshot always covers all databases of your company at the same moment.
+It works in the background. Take one before an import, a bulk edit or a change of fields. A snapshot holds the rows, the structure, the pages, layouts and settings, and the automations of that moment (without the keys and secret addresses that edablo [recognises](my-copy.md)). Uploaded files are not copied. A restore from a snapshot brings back rows and fields only. The automations of a snapshot come back through [My copy](my-copy.md#automations-after-a-move): download the snapshot as a copy and put it back. A snapshot taken before automations were saved with it holds none, and its copy says so. One snapshot always covers all databases of your company at the same moment.
 
 ### Look into it
 

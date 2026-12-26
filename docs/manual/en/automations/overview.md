@@ -121,4 +121,5 @@ It knows these steps: rows created, updated or deleted, a schedule, create, upda
 - Automations run on the server. Nobody needs to have the panel open.
 - A failed automation also appears in the [Health Centre](../administration/health-center.md).
 - If one step fails, the run stops there. Steps before it stay done.
+- Your automations are part of [My copy](../administration/my-copy.md#automations-after-a-move), without the keys and secret addresses that edablo recognises in them. Put back on another server, they come in switched off.
 - After you delete a field or table, look at the automations that use it. [Dependencies](../administration/databases.md) of a table shows them.

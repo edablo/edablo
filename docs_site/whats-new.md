@@ -12,4 +12,6 @@ The first release you can run on your own server. Keep your data in tables and d
 
 While you design a page, you can see it in the size of a phone or tablet, upright or turned: [Preview on a phone or tablet](../docs/manual/en/designer/device-preview.md).
 
+Your copy of the company now holds the automations too, without the keys and secret addresses edablo recognises in them. Put back on another server, they come in switched off, and the report says what to fill in for each one: [Automations after a move](../docs/manual/en/administration/my-copy.md#automations-after-a-move).
+
 [film:overview]
