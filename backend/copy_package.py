@@ -8,6 +8,9 @@
                     option ids, link ids); comments.json
     interfaces/     pages, record layouts, forms, menu (live and draft), field settings
     settings/       roles, access rules, users (no passwords), notification rules
+    automations/    every automation: trigger, steps, branches, loops, formulas (T2632,
+                    copy_automations.py), without the keys, tokens, passwords and trigger
+                    addresses that can be recognised (copy_secrets.py).
     files/          the attachments, under the name the data uses; index.csv has the names
                     people gave them
 
@@ -44,8 +47,8 @@ NOT_INCLUDED = (
     "Values of password fields.",
     "Addresses of webhooks in buttons: each one works like a password. The manifest lists the buttons.",
     "Public links and public forms that were already sent out.",
-    "Automations.",
-    "The change history of records, and conversations with the AI assistant.",
+    "Keys, tokens, passwords and secret addresses recognised inside automations: fill them in again. The manifest lists each one.",
+    "The change history of records, the run history of automations, and conversations with the AI assistant.",
 )
 
 
@@ -340,11 +343,14 @@ def without_webhooks(doc, where=""):
 
 
 def write_panel_files(z, cur, schema):
-    """Pages, layouts, settings, comments. -> (how many, webhooks taken out, names of the
-    pictures the pages show)."""
+    """Pages, layouts, settings, comments, automations. -> (how many, webhooks taken out,
+    names of the pictures the pages show, what the manifest says about the automations)."""
     from .file_tokens import config_file_names
-    n, gone, pictures = 0, [], set()
+    from . import copy_automations as autos
+    n, gone, pictures, flows = 0, [], set(), {}
     for path, content in read_files(cur, schema):
+        if path.startswith("automations/"):
+            content = flows[path] = autos.again(path, content)
         if path.startswith("interfaces/") and path.endswith(".json") and b"webhook" in content.lower():
             try:
                 doc, g = without_webhooks(json.loads(content))
@@ -357,7 +363,8 @@ def write_panel_files(z, cur, schema):
             config_file_names(json.loads(content), pictures)
         z.put(path, content)
         n += 1
-    return n, gone, pictures
+    index = json.loads(flows["automations/index.json"]) if "automations/index.json" in flows else None
+    return n, gone, pictures, autos.manifest_part(index, flows)
 
 
 def write_index(z, files):
@@ -401,6 +408,7 @@ def people(cur, app_ids):
 
 
 def readme(m):
+    flows = m.get("automations") or {"included": False, "left_out": []}
     lines = ["COPY OF YOUR EDABLO", "",
              "Company: %s" % m["tenant"], "State of: %s" % m["snapshot_at"],
              "Tables: %d, rows: %d, attachments: %d" % (len(m["tables"]), sum(t["rows"] for t in m["tables"]),
@@ -410,11 +418,24 @@ def readme(m):
              "files/       attachments. index.csv says which record each one belongs to and its original name.",
              "interfaces/  pages, record layouts, forms and the menu.",
              "settings/    roles, access rules, users, notification rules.",
+             *(["automations/ your automations: trigger, steps, conditions, formulas. Put back, they are switched off."]
+               if flows["included"] else []),
              "schema.json  tables and fields with their settings and formulas.",
              "manifest.json  the list of everything, with a checksum of each file.", "", "NOT in this copy:"]
     lines += ["- " + x for x in NOT_INCLUDED]
+    if flows["included"]:           # T2636: say what the cleaning cannot do
+        lines += ["  A secret that looks like ordinary text (a short code, a password inside a sentence) cannot be recognised",
+                  "  and is still in the files of the folder automations/. Look through them before you give the copy to anyone."]
     if not m["interfaces_included"]:
         lines += ["- Pages, layouts and settings: this snapshot holds rows and fields only."]
+    if not flows["included"]:
+        lines = [x for x in lines if not x.startswith("- Keys, tokens, passwords and secret addresses recognised inside automations")]
+        lines += ["- Automations: this snapshot was made before automations were saved with it, or they could not be",
+                  "  read at that moment, so it holds none.",
+                  "  The automations of today are not put into a copy of an earlier day."]
+    elif flows["left_out"]:
+        lines += ["", "LEFT OUT OF THE AUTOMATIONS (fill these in again; manifest.json has the same list):"]
+        lines += ["- %s, step %s: %s" % (x.get("automation"), x.get("step"), x.get("setting")) for x in flows["left_out"][:200]]
     if not m["attachments"]["included"]:
         lines += ["- Attachments: they are separate files, in the folder `files` next to this copy."]
     if m["warnings"] or m["attachments"]["missing"]:
@@ -445,9 +466,11 @@ def build(conn, out, *, schema, tenant_id, app_ids, hidden, snapshot_at, fetch, 
         progress("tables", i, len(tables))
         done.append(write_table(z, reader, t, files))
     panel, hooks, pictures = 0, [], []
+    from .copy_automations import manifest_part
+    flows = manifest_part(None)
     if with_panel:
         with conn.cursor() as cur:
-            panel, hooks, shown = write_panel_files(z, cur, schema)
+            panel, hooks, shown, flows = write_panel_files(z, cur, schema)
         pictures = sorted(owned(shown)) if shown else []       # noqa: collation -- media ids
         for name in pictures:
             files.setdefault(name, []).append(("", "", "", name, 0))
@@ -466,7 +489,7 @@ def build(conn, out, *, schema, tenant_id, app_ids, hidden, snapshot_at, fetch, 
         "attachments": {"included": with_files, "count": len(files), "bytes": total, "missing": missing,
                         "pictures": pictures},
         "password_fields": [f["id"] for t in tables for f in t["fields"] if f["kind"] == "password"],
-        "webhooks_removed": hooks, "warnings": reader.warnings, "not_included": list(NOT_INCLUDED),
+        "webhooks_removed": hooks, "automations": flows, "warnings": reader.warnings, "not_included": list(NOT_INCLUDED),
     }
     z.put("README.txt", readme(manifest))
     manifest["files"] = dict(z.entries)

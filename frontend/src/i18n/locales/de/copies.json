@@ -1,7 +1,7 @@
 {
   "title": "Meine Kopie",
-  "intro": "Eine Datei mit allem, was Ihre Firma in edablo hat: Tabellen, Anhänge, Seiten, Datensatz-Layouts, Rollen und Einstellungen. Sie ist mit Ihrem Schlüssel verschlüsselt, nur Sie können sie öffnen.",
-  "notIncluded": "Nicht in der Kopie: Passwörter, Zwei-Faktor-Anmeldung, Tokens und Schlüssel, Webhook-Adressen in Schaltflächen, öffentliche Links, Automatisierungen, der Änderungsverlauf.",
+  "intro": "Eine Datei mit allem, was Ihre Firma in edablo hat: Tabellen, Anhänge, Seiten, Datensatz-Layouts, Automatisierungen, Rollen und Einstellungen. Sie ist mit Ihrem Schlüssel verschlüsselt, nur Sie können sie öffnen.",
+  "notIncluded": "Nicht in der Kopie: Passwörter, Zwei-Faktor-Anmeldung, Tokens und Schlüssel (auch die in Automatisierungen erkannten), Webhook-Adressen in Schaltflächen, öffentliche Links, der Änderungsverlauf. Ein Geheimnis, das wie gewöhnlicher Text aussieht, lässt sich nicht erkennen und bleibt in der Automatisierung.",
   "ownersOnly": "Diese Seite ist nur für Inhaber verfügbar.",
   "make": "Jetzt Kopie erstellen",
   "makeFrom": "Kopie aus dem Snapshot vom {{at}} erstellen",
@@ -16,6 +16,7 @@
   "keep": "Der Server behält die neueste Kopie und die täglichen Kopien 7 Tage lang. Laden Sie sie auf Ihren Computer.",
   "oldKey": "Mit Ihrem vorherigen Schlüssel verschlüsselt.",
   "dataOnly": "Nur Daten: Dieser Snapshot enthält keine Seiten und Einstellungen.",
+  "noAutomations": "Keine Automatisierungen: Dieser Snapshot entstand, bevor Automatisierungen darin gespeichert wurden, oder sie konnten in dem Moment nicht gelesen werden.",
   "missing_one": "{{count}} Anhang existiert nicht mehr auf dem Server und fehlt in der Kopie.",
   "missing_other": "{{count}} Anhänge existieren nicht mehr auf dem Server und fehlen in der Kopie.",
   "downloaded": "Heruntergeladen {{at}} von {{who}}",
@@ -80,7 +81,10 @@
     "pickFolder": "Ordner files-… wählen",
     "noneFound": "In diesem Ordner ist keiner der fehlenden Anhänge.",
     "preview": "Kopie von {{company}} vom {{at}}: {{tables}} Tabellen, {{rows}} Zeilen, {{pages}} Seiten, {{files}} Anhänge. Alle Prüfsummen stimmen.",
-    "adds": "Tabellen werden neu angelegt. Seiten und Menü kommen in den Entwurf, Ihr Team sieht sie nach dem Veröffentlichen.",
+    "previewAutos_one": "Sie enthält {{count}} Automatisierung. Sie kommt ausgeschaltet an.",
+    "previewAutos_other": "Sie enthält {{count}} Automatisierungen. Sie kommen ausgeschaltet an.",
+    "previewNoAutos": "Diese Kopie enthält keine Automatisierungen: Sie entstand, bevor Automatisierungen Teil einer Kopie waren, oder aus einem Snapshot ohne sie.",
+    "adds": "Tabellen kommen als neue an. Seiten und Menü gehen in den Entwurf, Ihr Team sieht sie nach dem Veröffentlichen. Automatisierungen kommen ausgeschaltet und unveröffentlicht an.",
     "missing_one": "{{count}} Anhang ist nicht in der Kopie. Bei der täglichen Kopie liegen Anhänge im Ordner files-… auf Ihrem Computer.",
     "missing_other": "{{count}} Anhänge sind nicht in der Kopie. Bei der täglichen Kopie liegen sie im Ordner files-… auf Ihrem Computer.",
     "question": "Vor dem Einspielen eine Kopie des jetzigen Stands erstellen?",
@@ -99,16 +103,54 @@
       "rows": "Zeilen: {{done}} von {{total}}",
       "links": "Verknüpfungen: {{done}} von {{total}}",
       "pages": "Seiten: {{done}} von {{total}}",
+      "automations_new": "Automatisierungen anlegen: {{done}} von {{total}}",
+      "automations": "Schritte der Automatisierungen: {{done}} von {{total}}",
       "undoing": "Eingespieltes wird entfernt"
     },
     "done": "Eingespielt {{at}}: {{tables}} Tabellen, {{rows}} Zeilen, {{pages}} Seiten, {{files}} Anhänge.",
-    "next": "Prüfen Sie die Seiten im Designer und veröffentlichen Sie sie dann. Webhook-Adressen in Schaltflächen und Automationen müssen neu eingestellt werden.",
+    "next": "Prüfen Sie die Seiten im Designer und veröffentlichen Sie sie dann. Webhook-Adressen in Schaltflächen müssen neu gesetzt werden.",
+    "autos": {
+      "title_one": "{{count}} Automatisierung ist angekommen. Sie ist ausgeschaltet und nicht veröffentlicht.",
+      "title_other": "{{count}} Automatisierungen sind angekommen. Alle sind ausgeschaltet und nicht veröffentlicht.",
+      "why": "Nichts wurde gesendet, aufgerufen oder ausgeführt. Schalten Sie eine Automatisierung nur auf dem Server ein, der die Arbeit tun soll: Dieselbe Automatisierung auf dem alten und dem neuen Server erledigt alles doppelt.",
+      "how": "Für jede: öffnen, das Aufgelistete ausfüllen, einen Testlauf machen, dann Publish drücken.",
+      "was": {
+        "live": "war eingeschaltet",
+        "paused": "war pausiert",
+        "draft": "war ein Entwurf",
+        "disabled": "war ausgeschaltet"
+      },
+      "ready": "Nichts auszufüllen. Prüfen, dann veröffentlichen.",
+      "step": "Schritt {{n}}",
+      "todo": {
+        "header": "den Header {{name}} ausfüllen",
+        "query": "das Abfragefeld {{name}} ausfüllen",
+        "form": "das Formularfeld {{name}} ausfüllen",
+        "address": "die Adresse neu eingeben: Sie enthielt einen Schlüssel oder war eine geheime Adresse",
+        "body": "den Inhalt prüfen: Ein Schlüssel oder Passwort wurde entfernt",
+        "text": "die Einstellung {{name}} prüfen: Etwas, das wie ein Schlüssel oder Passwort aussah, wurde entfernt",
+        "trigger_address": "dieser Auslöser hat eine neue Adresse. Geben Sie sie dem Programm, das die Automatisierung aufruft",
+        "mail_account": "das E-Mail-Konto neu wählen",
+        "table": "die Tabelle wählen: Die bisherige ist nicht in der Kopie",
+        "field": "ein verwendetes Feld ist nicht in der Kopie: Felder neu setzen",
+        "option": "eine verwendete Option ist nicht in der Kopie: neu wählen",
+        "view": "er war auf eine Ansicht beschränkt. Ansichten sind nicht in einer Kopie: stattdessen einen Filter setzen",
+        "filters": "die Filter neu setzen: gruppierte Filter werden nicht kopiert",
+        "automation": "die zu startende Automatisierung wählen: Sie ist nicht in der Kopie",
+        "step": "er las einen Schritt, der nicht angekommen ist: Werte prüfen",
+        "refused": "seine Einstellungen wurden nicht angenommen, der Schritt ist leer: {{name}}",
+        "unknown_kind": "ein Schritt einer Art, die edablo nicht kennt, wurde ausgelassen ({{name}})",
+        "no_branch": "der Zweig, an dem er hing, konnte nicht angelegt werden, der Schritt wurde ausgelassen",
+        "too_long": "die Automatisierung hat mehr als {{n}} Schritte: Der Rest wurde ausgelassen",
+        "unpublished_changes": "auf dem alten Server war sie veröffentlicht. Angekommen ist die neueste Bearbeitung, die neuer sein kann als das, was dort lief: vor dem Veröffentlichen prüfen"
+      }
+    },
     "kept": "Der Stand vor dem Einspielen liegt unter Workspace > Snapshots als „Before uploading a copy“.",
     "notes_one": "{{count}} Hinweis: was anders oder gar nicht übernommen wurde",
     "notes_other": "{{count}} Hinweise: was anders oder gar nicht übernommen wurde",
     "undo": "Eingespieltes entfernen",
-    "undoAsk": "**Alles entfernen, was dieses Einspielen hinzugefügt hat?**\n\nSeine Tabellen, Zeilen, Seiten und Menüabschnitte verschwinden, auch was Ihr Team seitdem dort eingetragen hat. Alles andere bleibt. Die Tabellen bleiben noch einige Zeit unter Workspace > Recovery.",
-    "undone": "Die eingespielten Tabellen und Seiten wurden entfernt. Die Firma ist wie vorher.",
+    "undoAsk": "**Alles entfernen, was dieser Upload hinzugefügt hat?**\n\nSeine Tabellen, Zeilen, Seiten, Menübereiche und Automatisierungen verschwinden, auch was Ihr Team seitdem hineingeschrieben hat. Alles andere bleibt, wie es ist. Die Tabellen bleiben noch einige Zeit in Workspace > Recovery.",
+    "undone": "Die hochgeladenen Tabellen, Seiten und Automatisierungen wurden entfernt. Die Firma ist wie zuvor.",
     "again": "Noch einmal entfernen",
     "note": {
       "autonumber_now_number": "Automatische Nummern haben ihre Werte behalten, sind aber jetzt normale Zahlenfelder und zählen nicht weiter:",
@@ -127,7 +169,9 @@
       "people_unknown": "Personen in Datensätzen ohne Konto hier, Anzahl der Stellen:",
       "rules_off": "Benachrichtigungsregeln kamen ausgeschaltet, Anzahl:",
       "invite": "Personen aus der Kopie ohne Konto hier. Laden Sie sie unter Workspace > Users ein:",
-      "webhook": "Schaltflächen, die ihre Webhook-Adresse neu brauchen, nach Seite oder Tabelle:"
+      "webhook": "Schaltflächen, die ihre Webhook-Adresse neu brauchen, nach Seite oder Tabelle:",
+      "no_automations": "Diese Kopie enthält keine Automatisierungen: Sie entstand, bevor Automatisierungen Teil einer Kopie waren, oder aus einem Snapshot ohne sie.",
+      "automation_invalid": "Automatisierungen, die nicht gelesen werden konnten und ausgelassen wurden:"
     }
   }
 }

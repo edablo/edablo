@@ -12,6 +12,7 @@
 // once published; see PROMPT_T21_automations.md S1 addendum). Owner gate mirrors
 // SnapshotsPage; data from /api/automations.
 import { useEffect, useState, useCallback } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Zap, RefreshCw, Loader2, AlertCircle, Plus, Sparkles } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { usePreview } from '../context/PreviewContext';
@@ -42,7 +43,13 @@ export default function AutomationsPage() {
   const [err, setErr] = useState(null);
   const [refreshing, setRefreshing] = useState(false);
   const [creating, setCreating] = useState(false);
-  const [editorId, setEditorId] = useState(null);   // open editor for this workflow id
+  // T2632: /workspace/automations?open=12 opens that automation (the report of an uploaded
+  // copy links to each one). The server decides whether it is this company's.
+  const [params, setParams] = useSearchParams();
+  const [editorId, setEditorId] = useState(() => {
+    const n = Number(params.get('open'));
+    return Number.isInteger(n) && n > 0 ? n : null;
+  });
   const [historyAuto, setHistoryAuto] = useState(null); // open run-history panel for this automation
   const [genOpen, setGenOpen] = useState(false);    // NL -> automation generator dialog (T21 S3)
 
@@ -63,6 +70,13 @@ export default function AutomationsPage() {
   const onDeleted = (id) => setList(cur => (cur || []).filter(a => a.id !== id));
   const onStateChange = (id, patch) =>
     setList(cur => (cur || []).map(a => (a.id === id ? { ...a, ...patch } : a)));
+
+  // T2636: the address must not keep ?open= after closing, or a reload opens the editor again.
+  const closeEditor = () => {
+    setEditorId(null);
+    if (params.has('open')) setParams(p => { p.delete('open'); return p; }, { replace: true });
+    load();
+  };
 
   async function newAutomation() {
     setCreating(true); setErr(null);
@@ -159,7 +173,7 @@ export default function AutomationsPage() {
 
       {/* editor */}
       {editorId != null && (
-        <AutomationEditor workflowId={editorId} onClose={() => { setEditorId(null); load(); }} onSaved={load} />
+        <AutomationEditor workflowId={editorId} onClose={closeEditor} onSaved={load} />
       )}
 
       {/* NL -> automation generator (T21 S3): the accepted spec is materialized

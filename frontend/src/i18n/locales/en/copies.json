@@ -1,7 +1,7 @@
 {
   "title": "My copy",
-  "intro": "One file with everything your company has in edablo: tables, attachments, pages, record layouts, roles and settings. It is encrypted with your key, so only you can open it.",
-  "notIncluded": "Not in the copy: passwords, two-factor sign-in, tokens and keys, webhook addresses in buttons, public links, automations, the change history.",
+  "intro": "One file with everything your company has in edablo: tables, attachments, pages, record layouts, automations, roles and settings. It is encrypted with your key, so only you can open it.",
+  "notIncluded": "Not in the copy: passwords, two-factor sign-in, tokens and keys (also the ones recognised inside automations), webhook addresses in buttons, public links, the change history. A secret that looks like ordinary text cannot be recognised and stays in an automation.",
   "ownersOnly": "This page is available to workspace owners only.",
   "make": "Make a copy now",
   "makeFrom": "Make a copy from the snapshot of {{at}}",
@@ -16,6 +16,7 @@
   "keep": "The server keeps the newest copy, and the daily ones, for 7 days. Download them to your computer.",
   "oldKey": "Encrypted with your previous key.",
   "dataOnly": "Data only: this snapshot holds no pages and settings.",
+  "noAutomations": "No automations: this snapshot was made before automations were saved with it, or they could not be read at that moment.",
   "missing_one": "{{count}} attachment no longer exists on the server and is not in the copy.",
   "missing_other": "{{count}} attachments no longer exist on the server and are not in the copy.",
   "downloaded": "Downloaded {{at}} by {{who}}",
@@ -80,7 +81,10 @@
     "pickFolder": "Choose the files-… folder",
     "noneFound": "None of the missing attachments is in this folder.",
     "preview": "Copy of {{company}} from {{at}}: {{tables}} tables, {{rows}} rows, {{pages}} pages, {{files}} attachments. All checksums are right.",
-    "adds": "Tables come in as new ones. Pages and the menu go to the draft, your team sees them after you publish.",
+    "previewAutos_one": "It holds {{count}} automation. It comes in switched off.",
+    "previewAutos_other": "It holds {{count}} automations. They come in switched off.",
+    "previewNoAutos": "This copy holds no automations: it was made before automations were part of a copy, or from a snapshot without them.",
+    "adds": "Tables come in as new ones. Pages and the menu go to the draft, your team sees them after you publish. Automations come in switched off and not published.",
     "missing_one": "{{count}} attachment is not inside the copy. A daily copy keeps attachments in the folder files-… on your computer.",
     "missing_other": "{{count}} attachments are not inside the copy. A daily copy keeps them in the folder files-… on your computer.",
     "question": "Make a copy of the present state before the upload?",
@@ -99,16 +103,54 @@
       "rows": "Rows: {{done}} of {{total}}",
       "links": "Links between records: {{done}} of {{total}}",
       "pages": "Pages: {{done}} of {{total}}",
+      "automations_new": "Creating automations: {{done}} of {{total}}",
+      "automations": "Steps of automations: {{done}} of {{total}}",
       "undoing": "Removing what was uploaded"
     },
     "done": "Uploaded {{at}}: {{tables}} tables, {{rows}} rows, {{pages}} pages, {{files}} attachments.",
-    "next": "Check the pages in the Designer, then publish them. Webhook addresses in buttons and automations have to be set again.",
+    "next": "Check the pages in the Designer, then publish them. Webhook addresses in buttons have to be set again.",
+    "autos": {
+      "title_one": "{{count}} automation came in. It is switched off and not published.",
+      "title_other": "{{count}} automations came in. All of them are switched off and not published.",
+      "why": "Nothing was sent, called or run. Switch an automation on only on the server that should do the work: the same automation running on the old and the new server does everything twice.",
+      "how": "For each one: open it, fill in what is listed, run a test, then press Publish.",
+      "was": {
+        "live": "was switched on",
+        "paused": "was paused",
+        "draft": "was a draft",
+        "disabled": "was switched off"
+      },
+      "ready": "Nothing to fill in. Check it, then publish.",
+      "step": "Step {{n}}",
+      "todo": {
+        "header": "fill in the header {{name}}",
+        "query": "fill in the query field {{name}}",
+        "form": "fill in the form field {{name}}",
+        "address": "enter the address again: it held a key or was a secret address",
+        "body": "check the body: a key or a password was taken out",
+        "text": "check the setting {{name}}: something that looked like a key or a password was taken out",
+        "trigger_address": "this trigger has a new address. Give it to the program that calls the automation",
+        "mail_account": "choose the mail account again",
+        "table": "choose the table: the one it used is not in the copy",
+        "field": "a field it used is not in the copy: set the fields again",
+        "option": "an option it used is not in the copy: choose it again",
+        "view": "it was limited to a view. Views are not in a copy: set a filter instead",
+        "filters": "set the filters again: grouped filters are not copied",
+        "automation": "choose the automation to start: it is not in the copy",
+        "step": "it read a step that did not come in: check its values",
+        "refused": "its settings were not accepted, so the step is empty: {{name}}",
+        "unknown_kind": "a step of a kind edablo does not know was left out ({{name}})",
+        "no_branch": "the branch it hung on could not be made, so the step was left out",
+        "too_long": "the automation is longer than {{n}} steps: the rest was left out",
+        "unpublished_changes": "it was published on the old server. What came in is the newest edit, which can be newer than what ran there: check it before you publish"
+      }
+    },
     "kept": "The state before the upload is in Workspace > Snapshots, as \"Before uploading a copy\".",
     "notes_one": "{{count}} remark: what came in differently or not at all",
     "notes_other": "{{count}} remarks: what came in differently or not at all",
     "undo": "Remove what was uploaded",
-    "undoAsk": "**Remove everything this upload added?**\n\nIts tables, rows, pages and menu sections disappear, also what your team has written into them since. Everything else stays as it is. The tables stay in Workspace > Recovery for some time.",
-    "undone": "The uploaded tables and pages were removed. The company is as it was before.",
+    "undoAsk": "**Remove everything this upload added?**\n\nIts tables, rows, pages, menu sections and automations disappear, also what your team has written into them since. Everything else stays as it is. The tables stay in Workspace > Recovery for some time.",
+    "undone": "The uploaded tables, pages and automations were removed. The company is as it was before.",
     "again": "Try to remove it again",
     "note": {
       "autonumber_now_number": "Automatic numbers kept their values, but are ordinary number fields now and do not count on:",
@@ -127,7 +169,9 @@
       "people_unknown": "People in records who have no account here, number of places:",
       "rules_off": "Notification rules came in switched off, number of rules:",
       "invite": "People from the copy who have no account here. Invite them in Workspace > Users:",
-      "webhook": "Buttons that need their webhook address again, by page or table:"
+      "webhook": "Buttons that need their webhook address again, by page or table:",
+      "no_automations": "This copy holds no automations: it was made before automations were part of a copy, or from a snapshot without them.",
+      "automation_invalid": "Automations that could not be read and were left out:"
     }
   }
 }

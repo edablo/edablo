@@ -61,10 +61,17 @@ When no copy was downloaded for 3 days, every owner gets an e-mail. Between 2:00
 | `files/` | Attachments. `index.csv` says which record each one belongs to |
 | `interfaces/` | Pages, record layouts, forms, the menu: the version your team sees and the draft |
 | `settings/` | Roles, access rules, users, notification rules |
+| `automations/` | Every automation: its trigger, all steps in order, branches, loops, conditions and formulas. It is the version the editor shows, with the newest edits |
 | `schema.json` | Tables and fields with their settings, options and formulas |
 | `manifest.json` | The list of everything, with row counts and a checksum of each file |
 
-**Not inside:** passwords, two-factor sign-in, tokens and keys, values of password fields, webhook addresses in buttons, public links, automations, the change history. The manifest lists the buttons that lost an address.
+**Not inside:** passwords, two-factor sign-in, tokens and keys, values of password fields, webhook addresses in buttons, public links, the change history, the run history of automations. The manifest lists the buttons that lost an address.
+
+**Automations are inside without their secrets.** Left out are: the address of an **Incoming webhook** trigger, headers such as `Authorization`, a webhook address, keys in an address or in query and form fields, passwords and tokens in a body or another text, and the key of **Send email (edablo)**. Mail accounts and AI keys are not part of an automation and are not copied. `manifest.json` and `README.txt` list every setting that was left out, by automation and step, without its value.
+
+**edablo recognises a secret by its shape or by the name next to it.** Now and then it takes out an ordinary number that looks like a key; it is on the list, so you can type it in again. The other way round, a secret that looks like ordinary text (a short code, a password inside a sentence) cannot be recognised and stays in the copy. Keep keys in a header of the step, where the value is always left out, and look through the folder `automations/` before you give an opened copy to anyone. The same is true for the automations inside a snapshot.
+
+A copy made from a snapshot holds the automations as they were when the snapshot was taken. A snapshot taken before edablo saved automations with it, or at a moment when they could not be read, holds none: the copy says so in the list, in `README.txt` and in the manifest, and never fills in the automations of today.
 
 ## Open a copy
 
@@ -78,10 +85,10 @@ It also works without edablo, with the free program [age](https://age-encryption
 
 For a new installation, or when you want tables or pages of an earlier day next to the present ones. To return the values of existing records, use [Recovery](snapshots.md) instead.
 
-**An upload only adds.** New tables are created and nothing you have now is overwritten. A table whose name is taken gets the date of the copy in its name. Pages and the menu go to the draft, so your team sees them after you publish.
+**An upload only adds.** New tables are created and nothing you have now is overwritten. A table whose name is taken gets the date of the copy in its name. Pages and the menu go to the draft, so your team sees them after you publish. Automations come in as new ones, switched off and not published, whatever they were before. An automation whose name is taken gets the date too.
 
 1. Under **Put a copy back** choose the downloaded file and the key file, then click **Check the copy**. The browser opens the copy and sends it. The server compares all checksums. Nothing changes yet.
-2. Read the preview: whose copy it is, its date, and how many tables, rows and pages it has.
+2. Read the preview: whose copy it is, its date, and how many tables, rows, pages and automations it has. A copy made before automations were part of it goes in as before, and the preview says that it holds none.
 3. A daily copy keeps its attachments apart. Click **Choose the files-… folder** and pick that folder on your computer.
 4. Answer the question **Make a copy of the present state before the upload?**
    - **Yes, make it and upload**: a snapshot of the data and the pages comes first. If it fails, nothing is uploaded.
@@ -95,11 +102,33 @@ Then read the remarks in the report. They name what came in differently or not a
 - automatic numbers keep their values but become ordinary number fields, password fields are empty
 - dates of creation and last change are those of the upload
 - people are not created: the report lists who to invite
-- notification rules come in switched off, webhook addresses and automations have to be set again
+- notification rules come in switched off, webhook addresses in buttons have to be set again
 - when this company has other roles than the copy, only owners see the new tables until you choose roles
 - settings that point to a table or field that is not in the copy
 
-**Remove what was uploaded** takes away everything the upload added, also what was written into it since. The rest of the company is not touched. You can do it as long as the report is on the page, that is until the next upload.
+**Remove what was uploaded** takes away everything the upload added, automations too, also what was written into it since. The rest of the company is not touched. You can do it as long as the report is on the page, that is until the next upload.
+
+## Automations after a move
+
+Automations come in last, after tables, rows and pages. Count up to ten seconds for each one: ten automations take one to two minutes, on a small server more. The page shows how many are done, and everybody else can go on working meanwhile.
+
+After an upload the report has a part **Automations**. It says how many came in and lists each one with a link and with what you have to fill in. Nothing runs yet: no mail was sent, no other program was called, no schedule is counting.
+
+1. Click the name of an automation in the report. It opens in the editor. You also find all of them in **Workspace > Automations**, each marked as a draft.
+2. Fill in what the report lists for it:
+   - **Header, query field, form field, body, address**: a key, token or password was there. Enter it again.
+   - **This trigger has a new address**: an **Incoming webhook** gets a new secret address on every installation. Copy it from the trigger and give it to the program that calls the automation.
+   - **Choose the mail account again**: for **Send email** with its own mail server.
+   - **Choose the table, set the fields again, choose the option again**: the step used something that is not in the copy. The step is there, the setting is empty. It never points at another table.
+   - **Limited to a view**: views are not in a copy. Set a filter in the step instead.
+   - **Its settings were not accepted**: edablo checks every step of an uploaded automation the same way as when you save it by hand. A step that did not pass, for example an address inside the server's own network, is there but empty.
+3. **Send email (edablo)** needs nothing: it got a new key by itself.
+4. Run a test: **Test run** for a table trigger, **Run now** for a schedule. Look at the result in **History**.
+5. Click **Publish**. Only now does the automation run by itself.
+
+**Do not let the same automation run on the old and on the new server.** Both would send every mail and make every change twice. Before you publish on the new server, pause or delete the automation on the old one, or switch the old server off. The same holds when you put a copy back into the same company: the automation it came from is still there and still running, so publish the uploaded one only if you want it twice.
+
+An automation that was published on the old server comes in with its newest edits. They can be newer than the version that ran there: edablo cannot read the running version out of the automation engine. The report says so for each such automation. Check it before you publish.
 
 The opened copy lies on the server only for the time of the upload, at most 24 hours. The key stays in your browser.
 
