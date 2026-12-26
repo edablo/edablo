@@ -15,6 +15,7 @@
     "langKeep": "Conservar mis cambios"
   },
   "start": {
+    "site": "Volver a edablo.com",
     "title": "Pruebe edablo con un ejemplo listo",
     "lead": "Elija un tipo de negocio y recórralo. Todo se puede cambiar para adaptarlo a su negocio: tablas, páginas, fichas, roles.",
     "note": "Esto es una demo, así que sus cambios solo funcionan hasta que recargue la página.",

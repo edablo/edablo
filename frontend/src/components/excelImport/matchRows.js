@@ -57,7 +57,7 @@ export function rowState(mode, matchedId) {
 export async function lookupRows({ tableId, pageId, widgetId, mode, keyField, matchCase, fields, rows, snapshot = false }) {
   const title = fields.find(f => f.field_key === keyField)?.name;
   const written = new Set();
-  if (snapshot) for (const r of rows) for (const k of Object.keys(r.payload)) written.add(k);
+  if (snapshot) for (const r of rows) for (const k of [...Object.keys(r.payload), ...(r.later || []).map(l => l.field)]) written.add(k);   // T2626: links written after the rows too
   const res = await matchImportRows(tableId, {
     keyFieldId: keyField, mode, ignoreCase: !matchCase,
     keys: rows.map(r => r.payload[title] ?? null),
@@ -70,8 +70,9 @@ export async function lookupRows({ tableId, pageId, widgetId, mode, keyField, ma
 
 /** What undo needs for the records this run really updated: the written fields
  *  only, old and new, without the key itself (it did not change). A record without a snapshot is left out, and the summary
- *  says how many that is. */
-export function undoableUpdates(found, rows, updatedIds) {
+ *  says how many that is. `linked` (T2626) = the links written after the rows, by
+ *  record id: they overwrote a value as well. */
+export function undoableUpdates(found, rows, updatedIds, linked = new Map()) {
   if (!found) return [];
   const done = new Set(updatedIds);
   const out = [];
@@ -79,10 +80,11 @@ export function undoableUpdates(found, rows, updatedIds) {
     const id = found.ids[i];
     const old = id != null && done.has(id) ? found.before[id] : null;
     if (!old) return;
-    const keys = Object.keys(r.payload).filter(k => k !== found.title);
+    const after = { ...r.payload, ...linked.get(id) };
+    const keys = Object.keys(after).filter(k => k !== found.title);
     if (!keys.length || keys.some(k => !(k in old))) return;
     const pick = (src) => Object.fromEntries(keys.map(k => [k, src[k]]));
-    out.push({ id, before: pick(old), after: pick(r.payload) });
+    out.push({ id, before: pick(old), after: pick(after) });
   });
   return out;
 }

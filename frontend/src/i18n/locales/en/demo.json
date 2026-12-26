@@ -15,6 +15,7 @@
     "langKeep": "Keep my changes"
   },
   "start": {
+    "site": "Back to edablo.com",
     "title": "Try edablo on a ready example",
     "lead": "Pick a kind of business and click through it. Everything can be changed to fit your business: tables, pages, cards, roles.",
     "note": "This is a demo, so your changes work only until you reload the page.",

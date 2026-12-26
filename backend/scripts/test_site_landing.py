@@ -58,8 +58,9 @@ check("the tiles with a demo come first", uses.rindex("<a ") < uses.index("<arti
 check("a demo that is not ready loses its link, not its tile",
       (build.uses_section([]).count("<a "), build.uses_section([]).count("<article ")), (0, len(build.USE_TILES)))
 with open(os.path.join(ROOT, "frontend/src/demo/DemoApp.jsx"), encoding="utf-8") as handle:
+    demo_app = handle.read()
     check("'Use this template' in the demo leads to the install section of this page, not to a sign-in",
-          "base === '/demo' ? '/#self-host'" in handle.read() and page.count('id="self-host"') == 1, True)
+          "base === '/demo' ? '/' : '/site-preview/'" in demo_app and "siteHref(base) + '#self-host'" in demo_app and page.count('id="self-host"') == 1, True)
 check("'Watch the video' jumps to the video section of the page",
       '<a class="btn" href="#video">Watch the video</a>' in page and page.count('id="video"') == 1, True)
 with open(os.path.join(ROOT, "site/style.css"), encoding="utf-8") as handle:

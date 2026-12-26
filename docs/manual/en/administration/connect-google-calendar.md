@@ -55,7 +55,7 @@ docker compose exec panel edablo api-token "Google Calendar" office@example.com
 4. **Read the record** and **Write to edablo**: a new **Bearer Auth** credential with the token.
 5. **Changed in Google** and **Removed in Google**: write the calendar ID in both and choose your Google Calendar credential. n8n explains [how to make it](https://docs.n8n.io/integrations/builtin/credentials/google/oauth-single-service/).
 6. **Read the event** and **Write to Google**: the same Google credential.
-7. Click **Publish**. Open **Changed in edablo** again and copy the **Production URL**.
+7. Click **Publish**. Open **Changed in edablo** again and copy the **Production URL**. n8n starts to watch Google about a minute after you publish, so make your first test there a little later.
 
 ## Let edablo call n8n
 
@@ -84,6 +84,6 @@ Open the node **Compare**. The list `FIELDS` at the top says which field is whic
 On 26 December 2026 with n8n 2.45.7 and a real Google calendar in the time zone Europe/Warsaw: everything in the table above, dates in winter and in summer time, and the number of runs after a change.
 
 - The changes in Google were made through Google's programming interface, not with the mouse.
-- edablo called n8n with the button. The call of the table webhook was imitated for changed and for deleted records, with the same content that edablo sends. A webhook that edablo sends by itself was not part of the test, so try yours with one record first.
+- With the real Google calendar, edablo called n8n with the button. In a second test on the same day, on a fresh self-hosted edablo with n8n 2.50.18, the table webhook sent created, changed and deleted records by itself. All three arrived within two seconds. Google was simulated in that second test.
 - A change on both sides within the same minute was tried only with a simulated Google. There the value from edablo stayed when edablo called first.
 - Not tested: repeating events, several calendars, and emptying the start of a record that already has an event.

@@ -83,6 +83,6 @@ Abra el nodo **Compare**. La lista `FIELDS` de arriba dice qué campo es cuál. 
 El 26 de diciembre de 2026 con n8n 2.45.7 y un calendario real de Google en la zona horaria Europe/Warsaw: todo lo de la tabla de arriba, fechas en horario de invierno y de verano, y el número de ejecuciones después de un cambio.
 
 - Los cambios en Google se hicieron mediante la interfaz de programación de Google, no con el ratón.
-- edablo llamó a n8n con el botón. La llamada del webhook de la tabla se imitó para registros cambiados y eliminados, con el mismo contenido que envía edablo. Un webhook enviado por edablo por sí solo no formó parte de la prueba, así que pruebe el suyo primero con un registro.
+- Con el calendario real de Google, edablo llamó a n8n con el botón. En una segunda prueba del mismo día, en un edablo recién instalado en un servidor propio y con n8n 2.50.18, el webhook de la tabla envió por sí solo registros creados, cambiados y eliminados. Los tres llegaron en menos de dos segundos. En esa segunda prueba Google era simulado.
 - Un cambio en ambos lados en el mismo minuto se probó solo con un Google simulado. Allí se mantuvo el valor de edablo cuando edablo llamó primero.
 - No se probó: eventos periódicos, varios calendarios, ni vaciar el inicio de un registro que ya tiene evento.

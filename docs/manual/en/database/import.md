@@ -155,10 +155,16 @@ With every choice except the first, **Match rows on** names the field that ident
 | Date | A date that starts with four digits is read as year, month, day. If one part is bigger than 12, it must be the day. In other cases **Day format** decides, then the date format of the field. A date that could be read in two ways is marked. Years with two digits: 70 to 99 mean 1970 to 1999, 00 to 69 mean 2000 to 2069. |
 | Single select | Must be the name of an option. See below. |
 | Multiple select, link | Several values stand between commas, semicolons or line breaks. |
-| Link to table | Finds the record by its name. If there is none, the cell stays empty and the row is still imported. |
+| Link to table | Finds the record by its name. If there is none, the cell stays empty and the row is still imported. A link to the same table can also name another row of the file, see below. |
 | Text | The value as Excel shows it, for example with the zeros at the front. |
 
 Empty rows are skipped.
+
+### Rows that belong to each other
+
+A file can hold records that link to each other in the same table: a parts list where each part names the assembly it belongs to, or tasks that name the task they wait for. Join the column with the names to the first field of the table, and the column with the link to the link field. The order of the rows does not matter.
+
+The import first adds all rows and then sets these links. If a record with this name is already in the table, the link goes to that record. If two rows of the file have the same name, the cell stays empty and the preview says so. **Undo import** removes the added rows together with their links, and gives records that were already there their old links back. Whoever may import may also set these links; the right to bulk edit is not needed for that.
 
 ## The preview
 

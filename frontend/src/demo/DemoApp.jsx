@@ -46,9 +46,10 @@ const person = (me, tenantName) => ({
 // Every widget of a page, whatever view and section it sits in.
 const widgetsOf = (cfg) => ((cfg && cfg.views) || []).flatMap(v => (v.sections || []).flatMap(sec => (sec.body && sec.body.layout) || []));
 
-// Where "Use this template" leads: the install section of the website. On the
-// beta preview the website itself is a preview, one address over.
-const installHref = (base) => (base === '/demo' ? '/#self-host' : '/site-preview/#self-host');
+// The website the demos belong to. On the beta preview the website itself is a
+// preview, one address over. "Use this template" leads to its install section.
+const siteHref = (base) => (base === '/demo' ? '/' : '/site-preview/');
+const installHref = (base) => siteHref(base) + '#self-host';
 
 const PAGE_KEY = 'edablo-demo:page';
 // The page a language change left open: { id, page }, read once.
@@ -119,7 +120,7 @@ function DemoBar({ base, inDemo, dirty, pageName = '', onMenu = null }) {
         </button>
       )}
       {onMenu && <span className="min-w-0 flex-1 truncate text-sm font-medium text-fg min-[600px]:hidden" data-demo-page-name="1">{pageName}</span>}
-      <Link to="/" className={'text-sm font-semibold text-fg' + (onMenu ? ' hidden min-[600px]:inline' : '')} data-demo-home="1">edablo</Link>
+      <a href={siteHref(base)} className={'text-sm font-semibold text-fg' + (onMenu ? ' hidden min-[600px]:inline' : '')} data-demo-home="1">edablo</a>
       <div className="order-last flex w-full items-center gap-3 min-[600px]:contents">
         <p className="min-w-0 flex-1 truncate text-xs text-fg-2 min-[1024px]:hidden" data-demo-note="short" title={t('bar.note')}>{t('bar.noteShort')}</p>
         <p className="hidden min-w-0 flex-1 truncate text-xs text-fg-2 min-[1024px]:block" data-demo-note="1" title={t('bar.note')}>{t('bar.note')}</p>
@@ -162,6 +163,9 @@ function DemoStart({ base }) {
     <div className="flex min-h-dvh flex-col bg-canvas text-fg" data-demo-start="1">
       <DemoBar base={base} inDemo={false} />
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8">
+        <a href={siteHref(base)} data-demo-site="1" className="mb-5 inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface px-3 py-1.5 text-sm font-medium text-accent-strong hover:border-accent">
+          <ArrowLeft size={16} /> {t('start.site')}
+        </a>
         <h1 className="text-xl font-semibold text-fg">{t('start.title')}</h1>
         <p className="mt-2 max-w-2xl text-sm text-fg-2">{t('start.lead')}</p>
         <p className="mt-1 max-w-2xl text-sm text-fg-2">{t('start.note')}</p>

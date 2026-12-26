@@ -15,6 +15,7 @@
     "langKeep": "Mantieni le modifiche"
   },
   "start": {
+    "site": "Torna a edablo.com",
     "title": "Provi edablo su un esempio pronto",
     "lead": "Scelga un tipo di attività e la esplori. Tutto si può modificare per adattarlo alla sua attività: tabelle, pagine, schede, ruoli.",
     "note": "Questa è una demo, quindi le modifiche valgono solo finché non ricarica la pagina.",

@@ -637,11 +637,12 @@ export const restoreBrRows = async (tableId, ids, { onProgress, concurrency = 6 
  *  (_BR_WRITE_TIMEOUT, 150 s) -- when the client gives up first, the write is
  *  still running and the UI has to guess. Measured cost of a 200-row link_row
  *  fill on a formula-heavy table is ~27-30 s idle and more under load. */
-export const bulkPatchBrRows = (tableId, items, pageId = null, widgetId = null, { mode, headers } = {}) =>
+export const bulkPatchBrRows = (tableId, items, pageId = null, widgetId = null, { mode, headers, importJob } = {}) =>
   apiFetch(`/api/baserow/tables/${tableId}/rows/bulk-patch` + _ctxQS(pageId, widgetId), {
     method: 'POST',
     ...(headers ? { headers } : {}),   // T2579: the provenance of an AI proposal
-    body: JSON.stringify(mode ? { items, mode } : { items }),
+    // T2626: importJob = the import whose rows these links join (backend/import_links.py)
+    body: JSON.stringify({ items, ...(mode ? { mode } : {}), ...(importJob ? { importJob } : {}) }),
     // 180s was chosen for the SYNCHRONOUS path, where the client has to outlast
     // the whole write. In async mode the server answers as soon as it has
     // accepted the job, so this ceiling stops mattering -- which was the point.

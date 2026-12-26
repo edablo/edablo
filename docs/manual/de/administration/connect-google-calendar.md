@@ -83,6 +83,6 @@ Datensätze, die schon in der Tabelle stehen, werden nicht von selbst gesendet. 
 Am 26. Dezember 2026 mit n8n 2.45.7 und einem echten Google-Kalender in der Zeitzone Europe/Warsaw: alles aus der Tabelle oben, Termine in Winter- und Sommerzeit und die Zahl der Läufe nach einer Änderung.
 
 - Die Änderungen in Google wurden über die Programmierschnittstelle von Google gemacht, nicht mit der Maus.
-- edablo rief n8n mit der Schaltfläche auf. Der Aufruf des Tabellen-Webhooks wurde für geänderte und gelöschte Datensätze nachgestellt, mit demselben Inhalt, den edablo sendet. Ein Webhook, den edablo von selbst sendet, war nicht Teil des Tests. Probieren Sie Ihren deshalb zuerst mit einem Datensatz aus.
+- Mit dem echten Google-Kalender rief edablo n8n mit der Schaltfläche auf. In einem zweiten Test am selben Tag, auf einem frisch installierten edablo auf eigenem Server und mit n8n 2.50.18, sendete der Tabellen-Webhook neue, geänderte und gelöschte Datensätze von selbst. Alle drei kamen innerhalb von zwei Sekunden an. Google war in diesem zweiten Test simuliert.
 - Eine Änderung auf beiden Seiten in derselben Minute wurde nur mit einem simulierten Google geprüft. Dort blieb der Wert aus edablo, wenn edablo zuerst aufrief.
 - Nicht getestet: Serientermine, mehrere Kalender und das Leeren des Beginns bei einem Datensatz, der schon einen Termin hat.

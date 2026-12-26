@@ -15,6 +15,7 @@
     "langKeep": "Zostaw moje zmiany"
   },
   "start": {
+    "site": "Wróć na edablo.com",
     "title": "Wypróbuj edablo na gotowym przykładzie",
     "lead": "Wybierz rodzaj działalności i przeklikaj go. Wszystko można zmienić pod swoją firmę: tabele, strony, karty, role.",
     "note": "To jest demo, więc Twoje zmiany działają tylko do odświeżenia strony.",

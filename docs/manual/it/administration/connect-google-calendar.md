@@ -83,6 +83,6 @@ Apri il nodo **Compare**. L'elenco `FIELDS` in alto dice qual è ciascun campo. 
 Il 26 dicembre 2026 con n8n 2.45.7 e un vero calendario Google nel fuso orario Europe/Warsaw: tutto ciò che è nella tabella sopra, date con l'ora solare e con l'ora legale, e il numero di esecuzioni dopo una modifica.
 
 - Le modifiche in Google sono state fatte tramite l'interfaccia di programmazione di Google, non con il mouse.
-- edablo ha chiamato n8n con il pulsante. La chiamata del webhook della tabella è stata imitata per record modificati ed eliminati, con lo stesso contenuto che invia edablo. Un webhook inviato da edablo da solo non faceva parte della prova, quindi prova prima il tuo con un record.
+- Con il vero calendario Google, edablo ha chiamato n8n con il pulsante. In una seconda prova dello stesso giorno, su un edablo appena installato su un proprio server e con n8n 2.50.18, il webhook della tabella ha inviato da solo i record creati, modificati ed eliminati. Tutti e tre sono arrivati entro due secondi. In questa seconda prova Google era simulato.
 - Una modifica su entrambi i lati nello stesso minuto è stata provata solo con un Google simulato. Lì è rimasto il valore di edablo quando edablo ha chiamato per primo.
 - Non provati: eventi ricorrenti, più calendari, e svuotare l'inizio di un record che ha già un evento.

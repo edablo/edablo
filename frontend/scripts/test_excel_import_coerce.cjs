@@ -184,5 +184,81 @@ chk('field says it has time -> the INSTANT of local midnight, not a day string',
 const cv = C.coerceValue(new Date(2026, 1, 1), dateOnly, 'auto', null, 'auto');
 chk('coerceValue threads the date mode and returns the same day', cv.value === '2026-02-01', cv);
 
-console.log(`\n${PASS} passed, ${FAIL} failed`);
-process.exit(FAIL ? 1 : 0);
+// ---------------------------------------------------------------------------
+// T2626: rows of one file that link to each other (a parts list).
+const L = loadModule(path.join(ROOT, 'frontend/src/components/excelImport/rowLinks.js'),
+  { inject: { bulkPatchBrRows: async () => ({}) } });
+const partFields = [
+  { field_key: 'field_1', name: 'Part', type: 'textfield', primary: true },
+  { field_key: 'field_2', name: 'Belongs to', type: 'linkrowfield', link_row_table_id: 7 },
+  { field_key: 'field_3', name: 'Material', type: 'linkrowfield', link_row_table_id: 8 },
+];
+const partHeaders = [{ index: 0, label: 'Part' }, { index: 1, label: 'Belongs to' }, { index: 2, label: 'Material' }];
+// xlsxParse.js cannot be loaded here (import.meta), and a stub would call every row
+// blank: the real isBlankRow is taken from its source.
+const blankSrc = /export function isBlankRow\(row\) \{([\s\S]*?)\n\}/.exec(fs.readFileSync(path.join(ROOT, 'frontend/src/utils/xlsxParse.js'), 'utf8'));
+const B = loadModule(COERCE, { inject: { isBlankRow: new Function('row', blankSrc[1]) } });
+const parts = (rows, over = {}) => B.buildRows({
+  matrix: [['Part', 'Belongs to', 'Material'], ...rows], headers: partHeaders, mapping: { 0: 'field_1', 1: 'field_2', 2: 'field_3' },
+  fields: partFields, fromRow: 2, toRow: rows.length + 1, tableId: 7,
+  linkIndexes: { field_2: new Map([['old frame', 90]]), field_3: new Map([['oak', 50]]) }, ...over,
+}).rows;
+
+let pr = parts([['Leg, turned', 'Frame', 'oak'], ['Frame', 'Stool', null], ['Stool', null, null], ['Tip', ' leg, TURNED ', null]]);
+chk('a link to a row of the same file is no error, wherever that row stands',
+  pr.every(r => !r.issues.length) && pr[0].later[0].rows[0] === 3 && pr[1].later[0].rows[0] === 4, pr.map(r => r.issues));
+chk('a name with a comma is taken whole', pr[3].later?.[0].rows[0] === 2, pr[3]);
+chk('the link is not in the first write; the other link is', !('Belongs to' in pr[0].payload) && pr[0].payload.Material[0] === 50);
+chk('the preview shows the name', pr[0].cells.field_2.display === 'Frame' && !pr[0].cells.field_2.error);
+pr = parts([['Leg', 'Old frame', null], ['Old frame', null, null]]);
+chk('a record already in the table wins over a row of the file', pr[0].payload['Belongs to'][0] === 90 && !pr[0].later);
+pr = parts([['Leg', 'Frame', null], ['Frame', null, null], ['Frame', null, null]]);
+chk('a name the file carries twice is not guessed', !pr[0].later && /more than one row/.test(pr[0].cells.field_2.error || ''), pr[0]);
+pr = parts([['Leg', 'Leg', null], ['Tip', 'Nowhere', 'pine']]);
+chk('a row is not its own parent, and an unknown name stays an error', pr.every(r => !r.later && r.cells.field_2.error));
+chk('a link to ANOTHER table is not looked for in the file', /no linked record/.test(pr[1].cells.field_3.error || ''));
+pr = parts([['Leg', 'Frame', null], ['Frame', null, null]], { tableId: null });
+chk('without the table id nothing changes', /no linked record/.test(pr[0].cells.field_2.error || ''));
+
+pr = parts([['Leg', 'Frame', null], ['Bad', 'Leg', null], ['Frame', 'Bad', null]]);
+let ids = L.idsBySheetRow(pr, [101, 103], [0, 2]);                 // the server refused the middle row
+let planned = L.planRowLinks(pr, ids, new Set([101, 103]));
+chk('ids follow the server\'s index, not the order', ids.get(2) === 101 && ids.get(4) === 103 && !ids.has(3));
+chk('the link is written to the right record', planned.items.length === 1 && planned.items[0].item.id === 101
+  && planned.items[0].item['Belongs to'][0] === 103, planned.items);
+chk('a link to a refused row is reported, with its row', planned.problems.length === 1 && planned.problems[0].sheetRow === 4, planned.problems);
+chk('no index and a missing row: nothing is guessed', L.idsBySheetRow(pr, [101, 103], undefined).size === 0);
+ids = L.idsBySheetRow(pr, [], [], [11, 12, 13]);
+planned = L.planRowLinks(pr, ids, new Set([11]));
+chk('matched records link too, but only records this run wrote are touched',
+  planned.items.length === 1 && planned.items[0].item.id === 11 && planned.items[0].item['Belongs to'][0] === 13, planned);
+
+// ---------------------------------------------------------------------------
+// T2626 review: a self-link written over a value of a record that was ALREADY there
+// is part of the undo. The real lookupRows, linkImportedRows and undoableUpdates.
+(async () => {
+  let asked = null; const sent = [];
+  const M = loadModule(path.join(ROOT, 'frontend/src/components/excelImport/matchRows.js'), { inject: {
+    matchImportRows: async (_t, body) => { asked = body; return { rows: [11, null], before: { 11: { Part: 'Leg', 'Belongs to': [70], Material: [51] } } }; } } });
+  let answer = async () => ({});
+  const W = loadModule(path.join(ROOT, 'frontend/src/components/excelImport/rowLinks.js'),
+    { inject: { bulkPatchBrRows: async (...a) => { sent.push(a); return answer(); } } });
+  const run = async () => {
+    const rows = parts([['Leg', 'Frame', 'oak'], ['Frame', null, null]]);
+    const found = await M.lookupRows({ tableId: 7, mode: 'upsert', keyField: 'field_1', fields: partFields, rows, snapshot: true });
+    const res = await W.linkImportedRows({ tableId: 7, pageId: 'p', widgetId: 'w', rows, createdIds: [103], createdIndex: [1], updatedIds: [11], matched: found.ids, jobId: 5 });
+    return { ...res, undo: M.undoableUpdates(found, rows, [11], res.linked) };
+  };
+  let r = await run();
+  chk('the old value of a link that is written later is read before the import', asked.snapshotFields.includes('Belongs to'), asked.snapshotFields);
+  chk('undo gives the record its old link back, redo sets the new one', r.undo.length === 1 && r.undo[0].id === 11
+    && r.undo[0].before['Belongs to'][0] === 70 && r.undo[0].after['Belongs to'][0] === 103, r.undo);
+  chk('and the other values as before', r.undo[0].before.Material[0] === 51 && r.undo[0].after.Material[0] === 50 && !('Part' in r.undo[0].before), r.undo);
+  chk('the links name the import they belong to', sent.length === 1 && sent[0][4]?.importJob === 5, sent);
+  answer = async () => { throw new Error('no answer'); };
+  r = await run();
+  chk('a link that was not confirmed is reported and still undone', r.problems.length === 1 && r.undo[0].before['Belongs to'][0] === 70, r);
+
+  console.log(`\n${PASS} passed, ${FAIL} failed`);
+  process.exit(FAIL ? 1 : 0);
+})();

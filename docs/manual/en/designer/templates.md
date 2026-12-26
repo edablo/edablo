@@ -70,6 +70,18 @@ The template **Kitchen with daily deliveries** is for a kitchen that cooks every
 - It brings four roles (Manager, Office, Kitchen, Driver) and three automations, switched off: a new order takes the price of its menu line, a confirmed event is done the day after, and the kitchen diary gets a new entry every evening. None of them sends an e-mail.
 - The people, addresses, prices and pictures are made up. Replace them with your own.
 
+The template **Production workshop** is for a workshop that makes things to order, such as furniture. Its sample data is a made-up firm of 14 people that makes chairs, stools, benches and tables. It brings 14 pages: today, my jobs, production orders, the plan of the week, what can start, products and parts, parts for an order, import of a parts list, materials and purchases, quality, machines, team, customers, and figures.
+
+- **Products have levels.** A product has assemblies, and an assembly has parts. Each part says what it needs: material, pieces and operations.
+- **Import a parts list.** The page **Import a parts list** has a file to try it with. The new product appears with its levels, because the column *Belongs to* names another row of the same file. See [Rows that belong to each other](../database/import.md#rows-that-belong-to-each-other).
+- **What can I start?** shows the parts that can be worked on now, for each operation, and what the others wait for.
+- **The plan of the week** has hours. Drag a job to another person or time. A second view shows the same jobs for each machine.
+- **Order the missing parts.** On the page **Parts for an order**, tick the lines that are missing and press the button.
+- **My jobs** is made for the phone: start, pause, done, and a photo of a fault. The work timer adds its hours to the job.
+- It brings four roles (Manager, Planner, Workshop, Buyer). Workshop sees its own jobs and no prices.
+- It brings three automations, switched off. A new order gets six standard jobs, which you then change to fit the product. The last finished job moves the order to the quality check. A material below its minimum gets a purchase request. None of them sends an e-mail.
+- The people, firms, prices and pictures are made up. Replace them with your own.
+
 ![Details of a template for warehouse stock](../../../screenshots/setup-template-detail.png)
 
 ## Use it

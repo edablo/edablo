@@ -83,6 +83,6 @@ Otwórz węzeł **Compare**. Lista `FIELDS` na górze mówi, które pole jest kt
 26 grudnia 2026 z n8n 2.45.7 i prawdziwym kalendarzem Google w strefie Europe/Warsaw: wszystko z tabeli powyżej, daty w czasie zimowym i letnim oraz liczbę uruchomień po zmianie.
 
 - Zmiany w Google wykonano przez interfejs programistyczny Google, a nie myszką.
-- edablo wywoływało n8n przyciskiem. Wywołanie webhooka tabeli odtworzono dla zmienionych i usuniętych rekordów, z taką samą treścią, jaką wysyła edablo. Webhook wysłany samodzielnie przez edablo nie był częścią testu, więc najpierw wypróbuj swój na jednym rekordzie.
+- Z prawdziwym kalendarzem Google edablo wywoływało n8n przyciskiem. W drugim teście tego samego dnia, na nowo zainstalowanym edablo na własnym serwerze i z n8n 2.50.18, webhook tabeli sam wysłał dodane, zmienione i usunięte rekordy. Wszystkie trzy dotarły w ciągu dwóch sekund. W tym drugim teście Google był symulowany.
 - Zmianę po obu stronach w tej samej minucie sprawdzono tylko z symulowanym Google. Tam zostawała wartość z edablo, gdy edablo wywołało n8n pierwsze.
 - Nie sprawdzono: wydarzeń cyklicznych, kilku kalendarzy i opróżnienia początku w rekordzie, który ma już wydarzenie.

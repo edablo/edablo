@@ -38,6 +38,7 @@ from .validate import validate_write
 from .write_fairshare import heavy_write_slot
 from .observability.swallow import swallow, swallowed   # T1125; swallowed: T1511
 from .manual_order_gate import grants as _orders_rows, require_move as _require_move   # T2517
+from .import_links import grants as _imports_links   # T2626
 from .bulk_guard import bulk_guard as _bulk_guard, bulk_create_open as _bulk_create_open, is_token as _is_token, SESSION_DUP_MAX as _SESSION_DUP_MAX   # T2402
 from .row_copy import copy_rules as _copy_rules, refusal_text as _copy_refusal   # T2512, T2516
 from .row_body_keys import ROW_META_KEYS as _ROW_META_KEYS, refuse_unknown_keys as _refuse_unknown_keys, before_row_id as _before_row_id   # T2439 p.1
@@ -964,9 +965,9 @@ def bulk_create_table_rows(
         # and running it in the request would put the whole defaults+validate
         # pass in front of the 202 that exists to be instant.
         def _runner(on_progress, should_stop):
-            skipped = []
+            created_index, skipped = [], []
             created, failures, stopped, updated = _run_bulk_create(
-                tid, rows, current, on_progress=on_progress, should_stop=should_stop,
+                tid, rows, current, created_index=created_index, on_progress=on_progress, should_stop=should_stop,
                 key_fid=key_fid, import_mode=import_mode, skipped=skipped, fold=fold)
             return ({
                 "created": len(created),
@@ -977,6 +978,7 @@ def bulk_create_table_rows(
                 "skipped": len(skipped),   # T2433
                 "updated_ids": updated[:_JOB_RESULT_IDS],
                 "created_ids": created[:_JOB_RESULT_IDS],
+                "created_index": created_index[:_JOB_RESULT_IDS],   # T2626: position in `rows`, for links between them
                 "created_ids_truncated": len(created) > _JOB_RESULT_IDS,
                 # Undo of an import is "delete what it created", so the ids are
                 # not telemetry -- they are the only record of what to remove.
@@ -1118,7 +1120,8 @@ def bulk_patch_table_rows(
     if not isinstance(items, list) or not items:
         return JSONResponse({"items": []})
     _bulk_guard(current, body, len(items))   # T2315, T2402
-    _orders_rows(current, pageId, widgetId, tid, items, recordTableId) or _require_widget_op(current, pageId, widgetId, [('allowBulkEdit', None)], recordTableId=recordTableId, table_id=tid)   # T1267: once per REQUEST, not per row; T2517: the widget's own manual order needs no Bulk edit
+    (_orders_rows(current, pageId, widgetId, tid, items, recordTableId) or _imports_links(current, pageId, widgetId, tid, items, body.get("importJob"), recordTableId)   # T2517, T2626: neither needs Bulk edit
+     or _require_widget_op(current, pageId, widgetId, [('allowBulkEdit', None)], recordTableId=recordTableId, table_id=tid))   # T1267: once per REQUEST, not per row
     _require_rows_in_scope(current, tid, [it.get("id") for it in items if isinstance(it, dict)])   # T1757
     _t2c = _field_title_to_col(tid)
     norm = []   # [(row_id, {title: value})]

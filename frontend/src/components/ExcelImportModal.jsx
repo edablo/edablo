@@ -36,6 +36,7 @@ import { watchJob } from '../state/jobWatcher';   // T1116 S4
 import { apiPost } from '../api/client';
 import { registerSchemaUndo } from '../state/schemaUndo';
 import { buildRows, proposeMapping, fieldUidt, mappingFromPreset, presetFromMapping, isLinkField, normLabel } from './excelImport/coerce';
+import { failedRows, linkImportedRows } from './excelImport/rowLinks';
 import ColumnMapper  from './excelImport/ColumnMapper';
 import RowRangePicker from './excelImport/RowRangePicker';
 import ImportSummary  from './excelImport/ImportSummary';
@@ -54,9 +55,6 @@ import { EMPTY_LIST } from '../utils/stableEmpty';   // T1557 / KL-698: a litera
 
 // f.index is the row's position in what we sent, which is `rows` itself now that
 // the server does the chunking -- no chunk offset to add back.
-const failedRows = (list, rows) => (list || []).map(f => ({
-  sheetRow: rows[f.index]?.sheetRow ?? '?', msg: f.msg || 'rejected by server', unknown: f.unknown, notSent: f.not_sent,
-}));
 
 export default function ExcelImportModal({ open, onClose, tableId, tableName = null, fields = EMPTY_LIST, onImported = null, canManagePresets = true, pageId = null, widgetId = null,
                                            canCreateFields = false, newTable = null, onTableCreated = null }) {
@@ -326,7 +324,7 @@ export default function ExcelImportModal({ open, onClose, tableId, tableName = n
     }));
     const built = buildRows({
       matrix: matrix || readMatrix(wb, sheet), headers: inspection.headers, mapping, fields: allFields,
-      fromRow: effFrom, toRow: effTo, decimalMode, dateMode, linkIndexes, defaults: activeDefaults,
+      fromRow: effFrom, toRow: effTo, decimalMode, dateMode, linkIndexes, defaults: activeDefaults, tableId,
     });
     let states = null;   // T2433: sheet row -> 'new' | 'update' | 'skip'
     if (keyField) {
@@ -410,7 +408,7 @@ export default function ExcelImportModal({ open, onClose, tableId, tableName = n
         built = buildRows({
           matrix: matrix || readMatrix(wb, sheet), headers: inspection.headers, mapping: effMapping, fields: patchedFields,
           fromRow: effFrom, toRow: effTo, decimalMode, dateMode,
-          linkIndexes: preview.linkIndexes || null, defaults: activeDefaults,
+          linkIndexes: preview.linkIndexes || null, defaults: activeDefaults, tableId: tid,
         });
         setPreview({ ...built, linkIndexes: preview.linkIndexes || null, states: preview.states || null });
       } catch (e) {
@@ -433,7 +431,7 @@ export default function ExcelImportModal({ open, onClose, tableId, tableName = n
     // no longer chunks: a chunk boundary here would only duplicate one the
     // server already has, and the counter would drift from the work that
     // actually landed.
-    let inserted = 0; const failures = []; let warned = 0; let createdIds = []; let updatedIds = []; let updatedCount = 0; let notWanted = 0;
+    let inserted = 0; const failures = []; let warned = 0; let createdIds = []; let createdIndex = null; let updatedIds = []; let updatedCount = 0; let notWanted = 0;
     // T2433: the old values of the records this run will overwrite, read just
     // before it starts -- without them undo could only remove the added rows.
     let found = null;
@@ -468,7 +466,7 @@ export default function ExcelImportModal({ open, onClose, tableId, tableName = n
       jobIdRef.current = null;
       const res = job?.result || {};
       createdIds = (res.created_ids || []).filter(id => id != null);
-      inserted = createdIds.length;
+      inserted = createdIds.length; createdIndex = res.created_index;
       updatedCount = res.updated || 0; updatedIds = res.updated_ids || []; notWanted = res.skipped || 0;
       failures.push(...failedRows(res.failures, rows));
       if (job && !res.unknown && !['done', 'cancelled'].includes(job.status)) {
@@ -482,16 +480,18 @@ export default function ExcelImportModal({ open, onClose, tableId, tableName = n
       // Server without the async path: it ran the insert synchronously and
       // answered with the finished result. The rows exist -- do not re-send.
       inserted = accepted.created.length;
-      createdIds = [...accepted.created];
+      createdIds = [...accepted.created]; createdIndex = accepted.created_index;
       updatedIds = accepted.updated || []; updatedCount = updatedIds.length; notWanted = (accepted.skipped || []).length;
       failures.push(...failedRows(accepted.failures, rows));
       setProgress({ done: rows.length, total: rows.length });
     }
+    const { problems, linked } = await linkImportedRows({ tableId: tid, pageId, widgetId, rows, createdIds, createdIndex, updatedIds, matched: found?.ids, jobId: accepted?.job_id });   // T2626
     const cellErrors = rows.flatMap(r =>
-      r.issues.filter(x => x.hard).map(x => ({ sheetRow: r.sheetRow, field: x.field, msg: x.msg })));
+      r.issues.filter(x => x.hard).map(x => ({ sheetRow: r.sheetRow, field: x.field, msg: x.msg })))
+      .concat(problems);
     // T136 S1: the run joins the session-global undo, so Ctrl+Z keeps working
     // after the modal closes.
-    const updates = undoableUpdates(found, rows, updatedIds);
+    const updates = undoableUpdates(found, rows, updatedIds, linked);
     runUndoGuardRef.current = recordImportUndo({ tableId: tid, pageId, widgetId, createdIds, updates, onImported,
       createdFields: newTable ? [] : structure.fields, createdTable: structure.table, onTableDeleted: () => onImported?.() });
     setResult({ inserted, total: rows.length, failures, cellErrors, skippedEmpty, warned, notWanted,
