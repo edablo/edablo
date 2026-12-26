@@ -33,6 +33,7 @@
 import { filterRows, parseJson as _parse } from './previewFilters';
 import { aggregate, chartAggregate, pivotAggregate } from './previewAggregates';
 import { previewWrite } from './previewWrites';
+import { importSchema } from './previewImport';
 import { collatorCompare } from '../utils/sortingFns';
 
 export const PREVIEW_ID_FLOOR = 900000000;
@@ -384,6 +385,9 @@ export function previewRespond(path, options = {}, realFetch = null) {
   // Field settings the template carries (T2593 E1): required, select colours, ...
   const fm = url.pathname.match(/^\/api\/field-meta\/(\d+)\/?$/);
   // Record cards and forms of the template (T2593 E2): the envelope those routes answer.
+  // The importer (T2626): its schema and the saved mappings, of which a demo has none.
+  const im = url.pathname.match(/^\/api\/import-presets\/tables\/(\d+)(\/schema)?\/?$/);
+  if (im && _tables[im[1]]) return _json(im[2] ? importSchema(_tables[im[1]]) : { table_id: Number(im[1]), presets: [] });
   const rl = url.pathname.match(/^\/api\/record-(layouts|forms)\/(\d+)\/?$/);
   if (rl && _tables[rl[2]]) {
     const env = rl[1] === 'layouts' ? _tables[rl[2]].recordLayouts : _tables[rl[2]].recordForms;

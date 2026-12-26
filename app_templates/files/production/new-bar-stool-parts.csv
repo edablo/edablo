@@ -1,0 +1,11 @@
+﻿Product or part,Kind,Belongs to,Pieces,Made or bought,Material,Material per piece,Operations,Price,Hours per piece
+BS-10 New bar stool,Product,,1,Made,,,Assemble; Check; Pack,145,1.1
+BS-10-1 Steel frame,Assembly,BS-10 New bar stool,1,Made,,,Weld; Sand; Paint,,
+BS-10-1.1 Tube leg,Part,BS-10-1 Steel frame,4,Made,Steel tube 25 mm,0.8,Cut,,
+BS-10-1.2 Foot ring,Part,BS-10-1 Steel frame,1,Made,Steel tube 25 mm,1.1,Cut,,
+BS-10-2 Low backrest,Assembly,BS-10 New bar stool,1,Made,,,Glue; Sand; Paint,,
+BS-10-2.1 Curved back rail,Part,BS-10-2 Low backrest,1,Made,Oak board 27 mm,0.6,Cut; Sand,,
+BS-10-2.2 Spindle,Part,BS-10-2 Low backrest,4,Made,Oak board 27 mm,0.2,Cut; Turn,,
+BS-10-3 Seat board,Part,BS-10 New bar stool,1,Made,Oak board 27 mm,1,Cut; Sand; Paint,,
+BS-10-4 Screw,Part,BS-10 New bar stool,6,Bought,Screw 6 x 40 mm,1,,,
+BS-10-5 Felt glide,Part,BS-10 New bar stool,4,Bought,Felt glide,1,,,

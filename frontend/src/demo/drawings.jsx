@@ -45,6 +45,13 @@ const DRAWINGS = {
       <path stroke={accent} d="M12 43h24" />
     </>
   ),
+  production: (accent) => (
+    <>
+      <path d="M12 6v36M12 25h20v17M12 34h20M12 9c4 1.6 7 1.6 7 5s-3 3.4-7 5" />
+      <circle stroke={accent} cx="35" cy="13" r="4" />
+      <path stroke={accent} d="M35 5.5V9M35 17v3.5M27.5 13H31M39 13h3.5" />
+    </>
+  ),
   kitchen: (accent) => (
     <>
       <path d="M9 20h30v15a5 5 0 0 1-5 5H14a5 5 0 0 1-5-5z" />

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // components/sidebarColors.js
-// Shared sidebar color palette (E3, extended to 36 in T752, 38 in T2619). Stored per-item as
+// Shared sidebar color palette (E3, extended to 36 in T752, 38 in T2619, 39 in T2626). Stored per-item as
 // the `id` string (e.g. 'orange'), NEVER as raw hex.
 //
 //   .light      sidebar bg tint (Tailwind 100/200 level)
@@ -77,13 +77,15 @@ export const SIDEBAR_COLORS = [
   // -- T2619: 2 muted deep hues. Indigo and teal stay vivid in the dark tone; these stay calm.
   { id: 'navy',       label: 'Navy',       light: '#dbe3ee', hover: '#eaeff5', sectionBg: '#f5f8fb', border: '#8fa5c4', dark: '#3d5475', accent: '#5f7ba3' },
   { id: 'petrol',     label: 'Petrol',     light: '#d3e5e7', hover: '#e5f0f1', sectionBg: '#f3f9f9', border: '#86aeb2', dark: '#3a666b', accent: '#568990' },
+  // -- T2626: a muted wine red. Rose and red stay vivid in the dark tone.
+  { id: 'bordeaux',   label: 'Bordeaux',   light: '#f0dde1', hover: '#f6eaed', sectionBg: '#fcf6f7', border: '#c497a1', dark: '#6b3a47', accent: '#9c5f6e' },
 ];
 
-/** Picker layout: 38 colours render as 2 rows of 19 (T752, T2619). */
-export const SIDEBAR_COLOR_ROW = 19;
+/** Picker layout: 39 colours render as rows of 20 and 19 (T752, T2619, T2626). */
+export const SIDEBAR_COLOR_ROW = 20;
 
 /** T938: curated subset offered as GLOBAL ACCENT choices (SidebarSetupModal).
- *  Deliberately shorter than the 38-row sidebar/section palette: the accent
+ *  Deliberately shorter than the 39-row sidebar/section palette: the accent
  *  recolors small chrome (buttons, links, selections), where near-duplicate
  *  hues add choice cost but no value. Every id is a regular palette row, so
  *  the whole contrast machinery applies unchanged: AA on white in light mode

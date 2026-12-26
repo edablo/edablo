@@ -33,7 +33,7 @@ from .config_lock import config_write_lock   # T2512
 from .public_errors import upstream_error   # T2513
 from .atomic_json import write_json_atomic   # T2443
 from .deps import get_current_user
-from .schema_lookup import field_catalog, select_options_many   # T1347 / T1486
+from .schema_lookup import field_catalog_with_primary, link_meta_many, select_options_many   # T1347 / T1486 / T2626
 from .date_display import field_opts as _date_field_opts   # T1741
 from .tenant_context import require_table_in_tenant
 from .table_reach import require_table_reachable   # T2426
@@ -275,8 +275,8 @@ def import_field_schema(table_id: int, _user=Depends(get_current_user)):
         # 'type' column) — same JOIN as router_baserow.list_fields /
         # router_rawdata.get_table_schema. ORDER BY "order" for a stable mapping UI.
         fields = [
-            {"id": fid, "field_key": f"field_{fid}", "name": fname, "type": fmodel}
-            for fid, fname, fmodel in field_catalog(cur, table_id)   # T1347
+            {"id": fid, "field_key": f"field_{fid}", "name": fname, "type": fmodel, "primary": prim}
+            for fid, fname, fmodel, prim in field_catalog_with_primary(cur, table_id)   # T1347
         ]
         # Strip globally role-blocked fields (parity with /api/raw schema). Owner: no-op.
         _blocked = blocked_cols_for_request(_user, table_id)
@@ -288,6 +288,12 @@ def import_field_schema(table_id: int, _user=Depends(get_current_user)):
                 for fid, rows in select_options_many(cur, ids).items()}
         for f in fields:
             f["select_options"] = opts.get(f["id"], [])
+        # T2626: where a link points. A link to this same table may name a row the
+        # file itself brings in (a part and its assembly), told by the primary field.
+        links = link_meta_many(cur, ids)
+        for f in fields:
+            if f["id"] in links:
+                f["link_row_table_id"] = links[f["id"]][0]
         # T1741: the two DATE display options travel with the field. Without
         # them the importer cannot tell a date-only column from one carrying a
         # time (so it would drop the time), and cannot read "01.02.2026" the way

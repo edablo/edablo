@@ -217,7 +217,7 @@ FIELD_TILES = [
 # (title, text, id of the demo or "")
 USE_TILES = [
     ("Equipment rental", "What is out, with whom and until when. A calendar for each machine, returns of the day, invoices.", "rental"),
-    ("Production", "Orders, parts lists and operations. Everyone sees what can start now and what is waiting.", ""),
+    ("Production", "Orders, parts lists and operations. Everyone sees what can start now and what is waiting.", "production"),
     ("Service and repairs", "Tickets, devices and visits. The customer signs on the phone, the report is a PDF.", ""),
     ("Property management", "Flats and offices, tenants, leases, rent and repairs. See which lease ends next and which rent is late.", "property"),
     ("Clinics and practices", "Appointments by practitioner, reminders and a price list. It plans the day; it does not replace medical records.", "clinic"),

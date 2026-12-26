@@ -30,7 +30,7 @@
 import { previewRespond, setClosedLayer, closedUnheld } from '../api/previewData';
 
 const API = /^\/api(\/|$)/;      // the panel's API: never a static file, whatever it ends in
-const STATIC = /\.(?:js|mjs|css|json|woff2?|ttf|png|jpe?g|gif|svg|webp|ico|webmanifest|txt|map|pdf)$/i;
+const STATIC = /\.(?:js|mjs|css|json|woff2?|ttf|png|jpe?g|gif|svg|webp|ico|webmanifest|txt|map|pdf|csv)$/i;
 
 export function isStaticRequest(url, method, here) {
   if (String(method || 'GET').toUpperCase() !== 'GET') return false;
@@ -40,7 +40,7 @@ export function isStaticRequest(url, method, here) {
 }
 
 // The static copy of a template's picture, or null when `url` is not one.
-const TPL_FILE = /^tplfile\.([a-z0-9][a-z0-9_-]{0,63})\.([a-z0-9][a-z0-9-]{0,80}\.(?:jpg|png|webp|pdf))$/;
+const TPL_FILE = /^tplfile\.([a-z0-9][a-z0-9_-]{0,63})\.([a-z0-9][a-z0-9-]{0,80}\.(?:jpg|png|webp|pdf|csv))$/;
 export function templateFileAddress(url, base) {
   if (url.pathname !== '/api/file' && url.pathname !== '/api/thumbnail') return null;
   const m = TPL_FILE.exec(url.searchParams.get('name') || '');
@@ -79,6 +79,27 @@ function closeElements(win, log, base) {
   }
 }
 
+// T2626: the file viewer opens or downloads through window.open. A file of a
+// template gets its static copy (a PDF or picture opens, anything else is saved
+// under its own name); any other API address stays closed; a link of the page
+// itself (a website, a map) opens as before.
+function closeOpen(win, log, base) {
+  const realOpen = win.open ? win.open.bind(win) : null;
+  win.open = (address = '', ...rest) => {
+    let url;
+    try { url = new URL(String(address), win.location.href); } catch { return null; }
+    if (url.origin !== win.location.origin || !API.test(url.pathname)) return realOpen ? realOpen(address, ...rest) : null;
+    const copy = templateFileAddress(url, base);
+    if (!copy) { log.refused.push(`OPEN ${url.pathname}`); return null; }
+    log.passed.push(copy);
+    if (/\.(?:pdf|jpg|png|webp)$/.test(copy)) return realOpen ? realOpen(copy, ...rest) : null;
+    const a = win.document.createElement('a');
+    a.href = copy; a.download = url.searchParams.get('filename') || copy.split('/').pop();
+    win.document.body.appendChild(a); a.click(); a.remove();
+    return null;
+  };
+}
+
 export function installClosedNetwork(win = window) {
   if (win.__demoNetwork) return win.__demoNetwork;
   const log = { passed: [], answered: [], refused: [], unheld: closedUnheld };
@@ -87,6 +108,7 @@ export function installClosedNetwork(win = window) {
   const realFetch = win.fetch.bind(win);
   const base = `/${String(win.location.pathname || '').split('/').filter(Boolean)[0] || 'demo'}`;
   closeElements(win, log, base);
+  closeOpen(win, log, base);
 
   win.fetch = (input, init = {}) => {
     const isReq = typeof input === 'object' && input !== null && 'url' in input;

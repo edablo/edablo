@@ -1,0 +1,11 @@
+﻿Producto o pieza,Tipo,Pertenece a,Piezas,Fabricado o comprado,Material,Material por pieza,Operaciones,Precio,Horas por pieza
+BS-10 Nuevo taburete de bar,Producto,,1,Fabricado,,,Montaje; Control; Embalaje,145,1.1
+BS-10-1 Estructura de acero,Conjunto,BS-10 Nuevo taburete de bar,1,Fabricado,,,Soldadura; Lijado; Pintura,,
+BS-10-1.1 Pata de tubo,Pieza,BS-10-1 Estructura de acero,4,Fabricado,Tubo de acero 25 mm,0.8,Corte,,
+BS-10-1.2 Aro reposapiés,Pieza,BS-10-1 Estructura de acero,1,Fabricado,Tubo de acero 25 mm,1.1,Corte,,
+BS-10-2 Respaldo bajo,Conjunto,BS-10 Nuevo taburete de bar,1,Fabricado,,,Encolado; Lijado; Pintura,,
+BS-10-2.1 Respaldo curvo,Pieza,BS-10-2 Respaldo bajo,1,Fabricado,Tablero de roble 27 mm,0.6,Corte; Lijado,,
+BS-10-2.2 Barrote,Pieza,BS-10-2 Respaldo bajo,4,Fabricado,Tablero de roble 27 mm,0.2,Corte; Torneado,,
+BS-10-3 Asiento,Pieza,BS-10 Nuevo taburete de bar,1,Fabricado,Tablero de roble 27 mm,1,Corte; Lijado; Pintura,,
+BS-10-4 Tornillo,Pieza,BS-10 Nuevo taburete de bar,6,Comprado,Tornillo 6 x 40 mm,1,,,
+BS-10-5 Fieltro protector,Pieza,BS-10 Nuevo taburete de bar,4,Comprado,Fieltro protector,1,,,

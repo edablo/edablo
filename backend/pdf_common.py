@@ -49,7 +49,7 @@ _BG_TINTS = {
     'cerise': '#fff3f9', 'brown': '#fef6f1', 'sand': '#fbf7f0',
     'olive': '#f7f9f1', 'sage': '#f4f9f5', 'stone': '#faf7f5',
     'zinc': '#f6f8fb', 'graphite': '#f8f8f7', 'navy': '#f5f8fb',
-    'petrol': '#f3f9f9',
+    'petrol': '#f3f9f9', 'bordeaux': '#fcf6f7',
     # Legacy id, never in the picker but possibly persisted on old widgets.
     'gray': '#f3f4f6',
 }

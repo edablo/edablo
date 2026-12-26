@@ -378,6 +378,32 @@ function coerceLink(raw, field, linkIndex) {
   return { value: ids, display: matched.join(', ') };
 }
 
+// T2626: a link to the SAME table may name a row this file brings in (a part and
+// the assembly it belongs to). Such a row has no id yet, so the cell is not an
+// error: `later` holds the sheet rows it points at and rowLinks.js writes those
+// links once the rows exist. A record already in the table wins over a row of the
+// file, as before. A name the file carries twice is not guessed.
+function coerceSelfLink(raw, field, linkIndex, inFile, sheetRow) {
+  const whole = String(raw ?? '').trim();
+  if (!whole || !(linkIndex instanceof Map)) return coerceLink(raw, field, linkIndex);
+  const known = (l) => linkIndex.has(_norm(l)) || inFile.has(_norm(l));
+  // a name may hold a comma ("Leg, turned"): the whole cell is tried before its parts
+  const labels = known(whole) ? [whole] : _splitMulti(whole);
+  const ids = []; const later = []; const shown = []; const missing = []; const twice = [];
+  for (const lab of labels) {
+    const id = linkIndex.get(_norm(lab));
+    const at = (inFile.get(_norm(lab)) || []).filter(r => r !== sheetRow);
+    if (id != null) { if (!ids.includes(id)) { ids.push(id); shown.push(lab); } }
+    else if (at.length === 1) { if (!later.includes(at[0])) { later.push(at[0]); shown.push(lab); } }
+    else if (at.length > 1) twice.push(lab);
+    else missing.push(lab);
+  }
+  const msg = [missing.length ? `no linked record: ${missing.join(', ')}` : '',
+               twice.length ? `more than one row of the file is called: ${twice.join(', ')}` : ''].filter(Boolean).join('; ');
+  if (!shown.length) return { value: null, error: msg, display: whole };
+  return { value: ids.length ? ids : null, later, display: shown.join(', '), ...(msg ? { warn: msg } : {}) };
+}
+
 // Multi-select: split the cell and resolve each token to an EXISTING option id →
 // [{id}] (Baserow multi-select write shape). Unmatched tokens are dropped and
 // surfaced (partial → warn, all-unmatched → hard error). Empty → null. Matching
@@ -505,10 +531,13 @@ export function resolveDefault(field, raw, decimalMode = 'auto', dateMode = 'aut
  * @param linkIndexes  { field_key: Map(label→id) } for mapped link fields (S4).
  * @param defaults     [{fieldKey, raw}] bulk default values (S5) — a constant
  *                     applied to every row for a field not fed by a column.
+ * @param tableId      the table being filled: a link field pointing at it may name
+ *                     rows of the file itself (T2626); they come back as row.later.
  * @returns {
  *   columns: [{fieldKey,name,uidt}],          // ordered mapped fields (scalar + link)
  *   rows: [{ sheetRow, payload, issues:[{field,msg,hard}],
- *            cells:{ [fieldKey]:{raw,display,error,warn} }, emptyPayload }],
+ *            cells:{ [fieldKey]:{raw,display,error,warn} }, emptyPayload,
+ *            later?:[{field, ids, rows}] }],   // links to other rows of the file
  *   blankSkipped,                             // truly-blank source rows (not shown)
  *   missingOptions: [{fieldKey,name,uidt,values}]  // S7: select/multi values with no option yet
  * }
@@ -516,7 +545,7 @@ export function resolveDefault(field, raw, decimalMode = 'auto', dateMode = 'aut
  * emptyPayload) so the preview can show problem rows; the caller filters out
  * emptyPayload before POSTing.
  */
-export function buildRows({ matrix, headers, mapping, fields, fromRow, toRow, decimalMode = 'auto', dateMode = 'auto', linkIndexes = null, defaults = [] }) {
+export function buildRows({ matrix, headers, mapping, fields, fromRow, toRow, decimalMode = 'auto', dateMode = 'auto', linkIndexes = null, defaults = [], tableId = null }) {
   const fieldByKey = new Map((fields || []).map(f => [f.field_key, f]));
   // active header→field pairs (mapped + resolvable + mappable: scalars ∪ links)
   const pairs = [];
@@ -544,28 +573,40 @@ export function buildRows({ matrix, headers, mapping, fields, fromRow, toRow, de
     }
   }
   const columns = [...pairs.map(([, f]) => ({ fieldKey: f.field_key, name: f.name, uidt: fieldUidt(f) })), ...defCols];
+  const isSelf = (f) => tableId != null && isLinkField(f) && String(f.link_row_table_id ?? '') === String(tableId);
+  const nameCol = pairs.some(([, f]) => isSelf(f)) ? pairs.find(([, f]) => f.primary) : null;
+  const inFile = new Map();      // normalized name -> sheet rows that carry it
   const missByKey = new Map();   // fieldKey -> {fieldKey,name,uidt,vals:Map(norm->original)} — S7 missing-option collection
   const rows = [];
   let blankSkipped = 0;
   const lo = Math.max(1, fromRow | 0);
   const hi = Math.max(lo, toRow | 0);
+  // T2314: a number headed for a TEXT field keeps the text Excel shows when it
+  // is the same number written with zeros ("000", "001", "1.10"); readMatrix
+  // collected those in matrix.formatted. Number / Date / other targets keep raw.
+  const cellAt = (r, idx, f) => {
+    const raw = matrix[r - 1]?.[idx] ?? null;
+    const shown = typeof raw === 'number' && _TEXT_UIDTS.has(fieldUidt(f)) ? matrix.formatted?.get?.(`${r - 1}:${idx}`) : null;
+    return shown ?? raw;
+  };
+  if (nameCol) {
+    for (let r = lo; r <= hi; r++) {
+      const k = isBlankRow(matrix[r - 1]) ? '' : _norm(cellAt(r, nameCol[0], nameCol[1]));
+      if (k) inFile.set(k, [...(inFile.get(k) || []), r]);
+    }
+  }
   for (let r = lo; r <= hi; r++) {
     const mrow = matrix[r - 1];
     if (isBlankRow(mrow)) { blankSkipped++; continue; }
+    const later = [];
     const payload = {};
     const issues  = [...defIssues];
     const cells   = { ...defCells };
     for (const [idx, f] of pairs) {
-      let raw = mrow ? (mrow[idx] ?? null) : null;
-      // T2314: a number headed for a TEXT field keeps the text Excel shows when it
-      // is the same number written with zeros ("000", "001", "1.10"); readMatrix
-      // collected those in matrix.formatted. Number / Date / other targets keep raw.
-      if (typeof raw === 'number' && _TEXT_UIDTS.has(fieldUidt(f))) {
-        const shown = matrix.formatted?.get?.(`${r - 1}:${idx}`);
-        if (shown != null) raw = shown;
-      }
+      const raw = cellAt(r, idx, f);
       const li = (linkIndexes && isLinkField(f)) ? linkIndexes[f.field_key] : null;
-      const { value, error, warn, display, missing } = coerceValue(raw, f, decimalMode, li, dateMode);
+      const got = isSelf(f) ? coerceSelfLink(raw, f, li, inFile, r) : coerceValue(raw, f, decimalMode, li, dateMode);
+      const { value, error, warn, display, missing } = got;
       cells[f.field_key] = { raw, display: display ?? '', error: error || null, warn: warn || null };
       if (missing && missing.length) {
         let ent = missByKey.get(f.field_key);
@@ -575,9 +616,10 @@ export function buildRows({ matrix, headers, mapping, fields, fromRow, toRow, de
       if (error) { issues.push({ field: f.name, msg: error, hard: true }); continue; }
       if (warn)  issues.push({ field: f.name, msg: warn, hard: false });
       if (value !== null && value !== undefined) payload[f.name] = value;
+      if (got.later?.length) later.push({ field: f.name, ids: value || [], rows: got.later });
     }
     for (const [n, v] of defPayload) payload[n] = v;
-    rows.push({ sheetRow: r, payload, issues, cells, emptyPayload: Object.keys(payload).length === 0 });
+    rows.push({ sheetRow: r, payload, issues, cells, emptyPayload: Object.keys(payload).length === 0, ...(later.length ? { later } : {}) });
   }
   const missingOptions = [...missByKey.values()]
     .map(e => ({ fieldKey: e.fieldKey, name: e.name, uidt: e.uidt, values: [...e.vals.values()] }));

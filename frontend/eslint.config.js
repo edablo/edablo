@@ -189,6 +189,7 @@ module.exports = [
       'src/hooks/useTableData.jsx',                       // patch transport for useTableEditing registrars
       'src/hooks/useRowOps.js',                           // row create/dup/delete: T136 S1
       'src/components/ExcelImportModal.jsx', 'src/components/excelImport/importUndo.js',              // bulk import run: T136 S1
+      'src/components/excelImport/rowLinks.js',   // T2626: links on rows the same run just added; its undo deletes those rows
       'src/components/RecordDetailDrawer.jsx',            // T136 S2
       'src/components/RecordDeleteHost.jsx',              // 'Delete record' action button: T775
       'src/components/table/SelectionActions.jsx',        // T2035: 'Set field values' on the SELECTED rows -- one PATCH per row (field gates apply per row), all rows recorded as ONE undoStore step.

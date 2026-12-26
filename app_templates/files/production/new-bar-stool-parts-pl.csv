@@ -1,0 +1,11 @@
+﻿Produkt lub część,Rodzaj,Należy do,Sztuk,Własne czy kupione,Materiał,Materiał na sztukę,Operacje,Cena,Godzin na sztukę
+BS-10 Nowy hoker,Produkt,,1,Własne,,,Montaż; Kontrola; Pakowanie,145,1.1
+BS-10-1 Rama stalowa,Zespół,BS-10 Nowy hoker,1,Własne,,,Spawanie; Szlifowanie; Lakierowanie,,
+BS-10-1.1 Noga z rury,Część,BS-10-1 Rama stalowa,4,Własne,Rura stalowa 25 mm,0.8,Cięcie,,
+BS-10-1.2 Obręcz na stopy,Część,BS-10-1 Rama stalowa,1,Własne,Rura stalowa 25 mm,1.1,Cięcie,,
+BS-10-2 Niskie oparcie,Zespół,BS-10 Nowy hoker,1,Własne,,,Klejenie; Szlifowanie; Lakierowanie,,
+BS-10-2.1 Gięta listwa oparcia,Część,BS-10-2 Niskie oparcie,1,Własne,Deska dębowa 27 mm,0.6,Cięcie; Szlifowanie,,
+BS-10-2.2 Szczebel,Część,BS-10-2 Niskie oparcie,4,Własne,Deska dębowa 27 mm,0.2,Cięcie; Toczenie,,
+BS-10-3 Siedzisko,Część,BS-10 Nowy hoker,1,Własne,Deska dębowa 27 mm,1,Cięcie; Szlifowanie; Lakierowanie,,
+BS-10-4 Śruba,Część,BS-10 Nowy hoker,6,Kupione,Śruba 6 x 40 mm,1,,,
+BS-10-5 Podkładka filcowa,Część,BS-10 Nowy hoker,4,Kupione,Podkładka filcowa,1,,,

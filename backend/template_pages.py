@@ -12,6 +12,7 @@
 #                decimals, prefix, suffix
 #     data       table, where, views [view, ...]; the first view is shown first
 #     scheduler  table, resource, start, end, shows (a field), scale, hours [8, 18], color, where, edit,
+#                load ["hours field", hours per person in the window] draws the workload,
 #                rows_where (which rows of the linked table), phone ("list": the day scale is a list by hour on a phone)
 #     chart      table, kind, x, bucket, y ["sum", field], by, where, sort, unit
 #     pivot      table, rows, bucket, metrics [{label, agg [..], where}], where
@@ -19,11 +20,18 @@
 #     alerts     rules [{label, quiet, table, where, severity}]
 #     text       body
 #     image      file "{{file:name.jpg}}", alt
+#     timer      table, start, end, hours (a number field), on (the link: what one works on), on_where, note
 #     form       table, form (an id, or left out for the default form): filled in step by step
 #   view     {"as": "table", "cols": [...], "widths": {field: px}, "form": false,
 #             "selected": [{"label", "icon", "color", "set": {field: value}}]}   buttons for the rows
 #             the reader ticks (T2607); values as in a button of a card, "+2w" included;
 #             "print": T = a PDF button, T is the title of the printed sheet
+#             "tree": the link of a row to the row above it, in the same table: rows as a tree (T2626)
+#             "import": true = rows can be imported from a CSV or Excel file (T2626)
+#            {"as": "prodtree", "tree", "kind", "assembly" (option of "kind"), "shows", "photo", "project",
+#             "done" [status field, option], "first": "simple" | "advanced" | "work",
+#             "ops": [{"field", "status", "icon", "label", "person"}, in the order of work
+#                     {"field", "order": supply status field, "finished": [options], "sent": [options]}]}   (T2626)
 #            {"as": "gallery" | "kanban" | "list", "main", "more": [...], "photo", "size",
 #             "fit" (gallery: "cover" fills the photo area, left out = the whole picture),
 #             "actions": [left, right], "stack", "hide": [option ids]}
@@ -45,6 +53,7 @@ from .template_fields import FIELD_TYPES, _FORMULA_UIDT, tr
 
 GREEN, RED, BLUE = '#22c55e', '#ef4444', '#3b82f6'
 _LINES = ('table', 'list', 'gallery', 'kanban')
+_TIMES = ('calendar', 'timeline', 'scheduler')
 _SETTABLE = ('single_select', 'boolean', 'number', 'text', 'long_text', 'email', 'url', 'phone_number')
 
 
@@ -160,6 +169,10 @@ class Page:
         out['allowCreateRecord'] = tk in self.forms and v.get('form') is not False
         if out['allowCreateRecord']:
             out['addFormId'] = tl.item_id('form', v.get('form') or None)
+        if v.get('import'):
+            out['allowExcelImport'] = True
+        if v.get('tree'):
+            out['hierarchy'] = {'parentFieldId': self.above(tk, v['tree']), 'lead': 'level'}
         if v.get('widths'):
             out['colWidths'] = {self.f(tk, k): px for k, px in v['widths'].items()}
         if v.get('rowHeight'):
@@ -170,6 +183,37 @@ class Page:
             out['buttons'] = [tl.button(self.ids, tk, b, self.new('b')) for b in v['selected']]
             for b in out['buttons']:
                 b['action']['scope'] = 'selected'
+        return out
+
+    def above(self, tk, fk):
+        """The link of a row to the row above it: a link of the table to itself."""
+        if self.spec(tk, fk).get('type') != 'link_row' or self.spec(tk, fk).get('to') != tk:
+            raise TemplateProblem([f'"tree" needs a link of "{tk}" to itself, "{fk}" is none'])
+        return self.f(tk, fk)
+
+    def as_prodtree(self, tk, v):
+        ops, sent, finished = [], [], []
+        for i, o in enumerate(v['ops']):
+            op = {'id': f'op_{i}', 'fieldId': self.f(tk, o['field']), 'icon': o.get('icon') or 'CircleDot', 'hue': i,
+                  'label': self.words(o.get('label') or self.spec(tk, o['field'])['name']), 'parallel': bool(o.get('parallel')), 'order': bool(o.get('order'))}
+            if o.get('order'):
+                op.update(statusFieldId='', orderStatusFieldId=self.f(tk, o['order']))
+                finished += [self.ids.label(tk, o['order'], x) for x in o['finished']]
+                sent += [self.ids.label(tk, o['order'], x) for x in o['sent']]
+            else:
+                op['statusFieldId'] = self.f(tk, o['status'])
+            if o.get('person'):
+                op['personFieldId'] = self.f(tk, o['person'])
+            ops.append(op)
+        out = {'parentFieldId': self.above(tk, v['tree']), 'labelFieldId': self.f(tk, v['shows']), 'operations': ops, 'opMarker': 'iconColor',
+               'doneValue': self.ids.label(tk, *v['done']), 'defaultView': v.get('first') or 'simple', 'clickToRecords': True}
+        if finished:
+            out.update({'orderDoneStates': finished, 'orderStates': {'completed': finished, 'ordered': sent}})
+        if v.get('kind'):
+            out.update({'typeFieldId': self.f(tk, v['kind']), 'assemblyValue': self.ids.label(tk, v['kind'], v['assembly'])})
+        for key, name in (('photo', 'thumbFieldId'), ('project', 'projectFieldId')):
+            if v.get(key):
+                out[name] = self.f(tk, v[key])
         return out
 
     def as_cards(self, tk, v):
@@ -216,6 +260,8 @@ class Page:
                 out['groupFieldId'] = self.f(tk, v['resource'])
             return out
         hours = v.get('hours') or [8, 18]
+        if v.get('load'):
+            out.update({'hoursFieldId': self.f(tk, v['load'][0]), 'hoursUnit': 'hours', 'capacityHours': v['load'][1]})
         out.update({'resourceFieldId': self.f(tk, v['resource']), 'scale': v.get('scale') or 'week',
                     'dayStart': hours[0], 'dayEnd': hours[1], 'showUnassigned': bool(v.get('unassigned')), 'phoneDay': v.get('phone') or 'board'})
         if v.get('rows_where'):
@@ -227,7 +273,10 @@ class Page:
 
     def view(self, tk, v, title):
         kind = v['as']
-        conf = (self.as_table if kind == 'table' else self.as_cards if kind in _LINES else self.as_time)(tk, v)
+        make = {'table': self.as_table, 'prodtree': self.as_prodtree, **dict.fromkeys(_LINES[1:], self.as_cards), **dict.fromkeys(_TIMES, self.as_time)}.get(kind)
+        if make is None:
+            raise TemplateProblem([f'unknown view "{kind}"'])
+        conf = make(tk, v)
         if kind in _LINES:
             conf = {'allowUserSearch': True, 'allowUserSort': True, 'userFilterButton': True, **conf}
         group = [{'fieldId': self.f(tk, v['group']), 'fieldName': self.name(tk, v['group']), 'desc': False}] if v.get('group') else []
@@ -323,6 +372,18 @@ class Page:
         mime = {'png': 'image/png', 'webp': 'image/webp'}.get(w['file'].removesuffix('}}').rpartition('.')[2], 'image/jpeg')
         return {'srcMode': 'upload', 'fileName': name, 'mimeType': mime, 'fit': w.get('fit') or 'contain', 'align': 'left',
                 'alt': self.words(w.get('alt')), 'titleMode': 'off'}
+
+    def w_timer(self, w):
+        tk = w['table']
+        out = {**self.head(w), 'tableId': self.table_id(tk), 'startFieldId': self.f(tk, w['start']), 'endFieldId': self.f(tk, w['end']),
+               'durationFieldId': self.f(tk, w['hours']), 'durationUnit': 'hours', 'filters': self.where(tk, w.get('where')), **self.opens(tk)}
+        if w.get('note'):
+            out['noteFieldId'] = self.f(tk, w['note'])
+        if w.get('on'):
+            out['linkFieldId'] = self.f(tk, w['on'])
+            if w.get('on_where'):
+                out['linkFilter'] = self.where(self.spec(tk, w['on'])['to'], w['on_where'])
+        return out
 
     def w_form(self, w):
         if w['table'] not in self.forms:

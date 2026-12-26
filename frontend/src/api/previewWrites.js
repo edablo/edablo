@@ -206,7 +206,7 @@ export function previewWrite(tables, table, rest, method, body, url) {
   if (rest === 'rows/bulk-create' && method === 'POST') {
     const created = (Array.isArray(body?.rows) ? body.rows : Array.isArray(body?.items) ? body.items : []).map(r => createRow(tables, table, r));
     const also = created.flatMap(r => mirrorLinks(tables, table, r));
-    return done({ created: created.map(_copy), created_index: created.map((_r, i) => i), failures: [], updated: [], skipped: [] }, also);
+    return done({ created: created.map(r => r.id), created_index: created.map((_r, i) => i), failures: [], updated: [], skipped: [] }, also);
   }
   if ((m = rest.match(/^rows\/(\d+)\/move$/)) && method === 'PATCH') {
     const row = find(m[1]);

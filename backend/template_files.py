@@ -18,13 +18,15 @@ import re
 FILES_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'app_templates', 'files')
 PREFIX = 'tplfile.'
 MAX_FILES, MAX_BYTES, MAX_ONE = 60, 6_000_000, 400_000
-NAME = re.compile(r'[a-z0-9][a-z0-9-]{0,80}\.(?:jpg|png|webp|pdf)\Z')
+NAME = re.compile(r'[a-z0-9][a-z0-9-]{0,80}\.(?:jpg|png|webp|pdf|csv)\Z')
 _TEMPLATE = re.compile(r'[a-z0-9][a-z0-9_-]{0,63}\Z')
 _REF = re.compile(r'\{\{file:([^{}]*)\}\}')
 
 
 def names(value):
-    """A file value of a row as a list of names."""
+    """A file value of a row as a list of names; {language: name} names one file per language (T2626)."""
+    if isinstance(value, dict):
+        return list(value.values())
     return list(value) if isinstance(value, list) else [] if value in (None, '') else [value]
 
 
@@ -61,7 +63,7 @@ def used(tpl, index, with_rows=True):
 def problems(tpl, index):
     """What is wrong with the files; one that is missing is not a problem (see missing)."""
     out, total, wanted = [], 0, used(tpl, index)
-    out += [f'"{n}" is not a file name of a template (small letters, digits, "-"; jpg, png, webp, pdf)'
+    out += [f'"{n}" is not a file name of a template (small letters, digits, "-"; jpg, png, webp, pdf, csv)'
             for n in wanted if not NAME.match(str(n))]
     for n in wanted:
         p = path(tpl.get('id'), n)

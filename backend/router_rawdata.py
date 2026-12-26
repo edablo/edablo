@@ -28,7 +28,7 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
 from .atomic_json import write_json_atomic   # T2443
 from .deps import get_current_user
-from .schema_lookup import select_options_many   # T1486
+from .schema_lookup import link_meta_many, select_options_many   # T1486 / T2626
 from .date_display import field_opts as _date_field_opts   # T1741: date options travel with the field
 from .pg import pg_connect
 from .row_access import require_row_access   # T2371
@@ -325,6 +325,13 @@ def get_table_schema(table_id: int, _user=Depends(get_current_user)):
         # Merge options into fields
         for f in fields:
             f["select_options"] = options_map.get(f["id"], [])
+
+        # T2626: where a link points -- the import modal reads it (rows of one file
+        # that link to each other), as on the import-presets schema route.
+        links = link_meta_many(cur, field_ids)
+        for f in fields:
+            if f["id"] in links:
+                f["link_row_table_id"] = links[f["id"]][0]
 
         # T1741: date display options, for the same reason as the import schema
         # next door -- Raw Data hands THIS payload to the very same import modal,

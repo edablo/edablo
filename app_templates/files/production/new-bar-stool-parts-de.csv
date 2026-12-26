@@ -1,0 +1,11 @@
+﻿Produkt oder Teil,Art,Gehört zu,Stück,Gefertigt oder gekauft,Material,Material je Stück,Arbeitsschritte,Preis,Stunden je Stück
+BS-10 Neuer Barhocker,Produkt,,1,Gefertigt,,,Montage; Prüfen; Verpacken,145,1.1
+BS-10-1 Stahlgestell,Baugruppe,BS-10 Neuer Barhocker,1,Gefertigt,,,Schweißen; Schleifen; Lackieren,,
+BS-10-1.1 Rohrbein,Teil,BS-10-1 Stahlgestell,4,Gefertigt,Stahlrohr 25 mm,0.8,Zuschnitt,,
+BS-10-1.2 Fußring,Teil,BS-10-1 Stahlgestell,1,Gefertigt,Stahlrohr 25 mm,1.1,Zuschnitt,,
+BS-10-2 Niedrige Rückenlehne,Baugruppe,BS-10 Neuer Barhocker,1,Gefertigt,,,Verleimen; Schleifen; Lackieren,,
+BS-10-2.1 Gebogene Lehne,Teil,BS-10-2 Niedrige Rückenlehne,1,Gefertigt,Eichenbrett 27 mm,0.6,Zuschnitt; Schleifen,,
+BS-10-2.2 Sprosse,Teil,BS-10-2 Niedrige Rückenlehne,4,Gefertigt,Eichenbrett 27 mm,0.2,Zuschnitt; Drehen,,
+BS-10-3 Sitzfläche,Teil,BS-10 Neuer Barhocker,1,Gefertigt,Eichenbrett 27 mm,1,Zuschnitt; Schleifen; Lackieren,,
+BS-10-4 Schraube,Teil,BS-10 Neuer Barhocker,6,Gekauft,Schraube 6 x 40 mm,1,,,
+BS-10-5 Filzgleiter,Teil,BS-10 Neuer Barhocker,4,Gekauft,Filzgleiter,1,,,

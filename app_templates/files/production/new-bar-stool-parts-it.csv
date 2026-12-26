@@ -1,0 +1,11 @@
+﻿Prodotto o parte,Tipo,Appartiene a,Pezzi,Prodotto o acquistato,Materiale,Materiale per pezzo,Lavorazioni,Prezzo,Ore per pezzo
+BS-10 Nuovo sgabello da bar,Prodotto,,1,Prodotto,,,Montaggio; Controllo; Imballaggio,145,1.1
+BS-10-1 Telaio in acciaio,Gruppo,BS-10 Nuovo sgabello da bar,1,Prodotto,,,Saldatura; Levigatura; Verniciatura,,
+BS-10-1.1 Gamba in tubo,Parte,BS-10-1 Telaio in acciaio,4,Prodotto,Tubo d’acciaio 25 mm,0.8,Taglio,,
+BS-10-1.2 Anello poggiapiedi,Parte,BS-10-1 Telaio in acciaio,1,Prodotto,Tubo d’acciaio 25 mm,1.1,Taglio,,
+BS-10-2 Schienale basso,Gruppo,BS-10 Nuovo sgabello da bar,1,Prodotto,,,Incollaggio; Levigatura; Verniciatura,,
+BS-10-2.1 Schienale curvo,Parte,BS-10-2 Schienale basso,1,Prodotto,Tavola di rovere 27 mm,0.6,Taglio; Levigatura,,
+BS-10-2.2 Stecca,Parte,BS-10-2 Schienale basso,4,Prodotto,Tavola di rovere 27 mm,0.2,Taglio; Tornitura,,
+BS-10-3 Seduta,Parte,BS-10 Nuovo sgabello da bar,1,Prodotto,Tavola di rovere 27 mm,1,Taglio; Levigatura; Verniciatura,,
+BS-10-4 Vite,Parte,BS-10 Nuovo sgabello da bar,6,Acquistato,Vite 6 x 40 mm,1,,,
+BS-10-5 Feltrino,Parte,BS-10 Nuovo sgabello da bar,4,Acquistato,Feltrino,1,,,
