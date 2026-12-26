@@ -92,16 +92,7 @@ Antes de elegir `'delete'`:
 - Un registro que ya tiene una `Google note` se queda.
 - **El token necesita el permiso de eliminar.** El token de un propietario o diseñador lo tiene. Para cualquier otra persona, **Delete** debe estar activado en una tabla o en un botón de esta tabla que la persona pueda abrir, vea [Permissions](../../en/administration/permissions.md#api-and-tokens) (en inglés).
 
-**Recuperar un registro.** El panel no tiene una lista de registros eliminados. El registro permanece 30 días en la papelera de la base de datos, salvo que la persona que administra su servidor haya puesto otro plazo (`BASEROW_TRASH_HOURS`). Un propietario puede recuperarlo de allí:
-
-1. En n8n abra la ejecución y el nodo **Compare**. `row` es el número del registro.
-2. Inicie sesión en edablo como propietario, abra la consola del navegador (F12) y ejecute esto con el número de su tabla y del registro:
-
-   ```
-   fetch('/api/trash/restore', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ table_id: 12, row_id: 345 }) }).then((r) => r.json()).then(console.log)
-   ```
-
-3. La respuesta `restored: true` significa que el registro ha vuelto con su número anterior. Cámbielo una vez o pulse su botón, y volverá también su evento.
+**Recuperar un registro.** El propietario o un diseñador abre la tabla en **Databases** y hace clic en **Recently deleted records** (Registros eliminados recientemente). Los registros que eliminó n8n indican que se eliminaron con un token de API y el nombre del propietario del token. Márquelos y haga clic en **Restore selected** (Restaurar seleccionados), vea [Recently deleted records](../../en/database/editor-tools.md#recently-deleted-records) (en inglés, con imagen). Junto a cada registro se ve cuánto tiempo queda. Un registro vuelve con su número anterior. Cámbielo una vez o pulse su botón, y volverá también su evento.
 
 ## Sus propios campos
 

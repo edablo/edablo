@@ -352,6 +352,21 @@ Object.assign(module.exports, {
     await t.page.getByText('Fuel type').waitFor();
     return { loc: modal(t, 'Recently deleted fields'), pad: 40 };
   },
+  'db-records-recently-deleted.png': async (t) => {
+    const row = (id, name, kind, who, del, left) => ({ id, name, deleted_at: day(del, 'T09:12:00+00:00'),
+      deleted_by: { kind, name: who, via: kind === 'ai' ? 'Claude' : null }, purge_at: day(left, 'T09:12:00+00:00'), hours_left: left * 24 });
+    await t.fake('**/api/trash/rows*', { total: 4, name_hidden: false, window_hours: 720, list: [
+      row(148, 'Mini excavator 1.8 t', 'person', 'Emma Clarke', 0, 30),
+      row(131, 'Tower light, diesel', 'token', 'Emma Clarke', -1, 29),
+      row(127, 'Plate compactor 90 kg', 'token', 'Emma Clarke', -1, 29),
+      row(96, 'Generator 20 kVA', 'ai', 'Emma Clarke', -6, 24)] });
+    await t.database('Equipment');
+    await btn(t, 'Recently deleted records').click();
+    const w = modal(t, 'Recently deleted records');
+    await w.getByRole('checkbox').nth(1).check();
+    await w.getByRole('checkbox').nth(2).check();
+    return { loc: w, pad: 40 };
+  },
   'db-recent-operations.png': async (t) => {
     const at = (min) => new Date(Date.parse(day(0, 'T08:00:00Z')) - min * 60e3).toISOString();
     const job = (id, kind, table, status, total, done, min, result) => ({ job_id: id, kind, table_id: t.tableNamed(table).id, status, done, total, result, error: null, created_at: at(min), finished_at: status === 'running' ? null : at(min - 1), acknowledged: false });

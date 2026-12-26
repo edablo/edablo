@@ -92,16 +92,7 @@ Prima di scegliere `'delete'`:
 - Un record che ha già una `Google note` resta.
 - **Il token ha bisogno del diritto di eliminare.** Il token di un proprietario o di un designer lo ha. Per ogni altra persona, **Delete** deve essere attivo in una tabella o su un pulsante di questa tabella che la persona può aprire, vedi [Permissions](../../en/administration/permissions.md#api-and-tokens) (in inglese).
 
-**Recuperare un record.** Il pannello non ha un elenco dei record eliminati. Il record resta per 30 giorni nel cestino del database, se chi gestisce il tuo server non ha impostato un altro periodo (`BASEROW_TRASH_HOURS`). Un proprietario può riprenderlo da lì:
-
-1. In n8n apri l'esecuzione e il nodo **Compare**. `row` è il numero del record.
-2. Accedi a edablo come proprietario, apri la console del browser (F12) ed esegui questo con il numero della tua tabella e del record:
-
-   ```
-   fetch('/api/trash/restore', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ table_id: 12, row_id: 345 }) }).then((r) => r.json()).then(console.log)
-   ```
-
-3. La risposta `restored: true` significa che il record è tornato, con il suo vecchio numero. Modificalo una volta o premi il tuo pulsante, e torna anche il suo evento.
+**Recuperare un record.** Il proprietario o un designer apre la tabella in **Databases** e fa clic su **Recently deleted records** (Record eliminati di recente). Per i record eliminati da n8n è scritto che sono stati eliminati con un token API e il nome del proprietario del token. Selezionali e fai clic su **Restore selected** (Ripristina selezionati), vedi [Recently deleted records](../../en/database/editor-tools.md#recently-deleted-records) (in inglese, con immagine). Accanto a ogni record si vede quanto tempo resta. Un record torna con il suo vecchio numero. Modificalo una volta o premi il tuo pulsante, e torna anche il suo evento.
 
 ## I tuoi campi
 

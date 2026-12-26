@@ -248,5 +248,37 @@
     "expandRecord": "Datensatz öffnen",
     "edit": "Bearbeiten",
     "exportData": "Daten exportieren (CSV, Excel)"
+  },
+  "trashRows": {
+    "title": "Kürzlich gelöschte Datensätze",
+    "empty": "Keine gelöschten Datensätze, die wiederhergestellt werden können.",
+    "readFailed": "Die gelöschten Datensätze konnten nicht gelesen werden.",
+    "noName": "Ohne Namen",
+    "restore": "Wiederherstellen",
+    "restoring": "Wird wiederhergestellt…",
+    "restoreSelected": "Ausgewählte wiederherstellen",
+    "selectAll": "Alle angezeigten auswählen",
+    "showMore_one": "{{count}} weiteren anzeigen",
+    "showMore_other": "{{count}} weitere anzeigen",
+    "resize": "Ziehen, um die Größe zu ändern",
+    "daysLeft_one": "noch {{count}} Tag",
+    "daysLeft_other": "noch {{count}} Tage",
+    "hoursLeft_one": "noch {{count}} Std.",
+    "hoursLeft_other": "noch {{count}} Std.",
+    "lessThanHour": "noch weniger als eine Stunde",
+    "restored_one": "{{count}} Datensatz wiederhergestellt.",
+    "restored_other": "{{count}} Datensätze wiederhergestellt.",
+    "failed_one": "{{count}} Datensatz wurde nicht wiederhergestellt: Er ist nicht mehr im Papierkorb, oder Sie dürfen ihn nicht wiederherstellen.",
+    "failed_other": "{{count}} Datensätze wurden nicht wiederhergestellt: Sie sind nicht mehr im Papierkorb, oder Sie dürfen sie nicht wiederherstellen.",
+    "deadLinks_one": "Feld „{{field}}“: {{count}} Verknüpfung führt zu einem gelöschten Datensatz. Sie erscheint wieder, wenn jener Datensatz wiederhergestellt ist.",
+    "deadLinks_other": "Feld „{{field}}“: {{count}} Verknüpfungen führen zu gelöschten Datensätzen. Sie erscheinen wieder, wenn jene Datensätze wiederhergestellt sind.",
+    "by": {
+      "person": "Gelöscht von {{name}}",
+      "token": "Gelöscht mit einem API-Token von {{name}}",
+      "ai": "Gelöscht von {{via}}, freigegeben von {{name}}",
+      "automation": "Gelöscht von der Automatisierung {{name}}",
+      "outside": "Gelöscht von {{name}}, nicht im Panel (Automatisierung oder Datenbank)",
+      "unknown": "Gelöscht von: nicht aufgezeichnet"
+    }
   }
 }

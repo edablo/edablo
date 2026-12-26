@@ -248,5 +248,37 @@
     "expandRecord": "Apri record",
     "edit": "Modifica",
     "exportData": "Esporta dati (CSV, Excel)"
+  },
+  "trashRows": {
+    "title": "Record eliminati di recente",
+    "empty": "Nessun record eliminato che si possa ripristinare.",
+    "readFailed": "Impossibile leggere i record eliminati.",
+    "noName": "Senza nome",
+    "restore": "Ripristina",
+    "restoring": "Ripristino…",
+    "restoreSelected": "Ripristina selezionati",
+    "selectAll": "Seleziona tutti quelli visibili",
+    "showMore_one": "Mostra altri {{count}}",
+    "showMore_other": "Mostra altri {{count}}",
+    "resize": "Trascina per ridimensionare il pannello",
+    "daysLeft_one": "{{count}} giorno rimasto",
+    "daysLeft_other": "{{count}} giorni rimasti",
+    "hoursLeft_one": "{{count}} h rimasta",
+    "hoursLeft_other": "{{count}} h rimaste",
+    "lessThanHour": "meno di un’ora rimasta",
+    "restored_one": "{{count}} record ripristinato.",
+    "restored_other": "{{count}} record ripristinati.",
+    "failed_one": "{{count}} record non è stato ripristinato: non è più nel cestino o non puoi ripristinarlo.",
+    "failed_other": "{{count}} record non sono stati ripristinati: non sono più nel cestino o non puoi ripristinarli.",
+    "deadLinks_one": "Campo «{{field}}»: {{count}} collegamento porta a un record eliminato. Riapparirà quando quel record sarà ripristinato.",
+    "deadLinks_other": "Campo «{{field}}»: {{count}} collegamenti portano a record eliminati. Riappariranno quando quei record saranno ripristinati.",
+    "by": {
+      "person": "Eliminato da {{name}}",
+      "token": "Eliminato con un token API di {{name}}",
+      "ai": "Eliminato da {{via}}, approvato da {{name}}",
+      "automation": "Eliminato dall’automazione {{name}}",
+      "outside": "Eliminato da {{name}}, fuori dal pannello (automazione o database)",
+      "unknown": "Eliminato da: non registrato"
+    }
   }
 }

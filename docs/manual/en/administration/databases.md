@@ -21,7 +21,7 @@ The owner gives the Designer right under [Users](users.md). This screen works on
 |---|---|---|
 | List of tables on the left | Find, add, rename, copy, order and delete tables. Decide which roles see a table. | [Tables](../database/tables.md) |
 | **Records** | All records of the table in a grid that you can edit. | [Daily work on a table](../daily/table.md) |
-| Toolbar above the grid | Saved views, filters, sorting, colours, search, import, deleted fields. | [Tools of the table editor](../database/editor-tools.md) |
+| Toolbar above the grid | Saved views, filters, sorting, colours, search, import, deleted fields and records. | [Tools of the table editor](../database/editor-tools.md) |
 | Column headers | Add, change, copy, move and delete fields. | [Fields](../database/fields.md) |
 | **Layouts** | Designs of the record card for this table. | [Record layouts](../designer/record-layouts.md) |
 | **Forms** | Designs of forms that add records to this table. | [Forms](../designer/forms.md) |
@@ -36,4 +36,4 @@ New to databases? Start with [How the database works](../database/overview.md).
 - A change to a record is saved at once. There is no **Save** button for cells.
 - A change to a table or a field works on all pages at once. It does not wait for publishing.
 - A new table is visible only to the owner. The panel asks the owner who else may see it: see [Who can see a table](../database/tables.md#who-can-see-a-table).
-- Most changes can be undone with **Ctrl+Z**. Deleted tables and fields stay under **Recently deleted** for a limited time.
+- Most changes can be undone with **Ctrl+Z**. Deleted tables, fields and records stay under **Recently deleted** for a limited time.

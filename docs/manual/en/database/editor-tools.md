@@ -1,5 +1,5 @@
 <!-- covers:  -->
-<!-- settings: components/rawData/RawViewToolbar.jsx, components/rawData/RawSidebarBits.jsx, components/rawData/TrashedFieldsButton.jsx, components/FieldDependenciesModal.jsx, components/TableDependenciesModal.jsx, components/table/HeaderRow.jsx, components/table/TableGridModals.jsx, components/RecentOperationsModal.jsx -->
+<!-- settings: components/rawData/RawViewToolbar.jsx, components/rawData/RawSidebarBits.jsx, components/rawData/TrashedFieldsButton.jsx, components/rawData/TrashedRowsButton.jsx, components/FieldDependenciesModal.jsx, components/TableDependenciesModal.jsx, components/table/HeaderRow.jsx, components/table/TableGridModals.jsx, components/RecentOperationsModal.jsx -->
 # Tools of the table editor
 
 Tables can have fifty columns or more. This chapter describes the tools around the grid in **Workspace → Databases**: saved views, colours of field types, jumping to a column, dependencies, deleted fields and the list of big changes.
@@ -142,6 +142,28 @@ Click **Dependencies** at the top of an open table.
 Fields stay there for 3 days on an installation that we host and for 30 days in a self-hosted installation, unless the person who runs your server set another time (`BASEROW_TRASH_HOURS`). The panel shows the time that is left. Drag the corner **Drag to resize the panel** to make the list bigger.
 
 Right after a delete, **Ctrl+Z** does the same.
+
+## Recently deleted records
+
+![List of deleted records that can be restored](../../../screenshots/db-records-recently-deleted.png)
+
+1. Open the table in **Databases** and click **Recently deleted records** in the toolbar. The number on the icon says how many there are.
+2. Find the record. You see its name and number, when it was deleted, by whom, and how much time is left.
+3. Click **Restore**. For several records, tick them, or tick **Select all shown**, and click **Restore selected**. The number on the button says how many are ticked.
+
+The record returns with its old number, its values and its links. If a link leads to a record that is deleted too, the panel names the field. The link shows again when you restore that other record.
+
+| Deleted by | What it means |
+|---|---|
+| **Deleted by** a name | This person deleted it in the panel. |
+| **Deleted with an API token of** a name | A program did it, for example n8n. The name is the owner of the token. |
+| **approved by** a name | An AI assistant proposed it and this person agreed. |
+| **Deleted by the automation**, or **not in the panel** | It was deleted directly in the database, past the panel. |
+
+- The owner and designers see all deleted records of the table. If the field that names the records is hidden from you, the list shows **No name**.
+- Everybody else brings back only what they deleted themselves, with **Ctrl+Z**, within 24 hours.
+- Records stay as long as [deleted fields](#recently-deleted-fields). After that only a snapshot or a backup has them.
+- A deleted table takes its records with it: [bring the table back](tables.md#bring-back-a-deleted-table) first.
 
 ## Recent operations
 

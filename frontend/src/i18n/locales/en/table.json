@@ -248,5 +248,37 @@
     "expandRecord": "Open record",
     "edit": "Edit",
     "exportData": "Export data (CSV, Excel)"
+  },
+  "trashRows": {
+    "title": "Recently deleted records",
+    "empty": "No deleted records that can be restored.",
+    "readFailed": "Could not read the deleted records.",
+    "noName": "No name",
+    "restore": "Restore",
+    "restoring": "Restoring…",
+    "restoreSelected": "Restore selected",
+    "selectAll": "Select all shown",
+    "showMore_one": "Show {{count}} more",
+    "showMore_other": "Show {{count}} more",
+    "resize": "Drag to resize the panel",
+    "daysLeft_one": "{{count}} day left",
+    "daysLeft_other": "{{count}} days left",
+    "hoursLeft_one": "{{count}} h left",
+    "hoursLeft_other": "{{count}} h left",
+    "lessThanHour": "less than an hour left",
+    "restored_one": "{{count}} record restored.",
+    "restored_other": "{{count}} records restored.",
+    "failed_one": "{{count}} record was not restored: it is no longer in the trash, or you may not restore it.",
+    "failed_other": "{{count}} records were not restored: they are no longer in the trash, or you may not restore them.",
+    "deadLinks_one": "Field “{{field}}”: {{count}} link leads to a record that is deleted. The link shows again when that record is restored.",
+    "deadLinks_other": "Field “{{field}}”: {{count}} links lead to records that are deleted. The links show again when those records are restored.",
+    "by": {
+      "person": "Deleted by {{name}}",
+      "token": "Deleted with an API token of {{name}}",
+      "ai": "Deleted by {{via}}, approved by {{name}}",
+      "automation": "Deleted by the automation {{name}}",
+      "outside": "Deleted by {{name}}, not in the panel (automation or database)",
+      "unknown": "Deleted by: not recorded"
+    }
   }
 }

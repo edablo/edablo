@@ -155,7 +155,7 @@ Fields that you may see but not edit stay empty in the copy. The card lists them
 - One card deletes at most 20 records. A deletion never comes together with other changes.
 - You need a page that lets you delete records of this table.
 - If a record on the card was renamed or deleted meanwhile, nothing is deleted and the card says why.
-- The records go to the trash. **Undo** brings them back with their links. If you are not the owner, you can do this within 24 hours. The owner can also restore them under [Recovery](snapshots.md#recovery).
+- The records go to the trash. **Undo** brings them back with their links. If you are not the owner, you can do this within 24 hours. The owner and designers can also restore them later from [Recently deleted records](../database/editor-tools.md#recently-deleted-records).
 
 ### Let it change files
 

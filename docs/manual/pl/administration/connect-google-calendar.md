@@ -92,16 +92,7 @@ Zanim wybierzesz `'delete'`:
 - Rekord, który ma już `Google note`, zostaje.
 - **Token potrzebuje prawa do usuwania.** Token właściciela lub projektanta je ma. U każdej innej osoby **Delete** musi być włączone w tabeli albo na przycisku tej tabeli, które ta osoba może otworzyć, zobacz [Permissions](../../en/administration/permissions.md#api-and-tokens) (po angielsku).
 
-**Przywróć rekord.** Panel nie ma listy usuniętych rekordów. Rekord leży w koszu bazy danych przez 30 dni, chyba że osoba prowadząca serwer ustawiła inny czas (`BASEROW_TRASH_HOURS`). Właściciel może go stamtąd odzyskać:
-
-1. W n8n otwórz uruchomienie i węzeł **Compare**. `row` to numer rekordu.
-2. Zaloguj się do edablo jako właściciel, otwórz konsolę przeglądarki (F12) i uruchom to z numerem swojej tabeli i rekordu:
-
-   ```
-   fetch('/api/trash/restore', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ table_id: 12, row_id: 345 }) }).then((r) => r.json()).then(console.log)
-   ```
-
-3. Odpowiedź `restored: true` oznacza, że rekord wrócił ze swoim starym numerem. Zmień go raz albo naciśnij swój przycisk, a wróci też jego wydarzenie.
+**Przywróć rekord.** Właściciel lub projektant otwiera tabelę w **Databases** i klika **Recently deleted records** (Ostatnio usunięte rekordy). Rekordy usunięte przez n8n mają dopisek, że usunięto je tokenem API, i nazwę właściciela tokenu. Zaznacz je i kliknij **Restore selected** (Przywróć zaznaczone), zobacz [Recently deleted records](../../en/database/editor-tools.md#recently-deleted-records) (po angielsku, ze zrzutem ekranu). Przy każdym rekordzie widać, ile czasu zostało. Rekord wraca ze swoim starym numerem. Zmień go raz albo naciśnij swój przycisk, a wróci też jego wydarzenie.
 
 ## Własne pola
 

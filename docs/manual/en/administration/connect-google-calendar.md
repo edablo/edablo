@@ -93,16 +93,7 @@ Before you choose `'delete'`:
 - A record that already has a `Google note` stays.
 - **The token needs the right to delete.** The token of an owner or a designer has it. For any other person, **Delete** must be switched on in a table or on a button of this table that the person can open, see [Permissions](permissions.md#api-and-tokens).
 
-**Bring a record back.** The panel has no list of deleted records. The record stays in the trash of the database for 30 days, unless the person who runs your server set another time (`BASEROW_TRASH_HOURS`). An owner can fetch it from there:
-
-1. In n8n open the run and the node **Compare**. `row` is the number of the record.
-2. Sign in to edablo as an owner, open the console of the browser (F12) and run this with the number of your table and of the record:
-
-   ```
-   fetch('/api/trash/restore', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ table_id: 12, row_id: 345 }) }).then((r) => r.json()).then(console.log)
-   ```
-
-3. The answer `restored: true` means that the record is back, with its old number. Change it once or press your button, and its event comes back too.
+**Bring a record back.** The owner or a designer opens the table in **Databases** and clicks **Recently deleted records**. The records that n8n deleted say **Deleted with an API token of** and the name of the owner of the token. Tick them and click **Restore selected**, see [Recently deleted records](../database/editor-tools.md#recently-deleted-records). The time that is left stands next to each record. A record comes back with its old number. Change it once or press your button, and its event comes back too.
 
 ## Your own fields
 

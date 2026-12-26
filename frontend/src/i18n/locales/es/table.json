@@ -248,5 +248,37 @@
     "expandRecord": "Abrir registro",
     "edit": "Editar",
     "exportData": "Exportar datos (CSV, Excel)"
+  },
+  "trashRows": {
+    "title": "Registros eliminados recientemente",
+    "empty": "No hay registros eliminados que se puedan restaurar.",
+    "readFailed": "No se pudieron leer los registros eliminados.",
+    "noName": "Sin nombre",
+    "restore": "Restaurar",
+    "restoring": "Restaurando…",
+    "restoreSelected": "Restaurar seleccionados",
+    "selectAll": "Seleccionar todos los visibles",
+    "showMore_one": "Mostrar {{count}} más",
+    "showMore_other": "Mostrar {{count}} más",
+    "resize": "Arrastra para cambiar el tamaño del panel",
+    "daysLeft_one": "queda {{count}} día",
+    "daysLeft_other": "quedan {{count}} días",
+    "hoursLeft_one": "queda {{count}} h",
+    "hoursLeft_other": "quedan {{count}} h",
+    "lessThanHour": "queda menos de una hora",
+    "restored_one": "{{count}} registro restaurado.",
+    "restored_other": "{{count}} registros restaurados.",
+    "failed_one": "{{count}} registro no se restauró: ya no está en la papelera o no tienes permiso para restaurarlo.",
+    "failed_other": "{{count}} registros no se restauraron: ya no están en la papelera o no tienes permiso para restaurarlos.",
+    "deadLinks_one": "Campo «{{field}}»: {{count}} enlace lleva a un registro eliminado. Volverá a aparecer cuando se restaure ese registro.",
+    "deadLinks_other": "Campo «{{field}}»: {{count}} enlaces llevan a registros eliminados. Volverán a aparecer cuando se restauren esos registros.",
+    "by": {
+      "person": "Eliminado por {{name}}",
+      "token": "Eliminado con un token de API de {{name}}",
+      "ai": "Eliminado por {{via}}, aprobado por {{name}}",
+      "automation": "Eliminado por la automatización {{name}}",
+      "outside": "Eliminado por {{name}}, fuera del panel (automatización o base de datos)",
+      "unknown": "Eliminado por: sin registro"
+    }
   }
 }

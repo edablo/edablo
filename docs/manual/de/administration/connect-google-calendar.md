@@ -92,16 +92,7 @@ Bevor Sie `'delete'` wählen:
 - Ein Datensatz, der schon eine `Google note` hat, bleibt.
 - **Das Token braucht das Recht zu löschen.** Das Token eines Inhabers oder Designers hat es. Bei jeder anderen Person muss **Delete** in einer Tabelle oder auf einer Schaltfläche dieser Tabelle eingeschaltet sein, die diese Person öffnen kann, siehe [Permissions](../../en/administration/permissions.md#api-and-tokens) (auf Englisch).
 
-**Einen Datensatz zurückholen.** Das Panel hat keine Liste gelöschter Datensätze. Der Datensatz bleibt 30 Tage im Papierkorb der Datenbank, wenn die Person, die Ihren Server betreibt, keine andere Zeit eingestellt hat (`BASEROW_TRASH_HOURS`). Ein Inhaber kann ihn von dort holen:
-
-1. Öffnen Sie in n8n den Lauf und den Knoten **Compare**. `row` ist die Nummer des Datensatzes.
-2. Melden Sie sich in edablo als Inhaber an, öffnen Sie die Konsole des Browsers (F12) und führen Sie dies mit der Nummer Ihrer Tabelle und des Datensatzes aus:
-
-   ```
-   fetch('/api/trash/restore', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ table_id: 12, row_id: 345 }) }).then((r) => r.json()).then(console.log)
-   ```
-
-3. Die Antwort `restored: true` bedeutet, dass der Datensatz mit seiner alten Nummer zurück ist. Ändern Sie ihn einmal oder drücken Sie Ihre Schaltfläche, dann kommt auch sein Termin zurück.
+**Einen Datensatz zurückholen.** Der Inhaber oder ein Designer öffnet die Tabelle in **Databases** und klickt auf **Recently deleted records** (Kürzlich gelöschte Datensätze). Bei Datensätzen, die n8n gelöscht hat, steht, dass sie mit einem API-Token gelöscht wurden, und der Name des Inhabers des Tokens. Haken Sie sie an und klicken Sie auf **Restore selected** (Ausgewählte wiederherstellen), siehe [Recently deleted records](../../en/database/editor-tools.md#recently-deleted-records) (auf Englisch, mit Bild). Neben jedem Datensatz steht, wie viel Zeit bleibt. Ein Datensatz kommt mit seiner alten Nummer zurück. Ändern Sie ihn einmal oder drücken Sie Ihre Schaltfläche, dann kommt auch sein Termin zurück.
 
 ## Eigene Felder
 
