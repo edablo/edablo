@@ -255,6 +255,26 @@ chk('matched records link too, but only records this run wrote are touched',
     && r.undo[0].before['Belongs to'][0] === 70 && r.undo[0].after['Belongs to'][0] === 103, r.undo);
   chk('and the other values as before', r.undo[0].before.Material[0] === 51 && r.undo[0].after.Material[0] === 50 && !('Part' in r.undo[0].before), r.undo);
   chk('the links name the import they belong to', sent.length === 1 && sent[0][4]?.importJob === 5, sent);
+  chk('...and the widget they come from', sent[0][2] === 'p' && sent[0][3] === 'w', sent[0]);
+  sent.length = 0;
+  await W.linkImportedRows({ tableId: 7, pageId: '__raw', widgetId: null, rows: parts([['Leg', 'Frame', null], ['Frame', null, null]]), createdIds: [1, 2], createdIndex: [0, 1], updatedIds: [] });
+  chk('from Raw Data, which has no widget, the links name the page itself', sent.length === 1 && sent[0][2] === '__raw' && sent[0][3] === '__raw', sent);
+
+  // the server hands back at most 5000 ids of each kind: links past them are named
+  const long = parts([['A', 'B', null], ['B', null, null], ['C', 'A', null], ['D', 'C', null]]);
+  const some = L.idsBySheetRow(long, [1, 2], [0, 1]);
+  let p = L.planRowLinks(long, some, new Set([1, 2]), { created: true });
+  chk('a cut list of ids: the links it hides are named row by row, the others are set',
+    p.items.length === 1 && p.problems.length === 2 && p.problems.every(x => /too long/.test(x.msg)) && p.problems.map(x => x.sheetRow).join() === '4,5', p);
+  p = L.planRowLinks(long, some, new Set([1, 2]));
+  chk('a full list: a row the server refused is told by its own failure, not here', p.items.length === 1 && !p.problems.length, p);
+  const known = L.idsBySheetRow(long, [], [], [1, 2, 3, 4]);
+  p = L.planRowLinks(long, known, new Set([1]), { updated: true });
+  chk('the same for updated records', p.items.length === 1 && p.problems.map(x => x.sheetRow).join() === '4,5', p);
+  p = L.planRowLinks(long, known, new Set([1]), {});
+  chk('a record left out on purpose is no problem', !p.problems.length, p);
+
+  sent.length = 0;
   answer = async () => { throw new Error('no answer'); };
   r = await run();
   chk('a link that was not confirmed is reported and still undone', r.problems.length === 1 && r.undo[0].before['Belongs to'][0] === 70, r);

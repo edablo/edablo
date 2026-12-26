@@ -52,10 +52,6 @@ import { listImportPresets, createImportPreset, deleteImportPreset, addSelectOpt
 import { inputCls as mkInputCls } from './fieldDensity';
 import { EMPTY_LIST } from '../utils/stableEmpty';   // T1557 / KL-698: a literal default mints a new value per render
 
-
-// f.index is the row's position in what we sent, which is `rows` itself now that
-// the server does the chunking -- no chunk offset to add back.
-
 export default function ExcelImportModal({ open, onClose, tableId, tableName = null, fields = EMPTY_LIST, onImported = null, canManagePresets = true, pageId = null, widgetId = null,
                                            canCreateFields = false, newTable = null, onTableCreated = null }) {
   const [fileName,  setFileName]  = useState(null);
@@ -431,7 +427,7 @@ export default function ExcelImportModal({ open, onClose, tableId, tableName = n
     // no longer chunks: a chunk boundary here would only duplicate one the
     // server already has, and the counter would drift from the work that
     // actually landed.
-    let inserted = 0; const failures = []; let warned = 0; let createdIds = []; let createdIndex = null; let updatedIds = []; let updatedCount = 0; let notWanted = 0;
+    let inserted = 0; const failures = []; let warned = 0; let createdIds = []; let createdIndex = null; let cut = {}; let updatedIds = []; let updatedCount = 0; let notWanted = 0;
     // T2433: the old values of the records this run will overwrite, read just
     // before it starts -- without them undo could only remove the added rows.
     let found = null;
@@ -466,7 +462,7 @@ export default function ExcelImportModal({ open, onClose, tableId, tableName = n
       jobIdRef.current = null;
       const res = job?.result || {};
       createdIds = (res.created_ids || []).filter(id => id != null);
-      inserted = createdIds.length; createdIndex = res.created_index;
+      inserted = createdIds.length; createdIndex = res.created_index; cut = { created: !!res.created_ids_truncated, updated: !!res.updated_ids_truncated };
       updatedCount = res.updated || 0; updatedIds = res.updated_ids || []; notWanted = res.skipped || 0;
       failures.push(...failedRows(res.failures, rows));
       if (job && !res.unknown && !['done', 'cancelled'].includes(job.status)) {
@@ -485,7 +481,7 @@ export default function ExcelImportModal({ open, onClose, tableId, tableName = n
       failures.push(...failedRows(accepted.failures, rows));
       setProgress({ done: rows.length, total: rows.length });
     }
-    const { problems, linked } = await linkImportedRows({ tableId: tid, pageId, widgetId, rows, createdIds, createdIndex, updatedIds, matched: found?.ids, jobId: accepted?.job_id });   // T2626
+    const { problems, linked } = await linkImportedRows({ tableId: tid, pageId, widgetId, rows, createdIds, createdIndex, updatedIds, matched: found?.ids, jobId: accepted?.job_id, cut });   // T2626
     const cellErrors = rows.flatMap(r =>
       r.issues.filter(x => x.hard).map(x => ({ sheetRow: r.sheetRow, field: x.field, msg: x.msg })))
       .concat(problems);

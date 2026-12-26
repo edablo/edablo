@@ -17,6 +17,8 @@ gates of the route (rows in reach, hidden and read-only fields) do not move.
 """
 from datetime import datetime, timedelta, timezone
 
+from fastapi import HTTPException
+
 from . import write_jobs
 from .audit import _actor
 from .baserow_client import _pg
@@ -56,6 +58,8 @@ def grants(current, page_id, widget_id, table_id, items, job_id, record_table_id
     """True = this bulk-patch only links the rows of the caller's own import."""
     if type(job_id) is not int or is_token(current) or not all(isinstance(it, dict) for it in items):
         return False
+    if any(type(it.get("id")) is not int for it in items):
+        raise HTTPException(status_code=422, detail="Every item must be an object with an integer id")
     rows = _own_run(current, table_id, job_id)
     if not rows or any(it.get("id") not in rows for it in items):
         return False

@@ -6639,6 +6639,11 @@
          "status",
          "equal",
          "delivered"
+        ],
+        [
+         "delivered_on",
+         "date_is_on_or_after",
+         "months_ago::12"
         ]
        ]
       },

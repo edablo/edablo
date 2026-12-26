@@ -5,6 +5,13 @@
 // the rows are written first and the links coerce.js set aside follow here.
 import { bulkPatchBrRows } from '../../api/baserow';
 
+// Raw Data names itself with a page id only, and the API client drops a context
+// without a widget id -- the server then refuses a write to rows that exist (403,
+// "does not say which widget"). The sentinel is re-checked against the owner. The
+// links of an import and both halves of its undo (importUndo.js) need it.
+export const originWidget = (pageId, widgetId) => widgetId ?? (pageId === '__raw' ? '__raw' : null);
+
+const TOO_LONG = 'the link was not set: the import is too long, the panel knows only its first 5000 new and first 5000 updated records. Import the file in smaller parts';
 const PATCH_MAX = 200;   // Baserow's batch cap; each request is atomic
 
 /** A server's row failures, told by the row of the sheet. */
@@ -24,16 +31,21 @@ export function idsBySheetRow(rows, createdIds, createdIndex, matched = null) {
 }
 
 /** The writes for the links set aside, and what cannot be written. Pure.
- *  Only rows this run wrote (`written` = their ids) are touched. */
-export function planRowLinks(rows, idOf, written) {
+ *  Only rows this run wrote (`written` = their ids) are touched. `cut` = the lists of
+ *  ids the server shortened: a link beyond them is named, never dropped in silence. */
+export function planRowLinks(rows, idOf, written, cut = {}) {
   const items = []; const problems = [];
   for (const r of rows) {
     const id = idOf.get(r.sheetRow);
-    if (!r.later || id == null || !written.has(id)) continue;
+    if (!r.later) continue;
+    if (id == null || !written.has(id)) {
+      if (id == null ? cut.created : cut.updated) for (const l of r.later) problems.push({ sheetRow: r.sheetRow, field: l.field, msg: TOO_LONG });
+      continue;
+    }
     const item = { id }; const at = [];
     for (const l of r.later) {
       const found = l.rows.map(s => idOf.get(s)).filter(x => x != null);
-      if (found.length < l.rows.length) problems.push({ sheetRow: r.sheetRow, field: l.field, msg: 'the row it links to was not imported' });
+      if (found.length < l.rows.length) problems.push({ sheetRow: r.sheetRow, field: l.field, msg: cut.created ? TOO_LONG : 'the row it links to was not imported' });
       if (found.length) { item[l.field] = [...new Set([...l.ids, ...found])]; at.push(l.field); }
     }
     if (at.length) items.push({ item, sheetRow: r.sheetRow, fields: at });
@@ -46,16 +58,16 @@ export function planRowLinks(rows, idOf, written) {
  *  its own rows be linked without the Bulk edit right. Returns { problems, linked },
  *  linked = Map(record id -> { field: ids }) of every link SENT -- also one that was
  *  not confirmed, so undo puts the old value back in any case. */
-export async function linkImportedRows({ tableId, pageId, widgetId, rows, createdIds, createdIndex, updatedIds, matched, jobId }) {
+export async function linkImportedRows({ tableId, pageId, widgetId, rows, createdIds, createdIndex, updatedIds, matched, jobId, cut }) {
   const linked = new Map();
   if (!rows.some(r => r.later)) return { problems: [], linked };
-  const { items, problems } = planRowLinks(rows, idsBySheetRow(rows, createdIds, createdIndex, matched), new Set([...createdIds, ...updatedIds]));
+  const { items, problems } = planRowLinks(rows, idsBySheetRow(rows, createdIds, createdIndex, matched), new Set([...createdIds, ...updatedIds]), cut);
   for (let i = 0; i < items.length; i += PATCH_MAX) {
     const part = items.slice(i, i + PATCH_MAX);
     for (const { item: { id, ...links } } of part) linked.set(id, links);
     let why = null;
     try {
-      const res = await bulkPatchBrRows(tableId, part.map(p => p.item), pageId, widgetId, { importJob: jobId });
+      const res = await bulkPatchBrRows(tableId, part.map(p => p.item), pageId, originWidget(pageId, widgetId), { importJob: jobId });
       if (res?.errors?.length) why = res.errors[0]?.error || 'the link was not saved';
     } catch (e) { why = e?.message || 'the link was not saved'; }
     if (why) for (const p of part) for (const field of p.fields) problems.push({ sheetRow: p.sheetRow, field, msg: why });

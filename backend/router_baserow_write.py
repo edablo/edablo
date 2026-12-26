@@ -976,7 +976,7 @@ def bulk_create_table_rows(
                 # cannot tell whether it overwrote anything.
                 "updated": len(updated),
                 "skipped": len(skipped),   # T2433
-                "updated_ids": updated[:_JOB_RESULT_IDS],
+                "updated_ids": updated[:_JOB_RESULT_IDS], "updated_ids_truncated": len(updated) > _JOB_RESULT_IDS,
                 "created_ids": created[:_JOB_RESULT_IDS],
                 "created_index": created_index[:_JOB_RESULT_IDS],   # T2626: position in `rows`, for links between them
                 "created_ids_truncated": len(created) > _JOB_RESULT_IDS,

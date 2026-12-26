@@ -10,6 +10,7 @@
 #   STEP     {"create": table, "set": {field: V}}    a new row
 #            {"update": "row", "set": {...}}         the row that started it
 #            {"each": table, "where": [[f, "is", option] | [f, "before", "today"]], "set": {...}}
+#            "is" also reads a formula that answers with the name of an option (T2626)
 #   V        an option id for a select, a text or number, "@today", "@today+14", "@now",
 #            "@row" (a link to the starting row), "@row.field"
 #            "@row.start:month+3-01"  a day (01 to 28) of the month 3 months after that date (T2624)
@@ -155,6 +156,10 @@ class Builder:
             fid = self._fid(step['each'], fk)
             if test == 'before':
                 out.append({'field': fid, 'type': 'date_is_before', 'value': _q(f'{self.tz or "UTC"}??today'), 'value_is_formula': False})
+            elif self._spec(step['each'], fk).get('type') == 'formula':
+                # a formula is text to Baserow: a select filter on it is no filter at all, and
+                # the step then writes every row the other conditions leave (T2626)
+                out.append({'field': fid, 'type': 'equal', 'value': _q(self.ids.label(step['each'], fk, v)), 'value_is_formula': False})
             else:
                 oid = self.ids.options.get((step['each'], fk, v)) or self.ids.label(step['each'], fk, v)
                 out.append({'field': fid, 'type': 'single_select_equal', 'value': _q(oid), 'value_is_formula': False})
@@ -213,6 +218,8 @@ def _step_problems(step, on, index):
             out.append(f'{w} is not a condition')
         elif w[0] not in (index.get(tk) or {}):
             out.append(f'"{w[0]}" is not a field of "{tk}"')
+        elif w[1] == 'is' and index[tk][w[0]].get('type') not in ('single_select', 'formula'):
+            out.append(f'"{tk}.{w[0]}": "is" reads a select, or a formula with options')
     return out
 
 

@@ -230,6 +230,8 @@ def counted(tpl, today):
 
 def run(days):
     tpl = at.load_app_template('production')
+    tile = next(w for p in tpl['pages'] for s in p['sections'] for w in s['widgets'] if 'twelve months' in str(w.get('text')))
+    assert ['delivered_on', 'date_is_on_or_after', 'months_ago::12'] in tile['where'], 'the tile counts the months it names'
     ask = [a for a in tpl['automations'] if any(x.get('create') == 'purchases' for x in a['steps'])]
     assert ask and all(['asked', 'less', 1] in a['if'] for a in ask), 'a request to buy is made only when none is open'
     problems.clear()

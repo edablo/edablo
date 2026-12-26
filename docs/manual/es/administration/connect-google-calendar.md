@@ -54,7 +54,7 @@ docker compose exec panel edablo api-token "Google Calendar" office@example.com
 4. **Read the record** y **Write to edablo**: una credencial **Bearer Auth** nueva con el token.
 5. **Changed in Google** y **Removed in Google**: escriba en ambos el ID del calendario y elija su credencial de Google Calendar. n8n explica [cómo crearla](https://docs.n8n.io/integrations/builtin/credentials/google/oauth-single-service/).
 6. **Read the event** y **Write to Google**: la misma credencial de Google.
-7. Haga clic en **Publish**. Abra otra vez **Changed in edablo** y copie la **Production URL**.
+7. Haga clic en **Publish**. Abra otra vez **Changed in edablo** y copie la **Production URL**. n8n empieza a observar Google más o menos un minuto después de publicar, así que haga allí la primera prueba un poco más tarde.
 
 ## Que edablo llame a n8n
 

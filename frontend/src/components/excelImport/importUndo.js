@@ -9,11 +9,7 @@ import { undoStore } from '../../state/undoStore';
 import { notifyRowsStale } from '../../state/rowRefresh';
 import { showToast } from '../../utils/toast';
 import { deleteFields, restoreFields, deleteImportedTable, tableChanges, changesSinceImport } from './createFields';
-
-// Raw Data names itself with a page id only, and the API client drops a context
-// without a widget id -- the server then refuses both halves of the undo (403,
-// "does not say which widget"). The sentinel is re-checked against the owner.
-const originWidget = (pageId, widgetId) => widgetId ?? (pageId === '__raw' ? '__raw' : null);
+import { originWidget } from './rowLinks';
 
 const PATCH_MAX = 200;   // Baserow's batch cap; each request is atomic
 

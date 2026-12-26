@@ -123,13 +123,13 @@ G.write_jobs.get_job = lambda jid, tenant=None: {**RUN, **job} if (jid, tenant) 
 LINK = [{"id": 1, "Belongs to": [2]}, {"id": 3, "Belongs to": [1]}]
 
 
-def send(cur, items=LINK, run=5, wid="W", **changed):
+def send(cur, items=LINK, run=5, wid="W", page="pg", **changed):
     written.clear()
     job.clear()
     job.update(changed)
     try:
         W.bulk_patch_table_rows(str(PARTS), {"items": items, **({"importJob": run} if run is not None else {})},
-                                pageId="pg", widgetId=wid, recordTableId=None, current=cur)
+                                pageId=page, widgetId=wid, recordTableId=None, current=cur)
     except HTTPException as e:
         return e.status_code if not written else "WRITTEN AND REFUSED"
     return 200 if written else "nothing written"
@@ -145,6 +145,11 @@ check("no Import, no Bulk edit", send(R2, created_by=G._actor(R2)), 403)
 check("Import allowed on a widget of ANOTHER table", send(R1, wid="W_far"), 403)
 check("no widget named", send(R1, wid=None), 403)
 
+OWNER = who("owner")
+check("the owner in Raw Data, named as such", send(OWNER, wid="__raw", page="__raw", created_by=G._actor(OWNER)), 200)
+check("Raw Data without its name (the browser then sends neither page nor widget) is refused, the owner too", send(OWNER, wid=None, page=None, created_by=G._actor(OWNER)), 403)
+check("a role that calls itself Raw Data", send(R1, wid="__raw", page="__raw"), 403)
+
 print("[2] nothing more than those links")
 check("without naming a run", send(R1, run=None), 403)
 check("a run that does not exist", send(R1, run=6), 403)
@@ -154,6 +159,9 @@ check("...beside one it did", send(R1, LINK + [{"id": 7, "Belongs to": [1]}]), 4
 check("another field", send(R1, [{"id": 1, "Price": 5}]), 403)
 check("another field beside the link", send(R1, [{"id": 1, "Belongs to": [2], "Price": 5}]), 403)
 check("a link to another table", send(R1, [{"id": 1, "Material": [4]}]), 403)
+
+check("an id that is no whole number", [send(R1, [{"id": x, "Belongs to": [2]}]) for x in ([1], {"a": 1}, "1", 1.0, None, True)], [422] * 6)
+check("...also beside a good one, and for a role with Bulk edit", (send(R1, LINK + [{"id": [1], "Belongs to": [2]}]), send(R9, [{"id": [1], "Belongs to": [2]}])), (422, 422))
 
 print("[3] only the caller's own, fresh import into this table")
 check("somebody else's run", send(R1, created_by="other@x"), 403)

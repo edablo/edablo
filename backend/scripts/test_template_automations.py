@@ -96,6 +96,19 @@ ok('twelve rents, counted from the start of the lease and not from today', len(r
 nxt = next(a for a in PROPERTY['automations'] if a['name']['en'].startswith('Inspection done'))
 ok('an inspection that has its next one gets no second', ['next_on', 'empty'] in nxt['if'] and any(s.get('update') and 'next_on' in s['set'] for s in nxt['steps']))
 
+# T2626: a condition on a formula (it answers with the name of an option) is a text filter. The select
+# filter there before it did not fit the field, and every order in production was sent to the check.
+PROD = json.load(open(os.path.join(_ROOT, 'app_templates', 'production.json')))
+for lang, built in (('en', 'Built'), ('de', 'Gebaut')):
+    fb = FakeBaserow()
+    rec = ap.apply(T, 7, PROD, fb, lang=lang, me={'name': 'A', 'email': 'a@example.com'}, actor='t', sample_rows=False)
+    found = [s['service']['filters'] for a in fb.automations.values() for s in a['steps'] if s['type'] == 'local_baserow_list_rows']
+    ok(f'{lang}: a select is filtered as a select, a formula as text', len(found) == 1 and [f['type'] for f in found[0]] == ['single_select_equal', 'equal']
+       and found[0][1]['value'] == f"'{built}'", found)
+bad = copy.deepcopy(PROD)
+next(a for a in bad['automations'] if 'each' in a['steps'][0])['steps'][0]['where'][1] = ['quantity', 'is', '5']
+ok('refused: "is" on a number', any('reads a select' in p for p in at.validate_template(bad)), at.validate_template(bad))
+
 fb = FakeBaserow()
 real = fb.add_step
 fb.add_step = lambda *a, **k: (_ for _ in ()).throw(RuntimeError('no')) if a[2] == 'iterator' else real(*a, **k)
