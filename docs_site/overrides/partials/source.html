@@ -1,5 +1,14 @@
 {#- The theme's version of this partial fetches stars and forks from the GitHub API
-    in the reader's browser. This one is a plain link. -#}
+    in the reader's browser. This one is plain links: the way back to the website and the
+    source code. The theme puts it in the header and, on a phone, in the menu. -#}
+<a href="{{ config.extra.home_url }}" title="Go to the edablo website" aria-label="Go to the edablo website" class="md-source edablo-home">
+  <div class="md-source__icon md-icon">
+    {% include ".icons/material/home-outline.svg" %}
+  </div>
+  <div class="md-source__repository">
+    edablo.com
+  </div>
+</a>
 <a href="{{ config.repo_url }}" title="{{ lang.t('source') }}" class="md-source">
   <div class="md-source__icon md-icon">
     {% include ".icons/fontawesome/brands/git-alt.svg" %}

@@ -36,6 +36,8 @@ Data and pages are two separate things. **Tables** hold the data. **Pages** only
 
 Behind the panel is [Baserow](https://baserow.io), an open-source database, with Postgres. edablo adds the pages, the widgets, the permissions and the publishing. People open edablo only.
 
+The panel reads records straight from Postgres, so large tables open quickly. Adding, editing and deleting records goes through Baserow, so its formulas, links and checks keep working. A few jobs, such as restoring a snapshot, write to the database themselves.
+
 ## From draft to users
 
 1. Switch to **Designer** and add or change widgets. The changes stay in the draft.

@@ -16,3 +16,19 @@
 .md-header__topic:first-child .md-ellipsis::after { content: "by EDAB Automation"; font-size: .6rem; font-weight: 400; opacity: .6; margin-left: .6rem; }
 @media (max-width: 59.9em) { .md-header__topic:first-child .md-ellipsis::after { content: none; } }   /* a phone has room for the title only */
 .md-nav__link--active { color: #F6851F; }
+/* Two links at the end of the header: the website and GitHub. */
+@media (min-width: 60em) {
+  .md-header__source { display: flex; width: auto; max-width: none; }
+  .md-header__source .md-source { flex: none; }
+  .md-header__source .md-source__repository { max-width: none; }
+  .md-header__source .edablo-home { margin-right: .8rem; }
+}
+/* A phone or tablet: only the house. The menu opens at the part being read, so the links in it are a step away. */
+@media (max-width: 59.9em) {
+  .md-header__source { display: block; width: auto; margin: 0; }
+  .md-header__source .md-source:not(.edablo-home), .md-header__source .md-source__repository { display: none; }
+  .md-header__source .md-source__icon { width: 2rem; height: 2rem; display: flex; align-items: center; justify-content: center; }
+  .md-header__source .md-source__icon svg { margin: 0; width: 1.2rem; height: 1.2rem; }
+  .md-header__title { margin-left: .4rem; }
+  .md-header__topic:first-child { font-size: .75rem; }
+}

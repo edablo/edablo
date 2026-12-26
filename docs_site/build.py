@@ -37,6 +37,7 @@ SUPPORT = "Support and contact"
 MARK = ROOT / "frontend/public/favicon.svg"   # the same grid the application shows
 REPO_URL = os.environ.get("DOCS_REPO_URL", "https://github.com/edablo/edablo")
 SITE_HOST = "docs.edablo.com"   # custom domain of the published site (T2387)
+HOME_URL = "https://edablo.com/"
 SITE_URL = os.environ.get("DOCS_SITE_URL", f"https://{SITE_HOST}/")
 DESCRIPTION = "The manual of edablo, the open-source panel builder for your business data: installation, pages, widgets, automations and roles."
 SHARE = ROOT / "site/img/share.png"   # one picture for every page, the landing page's own
@@ -297,6 +298,8 @@ def mkdocs_config(parts):
         "repo_url": REPO_URL,
         "repo_name": REPO_URL.split("github.com/")[-1],
         "edit_uri": "",
+        # The way back to the website. The private preview leads to the private preview of the website.
+        "extra": {"home_url": "/site-preview/" if os.environ.get(films.PREVIEW) == "1" else HOME_URL},
         # Pages as folder/index.html would need a server that serves the index of a folder.
         "use_directory_urls": False,
         "theme": {
