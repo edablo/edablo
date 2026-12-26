@@ -31,7 +31,7 @@ import { useTheme } from '../../context/ThemeContext';
 import { minuteOfDay, startOfDay, atMinute, dayDiff } from '../../utils/timeMath';
 import { useCalendarChip, useCalendarGrid } from './gridContext';
 import { DAY_ACTION_CLS, ymd, isWknd } from './constants';
-import { layoutDay, layoutAllDay, minuteToPx, pxToMinute, movedEntry, resizedEntry, createdRange, spanLabel } from './timeGrid';
+import { layoutDay, layoutAllDay, minuteToPx, pxToMinute, startMinute, movedEntry, resizedEntry, createdRange, spanLabel } from './timeGrid';
 import { TG_HEAD_PX, TG_ALLDAY_PX, TG_PAD_PX } from './useTimeGrid';
 
 const ONE_LINE_PX = 30, BLOCK_PAD_PX = 18;   // below this height a block has one line; padding + border + a little air
@@ -121,8 +121,10 @@ export default function TimeGrid() {
     if (!touch) e.preventDefault();
     const p0 = locate(e.clientX, e.clientY);
     const d = { mode, entry, col, sx: e.clientX, sy: e.clientY, live: !touch, travelled: false,
-      // a move keeps the place where the block was grabbed under the pointer
-      grab: entry && mode === 'move' ? p0.y - minuteToPx(minuteOfDay(Math.max(entry.start, dayMs[col])), hours.first, hourPx) : 0,
+      // a move keeps the place where the block was grabbed under the pointer, measured from its real
+      // start: for the second-day part of an entry that is above the column, on the evening before
+      grab: entry && mode === 'move' ? p0.y - minuteToPx(startMinute(entry, dayMs[col]), hours.first, hourPx) : 0,
+      lowest: entry && entry.start < dayMs[col] ? -24 * 60 : hours.first * 60,
       a: minuteAt(p0.y) };
     dragRef.current = d;
     const stopScroll = (ev) => ev.preventDefault();
@@ -130,14 +132,14 @@ export default function TimeGrid() {
     const preview = (x, y) => {
       const p = locate(x, y);
       if (d.mode === 'move') {
-        const m = pxToMinute(p.y - d.grab, hours.first, hours.last, hourPx, set.step);
+        const m = pxToMinute(p.y - d.grab, hours.first, hours.last, hourPx, set.step, d.lowest);
         const next = movedEntry(entry, dayMs[p.col], m);
         d.result = { col: p.col, minute: m };
         setDrag({ mode: 'move', id: entry.id, col: p.col, start: next.start, end: next.end });
       } else if (d.mode === 'resize') {
         const m = minuteAt(p.y);
-        const next = resizedEntry(entry, m, set.step);
-        d.result = { minute: m };
+        const next = resizedEntry(entry, dayMs[d.col], m, set.step);
+        d.result = { col: d.col, minute: m };
         setDrag({ mode: 'resize', id: entry.id, col: d.col, start: next.start, end: next.end });
       } else {
         const b = minuteAt(p.y);
@@ -163,7 +165,7 @@ export default function TimeGrid() {
         if (!d.travelled) { if (!touch || !d.live) open(); return; }
         const r = d.result; if (!r) return;
         if (d.mode === 'move') tg.move(entry, dayMs[r.col], r.minute);
-        else if (d.mode === 'resize') tg.resize(entry, r.minute);
+        else if (d.mode === 'resize') tg.resize(entry, dayMs[r.col], r.minute);
         else if (r.a !== r.b) tg.create(dayMs[d.col], r.a, r.b);
       },
     });
@@ -329,17 +331,17 @@ export default function TimeGrid() {
                     onCtx={(e) => onChipCtxMenu(e, seg.row)} />
                 );
               })}
-              {/* the entry in the air, where it would land */}
-              {sel && sel.mode !== 'create' && (() => {
-                const e = entries.find((x) => x.id === sel.id); if (!e) return null;
-                const from = minuteOfDay(sel.start), len = (sel.end - sel.start) / 60000;
-                const top = minuteToPx(from, hours.first, hourPx);
+              {/* the entry in the air, where it would land: a part in every day it touches */}
+              {drag && (drag.mode === 'move' || drag.mode === 'resize') && (() => {
+                const e = entries.find((x) => x.id === drag.id); if (!e) return null;
+                const air = layoutDay([{ id: 'air', start: drag.start, end: drag.end }], dayMs[ci])[0];
+                const top = air ? minuteToPx(air.from, hours.first, hourPx) : 0, hPx = air ? ((air.to - air.from) / 60) * hourPx : 0;
                 return (
                   <>
-                    <Block seg={{ id: 'air', lane: 0, lanes: 1 }} lift top={top} height={(len / 60) * hourPx}
-                      st={eventStyle(e.row)} label={eventLabel(e.row)} time={fitTime({ lanes: 1, start: sel.start, end: sel.end }, (len / 60) * hourPx, eventLabel(e.row))} />
-                    <div data-tg-badge className="absolute z-30 left-1 px-1.5 py-0.5 rounded-lg bg-fg text-surface text-2xs font-semibold whitespace-nowrap pointer-events-none"
-                      style={{ top: Math.max(0, top - 20) }}>{timeOf(sel.start, sel.end)}</div>
+                    {air && <Block seg={air} lift top={top} height={hPx}
+                      st={eventStyle(e.row)} label={eventLabel(e.row)} time={fitTime(air, hPx, eventLabel(e.row))} />}
+                    {drag.col === ci && <div data-tg-badge className="absolute z-30 left-1 px-1.5 py-0.5 rounded-lg bg-fg text-surface text-2xs font-semibold whitespace-nowrap pointer-events-none"
+                      style={{ top: Math.max(0, top - 20) }}>{timeOf(drag.start, drag.end)}</div>}
                   </>
                 );
               })()}

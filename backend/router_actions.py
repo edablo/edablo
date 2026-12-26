@@ -29,7 +29,7 @@ from .edablo_mode import is_self_hosted
 from .outbound_http import secret_headers, tenant_may_call, webhook_hosts   # T2443, T2458
 from .pg import pg_connect                     # T1528: resolve field ids -> titles
 from .schema_lookup import field_catalog
-from .action_dynamic_values import _DYNAMIC_SOURCES, _relative_ymd, _resolve_dynamic_value, VALUE_SOURCES   # noqa: F401  T1528/T2009 (moved: size cap)
+from .action_dynamic_values import _DYNAMIC_SOURCES, _relative_ymd, _resolve_dynamic_value, base_value, VALUE_SOURCES   # noqa: F401  T1528/T2009 (moved: size cap)
 from .pageconfig_schema import normalize_page_config, iter_widgets as _iter_widgets_any
 from .pg import pg_connect
 
@@ -654,7 +654,7 @@ def run_action(body: dict, ctx=Depends(require_auth)):
                 # T1528: literals pass through, dynamic sources resolve here --
                 # AFTER the field is known to exist, so a button naming a dead
                 # field still fails with that (clearer) reason first.
-                resolved[title] = _resolve_dynamic_value(val, ctx, cur_row.get(title))
+                resolved[title] = _resolve_dynamic_value(val, ctx, base_value(val, title, cur_row, id_to_title))
         if missing:
             raise HTTPException(status_code=422, detail={
                 'error': 'This button names field(s) that are no longer in the table',

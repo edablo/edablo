@@ -115,7 +115,7 @@ def update_row_core(tid: int, row_id: int, body: dict, current: dict, pageId=Non
         try:
             from .router_baserow import get_table_data  # T214 lazy: the read core lives in the hub, which imports this module -- importing at call time avoids the cycle
             r = get_table_data(table_id=str(tid), limit=1, row_id=row_id,
-                               pageId=pageId, widgetId=widgetId, current=current)
+                               pageId=pageId, widgetId=widgetId, current={**current, "for_storage": True})   # T2624: the history stores people whole
             b = r.body
             if isinstance(b, (bytes, bytearray)):
                 b = b.decode("utf-8")

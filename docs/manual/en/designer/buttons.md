@@ -141,6 +141,7 @@ Writes prepared values into fields. One press can do what would take several cli
 | **In one month (when pressed)** | The same day next month. If that day does not exist, the last day of the month: 31 January becomes 28 February. | Date |
 | **Next Friday after the current date (extend)** | Takes the date that is in the field and moves it to the following Friday. If the date is empty or in the past, it counts from today. Press it every week to extend a rental. | Date |
 | **One week after the current date (extend)**, **Two weeks after the current date (extend)**, **Four weeks after the current date (extend)** | Takes the date that is in the field and moves it by whole weeks, so a Friday stays a Friday. If the date is empty or in the past, it counts from today. | Date |
+| **The value of another field** | Copies a field of the same record. Pick it under **Copy from**; it can be a formula. **no field of this kind** means that the table has no other field of the same kind to copy from. Example: *Paid* takes the value of *Amount*. | Number, text, date |
 | **Now (when pressed)** | The date and the time of the press. Use it for a date field with time. | Date |
 | **The person who pressed it** | The login of the person. | Text |
 

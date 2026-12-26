@@ -45,6 +45,7 @@ const unitMs = (f, unit) => (f?.uidt === 'Duration' ? 1000 : unit === 'hours' ? 
  *   fields = { startF, endF, lengthF, lengthUnit, defaultLength }   (schema fields; endF OR lengthF OR neither)
  * allDay: the start has no time, or the entry lasts a day or longer -- it stands in the strip.
  * hasEnd: the end is real (a field said so); false = the default length, shown but never written.
+ * endDay: that end is a whole DAY (a date field without a time), so it has no hour to drag.
  */
 export function readEntry(row, fields) {
   const { startF, endF = null, lengthF = null, lengthUnit = 'minutes', defaultLength = DEFAULT_LENGTH_MIN } = fields || {};
@@ -60,7 +61,7 @@ export function readEntry(row, fields) {
   }
   const hasEnd = Number.isFinite(end) && end > start;
   if (!hasEnd) end = dayOnly ? addDays(start, 1) : start + defaultLength * MIN_MS;
-  return { id: row.Id ?? row.id, start, end, hasEnd, allDay: dayOnly || end - start >= DAY_MS, row };
+  return { id: row.Id ?? row.id, start, end, hasEnd, endDay: hasEnd && isDayField(endF), allDay: dayOnly || end - start >= DAY_MS, row };
 }
 
 /**
@@ -120,15 +121,21 @@ export function layoutAllDay(entries, days) {
 
 /** Pixels from the top of the hour grid for a minute of the day. */
 export const minuteToPx = (minute, firstHour, hourPx) => ((minute - firstHour * 60) / 60) * hourPx;
-/** The minute of the day under a y offset, snapped to the step and kept inside the shown hours. */
-export function pxToMinute(y, firstHour, lastHour, hourPx, step) {
-  return clamp(snapMinutes(firstHour * 60 + (y / hourPx) * 60, step), firstHour * 60, lastHour * 60);
+/** The minute of the day under a y offset, snapped to the step and kept inside the shown hours.
+ *  `lowest`: how early it may get; an entry that began the day before starts below zero. */
+export function pxToMinute(y, firstHour, lastHour, hourPx, step, lowest = firstHour * 60) {
+  return clamp(snapMinutes(firstHour * 60 + (y / hourPx) * 60, step), lowest, lastHour * 60);
 }
+/** Where an entry STARTS, in minutes of `day`: -120 for one that began at 22:00 the evening before.
+ *  A drag is measured from here, not from the top of the part that was grabbed (T2624). */
+export const startMinute = (entry, day) => dayDiff(day, entry.start) * 24 * 60 + minuteOfDay(entry.start);
 
 /**
  * MOVE: the entry dropped so that it starts at `minute` on `day`. The clock time is what the
  * user chose; the LENGTH is kept in elapsed time, so a 45-minute visit stays 45 minutes even
  * when it is moved across the change of the clock. An all-day entry moves by whole days only.
+ * `minute` may be negative: the entry then starts on the day before. An end that is a whole day
+ * follows by days, never by hours.
  */
 export function movedEntry(entry, day, minute) {
   const len = entry.end - entry.start;
@@ -137,13 +144,13 @@ export function movedEntry(entry, day, minute) {
     return { start, end: addDays(entry.end, dayDiff(entry.start, day)) };
   }
   const start = atMinute(startOfDay(day), minute);
-  return { start, end: start + len };
+  return { start, end: entry.endDay ? addDays(entry.end, dayDiff(entry.start, start)) : start + len };
 }
 
-/** RESIZE: the lower edge pulled to `minute` on the day the entry starts; never shorter than one step. */
-export function resizedEntry(entry, minute, step) {
-  const d0 = startOfDay(entry.start);
-  const end = Math.max(atMinute(d0, minute), entry.start + step * MIN_MS);
+/** RESIZE: the lower edge pulled to `minute` on `day`, the day of the part whose edge was
+ *  grabbed (an entry over midnight ends on its second day); never shorter than one step. */
+export function resizedEntry(entry, day, minute, step) {
+  const end = Math.max(atMinute(startOfDay(day), minute), entry.start + step * MIN_MS);
   return { start: entry.start, end };
 }
 
@@ -160,12 +167,15 @@ export function createdRange(day, minuteA, minuteB, step, defaultLength) {
  * end through the end field, or as a length in the unit of the length field; with neither
  * field only the start (the length shown was a default, there is nowhere to keep it).
  * `only` = 'end' writes the end side alone (a resize must not touch the start).
+ * A date field without a time gets the day the range STANDS on. writeStart/writeEnd round to
+ * the nearest midnight, which is right for the scheduler's whole days and wrong for an hour:
+ * 15:00 became the next day, an end at 09:30 the day before (T2624).
  */
 export function writePatch(range, fields, only = null) {
   const { startF, endF = null, lengthF = null, lengthUnit = 'minutes' } = fields || {};
   const out = {};
-  if (only !== 'end') out[startF.title] = writeStart(range.start, startF);
-  if (endF) out[endF.title] = writeEnd(range.end, endF);
+  if (only !== 'end') out[startF.title] = writeStart(isDayField(startF) ? startOfDay(range.start) : range.start, startF);
+  if (endF) out[endF.title] = writeEnd(isDayField(endF) ? addDays(startOfDay(range.end - 1), 1) : range.end, endF);
   else if (lengthF && only !== 'start') {
     const n = (range.end - range.start) / unitMs(lengthF, lengthUnit);
     out[lengthF.title] = Math.round(n * 100) / 100;
@@ -177,7 +187,7 @@ export function writePatch(range, fields, only = null) {
  * May this viewer change the time of entries by dragging -- and why not. The reasons are
  * separate so the grid can say which one applies; the server judges every write anyway.
  *   move:   the start (and an end field, which moves with it) must be writable
- *   resize: an end or a length field must exist and be writable
+ *   resize: an end or a length field must exist and be writable, and hold an hour (not a whole day)
  */
 const COMPUTED = ['Formula', 'FormulaDate', 'CreatedTime', 'LastModifiedTime', 'Lookup', 'Rollup', 'Count', 'AutoNumber'];
 export function dragRights({ allowDragEdit = true, startF, endF = null, lengthF = null, canEdit = () => true } = {}) {
@@ -186,7 +196,7 @@ export function dragRights({ allowDragEdit = true, startF, endF = null, lengthF 
   const start = writable(startF), end = endF ? writable(endF) : lengthF ? writable(lengthF) : false;
   // an end FIELD has to follow a move; a length does not change when the start moves
   const move = start && (!endF || end);
-  return { move, resize: end, create: start && (!(endF || lengthF) || end) };
+  return { move, resize: end && !isDayField(endF), create: start && (!(endF || lengthF) || end) };
 }
 
 /** The label of a time span for the drag badge and the block: "09:00 – 09:45". */

@@ -19,7 +19,7 @@ const T = loadModule(src('utils', 'timeMath.js'));
 const S = loadModule(src('widgets', 'Scheduler', 'schedulerMath.js'));
 for (const m of [G, T, S]) if (m.__error) { console.error(m.__error); process.exit(2); }
 const Z = process.env.T2608_ZONE;
-let failed = 0;
+let failed = 0, bad = [];
 const ok = (n, c, d) => { if (!c) failed++; console.log((c ? 'PASS  ' : 'FAIL  ') + Z + ' ' + n + (c ? '' : '  -- ' + JSON.stringify(d))); };
 const eq = (n, got, exp) => ok(n, JSON.stringify(got) === JSON.stringify(exp), { got, exp });
 const MIN = 60000, HOUR = 60 * MIN, DAY = 24 * HOUR;
@@ -114,9 +114,9 @@ m = G.movedEntry(visit, at(2026, 12, 22, 15), 9 * 60);
 eq('a drop on its own place changes nothing', [m.start, m.end], [visit.start, visit.end]);
 m = G.movedEntry(mk(2, at(2026, 12, 24), at(2026, 12, 26), true), at(2026, 12, 28), 0);
 eq('an all-day entry moves by whole days and keeps its days', [ymd(m.start), ymd(m.end - 1), hm(m.start)], ['2026-12-28', '2026-12-29', '00:00']);
-let r = G.resizedEntry(visit, 10 * 60 + 30, 15);
+let r = G.resizedEntry(visit, tue, 10 * 60 + 30, 15);
 eq('resize: the end follows, the start stays', [hm(r.start), hm(r.end)], ['09:00', '10:30']);
-r = G.resizedEntry(visit, 8 * 60, 15);
+r = G.resizedEntry(visit, tue, 8 * 60, 15);
 eq('resize above the start: one step is the shortest', [hm(r.start), hm(r.end)], ['09:00', '09:15']);
 let c = G.createdRange(tue, 14 * 60, 14 * 60 + 45, 15, 30);
 eq('create by dragging down', [ymd(c.start), hm(c.start), hm(c.end)], ['2026-12-22', '14:00', '14:45']);
@@ -141,6 +141,46 @@ eq('a day field is written as a date', G.writePatch({ start: at(2026, 12, 28), e
 const back = G.readEntry({ Id: 1, ...G.writePatch(range, { startF, endF }) }, { startF, endF });
 eq('written values read back as what was shown', [back.start, back.end], [range.start, range.end]);
 
+// --- T2624: over midnight ---------------------------------------------------------------
+const wed = at(2026, 12, 23), dt = (ms) => ymd(ms) + ' ' + hm(ms);
+const night = mk(7, at(2026, 12, 22, 22), at(2026, 12, 23, 6));
+r = G.resizedEntry(night, wed, 7 * 60, 15);
+eq('22:00-06:00, the edge on day two pulled to 07:00', [dt(r.start), dt(r.end)], ['2026-12-22 22:00', '2026-12-23 07:00']);
+r = G.resizedEntry(mk(8, at(2026, 12, 22, 23), at(2026, 12, 23, 1)), wed, 2 * 60, 15);
+eq('23:00-01:00 pulled to 02:00', dt(r.end), '2026-12-23 02:00');
+r = G.resizedEntry(night, wed, 0, 15);
+eq('pulled up to the top of day two: it ends at midnight', dt(r.end), '2026-12-23 00:00');
+eq('where it starts, seen from each of its days', [G.startMinute(night, tue), G.startMinute(night, wed)], [1320, -120]);
+// grabbed on day two at 03:00 (grid from 0, 56 px an hour), as TimeGrid.jsx does it
+const grabbed = 3 * 56 - G.minuteToPx(G.startMinute(night, wed), 0, 56);
+const drop = (day, y) => G.movedEntry(night, day, G.pxToMinute(y - grabbed, 0, 24, 56, 15, -24 * 60));
+m = drop(wed, 3 * 56 + 3);
+eq('a few pixels on the second-day part change nothing', [m.start, m.end], [night.start, night.end]);
+m = drop(wed, 4 * 56);
+eq('one hour down is one hour later', [dt(m.start), dt(m.end)], ['2026-12-22 23:00', '2026-12-23 07:00']);
+m = drop(at(2026, 12, 24), 3 * 56);
+eq('one column to the right is one day later', [dt(m.start), dt(m.end)], ['2026-12-23 22:00', '2026-12-24 06:00']);
+eq('an entry of one day still stays inside the shown hours', G.pxToMinute(-50, 8, 18, 56, 15), 480);
+
+// --- T2624: date fields without a time ----------------------------------------------------
+const lastF = { title: 'Last', uidt: 'Date' };
+bad = [];
+for (let i = 0; i < 730; i++) {
+  const d = at(2026, 1, 1 + i);
+  for (const [a, b] of [[0, 30], [540, 570], [900, 945], [1425, 1440]]) {
+    const w = G.writePatch(G.createdRange(d, a, b, 15, 30), { startF: dayF, endF: lastF });
+    if (w.Day !== ymd(d) || w.Last !== ymd(d)) bad.push([ymd(d), a, w]);
+  }
+}
+eq('a drag at any hour writes the day it was made on, every day of two years', bad.slice(0, 3), []);
+eq('a start with a time and an end without: the same day', G.writePatch(G.createdRange(tue, 540, 570, 15, 30), { startF, endF: lastF }), { Start: iso(at(2026, 12, 22, 9)), Last: '2026-12-22' });
+e = G.readEntry({ Id: 9, Start: iso(at(2026, 12, 22, 9)), Last: '2026-12-22' }, { startF, endF: lastF });
+m = G.movedEntry(e, tue, 15 * 60);
+eq('moved to a later hour it keeps its last day', G.writePatch(m, { startF, endF: lastF }), { Start: iso(at(2026, 12, 22, 15)), Last: '2026-12-22' });
+m = G.movedEntry(e, at(2026, 12, 25), 8 * 60);
+eq('moved three days on, the last day follows', G.writePatch(m, { startF, endF: lastF }), { Start: iso(at(2026, 12, 25, 8)), Last: '2026-12-25' });
+eq('an end without a time has no edge to drag', G.dragRights({ startF, endF: lastF }), { move: true, resize: false, create: true });
+
 // --- who may drag ----------------------------------------------------------------------
 eq('all writable: everything', G.dragRights({ startF, endF }), { move: true, resize: true, create: true });
 eq('drag switched off: nothing', G.dragRights({ allowDragEdit: false, startF, endF }), { move: false, resize: false, create: false });
@@ -152,7 +192,7 @@ eq('no end and no length: move and add, no resize', G.dragRights({ startF }), { 
 
 // --- the days the clock changes ---------------------------------------------------------
 // every day of two years: 09:00 moved one day on is 09:00, and 45 minutes stay 45 minutes
-let bad = [];
+bad = [];
 for (let i = 0; i < 730; i++) {
   const s = at(2026, 1, 1 + i, 9), en = s + 45 * MIN, x = G.movedEntry(mk(1, s, en), T.addDays(s, 1), T.minuteOfDay(s));
   if (hm(x.start) !== '09:00' || x.end - x.start !== 45 * MIN || T.dayDiff(s, x.start) !== 1) bad.push(ymd(s));

@@ -12,6 +12,11 @@
 #            {"each": table, "where": [[f, "is", option] | [f, "before", "today"]], "set": {...}}
 #   V        an option id for a select, a text or number, "@today", "@today+14", "@now",
 #            "@row" (a link to the starting row), "@row.field"
+#            "@row.start:month+3-01"  a day (01 to 28) of the month 3 months after that date (T2624)
+#
+# ONE ROW PER RUN. The steps read the FIRST row of what started the run. Rows entered one by one
+# each start a run of their own; rows made in one batch (paste, import) start one run together, and
+# only the first of them is handled. The manual says so (designer/templates.md).
 #
 # SWITCHED OFF. An automation is created and never published, so Baserow does not run it. The
 # owner reads it in Workspace > Automations and switches it on there.
@@ -30,6 +35,7 @@ EVENTS = {'created': 'local_baserow_rows_created', 'updated': 'local_baserow_row
 _KEYS = {'name', 'on', 'if', 'steps'}
 _TESTS = {'is': 3, 'not': 3, 'more': 3, 'less': 3, 'empty': 2, 'filled': 2}
 _DAYS = re.compile(r'@today(?:\+(\d{1,3}))?\Z')
+_MONTH = re.compile(r'@row\.([a-z][a-z0-9_]*):month\+(\d{1,2})-(0[1-9]|1\d|2[0-8])\Z')
 _LISTS = ('link_row', 'multiple_select')
 _READ_ONLY = ('autonumber', 'formula', 'lookup', 'count')
 _EACH_LIMIT = 1000        # the most the editor offers. The server may give less (Baserow's default is 200): the run then
@@ -48,6 +54,11 @@ def _q(text):
     if "\\'" in text and '"' not in text:
         return '"' + text + '"'
     return "'" + text.replace("'", "\\'") + "'"
+
+
+def month_days(n):
+    """Days from the 1st of a month to about the middle of the month `n` months later."""
+    return 14 + n * 304 // 10
 
 
 class Builder:
@@ -115,6 +126,15 @@ class Builder:
         if days:
             # not today(): Baserow cannot add a length of time to a bare date (a real run, 2026-12-25)
             return f"add(now(), to_duration('{days.group(1)}d'))" if days.group(1) else 'today()'
+        month = _MONTH.match(v) if isinstance(v, str) else None
+        if month:
+            # Baserow adds days, not months: from the 1st it goes into the MIDDLE of the wanted month,
+            # and only year and month of that are kept. So no month is skipped, whatever its length.
+            first = f"datetime_format(to_datetime(concat({self._row(trigger, month.group(1))}, '')), 'YYYY-MM')"
+            n = int(month.group(2))
+            if n:
+                first = f"datetime_format(add(to_datetime(concat({first}, '-01')), to_duration('{month_days(n)}d')), 'YYYY-MM')"
+            return f"concat({first}, '-{month.group(3)}')"
         if v == '@now':
             return 'now()'
         if v == '@row':

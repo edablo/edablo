@@ -192,12 +192,47 @@ def counted(tpl, today):
     need(sum(x['no_address'] == 'Yes' for x in got['customers']) == 1, 'counted: one address is missing', today)
 
 
+def extended(tpl, today):
+    """T2624: an order that was over is extended ("+1w" as action_dynamic_values does it, "gap" from
+    gap_next). The days in between are not charged. And only a delivery day can be skipped."""
+    index = at._field_index(tpl)
+
+    def count(orders, skips=()):
+        rows = {t['key']: [] for t in tpl['tables']}
+        rows.update(customers=[{'name': 'A'}], lines=[{'name': 'L', 'price': 10}], skips=[{'name': 's', 'order': [i], 'day': day(n)} for i, n in skips],
+                    orders=[{'customer': [0], 'line': [0], 'portions': 2, 'price': 10, **o} for o in orders])
+        return tc.evaluate(index, rows, today, lambda o: o['label']['en'])['orders']
+
+    def day(n):
+        return (today + dt.timedelta(days=n)).isoformat()
+
+    def cooked(a, b, kind):
+        return sum(kind == 'every' or (today + dt.timedelta(days=n)).weekday() < 5 for n in range(a, b + 1))
+    for kind in ('every', 'weekdays'):
+        for a, b in ((-50, -22), (-9, -1), (-12, -3), (-5, 0), (-5, 4), (3, 9)):
+            o = {'start': day(a), 'end': day(b), 'days': kind}
+            was = count([o])[0]
+            now = count([{**o, 'end': day(max(b, 0) + 7), 'gap': was['gap_next']}])[0]
+            late = b < 0                              # over: it goes on from today
+            want = cooked(a, min(b, 0), kind) + (cooked(0, 0, kind) if late else 0)
+            need(now['used'] == want * 20, 'extended: the days in between are not charged', today, (kind, a, b, now['used'], want * 20))
+            need(now['length'] == cooked(a, b, kind) + cooked(0 if late else b + 1, max(b, 0) + 7, kind), 'extended: delivery days', today, (kind, a, b, now['length']))
+            need(late or was['gap_next'] == 0, 'extended in time: no gap', today, (kind, a, b))
+            twice = count([{**o, 'start': day(a), 'end': day(b), 'gap': 2}])[0]
+            need(twice['gap_next'] == was['gap_next'] + 2, 'a second gap is added to the first', today, (kind, a, b))
+        o = {'start': day(-20), 'end': day(-1), 'days': kind}
+        full, skips = count([o])[0], [(0, -30), (0, 5)] + [(0, n) for n in range(-7, 0)]
+        need(count([o], skips)[0]['used'] == full['used'] - (7 if kind == 'every' else 5) * 20, 'only a delivery day of the order is skipped', today, kind)
+
+
 def stretch(span):
     return [check(START + dt.timedelta(days=n)) for n in range(*span)], problems, first
 
 
 def count_day(n):
-    counted(next(t for tid, t, _e in at.load_all() if tid == 'kitchen'), START + dt.timedelta(days=n))
+    tpl = next(t for tid, t, _e in at.load_all() if tid == 'kitchen')
+    counted(tpl, START + dt.timedelta(days=n))
+    extended(tpl, START + dt.timedelta(days=n))
     return problems, first
 
 

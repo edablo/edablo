@@ -55,6 +55,8 @@ export const DYNAMIC_SOURCES = {
   oneWeekAfterValue:   { label: 'One week after the current date (extend)', kinds: ['date'] },
   twoWeeksAfterValue:  { label: 'Two weeks after the current date (extend)', kinds: ['date'] },
   fourWeeksAfterValue: { label: 'Four weeks after the current date (extend)', kinds: ['date'] },
+  // T2624: "paid" takes "amount". The field to copy is picked beside it.
+  otherField:  { label: 'The value of another field', kinds: ['number', 'text', 'date'] },
   // ⚠ OPEN: 'now' resolves to a date-TIME ('2026-09-13T10:30') and is offered on
   // every date field, because nothing here can tell a date-with-time from a
   // date-only one -- getFieldKind maps Date and DateTime alike to 'date', and
@@ -142,7 +144,7 @@ export default function SetValuesFields({ a, setAction, tableId }) {
               </F>
             </div>
             <div className="flex-1 min-w-0">
-              <ValueEditor field={f} kind={kind} value={values[fid]} onChange={(v) => setValue(fid, v)} />
+              <ValueEditor field={f} kind={kind} fields={fields || []} value={values[fid]} onChange={(v) => setValue(fid, v)} />
             </div>
             <button type="button" onClick={() => removeRow(fid)} title="Remove this field"
               className="mb-1.5 text-fg-faint hover:text-danger"><Trash2 size={14} /></button>
@@ -168,19 +170,25 @@ function defaultFor(kind) {
 
 // A value is either a literal or {mode:'dynamic', src}. Read through one helper so
 // the three call sites cannot disagree about what "is it dynamic" means.
+// The fields a value may be copied from: the same kind of value, computed ones too.
+const COPY_FROM = { number: ['number', 'formula_number'], text: ['text', 'formula_text'], date: ['date'] };
+const bareId = (id) => String(id ?? '').replace(/^field_/, '');
+
 const dynSrcOf = (v) => (v && typeof v === 'object' && v.mode === 'dynamic') ? String(v.src || '') : '';
 
-function ValueEditor({ field, kind, value, onChange }) {
+function ValueEditor({ field, kind, fields, value, onChange }) {
   if (!field) return <F label="Value"><FI value="" onChange={() => {}} placeholder="pick a field first" /></F>;
   const dynOpts = Object.entries(DYNAMIC_SOURCES).filter(([, d]) => d.kinds.includes(kind));
   const src = dynSrcOf(value);
+  const copyFrom = (fields || []).filter(ff => bareId(ff.id) !== bareId(field.id) && (COPY_FROM[kind] || []).includes(getFieldKind(ff.uidt)));
+  const start = (v) => (v === 'otherField' ? { mode: 'dynamic', src: v, field: copyFrom[0] ? 'field_' + bareId(copyFrom[0].id) : '' } : { mode: 'dynamic', src: v });
   if (dynOpts.length) {
     return (
       <div className="flex gap-2">
         <div className="flex-1 min-w-0">
           <F label="Value">
             <FS value={src || '__literal__'}
-              onChange={(v) => onChange(v === '__literal__' ? defaultFor(kind) : { mode: 'dynamic', src: v })}
+              onChange={(v) => onChange(v === '__literal__' ? defaultFor(kind) : start(v))}
               options={[{ value: '__literal__', label: 'A fixed value' },
                         ...dynOpts.map(([k, d]) => ({ value: k, label: d.label }))]} />
           </F>
@@ -188,6 +196,14 @@ function ValueEditor({ field, kind, value, onChange }) {
         {/* The literal editor stays beside the choice rather than replacing it:
             switching to "Today" and back must not lose what was typed, and a
             designer needs to see WHICH fixed value is armed. */}
+        {src === 'otherField' && (
+          <div className="flex-1 min-w-0">
+            <F label="Copy from">
+              <FS value={bareId(value.field)} onChange={(v) => onChange({ ...value, field: 'field_' + v })}
+                options={copyFrom.length ? copyFrom.map(ff => ({ value: bareId(ff.id), label: ff.title })) : [{ value: '', label: 'no field of this kind' }]} />
+            </F>
+          </div>
+        )}
         {!src && <div className="flex-1 min-w-0"><LiteralEditor field={field} kind={kind} value={value} onChange={onChange} /></div>}
       </div>
     );

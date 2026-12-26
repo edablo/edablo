@@ -2160,6 +2160,18 @@
      "format": "EU"
     },
     {
+     "key": "next_on",
+     "name": {
+      "en": "Next one due",
+      "pl": "Następny termin",
+      "de": "Nächste fällig",
+      "es": "Próxima",
+      "it": "Prossimo controllo"
+     },
+     "type": "date",
+     "format": "EU"
+    },
+    {
      "key": "report",
      "name": {
       "en": "Report",
@@ -3942,6 +3954,10 @@
            "done_on",
            "date_is_on_or_after",
            "days_ago::60"
+          ],
+          [
+           "done_on",
+           "empty"
           ]
          ]
         }
@@ -6000,11 +6016,11 @@
         "it": "Entrate"
        },
        "text": {
-        "en": "Rent and charges, 12 months",
-        "pl": "Czynsz i opłaty, 12 miesięcy",
-        "de": "Miete und Nebenkosten, 12 Monate",
-        "es": "Alquiler y gastos, 12 meses",
-        "it": "Affitto e spese, 12 mesi"
+        "en": "Rent and charges, all entered so far",
+        "pl": "Czynsz i opłaty, wszystkie dotąd",
+        "de": "Miete und Nebenkosten, alle bisher",
+        "es": "Alquiler y gastos, todo hasta hoy",
+        "it": "Affitto e spese, tutto finora"
        },
        "table": "buildings",
        "agg": [
@@ -6028,11 +6044,11 @@
         "it": "Costo riparazioni"
        },
        "text": {
-        "en": "Finished repairs, 12 months",
-        "pl": "Zakończone naprawy, 12 miesięcy",
-        "de": "Erledigte Reparaturen, 12 Monate",
-        "es": "Reparaciones terminadas, 12 meses",
-        "it": "Riparazioni concluse, 12 mesi"
+        "en": "Repairs, all entered so far",
+        "pl": "Naprawy, wszystkie dotąd",
+        "de": "Reparaturen, alle bisher",
+        "es": "Reparaciones, todo hasta hoy",
+        "it": "Riparazioni, tutto finora"
        },
        "table": "buildings",
        "agg": [
@@ -7290,7 +7306,8 @@
          "color": "green",
          "set": {
           "status": "paid",
-          "received_on": "@today"
+          "received_on": "@today",
+          "paid": "@row.amount"
          }
         }
        ]
@@ -7716,11 +7733,15 @@
       ],
       [
        "days_left",
-       12
+       8
       ],
       [
        "done_on",
-       12
+       8
+      ],
+      [
+       "next_on",
+       8
       ],
       [
        "report",
@@ -8536,6 +8557,7 @@
    },
    "required": [
     "name",
+    "building",
     "unit",
     "reported_by",
     "phone"
@@ -8563,8 +8585,12 @@
        24
       ],
       [
+       "building",
+       12
+      ],
+      [
        "unit",
-       24
+       12
       ],
       [
        "description",
@@ -9764,6 +9790,10 @@
     [
      "rents",
      "empty"
+    ],
+    [
+     "start",
+     "filled"
     ]
    ],
    "steps": [
@@ -9772,8 +9802,8 @@
      "set": {
       "name": "@row.name",
       "lease": "@row",
-      "month": "@today",
-      "due": "@today+3",
+      "month": "@row.start:month+0-01",
+      "due": "@row.start:month+0-03",
       "amount": "@row.total",
       "paid": 0,
       "status": "expected"
@@ -9784,8 +9814,8 @@
      "set": {
       "name": "@row.name",
       "lease": "@row",
-      "month": "@today+31",
-      "due": "@today+34",
+      "month": "@row.start:month+1-01",
+      "due": "@row.start:month+1-03",
       "amount": "@row.total",
       "paid": 0,
       "status": "expected"
@@ -9796,8 +9826,8 @@
      "set": {
       "name": "@row.name",
       "lease": "@row",
-      "month": "@today+61",
-      "due": "@today+64",
+      "month": "@row.start:month+2-01",
+      "due": "@row.start:month+2-03",
       "amount": "@row.total",
       "paid": 0,
       "status": "expected"
@@ -9808,8 +9838,8 @@
      "set": {
       "name": "@row.name",
       "lease": "@row",
-      "month": "@today+92",
-      "due": "@today+95",
+      "month": "@row.start:month+3-01",
+      "due": "@row.start:month+3-03",
       "amount": "@row.total",
       "paid": 0,
       "status": "expected"
@@ -9820,8 +9850,8 @@
      "set": {
       "name": "@row.name",
       "lease": "@row",
-      "month": "@today+122",
-      "due": "@today+125",
+      "month": "@row.start:month+4-01",
+      "due": "@row.start:month+4-03",
       "amount": "@row.total",
       "paid": 0,
       "status": "expected"
@@ -9832,8 +9862,8 @@
      "set": {
       "name": "@row.name",
       "lease": "@row",
-      "month": "@today+153",
-      "due": "@today+156",
+      "month": "@row.start:month+5-01",
+      "due": "@row.start:month+5-03",
       "amount": "@row.total",
       "paid": 0,
       "status": "expected"
@@ -9844,8 +9874,8 @@
      "set": {
       "name": "@row.name",
       "lease": "@row",
-      "month": "@today+183",
-      "due": "@today+186",
+      "month": "@row.start:month+6-01",
+      "due": "@row.start:month+6-03",
       "amount": "@row.total",
       "paid": 0,
       "status": "expected"
@@ -9856,8 +9886,8 @@
      "set": {
       "name": "@row.name",
       "lease": "@row",
-      "month": "@today+214",
-      "due": "@today+217",
+      "month": "@row.start:month+7-01",
+      "due": "@row.start:month+7-03",
       "amount": "@row.total",
       "paid": 0,
       "status": "expected"
@@ -9868,8 +9898,8 @@
      "set": {
       "name": "@row.name",
       "lease": "@row",
-      "month": "@today+244",
-      "due": "@today+247",
+      "month": "@row.start:month+8-01",
+      "due": "@row.start:month+8-03",
       "amount": "@row.total",
       "paid": 0,
       "status": "expected"
@@ -9880,8 +9910,8 @@
      "set": {
       "name": "@row.name",
       "lease": "@row",
-      "month": "@today+275",
-      "due": "@today+278",
+      "month": "@row.start:month+9-01",
+      "due": "@row.start:month+9-03",
       "amount": "@row.total",
       "paid": 0,
       "status": "expected"
@@ -9892,8 +9922,8 @@
      "set": {
       "name": "@row.name",
       "lease": "@row",
-      "month": "@today+305",
-      "due": "@today+308",
+      "month": "@row.start:month+10-01",
+      "due": "@row.start:month+10-03",
       "amount": "@row.total",
       "paid": 0,
       "status": "expected"
@@ -9904,8 +9934,8 @@
      "set": {
       "name": "@row.name",
       "lease": "@row",
-      "month": "@today+335",
-      "due": "@today+338",
+      "month": "@row.start:month+11-01",
+      "due": "@row.start:month+11-03",
       "amount": "@row.total",
       "paid": 0,
       "status": "expected"
@@ -10097,6 +10127,10 @@
      "status",
      "is",
      "done"
+    ],
+    [
+     "next_on",
+     "empty"
     ]
    ],
    "steps": [
@@ -10109,6 +10143,12 @@
       "contractor": "@row.contractor",
       "due": "@today+365",
       "status": "planned"
+     }
+    },
+    {
+     "update": "row",
+     "set": {
+      "next_on": "@today+365"
      }
     }
    ]

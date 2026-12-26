@@ -102,6 +102,7 @@ ok('no placeholder is left', '{{file' not in json.dumps(page) and '{{field' not 
 
 for label, words, change in [
         ('an unknown fit', '"fit" is for a gallery', lambda s: s[2]['views'][1].update(fit='stretch')),
+        ('a first tab that is not there', 'there is no tab', lambda s: s[2]['views'][0].update(opens='nope')),
         ('an unknown field', 'is not a field', lambda s: s[0]['where'].append(['wind', 'equal', 1])),
         ('an unknown operator', 'is not a filter operator', lambda s: s[0]['where'].append(['day', 'is_empty'])),
         ('an unknown option', 'is not an option', lambda s: s[0]['where'].append(['state', 'equal', 'sunk'])),

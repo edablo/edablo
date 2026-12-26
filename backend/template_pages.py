@@ -118,6 +118,8 @@ class Page:
 
     # ---- views of a table --------------------------------------------------------
     def tabs(self, tk, tabs, first, opens=None):
+        if opens and opens != 'all' and opens not in [t['id'] for t in tabs or []]:
+            raise TemplateProblem([f'"opens": there is no tab "{opens}"'])
         if not tabs:
             return {}
         return {'allTab': {'id': 'all', 'label': self.words(first or ALL), 'icon': 'List'}, 'defaultTabId': opens or 'all',

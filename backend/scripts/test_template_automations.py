@@ -75,6 +75,27 @@ for lang, done in (('en', 'Done'), ('pl', None)):
     ok(f'{lang}: the loop writes its own row', loop[3]['position'] == 'child' and loop[3]['after'] == loop[2]['id']
        and loop[3]['service']['row_id']['formula'] == f"get('current_iteration.{loop[2]['id']}.item.id')", loop)
 
+# T2624: a day of a later month, from any start: never a month skipped or named twice
+import datetime as dt   # noqa: E402
+from backend import template_automations as ta   # noqa: E402
+bad = []
+for d in range(1500):
+    start = (dt.date(2026, 1, 1) + dt.timedelta(days=d)).replace(day=1)
+    for n in range(1, 25):
+        got, m = start + dt.timedelta(days=ta.month_days(n)), start.month - 1 + n
+        if (got.year, got.month) != (start.year + m // 12, m % 12 + 1):
+            bad.append((start, n, got))
+ok('the days added always end in the wanted month', not bad, bad[:3])
+PROPERTY = json.load(open(os.path.join(_ROOT, 'app_templates', 'property.json')))
+fb = FakeBaserow()
+rec = ap.apply(T, 7, PROPERTY, fb, lang='en', me={'name': 'A', 'email': 'a@example.com'}, actor='t', sample_rows=False)
+rents = [s for s in fb.automations[rec['automations'][0]]['steps'] if s['type'] == 'local_baserow_create_row']
+text = [json.dumps(s['service']) for s in rents]
+ok('twelve rents, counted from the start of the lease and not from today', len(rents) == 12 and all('to_datetime(concat(get(' in x and 'now()' not in x and 'today()' not in x for x in text)
+   and "'-01')" in text[0] and "'-03')" in text[0] and "to_duration('348d')" in text[11] and not afc.unknown_functions(' '.join(text)), text[1][:600])
+nxt = next(a for a in PROPERTY['automations'] if a['name']['en'].startswith('Inspection done'))
+ok('an inspection that has its next one gets no second', ['next_on', 'empty'] in nxt['if'] and any(s.get('update') and 'next_on' in s['set'] for s in nxt['steps']))
+
 fb = FakeBaserow()
 real = fb.add_step
 fb.add_step = lambda *a, **k: (_ for _ in ()).throw(RuntimeError('no')) if a[2] == 'iterator' else real(*a, **k)

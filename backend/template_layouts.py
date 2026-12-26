@@ -132,7 +132,9 @@ def _set_values(ids, tk, values):
     for fk, v in values.items():
         col = ids.field(tk, fk)
         spec = (ids.index.get(tk) or {}).get(fk) or {}
-        if isinstance(v, str) and v in _DYNAMIC:
+        if isinstance(v, str) and v.startswith('@row.'):      # the value of another field of the record (T2624)
+            out[col] = {'mode': 'dynamic', 'src': 'otherField', 'field': ids.field(tk, v[5:])}
+        elif isinstance(v, str) and v in _DYNAMIC:
             out[col] = {'mode': 'dynamic', 'src': _DYNAMIC[v]}
         elif spec.get('type') == 'single_select' and v is not None:
             out[col] = ids.label(tk, fk, v)

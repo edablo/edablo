@@ -74,6 +74,21 @@ def down(*_a):
 
 ask = {"/api/automation/workflows/1/history/": PAGE, "/api/automation/workflow/1/nodes/": []}
 check("database down -> the plain list", ah.history(ask.get, 1, down), PAGE)
+
+
+class _Cur:
+    """Answers every query with nothing; the one for left-out rows does not exist here."""
+    def execute(self, sql, _p=None):
+        if sql == ah._LEFT_OUT:
+            raise PgError("no such table")
+    def fetchall(self): return []
+    def close(self): pass
+
+
+from backend import pg as _pgmod  # noqa: E402
+_was, _pgmod.pg_connect = _pgmod.pg_connect, lambda **_k: type("C", (), {"cursor": lambda s: _Cur(), "close": lambda s: None})()
+check("T2624: only the note on left-out rows fails, the details stay", ah._read(1, [100]), ([], [], [], [], {}, []))
+_pgmod.pg_connect = _was
 check("no runs -> no question", ah.history(lambda _u: {"results": []}, 1, None), {"results": []})
 check("whole way", ah.history(ask.get, 1, lambda wf, ids: DATA if (wf, ids) == (1, [100, 101, 102]) else None)["fail_count"], 3)
 

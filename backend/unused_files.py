@@ -33,13 +33,18 @@ It is `ready` when that day AND its upload lie a whole period back; a file that 
 again starts over. The first recorded run can therefore call nothing ready.
 """
 import argparse
+import bz2
 import calendar
 import datetime
+import gzip
 import hashlib
 import json
+import lzma
 import os
 import re
 import sys
+import zipfile
+import zlib
 
 from .audit import PURGE_AFTER_MONTHS
 
@@ -116,6 +121,59 @@ def id_queries(columns, refs):
             for schema, table, col, _typ in columns if (table, col) in refs]
 
 
+_OPEN = {".gz": gzip.open, ".tgz": gzip.open, ".bz2": bz2.open, ".xz": lzma.open}   # the rest of _PACKED needs a key or a program
+
+
+def _names_in(fh):
+    names, tail = set(), b""
+    while True:
+        part = fh.read(_CHUNK)
+        if not part:
+            return names
+        buf = tail + part
+        names.update(m.decode() for m in _NAME_B.findall(buf))
+        tail = buf[-(_NAME_LEN - 1):]
+
+
+def _names_packed(path):
+    """The names inside a packed file, or None when it cannot be opened here."""
+    ending = os.path.splitext(path)[1].lower()
+    try:
+        if ending == ".zip":
+            names = set()
+            with zipfile.ZipFile(path) as z:
+                for item in z.infolist():
+                    if item.filename.lower().endswith(_PACKED):
+                        return None              # an archive in an archive
+                    with z.open(item) as fh:
+                        names |= _names_in(fh)
+            return names
+        if ending in _OPEN:
+            with _OPEN[ending](path, "rb") as fh:
+                return _names_in(fh)
+    except (zipfile.BadZipFile, lzma.LZMAError, zlib.error, EOFError, RuntimeError, NotImplementedError, gzip.BadGzipFile):
+        return None                              # damaged, or with a password
+    except OSError as e:
+        if e.errno is None:                      # bz2 says "Invalid data stream" this way
+            return None
+        raise
+    return None
+
+
+def _walk(root, refuse):
+    """os.walk that also goes into linked folders, each folder once (a link may lead back)."""
+    seen, todo = set(), [root]
+    while todo:
+        for dp, dirs, files in os.walk(todo.pop(), onerror=refuse):
+            real = os.path.realpath(dp)
+            if real in seen:
+                dirs[:] = []
+                continue
+            seen.add(real)
+            todo += [os.path.join(dp, d) for d in dirs if os.path.islink(os.path.join(dp, d))]
+            yield dp, files
+
+
 def names_in_folder(root):
     """(names, packed): the stored names in every file under `root`, and how many archives
     could not be looked into."""
@@ -124,22 +182,17 @@ def names_in_folder(root):
     if not os.path.isdir(root):
         raise CannotLook("folder %s does not exist" % root)
     names, packed = set(), 0
-    for dp, _dn, files in os.walk(root, onerror=refuse):
+    for dp, files in _walk(root, refuse):
         for f in files:
-            if f.lower().endswith(_PACKED):
-                packed += 1
-                continue
             p = os.path.join(dp, f)
             try:
+                if f.lower().endswith(_PACKED):
+                    inside = _names_packed(p)
+                    packed += inside is None
+                    names |= inside or set()
+                    continue
                 with open(p, "rb") as fh:
-                    tail = b""
-                    while True:
-                        part = fh.read(_CHUNK)
-                        if not part:
-                            break
-                        buf = tail + part
-                        names.update(m.decode() for m in _NAME_B.findall(buf))
-                        tail = buf[-(_NAME_LEN - 1):]
+                    names |= _names_in(fh)
             except FileNotFoundError:
                 continue      # silent-ok: a page saved meanwhile replaced its file, a leftover copy went away
             except OSError as e:
@@ -210,7 +263,7 @@ def as_text(r, title="Stored files nothing uses, %s. A list only, nothing is del
            line("    of these uploaded more than %d months ago" % m, r["waiting_uploaded_before_period"])]
     out += [line("  " + k, s) for k, s in r["unused"]["kinds"].items()]
     if r["archives_not_searched"]:
-        out.append("%d packed files in the settings folders were not searched." % r["archives_not_searched"])
+        out.append("%d packed files in the settings folders could not be searched." % r["archives_not_searched"])
     return "\n".join(out)
 
 

@@ -227,6 +227,7 @@ function _dynamic(val, current) {
       const [y, m, d] = (cur > _ymd(now) ? cur : _ymd(now)).split('-').map(Number);
       return _ymd(new Date(y, m - 1, d + 7 * _WEEKS[val.src]));
     }
+    case 'otherField': return current === undefined || (current && typeof current === 'object') ? undefined : current;
     case 'currentUser': return _me;
     default: return undefined;                    // unknown source: the button refuses, as on the server
   }
@@ -242,7 +243,8 @@ const _fieldOf = (table, key) => table.fields.find(f => String(f.id).replace(/^f
 function _named(table, byId, row, out) {
   for (const [key, val] of Object.entries(byId || {})) {
     const field = _fieldOf(table, key);
-    const v = field ? _dynamic(val, row[field.title]) : undefined;
+    const from = val && val.src === 'otherField' ? _fieldOf(table, val.field) : field;   // T2624: "paid" takes "amount"
+    const v = field && from ? _dynamic(val, row[from.title]) : undefined;
     if (v === undefined) return false;
     out[field.title] = v;
   }

@@ -1085,6 +1085,17 @@
      "money": true
     },
     {
+     "key": "gap",
+     "name": {
+      "en": "Days not ordered",
+      "pl": "Dni bez zamówienia",
+      "de": "Tage ohne Bestellung",
+      "es": "Días sin pedido",
+      "it": "Giorni senza ordine"
+     },
+     "type": "number"
+    },
+    {
      "key": "line_price",
      "name": {
       "en": "Price of the line",
@@ -1151,6 +1162,45 @@
      "formula": "greatest(least({end_no}, date_diff('dd', todate('2024-01-01', 'YYYY-MM-DD'), today()) + 1), {start_no})"
     },
     {
+     "key": "workdays_one",
+     "name": {
+      "en": "Monday to Friday only (1)",
+      "pl": "Tylko od poniedziałku do piątku (1)",
+      "de": "Nur Montag bis Freitag (1)",
+      "es": "Solo de lunes a viernes (1)",
+      "it": "Solo dal lunedì al venerdì (1)"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "if({days} = {days:every}, 0, 1)"
+    },
+    {
+     "key": "gap_no",
+     "name": {
+      "en": "Days not ordered, counted (1)",
+      "pl": "Dni bez zamówienia, liczba (1)",
+      "de": "Tage ohne Bestellung, gezählt (1)",
+      "es": "Días sin pedido, contados (1)",
+      "it": "Giorni senza ordine, contati (1)"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "if(isblank({gap}), 0, {gap})"
+    },
+    {
+     "key": "gap_next",
+     "name": {
+      "en": "Days not ordered, if extended today (1)",
+      "pl": "Dni bez zamówienia po przedłużeniu dziś (1)",
+      "de": "Tage ohne Bestellung, wenn heute verlängert (1)",
+      "es": "Días sin pedido si se amplía hoy (1)",
+      "it": "Giorni senza ordine se prolungato oggi (1)"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "{gap_no} + if({end_no} < date_diff('dd', todate('2024-01-01', 'YYYY-MM-DD'), today()), if({workdays_one} = 0, date_diff('dd', todate('2024-01-01', 'YYYY-MM-DD'), today()) - ({end_no}), (5 * round((date_diff('dd', todate('2024-01-01', 'YYYY-MM-DD'), today())) / 7 - 0.43, 0) + least(((date_diff('dd', todate('2024-01-01', 'YYYY-MM-DD'), today())) - 7 * round((date_diff('dd', todate('2024-01-01', 'YYYY-MM-DD'), today())) / 7 - 0.43, 0)), 5)) - (5 * round(({end_no}) / 7 - 0.43, 0) + least((({end_no}) - 7 * round(({end_no}) / 7 - 0.43, 0)), 5))), 0)"
+    },
+    {
      "key": "skipped",
      "name": {
       "en": "Number of skipped days",
@@ -1159,8 +1209,9 @@
       "es": "Número de días sin entrega",
       "it": "Numero di giorni saltati"
      },
-     "type": "count",
-     "through": "skips"
+     "type": "formula",
+     "result": "number",
+     "formula": "sum({skips.counts_one})"
     },
     {
      "key": "skipped_past",
@@ -1251,7 +1302,7 @@
      },
      "type": "formula",
      "result": "number",
-     "formula": "greatest(if({days} = {days:every}, ({end_no}) - ({start_no}), (5 * round(({end_no}) / 7 - 0.43, 0) + least((({end_no}) - 7 * round(({end_no}) / 7 - 0.43, 0)), 5)) - (5 * round(({start_no}) / 7 - 0.43, 0) + least((({start_no}) - 7 * round(({start_no}) / 7 - 0.43, 0)), 5))) - {skipped}, 0)"
+     "formula": "greatest(if({days} = {days:every}, ({end_no}) - ({start_no}), (5 * round(({end_no}) / 7 - 0.43, 0) + least((({end_no}) - 7 * round(({end_no}) / 7 - 0.43, 0)), 5)) - (5 * round(({start_no}) / 7 - 0.43, 0) + least((({start_no}) - 7 * round(({start_no}) / 7 - 0.43, 0)), 5))) - {gap_no} - {skipped}, 0)"
     },
     {
      "key": "value",
@@ -1278,7 +1329,7 @@
      },
      "type": "formula",
      "result": "number",
-     "formula": "greatest(if({days} = {days:every}, ({upto_no}) - ({start_no}), (5 * round(({upto_no}) / 7 - 0.43, 0) + least((({upto_no}) - 7 * round(({upto_no}) / 7 - 0.43, 0)), 5)) - (5 * round(({start_no}) / 7 - 0.43, 0) + least((({start_no}) - 7 * round(({start_no}) / 7 - 0.43, 0)), 5))) - {skipped_past}, 0) * {portions} * {price}",
+     "formula": "greatest(if({days} = {days:every}, ({upto_no}) - ({start_no}), (5 * round(({upto_no}) / 7 - 0.43, 0) + least((({upto_no}) - 7 * round(({upto_no}) / 7 - 0.43, 0)), 5)) - (5 * round(({start_no}) / 7 - 0.43, 0) + least((({start_no}) - 7 * round(({start_no}) / 7 - 0.43, 0)), 5))) - {gap_no} - {skipped_past}, 0) * {portions} * {price}",
      "money": true
     },
     {
@@ -1397,6 +1448,19 @@
      "format": "EU"
     },
     {
+     "key": "counts_one",
+     "name": {
+      "en": "Is a delivery day (1)",
+      "pl": "Jest dniem dostawy (1)",
+      "de": "Ist ein Liefertag (1)",
+      "es": "Es día de entrega (1)",
+      "it": "È giorno di consegna (1)"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "if(and(and(date_diff('dd', todate('2024-01-01', 'YYYY-MM-DD'), {day}) >= max({order.start_no}), date_diff('dd', todate('2024-01-01', 'YYYY-MM-DD'), {day}) < max({order.end_no})), or(max({order.workdays_one}) = 0, date_diff('dd', todate('2024-01-01', 'YYYY-MM-DD'), {day}) - 7 * round(date_diff('dd', todate('2024-01-01', 'YYYY-MM-DD'), {day}) / 7 - 0.43, 0) < 5)), 1, 0)"
+    },
+    {
      "key": "past_one",
      "name": {
       "en": "Is over (1)",
@@ -1407,7 +1471,7 @@
      },
      "type": "formula",
      "result": "number",
-     "formula": "if({day} <= today(), 1, 0)"
+     "formula": "if(and({counts_one} = 1, {day} <= today()), 1, 0)"
     },
     {
      "key": "today_one",
@@ -3329,7 +3393,8 @@
            "icon": "CalendarPlus",
            "color": "blue",
            "set": {
-            "end": "+1w"
+            "end": "+1w",
+            "gap": "@row.gap_next"
            }
           },
           {
@@ -3343,7 +3408,8 @@
            "icon": "CalendarPlus",
            "color": "blue",
            "set": {
-            "end": "+2w"
+            "end": "+2w",
+            "gap": "@row.gap_next"
            }
           },
           {
@@ -3357,7 +3423,8 @@
            "icon": "CalendarPlus",
            "color": "blue",
            "set": {
-            "end": "+4w"
+            "end": "+4w",
+            "gap": "@row.gap_next"
            }
           }
          ],
@@ -5087,7 +5154,8 @@
          "icon": "CalendarPlus",
          "color": "blue",
          "set": {
-          "end": "+1w"
+          "end": "+1w",
+          "gap": "@row.gap_next"
          }
         },
         {
@@ -5101,7 +5169,8 @@
          "icon": "CalendarPlus",
          "color": "blue",
          "set": {
-          "end": "+2w"
+          "end": "+2w",
+          "gap": "@row.gap_next"
          }
         },
         {
@@ -5115,7 +5184,8 @@
          "icon": "CalendarPlus",
          "color": "blue",
          "set": {
-          "end": "+4w"
+          "end": "+4w",
+          "gap": "@row.gap_next"
          }
         }
        ]
@@ -5149,6 +5219,10 @@
         }
        ]
       },
+      [
+       "gap",
+       24
+      ],
       {
        "linked": "skips",
        "columns": [
@@ -6123,7 +6197,8 @@
     "line",
     "portions",
     "start",
-    "end"
+    "end",
+    "price"
    ],
    "submit": {
     "en": "New order",

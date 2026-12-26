@@ -14,7 +14,7 @@
 # a row id the caller may not see is a 404 here exactly as it is everywhere else.
 from fastapi import HTTPException
 
-from .action_dynamic_values import _resolve_dynamic_value, VALUE_SOURCES
+from .action_dynamic_values import _resolve_dynamic_value, base_value, VALUE_SOURCES
 from .pg import pg_connect
 from .schema_lookup import field_catalog
 from .tenant_context import require_table_in_tenant
@@ -62,5 +62,5 @@ def resolve_selected(values, context, ctx, page_id, widget_id):
         if needs_row:
             resp = get_table_record(table_id=str(table_id), row_id=rid, pageId=page_id, widgetId=str(widget_id) if widget_id is not None else None, current=ctx)
             cur = json.loads(resp.body.decode('utf-8') if isinstance(resp.body, (bytes, bytearray)) else resp.body)
-        rows.append({'rowId': rid, 'values': {t: _resolve_dynamic_value(v, ctx, cur.get(t)) for t, v in titled.items()}})
+        rows.append({'rowId': rid, 'values': {t: _resolve_dynamic_value(v, ctx, base_value(v, t, cur, id_to_title)) for t, v in titled.items()}})
     return {'ok': True, 'kind': 'setValues', 'scope': 'selected', 'tableId': str(table_id), 'rows': rows}

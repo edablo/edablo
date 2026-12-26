@@ -25,7 +25,7 @@ from datetime import datetime as _dt          # T1528: {today}/{now} dynamic val
 # forbids -- and worse here than usual, because a designer meets both screens.
 _DYNAMIC_SOURCES = ('today', 'tomorrow', 'nextMonday', 'inOneWeek', 'firstOfNextMonth', 'inOneMonth',
                     'nextFridayAfterValue', 'oneWeekAfterValue', 'twoWeeksAfterValue', 'fourWeeksAfterValue',
-                    'now', 'currentUser')
+                    'otherField', 'now', 'currentUser')
 
 # T2035: the one source that reads the RECORD, not only the clock. "Extend to the
 # next Friday" pressed on Monday must not SHORTEN a diet that already ends next
@@ -33,7 +33,22 @@ _DYNAMIC_SOURCES = ('today', 'tomorrow', 'nextMonday', 'inOneWeek', 'firstOfNext
 # it must pass the target field's current value (router_actions reads the row
 # through the ordinary scoped read, get_table_record).
 # T2607: the same for whole weeks ("extend by 2 weeks"): a weekday stays that weekday.
-VALUE_SOURCES = ('nextFridayAfterValue', 'oneWeekAfterValue', 'twoWeeksAfterValue', 'fourWeeksAfterValue')
+VALUE_SOURCES = ('nextFridayAfterValue', 'oneWeekAfterValue', 'twoWeeksAfterValue', 'fourWeeksAfterValue', 'otherField')
+
+
+def base_value(val, title, row, titles):
+    """The value of the record a source counts from: the field it writes, or for
+    `otherField` (T2624: "paid" takes "amount") the field it names. `row` comes from the
+    scoped read, so a field hidden from the person who presses is not in it: refused,
+    never copied and never written as empty. `titles` = {field id: title}."""
+    if not (isinstance(val, dict) and val.get('src') == 'otherField'):
+        return row.get(title)
+    fid = str(val.get('field') or '').replace('field_', '')
+    source = titles.get(int(fid)) if fid.isdigit() else None
+    if source is None or source not in row:
+        raise HTTPException(status_code=422, detail='This button copies the value of a field that is no longer '
+                                                    'in the table, or that you cannot see. Nothing was changed.')
+    return row[source]
 
 
 def _weeks_after_value(current_value, weeks, today):
@@ -152,6 +167,12 @@ def _resolve_dynamic_value(val, current, current_value=None):
         return _weeks_after_value(current_value, 2, _dt.now().date())
     if src == 'fourWeeksAfterValue':
         return _weeks_after_value(current_value, 4, _dt.now().date())
+    if src == 'otherField':
+        if isinstance(current_value, (list, dict)):
+            raise HTTPException(status_code=422, detail='A button can copy a number, a text or a date, not a list')
+        # a number of a formula arrives as 3.0; a number field without decimals takes 3
+        whole = isinstance(current_value, float) and current_value.is_integer()
+        return int(current_value) if whole else current_value
     if src == 'now':
         return _dt.now().strftime('%Y-%m-%dT%H:%M')
     if src == 'currentUser':

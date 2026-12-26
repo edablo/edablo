@@ -92,6 +92,8 @@ def _button_values_errors(action, path, out):
         if val is None or isinstance(val, (str, int, float, bool)):
             continue
         if isinstance(val, dict) and val.get("mode") == "dynamic" and val.get("src") in _DYNAMIC_SOURCES:
+            if val["src"] == "otherField" and not str(val.get("field") or "").replace("field_", "").isdigit():
+                out.append('%s.values.%s: "otherField" needs "field": the id of the field to copy, "field_123"' % (path, key))
             continue
         out.append('%s.values.%s: write the plain value itself (a text, a number, true/false, the name of an '
                    'option), or {"mode": "dynamic", "src": one of %s}' % (path, key, ", ".join(_DYNAMIC_SOURCES)))

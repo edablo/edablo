@@ -139,13 +139,19 @@ def _read(wf_id, run_ids):
         runs = cur.fetchall()
         cur.execute(_STEPS, ([r[0] for r in runs],))
         steps = cur.fetchall()
-        cur.execute(_LEFT_OUT, ([r[0] for r in runs],))
-        left_out = cur.fetchall()
         wfs = sorted({wf_id} | {r[1] for r in runs})
         cur.execute(_NODES, (wfs,))
         nodes = cur.fetchall()
         cur.execute(_GRAPHS, (wfs,))
         graphs = dict(cur.fetchall())
+        # Last and on its own (T2624): it reads two more tables of Baserow. On a version where they
+        # look different only the note about left-out rows is missing, not every detail of the run.
+        try:
+            cur.execute(_LEFT_OUT, ([r[0] for r in runs],))
+            left_out = cur.fetchall()
+        except PgError as exc:
+            swallow("automation_history.left_out", exc=exc, wf_id=wf_id)
+            left_out = []
         cur.close()
     finally:
         conn.close()

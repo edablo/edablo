@@ -72,6 +72,10 @@ def _ready(connect, folders, seen):
         files, used, packed = uf.look(conn, folders)
     finally:
         conn.close()
+    if packed:
+        # The list may name their number and go on; removing for good may not (T2624).
+        raise Refused("%d packed files in the settings folders cannot be searched (a password, or a kind "
+                      "this command cannot open). Move them out of these folders first" % packed)
     today = _today()
     return uf.classify(files, used, seen, today)[0], uf.report(files, used, seen, today, packed)[0]
 
@@ -117,9 +121,11 @@ def remove(connect, folders, seen, media, asked):
         marked = {r[0] for r in _write(connect, MARK_SQL, (stamp, list(there)))}
         conn = connect()
         try:
-            _files, used, _packed = uf.look(conn, folders)
+            _files, used, packed = uf.look(conn, folders)
         finally:
             conn.close()
+        if packed:
+            raise Refused("a packed file appeared in the settings folders meanwhile")
         for rid in marked:
             name, path, size = there[rid]
             if name in used:

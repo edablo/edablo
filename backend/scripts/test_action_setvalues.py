@@ -231,10 +231,25 @@ ok("nextFridayAfterValue is declared a VALUE source (router reads the row for it
 _ra = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "router_actions.py")).read()
 ok("router reads the row through get_table_record (the scoped read) for a VALUE source",
    "get_table_record(table_id=str(table_id), row_id=row_id, pageId=None, widgetId=None, current=ctx)" in _ra
-   and "_resolve_dynamic_value(val, ctx, cur_row.get(title))" in _ra)
+   and "_resolve_dynamic_value(val, ctx, base_value(val, title, cur_row, id_to_title))" in _ra)
+
+# -- T2624: the value of another field ("paid" takes "amount").
+from backend.action_dynamic_values import base_value   # noqa: E402
+_copy = {"mode": "dynamic", "src": "otherField", "field": "field_7"}
+_names = {7: "Amount", 8: "Paid"}
+def _copied(row, val=_copy):
+    try:
+        return _resolve_dynamic_value(val, SESSION, base_value(val, "Paid", row, _names))
+    except _HX as e:
+        return e.status_code
+ok("otherField: the named field, not the one it writes", _copied({"Amount": 980.5, "Paid": 0}) == 980.5)
+ok("otherField: a whole number has no decimals, an empty field stays empty", str(_copied({"Amount": 3.0})) == "3" and _copied({"Amount": None}) is None)
+ok("otherField: a field the person cannot see is refused, not written as empty", _copied({"Paid": 1}) == 422)
+ok("otherField: a deleted field, no field, a list: refused", [_copied({"Amount": 1}, {**_copy, "field": f}) for f in ("field_99", "", None)] == [422] * 3 and _copied({"Amount": [1]}) == 422)
+ok("otherField is a VALUE source (the server reads the row for it)", "otherField" in VALUE_SOURCES)
 
 ok("every DECLARED source actually resolves to something",
-   all(_resolve_dynamic_value({"mode": "dynamic", "src": s}, SESSION) is not None
+   all(_resolve_dynamic_value({"mode": "dynamic", "src": s}, SESSION, "2026-12-26") is not None
        for s in _DYNAMIC_SOURCES))
 
 print("\n%d passed, %d failed" % (passed, failed))

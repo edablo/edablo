@@ -106,9 +106,9 @@ export default function useTimeGrid({
     commit(entry, writePatch(next, entry.hasEnd ? fields : { ...fields, endF: null, lengthF: null }, fields.lengthF ? 'start' : null), 'Move event');
   }, [rights.move, fields, commit, blocked]);
 
-  const resize = useCallback((entry, minute) => {
+  const resize = useCallback((entry, day, minute) => {
     if (!rights.resize) return;
-    commit(entry, writePatch(resizedEntry(entry, minute, set.step), fields, 'end'), 'Resize event');
+    commit(entry, writePatch(resizedEntry(entry, day, minute, set.step), fields, 'end'), 'Resize event');
   }, [rights.resize, fields, commit, set.step]);
 
   const create = useCallback((day, minuteA, minuteB) => {

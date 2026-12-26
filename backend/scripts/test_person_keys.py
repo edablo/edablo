@@ -61,6 +61,8 @@ check("View-As widens nothing: a technician with any preview in the session gets
 check("the design right counts only on the person, not on the session or the request",
       not People(dict(cur("jan@example.org", ["role1"]), designer=True, role="role1")).open
       and not People({"tenant_id": "acme", "session": {"login": "jan@example.org", "designer": True}, "user": {"roles": ["role1"]}}).open)
+check("T2624: a value read to be STORED in the history keeps the address", People(dict(cur("jan@example.org", ["role1"]), for_storage=True)).open
+      and not People(dict(cur("jan@example.org", ["role1"]), for_storage="1")).open)
 check("no person, no addresses", not People({"tenant_id": "acme"}).open and not People(None).open)
 check("technical authors stay", [TECH.ref(x) for x in ("system", "n8n", None, "")] == ["system", "n8n", None, ""])
 

@@ -53,7 +53,8 @@ It brings four roles. The manager and the office see everything they need for le
 It brings six automations, switched off. A new lease gets the expected rent of twelve months, a notice gets the tasks for moving out, a new repair report gets its day, a finished repair gets the day it was done, a finished inspection plans the next one in a year, and rent past its due date is marked as late. None of them sends an e-mail.
 
 - **A unit changes its status with a button or a form.** The form *New lease* sets it to *Let*, and the button *Notice given* on a lease sets it to *Notice given*.
-- The twelve months of rent are counted in days from the day the lease is entered, so check the dates.
+- The twelve rents begin with the month in which the lease starts. Each is for the 1st and due on the 3rd.
+- **Paid today** on a rent writes the whole amount as paid. For a part payment, type the amount into *Paid* instead.
 - **Rent is an overview, not bookkeeping.**
 - The form *Report a repair* is ready for tenants. To put it on the internet, the owner makes a public link for it after publishing.
 - The places, people and pictures are made up. Replace them before you show the pages to guests.
@@ -61,7 +62,8 @@ It brings six automations, switched off. A new lease gets the expected rent of t
 The template **Kitchen with daily deliveries** is for a kitchen that cooks every day and brings the food to its customers. It brings 11 pages: today, the kitchen tomorrow, the menu, dishes, orders, customers, payments, events, packing, the rounds of today, and figures. An order has a menu line, a number of portions, a first day and a last day. The kitchen sees how many portions of each dish it cooks tomorrow, without names and prices.
 
 - **Extend many orders at once.** On the page **Orders**, the tab **Ends within a week** opens first. Tick the orders that go on and press **Extend by 1 week**, **2 weeks** or **4 weeks**. Each order gets its own new last day, and it leaves the tab when that day is more than a week away.
-- **Skip a day.** Press **Skip a day** on the card of an order. That day is not cooked, not packed and not charged.
+- **An order that was already over** goes on from today when you extend it with a button. The days in between are written to *Days not ordered* and are not charged. If you change the last day by hand, type that number yourself.
+- **Skip a day.** Press **Skip a day** on the card of an order. That day is not cooked, not packed and not charged. A day on which the order has no delivery anyway changes nothing. Enter each day once.
 - **Money is counted per customer.** The balance is what was paid, minus what was delivered up to today. A payment can cover a whole order, a part of it, or be on account. The balance does not replace your bookkeeping.
 - **Rounds.** Each customer has a round, a stop number and a driver. The packing list is in the order of the stops. A driver sees the own stops with address, phone and note, and presses **Delivered**.
 - **What an order leaves out is a choice of the customer**, such as no onions. It is not a record of allergies, and the template makes no promise about health. *Contains* on a dish is a note for your own work: check it against your recipes and the rules of your country.
@@ -86,7 +88,7 @@ Choose **Create new tables** when you have no such tables yet. Your existing tab
 | **Add the roles of this template** | Only when the template brings roles, such as Reception or Practice manager. Adds them to **Workspace → Roles** with their pages, tables and row rules. Nobody gets a role until you give it to a person in **Workspace → Users**. Your own roles do not change and see nothing of the new tables. Without it, the new tables and pages are visible to owners and designers only. |
 | **Create it** | Starts. A bar shows what is being made and how far it is. A large template takes a few minutes. You may close the window or the tab: the work goes on, and the bar is there again when you open **Templates**. |
 
-Some templates also bring **automations, switched off**; the window lists them by name. Nothing runs until you open **Workspace → Automations**, read an automation and switch it on. No automation of a template sends a message. An automation that goes through a list, such as *Every morning: invoices past their due date become overdue*, handles up to 1000 records in one run. If there are more, the run history says **rows left out**, and the rest follows in the next run.
+Some templates also bring **automations, switched off**; the window lists them by name. Nothing runs until you open **Workspace → Automations**, read an automation and switch it on. No automation of a template sends a message. An automation that starts with a new record handles one record per run: when you paste or import several at once, only the first one is handled. An automation that goes through a list, such as *Every morning: invoices past their due date become overdue*, handles up to 1000 records in one run. If there are more, the run history says **rows left out**, and the rest follows in the next run.
 
 If your workspace already has a [People table](../administration/roles.md#first-the-people-table), the window says so and names the pages and tabs that are meant for one person, such as **My day** and **My visits**. The template does not change your People table, so these pages show everyone's entries until people are linked: choose the table with the people of the template as the People table, or let the pages point to your own.
 

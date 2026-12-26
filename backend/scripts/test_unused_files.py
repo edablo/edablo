@@ -80,6 +80,25 @@ with tempfile.TemporaryDirectory() as tmp:
     open(os.path.join(tmp, "old.zip"), "w").close()
     got, packed = U.names_in_folder(tmp)
     check("a page, and an old version across a read border, count as use", got == {n(5), n(6)}, got)
+    # T2624: a linked folder (one that leads back into itself too) and packed files are searched
+    import bz2, gzip, zipfile
+    with tempfile.TemporaryDirectory() as far, tempfile.TemporaryDirectory() as box:
+        with open(os.path.join(far, "p.json"), "w") as fh:
+            fh.write(n(7))
+        os.symlink(far, os.path.join(box, "linked"))
+        os.symlink(box, os.path.join(far, "back"))
+        check("a linked folder is searched, once", U.names_in_folder(box) == ({n(7)}, 0), U.names_in_folder(box))
+        with gzip.open(os.path.join(box, "a.json.gz"), "wt") as fh:
+            fh.write(n(8))
+        with bz2.open(os.path.join(box, "b.bz2"), "wt") as fh:
+            fh.write(n(9))
+        with zipfile.ZipFile(os.path.join(box, "c.zip"), "w", zipfile.ZIP_DEFLATED) as z:
+            z.writestr("x/page.json", n(10))
+        check("the names inside packed files are found", U.names_in_folder(box) == ({n(7), n(8), n(9), n(10)}, 0), U.names_in_folder(box))
+        for bad in ("d.bz2", "e.gz", "f.xz", "g.age"):
+            with open(os.path.join(box, bad), "w") as fh:
+                fh.write("not really packed")
+        check("what cannot be opened is counted", U.names_in_folder(box)[1] == 4, U.names_in_folder(box)[1])
     check("packed files are reported, not passed over", packed == 1)
 
     # 4. the whole run on a made-up database
@@ -193,6 +212,14 @@ with tempfile.TemporaryDirectory() as tmp:
         with open(os.path.join(media, "user_files", n(i) + ".png"), "w") as fh:
             fh.write("x" * size)
     check("clean-up: a file with another size, a path in its name or not on the disk is left alone", list(C.on_disk(media, odd)) == [1])
+    look, U.look = U.look, lambda conn, folders: ([], set(), 2)
+    try:
+        C._ready(lambda: type("X", (), {"close": lambda s: None})(), [], seen)
+        said = ""
+    except C.Refused as e:
+        said = str(e)
+    U.look = look
+    check("clean-up: refuses while a packed file could not be searched", said.startswith("2 packed files"), said)
     env = dict(os.environ)
     pg.pg_connect = lambda **k: 1 / 0
     os.environ.pop("EDABLO_SELF_HOSTED", None)

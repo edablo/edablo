@@ -58,7 +58,7 @@ def _check(user, tid, row_id, values):
 def resolve(also, table_id, row, user):
     """[{tableId, rowId, values}] of the linked records, every one of them checked.
     `row` is the record itself, keyed by field title."""
-    from .action_dynamic_values import _resolve_dynamic_value
+    from .action_dynamic_values import _resolve_dynamic_value, base_value
     from .pg import pg_connect
     from .schema_lookup import field_catalog, link_meta
     from .tenant_context import require_table_in_tenant
@@ -76,11 +76,11 @@ def resolve(also, table_id, row, user):
             if not meta or any(_fid(k) not in there for k in values):
                 raise HTTPException(status_code=422, detail='This also changes a linked record, but the link or '
                                                             'a field there no longer exists. Nothing was changed.')
-            plan.append((meta[0], here[fid], {there[_fid(k)]: v for k, v in values.items()}))
+            plan.append((meta[0], here[fid], {there[_fid(k)]: v for k, v in values.items()}, there))
     finally:
         conn.close()
     out = []
-    for target, title, values in plan:
+    for target, title, values, there in plan:
         ids = _ids((row or {}).get(title))
         if len(ids) > CAP:
             raise HTTPException(status_code=422, detail=f'More than {CAP} linked records. Nothing was changed.')
@@ -90,7 +90,7 @@ def resolve(also, table_id, row, user):
             now = {}
             if any(isinstance(v, dict) for v in values.values()):
                 now = read(target, rid, user)
-            new = {t: _resolve_dynamic_value(v, user, now.get(t)) for t, v in values.items()}
+            new = {t: _resolve_dynamic_value(v, user, base_value(v, t, now, there)) for t, v in values.items()}
             _check(user, target, rid, new)
             out.append({'tableId': str(target), 'rowId': rid, 'values': new})
     return out

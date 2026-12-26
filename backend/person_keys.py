@@ -51,7 +51,9 @@ class People:
         self.me = _low(((current or {}).get("session") or {}).get("login"))
         # The rights of the REAL person, so View-As never widens it. A designer who previews a
         # role gets what that role gets, as everywhere else in the preview (gate_roles).
-        self.open = "owner" in effective_roles(current) or \
+        # for_storage: set by our own code (never by a request) when the value read is going to be
+        # STORED, as the old value in the change history. entry() hides it again on the way out.
+        self.open = (current or {}).get("for_storage") is True or "owner" in effective_roles(current) or \
             (can_design(current) and not view_as_preview(current))
         self._names = None
 
