@@ -144,6 +144,7 @@
     "not_unique": "Il valore deve essere unico; è già in uso.",
     "file_not_allowed": "Questo file non può essere allegato qui. Caricalo di nuovo o allegalo da un record che puoi aprire.",
     "read_only": "Gestito da edablo: questo campo non può essere modificato qui.",
+    "own_person": "Qui può inserire solo sé stesso.",
     "transition_not_allowed": "Il tuo ruolo non può passare da «{{from}}». Da qui è consentito: {{allowed}}.",
     "transition_unreadable": "Impossibile leggere la fase attuale del record, quindi la modifica è stata rifiutata.",
     "transition_unavailable_from": "Non disponibile da «{{from}}» per il tuo ruolo",

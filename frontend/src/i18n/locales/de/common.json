@@ -144,6 +144,7 @@
     "not_unique": "Der Wert muss eindeutig sein; dieser Wert wird bereits verwendet.",
     "file_not_allowed": "Diese Datei kann hier nicht angehängt werden. Laden Sie sie erneut hoch oder hängen Sie sie aus einem Datensatz an, den Sie öffnen können.",
     "read_only": "Von edablo verwaltet — dieses Feld kann hier nicht bearbeitet werden.",
+    "own_person": "Hier können Sie nur sich selbst eintragen.",
     "transition_not_allowed": "Der Wechsel von „{{from}}“ ist für Ihre Rolle nicht erlaubt. Von hier aus möglich: {{allowed}}.",
     "transition_unreadable": "Die aktuelle Stufe des Datensatzes konnte nicht gelesen werden, daher wurde die Änderung abgelehnt.",
     "transition_unavailable_from": "Aus „{{from}}“ für Ihre Rolle nicht verfügbar",

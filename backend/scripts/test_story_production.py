@@ -25,7 +25,7 @@ LANGS = {'en', 'pl', 'de', 'es', 'it'}
 LINKS = {('absences', 'person'): 'people', ('materials', 'supplier'): 'suppliers', ('items', 'parent'): 'items', ('items', 'material'): 'materials', ('orders', 'customer'): 'customers', ('orders', 'product'): 'items',
          ('jobs', 'order'): 'orders', ('jobs', 'person'): 'people', ('jobs', 'machine'): 'machines', ('jobs', 'after'): 'jobs', ('needs', 'order'): 'orders', ('needs', 'item'): 'items', ('needs', 'parent'): 'needs',
          ('needs', 'material'): 'materials', ('purchases', 'material'): 'materials', ('purchases', 'supplier'): 'suppliers', ('purchases', 'order'): 'orders', ('quality', 'order'): 'orders', ('quality', 'job'): 'jobs',
-         ('quality', 'found_by'): 'people', ('times', 'job'): 'jobs'}
+         ('quality', 'found_by'): 'people', ('times', 'job'): 'jobs', ('times', 'person'): 'people'}
 FORBIDDEN = re.compile(r'\b(health|illness|sick|birth|child|married|salary|wage|income|religio|national|origin|family|pregnan|disab)', re.I)
 NOW = story.NOW
 problems, first = Counter(), {}
@@ -194,7 +194,8 @@ def check(today):
         need(j['status'] != 'waiting' and j['status'] != 'ready', 'no fault at a job that has not started', today)
         need((x['status'] == 'solved') == ('fix' in x), 'a solved fault says what was done', today)
     need(Counter(x['status'] for x in r['quality'])['solved'] == len(r['quality']) - 2, 'two open quality notes', today)
-    need(len(r['times']) >= 3 and all(jobs[x['job'][0]]['person'] == [0] and x['hours'] > 0 and minute(x['start']) == minute(jobs[x['job'][0]]['start']) for x in r['times']), 'the clock holds the jobs of whoever looks', today)
+    need(sum(x['person'] == [0] for x in r['times']) >= 3 and len({x['person'][0] for x in r['times']}) > 3, 'entries of whoever looks, and of colleagues', today)
+    need(all(jobs[x['job'][0]]['person'] == x['person'] and x['hours'] > 0 and minute(x['start']) == minute(jobs[x['job'][0]]['start']) for x in r['times']), 'an entry is of the person who had the job', today)
     need(all(minute(x['end']) == NOW if jobs[x['job'][0]]['status'] == 'running' else minute(x['end']) <= NOW and jobs[x['job'][0]]['actual'] == 0 for x in r['times']), 'no hour is counted twice', today)
     need(all('photo' in x for x in r['quality']), 'every fault has a picture', today)
     files = {n for t in r.values() for x in t for k in ('photo', 'drawing', 'file') if k in x for n in template_files.names(x[k])}

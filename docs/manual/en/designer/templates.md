@@ -78,7 +78,7 @@ The template **Production workshop** is for a workshop that makes things to orde
 - **The plan of the week** has hours. Drag a job to another person or time. A second view shows the same jobs for each machine.
 - **Order the missing parts.** On the page **Parts for an order**, tick the lines that are missing and press the button.
 - **My jobs** is made for the phone: start, pause, done, and a photo of a fault. The work timer adds its hours to the job.
-- It brings four roles (Manager, Planner, Workshop, Buyer). Workshop sees its own jobs and no prices.
+- It brings four roles (Manager, Planner, Workshop, Buyer). Workshop sees its own jobs, its own working times and no prices.
 - It brings three automations, switched off. A new order gets six standard jobs, which you then change to fit the product. The last finished job moves the order to the quality check. A material below its minimum gets a purchase request. None of them sends an e-mail.
 - The people, firms, prices and pictures are made up. Replace them with your own.
 

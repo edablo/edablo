@@ -152,6 +152,7 @@
     "not_unique": "Wartość musi być unikalna; ta wartość jest już używana.",
     "file_not_allowed": "Tego pliku nie można tu dołączyć. Prześlij go ponownie albo dołącz z rekordu, który możesz otworzyć.",
     "read_only": "Zarządzane przez edablo — tego pola nie można tu edytować.",
+    "own_person": "Tu można wpisać tylko siebie.",
     "transition_not_allowed": "Przejście z „{{from}}” nie jest dozwolone dla Twojej roli. Stąd można: {{allowed}}.",
     "transition_unreadable": "Nie udało się odczytać bieżącego etapu rekordu, więc zmiana została odrzucona.",
     "transition_unavailable_from": "Niedostępne z etapu „{{from}}” dla Twojej roli",

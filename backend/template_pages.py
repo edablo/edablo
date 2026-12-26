@@ -20,7 +20,8 @@
 #     alerts     rules [{label, quiet, table, where, severity}]
 #     text       body
 #     image      file "{{file:name.jpg}}", alt
-#     timer      table, start, end, hours (a number field), on (the link: what one works on), on_where, note
+#     timer      table, start, end, hours (a number field), on (the link: what one works on), on_where, note,
+#                person (link to the people table: who made the entry)
 #     form       table, form (an id, or left out for the default form): filled in step by step
 #   view     {"as": "table", "cols": [...], "widths": {field: px}, "form": false,
 #             "selected": [{"label", "icon", "color", "set": {field: value}}]}   buttons for the rows
@@ -379,6 +380,8 @@ class Page:
                'durationFieldId': self.f(tk, w['hours']), 'durationUnit': 'hours', 'filters': self.where(tk, w.get('where')), **self.opens(tk)}
         if w.get('note'):
             out['noteFieldId'] = self.f(tk, w['note'])
+        if w.get('person'):
+            out['personFieldId'] = self.f(tk, w['person'])
         if w.get('on'):
             out['linkFieldId'] = self.f(tk, w['on'])
             if w.get('on_where'):

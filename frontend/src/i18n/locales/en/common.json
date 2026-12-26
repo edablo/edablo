@@ -144,6 +144,7 @@
     "not_unique": "Value must be unique; this value is already in use.",
     "file_not_allowed": "This file cannot be attached here. Upload it again, or attach it from a record you can open.",
     "read_only": "Managed by edablo — this field cannot be edited here.",
+    "own_person": "Only your own name can be entered here.",
     "transition_not_allowed": "Moving from “{{from}}” is not allowed for your role. Allowed from here: {{allowed}}.",
     "transition_unreadable": "Could not read this record's current stage, so the move was refused.",
     "transition_unavailable_from": "Unavailable from “{{from}}” for your role",

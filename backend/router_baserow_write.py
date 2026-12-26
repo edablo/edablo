@@ -30,7 +30,7 @@ from .baserow_rows_common import (_reject_hidden_write, _strip_blocked_row, _fie
 from .tenant_context import require_table_in_tenant, require_table_for_row_delete
 from .tenant_ids import request_int   # T2513
 from .audit import log_change, rekey_changes, log_changes_bulk, _actor as _audit_actor, audit_new_value as _audit_new_value   # T1429: a file logs what was STORED
-from . import write_jobs
+from . import timer_person as _timer, write_jobs   # T2628
 from . import import_match as _imp, row_exact as _exact   # T2433: modes + the key checks the preview shares
 from . import bulk_outcome as _bulk   # T2605
 from .channel_ctx import get_data_root_override, set_data_root_override, reset_data_root_override   # T1162
@@ -247,7 +247,7 @@ def create_table_row(
     # T1102: adding through a widget whose "Add row" AND "Create record" gates
     # both exclude the role is refused here, not only hidden there.
     _require_widget_op(current, pageId, widgetId, recordTableId=recordTableId, table_id=tid, ops=[('allowAddRow', 'allowAdd'), ('allowCreateRecord', 'allowAdd')])
-    return create_row_core(tid, body or {}, current, pageId, widgetId)
+    return create_row_core(tid, current=current, pageId=pageId, widgetId=widgetId, **_timer.entry(current, tid, pageId, widgetId, body or {}))   # T2628: a timer writes who made the entry
 
 
 def create_row_core(tid: int, body: dict, current: dict, pageId=None, widgetId=None, skip_edit_roles=False, write_gate=None):

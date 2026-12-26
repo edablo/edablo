@@ -543,13 +543,18 @@ def rows(today):
         text, kind, photo, fix = [(scratch, 'paint', 'fault-paint', again), (crack, 'wood', 'fault-crack', new), (loose, 'assembly', 'part-frame-wood', new), (size, 'size', 'part-seat', new)][i % 4] if 'upholster' not in ops else (seam, 'fabric', 'part-cushion', new)
         fault(text, ('old', k), 'check', kind, int(plan.jobs[job_at[('old', k), 'check']]['start'] // DAY_MIN), 'solved', photo, fix)
 
-    # ---- hours from the clock, of the person who looks: the job that is running and
-    # the last three that are done (their whole time comes from the clock)
-    own = [n for n, j in enumerate(jobs) if j['person'] == [0]]
-    last = sorted((n for n in own if jobs[n]['status'] == 'done'), key=lambda n: plan.jobs[n]['start'])[-3:]
-    clocked = [(n, plan.jobs[n]['start'], round(plan.jobs[n]['start'] + jobs[n]['actual'] * 60)) for n in last]
-    clocked += [(n, plan.jobs[n]['start'], NOW) for n in own if jobs[n]['status'] == 'running' and plan.jobs[n]['start'] < NOW]
-    times = [{'name': jobs[n]['name'], 'job': [n], 'start': at(a), 'end': at(b), 'hours': round((b - a) / 60, 2)} for n, a, b in clocked]
+    # ---- hours from the clock, each with the person who worked: of whoever looks the job that
+    # is running and the last three that are done, of the others their last job that is done
+    # (the whole time of these jobs comes from the clock)
+    clocked, last = [], []
+    for who in range(len(TEAM)):
+        own = [n for n, j in enumerate(jobs) if j['person'] == [who]]
+        done = sorted((n for n in own if jobs[n]['status'] == 'done'), key=lambda n: plan.jobs[n]['start'])[-1 if who else -3:]
+        last += done
+        clocked += [(n, plan.jobs[n]['start'], round(plan.jobs[n]['start'] + jobs[n]['actual'] * 60)) for n in done]
+        if not who:
+            clocked += [(n, plan.jobs[n]['start'], NOW) for n in own if jobs[n]['status'] == 'running' and plan.jobs[n]['start'] < NOW]
+    times = [{'name': jobs[n]['name'], 'job': [n], 'person': jobs[n]['person'], 'start': at(a), 'end': at(b), 'hours': round((b - a) / 60, 2)} for n, a, b in clocked]
     for n in last:
         jobs[n]['actual'] = 0
 

@@ -850,6 +850,9 @@ def validate_write(table_id, payload, tenant_id=None, row_id=None, roles=None,
             msg = _validate_field(cur, f, val, tid, row_id)
             if msg:
                 errors[fname] = msg
+        if not is_automation:   # T2628: nobody writes a time entry in somebody else's name
+            from .timer_person import foreign
+            errors.update({t: _err("own_person") for t in foreign(cur, tid, relevant, schema, current)})
         # T1756: the stage gate, after the per-field validators -- a value that is
         # not a legal option is a shape error, and answering "you may not move
         # there" about a stage that does not exist would be the wrong sentence.

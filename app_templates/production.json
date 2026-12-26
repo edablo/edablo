@@ -4045,6 +4045,28 @@
      }
     },
     {
+     "key": "person",
+     "name": {
+      "en": "Person",
+      "pl": "Osoba",
+      "de": "Person",
+      "es": "Persona",
+      "it": "Persona"
+     },
+     "type": "link_row",
+     "to": "people",
+     "reverse": {
+      "key": "times",
+      "name": {
+       "en": "Working time",
+       "pl": "Czas pracy",
+       "de": "Arbeitszeit",
+       "es": "Tiempo de trabajo",
+       "it": "Tempo di lavoro"
+      }
+     }
+    },
+    {
      "key": "start",
      "name": {
       "en": "Start",
@@ -4862,7 +4884,14 @@
          1
         ]
        ],
-       "note": "name"
+       "note": "name",
+       "person": "person",
+       "where": [
+        [
+         "person",
+         "me"
+        ]
+       ]
       }
      ]
     }
@@ -7394,6 +7423,7 @@
        "linked": "times",
        "columns": [
         "name",
+        "person",
         "start",
         "end",
         "hours"
@@ -8757,6 +8787,10 @@
        12
       ],
       [
+       "person",
+       12
+      ],
+      [
        "hours",
        12
       ],
@@ -9809,6 +9843,15 @@
        12
       ],
       [
+       "person",
+       12,
+       4,
+       {
+        "defaultMode": "dynamic",
+        "dynamicSource": "currentUser"
+       }
+      ],
+      [
        "hours",
        12
       ],
@@ -9915,7 +9958,16 @@
       ]
      ]
     },
-    "times": "edit",
+    "times": {
+     "edit": true,
+     "add": true,
+     "rows": [
+      [
+       "person",
+       "me"
+      ]
+     ]
+    },
     "quality": "edit",
     "needs": {
      "edit": [
@@ -9958,7 +10010,8 @@
      "hide": [
       "phone",
       "email",
-      "open_hours"
+      "open_hours",
+      "times"
      ]
     }
    }

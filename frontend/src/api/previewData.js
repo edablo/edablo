@@ -178,7 +178,7 @@ function _tableRouteRaw(table, rest, url, method, body) {
   }
   if (method === 'GET') { _unheld(method, url.pathname); return _json({ list: [], fields: {}, counts: {} }); }
   if (_writable) {
-    const w = previewWrite(_tables, table, rest, method, body, url);
+    const w = previewWrite(_tables, table, rest, method, _withPerson(table, rest, method, body, url), url);
     if (w) {
       if (w.tables.length) _writeListeners.forEach(fn => { try { fn(w.tables); } catch { /* a listener must not undo the change */ } });
       return _json(w.body, w.status);
@@ -240,6 +240,26 @@ function _findButton(node, id) {
   return null;
 }
 const _fieldOf = (table, key) => table.fields.find(f => String(f.id).replace(/^field_/, '') === String(key).replace(/^field_/, ''));
+// The made-up person as a value for `field`: their own row where it is a link (T2628).
+function _meFor(field) {
+  if (!_me || !/^Link/.test(field.uidt || '')) return _me || undefined;
+  const people = _tables[String(field.link_row_table_id)];
+  const row = people && people.rows.find(r => Object.values(r).includes(_me));
+  return row ? [row.id] : undefined;
+}
+function _findWidget(node, id) {
+  if (!node || typeof node !== 'object') return null;
+  if (!Array.isArray(node) && node.type && node.config && node.id === id) return node;
+  for (const v of Array.isArray(node) ? node : Object.values(node)) { const hit = _findWidget(v, id); if (hit) return hit; }
+  return null;
+}
+// T2628, twin of backend/timer_person.py: a row added by a timer gets who made it.
+function _withPerson(table, rest, method, body, url) {
+  if (rest !== 'rows' || method !== 'POST') return body;
+  const w = _findWidget(_pages, url.searchParams.get('widgetId'));
+  const field = w && w.type === 'timer' && w.config.personFieldId ? _fieldOf(table, w.config.personFieldId) : null;
+  return field ? { ...body, [field.title]: _meFor(field) } : body;
+}
 // {field id: value} -> {title: value} into `out`; false when the demo cannot set one of them.
 function _named(table, byId, row, out) {
   for (const [key, val] of Object.entries(byId || {})) {
@@ -324,7 +344,7 @@ function _submitForm(table, body) {
       const rid = Number(pctx.rowId);
       data[field.title] = rid > 0 && (pctx.tableId == null || String(field.link_row_table_id) === String(pctx.tableId)) ? [rid] : (data[field.title] || []);
     } else if (src === 'today' || src === 'now') data[field.title] = _dynamic({ mode: 'dynamic', src });
-    else if (src === 'currentUser') { if (_me) data[field.title] = _me; }
+    else if (src === 'currentUser') { if (_me) data[field.title] = _meFor(field); }
     else data[field.title] = cfg.defaultValue;
   }
   const w = previewWrite(_tables, table, 'rows', 'POST', data);

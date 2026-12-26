@@ -144,6 +144,7 @@
     "not_unique": "El valor debe ser único; ya está en uso.",
     "file_not_allowed": "Este archivo no se puede adjuntar aquí. Súbalo de nuevo o adjúntelo desde un registro que pueda abrir.",
     "read_only": "Gestionado por edablo: este campo no se puede editar aquí.",
+    "own_person": "Aquí solo puede indicarse a sí mismo.",
     "transition_not_allowed": "Tu rol no puede pasar desde «{{from}}». Desde aquí se permite: {{allowed}}.",
     "transition_unreadable": "No se pudo leer la etapa actual del registro, por lo que se rechazó el cambio.",
     "transition_unavailable_from": "No disponible desde «{{from}}» para tu rol",

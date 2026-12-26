@@ -104,6 +104,17 @@
             "link"
           ]
         },
+        "personFieldId": {
+          "type": "string",
+          "x-ref": "field",
+          "x-role": "the person",
+          "description": "Field filled with the signed-in person when an entry is added: a link to the People table of the workspace, or a user field.",
+          "x-pl": "Pole wypełniane zalogowaną osobą przy dodaniu wpisu: link do tabeli osób tej przestrzeni albo pole użytkownika.",
+          "x-fieldKinds": [
+            "link",
+            "user"
+          ]
+        },
         "linkFilter": {
           "x-use": "filter_tree",
           "x-table": "linked",

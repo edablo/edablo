@@ -237,7 +237,7 @@ _BOOL = {"Checkbox", "FormulaBoolean"}
 
 _KIND_WORDS = {"number": "number", "date": "date", "select": "select",
                "link": "link", "boolean": "checkbox", "text": "text",
-               "location": "Location"}
+               "location": "Location", "user": "user"}
 
 
 # A field described by its Baserow MODEL only (a fixture, an export) -- the
@@ -277,6 +277,8 @@ def field_kinds(field):
     out = {field_kind(field)}
     if (field or {}).get("location") is True:
         out.add("location")
+    if "Collaborator" in str((field or {}).get("uidt") or "") or (field or {}).get("model") == "multiplecollaboratorsfield":
+        out.add("user")        # T2628: a timer's person
     return out
 
 

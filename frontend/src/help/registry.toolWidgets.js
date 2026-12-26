@@ -84,6 +84,16 @@ export const TOOL_WIDGET_HELP = {
       'and formats itself; a Number column gets the unit chosen below (minutes, or hours with two decimals). ' +
       'The running entry is remembered in this browser until Stop, so a reload does not lose it.',
   },
+  'timer.person': {
+    kb: 'docs/manual/en/widgets/timer.md',
+    tone: 'info',
+    short: 'Saves who made the entry, so a role can be limited to its own times.',
+    long:
+      'When somebody starts the clock or adds an entry by hand, the signed-in person is written into this field. ' +
+      'The server does it, so nobody can clock time under another name with this timer. To limit a role to its ' +
+      'own entries, add a row rule on this table in Workspace > Roles: this field is the signed-in user. A role ' +
+      'with a row rule then cannot put another person into the field either. Entries from before stay as they are.',
+  },
   // T1376: NOT pivot.linkDimFilter. That entry warns that a failing linked
   // record drops the source row out of the aggregation and moves every total
   // with it -- here nothing is aggregated and no total exists. The only thing
