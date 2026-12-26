@@ -742,6 +742,58 @@ def part_g():
                     check("G %d %s in the %s, %s: %s" % (code, detail, where, "passes" if bad == 2 else "stays",
                           "tried again and saved" if bad == 2 else "the upload stops, never \"refused\""),
                           (got, waits) == (("saved", [3, 10]) if bad == 2 else (code, [3, 10, 30])), (got, waits))
+
+        # T2636: a new step and a new automation wait too, and are never made twice
+        def server(method, part, code, detail, times, before):
+            """Answers `code` `times` times to one kind of request. `before`: nothing was written then."""
+            made, left = [], [times]
+            def br(path, m="GET", body=None, **k):
+                if m == method and part in path and left[0] > 0:
+                    left[0] -= 1
+                    if not before:
+                        made.append((m, path))
+                    raise cio.HTTPException(code, detail)
+                made.append((m, path))
+                return {"id": 500 + len(made), "name": "x", "service": {"type": "http_request"}}
+            return br, made
+        keep_more = (ra._materialize_email_node, ra._aig.owner_recipient_ids)
+        ra._aig.owner_recipient_ids = lambda tenant, ws: [1]
+        filled = []
+        def fill(res, tenant, wf, node, current, name):
+            cio._br_j("/api/automation/node/%d/" % node["id"], "PATCH", {})
+            filled.append(node["id"])
+            return node
+        ra._materialize_email_node = fill
+        steps, flows_ = "/api/automation/workflow/7/nodes/", "/api/automation/285/workflows/"
+        try:
+            for what, method, part, code, detail, times, before, want, posts in (
+                    ("step", "POST", "nodes", 423, "maintenance", 2, True, "made", 1),
+                    ("step", "POST", "nodes", 502, "Baserow 429: throttled", 2, True, "made", 1),
+                    ("step", "POST", "nodes", 423, "maintenance", 9, True, 423, 0),
+                    ("step", "POST", "nodes", 502, "Baserow did not answer within 150 s", 9, False, 502, 1),
+                    ("step", "POST", "nodes", 502, "Baserow 500: internal server error", 9, False, 502, 1),
+                    ("mail step", "PATCH", "node/", 423, "maintenance", 2, True, "made", 1),
+                    ("automation", "POST", "workflows", 423, "maintenance", 2, True, "made", 1),
+                    ("automation", "POST", "workflows", 502, "Baserow 429: throttled", 2, True, "made", 1),
+                    ("automation", "POST", "workflows", 502, "Baserow did not answer within 150 s", 9, False, 502, 1),
+                    ("automation", "PATCH", "workflows", 423, "maintenance", 2, True, "made", 1),
+                    ("automation", "PATCH", "workflows", 423, "maintenance", 9, True, "made", 1)):
+                br, made = server(method, part, code, detail, times, before)
+                cio._br_j = br
+                filled[:] = []
+                try:
+                    if what == "automation":
+                        ops.create_automation("New")
+                    else:
+                        ops.add_step(7, cai.MAIL if what == "mail step" else "http_request", 1)
+                    got = "made"
+                except cio.HTTPException as e:
+                    got = e.status_code
+                n = made.count(("POST", flows_ if what == "automation" else steps))
+                check("G a new %s, %s answered %d times with %d %s: %s, written %d time(s)" % (what, method, times, code, detail[:12], want, posts),
+                      got == want and n == posts and len(filled) == (what == "mail step"), (got, made, filled))
+        finally:
+            ra._materialize_email_node, ra._aig.owner_recipient_ids = keep_more
         cio._br_j = ato._br_j
         ra.checked_service = checked
         seen[:] = seen[:1]
@@ -752,6 +804,30 @@ def part_g():
             check("G an address the guard refuses raises Refused", False)
         except cio.Refused:
             check("G an address the guard refuses raises Refused, and nothing is written", len(sent) == n)
+        # T2636: the reason of a refusal is a sentence, whatever shape it came in
+        from backend.baserow_admin import _humanize_br_error as human
+        told = "The field with ID 39854 is not related to the given table."
+        for detail, want in (
+                (human(json.dumps([told])), told), (human(json.dumps({"error": "ERROR_X", "detail": told})), told),
+                (human('{"error":"ERROR_REQUEST_BODY_VALIDATION","detail":{"name":[{"error":"May not be blank.","code":"blank"}]}}'), "name: May not be blank."),
+                (told, told), ({"code": "confirm_name"}, "the setting was not accepted (confirm name)"),
+                ({"code": "x", "message": told}, told), ([told, told], told), ("", "the setting was not accepted"), ({}, "the setting was not accepted"),
+                ("[not a list", "[not a list")):
+            def no(*a, **k):
+                raise cio.HTTPException(422, detail)
+            cio._br_j, ra.checked_service, got = no, (lambda *a, **k: {}), []
+            for way in (lambda: ops.save_step(7, 75, {}), lambda: ops.create_field(1, {})):
+                try:
+                    way()
+                except cio.Refused as e:
+                    got.append(str(e))
+            cio._br_j, ra.checked_service = (lambda *a, **k: {}), no
+            try:
+                ops.save_step(7, 75, {})
+            except cio.Refused as e:
+                got.append(str(e))
+            check("G a refusal reads: %s" % want, got == [want] * 3, got)
+        cio._br_j, ra.checked_service = ato._br_j, checked
         check("G the upload has no way to publish or to switch on", not [m for m in dir(ops) if not m.startswith("_") and ("publish" in m or "state" in m or "test" in m)])
     finally:
         ra._resolve, ra._assert_wf_in_tenant, ra.checked_service, ato._br_j, cio.tenant_app_ids = keep
