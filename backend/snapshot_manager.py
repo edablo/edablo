@@ -309,10 +309,13 @@ class _Savepoint:
         return False
 
 
-def _copy_tenant_into_schema(cur, tenant_id, app_ids, schema, data_root=None, whole=False):
+def _copy_tenant_into_schema(cur, tenant_id, app_ids, schema, data_root=None, whole=False,
+                             flows=None):
     """Freeze every table the tenant owns into `schema`. Caller owns the
     transaction — the whole copy must be one, so cross-base state stays
     self-consistent (T38-S6, T31 wątek 1). Returns (tables_copied, size_bytes).
+    `flows`: the automations, read by the caller before the transaction (T2636) --
+    nothing in here may wait for another server.
 
     Single source of the copy logic for both entry points: the synchronous
     create_snapshot (scheduler, no HTTP client waiting) and the threaded job
@@ -417,13 +420,24 @@ def _copy_tenant_into_schema(cur, tenant_id, app_ids, schema, data_root=None, wh
     from . import copy_freeze
     try:
         with _Savepoint(cur):
-            copy_freeze.freeze(cur, schema, tenant_id, data_root)
+            copy_freeze.freeze(cur, schema, tenant_id, data_root, flows)
     except Exception as e:
         swallow("snapshot_manager.copy_freeze", tenant=tenant_id, schema=schema, whole=whole)
         if whole:
             from .copy_package import CopyError
             raise CopyError("The pages and settings could not be read, so no copy was made. Try again later.") from e
+    if whole and not copy_freeze.has_automations(cur, schema):      # T2632: a copy promises them too
+        raise _no_automations()
     return copied, _schema_size_bytes(cur, schema)
+
+
+def _no_automations(which=""):
+    """T2636: one automation that cannot be read stops every copy, so the owner is told which."""
+    from .copy_package import CopyError
+    if which:
+        return CopyError("The automation %s could not be read, so no copy was made. Try again later. If it happens "
+                         "again, open this automation in Workspace > Automations and repair or delete it." % which)
+    return CopyError("The automations could not be read, so no copy was made. Try again later.")
 
 
 def _plan_snapshot(tenant_id):
@@ -451,6 +465,11 @@ def create_snapshot(tenant_id, label, actor, auto=False, kind="snapshot", data_r
     copy to download: not listed, not browsable, not pruned, deleted by its job."""
     app_ids, schema = _plan_snapshot(tenant_id)
     app_id = app_ids[0]
+    from . import copy_freeze
+    # T2636: over HTTP, so before the transaction. A copy promises all of them and may take its time.
+    flows, unread = copy_freeze.read_automations(tenant_id, None if kind == "copy" else copy_freeze.READ_LIMIT)
+    if flows is None and kind == "copy":
+        raise _no_automations(unread)
 
     conn = _conn()
     try:
@@ -458,7 +477,7 @@ def create_snapshot(tenant_id, label, actor, auto=False, kind="snapshot", data_r
         with conn.cursor() as cur:
             _ensure_registry(cur)
             copied, size = _copy_tenant_into_schema(cur, tenant_id, app_ids, schema, data_root,
-                                                    whole=kind == "copy")
+                                                    whole=kind == "copy", flows=flows)
             cur.execute(
                 "INSERT INTO panel.snapshots "
                 "(tenant_id, schema_name, label, created_by, app_id, table_count, size_bytes, status, auto, kind) "
@@ -557,11 +576,13 @@ def _run_snapshot_job(snap_id, tenant_id, app_ids, schema, data_root=None):
     """Thread body for start_snapshot. Never raises into the caller: the
     outcome is written to the registry row, which is the only thing the UI
     watches."""
+    from . import copy_freeze
+    flows, _unread = copy_freeze.read_automations(tenant_id)     # T2636: over HTTP, so before the transaction
     conn = _conn()
     try:
         conn.autocommit = False
         with conn.cursor() as cur:
-            copied, size = _copy_tenant_into_schema(cur, tenant_id, app_ids, schema, data_root)
+            copied, size = _copy_tenant_into_schema(cur, tenant_id, app_ids, schema, data_root, flows=flows)
             cur.execute(
                 "UPDATE panel.snapshots SET status='ready', table_count=%s, size_bytes=%s "
                 "WHERE id=%s",

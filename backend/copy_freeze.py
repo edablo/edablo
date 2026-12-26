@@ -6,6 +6,9 @@ had no pages, menu, record layouts or settings in it. From now on they are store
 the snapshot's own schema, in one table `edablo_files (path, content)`: written in the
 same transaction as the rows, gone with the same DROP SCHEMA, never a file on the disk.
 
+T2632: the automations too (copy_automations.py), read through Baserow's API just before
+the transaction opens (T2636) and stored without keys, tokens, passwords and trigger addresses.
+
 ALLOWLIST, not a list of what to leave out: a new file or folder of a company stays
 out until somebody adds it here. `tenant_settings/ai.json`, passwords, tokens, keys,
 2FA, public links and publish history are out on purpose.
@@ -15,6 +18,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import time
 
 from psycopg2 import sql
 
@@ -89,8 +93,9 @@ def panel_records(cur, tenant_id):
         "active"), tenant_id))
 
 
-def freeze(cur, schema, tenant_id, data_root=None):
+def freeze(cur, schema, tenant_id, data_root=None, flows=None):
     """Write the files into `schema`, in the caller's transaction. -> how many.
+    `flows` is what read_automations() gave BEFORE that transaction was opened.
     `data_root` is the company's folder; a background thread has to be told, because
     the beta channel's choice of folder lives in the request."""
     if data_root is None:
@@ -111,13 +116,63 @@ def freeze(cur, schema, tenant_id, data_root=None):
     for path, content in panel_records(cur, tenant_id):
         cur.execute(put, (path, content))
         n += 1
+    for path, content in flows or ():
+        cur.execute(put, (path, content))
+        n += 1
     return n
+
+
+READ_LIMIT = 60       # seconds
+
+
+def read_automations(tenant_id, limit=None):
+    """([(path, bytes)] of the automations, already without their secrets, ""), or (None, the
+    name of the one that could not be read, "" when none of them could).
+
+    T2636: called BEFORE the snapshot's transaction opens. They come over HTTP, two calls
+    for each automation, and that transaction holds a lock on every table of the company
+    until it ends: a Baserow that is slow to answer must not hold them.
+
+    T2632: all of them or none. A snapshot that holds them says so with
+    automations/index.json, and only then. Baserow not answering must not cost the snapshot
+    its rows and pages, so the failure is reported and the snapshot says "no automations"
+    (a copy to download refuses: snapshot_manager).
+
+    `limit` (seconds, looked at after each automation) is for the snapshots somebody waits
+    for: before a restore, an Undo or a conversion, and those of the schedule."""
+    try:
+        out, start = [], time.monotonic()
+        for item in automation_files(tenant_id):
+            out.append(item)
+            if limit and time.monotonic() - start > limit:
+                raise TimeoutError("the automations took longer than %d s" % limit)
+        return out, ""
+    except Exception as e:  # noqa: BLE001 -- reported; the snapshot is honest about what it lacks
+        from .observability.swallow import swallow
+        from .copy_automations import Unreadable
+        swallow("copy_freeze.automations", exc=e, tenant=tenant_id)
+        return None, str(e) if isinstance(e, Unreadable) else ""
+
+
+def automation_files(tenant_id):
+    """(path, bytes) of the company's automations. A name of this module, so a test without
+    a Baserow puts its own in."""
+    from .copy_automations import of_company
+    return of_company(tenant_id)
 
 
 def has_files(cur, schema):
     """False for a snapshot taken before T2436: it holds data only."""
     cur.execute("SELECT 1 FROM information_schema.tables WHERE table_schema = %s AND table_name = %s",
                 (schema, FILES_TABLE))
+    return cur.fetchone() is not None
+
+
+def has_automations(cur, schema):
+    """False for a snapshot taken before T2632: it does not hold the automations."""
+    if not has_files(cur, schema):
+        return False
+    cur.execute(sql.SQL("SELECT 1 FROM {} WHERE path = 'automations/index.json'").format(sql.Identifier(schema, FILES_TABLE)))
     return cur.fetchone() is not None
 
 

@@ -20,6 +20,11 @@ import {
 import { apiGet, apiPost, getActiveSnapshot, enterSnapshot, exitSnapshot } from "../api/client";
 const WHITE_ON_STATUS = '#fff'; // edablo-lint-allow-literal (white text on status colours, correct in both themes)
 
+// T2636: a restore and an Undo first keep the present state in a snapshot (tables, pages,
+// every automation), which takes longer than the 15 s of an ordinary request. The same limit
+// as on the Snapshots page; a "timed out" here invited a second restore while the first ran.
+const LONG = { timeoutMs: 600_000, noOfflineReport: true };
+
 // Server-side step names -> what the owner is actually waiting for. Unknown
 // phases fall through to the raw value rather than to silence: a step this
 // build has not heard of is still more informative than a spinner alone.
@@ -215,7 +220,7 @@ export default function RecoveryTab({ user, P }) {
     try {
       const res = await apiPost("/api/recovery/restore-rows", {
         snap_schema: pickSchema, table_id: pickTable.id, row_ids: Array.from(sel),
-      });
+      }, LONG);
       setFlash(`Restored ${res.restored} row(s) to live — ${res.inserted} re-added, ${res.updated} updated.${linkFlash(res)} Undo available below.`);
       setSel(new Set()); setConfirmRestore(false);
       await loadAll();
@@ -230,7 +235,7 @@ export default function RecoveryTab({ user, P }) {
     setUndoConfirm(null);
     setErr("");
     try {
-      await apiPost("/api/recovery/undo", { restore_id: id });
+      await apiPost("/api/recovery/undo", { restore_id: id }, LONG);
       await loadAll();
       if (pickTable) { refreshDiff(pickTable); loadRows(pickTable, onlyFilter); }
     } catch (e) { setErr(e?.message || "Undo failed"); }
@@ -242,7 +247,7 @@ export default function RecoveryTab({ user, P }) {
     try {
       const res = await apiPost("/api/recovery/restore-table", {
         snap_schema: pickSchema, table_id: pickTable.id,
-      });
+      }, LONG);
       setFlash(`Table replaced from backup — ${res.inserted} re-added, ${res.updated} updated, ${res.deleted} deleted.${linkFlash(res)} Undo available below.`);
       setConfirmTable(false); setSel(new Set());
       await loadAll();
@@ -311,7 +316,7 @@ export default function RecoveryTab({ user, P }) {
     try {
       const res = await apiPost("/api/recovery/restore-tenant", {
         snap_schema: pickSchema, confirm: tenantConfirm,
-      });
+      }, LONG);
       setTenantOpen(false); setTenantConfirm("");
       setFlash(`Workspace rewound to this point — ${res.touched} of ${res.tables} table(s) changed `
         + `(${res.inserted} re-added, ${res.updated} updated, ${res.deleted} deleted).${linkFlash(res)} Undo available below.`);
@@ -708,6 +713,9 @@ export default function RecoveryTab({ user, P }) {
   );
 }
 
+// T2634: the name of the table; the number only when the table no longer exists.
+function tableLabel(r) { return r.table_name ? `"${r.table_name}"` : r.table_id; }
+
 // T2417: "Recent restores" of the Recovery screen. The first Undo click says
 // what this Undo removes (a whole-table or workspace Undo also drops rows
 // created after the restore); the second one runs it.
@@ -733,8 +741,8 @@ function RecentRestores({ restores, P, muted, undoConfirm, onUndo }) {
                 : r.mode === "tenant"
                 ? `Rewound entire workspace (${r.row_count} row(s) changed)`
                 : r.mode === "table"
-                ? `Replaced table ${r.table_id} from backup (${r.inserted} re-added, ${r.updated} updated, ${r.deleted} deleted)`
-                : `Restored ${r.row_count} row(s) to table ${r.table_id}`}
+                ? `Replaced table ${tableLabel(r)} from backup (${r.inserted} re-added, ${r.updated} updated, ${r.deleted} deleted)`
+                : `Restored ${r.row_count} row(s) to table ${tableLabel(r)}`}
               <span style={{ color: muted }}> · {fmtDate(r.created_at)}</span>
               {r.undone && <span className="ml-1" style={{ color: muted }}>· undone</span>}
               {undoConfirm === r.id && (
