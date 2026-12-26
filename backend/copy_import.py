@@ -2,7 +2,7 @@
 """T2436 stage 3 -- put a copy (copy_package) back: into an empty company or next to
 what a company already has.
 
-IT ONLY ADDS. Tables are always new ones, a page that already exists is not written over,
+IT ONLY ADDS. Tables and automations are always new ones (automations come in switched off, T2632), a page that already exists is not written over,
 and the menu, the draft and the access rules get entries for the new things only. So undo
 means "remove what this upload made" and nothing a person did meanwhile is touched.
 
@@ -21,6 +21,7 @@ import os
 import re
 import zipfile
 
+from .copy_automations import _FILE as AUTOMATION_FILE
 from .copy_package import FORMAT, CopyError
 
 MAX_ENTRY = 64 * 1024 * 1024            # one settings or page file
@@ -140,7 +141,14 @@ class Package:
     def preview(self):
         m = self.manifest
         need = self.attachments()
+        flows = self.optional("automations/index.json", None)
+        flows = flows.get("automations") if isinstance(flows, dict) and flows.get("included") else None
         return {"company": m.get("tenant"), "made_at": m.get("snapshot_at"), "tables": len(self.tables),
+                # None: the copy holds none. Counted the way the upload reads them, so a
+                # made-up entry in the index is not promised.
+                "automations": len({a["file"] for a in flows if isinstance(a, dict) and isinstance(a.get("file"), str)
+                                    and AUTOMATION_FILE.fullmatch(a["file"]) and a["file"] in self.entries})
+                if isinstance(flows, list) else None,
                 "rows": sum(t["rows"] for t in self.listed.values()), "pages": len(self.pages()),
                 "interfaces": bool(m.get("interfaces_included")), "attachments": len(need),
                 "attachments_missing": sorted(n for n in need if "files/" + n not in self.entries)}
@@ -272,7 +280,7 @@ class Importer:
         self.notes.append({"what": what, "where": where})
 
     def run(self):
-        for k in ("tables", "files", "sections", "look"):
+        for k in ("tables", "files", "sections", "look", "automations"):
             self.j.setdefault(k, [])
         self._tables()
         self._links()
@@ -288,7 +296,16 @@ class Importer:
             self.note("settings_kept")
         self._comments()
         self._people()
-        return {**self.done, "notes": self.notes[:MAX_LISTED], "more": max(0, len(self.notes) - MAX_LISTED)}
+        flows = self._automations()
+        return {**self.done, "automations": flows, "notes": self.notes[:MAX_LISTED],
+                "more": max(0, len(self.notes) - MAX_LISTED)}
+
+    def _automations(self):
+        """T2632, last: every table, field and option has its new number by now. They come in
+        switched off and unpublished (copy_automations_import)."""
+        from .copy_automations_import import Installer
+        return Installer(self.pkg, self.ops, self.ids, self.j, save=self._save, label=self.label, note=self.note,
+                         progress=self.progress).run()
 
     # tables and fields ----------------------------------------------------
     def _tables(self):
@@ -730,6 +747,8 @@ def undo(journal, ops, root):
             fn()
         except Exception as e:  # noqa: BLE001 -- named in the result; the rest is still attempted
             left.append("%s (%s)" % (what, type(e).__name__))
+    from .copy_automations_import import undo as undo_automations
+    left += undo_automations(journal, ops)          # first: they point at the tables below
     if journal.get("sections"):
         attempt("menu", lambda: ops.remove_sections(root, journal["sections"], journal.get("look") or []))
     for rel in journal.get("files") or []:
