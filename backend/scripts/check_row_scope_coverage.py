@@ -164,11 +164,10 @@ REGISTER = {
         "tenant-scoped, and it returns counts and a timestamp per login, never "
         "a row id or a field value.",
     "backend/router_trash_api.py":
-        "T2147: restore-from-trash. It reads the audit log to answer 'did THIS "
-        "actor delete this row in the last 24 h' (a boolean) and to re-insert a "
-        "purged row from its delete snapshot; the snapshot goes back into the "
-        "table, not to the caller. A row the caller deleted themselves is one "
-        "they could address when they deleted it (DELETE runs the boundary).",
+        "T2147: restore-from-trash. It reads the audit log to re-insert a purged "
+        "row from its delete snapshot (owner only); the snapshot goes back into "
+        "the table, not to the caller. Who may see or restore a deleted row is "
+        "asked in deleted_rows.py (T2629), which is SCOPED.",
     "backend/filters_sql.py":
         "the WHERE compiler. It emits SQL and executes nothing against a row "
         "table; row_scope is built ON it, so a dependency the other way would "
@@ -220,7 +219,9 @@ REGISTER = {
     "backend/router_recordform.py":
         "existence check on a link target before a WRITE.",
     "backend/router_trash_api.py":
-        "un-trashes a row by id; a write, and owner/designer-gated.",
+        "checks that a row is not alive before the owner's re-insert (T2577); the "
+        "list and the restore run through deleted_rows.py, which is SCOPED.",
+    "backend/deleted_rows.py": None,   # T2629: rule() asks row_scope_where of the trashed row
     "backend/router_rawdata_convert.py":
         "Raw Data field conversion -- the builder surface (owner or the "
         "designer capability), deliberately outside the per-role row boundary: "

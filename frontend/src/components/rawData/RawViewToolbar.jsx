@@ -10,6 +10,7 @@ import ViewTabsBar from '../widgetConfig/ViewTabsBar';
 import { NAV_ICONS } from '../widgetConfig/navConfig';
 import { AlignJustify, Highlighter, Search, X, FileUp } from 'lucide-react';
 import TrashedFieldsButton from './TrashedFieldsButton';
+import TrashedRowsButton from './TrashedRowsButton';
 
 // View-settings sections surfaced as separate toolbar-style ICON buttons
 // (icon-only, consistent with WCP via NAV_ICONS + the table toolbar). Columns/
@@ -122,6 +123,7 @@ export default function RawViewToolbar({
                         trash entry is still pending; sits with Import because
                         both are data actions, not view settings. */}
                     <TrashedFieldsButton tableId={tableId} />
+                    <TrashedRowsButton tableId={tableId} />
                   </div>
                   {saveErr && <span className="text-xs text-red-500 flex-shrink-0">Save failed</span>}
                 </div>

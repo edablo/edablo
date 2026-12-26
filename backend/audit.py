@@ -372,6 +372,13 @@ def _with_provenance(changes, source):
     return _stamp_provenance(changes), ("ai" if source == "panel" else source)
 
 
+def write_source(current):
+    """T2629: the `source` of a write that came in with a personal token (n8n, a script):
+    'token'. An AI proposal applied through a token stays 'ai' (_with_provenance)."""
+    pat = ((current or {}).get("session") or {}).get("pat") if isinstance(current, dict) else None
+    return "token" if pat and not get_provenance() else "panel"
+
+
 def log_change(action, table_id, row_id, changes, current=None, source="panel"):
     """Insert one append-only audit row. Swallows all errors (fail-open)."""
     _check_action(action)

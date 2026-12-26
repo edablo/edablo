@@ -603,29 +603,32 @@ export const bulkDeleteBrRows = async (tableId, ids, pageId = null, widgetId = n
   return { deleted, errors, deletedIds, failedIds };
 };
 
-/** Restore rows from Baserow trash -- the undo/redo half of every mass row op.
+/** Restore rows from Baserow trash -- the undo/redo half of every mass row op, and the
+ *  "Recently deleted records" list (T2629).
  *
- *  Serialised in small waves rather than Promise.all(ids.map(...)): one POST per
- *  row fired at once puts everything past the browser's ~6-connection-per-host
- *  cap into a queue where each request's timeout runs from CALL time, so the
- *  tail aborts unsent. That is the exact failure bulk duplicate already hit
- *  (rows 7+ dying as 'Duplicate failed') before it became a single request --
- *  undoing a 431-row delete walked straight back into it. */
-export const restoreBrRows = async (tableId, ids, { onProgress, concurrency = 6 } = {}) => {
+ *  One request per <=200 rows. It used to be one request per ROW: a record of a bulk
+ *  delete then came back without its trash entry being touched, and on a wide table every
+ *  single restore recalculates the formulas (T1000: seconds per call, not per row).
+ *  Never throws: a chunk that fails must not abort the others, because an undo that gives
+ *  up entirely over one row fails at exactly the moment it is most needed.
+ *  -> { restored, failed: [ids], deadLinks: [{field, links}], error } */
+export const restoreBrRows = async (tableId, ids, { onProgress } = {}) => {
   const all = Array.from(ids ?? []);
-  const failed = [];
-  for (let i = 0; i < all.length; i += concurrency) {
-    // allSettled, not all: one row that cannot be restored -- already restored
-    // by someone else, or never actually deleted after a partial failure -- must
-    // not abort the other 400. An undo that gives up entirely because one row
-    // was awkward fails at exactly the moment it is most needed.
-    const wave = all.slice(i, i + concurrency);
-    const res = await Promise.allSettled(wave.map(
-      rowId => apiPost('/api/trash/restore', { table_id: tableId, row_id: rowId })));
-    res.forEach((r, k) => { if (r.status === 'rejected') failed.push(wave[k]); });
-    onProgress?.(Math.min(i + concurrency, all.length), all.length);
+  const failed = [], dead = new Map();
+  let error = null;
+  for (let i = 0; i < all.length; i += BR_BATCH_MAX) {
+    const chunk = all.slice(i, i + BR_BATCH_MAX);
+    try {
+      const r = await apiPost('/api/trash/restore-rows', { table_id: tableId, row_ids: chunk }, { timeoutMs: 180_000, noOfflineReport: true });
+      failed.push(...(r?.failed ?? []));
+      (r?.dead_links ?? []).forEach(l => dead.set(l.field, (dead.get(l.field) || 0) + l.links));
+    } catch (e) {
+      failed.push(...chunk);
+      error = e?.message || null;
+    }
+    onProgress?.(Math.min(i + BR_BATCH_MAX, all.length), all.length);
   }
-  return { restored: all.length - failed.length, failed };
+  return { restored: all.length - failed.length, failed, deadLinks: [...dead].map(([field, links]) => ({ field, links })), error };
 };
 
 /** Batch cell writes: ONE request for a whole fill / paste / undo-redo set.

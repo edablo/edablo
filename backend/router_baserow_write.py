@@ -29,7 +29,7 @@ from .baserow_rows_common import (_reject_hidden_write, _strip_blocked_row, _fie
                                   _bulk_failure_status)   # T1292; moved there in T2315 (file-size cap)
 from .tenant_context import require_table_in_tenant, require_table_for_row_delete
 from .tenant_ids import request_int   # T2513
-from .audit import log_change, rekey_changes, log_changes_bulk, _actor as _audit_actor, audit_new_value as _audit_new_value   # T1429: a file logs what was STORED
+from .audit import log_change, rekey_changes, log_changes_bulk, write_source, _actor as _audit_actor, audit_new_value as _audit_new_value   # T1429: a file logs what was STORED
 from . import timer_person as _timer, write_jobs   # T2628
 from . import import_match as _imp, row_exact as _exact   # T2433: modes + the key checks the preview shares
 from . import bulk_outcome as _bulk   # T2605
@@ -527,7 +527,7 @@ def delete_table_row(
     _old = (_snap or {}).get(row_id, {})
     _br_as_user(current, f"/api/database/rows/table/{tid}/{row_id}/", "DELETE")
     try:
-        log_change("delete", tid, row_id, {"row": _old}, current)  # T85: field_<id>-keyed like bulk-delete
+        log_change("delete", tid, row_id, {"row": _old}, current, source=write_source(current))  # T85: field_<id>-keyed like bulk-delete
     except Exception as _ae:
         print(f"[AUDIT] delete log skipped: {_ae}")
     return JSONResponse({"deleted": True, "id": row_id})
@@ -641,7 +641,7 @@ def _run_bulk_delete(tid, ids, current, on_progress=None, should_stop=None):
                 # T1116 S2: one transaction per chunk, not one per row.
                 log_changes_bulk("delete", tid, chunk,
                                  {rid: {"row": olds.get(rid, {})} for rid in chunk},
-                                 current)  # T85: field_<id>-keyed
+                                 current, source=write_source(current))  # T85: field_<id>-keyed
             except Exception as e:
                 errors.append({"ids": chunk, "error": bulk_error_text(e, "router_baserow_write.bulk")})
             if on_progress:

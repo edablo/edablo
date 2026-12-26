@@ -98,8 +98,10 @@ EXEMPT = {
     ('backend/router_actions.py', 'POST /api/actions/run'):
         _VIA_READ + '; delete and set-values write nothing here -- the client runs the ordinary row routes',
     ('backend/router_trash_api.py', 'POST /api/trash/restore'):
-        'owner, or the person whose OWN delete is undone within 24 h; the table reach, the delete right and '
-        'the row rule are asked of the trashed row BEFORE the restore (_require_restorable, T2412, T2462)',
+        'owner or designer, or the person whose OWN delete is undone within 24 h; the table reach, the delete '
+        'right and the row rule are asked of the trashed row BEFORE the restore (deleted_rows.judge, T2412, T2462, T2629)',
+    ('backend/router_trash_api.py', 'POST /api/trash/restore-rows'):
+        'the same rule for several rows at once (deleted_rows.judge, T2629): only a row that passes it is restored',
     ('backend/router_automation_keys.py', 'POST /api/automation/public-links'):
         'an automation key, not a person: it has no role and no row rule (T852)',
     ('backend/router_public_form.py', 'GET /api/public-form/{token}'):
