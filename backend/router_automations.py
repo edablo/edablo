@@ -133,17 +133,12 @@ def _resolve_locked(key: str) -> dict:
                       "init_with_data": False})
     auto_id = int(auto.get("id"))
     # ensure a local_baserow integration exists (it auto-discovers the tenant DB)
-    integs = _br_j(f"/api/application/{auto_id}/integrations/")
-    integ = None
-    for i in (integs if isinstance(integs, list) else []):
-        if i.get("type") == "local_baserow":
-            integ = i
-            break
-    if integ is None:
-        integ = _br_j(f"/api/application/{auto_id}/integrations/", "POST",
-                      {"type": "local_baserow", "name": _INTEGRATION_NAME})
+    integ_id = _aig.find(_br_j, auto_id, "local_baserow")   # T2635
+    if integ_id is None:
+        integ_id = _br_j(f"/api/application/{auto_id}/integrations/", "POST",
+                         {"type": "local_baserow", "name": _INTEGRATION_NAME}).get("id")
     res = {"app_id": auto_id,
-           "integration_id": integ.get("id"),
+           "integration_id": integ_id,
            "workspace_id": int(ws_id)}
     _RESOLVE_CACHE[key] = res
     return res
@@ -160,12 +155,7 @@ def _wf_bot_integration(res, tenant_id, wf_id, wf_name):
     silently undo it."""
     uid = _bid.ensure_automation_bot(tenant_id, res["workspace_id"], wf_id, wf_name)
     integ_name = f"wf:{int(wf_id)}"
-    iid = None
-    integs = _br_j(f"/api/application/{res['app_id']}/integrations/")
-    for i in (integs if isinstance(integs, list) else []):
-        if i.get("type") == "local_baserow" and i.get("name") == integ_name:
-            iid = i.get("id")
-            break
+    iid = _aig.find(_br_j, res["app_id"], "local_baserow", integ_name)   # T2635: one row, not Baserow's list
     if iid is None:
         integ = _br_j(f"/api/application/{res['app_id']}/integrations/", "POST",
                       {"type": "local_baserow", "name": integ_name})
@@ -531,8 +521,8 @@ def create_node(wf_id: int, req: CreateNodeReq,
     return node
 
 
-def checked_service(res, tenant, wf, wf_id, node_id, service) -> dict:
-    """The settings of a step after every guard, ready to be saved. Also for app templates (T2593)."""
+def checked_service(res, tenant, wf, wf_id, node_id, service, bot=None) -> dict:
+    """The settings of a step after every guard, ready to be saved. Also for app templates (T2593); `bot`: T2632, the workflow's integration asked once, not per step."""
     service = _arr.repair_service(service, wf, lambda: _br_j(f"/api/automation/workflow/{wf_id}/nodes/"))   # T2489, T2495
     _guard_service_table(service, tenant)   # isolation: table must be ours
     _atg.refuse_machine_target(service, tenant, wf_id, node_id)   # T2459: no writes to the registry
@@ -542,7 +532,7 @@ def checked_service(res, tenant, wf, wf_id, node_id, service) -> dict:
     out = dict(service)
     # T206: every service write runs under THIS workflow's bot integration; T2438: a
     # failure refuses the write (503), the client's integration_id never reaches Baserow.
-    out["integration_id"] = _aig.pin_step(_br_j, service, _wf_bot_integration, res, tenant, wf_id, wf.get("name"))   # T1760: AI step
+    out["integration_id"] = _aig.pin_step(_br_j, service, bot or _wf_bot_integration, res, tenant, wf_id, wf.get("name"))   # T1760: AI step
     _aim.fill_model(_br_j, res, out)   # T2494: "server default" is a real provider and model
     return out
 
