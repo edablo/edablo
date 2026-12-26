@@ -44,7 +44,6 @@ import { useAuth }                           from '../context/AuthContext';
 import useCarryIntoDesigner, { leaveRawData } from '../hooks/useCarryIntoDesigner';   // T1765, T2018
 import { apiGet, apiPost } from '../api/client';   // T1479: apiPatch left with the rename
 import { Sentry }                            from '../observability/sentry';   // stuck-schema telemetry (2026-07-03)
-import { getRecordLayouts, getRecordForms } from '../api/builder';   // T1479: the base clone/detach calls left with useRawAdminOps
 import useRawAccess                          from '../hooks/useRawAccess';
 import useFieldIssues, { useIssueCounts }    from '../hooks/useFieldIssues';   // T972: the shared tenant health scan
 import ViewRouter                            from '../widgets/ViewRouter';
@@ -61,6 +60,7 @@ import RawTablesSidebar                      from '../components/rawData/RawTabl
 import RawViewToolbar                        from '../components/rawData/RawViewToolbar';
 import useRawAdminOps                       from './rawData/useRawAdminOps';   // T1479: table/base admin actions + the seven states only they touch
 import useRawDataOverlays                   from './rawData/useRawDataOverlays';   // T1562: which floating surface is open, and its anchor
+import { useRawTabCounts }                    from './rawData/useRawTabCounts';   // T2633
 import { applyEnvelopePatch }                from '../components/widgetConfig/envelopeMachinery';
 import { Database, Workflow, SlidersHorizontal, AlertTriangle, BellRing } from 'lucide-react';
 import { arrayMove } from '@dnd-kit/sortable';
@@ -117,7 +117,6 @@ export default function RawDataPage() {
   const [schemaErr, setSchemaErr] = useState(null);
   const [schemaVer, setSchemaVer] = useState(0);       // bumped on edablo:schema-changed -> refetch + remount grid
   const [rightMode,  setRightMode]  = useState('records'); // right panel mode: records | layouts | forms
-  const [tabCounts,  setTabCounts]  = useState({ records: null, layouts: null, forms: null });
 
   // S3 table CRUD state
 
@@ -145,6 +144,7 @@ export default function RawDataPage() {
   const [xrayNavIdx,     setXrayNavIdx]     = useState({});     // { [uidt]: number } navigator index per type
 
   const activeId = tableId ? parseInt(tableId, 10) : null;  activeIdRef.current = activeId;   // T2448 p3: the save callback outlives a render
+  const tabCounts = useRawTabCounts(activeId);   // T2633
   // The schema-editing surface ("+ Add field", "+ New table", table menu) is
   // capability-gated — available on LIVE too (the Raw Data area IS the in-panel
   // schema environment; the old DEV-only gate is gone).
@@ -619,38 +619,6 @@ export default function RawDataPage() {
   // Reset the right-panel mode to Records when the active table changes —
   // Layouts/Forms are per-table, so don't strand the user on another table's mode.
   useEffect(() => { setRightMode('records'); setXrayMode(null); setXrayNavIdx({}); closeXrayLegend(); }, [activeId, closeXrayLegend]);   // T1562: closeXrayLegend is a useCallback with no deps -- stable, named here because it is no longer local.
-
-  // Fetch tab counts (records / layouts / forms) whenever the active table changes.
-  // Three parallel requests: row count from aggregate, layouts and forms from their
-  // respective JSON envelopes. Also re-runs when the user saves changes in the panel
-  // (edablo:record-layouts-changed / edablo:record-forms-changed).
-  useEffect(() => {
-    if (!activeId) { setTabCounts({ records: null, layouts: null, forms: null }); return; }
-    let alive = true;
-    setTabCounts({ records: null, layouts: null, forms: null });
-    const fetch = () => Promise.all([
-      apiPost(`/api/baserow/tables/${activeId}/aggregate`, { filters: '', aggregations: [], includeRowCount: true, pageId: '__raw' }),
-      getRecordLayouts(activeId),
-      getRecordForms(activeId),
-    ]).then(([agg, lay, frm]) => {
-      if (!alive) return;
-      setTabCounts({
-        records: agg?.rowCount ?? null,
-        layouts: Array.isArray(lay?.layouts) ? lay.layouts.length : null,
-        forms:   Array.isArray(frm?.forms)   ? frm.forms.length   : null,
-      });
-    }).catch(() => {});
-    fetch();
-    const onLayouts = (e) => { if (e.detail?.tableId === activeId) fetch(); };
-    const onForms   = (e) => { if (e.detail?.tableId === activeId) fetch(); };
-    window.addEventListener('edablo:record-layouts-changed', onLayouts);
-    window.addEventListener('edablo:record-forms-changed',   onForms);
-    return () => {
-      alive = false;
-      window.removeEventListener('edablo:record-layouts-changed', onLayouts);
-      window.removeEventListener('edablo:record-forms-changed',   onForms);
-    };
-  }, [activeId]);
 
   const activeTable = tables?.find(t => t.id === activeId) ?? null;
 
