@@ -3,6 +3,7 @@
 company's settings. One class, so the engine is tested with a fake in its place."""
 from __future__ import annotations
 
+import json
 import os
 import time
 
@@ -25,12 +26,34 @@ class Refused(Exception):
     """Baserow does not accept this value or setting; nothing was written."""
 
 
+def sentence(detail):
+    """The reason in an answer, as a person can read it: the owner sees it in the report
+    of the upload (T2636). Baserow's own may be a list written as text: '["The field ..."]'."""
+    if isinstance(detail, str) and detail.lstrip()[:1] in ("[", "{"):
+        try:
+            detail = json.loads(detail)
+        except ValueError:
+            pass            # an ordinary text that begins with a bracket
+    if isinstance(detail, dict):
+        params = detail.get("params") if isinstance(detail.get("params"), dict) else {}
+        inner = params.get("message") or detail.get("message") or detail.get("detail") or detail.get("error")
+        if inner:
+            return sentence(inner)
+        if detail.get("code"):
+            return "the setting was not accepted (%s)" % str(detail["code"]).replace("_", " ")[:100]
+        detail = [v for k, v in detail.items() if k != "code"]
+    if isinstance(detail, (list, tuple)):
+        parts = [sentence(x) for x in detail[:5]]
+        detail = " ".join(dict.fromkeys(p for p in parts if p))
+    return " ".join(str(detail or "").split())[:300] or "the setting was not accepted"
+
+
 def _strict(path, method, body, timeout=150):
     try:
         return _br_j(path, method, body, raise_400_as_422=True, timeout=timeout)
     except HTTPException as e:
         if e.status_code == 422:
-            raise Refused(str(e.detail)[:300]) from e
+            raise Refused(sentence(e.detail)) from e
         raise
 
 
@@ -53,6 +76,10 @@ def _patiently(call, server_errors=True):
             if wait is None or not (later or (server_errors and e.status_code >= 500 and wait == 3)):
                 raise
             time.sleep(wait)
+
+
+def _br_patient(*a, **k):
+    return _patiently(lambda: _br_j(*a, **k), server_errors=False)
 
 
 class ImportOps:
@@ -222,7 +249,10 @@ class ImportOps:
         return [{"id": int(w["id"]), "name": w.get("name")} for w in self._flows()]
 
     def create_automation(self, name):
-        return self.base.create_automation(self.tenant, name)
+        """T2636: 423/429 is waited for on each request by itself, never on the whole: an
+        automation that was made is not made again because what follows it was refused."""
+        from . import router_automations as ra
+        return int(ra.new_workflow(ra._resolve(self.tenant), self.tenant, name, br=_br_patient)["id"])
 
     def add_step(self, wf, kind, after=None, output=None, position=None):
         """A new, empty step. -> {"id", "service"}: the service Baserow made for it (its own
@@ -232,11 +262,14 @@ class ImportOps:
         res = ra._resolve(self.tenant)
         flow = ra._assert_wf_in_tenant(wf, res["app_id"])
         where = {"reference_node_id": after, "output": output, "position": position}
-        node = _strict("/api/automation/workflow/%d/nodes/" % int(wf), "POST",
-                       {"type": "http_request" if kind == MAIL else kind, **{k: v for k, v in where.items() if v is not None}})
-        if kind == MAIL:
-            node = ra._materialize_email_node(res, self.tenant, int(wf), node, {"session": {"login": self.login}},
-                                              flow.get("name"))
+        # T2636: only this one POST is sent again, and only after 423/429: both are said BEFORE
+        # anything is written. After a 5xx or no answer the step may exist, so never then.
+        node = _patiently(lambda: _strict("/api/automation/workflow/%d/nodes/" % int(wf), "POST", {
+            "type": "http_request" if kind == MAIL else kind, **{k: v for k, v in where.items() if v is not None}}),
+            server_errors=False)
+        if kind == MAIL:            # fills the step made above; a refused try gives its key back
+            node = _patiently(lambda: ra._materialize_email_node(
+                res, self.tenant, int(wf), node, {"session": {"login": self.login}}, flow.get("name")), server_errors=False)
         return {"id": int(node["id"]), "service": node.get("service") or {}}
 
     def save_step(self, wf, node_id, service, label=None):
@@ -249,10 +282,7 @@ class ImportOps:
             body = _patiently(lambda: ra.checked_service(res, self.tenant, flow, int(wf), int(node_id), service, bot=self._bot))
         except HTTPException as e:
             if 400 <= e.status_code < 500 and e.status_code not in (401, *_LATER):
-                detail = e.detail
-                if isinstance(detail, dict):
-                    detail = (detail.get("params") or {}).get("message") or detail.get("code")
-                raise Refused(str(detail)[:300]) from e
+                raise Refused(sentence(e.detail)) from e
             raise
         _patiently(lambda: _strict("/api/automation/node/%d/" % int(node_id), "PATCH",
                                    {"service": body, **({"label": label} if label else {})}), server_errors=False)
