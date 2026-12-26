@@ -125,6 +125,58 @@ for (name, run), whole in ((WAYS[0], False), (WAYS[1], True)):
     check("slow answers, %s: %s" % (name, "all of them" if whole else "stopped at the limit, none stored, still made"),
           "commit" in LOG and (len(stored) == 51 if whole else (not stored and took < 0.8)), (took, len(stored)))
 
+# the background one holds a place for all companies: limits of its own
+sm.JOB_READ_LIMIT = 0.1
+del LOG[:]
+WAYS[2][1]()
+check("slow answers, %s: stopped at its own limit, none stored, still made" % WAYS[2][0],
+      "commit" in LOG and not [x for x in LOG if x.startswith("stored automations")], LOG[-5:])
+
+import threading  # noqa: E402
+
+keep = (sm._copy_tenant_into_schema, Conn.cursor, sm.JOB_LIMIT)
+cf.automation_files, marked = flows, []
+
+
+class Canceled(Exception):
+    pass
+
+
+class Told(Cur):
+    def execute(self, q, args=None):
+        super().execute(q, args)
+        if "status='" in self.text:
+            marked.append(("ready" if "status='ready'" in self.text else "failed", args[0]))
+
+
+def cancel(conn):
+    LOG.append("cancel")
+    conn.stop.set()
+
+
+def stuck(cur, *a, **k):                # a statement that ends only when it is cancelled
+    if not Conn.stop.wait(5):
+        raise AssertionError("nobody cancelled it")
+    raise Canceled("canceling statement due to user request")
+
+
+Conn.stop, Conn.cancel, Conn.cursor = threading.Event(), cancel, lambda self: Told()
+sm.JOB_LIMIT, sm._copy_tenant_into_schema = 0.3, stuck
+del LOG[:]
+t0 = time.monotonic()
+WAYS[2][1]()
+check("the background snapshot that never ends is cancelled at the limit, marked failed and says so",
+      time.monotonic() - t0 < 3 and [m[0] for m in marked] == ["failed"] and "Stopped after" in str(marked[0][1])
+      and LOG.index("cancel") < LOG.index("rollback") and "cancel" not in LOG[LOG.index("rollback"):], (marked, LOG))
+sm.JOB_LIMIT, sm._copy_tenant_into_schema = keep[2], lambda *a, **k: (3, 100)
+del LOG[:], marked[:]
+WAYS[2][1]()
+check("one that ends in time is never cancelled", "cancel" not in LOG and [m[0] for m in marked] == ["ready"], (marked, LOG))
+check("no watcher is left running", not [t for t in threading.enumerate() if t.name.startswith("Thread") and "watch" in t.name],
+      threading.enumerate())
+check("the limits are well below the age at which a job is taken for dead", keep[2] + 5 * 60 < sm._STALE_CREATING_MIN * 60)
+sm._copy_tenant_into_schema, Conn.cursor = keep[:2]
+
 # one automation that cannot be read is named
 from backend import copy_automations as ca  # noqa: E402
 

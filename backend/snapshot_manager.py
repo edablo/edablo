@@ -24,6 +24,7 @@ import re
 import secrets
 import time
 import threading
+from contextlib import contextmanager
 
 from psycopg2 import sql
 
@@ -110,6 +111,11 @@ def _conn():
 # past any real copy (northwind's 142 MB runs in under a minute) but short enough
 # that a deploy mid-copy does not leave a spinner up for the rest of the day.
 _STALE_CREATING_MIN = 30
+# T2636: a snapshot made in the background holds one of MAX_PARALLEL_COPIES places for all
+# companies, so it ends by itself well before that: seconds for the whole job, and in it for
+# the automations (then the snapshot is made without them, as when Baserow does not answer).
+JOB_LIMIT = 20 * 60
+JOB_READ_LIMIT = 10 * 60
 
 
 _REGISTRY_READY = False
@@ -572,16 +578,43 @@ def start_snapshot(tenant_id, label, actor):
     return _row_to_dict(row)
 
 
+@contextmanager
+def _deadline(conn, seconds):
+    """Cancels what `conn` is running once `seconds` are over; yields a list that is not empty
+    then. Again every 5 s: a cancel that falls between two statements does nothing."""
+    done, over = threading.Event(), []
+
+    def watch():
+        if done.wait(max(0.01, seconds)):
+            return
+        over.append(True)
+        while True:
+            try:
+                conn.cancel()
+            except Exception:
+                swallow("snapshot_manager._deadline.cancel")
+            if done.wait(5):
+                return
+    t = threading.Thread(target=watch, daemon=True)
+    t.start()
+    try:
+        yield over
+    finally:
+        done.set()
+        t.join()            # nothing may cancel the clean-up that follows on the same connection
+
+
 def _run_snapshot_job(snap_id, tenant_id, app_ids, schema, data_root=None):
     """Thread body for start_snapshot. Never raises into the caller: the
     outcome is written to the registry row, which is the only thing the UI
     watches."""
     from . import copy_freeze
-    flows, _unread = copy_freeze.read_automations(tenant_id)     # T2636: over HTTP, so before the transaction
+    start, over = time.monotonic(), []
+    flows, _unread = copy_freeze.read_automations(tenant_id, JOB_READ_LIMIT)     # T2636: over HTTP, so before the transaction
     conn = _conn()
     try:
         conn.autocommit = False
-        with conn.cursor() as cur:
+        with _deadline(conn, JOB_LIMIT - (time.monotonic() - start)) as over, conn.cursor() as cur:
             copied, size = _copy_tenant_into_schema(cur, tenant_id, app_ids, schema, data_root, flows=flows)
             cur.execute(
                 "UPDATE panel.snapshots SET status='ready', table_count=%s, size_bytes=%s "
@@ -600,6 +633,8 @@ def _run_snapshot_job(snap_id, tenant_id, app_ids, schema, data_root=None):
             pass
         # T2513: the label is shown in Settings -- our own sentence, or a general one.
         from .copy_package import CopyError   # lazy, as above: it imports this module's callers
+        if over:
+            e = CopyError("Stopped after %d minutes" % (JOB_LIMIT // 60))
         why = public_text(e, "Snapshot failed", "snapshot_manager._run_snapshot_job", own=(CopyError,))[:120]
         # The schema and the row are cleaned in separate transactions: a failed
         # DROP must not also lose the row that tells the owner what happened.
