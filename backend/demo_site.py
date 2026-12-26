@@ -42,6 +42,7 @@ DEMOS = (
     {'id': 'clinic', 'template': 'clinic', 'ready': True, 'dateShift': 'days', 'drawing': 'clinic'},
     {'id': 'retreat', 'template': 'retreat', 'ready': True, 'dateShift': 'weeks', 'drawing': 'retreat'},
     {'id': 'kitchen', 'template': 'kitchen', 'ready': True, 'dateShift': 'weeks', 'drawing': 'kitchen'},
+    {'id': 'production', 'template': 'production', 'ready': True, 'dateShift': 'weeks', 'drawing': 'production'},
 )
 
 # The made-up person the widgets see as "me".

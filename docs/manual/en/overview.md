@@ -80,7 +80,7 @@ Tables: devices, jobs, parts, technicians. A new job starts from a form. **Stage
 
 ### Production
 
-Tables: orders, products, parts, operations. The parts of a product are a tree, and a **Production tree** shows which operation can start now and which one waits. A **Scheduler** shows the load of each machine. The workshop sees its own work on a tablet, without prices.
+Tables: orders, products, parts, operations. The parts of a product are a tree, and a **Production tree** shows which operation can start now and which one waits. A **Scheduler** shows the load of each machine. The workshop sees its own work on a tablet, without prices. For a ready example of a workshop with orders, parts lists and a plan of the week, start from the template [Production workshop](designer/templates.md).
 
 ### Property management
 
