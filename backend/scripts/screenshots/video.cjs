@@ -53,7 +53,7 @@ function overlay() {
       #demo-caption{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:2147483647;pointer-events:none;
         background:rgba(17,24,39,.88);color:#fff;font:600 19px/1.35 system-ui,-apple-system,"Segoe UI",sans-serif;
         padding:10px 22px;border-radius:12px;max-width:1160px;white-space:nowrap;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.25);transition:opacity .35s}
-      #demo-caption:empty{opacity:0}
+      #demo-caption:empty{opacity:0;visibility:hidden}
       #demo-caption.top{bottom:auto;top:62px}
       .leaflet-tile{opacity:1!important}
       #demo-cursor{position:fixed;left:0;top:0;z-index:2147483647;pointer-events:none;width:22px;height:22px;transform:translate(-200px,-200px)}

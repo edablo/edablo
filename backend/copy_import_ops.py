@@ -4,6 +4,7 @@ company's settings. One class, so the engine is tested with a fake in its place.
 from __future__ import annotations
 
 import os
+import time
 
 from fastapi import HTTPException
 
@@ -31,6 +32,27 @@ def _strict(path, method, body, timeout=150):
         if e.status_code == 422:
             raise Refused(str(e.detail)[:300]) from e
         raise
+
+
+_LATER = (423, 429)             # writing is paused for a moment, or too many requests: not a "no"
+
+
+def _later(e):
+    return e.status_code in _LATER or (e.status_code == 502 and str(e.detail).startswith("Baserow 429"))
+
+
+def _patiently(call, server_errors=True):
+    """call(), again after 3, 10 and 30 s when the answer is "later" (T2636), and once after
+    3 s when it is a server error. An answer that stays the same is raised: then the upload
+    fails whole and is taken back."""
+    for wait in (3, 10, 30, None):
+        try:
+            return call()
+        except HTTPException as e:
+            later = _later(e)          # _br_j reports a 429 of Baserow as 502 "Baserow 429"
+            if wait is None or not (later or (server_errors and e.status_code >= 500 and wait == 3)):
+                raise
+            time.sleep(wait)
 
 
 class ImportOps:
@@ -181,6 +203,72 @@ class ImportOps:
 
     def forget_people_table(self, tid):
         self.base.clear_people_map(self.tenant, tid)
+
+    # automations (T2632) ------------------------------------------------------
+    # Created as drafts. Nothing here publishes, switches on or arms a test run, and a step
+    # is saved only through the editor's own guards (router_automations.checked_service).
+    def _flows(self):
+        from . import router_automations as ra
+        app = _br_j("/api/applications/%d/" % ra._resolve(self.tenant)["app_id"])
+        return [w for w in (app.get("workflows") if isinstance(app, dict) else None) or [] if isinstance(w, dict)]
+
+    def automation_names(self):
+        return {str(w.get("name") or "").strip().casefold() for w in self._flows()}
+
+    def max_automation_id(self):
+        return max([int(w["id"]) for w in self._flows()] or [0])
+
+    def list_automations(self):
+        return [{"id": int(w["id"]), "name": w.get("name")} for w in self._flows()]
+
+    def create_automation(self, name):
+        return self.base.create_automation(self.tenant, name)
+
+    def add_step(self, wf, kind, after=None, output=None, position=None):
+        """A new, empty step. -> {"id", "service"}: the service Baserow made for it (its own
+        type; for the mail step this installation's address and a new key)."""
+        from . import router_automations as ra
+        from .copy_automations_import import MAIL
+        res = ra._resolve(self.tenant)
+        flow = ra._assert_wf_in_tenant(wf, res["app_id"])
+        where = {"reference_node_id": after, "output": output, "position": position}
+        node = _strict("/api/automation/workflow/%d/nodes/" % int(wf), "POST",
+                       {"type": "http_request" if kind == MAIL else kind, **{k: v for k, v in where.items() if v is not None}})
+        if kind == MAIL:
+            node = ra._materialize_email_node(res, self.tenant, int(wf), node, {"session": {"login": self.login}},
+                                              flow.get("name"))
+        return {"id": int(node["id"]), "service": node.get("service") or {}}
+
+    def save_step(self, wf, node_id, service, label=None):
+        """The settings of a step, through every guard a save in the editor passes. Refused:
+        a guard or Baserow says no (4xx); the step keeps what it had."""
+        from . import router_automations as ra
+        res = ra._resolve(self.tenant)
+        flow = ra._assert_wf_in_tenant(wf, res["app_id"])
+        try:
+            body = _patiently(lambda: ra.checked_service(res, self.tenant, flow, int(wf), int(node_id), service, bot=self._bot))
+        except HTTPException as e:
+            if 400 <= e.status_code < 500 and e.status_code not in (401, *_LATER):
+                detail = e.detail
+                if isinstance(detail, dict):
+                    detail = (detail.get("params") or {}).get("message") or detail.get("code")
+                raise Refused(str(detail)[:300]) from e
+            raise
+        _patiently(lambda: _strict("/api/automation/node/%d/" % int(node_id), "PATCH",
+                                   {"service": body, **({"label": label} if label else {})}), server_errors=False)
+
+    def _bot(self, res, tenant, wf_id, name):
+        """The integration of an automation's own account, looked up once per automation.
+        T2636: the editor's own way (router_automations, T2635) reads one row, by name and
+        within this company's application, so the upload needs no way of its own."""
+        from . import router_automations as ra
+        known = self.__dict__.setdefault("_bots", {})
+        if wf_id not in known:
+            known[wf_id] = ra._wf_bot_integration(res, tenant, wf_id, name)
+        return known[wf_id]
+
+    def delete_automation(self, wf):
+        self.base.delete_automation(self.tenant, wf)
 
     # the panel's own rows ---------------------------------------------------
     def add_comments(self, rows):
