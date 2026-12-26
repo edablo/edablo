@@ -121,6 +121,8 @@ def _ensure_registry(cur):
     # order applied; undo walks it backwards.
     cur.execute("ALTER TABLE panel.recovery_restores "
                 "ADD COLUMN IF NOT EXISTS schema_actions jsonb NOT NULL DEFAULT '[]'::jsonb")
+    # T2634: the trash entries a restore removed, for its Undo (recovery_trash.state).
+    cur.execute("ALTER TABLE panel.recovery_restores ADD COLUMN IF NOT EXISTS trash_state jsonb")
     # T2459: what an Undo that stopped halfway already did (undo_progress).
     cur.execute("ALTER TABLE panel.recovery_restores ADD COLUMN IF NOT EXISTS undo_state jsonb")
     # T1072-S2: a point-in-time restore runs for minutes to hours, so a job that

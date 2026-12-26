@@ -98,7 +98,7 @@ class Cur:
         elif "schemata" in q:
             self.r = (1,) if db.anchor else None
         elif "FOR UPDATE" in q:
-            self.r = (0, "snap_u", [], [], [], db.mode, "snap_p")
+            self.r = (0, "snap_u", [], [], [], db.mode, "snap_p", None)
         elif "FROM panel.snapshots s" in q:
             self.r = db.snap
 

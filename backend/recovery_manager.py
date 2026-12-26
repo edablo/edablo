@@ -41,7 +41,7 @@ from .recovery_common import (                                    # noqa: F401
     _ROW_LIMIT, _BACKUP_BASE, _SCRIPT,
 )
 from . import recovery_pitr as _pitr
-from . import privileged as _priv
+from . import privileged as _priv, recovery_trash as _rt   # _rt: T2634
 from .recovery_pitr import (                                      # noqa: F401
     _pgbackrest_info, _container_free_bytes, _pitr_budget, pitr_window,
     _parse_target_time, _ensure_wal_archived, _expire_dead_jobs, pitr_plan,
@@ -514,7 +514,7 @@ def recovery_tables(tenant_id, snap_schema):
                 )
                 if not cur.fetchone():
                     continue
-                cur.execute(sql.SQL("SELECT count(*) FROM {}.{}").format(
+                cur.execute(sql.SQL("SELECT count(*) FROM {}.{} WHERE NOT trashed").format(   # T2634
                     sql.Identifier(snap_schema), sql.Identifier(t)))
                 out.append({"id": tid, "name": name, "row_count": int(cur.fetchone()[0] or 0)})
             return out
@@ -527,7 +527,8 @@ def recovery_rows(tenant_id, snap_schema, table_id, limit=200, offset=0, only=No
     set of fields (primary first) so a row is identifiable without overwhelming
     the picker. T71-S2: every row carries its diff status vs live ('lost' —
     deleted from live since the backup / 'changed' / 'same'); only='lost'|
-    'changed' narrows the listing to that category server-side."""
+    'changed' narrows the listing to that category server-side. T2634: a row that
+    was already deleted in the backup is not listed (recovery_trash)."""
     limit = max(1, min(int(limit or 200), _ROW_LIMIT))
     offset = max(0, int(offset or 0))
     table_id = int(table_id)
@@ -562,17 +563,16 @@ def recovery_rows(tenant_id, snap_schema, table_id, limit=200, offset=0, only=No
                     fields.append({"id": fid, "name": fname, "primary": bool(prim), "_col": col})
                 if len(fields) >= 8:
                     break
-            cmp_cols = _compare_cols(cur, snap_schema, table)
-            pred = _changed_pred(cmp_cols)
+            pred = _rt.cells_differ(cur, snap_schema, table)
             status = sql.SQL(
-                "CASE WHEN l.id IS NULL THEN 'lost' WHEN {} THEN 'changed' "
-                "ELSE 'same' END").format(pred)
+                "CASE WHEN {} THEN 'lost' WHEN {} THEN 'changed' "
+                "ELSE 'same' END").format(_rt.LOST, pred)
             if only == "lost":
-                where = sql.SQL("WHERE l.id IS NULL")
+                where = sql.SQL("WHERE {}").format(_rt.LOST)
             elif only == "changed":
-                where = sql.SQL("WHERE l.id IS NOT NULL AND {}").format(pred)
+                where = sql.SQL("WHERE {} AND {}").format(_rt.BOTH, pred)
             else:
-                where = sql.SQL("")
+                where = sql.SQL("WHERE NOT s.trashed")
             sel = [sql.SQL("s.id")] + [sql.SQL("s.") + sql.Identifier(f["_col"]) for f in fields]
             base = sql.SQL("FROM {snap}.{tbl} s LEFT JOIN public.{tbl} l ON l.id = s.id {where}").format(
                 snap=sql.Identifier(snap_schema), tbl=sql.Identifier(table), where=where)

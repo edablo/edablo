@@ -735,6 +735,7 @@ def restore_schema(tenant_id, snap_schema, ack_deletes, current, with_data=False
     totals = {"inserted": 0, "updated": 0, "deleted": 0}
     _junctions = {"moved": 0, "skipped": 0, "notes": []}   # T1748
     remapped = filled = 0
+    trash_entries = []   # T2634: what the Undo gives back to the trash
     _touched = [a["table_id"] for a in actions]
     conn = _conn()
     conn.autocommit = False
@@ -763,7 +764,8 @@ def restore_schema(tenant_id, snap_schema, ack_deletes, current, with_data=False
                 _touched.append(tid)
                 ins, chg, dele = rm._replace_from_schema(cur, snap_schema, _sid.tbl(tid),
                                                          table_id=tid, junctions=_junctions,
-                                                         mselect_fixups=_mselect_fixups(actions, tid))
+                                                         mselect_fixups=_mselect_fixups(actions, tid),
+                                                         entries=trash_entries)
                 totals["inserted"] += ins
                 totals["updated"] += chg
                 totals["deleted"] += dele
@@ -796,9 +798,9 @@ def restore_schema(tenant_id, snap_schema, ack_deletes, current, with_data=False
                 remapped += _remap_options(cur, a["table_id"], a["field_id"],
                                            a.get("option_map") or {})
             cur.execute(
-                "UPDATE panel.recovery_restores SET row_count=%s, schema_actions=%s WHERE id=%s",
+                "UPDATE panel.recovery_restores SET row_count=%s, schema_actions=%s, trash_state=%s WHERE id=%s",
                 (totals["inserted"] + totals["updated"] + totals["deleted"],
-                 json.dumps(actions), restore_id),
+                 json.dumps(actions), json.dumps({"entries": trash_entries}), restore_id),
             )
         conn.commit()
     except Exception:

@@ -236,8 +236,13 @@ def plan_before_undo(restore_id, actions):
         c.close()
 
 
+def _trash_counts(updated, trash_state):
+    from .recovery_trash import undo_counts as counts   # late: it imports the restore half
+    return counts(updated, trash_state)
+
+
 def undo_counts(mode, fields_plan, cells_put_back, inserted, updated, deleted,
-                kept_edited, pre):
+                kept_edited, pre, trash_state=None):
     """The Undo's answer and audit counts. Review of 12935db9a: `reverted` means
     ROWS everywhere else, and a structure Undo writes CELLS -- so it says cells,
     per field."""
@@ -248,8 +253,9 @@ def undo_counts(mode, fields_plan, cells_put_back, inserted, updated, deleted,
                                              "kept_reason", "options_kept", "to_trash")
                            if k in f} for f in fields_plan][:50]}
     else:
-        out = {"deleted": len(inserted), "reverted": len(updated),
-               "reinserted": len(deleted), "kept_edited": kept_edited}
+        edited, again, back = _trash_counts(updated, trash_state)   # T2634
+        out = {"deleted": len(inserted) + again, "reverted": edited,
+               "reinserted": len(deleted) + back, "kept_edited": kept_edited}
     out["snapshot_before_undo"] = (pre or {}).get("id")
     return out
 
@@ -296,14 +302,14 @@ def plan(tenant_id, restore_id):
             conn.commit()
             conn.set_session(readonly=True)
             cur.execute("SELECT mode, schema_actions, undo_schema, snap_schema, table_id, "
-                        "inserted_ids, updated_ids, deleted_ids, undone, "
+                        "inserted_ids, updated_ids, deleted_ids, undone, trash_state, "
                         "EXISTS (SELECT 1 FROM pg_namespace WHERE nspname = undo_schema) "
                         "FROM panel.recovery_restores WHERE id=%s AND tenant_id=%s",
                         (int(restore_id), tenant_id))
             r = cur.fetchone()
             if not r:
                 raise ValueError("Restore not found")
-            mode, actions, undo_schema, snap_schema, table_id, ins, upd, dele, undone, anchor = r
+            mode, actions, undo_schema, snap_schema, table_id, ins, upd, dele, undone, trash, anchor = r
             if undone:
                 raise ValueError("This restore was already undone")
             if not anchor:                               # T2459
@@ -330,11 +336,12 @@ def plan(tenant_id, restore_id):
                 table = _sid.tbl(table_id)
                 ins, upd = list(ins or []), list(upd or [])
                 edited = rows_edited_since(cur, snap_schema, table, ins + upd)
+                revert, again, back = _trash_counts([i for i in upd if edited is None or i not in edited], trash)
                 out["rows"] = {
                     "table_id": int(table_id),
-                    "removed": len([i for i in ins if edited is None or i not in edited]),
-                    "reverted": len([i for i in upd if edited is None or i not in edited]),
-                    "reinserted": len(dele or []),
+                    "removed": len([i for i in ins if edited is None or i not in edited]) + again,
+                    "reverted": revert,
+                    "reinserted": len(dele or []) + back,
                     "kept_edited": None if edited is None else len(edited),
                 }
             return out

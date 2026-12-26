@@ -20,7 +20,7 @@ from .recovery_junctions import _sandbox_has_table, _restore_junctions
 from .tenant_context import require_table_in_tenant
 from .tenant_manager import tenant_app_ids
 from . import snapshot_manager as sm
-from . import audit, undo_progress as _up   # _up: T2459
+from . import audit, recovery_trash as _rt, undo_progress as _up   # T2634, T2459
 from .observability.swallow import swallow
 from .recovery_common import (_conn, _ensure_registry, _owned_schema, _actor, _ROW_LIMIT,
                               _sync_id_sequence, _tables_changed)
@@ -206,10 +206,11 @@ def delete_sandbox_rows(tenant_id, snap_schema, table_id, row_ids, current):
     return {"ok": True, "deleted": deleted}
 
 def diff_table(tenant_id, snap_schema, table_id):
-    """Sandbox vs live for one table (T71-S2). lost = in the backup but gone
-    from live (deleted since) · changed = present in both, data differs ·
-    added = created in live after the backup (a full-table restore deletes
-    these — the UI surfaces that count before the confirm)."""
+    """Sandbox vs live for one table (T71-S2). lost = in the backup but deleted
+    from live since, still in the trash or not (T2634) · changed = present in
+    both, data differs · added = in live, not in the backup (a full-table restore
+    deletes these — the UI surfaces that count before the confirm). Rows that were
+    already deleted in the backup are not counted anywhere."""
     table_id = int(table_id)
     conn = _conn()
     try:
@@ -222,25 +223,14 @@ def diff_table(tenant_id, snap_schema, table_id):
             if not _sandbox_has_table(cur, snap_schema, table):
                 raise ValueError("Table not present in this recovery point")
             snap_t, live_t = sql.Identifier(snap_schema), sql.Identifier(table)
-            cur.execute(sql.SQL(
-                "SELECT count(*) FROM {s}.{t} s LEFT JOIN public.{t} l ON l.id=s.id "
-                "WHERE l.id IS NULL").format(s=snap_t, t=live_t))
-            lost = int(cur.fetchone()[0] or 0)
-            cur.execute(sql.SQL(
-                "SELECT count(*) FROM public.{t} l LEFT JOIN {s}.{t} s ON s.id=l.id "
-                "WHERE s.id IS NULL").format(s=snap_t, t=live_t))
-            added = int(cur.fetchone()[0] or 0)
-            pred = _changed_pred(_compare_cols(cur, snap_schema, table))
-            cur.execute(sql.SQL(
-                "SELECT count(*) FROM {s}.{t} s JOIN public.{t} l ON l.id=s.id "
-                "WHERE {p}").format(s=snap_t, t=live_t, p=pred))
-            changed = int(cur.fetchone()[0] or 0)
-            cur.execute(sql.SQL("SELECT count(*) FROM {}.{}").format(snap_t, live_t))
+            n = _rt.row_sets(cur, snap_schema, table)
+            cur.execute(sql.SQL("SELECT count(*) FROM {}.{} WHERE NOT trashed").format(snap_t, live_t))
             snap_total = int(cur.fetchone()[0] or 0)
-            cur.execute(sql.SQL("SELECT count(*) FROM public.{}").format(live_t))
+            cur.execute(sql.SQL("SELECT count(*) FROM public.{} WHERE NOT trashed").format(live_t))
             live_total = int(cur.fetchone()[0] or 0)
-            return {"table_id": table_id, "lost": lost, "changed": changed,
-                    "added": added, "snap_total": snap_total, "live_total": live_total}
+            return {"table_id": table_id, "lost": len(n["missing"]) + len(n["revived"]),
+                    "changed": len(n["changed"]), "added": len(n["extra"]) + len(n["to_trash"]),
+                    "snap_total": snap_total, "live_total": live_total}
     finally:
         conn.close()
 
@@ -257,9 +247,8 @@ def _shared_columns(cur, schema_a, schema_b, table):
     return a & b
 
 # T71-S2: columns whose differences are NOT meaningful data changes for the
-# diff. field_* columns and `trashed` stay in the comparison (a live-trashed
-# row counts as changed — cherry-picking it back untrashes it, matching S1's
-# upsert semantics).
+# diff. field_* columns and `trashed` stay in the comparison: rows_edited_since
+# must see a row somebody deleted. "Changed" drops it (recovery_trash, T2634).
 _SKIP_COMPARE = {"id", "order", "created_on", "updated_on",
                  "created_by_id", "last_modified_by_id"}
 
@@ -329,7 +318,9 @@ def restore_rows(tenant_id, snap_schema, table_id, row_ids, current):
     try:
         with conn.cursor() as cur:
             table = _sid.tbl(table_id)
-            cur.execute(sql.SQL("SELECT id FROM {}.{} WHERE id = ANY(%s)").format(
+            # T2634: a row that was already deleted in the backup is not offered, so
+            # it is not restored either -- that would delete the live one.
+            cur.execute(sql.SQL("SELECT id FROM {}.{} WHERE id = ANY(%s) AND NOT trashed").format(
                 sql.Identifier(snap_schema), sql.Identifier(table)), (row_ids,))
             snap_ids = [r[0] for r in cur.fetchall()]
             if not snap_ids:
@@ -340,6 +331,7 @@ def restore_rows(tenant_id, snap_schema, table_id, row_ids, current):
             existing = {r[0] for r in cur.fetchall()}
             updated = [i for i in snap_ids if i in existing]
             inserted = [i for i in snap_ids if i not in existing]
+            revived = _rt.trashed_ids(cur, table, updated)   # T2634
             cols = _shared_columns(cur, snap_schema, "public", table)
             collist = ["id"] + sorted(c for c in cols if c != "id")
             cur.execute(_upsert_sql(table, snap_schema, collist), (snap_ids,))
@@ -348,11 +340,13 @@ def restore_rows(tenant_id, snap_schema, table_id, row_ids, current):
             # ORDER MATTERS -- a junction row is a foreign key to a row that has
             # to exist first, so this cannot move above the upsert.
             junctions = _restore_junctions(cur, snap_schema, table_id, snap_ids)
+            entries = _rt.settle(cur, table_id, snap_ids)
             cur.execute(
                 "INSERT INTO panel.recovery_restores "
-                "(tenant_id, snap_schema, table_id, undo_schema, inserted_ids, updated_ids, row_count, created_by) "
-                "VALUES (%s,%s,%s,%s,%s,%s,%s,%s) RETURNING id",
-                (tenant_id, snap_schema, table_id, undo_schema, inserted, updated, len(snap_ids), actor),
+                "(tenant_id, snap_schema, table_id, undo_schema, inserted_ids, updated_ids, row_count, "
+                "created_by, trash_state) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s) RETURNING id",
+                (tenant_id, snap_schema, table_id, undo_schema, inserted, updated, len(snap_ids), actor,
+                 _rt.state(entries, revived)),
             )
             restore_id = cur.fetchone()[0]
         conn.commit()
@@ -365,11 +359,13 @@ def restore_rows(tenant_id, snap_schema, table_id, row_ids, current):
     finally:
         conn.close()
     _tables_changed([table_id])
+    n_back = len(inserted) + len(revived)      # deleted since, in the trash or not
+    n_updated = len(updated) - len(revived)
 
     audit.log_change(
         "recovery_restore_rows", table_id, None,
         {"snap_schema": snap_schema, "restored": len(snap_ids),
-         "inserted": len(inserted), "updated": len(updated), "undo_schema": undo_schema,
+         "inserted": n_back, "updated": n_updated, "undo_schema": undo_schema,
          # T1748: the audit entry carries the junction outcome too. A restore
          # that silently dropped links used to leave no trace that there had
          # been any; now "what did this restore actually do" has one answer.
@@ -377,7 +373,7 @@ def restore_rows(tenant_id, snap_schema, table_id, row_ids, current):
          "link_notes": junctions["notes"]},
         current, source="recovery",
     )
-    return {"restored": len(snap_ids), "inserted": len(inserted), "updated": len(updated),
+    return {"restored": len(snap_ids), "inserted": n_back, "updated": n_updated,
             "restore_id": restore_id, "undo_schema": undo_schema,
             "undo_snapshot_id": undo.get("id"),
             # T1748: surfaced, not buried -- the caller shows `link_notes` so a
@@ -421,20 +417,10 @@ def restore_table(tenant_id, snap_schema, table_id, current):
     conn.autocommit = False
     try:
         with conn.cursor() as cur:
-            snap_t, live_t = sql.Identifier(snap_schema), sql.Identifier(table)
-            cur.execute(sql.SQL(
-                "SELECT s.id FROM {s}.{t} s LEFT JOIN public.{t} l ON l.id=s.id "
-                "WHERE l.id IS NULL").format(s=snap_t, t=live_t))
-            inserted = [r[0] for r in cur.fetchall()]
-            pred = _changed_pred(_compare_cols(cur, snap_schema, table))
-            cur.execute(sql.SQL(
-                "SELECT s.id FROM {s}.{t} s JOIN public.{t} l ON l.id=s.id "
-                "WHERE {p}").format(s=snap_t, t=live_t, p=pred))
-            changed = [r[0] for r in cur.fetchall()]
-            cur.execute(sql.SQL(
-                "SELECT l.id FROM public.{t} l LEFT JOIN {s}.{t} s ON s.id=l.id "
-                "WHERE s.id IS NULL").format(s=snap_t, t=live_t))
-            deleted = [r[0] for r in cur.fetchall()]
+            live_t = sql.Identifier(table)
+            n = _rt.row_sets(cur, snap_schema, table)
+            inserted, deleted = n["missing"], n["extra"]
+            changed = n["changed"] + n["revived"] + n["to_trash"]   # rows live still holds
             if not (inserted or changed or deleted):
                 conn.rollback()
                 raise ValueError("Live table already matches this recovery point")
@@ -453,13 +439,15 @@ def restore_table(tenant_id, snap_schema, table_id, current):
             # the links come back only when you happen to tick the boxes.
             junctions = _restore_junctions(cur, snap_schema, table_id, upsert_ids) \
                 if upsert_ids else {"moved": 0, "skipped": 0, "notes": []}
+            entries = _rt.settle(cur, table_id, upsert_ids + deleted)
             cur.execute(
                 "INSERT INTO panel.recovery_restores "
                 "(tenant_id, snap_schema, table_id, undo_schema, inserted_ids, updated_ids, "
-                "deleted_ids, row_count, created_by, mode) "
-                "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,'table') RETURNING id",
+                "deleted_ids, row_count, created_by, trash_state, mode) "
+                "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,'table') RETURNING id",
                 (tenant_id, snap_schema, table_id, undo_schema, inserted, changed, deleted,
-                 len(inserted) + len(changed) + len(deleted), actor),
+                 len(inserted) + len(changed) + len(deleted), actor,
+                 _rt.state(entries, n["revived"], n["to_trash"])),
             )
             restore_id = cur.fetchone()[0]
         conn.commit()
@@ -472,16 +460,17 @@ def restore_table(tenant_id, snap_schema, table_id, current):
     finally:
         conn.close()
     _tables_changed([table_id])
+    counts = {"inserted": len(inserted) + len(n["revived"]), "updated": len(n["changed"]),
+              "deleted": len(deleted) + len(n["to_trash"])}
 
     audit.log_change(
         "recovery_restore_table", table_id, None,
-        {"snap_schema": snap_schema, "inserted": len(inserted), "updated": len(changed),
-         "deleted": len(deleted), "undo_schema": undo_schema,
+        {"snap_schema": snap_schema, **counts, "undo_schema": undo_schema,
          "links_moved": junctions["moved"], "links_skipped": junctions["skipped"],
          "link_notes": junctions["notes"]},
         current, source="recovery",
     )
-    return {"inserted": len(inserted), "updated": len(changed), "deleted": len(deleted),
+    return {**counts,
             "restore_id": restore_id, "undo_schema": undo_schema,
             "undo_snapshot_id": undo.get("id"),
             "links_moved": junctions["moved"], "links_skipped": junctions["skipped"],
@@ -510,10 +499,15 @@ def _schema_tenant_tables(cur, schema, tenant_id):
     return out
 
 def _replace_from_schema(cur, src_schema, table, table_id=None, junctions=None,
-                         mselect_fixups=None):
+                         mselect_fixups=None, entries=None, put_back=None):
     """Make public.TABLE identical to SRC_SCHEMA.TABLE (upsert new+changed,
     delete rows absent from the source). Returns (inserted, changed, deleted)
-    counts. The caller owns the transaction.
+    counts, as the person sees them: a row back from the trash is an inserted
+    one. The caller owns the transaction.
+
+    T2634: with `table_id` the trash entries follow the rows (recovery_trash.settle).
+    `entries` = a list that takes the entries removed, `put_back` = the entries a
+    restore removed, for its Undo.
 
     T1748: pass `table_id` and the links and multi-select choices come back with
     the rows; leave it out and the behaviour is exactly what it was. This is the
@@ -525,20 +519,9 @@ def _replace_from_schema(cur, src_schema, table, table_id=None, junctions=None,
     report would break them for no gain.
     """
     src_t, live_t = sql.Identifier(src_schema), sql.Identifier(table)
-    cur.execute(sql.SQL(
-        "SELECT s.id FROM {s}.{t} s LEFT JOIN public.{t} l ON l.id=s.id "
-        "WHERE l.id IS NULL").format(s=src_t, t=live_t))
-    inserted = [r[0] for r in cur.fetchall()]
-    pred = _changed_pred(_compare_cols(cur, src_schema, table))
-    cur.execute(sql.SQL(
-        "SELECT s.id FROM {s}.{t} s JOIN public.{t} l ON l.id=s.id "
-        "WHERE {p}").format(s=src_t, t=live_t, p=pred))
-    changed = [r[0] for r in cur.fetchall()]
-    cur.execute(sql.SQL(
-        "SELECT l.id FROM public.{t} l LEFT JOIN {s}.{t} s ON s.id=l.id "
-        "WHERE s.id IS NULL").format(s=src_t, t=live_t))
-    deleted = [r[0] for r in cur.fetchall()]
-    upsert_ids = inserted + changed
+    n = _rt.row_sets(cur, src_schema, table)
+    deleted = n["extra"]
+    upsert_ids = n["missing"] + n["revived"] + n["changed"] + n["to_trash"]
     if upsert_ids:
         cols = _shared_columns(cur, src_schema, "public", table)
         collist = ["id"] + sorted(c for c in cols if c != "id")
@@ -570,14 +553,22 @@ def _replace_from_schema(cur, src_schema, table, table_id=None, junctions=None,
     # cover -- narrowed to those fields, because re-laying every link of every
     # unchanged row is a different decision and not this one.
     if table_id is not None and mselect_fixups:
-        cur.execute(sql.SQL("SELECT id FROM {s}.{t}").format(s=src_t, t=live_t))
+        # only rows live has: one purged from the trash since has no row to point at
+        cur.execute(sql.SQL("SELECT s.id FROM {s}.{t} s JOIN public.{t} l ON l.id = s.id")
+                    .format(s=src_t, t=live_t))
         done = set(upsert_ids)
         rest = [r[0] for r in cur.fetchall() if r[0] not in done]
         if rest:
             _collect(_restore_junctions(cur, src_schema, table_id, rest,
                                         mselect_fixups=mselect_fixups,
                                         only_fields=list(mselect_fixups)))
-    return len(inserted), len(changed), len(deleted)
+    if table_id is not None:
+        removed = _rt.settle(cur, table_id, n["missing"] + n["revived"] + n["to_trash"] + deleted,
+                             put_back)
+        if entries is not None:
+            entries.extend(removed)
+    return (len(n["missing"]) + len(n["revived"]), len(n["changed"]),
+            len(deleted) + len(n["to_trash"]))
 
 def restore_tenant(tenant_id, snap_schema, confirm, current):
     """Bring-back option D: rewind EVERY tenant table to the recovery point.
@@ -634,10 +625,11 @@ def restore_tenant(tenant_id, snap_schema, confirm, current):
     conn.autocommit = False
     try:
         with conn.cursor() as cur:
-            _junctions = {"moved": 0, "skipped": 0, "notes": []}
+            _junctions, entries = {"moved": 0, "skipped": 0, "notes": []}, []
             for tid in tables:
                 ins, chg, dele = _replace_from_schema(cur, snap_schema, _sid.tbl(tid),
-                                                      table_id=tid, junctions=_junctions)
+                                                      table_id=tid, junctions=_junctions,
+                                                      entries=entries)
                 if ins or chg or dele:
                     touched += 1
                 totals["inserted"] += ins
@@ -645,10 +637,11 @@ def restore_tenant(tenant_id, snap_schema, confirm, current):
                 totals["deleted"] += dele
             cur.execute(
                 "INSERT INTO panel.recovery_restores "
-                "(tenant_id, snap_schema, table_id, undo_schema, row_count, created_by, mode) "
-                "VALUES (%s,%s,0,%s,%s,%s,'tenant') RETURNING id",
+                "(tenant_id, snap_schema, table_id, undo_schema, row_count, created_by, trash_state, mode) "
+                "VALUES (%s,%s,0,%s,%s,%s,%s,'tenant') RETURNING id",
                 (tenant_id, snap_schema, undo_schema,
-                 totals["inserted"] + totals["updated"] + totals["deleted"], actor),
+                 totals["inserted"] + totals["updated"] + totals["deleted"], actor,
+                 _rt.state(entries)),
             )
             restore_id = cur.fetchone()[0]
         conn.commit()
@@ -685,18 +678,22 @@ def list_restores(tenant_id):
         with conn, conn.cursor() as cur:
             _ensure_registry(cur)
             cur.execute(
-                "SELECT id, table_id, row_count, created_at, undone, undone_at, "
-                "cardinality(inserted_ids), cardinality(updated_ids), "
-                "cardinality(deleted_ids), mode, jsonb_array_length(schema_actions) "
-                "FROM panel.recovery_restores WHERE tenant_id=%s ORDER BY created_at DESC LIMIT 30",
+                "SELECT r.id, r.table_id, r.row_count, r.created_at, r.undone, r.undone_at, "
+                "cardinality(r.inserted_ids), cardinality(r.updated_ids), "
+                "cardinality(r.deleted_ids), r.mode, jsonb_array_length(r.schema_actions), t.name, "
+                "COALESCE(jsonb_array_length(r.trash_state->'revived'), 0), "
+                "COALESCE(jsonb_array_length(r.trash_state->'to_trash'), 0) "
+                "FROM panel.recovery_restores r LEFT JOIN public.database_table t ON t.id = r.table_id "
+                "WHERE r.tenant_id=%s ORDER BY r.created_at DESC LIMIT 30",
                 (tenant_id,),
             )
             return [{
-                "id": r[0], "table_id": r[1], "row_count": r[2],
+                "id": r[0], "table_id": r[1], "table_name": r[11], "row_count": r[2],
                 "created_at": r[3].isoformat() if r[3] else None,
                 "undone": r[4], "undone_at": r[5].isoformat() if r[5] else None,
-                "inserted": r[6] or 0, "updated": r[7] or 0,
-                "deleted": r[8] or 0, "mode": r[9] or "rows",
+                # T2634: updated_ids holds the rows that came from and went to the trash too
+                "inserted": (r[6] or 0) + r[12], "updated": (r[7] or 0) - r[12] - r[13],
+                "deleted": (r[8] or 0) + r[13], "mode": r[9] or "rows",
                 # T1069: how many FIELDS a structure restore moved — without it
                 # the Recovery list renders a schema restore as "table 0".
                 "schema_fields": r[10] or 0,
@@ -784,14 +781,15 @@ def _undo_claimed(tenant_id, restore_id, r0, current, pre=None):
             _ensure_registry(cur)
             cur.execute(
                 "SELECT table_id, undo_schema, inserted_ids, updated_ids, deleted_ids, mode, "
-                "snap_schema FROM panel.recovery_restores WHERE id=%s AND tenant_id=%s FOR UPDATE",
+                "snap_schema, trash_state FROM panel.recovery_restores WHERE id=%s AND tenant_id=%s FOR UPDATE",
                 (restore_id, tenant_id),
             )
             r = cur.fetchone()
             if not r:
                 conn.rollback()
                 raise ValueError("Restore not found or already undone")
-            table_id, undo_schema, inserted, updated, deleted, mode, snap_schema = r
+            table_id, undo_schema, inserted, updated, deleted, mode, snap_schema, trash_state = r
+            trash_entries = (trash_state or {}).get("entries") or []      # T2634
             kept_edited = cells_put_back = 0
             inserted = list(inserted or [])
             updated = list(updated or [])
@@ -831,7 +829,8 @@ def _undo_claimed(tenant_id, restore_id, r0, current, pre=None):
                     # links is not an undo -- it restores the state minus the
                     # half this ticket is about.
                     i, c, d = _replace_from_schema(cur, undo_schema, _sid.tbl(tid),
-                                                   table_id=tid, junctions=_undo_junctions)
+                                                   table_id=tid, junctions=_undo_junctions,
+                                                   put_back=trash_entries)
                     t_ins += i; t_chg += c; t_del += d
                     _undo_tables.append(tid)
                 inserted, updated, deleted = [0] * t_del, [0] * t_chg, [0] * t_ins
@@ -870,6 +869,7 @@ def _undo_claimed(tenant_id, restore_id, r0, current, pre=None):
                     _undo_junctions["moved"] += _r["moved"]
                     _undo_junctions["skipped"] += _r["skipped"]
                     _undo_junctions["notes"].extend(_r["notes"])
+                _rt.settle(cur, int(table_id), inserted + updated + deleted, trash_entries)
             _up.clear_state(cur, tenant_id, restore_id)
         conn.commit()
     except Exception:
@@ -884,7 +884,7 @@ def _undo_claimed(tenant_id, restore_id, r0, current, pre=None):
 
     from .restore_undo import undo_counts
     counts = undo_counts(mode, fields_plan, cells_put_back, inserted, updated, deleted,
-                         kept_edited, pre)
+                         kept_edited, pre, trash_state)
     audit.log_change(
         "recovery_undo_restore", int(table_id), None,
         {"restore_id": restore_id, "mode": mode, **counts,

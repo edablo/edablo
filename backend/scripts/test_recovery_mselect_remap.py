@@ -222,6 +222,10 @@ print("6. a REBUILT field has no row changes to ride on")
 from backend import recovery_restore as rrs   # noqa: E402
 
 
+# T2634: only the point's rows that live still has; a purged one has no row to point at
+ROWS_BOTH_HAVE = 'SELECT s.id FROM "snap_x"."database_table_9" s JOIN public."database_table_9" l ON l.id = s.id'
+
+
 class ReplaceCur(FakeCur):
     """Answers _replace_from_schema's queries by shape: nothing inserted, nothing
     changed, nothing deleted -- and two rows in the source table."""
@@ -242,10 +246,10 @@ class ReplaceCur(FakeCur):
             self._last = []
         elif "multipleselectfield" in text and "django_content_type" in text:
             self._last = [(77, "Tagi")]
+        elif text.startswith(ROWS_BOTH_HAVE) and "WHERE" not in text:
+            self._last = [(1,), (2,)]            # the point has two rows, live has them too
         elif text.startswith("SELECT s.id") or text.startswith("SELECT l.id"):
             self._last = []                      # nothing inserted/changed/deleted
-        elif text.startswith("SELECT id FROM"):
-            self._last = [(1,), (2,)]            # ...but the point has two rows
         elif text.startswith("SELECT count(*)"):
             self._last = [(0,)]
         else:
@@ -278,7 +282,7 @@ check("CONTROL: with no rebuilt field there is NO second pass at all",
       not any(t.startswith("INSERT INTO public.\"database_multipleselect") for t, _ in cur2.log),
       [t[:70] for t, _ in cur2.log if t.startswith("INSERT")])
 check("CONTROL: and it does not even ask the point for its row ids",
-      not any(t.startswith("SELECT id FROM") for t, _ in cur2.log),
+      not any(t.startswith(ROWS_BOTH_HAVE) and "WHERE" not in t for t, _ in cur2.log),
       [t[:70] for t, _ in cur2.log])
 
 print()

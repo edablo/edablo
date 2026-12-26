@@ -280,6 +280,8 @@ REGISTER = {
         "restore/recovery machinery -- owner-gated, and operates on whole tables.",
     "backend/recovery_restore.py":
         "same.",
+    "backend/recovery_trash.py":
+        "same -- which rows a restore writes, and their trash entries (T2634).",
     "backend/recovery_junctions.py":
         "same -- the junction half of a restore, carved out of recovery_restore (T1771).",
     "backend/schema_restore.py":
