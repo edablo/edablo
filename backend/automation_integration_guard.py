@@ -26,6 +26,40 @@ def pin(wf_bot_integration, res, tenant_id, wf_id, wf_name) -> int:
                                    "saved. Try again in a moment.")
 
 
+_TABLES = {"local_baserow": "integrations_localbaserowintegration", "ai": "integrations_aiintegration"}
+
+
+def find(br_j, app_id, kind, name=None):
+    """The company's integration of this kind (and name), or None when there is none.
+    T2635: read from the database, inside the company's OWN automation application. Baserow's
+    list carries every table of the company for every integration: 10 s on every opening of the
+    editor. The application matters: a test run or a publish clones the automation, with its
+    integration and the same account, into an application of its own, so asking by account
+    alone finds two. The list is asked only when the database cannot be read."""
+    from .observability.swallow import swallow
+    from .pg import PgError, pg_connect
+    try:
+        conn = pg_connect()
+        try:
+            with conn.cursor() as cur:
+                cur.execute(f"SELECT i.id FROM core_integration i JOIN {_TABLES[kind]} k "
+                            "ON k.integration_ptr_id = i.id "
+                            "WHERE i.application_id = %s AND NOT i.trashed "
+                            "AND (%s::text IS NULL OR i.name = %s) "
+                            'ORDER BY i."order", i.id LIMIT 1', (int(app_id), name, name))
+                row = cur.fetchone()
+        finally:
+            conn.close()
+        return int(row[0]) if row else None
+    except PgError as e:
+        swallow("automation_integration_guard.find", exc=e, app_id=app_id, kind=kind)
+    listed = br_j(f"/api/application/{int(app_id)}/integrations/")
+    for i in (listed if isinstance(listed, list) else []):
+        if i.get("type") == kind and name in (None, i.get("name")):
+            return int(i["id"])
+    return None
+
+
 AI_STEP_TYPE = "ai_agent"
 AI_INTEGRATION_NAME = "edablo-ai"
 
@@ -35,12 +69,11 @@ def _ai_integration(br_j, res) -> int:
     local_baserow one makes Baserow answer 500. One per application, created on
     first use with empty settings, so provider, key and models come from the
     server. It touches no tables, hence no bot identity."""
-    path = f"/api/application/{res['app_id']}/integrations/"
-    found = br_j(path)
-    for i in (found if isinstance(found, list) else []):
-        if i.get("type") == "ai" and i.get("name") == AI_INTEGRATION_NAME:
-            return int(i["id"])
-    made = br_j(path, "POST", {"type": "ai", "name": AI_INTEGRATION_NAME, "ai_settings": {}})
+    found = find(br_j, res["app_id"], "ai", AI_INTEGRATION_NAME)
+    if found:
+        return found
+    made = br_j(f"/api/application/{res['app_id']}/integrations/", "POST",
+                {"type": "ai", "name": AI_INTEGRATION_NAME, "ai_settings": {}})
     return int(made["id"])
 
 
