@@ -8,6 +8,7 @@ import { useTranslation } from 'react-i18next';
 import { Download, HardDriveDownload, Loader2, RefreshCw, Trash2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { apiDelete, apiGet, apiPost } from '../api/client';
+import { fmtDate } from '../components/recoveryFormat';
 import { btnCls } from '../components/fieldDensity';
 import ConfirmDialog from '../components/ConfirmDialog';
 import CopyDailyPanel from '../components/CopyDailyPanel';
@@ -34,7 +35,7 @@ export default function MyCopyPage() {
   const active = list.some(working);
   const byHand = list.some(c => working(c) && c.with_files);
 
-  const when = s => (s ? new Date(s).toLocaleString(i18n.language) : '');
+  const when = fmtDate;    // T2636: the same dates as on the Snapshots page
   const size = b => new Intl.NumberFormat(i18n.language, { maximumFractionDigits: 1 })
     .format(b >= 1073741824 ? b / 1073741824 : b / 1048576) + (b >= 1073741824 ? ' GB' : ' MB');
 
@@ -125,6 +126,7 @@ export default function MyCopyPage() {
                           <div className={`text-2xs ${c.status === 'failed' ? 'text-danger' : 'text-fg-muted'}`}>{state(c)}</div>
                           {c.status === 'ready' && c.recipient !== data.key.recipient && <div className="text-2xs text-warn">{t('oldKey')}</div>}
                           {c.status === 'ready' && c.summary?.interfaces === false && <div className="text-2xs text-warn">{t('dataOnly')}</div>}
+                          {c.status === 'ready' && c.summary && c.summary.interfaces !== false && c.summary.automations !== true && <div className="text-2xs text-warn" data-testid="copy-no-automations">{t('noAutomations')}</div>}
                           {c.status === 'ready' && c.summary?.missing > 0 && <div className="text-2xs text-warn">{t('missing', { count: c.summary.missing })}</div>}
                           {c.downloaded_at && <div className="text-2xs text-fg-muted">{t('downloaded', { at: when(c.downloaded_at), who: c.downloaded_by })}</div>}
                         </div>

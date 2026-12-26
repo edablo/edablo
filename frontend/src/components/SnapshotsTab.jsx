@@ -14,6 +14,7 @@ import { DENSITY } from './fieldDensity';
 import ConfirmDialog from './ConfirmDialog';
 import SchemaDiffModal from './SchemaDiffModal';
 import SnapshotRestoresList from './SnapshotRestoresList';
+import { fmtDate } from './recoveryFormat';
 import { realRolesOf } from '../utils/roles';
 
 // T1046 S2: /create now returns as soon as the registry row exists and the copy
@@ -29,7 +30,6 @@ function fmtSize(b) {
   const mb = b / 1048576;
   return mb >= 1024 ? (mb / 1024).toFixed(1) + " GB" : mb.toFixed(1) + " MB";
 }
-function fmtDate(s) { if (!s) return ""; try { return new Date(s).toLocaleString(); } catch { return s; } }
 
 export default function SnapshotsTab({ user, P }) {
   const [list, setList] = useState([]);
@@ -39,7 +39,7 @@ export default function SnapshotsTab({ user, P }) {
   const [err, setErr] = useState("");
   const [notice, setNotice] = useState("");
   const [confirmId, setConfirmId] = useState(null);
-  const { t: tr, i18n } = useTranslation('restore');
+  const { t: tr } = useTranslation('restore');
   const { t: tc } = useTranslation('copies');
   const navigate = useNavigate();
   // T2466: {id, at} when the server says an open Undo needs this snapshot.
@@ -282,7 +282,7 @@ export default function SnapshotsTab({ user, P }) {
 
       {undoLoss && (
         <ConfirmDialog
-          message={tr('undo.anchorDelete', { at: undoLoss.at ? new Date(undoLoss.at).toLocaleString(i18n.language) : '' })}
+          message={tr('undo.anchorDelete', { at: fmtDate(undoLoss.at) })}
           confirmLabel={tr('undo.anchorDeleteConfirm')}
           onConfirm={() => remove(undoLoss.id, true)}
           onCancel={() => { setUndoLoss(null); setConfirmId(null); }} />

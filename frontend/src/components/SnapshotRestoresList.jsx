@@ -14,11 +14,12 @@ import { useTranslation } from 'react-i18next';
 import { Loader2, Undo2 } from 'lucide-react';
 import { apiGet, apiPost } from '../api/client';
 import UndoPreviewNote from './UndoPreviewNote';
+import { fmtDate } from './recoveryFormat';
 
 const UNDO_TIMEOUT_MS = 600_000;
 
 export default function SnapshotRestoresList({ reloadKey = 0 }) {
-  const { t, i18n } = useTranslation('restore');
+  const { t } = useTranslation('restore');
   const [list, setList] = useState([]);
   const [confirmId, setConfirmId] = useState(null);
   const [busyId, setBusyId] = useState(null);
@@ -54,7 +55,7 @@ export default function SnapshotRestoresList({ reloadKey = 0 }) {
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-xs text-fg">{data ? t('undo.data') : t('undo.structure')}</span>
                 <span className="text-2xs text-fg-faint">
-                  {r.created_at ? new Date(r.created_at).toLocaleString(i18n.language) : ''}
+                  {fmtDate(r.created_at)}
                 </span>
                 {r.undone ? (
                   <span className="ml-auto text-2xs text-fg-faint">{t('undo.undone')}</span>

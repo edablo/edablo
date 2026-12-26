@@ -19,6 +19,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { X, Loader2, AlertTriangle, RotateCcw, Check } from 'lucide-react';
 import { apiGet, apiPost } from '../api/client';
+import { fmtDate } from './recoveryFormat';
 import useEscapeKey from '../hooks/useEscapeKey';
 
 const RESTORE_TIMEOUT_MS = 600_000;   // a restore snapshots live first
@@ -65,7 +66,7 @@ function Note({ tone, children }) {
 }
 
 export default function SchemaDiffModal({ snapshot, onClose, onRestored }) {
-  const { t, i18n } = useTranslation('restore');
+  const { t } = useTranslation('restore');
   useEscapeKey(onClose, true);
   const [base, setBase] = useState(null);        // preview, structure only
   const [withRows, setWithRows] = useState(null); // preview with per-table rows
@@ -116,7 +117,7 @@ export default function SchemaDiffModal({ snapshot, onClose, onRestored }) {
 
   const p = (withData && withRows) || base;
   const at = p?.point?.at || snapshot.created_at;
-  const when = at ? new Date(at).toLocaleString(i18n.language) : '';
+  const when = at ? fmtDate(at) : '';
   const fields = p?.fields || [];
   const tableNames = {};
   [...(p?.tables || []), ...(p?.tables_only_live || [])].forEach(x => { tableNames[x.id] = x.name; });
