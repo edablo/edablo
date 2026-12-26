@@ -186,6 +186,13 @@ const statusIs = (v) => JSON.stringify({ logicalOperator: 'and', conditions: [{ 
   ok('a button for ticked rows answers each row with its own date', got.scope === 'selected' && got.rows.length === 2
     && got.rows[0].values.Day === plus(far, 14) && got.rows[1].values.Day === plus(d0, 14), got);
   ok('...and refuses more than 200 rows', (await many(Array.from({ length: 201 }, (_x, i) => i + 1))).status === 422);
+  // T2624: a value copied from another field of the same record
+  pick.action.values = { field_3: { mode: 'dynamic', src: 'otherField', field: 'field_4' } };
+  const amount = (await call(`/api/baserow/tables/${T1}/data/1`)).json;
+  const copied = (await many([1])).json;
+  ok('a button can take the value of another field', copied.rows && Object.values(amount).includes(copied.rows[0].values.Day) && typeof copied.rows[0].values.Day === 'number', { copied, amount });
+  pick.action.values = { field_3: { mode: 'dynamic', src: 'otherField', field: 'field_999' } };
+  ok('...and refuses when that field is gone', (await many([1])).status === 422);
   P.clearPreviewData(); P.setClosedLayer(false);
 
   // ---- the network guard's rule -------------------------------------------
@@ -230,6 +237,25 @@ const statusIs = (v) => JSON.stringify({ logicalOperator: 'and', conditions: [{ 
   ok('the visitor\'s own choice beats the browser, the address beats both',
     D.pickLang('', { languages: ['pl-PL'] }, 'it') === 'it' && D.pickLang('?lang=de', { languages: ['pl-PL'] }, 'it') === 'de' && D.pickLang('', { languages: ['fr'] }, 'xx') === 'en');
   ok('base path is the first part of the address', D.demoBase('/demo-preview/clinic') === '/demo-preview' && D.demoBase('/demo') === '/demo');
+
+  // ---- ANOTHER DEMO (T2625) -------------------------------------------------
+  // All demos share the table numbers, so what is remembered by number must go.
+  // The switch itself, in a browser: backend/scripts/smoke/verify_t2625_demo_switch.cjs
+  const store = (o) => { const m = { ...o }; const s = Object.create({ getItem: (k) => (k in m ? m[k] : null), setItem: (k, v) => { m[k] = String(v); s[k] = String(v); }, removeItem: (k) => { delete m[k]; delete s[k]; }, key: (i) => Object.keys(m)[i] ?? null });
+    Object.defineProperty(s, 'length', { get: () => Object.keys(m).length }); Object.assign(s, m); return s; };
+  const had = [globalThis.localStorage, globalThis.sessionStorage];
+  const put = (name, v) => Object.defineProperty(globalThis, name, { value: v, configurable: true, writable: true });
+  put('localStorage', store({ edablo_locks_900000001: '{}', edablo_colwidth_900000003__w1: '{}', 'edablo.formdraft.v1|a@b.example|900000010|-|-': '{}', edablo_locks_1234: '{}', edablo_theme: 'dark', edablo_x_1900000001234: '1' }));
+  put('sessionStorage', store({ 'x:900000002': '1', 'edablo-demo:lang': 'de' }));
+  D.forgetDemoSettings();
+  ok('settings of sample tables are dropped, the theme and the panel\'s own tables stay',
+    Object.keys(globalThis.localStorage).sort().join() === 'edablo_locks_1234,edablo_theme,edablo_x_1900000001234', Object.keys(globalThis.localStorage));
+  ok('...the same in the tab\'s own storage', Object.keys(globalThis.sessionStorage).join() === 'edablo-demo:lang', Object.keys(globalThis.sessionStorage));
+  put('localStorage', had[0]); put('sessionStorage', had[1]);
+  const app = require('fs').readFileSync(path.join(SRC, 'demo/DemoApp.jsx'), 'utf8');
+  const guard = app.indexOf('if (_spent) { startClean(lang); return undefined; }'), load = app.indexOf('loadDemo(demoId, lang, base)');
+  ok('a demo that follows another one in the same document starts on a clean page, before any data is loaded', guard > 0 && guard < load, { guard, load });
+  ok('...and the settings go before the sample data is registered', /_spent = true; forgetDemoSettings\(\); setPreviewData\(/.test(app));
 
   console.log(`\n${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);

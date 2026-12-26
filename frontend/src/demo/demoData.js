@@ -12,7 +12,7 @@
 // the job has not run, the page moves every date forward itself: by whole days
 // for templates whose rows are plain offsets from "today", by whole weeks for
 // one whose story depends on weekdays (`dateShift: "weeks"` in the file).
-import { readSessionRaw, writeSessionRaw } from '../utils/storage';
+import { readSessionRaw, writeSessionRaw, listKeys, removeKey, listSessionKeys, removeSessionKey } from '../utils/storage';
 
 export const LANGS = ['en', 'pl', 'de', 'es', 'it'];
 
@@ -45,6 +45,19 @@ export function pickLang(search = window.location.search, nav = typeof navigator
     if (LANGS.includes(base)) return base;
   }
   return 'en';
+}
+
+// A sample table's number inside a storage key: nine digits from PREVIEW_ID_FLOOR
+// (api/previewData.js) up, not part of a longer number.
+const SAMPLE_TABLE = /(^|\D)9\d{8}(\D|$)/;
+
+/** T2625: drop what the panel stored under a sample table's number (locked
+ *  columns, totals, widths, sorting, a half-filled form). The demos share those
+ *  numbers, so it would be applied to another demo's table. Everything else at
+ *  this address -- the theme, the panel's own tables -- stays. */
+export function forgetDemoSettings() {
+  listKeys('').filter(k => SAMPLE_TABLE.test(k)).forEach(removeKey);
+  listSessionKeys('').filter(k => SAMPLE_TABLE.test(k)).forEach(removeSessionKey);
 }
 
 const _isoDay = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;

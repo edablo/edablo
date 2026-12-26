@@ -1,0 +1,446 @@
+{
+  "name": "edablo and Google Calendar",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## edablo and Google Calendar, both ways\n\nA record changed in edablo changes its event in Google. An event moved, renamed or removed in Google changes its record.\n\n### Fill in three things\n\n**1. The call from edablo**\n*Changed in edablo*: new **Header Auth** credential. Name: `X-EDABLO-Secret`. Value: a long secret.\n\n**2. Your edablo**\n*Settings*: the address, the number of the table, your time zone. *Read the record* and *Write to edablo*: new **Bearer Auth** credential with a personal token.\n\n**3. Your Google Calendar**\nMake a new, empty calendar in Google. Write its id in *Settings*, *Changed in Google* and *Removed in Google*. These two triggers, *Read the event* and *Write to Google*: your **Google Calendar** credential.\n\nThen publish the workflow.\n\nOther field names? Change them at the top of *Compare*.",
+        "height": 640,
+        "width": 400
+      },
+      "id": "b00c2f00-0000-4000-8000-000000000001",
+      "name": "How to set up",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -420,
+        -260
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "edablo-google-calendar",
+        "authentication": "headerAuth",
+        "options": {}
+      },
+      "id": "b00c2f00-0000-4000-8000-000000000002",
+      "name": "Changed in edablo",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        60,
+        -100
+      ],
+      "webhookId": "b00c2f00-0000-4000-8000-0000000000aa"
+    },
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "calendarId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "your-calendar-id"
+        },
+        "triggerOn": "eventUpdated",
+        "options": {}
+      },
+      "id": "b00c2f00-0000-4000-8000-000000000003",
+      "name": "Changed in Google",
+      "type": "n8n-nodes-base.googleCalendarTrigger",
+      "typeVersion": 1,
+      "position": [
+        60,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "calendarId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "your-calendar-id"
+        },
+        "triggerOn": "eventCancelled",
+        "options": {}
+      },
+      "id": "b00c2f00-0000-4000-8000-000000000004",
+      "name": "Removed in Google",
+      "type": "n8n-nodes-base.googleCalendarTrigger",
+      "typeVersion": 1,
+      "position": [
+        60,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a0",
+              "name": "edablo",
+              "value": "https://panel.example.com",
+              "type": "string"
+            },
+            {
+              "id": "a1",
+              "name": "table",
+              "value": 12,
+              "type": "number"
+            },
+            {
+              "id": "a2",
+              "name": "calendar",
+              "value": "your-calendar-id",
+              "type": "string"
+            },
+            {
+              "id": "a3",
+              "name": "zone",
+              "value": "Europe/London",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b00c2f00-0000-4000-8000-000000000005",
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        280,
+        0
+      ],
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// All three triggers end here. The result is one item for each record to look at.\nconst { table } = $('Settings').first().json;\nconst items = [];\n\nif ($('Changed in edablo').isExecuted) {\n  // A webhook of the table names many records, a button names one.\n  const call = $('Changed in edablo').first().json.body;\n  if (String(call.table_id ?? call.tableId) !== String(table)) {\n    throw new Error(`The call came from table ${call.table_id ?? call.tableId}, but Settings say ${table}`);\n  }\n  const rows = call.rowId ? [call.rowId] : call.row_ids ?? (call.items ?? []).map((row) => row.id);\n  for (const row of new Set(rows)) {\n    items.push({ row, from: 'edablo', deleted: call.event_type === 'rows.deleted' });\n  }\n} else {\n  // Only events that this workflow made. An event you add in Google by hand stays there.\n  const ours = new RegExp(`^edablo${table}r(\\\\d+)$`);\n  const trigger = ['Changed in Google', 'Removed in Google'].find((name) => $(name).isExecuted);\n  const rows = $(trigger).all().map((event) => ours.exec(event.json.id)?.[1]).filter(Boolean);\n  for (const row of new Set(rows)) items.push({ row: Number(row), from: 'google', deleted: false });\n}\n\n// The id of the event is made from the number of the record, so there is never a second event.\nreturn items.map((item) => ({ json: { ...item, event: `edablo${table}r${item.row}` } }));\n"
+      },
+      "id": "b00c2f00-0000-4000-8000-000000000006",
+      "name": "Which records?",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        500,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ 'https://www.googleapis.com/calendar/v3/calendars/' + encodeURIComponent($('Settings').first().json.calendar) + '/events/' + $json.event }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleCalendarOAuth2Api",
+        "options": {
+          "timeout": 10000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "b00c2f00-0000-4000-8000-000000000007",
+      "name": "Read the event",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        720,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $('Settings').first().json.edablo.replace(/\\/+$/, '') }}/api/baserow/tables/{{ $('Settings').first().json.table }}/data/{{ $('Which records?').item.json.row }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "options": {
+          "timeout": 10000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "b00c2f00-0000-4000-8000-000000000008",
+      "name": "Read the record",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        940,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// The names of the fields in your table. Left: used below. Right: your field.\nconst FIELDS = { title: 'Title', start: 'Start', end: 'End', note: 'Google note' };\n\nconst { zone } = $('Settings').first().json;\nconst MINUTE = 60000;\n\nconst answer = (reply, who) => {\n  if (reply.statusCode === 200) return reply.body;\n  if (reply.statusCode === 404 || reply.statusCode === 410) return null;\n  throw new Error(`${who} answered ${reply.statusCode}: ${JSON.stringify(reply.body).slice(0, 300)}`);\n};\nconst minute = (text) => Math.floor(DateTime.fromISO(text, { zone }).toMillis() / MINUTE) * MINUTE;\n\n// Title, start and end of both sides in one form. Without an end, or with an end before the start: one hour.\nconst ofRecord = (record) => {\n  if (!record[FIELDS.start]) return null;\n  const start = minute(record[FIELDS.start]);\n  const end = record[FIELDS.end] ? minute(record[FIELDS.end]) : 0;\n  return { title: String(record[FIELDS.title] ?? '').trim(), start, end: end > start ? end : start + 60 * MINUTE };\n};\nconst ofEvent = (event) => ({\n  title: String(event.summary ?? '').trim(),\n  start: minute(event.start.dateTime ?? event.start.date),\n  end: minute(event.end.dateTime ?? event.end.date),\n});\nconst same = (a, b) => a.title === b.title && a.start === b.start && a.end === b.end;\n\n// What both sides last agreed on is kept in the event, hidden. It tells which side has changed since.\nconst mark = (v) => [v.start / MINUTE, v.end / MINUTE, v.title].join('|').slice(0, 300);\n\n// From midnight to midnight is an all-day event in Google.\nconst forGoogle = (v) => {\n  const [start, end] = [v.start, v.end].map((ms) => DateTime.fromMillis(ms, { zone }));\n  const allDay = [start, end].every((t) => t.toMillis() === t.startOf('day').toMillis());\n  const time = (t) => (allDay\n    ? { date: t.toISODate(), dateTime: null, timeZone: null }\n    : { date: null, dateTime: t.toISO({ suppressMilliseconds: true }), timeZone: zone });\n  return { summary: v.title, start: time(start), end: time(end), status: 'confirmed',\n    extendedProperties: { private: { edablo: mark(v) } } };\n};\nconst iso = (ms) => new Date(ms).toISOString();\n\nconst decide = (item, event, record) => {\n  if (!record) {\n    // Deleted in edablo: the event goes too.\n    return item.deleted && event && event.status !== 'cancelled' ? { google: { status: 'cancelled' } } : {};\n  }\n  const mine = ofRecord(record);\n  const note = String(record[FIELDS.note] ?? '').trim();\n\n  if (!event) return mine ? { google: forGoogle(mine), create: true } : {};\n\n  if (event.status === 'cancelled') {\n    // Removed in Google: the record stays and gets a note. Empty the note, and the event comes back.\n    if (note) return {};\n    if (item.from === 'edablo') return mine ? { google: forGoogle(mine) } : {};\n    return { edablo: { [FIELDS.note]: `Removed in Google Calendar, ${DateTime.now().setZone(zone).toFormat('yyyy-MM-dd HH:mm')}` } };\n  }\n  if (!mine) return {};\n\n  const theirs = ofEvent(event);\n  const agreed = event.extendedProperties?.private?.edablo;\n  const clear = note ? { [FIELDS.note]: '' } : null;   // The event is back, so the note goes.\n  if (same(mine, theirs)) {\n    return { ...(clear && { edablo: clear }), ...(agreed !== mark(mine) && { google: forGoogle(mine) }) };\n  }\n  // Only one side changed: it wins. Both changed: the side that started this run wins.\n  const googleChanged = agreed !== mark(theirs);\n  const edabloChanged = agreed !== mark(mine);\n  if (!googleChanged || (edabloChanged && item.from === 'edablo')) {\n    return { ...(clear && { edablo: clear }), google: forGoogle(mine) };\n  }\n  return {\n    edablo: { ...clear,\n      ...(theirs.title !== mine.title && { [FIELDS.title]: theirs.title }),\n      ...(theirs.start !== mine.start && { [FIELDS.start]: iso(theirs.start) }),\n      ...(theirs.end !== mine.end && { [FIELDS.end]: iso(theirs.end) }) },\n    google: forGoogle(theirs),   // The same values with a new mark.\n  };\n};\n\nconst events = $('Read the event').all();\nconst records = $('Read the record').all();\nreturn $('Which records?').all().map(({ json: item }, i) => {\n  const todo = decide(item, answer(events[i].json, 'Google'), answer(records[i].json, 'edablo'));\n  if (todo.create) todo.google.id = item.event;\n  return { json: { ...item, ...todo } };\n}).filter(({ json }) => json.edablo || json.google);\n"
+      },
+      "id": "b00c2f00-0000-4000-8000-000000000009",
+      "name": "Compare",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1160,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ Boolean($json.edablo) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b00c2f00-0000-4000-8000-000000000010",
+      "name": "For edablo?",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        1380,
+        -100
+      ]
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "={{ $('Settings').first().json.edablo.replace(/\\/+$/, '') }}/api/baserow/tables/{{ $('Settings').first().json.table }}/data/{{ $json.row }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.edablo) }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "b00c2f00-0000-4000-8000-000000000011",
+      "name": "Write to edablo",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1600,
+        -100
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ Boolean($json.google) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b00c2f00-0000-4000-8000-000000000012",
+      "name": "For Google?",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        1380,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "method": "={{ $json.create ? 'POST' : 'PATCH' }}",
+        "url": "={{ 'https://www.googleapis.com/calendar/v3/calendars/' + encodeURIComponent($('Settings').first().json.calendar) + '/events' + ($json.create ? '' : '/' + $json.event) + '?sendUpdates=none' }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleCalendarOAuth2Api",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.google) }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "b00c2f00-0000-4000-8000-000000000013",
+      "name": "Write to Google",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1600,
+        100
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    }
+  ],
+  "connections": {
+    "Changed in edablo": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Changed in Google": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Removed in Google": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Which records?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Which records?": {
+      "main": [
+        [
+          {
+            "node": "Read the event",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read the event": {
+      "main": [
+        [
+          {
+            "node": "Read the record",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read the record": {
+      "main": [
+        [
+          {
+            "node": "Compare",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compare": {
+      "main": [
+        [
+          {
+            "node": "For edablo?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "For Google?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "For edablo?": {
+      "main": [
+        [
+          {
+            "node": "Write to edablo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "For Google?": {
+      "main": [
+        [
+          {
+            "node": "Write to Google",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

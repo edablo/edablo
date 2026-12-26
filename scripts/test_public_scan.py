@@ -71,11 +71,13 @@ if os.path.exists(PRIVATE):   # private/ is not part of the export
     hit = lambda text: any(rx.search(text) for rx in names)  # noqa: E731
     for text in ("write to security@edablo.com.", "see [edablo.com](https://edablo.com)", "contact@edablo.com",
                  "https://docs.edablo.com/views/table.html", "[demo](https://demo.edablo.com)",
-                 "curl -fsSL https://edablo.com/install.sh | sh", "https://edablo.com/img/demo.mp4"):
+                 "curl -fsSL https://edablo.com/install.sh | sh", "https://edablo.com/img/demo.mp4",
+                 "https://edablo.com/demo", "https://edablo.com/demo/", "https://edablo.com/demo/clinic"):
         if hit(text):
             fails.append(f"false alarm in patterns.txt: {text!r}")
     for text in ("https://dev.edablo.com/docs", "edablo.com/api", "edablo.dev", "northwind.edablo.com",
-                 "edablo.com/install.sh.bak", "https://xdocs.edablo.com"):
+                 "edablo.com/install.sh.bak", "https://xdocs.edablo.com",
+                 "edablo.com/demo/other", "edablo.com/demo/rental/x", "edablo.com/demo-preview/", "dev.edablo.com/demo/"):
         if not hit(text):
             fails.append(f"not found by patterns.txt: {text!r}")
 

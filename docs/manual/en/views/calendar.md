@@ -105,3 +105,4 @@ Mark days from another table, such as public holidays or days when the depot is 
 - A calendar whose date comes from a linked record is read-only. A date from a formula cannot be changed by dragging either: the event goes back to its day.
 - On a phone or tablet, hold a finger on an event of several days for half a second to move it. An event of one day cannot be dragged with a finger: a tap opens it.
 - A click opens a record only if a record layout is chosen on the **Interactions** tab.
+- On your own server, n8n can keep a table and a Google calendar the same: [Connect Google Calendar](../administration/connect-google-calendar.md).

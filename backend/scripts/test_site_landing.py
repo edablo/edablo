@@ -47,6 +47,19 @@ check("the orange button of the first screen jumps to the install command (the m
       '<a class="btn btn-primary" href="#self-host">Install it on your server</a>' in page and page.count('id="self-host"') == 1
       and page.index('id="self-host"') < page.index("curl -fsSL https://edablo.com/install.sh"), True)
 check("no public demo at the start: nothing links to demo.edablo.com (the maintainer 2026-12-22)", "demo.edablo.com" in page, False)
+# T2620: the demos at edablo.com/demo, open to everyone.
+check("the first screen offers the demo right after the install button",
+      bool(re.search(r'href="#self-host">Install it on your server</a>\s*<a class="btn" href="https://edablo\.com/demo/">Try a demo</a>', page)), True)
+uses = page[page.index("<!-- uses:start"):page.index("<!-- uses:end")]
+check("each demo that is ready has its tile, and no tile leads to another one",
+      sorted(re.findall(r'<a class="tile" href="https://edablo\.com/demo/([^"]*)">', uses)), sorted(build.ready_demos()))
+check("a tile without a demo has no link", uses.count("<article ") + uses.count("<a "), len(build.USE_TILES))
+check("the tiles with a demo come first", uses.rindex("<a ") < uses.index("<article "), True)
+check("a demo that is not ready loses its link, not its tile",
+      (build.uses_section([]).count("<a "), build.uses_section([]).count("<article ")), (0, len(build.USE_TILES)))
+with open(os.path.join(ROOT, "frontend/src/demo/DemoApp.jsx"), encoding="utf-8") as handle:
+    check("'Use this template' in the demo leads to the install section of this page, not to a sign-in",
+          "base === '/demo' ? '/#self-host'" in handle.read() and page.count('id="self-host"') == 1, True)
 check("'Watch the video' jumps to the video section of the page",
       '<a class="btn" href="#video">Watch the video</a>' in page and page.count('id="video"') == 1, True)
 with open(os.path.join(ROOT, "site/style.css"), encoding="utf-8") as handle:

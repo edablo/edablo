@@ -29,7 +29,7 @@ import { setPreviewData, clearPreviewData, onPreviewWrite } from '../api/preview
 import { broadcastLocalChange } from '../hooks/usePageSSE';
 import i18next from '../i18n';
 import { readSessionJSON, writeSessionJSON, removeSessionKey } from '../utils/storage';
-import { LANGS, loadDemoList, loadDemo, rememberLang } from './demoData';
+import { LANGS, loadDemoList, loadDemo, rememberLang, forgetDemoSettings } from './demoData';
 import DemoDrawing from './drawings';
 import { sidebarPalette, normalizeSidebarTone } from '../components/sidebarColors';
 import { applyAccentTheme } from '../state/accentTheme';
@@ -189,6 +189,18 @@ function DemoStart({ base }) {
   );
 }
 
+// T2625: a demo has run in this document. Every demo uses the same table numbers
+// (900000001...), and a dozen modules of the panel remember fields, rows, linked
+// records and link options by that number, for 30 seconds or for good. The next
+// demo -- by tile, by Back, or the same one again -- therefore starts on a clean
+// page, as a change of language does. Emptying the memories one by one would
+// miss the next one somebody adds.
+let _spent = false;
+function startClean(lang) {
+  rememberLang(lang);      // it may have come from ?lang=, which the tiles do not carry
+  window.location.reload();
+}
+
 const FOLD_KEY = 'edablo-demo:menu-folded';
 
 function DemoRun({ base }) {
@@ -222,13 +234,14 @@ function DemoRun({ base }) {
   const shown = useRef(null);
 
   useEffect(() => {
+    if (_spent) { startClean(lang); return undefined; }
     let live = true;
     // Another demo starts on its first page; another LANGUAGE keeps the page.
     if (shown.current !== demoId) { if (shown.current !== null) setPage(0); shown.current = demoId; }
     setData(null); setDirty(false);
     // The sample rows are registered BEFORE the first widget mounts and are the
     // only thing any read is answered from. Writable: a change stays in them.
-    loadDemo(demoId, lang, base).then(d => { if (!live) return; setPreviewData(d, { writable: true }); setData(d); },
+    loadDemo(demoId, lang, base).then(d => { if (!live) return; _spent = true; forgetDemoSettings(); setPreviewData(d, { writable: true }); setData(d); },
       () => { if (live) setData(false); });
     const off = onPreviewWrite(ids => { setDirty(true); ids.forEach(broadcastLocalChange); });
     return () => { live = false; off(); clearPreviewData(); };
@@ -305,7 +318,8 @@ function DemoRun({ base }) {
             </div>
           )}
           <div className="flex min-w-0 flex-1 flex-col">
-            <main className="min-h-0 flex-1 overflow-auto" data-demo-canvas="1">
+            {/* the key: another page is another scroll area, so it opens at the top (T2625) */}
+            <main key={`${data.id}:${page}`} className="min-h-0 flex-1 overflow-auto" data-demo-canvas="1">
               {current && (
                 <WidgetErrorBoundary key={`${data.id}:${page}`} variant="panel" widgetType="demo_page" widgetId={`${data.id}:${page}`}>
                   <ProposalPagePreview key={`${data.id}:${page}`} pageId={current.pageConfig.pageId} config={current.pageConfig} />

@@ -104,6 +104,7 @@ section { padding: 64px 0; }
 a.tile { display: block; color: var(--ink); text-decoration: none; }
 a.tile:hover { border-color: var(--orange); }
 .uses h3 { margin-top: 4px; }
+.uses .link { display: inline-block; margin-top: 10px; color: var(--orange-ink); }
 .more { margin: 28px 0 0; }
 .tile-art {
   background: var(--band); padding: 16px; display: flex; flex-direction: column; justify-content: center; gap: 10px;
@@ -232,6 +233,7 @@ a.widget:hover { border-color: var(--orange); }
 @media (min-width: 1040px) {
   .tiles { gap: 28px; }
   .tiles-3 { grid-template-columns: repeat(3, 1fr); gap: 22px; }
+  .uses .tile:last-child:nth-child(3n+1) { grid-column: 2; }   /* alone in its row: centred */
   h1 { max-width: 30ch; }   /* two lines, so the product picture starts higher */
   .widgets { grid-template-columns: repeat(4, 1fr); gap: 18px; }
   .tile { padding: 16px 16px 24px; }

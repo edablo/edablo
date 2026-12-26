@@ -156,6 +156,7 @@ The pictures show Northfield Rentals, an equipment rental company we made up. It
 - [Usage](administration/usage.md)
 - [Integrations](administration/integrations.md), in a self-hosted installation
 - [Connect n8n](administration/connect-n8n.md): a complete example, a confirmation with one button
+- [Connect Google Calendar](administration/connect-google-calendar.md): a complete example with n8n, in both directions
 - [One company or many](administration/companies.md), in a self-hosted installation
 
 ## Support and contact

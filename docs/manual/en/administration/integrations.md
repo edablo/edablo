@@ -260,7 +260,7 @@ Without e-mail, copy the invitation or password link in [Workspace → Users](us
 
 In the list on the screen this service is called **n8n and webhook buttons**.
 
-A complete example with a workflow to download: [Connect n8n](connect-n8n.md).
+Two complete examples with a workflow to download: [Connect n8n](connect-n8n.md) and [Connect Google Calendar](connect-google-calendar.md).
 
 n8n runs workflows. The two programs talk in both directions. You can [run n8n yourself](https://docs.n8n.io/hosting/) for free, on this server or another one.
 

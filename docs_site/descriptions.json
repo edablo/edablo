@@ -127,5 +127,6 @@
   "administration/usage.md": "The Usage screen shows how much of its plan your workspace uses, where an installation has plans.",
   "administration/integrations.md": "Set up outside services on a self-hosted edablo: maps, addresses, routes, AI, e-mail, n8n, Telegram, PDF and error tracking.",
   "administration/connect-n8n.md": "A complete example with n8n: a button sends a booking confirmation by e-mail and writes back to the record when it was sent.",
+  "administration/connect-google-calendar.md": "A complete example with n8n: a table in edablo and a Google calendar stay the same, in both directions. With what was tested.",
   "administration/companies.md": "One company or many on a self-hosted edablo: the operator's panel, adding companies, plans, limits and switching modes."
 }
