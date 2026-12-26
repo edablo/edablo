@@ -626,6 +626,9 @@ function ReadRowsCard({ draft, set, tables, fields, vars }) {
             <input type="number" min="1" max={MAX_LIST_LIMIT} className={controlCls} value={draft.limit ?? ''}
               onChange={e => set({ ...draft, limit: e.target.value })} />
           </div>
+          <p className="text-2xs text-fg-faint">
+            Up to {MAX_LIST_LIMIT} in one run. If more rows match, the rest waits: add a filter that leaves out finished rows, so the next run takes them.
+          </p>
           <div>
             <label className={labelCls}>Search (optional)</label>
             <FormulaInput field={draft.searchQuery} placeholder="Full-text search across the rows" vars={vars}
