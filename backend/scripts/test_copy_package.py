@@ -293,6 +293,8 @@ else:
     file_tokens.owned_names = lambda t, names: names & {"pic_33.png"}
     tenant_users.list_tenant_users = lambda t: [{"email": "ann@acme.test", "name": "Ann", "role": "owner", "active": True,
                                                  "row_id": 1, "password_hash": "PASSWORDHASH", "last_ip": "SECRETIP"}]
+    from backend import copy_automations as ca   # T2632: no Baserow here; test_copy_automations.py reads real shapes
+    fz.automation_files = lambda tenant: ca.collect(None, None)
     snap = sm.create_snapshot("acme", "", "test", kind="copy", data_root=TMP)
     check("a copy's snapshot is not listed", sm.list_snapshots("acme") == [])
     check("a copy's snapshot cannot be browsed", not sm.valid_snapshot_schema(snap["schema_name"], "acme"))

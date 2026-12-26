@@ -142,7 +142,8 @@ def run(copy_id):
         out.close()
         summary = {"tables": len(m["tables"]), "rows": sum(t["rows"] for t in m["tables"]),
                    "attachments": m["attachments"]["count"], "missing": len(m["attachments"]["missing"]),
-                   "interfaces": m["interfaces_included"], "webhooks_removed": len(m["webhooks_removed"]),
+                   "interfaces": m["interfaces_included"], "automations": m["automations"]["included"],
+                   "automation_count": m["automations"]["count"], "webhooks_removed": len(m["webhooks_removed"]),
                    "warnings": len(m["warnings"]), "snapshot_at": m["snapshot_at"]}
         if store.finish(copy_id, file_name=name, size=out.size, sha=out.sha.hexdigest(), summary=summary):
             path = None                       # it belongs to the list now

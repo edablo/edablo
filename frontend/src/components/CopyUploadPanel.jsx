@@ -7,6 +7,7 @@ import { FileKey, FolderOpen, Loader2, PackagePlus, Undo2 } from 'lucide-react';
 import { apiDelete, apiGet, apiPost } from '../api/client';
 import { btnCls } from './fieldDensity';
 import ConfirmDialog from './ConfirmDialog';
+import CopyUploadAutomations from './CopyUploadAutomations';
 import { readKeyFile } from '../utils/copyKey';
 import { uploadAttachments, uploadCopy } from '../utils/copyUpload';
 
@@ -94,6 +95,9 @@ export default function CopyUploadPanel({ when }) {
           <p className="text-sm text-fg" data-testid="copy-put-preview">
             {t('put.preview', { company: p.company, at: when(p.made_at), tables: p.tables, rows: p.rows, pages: p.pages, files: p.attachments })}
           </p>
+          <p className="text-sm text-fg-2" data-testid="copy-put-preview-automations">
+            {p.automations == null ? t('put.previewNoAutos') : t('put.previewAutos', { count: p.automations })}
+          </p>
           <p className="text-sm text-fg-2">{t('put.adds')}</p>
           {missing > 0 && (
             <div className="space-y-2">
@@ -121,6 +125,7 @@ export default function CopyUploadPanel({ when }) {
         <div className="space-y-2" data-testid="copy-put-report">
           <p className="text-sm text-success">{t('put.done', { at: when(up.finished_at), tables: up.report.tables, rows: up.report.rows, pages: up.report.pages, files: up.report.attachments })}</p>
           <p className="text-sm text-fg-2">{t('put.next')}</p>
+          <CopyUploadAutomations items={up.report.automations} />
           {up.snapshot_id && <p className="text-2xs text-fg-muted">{t('put.kept')}</p>}
           {up.report.notes.length > 0 && (
             <details className="text-sm text-fg">
