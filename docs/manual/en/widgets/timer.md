@@ -16,7 +16,7 @@ The Timer records how long you work. **Start** creates a row and **Stop** saves 
 1. Add **Timer** to the page. See [Designer](../designer.md).
 2. Choose the **Table** where entries are saved, for example Service work. Each stretch of work is one row.
 3. Choose **Start time**, and **End time** or **Duration**, or both.
-4. If each person should see only their own entries, add a condition with the current user on the **Filters** tab. See [filters](../designer/filters.md).
+4. If the entries should show who worked, choose **Person**. See [Who made the entry](#who-made-the-entry).
 
 ## Settings
 
@@ -35,6 +35,7 @@ The Timer records how long you work. **Start** creates a row and **Stop** saves 
 
 | Setting | What it does | Default |
 |---|---|---|
+| **Person** | The field for who made the entry: a user field, or a link to the People table of your workspace. Filled with the signed-in person. | not set |
 | **Note** | A text field for what you do. You can type it before you press **Start**. | not set |
 | **Working on** | A link to another table, for example the service job or the machine. | not set |
 | **Filter the choices** | Narrows the list of records in **Working on**, for example to open jobs. | none |
@@ -86,6 +87,24 @@ Ctrl+Z takes back the last step. The undo history in the top bar names the steps
 | **Added a time entry** | You added a stretch by hand. |
 | **Corrected a time entry** | You changed the times of an entry. |
 | **Deleted time entry** | You deleted an entry. |
+
+## Who made the entry
+
+Choose a field in **Person** and every new entry gets the person who is signed in, on **Start** and on **Add entry**. The timer shows no box for it: nobody can clock time under another name with it.
+
+A link can be chosen only if it leads to the People table of the workspace. The owner chooses that table in **Workspace > Roles**.
+
+To let a role see and change only its own times:
+
+1. Choose **Person** in the timer.
+2. In **Workspace > Roles**, add a row rule for the role on the table of the entries: the person is the signed-in user.
+
+The role then does not see the entries of colleagues, cannot change them, and cannot put another person into the field. A role without a row rule, for example a manager, sees and edits all entries.
+
+- Entries from before you chose the field have no person. A role with the rule does not see them until someone fills the person in.
+- If an account is not in the People table and its role has the rule, the timer says so and saves nothing. Without the rule, the entry is saved without a person.
+- In the list of today, the entries of different people stay apart, each with the name, also when note and record are the same.
+- To shorten only the list under the clock, use a condition with the current user on the **Filters** tab. That is a filter, not a protection. See [filters](../designer/filters.md).
 
 ## Good to know
 

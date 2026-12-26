@@ -23,6 +23,9 @@ Think **Airtable Interfaces or Retool, but open source and self-hosted**. Your d
 team uses from ready widgets, decide who sees which row and field, and let your own AI
 assistant work in it.
 
+The panel reads records straight from PostgreSQL, so large tables open quickly. Adding, editing
+and deleting records goes through Baserow, so its formulas, links and checks keep working.
+
 It fits any business that outgrew spreadsheets: a workshop tracking parts lists and
 purchase orders, a property manager with flats, tenants and repairs, a catering kitchen
 planning daily orders. It was born inside a machine-building company, which still runs its

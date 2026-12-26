@@ -4,8 +4,8 @@
  * Extracts the REAL functions from source. Run: node frontend/scripts/test_timer_model.cjs */
 const fs = require('fs'); const path = require('path'); const NL = String.fromCharCode(10);
 const src = fs.readFileSync(path.join(__dirname, '..', 'src', 'widgets/Timer/timerModel.js'), 'utf8');
-const { fmtElapsed, fmtSpan, spanSeconds, durationValue, totalSeconds, groupEntries, hhmmLocal, isoFromHhmm } = new Function(src.replace(/export function/g, 'function') + NL +
-  'return { fmtElapsed, fmtSpan, spanSeconds, durationValue, totalSeconds, groupEntries, hhmmLocal, isoFromHhmm };')();
+const { fmtElapsed, fmtSpan, spanSeconds, durationValue, totalSeconds, groupEntries, personOf, hhmmLocal, isoFromHhmm } = new Function(src.replace(/export function/g, 'function') + NL +
+  'return { fmtElapsed, fmtSpan, spanSeconds, durationValue, totalSeconds, groupEntries, personOf, hhmmLocal, isoFromHhmm };')();
 let pass = 0, fail = 0; const J = x => JSON.stringify(x);
 function eq(label, got, exp) { const ok = J(got) === J(exp); ok ? pass++ : fail++; console.log((ok ? 'PASS' : 'FAIL') + '  ' + label + '  => ' + J(got) + (ok ? '' : '   expected ' + J(exp))); }
 eq('elapsed under an hour', fmtElapsed(65), '1:05');
@@ -38,6 +38,16 @@ eq('same note, different project = two tasks', groupEntries([E(1, 'czyszczenie',
 eq('a group carrying an open stretch says so', groupEntries([E(1, 'a', '', 0, null)])[0].open, true);
 eq('nameless entries never merge with each other', groupEntries([E(1, '', '', 60), E(2, '', '', 60)]).length, 2);
 eq('a null span does not poison the sum', groupEntries([E(1, 'a', '', null, null), E(2, 'a', '', 120)])[0].seconds, 120);
+// T2628: with a person field the same task of two people is two lines, never one sum
+const P = (id, who, sec) => ({ ...E(id, 'czyszczenie', 'Auto C5', sec), personKey: who });
+const two = groupEntries([P(1, '7', 60), P(2, '8', 120), P(3, '7', 30)]);
+eq('two people, one task = two groups', two.map(g => g.items.map(e => e.id)), [[1, 3], [2]]);
+eq('each with its own time', two.map(g => g.seconds), [90, 120]);
+eq('an entry without a person is not joined with one that has it', groupEntries([P(1, '7', 60), P(2, '', 60)]).length, 2);
+eq('the keys of the groups differ', new Set(two.map(g => g.key)).size, 2);
+eq('a link names the person', personOf([{ id: 7, value: 'Ann' }]), { personKey: '7', who: 'Ann' });
+eq('a user field, too', personOf([{ id: 9, name: 'Ben' }]), { personKey: '9', who: 'Ben' });
+eq('no field, no person', personOf(null), { personKey: '', who: '' });
 eq('grouping nothing yields nothing', groupEntries(null), []);
 
 // --- T1377: inline time editing ---------------------------------------------

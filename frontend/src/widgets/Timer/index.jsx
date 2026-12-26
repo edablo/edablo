@@ -16,6 +16,9 @@
 //   'minutes'|'hours' for a Number column, noteFieldId (text), linkFieldId
 //   (link_row: "working on") + linkFilter (T1376: conditions on the LINKED
 //   table, narrowing what the picker OFFERS -- not the entries already logged),
+//   personFieldId (T2628: who made the entry -- written by the SERVER from the
+//   session on every row this widget adds, backend/timer_person.py; read here to keep
+//   the entries of different people apart in today's list),
 //   showToday (list today's entries), plus the CommonFields chrome.
 //
 // T1376: Start while a stretch is running SWITCHES -- the running row is closed
@@ -36,7 +39,7 @@ import SearchableSelect from '../../components/SearchableSelect';
 import WidgetHeader from '../../components/WidgetHeader';
 import WidgetActionButtons, { widgetActionButtons } from '../../components/WidgetActionButtons';   // T1446: the table's Buttons chapter, same strip
 import { HEADING_SIZE } from '../../utils/textSizes';
-import { fmtElapsed, fmtSpan, spanSeconds, durationValue, totalSeconds, groupEntries } from './timerModel';
+import { fmtElapsed, fmtSpan, spanSeconds, durationValue, totalSeconds, groupEntries, personOf } from './timerModel';
 import useTimerEntries from './useTimerEntries';   // T1478: the write side
 import EntryList from './EntryList';   // T1377: grouping, inline time editing, per-row delete
 import RunningClock from './RunningClock';   // T1454: the per-second tick, alone in the leaf that draws it
@@ -71,7 +74,7 @@ export default function TimerWidget({ config = {}, widgetId = null, actionWidget
   const { t } = useTranslation('common');   // T1447
   const {
     tableId, startFieldId = '', endFieldId = '', durationFieldId = '', durationUnit = 'minutes',
-    noteFieldId = '', linkFieldId = '', linkFilter = null, filters, showToday = true,
+    noteFieldId = '', linkFieldId = '', personFieldId = '', linkFilter = null, filters, showToday = true,
     allowOpenRecord = true, allowOpenRecordPerms = null,   // T1404: Interactions chapter, per role
     colorRules = EMPTY_OBJECT,   // T1404: Colors chapter -- the table's rules, resolved per entry row
     // T1404 step 2: EMPTY_LIST, never a literal [] -- KL-698.
@@ -110,7 +113,7 @@ export default function TimerWidget({ config = {}, widgetId = null, actionWidget
   const gen = useRef(0);
 
   const field = useCallback(id => (id && schema.find(f => String(f.id) === String(id))) || null, [schema]);
-  const startF = field(startFieldId), endF = field(endFieldId), durF = field(durationFieldId), noteF = field(noteFieldId), linkF = field(linkFieldId);
+  const startF = field(startFieldId), endF = field(endFieldId), durF = field(durationFieldId), noteF = field(noteFieldId), linkF = field(linkFieldId), personF = field(personFieldId);
   const primaryF = schema.find(f => f.primary) || null;
   const setupIssue = !tableId ? 'Choose a table in the widget setup.'
     : !startF ? 'Choose the start time field in the widget setup.'
@@ -172,7 +175,7 @@ export default function TimerWidget({ config = {}, widgetId = null, actionWidget
     // primary itself, so the note being the primary field is not a special case.
     // T1404: a colour rule's fields ride the same narrowed request (the T1378/T1381 class: a field the
     // rule reads but the fetch omits evaluates as empty, silently -- KL-684).
-    const cols = rowFieldsParam(schema, [startFieldId, endFieldId, durationFieldId, noteFieldId, linkFieldId,
+    const cols = rowFieldsParam(schema, [startFieldId, endFieldId, durationFieldId, noteFieldId, linkFieldId, personFieldId,
       ...colorRuleFieldIds(colorRules), colorRules?.backgroundField, colorRules?.leftBorderField,
       ...userFilterFieldIds]);   // T1404 step 2: a filtered field the fetch omits evaluates as empty, silently
     getBrTableData(tableId, 200, cols, andWhereStrings([toWhereString(today), devWhere]), pageId, wid).then(res => {
@@ -190,7 +193,7 @@ export default function TimerWidget({ config = {}, widgetId = null, actionWidget
         const label = cellText(noteF ? r[noteF.title] : '') || linkText || cellText(primaryF ? r[primaryF.title] : '') || ('#' + rid(r));
         const linkIds = (Array.isArray(r[linkF?.title]) ? r[linkF.title] : []).map(x => (x && typeof x === 'object' ? x.id : x)).filter(v => v != null);
         return { id: rid(r), start, end, seconds: secs, label, link: linkText,
-                 note: cellText(noteF ? r[noteF.title] : ''), linkIds, raw: r };   // T1404: raw row for the colour rules
+                 note: cellText(noteF ? r[noteF.title] : ''), linkIds, raw: r, ...personOf(personF ? r[personF.title] : null) };   // T1404: raw row for the colour rules
       }).sort((a, b) => Date.parse(b.start || 0) - Date.parse(a.start || 0));
       setEntries(list);
       setErr(null);
@@ -198,8 +201,8 @@ export default function TimerWidget({ config = {}, widgetId = null, actionWidget
     // that counts someone's working hours, 'nothing today' and 'could not read
     // today' are not the same answer.
     }).catch(() => { if (g === gen.current) { setEntries([]); setErr(t('timer.entriesFailed')); } });
-  }, [tableId, schema, startFieldId, endFieldId, durationFieldId, noteFieldId, linkFieldId,
-      startF, endF, durF, noteF, linkF, primaryF, showToday, devWhere, pageId, wid, colorRules]);
+  }, [tableId, schema, startFieldId, endFieldId, durationFieldId, noteFieldId, linkFieldId, personFieldId,
+      startF, endF, durF, noteF, linkF, personF, primaryF, showToday, devWhere, pageId, wid, colorRules]);
   useEffect(() => { reload(); }, [reload]);
 
   // T1478: every write the timer makes, and the state those writes own, live in

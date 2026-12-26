@@ -17,7 +17,7 @@ You need a [self-hosted edablo](../../../../selfhosted/README.md), your own n8n 
 | Change title, start or end in edablo | The event changes |
 | Move or rename the event in Google | The record changes, only in the fields that differ |
 | Make the event all-day in Google | The record runs from midnight to midnight. The other way round it works too. |
-| Remove the event in Google | **The record stays.** `Google note` says when the event was removed. |
+| Remove the event in Google | **The record stays.** `Google note` says when the event was removed. You can choose to delete the record instead, see [Keep or delete the record](#keep-or-delete-the-record). |
 | Empty `Google note` | The event comes back |
 | Delete the record in edablo | The event is removed from Google |
 | Add an event in Google by hand | It stays in Google. No record is made. |
@@ -71,9 +71,38 @@ Records that are already in the table are not sent by themselves. Change them on
 
 ## Good to know
 
-- After you remove an event in Google, wait for the note. If the record is sent before that, for n8n it is a change in edablo and the event comes back.
+- After you remove an event in Google, wait for the note, or until the record is gone. If the record is sent before that, for n8n it is a change in edablo and the event comes back.
 - One change makes one or two runs in n8n. The second one finds both sides equal and writes nothing. So there is no endless loop.
 - Use the calendar only for this table. Do not change events of this workflow into repeating ones.
+
+## Keep or delete the record
+
+Open the node **Compare**. Right under `FIELDS` stands `REMOVED_IN_GOOGLE`. It says what happens to a record when its event is removed in Google:
+
+| Value | What happens |
+|---|---|
+| `'note'` | The default. The record stays and gets the note. |
+| `'delete'` | The record is deleted in edablo. |
+
+Click **Publish** again after the change. Any other value stops the workflow with an error, and nothing is written.
+
+Before you choose `'delete'`:
+
+- **More than 5 at once are not deleted.** If more than 5 events are removed in one run, for example because somebody cleared the calendar, no record is deleted. Each gets the note instead. n8n looks once a minute, so events that you remove slowly, a few each minute, do delete their records. The number is `MOST_DELETED`.
+- **Moving counts as removing.** Google reports an event that you move to another calendar as removed from this one.
+- A record that already has a `Google note` stays.
+- **The token needs the right to delete.** The token of an owner or a designer has it. For any other person, **Delete** must be switched on in a table or on a button of this table that the person can open, see [Permissions](permissions.md#api-and-tokens).
+
+**Bring a record back.** The panel has no list of deleted records. The record stays in the trash of the database for 30 days, unless the person who runs your server set another time (`BASEROW_TRASH_HOURS`). An owner can fetch it from there:
+
+1. In n8n open the run and the node **Compare**. `row` is the number of the record.
+2. Sign in to edablo as an owner, open the console of the browser (F12) and run this with the number of your table and of the record:
+
+   ```
+   fetch('/api/trash/restore', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ table_id: 12, row_id: 345 }) }).then((r) => r.json()).then(console.log)
+   ```
+
+3. The answer `restored: true` means that the record is back, with its old number. Change it once or press your button, and its event comes back too.
 
 ## Your own fields
 
@@ -81,9 +110,11 @@ Open the node **Compare**. The list `FIELDS` at the top says which field is whic
 
 ## What was tested
 
-On 26 December 2026 with n8n 2.45.7 and a real Google calendar in the time zone Europe/Warsaw: everything in the table above, dates in winter and in summer time, and the number of runs after a change.
+On 26 December 2026 with n8n 2.45.7 and a real Google calendar in the time zone Europe/Warsaw: everything in the table above (with `'note'`), dates in winter and in summer time, and the number of runs after a change.
 
 - The changes in Google were made through Google's programming interface, not with the mouse.
 - With the real Google calendar, edablo called n8n with the button. In a second test on the same day, on a fresh self-hosted edablo with n8n 2.50.18, the table webhook sent created, changed and deleted records by itself. All three arrived within two seconds. Google was simulated in that second test.
+- `'delete'` was added later on the same day and tested with a simulated Google and a real table in edablo: one record, five and six at once, a wrong value, bringing a record back, and that no further change follows. That Google reports a removed event was proven before, with the real calendar. n8n itself, version 2.50.18, ran the workflow in this test.
+- Moving an event to another calendar in Google was not tried.
 - A change on both sides within the same minute was tried only with a simulated Google. There the value from edablo stayed when edablo called first.
 - Not tested: repeating events, several calendars, and emptying the start of a record that already has an event.

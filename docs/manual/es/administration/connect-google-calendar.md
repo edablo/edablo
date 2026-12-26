@@ -16,7 +16,7 @@ Necesita un [edablo en su propio servidor](../../../../selfhosted/README.md), su
 | Cambia el título, el inicio o el fin en edablo | El evento cambia |
 | Mueve o renombra el evento en Google | El registro cambia, solo en los campos que difieren |
 | Pone el evento en todo el día en Google | El registro va de medianoche a medianoche. Al revés también funciona. |
-| Elimina el evento en Google | **El registro se queda.** `Google note` dice cuándo se eliminó el evento. |
+| Elimina el evento en Google | **El registro se queda.** `Google note` dice cuándo se eliminó el evento. Puede elegir que el registro se elimine, vea [Conservar o eliminar el registro](#conservar-o-eliminar-el-registro). |
 | Vacía `Google note` | El evento vuelve |
 | Elimina el registro en edablo | El evento desaparece de Google |
 | Añade un evento a mano en Google | Se queda en Google. No se crea ningún registro. |
@@ -70,9 +70,38 @@ Los registros que ya están en la tabla no se envían solos. Cámbielos una vez 
 
 ## Conviene saber
 
-- Después de eliminar un evento en Google, espere a la nota. Si el registro se envía antes, para n8n es un cambio en edablo y el evento vuelve.
+- Después de eliminar un evento en Google, espere a la nota o a que el registro desaparezca. Si el registro se envía antes, para n8n es un cambio en edablo y el evento vuelve.
 - Un cambio produce una o dos ejecuciones en n8n. La segunda ve que ambos lados son iguales y no escribe nada. Por eso no hay un bucle sin fin.
 - Use el calendario solo para esta tabla. No convierta los eventos de este workflow en periódicos.
+
+## Conservar o eliminar el registro
+
+Abra el nodo **Compare**. Justo debajo de `FIELDS` está `REMOVED_IN_GOOGLE`. Dice qué ocurre con un registro cuando su evento se elimina en Google:
+
+| Valor | Qué ocurre |
+|---|---|
+| `'note'` | El valor predeterminado. El registro se queda y recibe la nota. |
+| `'delete'` | El registro se elimina en edablo. |
+
+Después del cambio haga clic otra vez en **Publish**. Cualquier otro valor detiene el workflow con un error y no se escribe nada.
+
+Antes de elegir `'delete'`:
+
+- **Más de 5 a la vez no se eliminan.** Si en una ejecución se han eliminado más de 5 eventos, por ejemplo porque alguien vació el calendario, no se elimina ningún registro. Cada uno recibe la nota. n8n mira una vez por minuto, así que si elimina eventos despacio, unos pocos por minuto, sus registros sí se eliminan. El número está en `MOST_DELETED`.
+- **Mover cuenta como eliminar.** Un evento que mueve a otro calendario, Google lo comunica como eliminado de este.
+- Un registro que ya tiene una `Google note` se queda.
+- **El token necesita el permiso de eliminar.** El token de un propietario o diseñador lo tiene. Para cualquier otra persona, **Delete** debe estar activado en una tabla o en un botón de esta tabla que la persona pueda abrir, vea [Permissions](../../en/administration/permissions.md#api-and-tokens) (en inglés).
+
+**Recuperar un registro.** El panel no tiene una lista de registros eliminados. El registro permanece 30 días en la papelera de la base de datos, salvo que la persona que administra su servidor haya puesto otro plazo (`BASEROW_TRASH_HOURS`). Un propietario puede recuperarlo de allí:
+
+1. En n8n abra la ejecución y el nodo **Compare**. `row` es el número del registro.
+2. Inicie sesión en edablo como propietario, abra la consola del navegador (F12) y ejecute esto con el número de su tabla y del registro:
+
+   ```
+   fetch('/api/trash/restore', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ table_id: 12, row_id: 345 }) }).then((r) => r.json()).then(console.log)
+   ```
+
+3. La respuesta `restored: true` significa que el registro ha vuelto con su número anterior. Cámbielo una vez o pulse su botón, y volverá también su evento.
 
 ## Sus propios campos
 
@@ -80,9 +109,11 @@ Abra el nodo **Compare**. La lista `FIELDS` de arriba dice qué campo es cuál. 
 
 ## Qué se probó
 
-El 26 de diciembre de 2026 con n8n 2.45.7 y un calendario real de Google en la zona horaria Europe/Warsaw: todo lo de la tabla de arriba, fechas en horario de invierno y de verano, y el número de ejecuciones después de un cambio.
+El 26 de diciembre de 2026 con n8n 2.45.7 y un calendario real de Google en la zona horaria Europe/Warsaw: todo lo de la tabla de arriba (con `'note'`), fechas en horario de invierno y de verano, y el número de ejecuciones después de un cambio.
 
 - Los cambios en Google se hicieron mediante la interfaz de programación de Google, no con el ratón.
 - Con el calendario real de Google, edablo llamó a n8n con el botón. En una segunda prueba del mismo día, en un edablo recién instalado en un servidor propio y con n8n 2.50.18, el webhook de la tabla envió por sí solo registros creados, cambiados y eliminados. Los tres llegaron en menos de dos segundos. En esa segunda prueba Google era simulado.
+- `'delete'` se añadió más tarde el mismo día y se probó con un Google simulado y una tabla real en edablo: un registro, cinco y seis a la vez, un valor incorrecto, la recuperación de un registro y que después no sigue ningún otro cambio. Que Google comunica un evento eliminado se demostró antes, con el calendario real. En esta prueba el workflow lo ejecutó el propio n8n, versión 2.50.18.
+- No se probó mover un evento a otro calendario en Google.
 - Un cambio en ambos lados en el mismo minuto se probó solo con un Google simulado. Allí se mantuvo el valor de edablo cuando edablo llamó primero.
 - No se probó: eventos periódicos, varios calendarios, ni vaciar el inicio de un registro que ya tiene evento.

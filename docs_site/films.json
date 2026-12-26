@@ -1,5 +1,7 @@
 {
   "overview": {"title": "edablo: an open-source Airtable alternative you can self-host", "chapter": "overview.md", "length": "1:29", "youtube": "OqC5h0YpHVU", "playlist": "Start here", "first": 1},
+  "demo-bookings": {"title": "Three businesses, one tool: bookings and appointments", "chapter": "designer/templates.md", "length": "1:51", "youtube": "AfYhzqF3I6Q", "playlist": "Start here"},
+  "demo-field": {"title": "Three more ready examples: property, kitchen, production", "chapter": "designer/templates.md", "length": "2:00", "youtube": "edwvDYcXO6Y", "playlist": "Start here"},
   "templates": {"title": "Start with a template: a stock list in one minute", "chapter": "designer/templates.md", "length": "1:43", "youtube": "j_Uf_ScGOGw", "playlist": "Start here", "first": 2},
   "build-from-zero": {"title": "Build an internal tool without code, from an empty screen", "chapter": "getting-started.md", "length": "1:27", "youtube": "qNwF-jlfEio", "playlist": "Start here", "first": 3},
   "database": {"title": "No-code database: make a table for things you now write on paper", "chapter": "database/tables.md", "length": "1:19", "youtube": "ehBJfMDv6bU", "playlist": "Start here", "also": ["administration/databases.md", "database/overview.md"]},
@@ -107,7 +109,7 @@
   "api-tokens": {"title": "Give a program its own key to your data", "chapter": "administration/api-access.md", "length": "1:50", "youtube": "fGUYXUlKkn4", "playlist": "Administration and AI"},
   "webhooks": {"title": "Webhooks: tell another program when a row changes", "chapter": "administration/webhooks.md", "length": "1:44", "youtube": "aNj4sMAiBh4", "playlist": "Administration and AI"},
   "connect-n8n": {"title": "Connect edablo to n8n: a confirmation mail with one button", "chapter": "administration/connect-n8n.md", "length": "1:43", "youtube": "ic_3qK3D9Bk", "playlist": "Administration and AI"},
-  "google-calendar": {"title": "Google Calendar and edablo, both ways, with n8n", "chapter": "administration/connect-google-calendar.md", "length": "2:10", "youtube": "lrAFao0MdZ4", "playlist": "Administration and AI"},
+  "google-calendar": {"title": "Google Calendar and edablo, both ways, with n8n", "chapter": "administration/connect-google-calendar.md", "length": "1:59", "youtube": "lrAFao0MdZ4", "playlist": "Administration and AI"},
   "install": {"title": "Self-host a no-code app builder on Ubuntu with one command", "chapter": "install.md", "length": "1:46", "youtube": "8cOtHCjsTms", "playlist": "Your own server"},
   "install-domain": {"title": "Give your own server a real address with HTTPS", "chapter": "install.md", "length": "1:46", "youtube": "uTmLBoTTeuA", "playlist": "Your own server", "section": "4-https"},
   "integrations": {"title": "Connect mail, maps and Telegram to your own server", "chapter": "administration/integrations.md", "length": "1:48", "youtube": "Yn0uHFYlxD4", "playlist": "Your own server"},

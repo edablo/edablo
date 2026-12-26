@@ -179,5 +179,6 @@ A snapshot of the live data is taken before each restore. **Recent restores** li
 ## Other ways back
 
 - A single wrong edit: Ctrl+Z, or the history of the record.
-- A deleted row, table or field: the trash in [Databases](databases.md). The last day to bring it back stands next to it.
+- A deleted table or field: **Recently deleted** in [Databases](databases.md). The time that is left stands next to it.
+- A deleted record: **Ctrl+Z** right after you deleted it. Later the owner can bring it back with [Recovery](#recovery) on an installation that we host, or with [Also restore data to this point](#also-restore-data-to-this-point-owner), which also takes back everything entered since that snapshot.
 - A page: the versions in [Publishing](../designer/publishing.md).

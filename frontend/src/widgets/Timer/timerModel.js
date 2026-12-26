@@ -73,6 +73,9 @@ export function totalSeconds(entries, runningSince, now) {
 // every stretch stays its own row in the table, so anything else reading the
 // data still sees the individual spans.
 //
+// T2628: and the PERSON, where the timer names one (`personKey`): "sanding" by two
+// people is two lines with two sums. Without the setting the key is empty for all.
+//
 // Order follows FIRST appearance, i.e. the caller's order (newest start first).
 // A group's span is the SUM of its members, never last-minus-first: the gap
 // between two stretches of one task is not worked time.
@@ -85,10 +88,10 @@ export function groupEntries(entries) {
     // U+0000 as the joiner, written as an ESCAPE: a plain space would let
     // ("a b", "") and ("a", "b") collide into one task, and a literal NUL in
     // the source makes git treat this file as binary.
-    const key = named ? (e.note || '') + '\u0000' + (e.link || '') : '\u0000#' + String(e.id);
+    const key = named ? (e.note || '') + '\u0000' + (e.link || '') + (e.personKey ? '\u0000' + e.personKey : '') : '\u0000#' + String(e.id);
     let g = byKey.get(key);
     if (!g) {
-      g = { key, label: e.label, link: e.link, note: e.note, items: [], seconds: 0, open: false };
+      g = { key, label: e.label, link: e.link, note: e.note, who: e.who, items: [], seconds: 0, open: false };
       byKey.set(key, g); out.push(g);
     }
     g.items.push(e);
@@ -96,6 +99,13 @@ export function groupEntries(entries) {
     if (e.end == null) g.open = true;
   }
   return out;
+}
+
+// T2628: who made an entry, from the cell of the person field (a link or a user
+// field: [{id, value|name}]). `personKey` tells people apart, `who` is shown.
+export function personOf(cell) {
+  const list = (Array.isArray(cell) ? cell : []).filter(x => x && typeof x === 'object');
+  return { personKey: list.map(x => String(x.id)).sort().join(','), who: list.map(x => x.value || x.name || '').filter(Boolean).join(', ') };
 }
 
 // "HH:MM" in the viewer's own clock, for the inline time editors: a person

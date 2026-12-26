@@ -52,7 +52,7 @@ function TimeRange({ entry, live, canEdit, onCommit }) {
   );
 }
 
-function Row({ entry, live, runningStartedAt = null, busy, indent, onOpen, onResume, onDelete, onEditTimes, paint = null }) {
+function Row({ entry, live, runningStartedAt = null, busy, indent, onOpen, onResume, onDelete, onEditTimes, paint = null, showWho = false }) {
   const { t } = useTranslation('common');   // T1447
   const _style = paint ? paint(entry) : null;   // T1404: colour rules -- a running stretch keeps its accent border on top
   return (
@@ -65,6 +65,7 @@ function Row({ entry, live, runningStartedAt = null, busy, indent, onOpen, onRes
         {!indent && <div className="truncate text-fg">{entry.label}</div>}
         <div className="text-2xs text-fg-faint truncate">
           {!indent && entry.link && entry.link !== entry.label && <><span className="text-fg-muted">{entry.link}</span>{' · '}</>}
+          {!indent && showWho && entry.who && <><span className="text-fg-muted">{entry.who}</span>{' · '}</>}
           <TimeRange entry={entry} live={live} canEdit={!live} onCommit={onEditTimes} />
         </div>
       </div>
@@ -98,12 +99,14 @@ function EntryList({ groups, runningId, runningStartedAt = null, busy, onOpen, o
   const [open, setOpen] = useState(() => new Set());
   const toggle = key => setOpen(prev => { const n = new Set(prev); if (n.has(key)) n.delete(key); else n.add(key); return n; });
 
+  // T2628: a name only where the list holds entries of several people
+  const showWho = new Set(groups.map(g => g.items[0].personKey)).size > 1;
   return groups.map(g => {
     const single = g.items.length === 1;
     if (single) {
       const e = g.items[0];
       return <Row key={e.id} entry={e} live={e.id === runningId} runningStartedAt={runningStartedAt} busy={busy}
-        onOpen={onOpen} onResume={onResume} onDelete={onDelete} onEditTimes={onEditTimes} paint={paint} />;
+        onOpen={onOpen} onResume={onResume} onDelete={onDelete} onEditTimes={onEditTimes} paint={paint} showWho={showWho} />;
     }
     const liveInside = g.items.some(e => e.id === runningId);
     const expanded = open.has(g.key);
@@ -119,6 +122,7 @@ function EntryList({ groups, runningId, runningStartedAt = null, busy, onOpen, o
             <div className="truncate text-fg">{g.label}</div>
             <div className="text-2xs text-fg-faint truncate">
               {g.link && g.link !== g.label && <><span className="text-fg-muted">{g.link}</span>{' · '}</>}
+              {showWho && g.who && <><span className="text-fg-muted">{g.who}</span>{' · '}</>}
               {g.items.length} × today
             </div>
           </div>
