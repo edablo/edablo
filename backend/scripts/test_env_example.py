@@ -61,6 +61,7 @@ EXEMPT = {
     "EDABLO_DEFAULT_TENANT": "the internal name of the one organisation; a change would hide its data",
     "EDABLO_ACCOUNT_DOMAIN": "addresses of technical accounts; a change after the first start would lose them",
     "BASEROW_TOKEN": "made by the first start and kept in the database",
+    "EDABLO_ADMIN_PASSWORD_HASH": "T2658: written by install.sh for the first start and removed by it afterwards",
     "EDABLO_RELEASE_REQ_DIR": _MULTI,
     "AUDIT_STRICT": "for our checks: turns a programming mistake into an error",
     "DEMO_TODAY": "for our films: pins the day of the made-up rental company when its story is run by hand",
