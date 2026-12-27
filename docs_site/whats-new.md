@@ -4,6 +4,20 @@ The bigger news about edablo. Every change, small fixes too, is in the [Changelo
 
 **Want updates?** On [GitHub](https://github.com/edablo/edablo) choose **Watch > Custom > Releases**, and GitHub sends you an e-mail about every new version. Or follow us on [YouTube](https://www.youtube.com/@edablo-app).
 
+## edablo 1.2
+
+**Version 1.2.0 · 2026-12-28**
+
+You say in your own words what the text on a record card should say, and AI writes it with the fields, the conditions and the functions. You see the result for the record you have open before anything changes, and you accept it or discard it. AI also changes a text that is already there and explains what a text shows: [Let AI write the text](../docs/manual/en/record-card/text.md#let-ai-write-the-text).
+
+Restoring a copy of your company is three numbered steps now: the copy, the key file, then Check and continue. A wrong kind of file is named at once, and nothing you have is overwritten: [My copy](../docs/manual/en/administration/my-copy.md).
+
+You can start edablo on your own server without a terminal, in two steps in the browser: [Your own server, without a terminal](../docs/manual/en/own-server.md).
+
+Installing is safer. The installer works with `sudo` and puts nobody into the group `docker`, the images are signed, your start password is never written down in clear text, and backups offer to encrypt themselves: [Check what you install](../docs/manual/en/check-what-you-install.md).
+
+The panel also opens faster: the first load is about half as large.
+
 ## edablo 1.1
 
 **Version 1.1.0 · 2026-12-27**

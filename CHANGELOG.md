@@ -7,6 +7,8 @@ something when updating, MINOR adds features, PATCH fixes things.
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-28
+
 ### Added
 
 - The setup page of the one-file installation says when the server has its real certificate, and why the
@@ -39,9 +41,29 @@ something when updating, MINOR adds features, PATCH fixes things.
   PDF do, and no longer as stored data.
 - Text on a record card: **Add function…** adds the function to the last value in the text. After a
   condition it no longer writes it into `{{end}}`.
+- `./backup.sh --nightly` with a wrong hour (`3:00`) no longer loses the nightly backup you had: everything
+  is checked before anything changes.
+- `./routes.sh import` works when root has a strict `umask` (077).
+- My copy: a refused part of an upload is explained in your language instead of `HTTP 404`.
 
 ### Security
 
+- **The images are signed, and you can check it.** The release workflow of the public repository signs
+  both images (GitHub build provenance, no key that somebody keeps), and the text of each release names
+  their digests. The installer prints the digest of the image; when `cosign` is on the server it also
+  checks the signature and stops before anything out of a wrong image runs. `EDABLO_VERIFY=1` checks
+  without installing anything, `EDABLO_VERSION=sha256:...` installs exactly one image, `./verify.sh`
+  checks an update before you start it. The new files of the folder are needed for `./verify.sh`.
+  Manual: "Check what you install".
+- **The installer never writes your start password down in clear text.** Until now it stood in `.env` until
+  the first start was finished, and stayed there when the installation was stopped, failed, or was only
+  prepared (`EDABLO_NO_START=1`). Now `.env` gets only its hash, and that is removed too once the account
+  exists. **Did an installation of yours end early?** Run the installer again: it removes a password left in
+  `.env`. An older image cannot make the hash; the installer then gives you a one-time link instead.
+- **Backups: a key is offered.** The first `./backup.sh` at a terminal, and `./backup.sh --nightly`, offer to
+  encrypt the backups, and use the key only after you have shown that you copied it. Without encryption
+  a backup holds the secrets of the installation in readable form; that stays possible. Scripts are not
+  asked. README, section 7.
 - **The one-command installer no longer puts your user into the group `docker`.** Until now it did so
   when it installed Docker, and only said it afterwards. Whoever is in the group `docker` has full
   control of the server. The installer now works with `sudo`, and the commands it prints, the README
