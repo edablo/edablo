@@ -201,7 +201,7 @@ class Cur:
 
 
 def links(ef, cf):
-    row = (1, "tok", None, ef, cf, "l", None, False, None, None, 0, "a", None, None, None, False, False, {})
+    row = (1, "tok", None, ef, cf, "l", None, False, None, None, 0, "a", None, None, None, False, False, {}, None)
     PL.pg_connect = lambda **k: Cur(row)
     return len(PL.list_public_links(tableId=5, rowId=None, mode="create", current={"tenant_id": "t"})["links"])
 

@@ -8,11 +8,12 @@
 // table. Revoke here is the kill switch for a leaked URL in both modes.
 
 import { useState, useEffect, useMemo } from 'react';
-import { X, Link2, Copy, Check, Ban, Plus, Trash2 } from 'lucide-react';
+import { X, Link2, Plus, Trash2 } from 'lucide-react';
 import useEscapeKey from '../../hooks/useEscapeKey';
-import { createPublicLink, listPublicLinks, listPublicLinkFields, revokePublicLink } from '../../api/publicLinks';
+import { createPublicLink, listPublicLinks, listPublicLinkFields } from '../../api/publicLinks';
 import { getRecordForms, getPublishedRecordForms } from '../../api/builder';
 import { DENSITY } from '../fieldDensity';
+import PublicLinkList, { CopyBtn, PerDayInput } from '../PublicLinkList';   // T2638: one list for both windows
 import { Select } from '../FieldPrimitives';   // T1170: searchable past SEARCH_MIN
 
 // Which fields can be editable / context / prefill comes from the SERVER
@@ -55,17 +56,6 @@ function CheckList({ items, selected, onToggle, emptyText }) {
   );
 }
 
-function CopyBtn({ text }) {
-  const [ok, setOk] = useState(false);
-  return (
-    <button type="button" title="Copy link"
-      onClick={() => { navigator.clipboard?.writeText(text).then(() => { setOk(true); setTimeout(() => setOk(false), 1500); }); }}
-      className="inline-flex items-center gap-1 text-xs text-fg-2 hover:text-fg border border-line rounded-lg px-2 py-1">
-      {ok ? <Check size={12} className="text-green-600" /> : <Copy size={12} />}{ok ? 'Copied' : 'Copy'}
-    </button>
-  );
-}
-
 export default function PublicLinkModal({ tableId, rowId, row = null, defaultFormId = null, onClose }) {
   useEscapeKey(onClose, true);
   const [tab, setTab]         = useState('row');   // 'row' (update) | 'create'
@@ -84,6 +74,7 @@ export default function PublicLinkModal({ tableId, rowId, row = null, defaultFor
   const [pfField, setPfField]   = useState('');
   const [pfValue, setPfValue]   = useState('');
   const [maxUses, setMaxUses]   = useState('');    // '' = unlimited (create tab)
+  const [perDay, setPerDay]     = useState('');    // '' = the default (T2638)
   const [ttl, setTtl]         = useState(24);
   const [singleUse, setSingleUse] = useState(true);
   const [requireLogin, setRequireLogin] = useState(false);   // T851: both modes
@@ -136,7 +127,7 @@ export default function PublicLinkModal({ tableId, rowId, row = null, defaultFor
     setTab(t);
     setEditable(new Set()); setContext(new Set());
     setPrefill([]); setPfField(''); setPfValue('');
-    setMaxUses(''); setLabel(''); setCreated(null); setError('');
+    setMaxUses(''); setPerDay(''); setLabel(''); setCreated(null); setError('');
     setRequireLogin(false);
     setFormId(defaultFormId && forms.some(f => String(f.formId) === String(defaultFormId))
       && isPublished(defaultFormId) ? String(defaultFormId) : '');
@@ -189,7 +180,7 @@ export default function PublicLinkModal({ tableId, rowId, row = null, defaultFor
         mode: isCreate ? 'create' : 'update',
         tableId,
         ttlHours: ttl, label: label.trim() || undefined,
-        requireLogin,
+        requireLogin, maxPerDay: perDay,
       };
       if (useForm) {
         payload.formId = formId;   // T846: the designed form owns the field set
@@ -215,10 +206,6 @@ export default function PublicLinkModal({ tableId, rowId, row = null, defaultFor
     } finally {
       setBusy(false);
     }
-  };
-
-  const revoke = async (id) => {
-    try { await revokePublicLink(id); reloadLinks(); } catch { /* list refresh shows truth */ }
   };
 
   const fmtExp = (iso) => iso ? new Date(iso).toLocaleString() : '';
@@ -366,6 +353,7 @@ export default function PublicLinkModal({ tableId, rowId, row = null, defaultFor
                     Single use
                   </label>
                 )}
+                {(isCreate || !singleUse) && <PerDayInput value={perDay} onChange={setPerDay} />}
                 <label className="inline-flex items-center gap-1.5 text-xs text-fg-2 cursor-pointer">
                   <input type="checkbox" checked={requireLogin} onChange={e => setRequireLogin(e.target.checked)}
                          className="w-3.5 h-3.5 accent-accent" />
@@ -382,33 +370,8 @@ export default function PublicLinkModal({ tableId, rowId, row = null, defaultFor
             </>
           )}
 
-          <div>
-            <div className="text-xs font-medium text-fg-2 mb-1.5">
-              {isCreate ? 'Existing collect links for this table' : 'Existing links for this row'}
-            </div>
-            {!links.length && <div className="text-xs text-fg-faint">None yet.</div>}
-            <div className="space-y-1.5">
-              {links.map(l => (
-                <div key={l.id} className="flex items-center gap-2 rounded-lg border border-line px-2.5 py-1.5">
-                  <div className="min-w-0 flex-1">
-                    <div className="text-xs text-fg truncate">{l.label || l.editableFields.join(', ')}</div>
-                    <div className="text-2xs text-fg-faint">
-                      {l.state}{l.singleUse ? ' · single use' : ''}{l.requireLogin ? ' · sign-in' : ''}
-                      {l.maxUses != null ? ` · ${l.useCount}/${l.maxUses} used` : ` · used ${l.useCount}×`}
-                      {' · exp '}{fmtExp(l.expiresAt)}
-                    </div>
-                  </div>
-                  {l.state === 'active' && l.url && <CopyBtn text={l.url} />}
-                  {l.state === 'active' && (
-                    <button type="button" title="Revoke" onClick={() => revoke(l.id)}
-                            className="inline-flex items-center gap-1 text-xs text-red-500 border border-line rounded-lg px-2 py-1 hover:bg-danger-bg">
-                      <Ban size={12} /> Revoke
-                    </button>
-                  )}
-                </div>
-              ))}
-            </div>
-          </div>
+          <PublicLinkList links={links} onChanged={reloadLinks} nameOf={l => l.label || l.editableFields.join(', ')}
+            title={isCreate ? 'Existing collect links for this table' : 'Existing links for this row'} />
         </div>
       </div>
     </div>

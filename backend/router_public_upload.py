@@ -39,6 +39,7 @@ from fastapi.concurrency import run_in_threadpool
 from .baserow_client import br_host_headers                       # T1347
 from .router_baserow import BASEROW_TOKEN
 from .limits import RateLimiter   # T2443
+from . import public_form_guard as _guard   # T2638
 from .router_files import (_stored_mime, _read_capped, _br_internal_url, _MULTIPART_SLACK,
                            _capped_receive)
 from .router_public_form import (_load_link, _guard_public, _login_gate, _project_form,
@@ -106,6 +107,9 @@ async def upload_for_public_form(token: str, request: Request):
     # the URL could still push files into the tenant's storage.
     _login_gate(link, request)
 
+    # T2638: an upload is an anonymous write too. Before the window below, so that a script
+    # without a challenge cannot use up the places of the people on the form.
+    await run_in_threadpool(_guard.allow_file, link, request)
     if not _rate_ok(token):
         # 429 with no detail about the limit: pacing is not a puzzle to solve.
         raise HTTPException(429, "Too many uploads. Please wait a moment.")

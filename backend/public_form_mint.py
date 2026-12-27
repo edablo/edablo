@@ -173,6 +173,8 @@ def check_link(tenant_id: str, body: dict, field_gate=None) -> dict:
             except (TypeError, ValueError):
                 raise HTTPException(status_code=400, detail="maxUses must be a number.")
 
+    from .public_form_uses import clean_per_day   # T2638: both modes; None = the default
+    per_day = clean_per_day(body.get("maxPerDay"))
     try:
         ttl_h = int(body.get("ttlHours") or 24)
     except (TypeError, ValueError):
@@ -193,7 +195,7 @@ def check_link(tenant_id: str, body: dict, field_gate=None) -> dict:
             "form_id": form_id, "form_name": (proj.get("name") if proj else None),
             "editable": editable, "context": context, "prefill": prefill, "label": label,
             "ttl_h": ttl_h, "single_use": single_use, "max_uses": max_uses,
-            "require_login": require_login, "allow_upsert": allow_upsert}
+            "require_login": require_login, "allow_upsert": allow_upsert, "max_per_day": per_day}
 
 
 def mint_link(tenant_id: str, login: str, body: dict, field_gate=None) -> dict:
@@ -211,15 +213,15 @@ def mint_link(tenant_id: str, login: str, body: dict, field_gate=None) -> dict:
                 cur.execute(
                     "INSERT INTO panel.form_links (token, tenant_id, table_id, mode, row_id, "
                     "  editable_fields, context_fields, label, expires_at, single_use, "
-                    "  created_by, prefill, max_uses, form_id, require_login, allow_upsert, made_from) "
+                    "  created_by, prefill, max_uses, form_id, require_login, allow_upsert, made_from, max_per_day) "
                     "VALUES (%s,%s,%s,%s,%s,%s::jsonb,%s::jsonb,%s, "
-                    "        now() + make_interval(hours => %s), %s, %s, %s::jsonb, %s, %s, %s, %s, %s) "
+                    "        now() + make_interval(hours => %s), %s, %s, %s::jsonb, %s, %s, %s, %s, %s, %s) "
                     "RETURNING id, expires_at",
                     (token, tenant_id, ln["tid"], ln["mode"], ln["row_id"],
                      json.dumps(ln["editable"]), json.dumps(ln["context"]), ln["label"],
                      ln["ttl_h"], ln["single_use"], login, json.dumps(ln["prefill"]),
                      ln["max_uses"], ln["form_id"], ln["require_login"], ln["allow_upsert"],
-                     str(body.get("card") or "")[:32] or None))
+                     str(body.get("card") or "")[:32] or None, ln["max_per_day"]))
                 link_id, exp = cur.fetchone()
         finally:
             conn.close()

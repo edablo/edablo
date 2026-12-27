@@ -174,7 +174,9 @@
     "field_id_invalid": "Die Feld-ID muss eine positive ganze Zahl sein.",
     "primary_field_type_not_allowed": "Dieser Feldtyp kann nicht das Primärfeld sein: Verknüpfungs-, Mehrfachauswahl- und Mitarbeiterfelder haben keinen einzelnen Wert zum Anzeigen.",
     "views_config_too_large": "Die Ansichtskonfiguration ist zu groß.",
-    "public_form_save_failed": "Diese Einreichung konnte nicht gespeichert werden. Bitte versuchen Sie es später erneut."
+    "public_form_save_failed": "Diese Einreichung konnte nicht gespeichert werden. Bitte versuchen Sie es später erneut.",
+    "public_form_refused": "Das Formular konnte nicht gesendet werden. Bitte warten Sie einen Moment und versuchen Sie es erneut. Ihre Eingaben sind noch da.",
+    "public_form_full": "Dieses Formular hat heute so viele Antworten angenommen, wie es kann. Bitte kommen Sie morgen wieder."
   },
   "timeline": {
     "today": "Heute",
@@ -611,6 +613,8 @@
     "signIn": "Anmelden",
     "deadHeading": "Dieser Link ist nicht aktiv",
     "deadBody": "Er ist möglicherweise abgelaufen, bereits verwendet oder deaktiviert worden. Bitte fordern Sie beim Absender einen neuen Link an.",
+    "fullHeading": "Bitte kommen Sie morgen wieder",
+    "fullBody": "Dieses Formular hat heute so viele Antworten angenommen, wie es kann.",
     "doneHeading": "Gespeichert — vielen Dank!",
     "doneBody": "Ihre Antwort wurde erfasst. Sie können diese Seite schließen.",
     "again": "Weitere Antwort senden",

@@ -13,6 +13,10 @@ export const listPublicLinks = (tableId, rowId = null, mode = 'update') =>
 
 export const revokePublicLink = (id) => apiPost(`/api/public-links/${id}/revoke`);
 
+// T2638: submissions per day of a link that exists; '' = back to the default.
+export const setLinkMaxPerDay = (id, maxPerDay) =>
+  apiPost(`/api/public-links/${id}/max-per-day`, { maxPerDay });
+
 // Field candidates for the mint UI -- computed server-side by the same rules
 // the mint endpoint enforces, so the modal never mirrors backend type sets.
 export const listPublicLinkFields = (tableId) =>
@@ -45,6 +49,7 @@ async function pubFetch(path, opts = {}) {
                        : (typeof d === 'string' ? d : `HTTP ${res.status}`);
     const err = new Error(msg);
     err.status = res.status;
+    if (single) err.code = d.code;   // T2638: a refused challenge is renewed, not shown
     if (res.status === 401 && d && typeof d === 'object' && d.loginRequired) err.loginRequired = true;
     if (single) err.fieldErrors = { _general: msg };
     else if (res.status === 422 && d && typeof d === 'object') {
@@ -58,31 +63,35 @@ async function pubFetch(path, opts = {}) {
 }
 
 export const getPublicForm = (token) => pubFetch(`/api/public-form/${encodeURIComponent(token)}`);
+export const getFormChallenge = (token) => pubFetch(`/api/public-form/${encodeURIComponent(token)}/challenge`);
 
 // T1533: the public channel's OWN upload door -- token-authorised, never the
 // role-gated /api/upload-file (see backend/router_public_upload.py for why).
 // Raw fetch, not pubFetch: this body is multipart, so it must not carry the JSON
 // content-type pubFetch sets for every other call on this surface.
-export async function uploadPublicFormFile(token, file, field) {
+export async function uploadPublicFormFile(token, file, field, proof) {
   const fd = new FormData();
   fd.append('file', file);
   fd.append('field', field);
   const res = await fetch(`/api/public-form/${encodeURIComponent(token)}/upload`,
-                          { method: 'POST', credentials: 'include', body: fd });
+                          { method: 'POST', credentials: 'include', body: fd,
+                            headers: { 'X-Form-Proof': proof } });   // T2638
   let data = null;
   try { data = await res.json(); } catch { /* empty body */ }
   if (!res.ok) {
     const d = data?.detail;
-    const err = new Error(typeof d === 'string' ? d : `HTTP ${res.status}`);
+    const err = new Error(typeof d === 'string' ? d : (resolveErrPayload(d) || `HTTP ${res.status}`));
     err.status = res.status;
+    err.code = d?.code;
     throw err;
   }
   return data;
 }
 
-export const submitPublicForm = (token, values) =>
+// `info` is the trap of T2638: empty unless something filled a box nobody can see.
+export const submitPublicForm = (token, values, info, proof) =>
   pubFetch(`/api/public-form/${encodeURIComponent(token)}`, {
-    method: 'POST', body: JSON.stringify({ values }),
+    method: 'POST', body: JSON.stringify({ values, info, proof }),
   });
 
 // T941 (child of epic T940): authed designer preview of the PUBLIC render.

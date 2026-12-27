@@ -111,6 +111,7 @@ seen = {"read": 0}
 pu._rate_limit = lambda request: None
 pu._load_link = lambda token: {"tenant_id": "t", "table_id": 1, "form_id": 1}
 pu._guard_public = lambda link, request: None
+pu._guard.allow_file = lambda link, request: None   # T2638: judged in test_public_form_guard
 pu._login_gate = lambda link, request: None
 pu._attachment_fields = lambda link: {"File"}
 LIMIT = pu._MAX_PUBLIC_UPLOAD_BYTES

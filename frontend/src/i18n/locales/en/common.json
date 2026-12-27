@@ -174,7 +174,9 @@
     "field_id_invalid": "Field ID must be a positive integer.",
     "primary_field_type_not_allowed": "This field type cannot be the primary field: link, multiple select and collaborator fields have no single value to show.",
     "views_config_too_large": "The views configuration is too large.",
-    "public_form_save_failed": "Could not save this submission. Please try again later."
+    "public_form_save_failed": "Could not save this submission. Please try again later.",
+    "public_form_refused": "Could not send the form. Please wait a moment and try again. What you typed is still here.",
+    "public_form_full": "This form has taken all the answers it can take today. Please come back tomorrow."
   },
   "timeline": {
     "today": "Today",
@@ -611,6 +613,8 @@
     "signIn": "Sign in",
     "deadHeading": "This link is not active",
     "deadBody": "It may have expired, been used already, or been turned off. Please ask the sender for a new link.",
+    "fullHeading": "Please come back tomorrow",
+    "fullBody": "This form has taken all the answers it can take today.",
     "doneHeading": "Saved — thank you!",
     "doneBody": "Your response has been recorded. You can close this page.",
     "again": "Submit another response",

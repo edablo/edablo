@@ -79,7 +79,7 @@ class _Conn:
     def __exit__(self, *a): return False
     def cursor(self): return _Cur()
     def close(self): pass
-R.pg_connect = lambda **kw: _Conn()
+R._uses.pg_connect = lambda **kw: _Conn()   # T2638: the counters live in public_form_uses
 R._claim_single_use(5)
 check('single-use claim carries expires_at > now()', SQL and 'expires_at > now()' in SQL[0], SQL)
 

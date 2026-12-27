@@ -174,7 +174,9 @@
     "field_id_invalid": "L'ID campo deve essere un numero intero positivo.",
     "primary_field_type_not_allowed": "Questo tipo di campo non può essere il campo principale: i campi collegamento, selezione multipla e collaboratori non hanno un singolo valore da mostrare.",
     "views_config_too_large": "La configurazione delle viste è troppo grande.",
-    "public_form_save_failed": "Non è stato possibile salvare questo invio. Riprova più tardi."
+    "public_form_save_failed": "Non è stato possibile salvare questo invio. Riprova più tardi.",
+    "public_form_refused": "Non è stato possibile inviare il modulo. Attendi un momento e riprova. Quello che hai scritto è ancora qui.",
+    "public_form_full": "Questo modulo ha già ricevuto oggi tutte le risposte che può accettare. Torna domani."
   },
   "timeline": {
     "today": "Oggi",
@@ -611,6 +613,8 @@
     "signIn": "Accedi",
     "deadHeading": "Questo link non è attivo",
     "deadBody": "Potrebbe essere scaduto, già utilizzato o disattivato. Chiedi un nuovo link a chi te l'ha inviato.",
+    "fullHeading": "Torna domani",
+    "fullBody": "Questo modulo ha già ricevuto oggi tutte le risposte che può accettare.",
     "doneHeading": "Salvato — grazie!",
     "doneBody": "La tua risposta è stata registrata. Puoi chiudere questa pagina.",
     "again": "Invia un'altra risposta",

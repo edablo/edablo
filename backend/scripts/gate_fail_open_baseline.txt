@@ -70,7 +70,6 @@
 1 continue router_public_links.py::list_public_links  # an unreadable prefill is not listed
 2 answer router_public_links.py::list_public_links  # marked `unread`: such a link is not listed for a role with limits (T2464)
 1 default router_public_form.py::_load_form  # None = no such form; a form link then answers 404
-1 answer router_public_form.py::_claim_create_use  # None = the use was not claimed, nothing is written
 3 answer router_public_form.py::_load_link  # no link = 404; no editable fields = nothing may be written; prefill is the author's own jsonb
 1 answer router_search.py::record_occurrences  # no menu = no pages to name
 1 continue router_search.py::record_occurrences  # an unreadable page is not named

@@ -22,6 +22,7 @@ from .deps import get_current_user
 from .pg import pg_connect
 from .tenant_context import require_table_in_tenant
 from .public_form_mint import mint_link
+from .public_form_uses import DEFAULT_PER_DAY, clean_per_day   # T2638
 from .router_public_form import _EDITABLE_TYPES, _ensure_table, _fields_for, _link_url
 
 router = APIRouter()
@@ -227,7 +228,7 @@ def list_public_links(tableId: int = Query(...), rowId: int = Query(None),
         _scope = _row_scope_ids(int(tableId), current) if md == "update" else None
     q = ("SELECT id, token, row_id, editable_fields, context_fields, label, expires_at, "
          "       single_use, used_at, revoked_at, use_count, created_by, created_at, max_uses, "
-         "       form_id, require_login, allow_upsert, prefill "
+         "       form_id, require_login, allow_upsert, prefill, max_per_day "
          "FROM panel.form_links WHERE tenant_id=%s AND table_id=%s AND mode=%s")
     args = [current["tenant_id"], int(tableId), md]
     if rowId is not None:
@@ -249,7 +250,7 @@ def list_public_links(tableId: int = Query(...), rowId: int = Query(None),
     now = time.time()
     for r in rows:
         (lid, token, row_id, ef, cf, label, exp, su, used, rev, cnt, by, created, mx, fid,
-         rlog, aups, pf) = r
+         rlog, aups, pf, mpd) = r
         unread = False
         if isinstance(ef, str):
             try: ef = json.loads(ef)
@@ -285,14 +286,14 @@ def list_public_links(tableId: int = Query(...), rowId: int = Query(None),
             "expiresAt": exp.isoformat() if exp else None,
             "singleUse": bool(su), "useCount": cnt, "maxUses": mx, "state": state,
             "formId": fid, "requireLogin": bool(rlog), "allowUpsert": bool(aups),
+            "maxPerDay": mpd or DEFAULT_PER_DAY,
             "createdBy": by, "createdAt": created.isoformat() if created else None,
             "url": _link_url(current["tenant_id"], token) if state == "active" else None,
         })
     return {"links": out}
 
 
-@router.post("/api/public-links/{link_id}/revoke")
-def revoke_public_link(link_id: int, current=Depends(get_current_user)):
+def _change_own_link(link_id: int, current, change: str, args=()):
     """T2370: the AUTHOR of a link, the owner, or a designer as themselves.
     Anybody else used to be able to switch off a colleague's link by counting
     ids. A link on a table or row the caller has no way to answers 404, the
@@ -311,8 +312,8 @@ def revoke_public_link(link_id: int, current=Depends(get_current_user)):
         finally:
             conn.close()
     except Exception as exc:
-        print(f"[T831] revoke lookup failed: {exc}")
-        raise HTTPException(status_code=500, detail="Could not revoke the link.")
+        print(f"[T831] link lookup failed: {exc}")
+        raise HTTPException(status_code=500, detail="Could not change the link.")
     if not found:
         raise HTTPException(status_code=404, detail="Link not found.")
     if not _link_unrestricted(current):
@@ -325,24 +326,37 @@ def revoke_public_link(link_id: int, current=Depends(get_current_user)):
             raise
         if not login or (l_by or "").strip().lower() != login:
             raise HTTPException(status_code=403,
-                detail="Only the person who created this link, an owner or a designer can revoke it.")
+                detail="Only the person who created this link, an owner or a designer can change it.")
     try:
         conn = pg_connect(connect_timeout=5)
         try:
             with conn, conn.cursor() as cur:
                 cur.execute(
-                    "UPDATE panel.form_links SET revoked_at=now() "
+                    f"UPDATE panel.form_links SET {change} "
                     "WHERE id=%s AND tenant_id=%s AND revoked_at IS NULL RETURNING id",
-                    (int(link_id), current["tenant_id"]))
+                    (*args, int(link_id), current["tenant_id"]))
                 hit = cur.fetchone()
         finally:
             conn.close()
     except Exception as exc:
-        print(f"[T831] revoke failed: {exc}")
-        raise HTTPException(status_code=500, detail="Could not revoke the link.")
+        print(f"[T831] link change failed: {exc}")
+        raise HTTPException(status_code=500, detail="Could not change the link.")
     if not hit:
         raise HTTPException(status_code=404, detail="Link not found.")
     return {"ok": True}
+
+
+@router.post("/api/public-links/{link_id}/revoke")
+def revoke_public_link(link_id: int, current=Depends(get_current_user)):
+    return _change_own_link(link_id, current, "revoked_at=now()")
+
+
+@router.post("/api/public-links/{link_id}/max-per-day")
+def set_link_max_per_day(link_id: int, body: dict = Body(...), current=Depends(get_current_user)):
+    """T2638: the daily ceiling of a link that exists; empty = back to the default."""
+    n = clean_per_day(body.get("maxPerDay"))
+    _change_own_link(link_id, current, "max_per_day=%s", (n,))
+    return {"ok": True, "maxPerDay": n or DEFAULT_PER_DAY}
 
 
 @router.get("/api/public-links/fields")

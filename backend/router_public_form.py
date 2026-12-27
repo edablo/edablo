@@ -44,6 +44,9 @@ from .audit import log_change
 from .validate import validate_write
 from .limits import RateLimiter, ip_key   # T2443
 from .pg import pg_connect
+from . import public_form_guard as _guard, public_form_uses as _uses   # T2638
+from .public_form_uses import (_bump_use_count, _claim_create_use, _claim_single_use,
+                               _release_create_use, _release_single_use)
 from .public_form_visibility import (hidden_public_fields, _required_errors, _rules_payload)   # T1533 slice 2: server half of visibleWhen
 from .public_form_defaults import _lock_value, _show_locked, _create_default, _field_default, _field_meta_for   # T2176
 from .public_link_author import author_write_gate, log_refused_save, update_author_wall   # T2393, T2460
@@ -82,6 +85,8 @@ ALTER TABLE panel.form_links ADD COLUMN IF NOT EXISTS require_login boolean NOT 
 ALTER TABLE panel.form_links ADD COLUMN IF NOT EXISTS allow_upsert boolean NOT NULL DEFAULT false;
 -- T2584: the card of the assistant the link was made from; NULL = made elsewhere.
 ALTER TABLE panel.form_links ADD COLUMN IF NOT EXISTS made_from text;
+-- T2638: submissions per UTC day; NULL = the default (public_form_uses).
+ALTER TABLE panel.form_links ADD COLUMN IF NOT EXISTS max_per_day integer;
 CREATE INDEX IF NOT EXISTS form_links_record_idx
     ON panel.form_links (tenant_id, table_id, row_id, created_at DESC);
 """
@@ -113,6 +118,8 @@ def _ensure_table():
 _RL_WINDOW = 60.0     # seconds
 _RL_MAX    = 30       # requests per ip per window
 _RL = RateLimiter("public form", _RL_MAX, _RL_WINDOW)   # T2443: limits.py
+# T2638: apart, so that fetching a challenge takes no place from an office sending forms.
+_RL_CHALLENGE = RateLimiter("public form challenge", 2 * _RL_MAX, _RL_WINDOW)
 
 
 def _rate_limit(request: Request):
@@ -181,7 +188,7 @@ def _load_link(token: str):
                     "SELECT id, tenant_id, table_id, mode, row_id, editable_fields, "
                     "       context_fields, label, expires_at, single_use, used_at, "
                     "       revoked_at, created_by, use_count, prefill, max_uses, form_id, "
-                    "       require_login, allow_upsert "
+                    "       require_login, allow_upsert, max_per_day "
                     "FROM panel.form_links WHERE token=%s", (tok,))
                 r = cur.fetchone()
         finally:
@@ -193,7 +200,7 @@ def _load_link(token: str):
     keys = ("id", "tenant_id", "table_id", "mode", "row_id", "editable_fields",
             "context_fields", "label", "expires_at", "single_use", "used_at",
             "revoked_at", "created_by", "use_count", "prefill", "max_uses", "form_id",
-            "require_login", "allow_upsert")
+            "require_login", "allow_upsert", "max_per_day")
     d = dict(zip(keys, r))
     for k in ("editable_fields", "context_fields"):
         v = d.get(k)
@@ -601,87 +608,19 @@ def get_public_form(token: str, request: Request):
         "context": ctx,
         "fields": edit,
         **_rules_payload(proj),
+        "full": _uses.is_full(link),
+        "guard": _guard.issue(link),   # T2638: without it nothing can be sent
     }
 
 
-def _claim_single_use(link_id: int) -> bool:
-    """Atomic consume: exactly ONE submit wins a single-use link (double-click /
-    parallel-tab safe). Returns True when this request holds the claim."""
-    try:
-        conn = pg_connect(connect_timeout=5)
-        try:
-            with conn, conn.cursor() as cur:
-                cur.execute(
-                    "UPDATE panel.form_links SET used_at=now() "
-                    "WHERE id=%s AND used_at IS NULL AND revoked_at IS NULL AND expires_at > now() RETURNING id",
-                    (link_id,))
-                return cur.fetchone() is not None
-        finally:
-            conn.close()
-    except Exception:
-        return False
-
-
-def _release_single_use(link_id: int):
-    """Roll a failed claim back so a transient write error does not burn the link."""
-    try:
-        conn = pg_connect(connect_timeout=5)
-        try:
-            with conn, conn.cursor() as cur:
-                cur.execute("UPDATE panel.form_links SET used_at=NULL WHERE id=%s", (link_id,))
-        finally:
-            conn.close()
-    except Exception:
-        pass
-
-
-def _claim_create_use(link_id: int):
-    """T832 atomic counter claim: bump use_count iff the link is alive and under
-    its max_uses cap. Returns (use_count_after, max_uses) or None when the claim
-    lost (exhausted/revoked/expired race) -- caller answers the generic 404."""
-    try:
-        conn = pg_connect(connect_timeout=5)
-        try:
-            with conn, conn.cursor() as cur:
-                cur.execute(
-                    "UPDATE panel.form_links SET use_count = use_count + 1 "
-                    "WHERE id=%s AND revoked_at IS NULL AND expires_at > now() "
-                    "  AND (max_uses IS NULL OR use_count < max_uses) "
-                    "RETURNING use_count, max_uses",
-                    (link_id,))
-                return cur.fetchone()
-        finally:
-            conn.close()
-    except Exception:
-        return None
-
-
-def _release_create_use(link_id: int):
-    """Roll a failed create back so a transient error does not eat a use."""
-    try:
-        conn = pg_connect(connect_timeout=5)
-        try:
-            with conn, conn.cursor() as cur:
-                cur.execute(
-                    "UPDATE panel.form_links SET use_count = GREATEST(use_count - 1, 0) "
-                    "WHERE id=%s", (link_id,))
-        finally:
-            conn.close()
-    except Exception:
-        pass
-
-
-def _bump_use_count(link_id: int):
-    try:
-        conn = pg_connect(connect_timeout=5)
-        try:
-            with conn, conn.cursor() as cur:
-                cur.execute(
-                    "UPDATE panel.form_links SET use_count=use_count+1 WHERE id=%s", (link_id,))
-        finally:
-            conn.close()
-    except Exception:
-        pass
+@router.get("/api/public-form/{token}/challenge")
+def new_challenge(token: str, request: Request):
+    """T2638: the next challenge, for a page whose first one ran out or was used."""
+    _RL_CHALLENGE.require(ip_key(request))
+    link = _load_link(token)
+    _guard_public(link, request)
+    _login_gate(link, request)
+    return _guard.issue(link)
 
 
 @router.post("/api/public-form/{token}")
@@ -690,6 +629,7 @@ def submit_public_form(token: str, request: Request, body: dict = Body(...)):
     link = _load_link(token)
     _guard_public(link, request)
     viewer = _login_gate(link, request)   # T851: signed-in user on require-login links
+    _guard.spend(link, body)   # T2638: before anything is said about the fields
     tid = link["table_id"]
     tenant_id = link["tenant_id"]
 
@@ -718,6 +658,14 @@ def submit_public_form(token: str, request: Request, body: dict = Body(...)):
     if _req:
         raise HTTPException(status_code=422, detail=_req)
 
+    with _uses.one_today(link):   # T2638: gives the place back when nothing was saved
+        return _save_submission(link, proj, values, viewer)
+
+
+def _save_submission(link: dict, proj, values: dict, viewer) -> dict:
+    """The write of a judged submission; the answer the visitor gets. The row of an update
+    link is the one stored in the link, judged when the link was made (T2370)."""
+    tid, tenant_id = link["table_id"], link["tenant_id"]
     # write ATTRIBUTED to the accountable identity: on a require-login link the
     # SIGNED-IN user (real actor in Baserow + audit, T851); otherwise the link
     # creator (the identity that let this form in). Audit keeps source=form_link.

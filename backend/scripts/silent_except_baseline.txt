@@ -86,14 +86,9 @@ router_provision.py::_delete_baserow_workspace::pass
 router_provision.py::_delete_row::pass
 router_provision.py::_rmtree_quiet::pass
 router_public_form.py::_base_url_for::return ''
-router_public_form.py::_bump_use_count::pass
-router_public_form.py::_claim_create_use::return None
-router_public_form.py::_claim_single_use::return False
 router_public_form.py::_link_active::return False
 router_public_form.py::_load_link::return None
 router_public_form.py::_optional_user::return None
-router_public_form.py::_release_create_use::pass
-router_public_form.py::_release_single_use::pass
 router_rawdata.py::_recent_snapshot_exists::continue
 router_rawdata.py::_recent_snapshot_exists::return False
 router_rawdata_convert.py::_actor::return ''

@@ -14,14 +14,15 @@
 
 import { useState, useEffect } from 'react';
 import portal from '../utils/portal';
-import { X, Link2, Copy, Check, Ban, Eye, ArrowLeft } from 'lucide-react';
+import { X, Link2, Check, Eye, ArrowLeft } from 'lucide-react';
 import useEscapeKey from '../hooks/useEscapeKey';
-import { createPublicLink, listPublicLinks, revokePublicLink,
+import { createPublicLink, listPublicLinks,
          getPublicFormPreview, submitPublicFormPreview } from '../api/publicLinks';
 import Attribution from './Attribution';
 import PublicFormBody from './PublicFormBody';
 import { apiFetch } from '../api/client';
 import { DENSITY } from './fieldDensity';
+import PublicLinkList, { CopyBtn, PerDayInput } from './PublicLinkList';   // T2638: one list for both windows
 
 const TTL_PRESETS = [
   { h: 168,  label: '7 days' },
@@ -32,22 +33,12 @@ const TTL_PRESETS = [
 const _d = DENSITY.form;
 const box = `${_d.box} ${_d.text} ${_d.px} border border-line bg-surface text-fg rounded-lg focus:outline-none focus:border-edablo`;
 
-function CopyBtn({ text }) {
-  const [ok, setOk] = useState(false);
-  return (
-    <button type="button" title="Copy link"
-      onClick={() => { navigator.clipboard?.writeText(text).then(() => { setOk(true); setTimeout(() => setOk(false), 1500); }); }}
-      className="inline-flex items-center gap-1 text-xs text-fg-2 hover:text-fg border border-line rounded-lg px-2 py-1">
-      {ok ? <Check size={12} className="text-green-600" /> : <Copy size={12} />}{ok ? 'Copied' : 'Copy'}
-    </button>
-  );
-}
-
 export default function StandingFormLinkModal({ tableId, formId, formName = '', onClose }) {
   useEscapeKey(onClose, true);
   const [links, setLinks]     = useState([]);
   const [ttl, setTtl]         = useState(720);
   const [maxUses, setMaxUses] = useState('');     // '' = unlimited
+  const [perDay, setPerDay]   = useState('');     // '' = the default (T2638)
   const [requireLogin, setRequireLogin] = useState(false);
   // T1165: upsert over a PUBLIC link is opt-in per link, never inherited from
   // the form's "Match on" -- sharing a URL must not silently turn a form that
@@ -74,7 +65,7 @@ export default function StandingFormLinkModal({ tableId, formId, formName = '', 
       const res = await createPublicLink({
         mode: 'create', tableId, formId,
         ttlHours: ttl, requireLogin, allowUpsert,
-        label: label.trim() || undefined,
+        label: label.trim() || undefined, maxPerDay: perDay,
         ...(maxUses !== '' ? { maxUses: Number(maxUses) } : {}),
       });
       setCreated({ url: res.url, expiresAt: res.expiresAt });
@@ -86,9 +77,6 @@ export default function StandingFormLinkModal({ tableId, formId, formName = '', 
     }
   };
 
-  const revoke = async (id) => {
-    try { await revokePublicLink(id); reload(); } catch { /* list refresh shows truth */ }
-  };
   const fmtExp = (iso) => iso ? new Date(iso).toLocaleString() : '';
 
   const openPreview = () => {
@@ -203,6 +191,7 @@ export default function StandingFormLinkModal({ tableId, formId, formName = '', 
                   <input type="number" min={1} placeholder="∞" value={maxUses}
                          onChange={e => setMaxUses(e.target.value)} className={`${box} ml-2 w-20`} />
                 </label>
+                <PerDayInput value={perDay} onChange={setPerDay} />
                 <label className="inline-flex items-center gap-1.5 text-xs text-fg-2 cursor-pointer">
                   <input type="checkbox" checked={requireLogin} onChange={e => setRequireLogin(e.target.checked)}
                          className="w-3.5 h-3.5 accent-accent" />
@@ -238,31 +227,8 @@ export default function StandingFormLinkModal({ tableId, formId, formName = '', 
           )}
 
           {!preview && (
-          <div>
-            <div className="text-xs font-medium text-fg-2 mb-1.5">Existing links for this form</div>
-            {!links.length && <div className="text-xs text-fg-faint">None yet.</div>}
-            <div className="space-y-1.5">
-              {links.map(l => (
-                <div key={l.id} className="flex items-center gap-2 rounded-lg border border-line px-2.5 py-1.5">
-                  <div className="min-w-0 flex-1">
-                    <div className="text-xs text-fg truncate">{l.label || formName || 'Form link'}</div>
-                    <div className="text-2xs text-fg-faint">
-                      {l.state}{l.requireLogin ? ' · sign-in' : ''}{l.allowUpsert ? ' · matches' : ''}
-                      {l.maxUses != null ? ` · ${l.useCount}/${l.maxUses} used` : ` · used ${l.useCount}×`}
-                      {' · exp '}{fmtExp(l.expiresAt)}
-                    </div>
-                  </div>
-                  {l.state === 'active' && l.url && <CopyBtn text={l.url} />}
-                  {l.state === 'active' && (
-                    <button type="button" title="Revoke" onClick={() => revoke(l.id)}
-                            className="inline-flex items-center gap-1 text-xs text-red-500 border border-line rounded-lg px-2 py-1 hover:bg-danger-bg">
-                      <Ban size={12} /> Revoke
-                    </button>
-                  )}
-                </div>
-              ))}
-            </div>
-          </div>
+            <PublicLinkList title="Existing links for this form" links={links} onChanged={reload}
+                            nameOf={l => l.label || formName || 'Form link'} />
           )}
         </div>
       </div>

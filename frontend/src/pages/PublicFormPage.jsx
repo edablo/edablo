@@ -6,14 +6,15 @@
 // the designer's "Preview public form" mounts, so the page and its preview
 // cannot drift. Submit rides the token transport (api/publicLinks pubFetch).
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router-dom";
-import { Check, AlertTriangle, LogIn } from "lucide-react";
+import { Check, AlertTriangle, Clock, LogIn } from "lucide-react";
 import Attribution from "../components/Attribution";
 import BrandLogo from "../components/BrandLogo";
 import PublicFormBody from "../components/PublicFormBody";
-import { getPublicForm, submitPublicForm, uploadPublicFormFile } from "../api/publicLinks";
+import { getPublicForm, getFormChallenge, submitPublicForm, uploadPublicFormFile } from "../api/publicLinks";
+import { createProofs } from "../utils/formProof";
 
 export default function PublicFormPage() {
   // T1596: this shell is the ONE panel surface a stranger reads, and until now
@@ -24,18 +25,20 @@ export default function PublicFormPage() {
   // values stay untouched: they are user CONTENT, not chrome (the E18 split).
   const { t } = useTranslation('common');
   const { token } = useParams();
-  const [phase, setPhase]   = useState("loading");   // loading | ready | login | invalid | done
+  const [phase, setPhase]   = useState("loading");   // loading | ready | login | invalid | full | done
   const [form, setForm]     = useState(null);
   const [canRepeat, setCanRepeat] = useState(false);  // T832: multi-use create link
   const [formKey, setFormKey] = useState(0);          // remount = pristine form
+  const withProof = useRef(null);                     // T2638: see utils/formProof
 
   useEffect(() => {
     let alive = true;
     getPublicForm(token)
       .then(d => {
         if (!alive) return;
+        withProof.current = createProofs(d.guard, () => getFormChallenge(token));
         setForm(d);
-        setPhase("ready");
+        setPhase(d.full ? "full" : "ready");
       })
       .catch((err) => { if (alive) setPhase(err?.loginRequired || err?.status === 401 ? "login" : "invalid"); });
     return () => { alive = false; };
@@ -79,6 +82,17 @@ export default function PublicFormPage() {
       </div>
     );
   }
+  if (phase === "full") {
+    // T2638: said before anybody types; a form that fills up meanwhile keeps the text
+    // and shows the same sentence as its error.
+    return shell(
+      <div className="text-center py-4">
+        <Clock size={28} className="mx-auto mb-3 text-fg-faint" />
+        <div className="text-base font-semibold text-fg mb-1">{t('publicForm.fullHeading')}</div>
+        <div className="text-sm text-fg-2">{t('publicForm.fullBody')}</div>
+      </div>
+    );
+  }
   if (phase === "done") {
     return shell(
       <div className="text-center py-4">
@@ -98,8 +112,8 @@ export default function PublicFormPage() {
 
   return shell(
     <PublicFormBody key={formKey} form={form}
-      onSubmit={(vals) => submitPublicForm(token, vals)}
-      onUpload={(file, field) => uploadPublicFormFile(token, file, field)}
+      onSubmit={(vals, info) => withProof.current(p => submitPublicForm(token, vals, info, p), true)}
+      onUpload={(file, field) => withProof.current(p => uploadPublicFormFile(token, file, field, p), false)}
       onSubmitted={(res) => { setCanRepeat(!!res?.canRepeat); setPhase("done"); }}
       onFatal={(err) => setPhase(err?.loginRequired || err?.status === 401 ? "login" : "invalid")} />
   );

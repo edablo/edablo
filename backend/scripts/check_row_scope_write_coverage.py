@@ -106,8 +106,6 @@ EXEMPT = {
         'an automation key, not a person: it has no role and no row rule (T852)',
     ('backend/router_public_form.py', 'GET /api/public-form/{token}'):
         'the row is pinned in the stored link, judged when the link was made (T2370)',
-    ('backend/router_public_form.py', 'POST /api/public-form/{token}'):
-        'the row is pinned in the stored link, judged when the link was made (T2370)',
 }
 
 # `row_id` that is not a data row at all, or a surface only the owner opens (the

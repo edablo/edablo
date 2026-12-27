@@ -331,6 +331,7 @@ shutil.rmtree(_tmp, ignore_errors=True)
 U._load_link = lambda token: {'id': 1, 'table_id': 10, 'tenant_id': 't', 'require_login': REQ[0], 'editable_fields': []}
 U._rate_limit = lambda request: None   # T2442: the upload door now paces per IP first
 U._guard_public = lambda link, request: None
+U._guard.allow_file = lambda link, request: None   # T2638: judged in test_public_form_guard
 U._rate_ok = _reached                           # the first thing after the gates
 REQ, WHO = [True], [None]
 PF._optional_user = lambda request: WHO[0]

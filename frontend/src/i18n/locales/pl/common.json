@@ -182,7 +182,9 @@
     "field_id_invalid": "Identyfikator pola musi być dodatnią liczbą całkowitą.",
     "primary_field_type_not_allowed": "Ten typ pola nie może być polem głównym: pola linku, wielokrotnego wyboru i współpracowników nie mają jednej wartości do pokazania.",
     "views_config_too_large": "Konfiguracja widoków jest zbyt duża.",
-    "public_form_save_failed": "Nie udało się zapisać tego zgłoszenia. Spróbuj ponownie później."
+    "public_form_save_failed": "Nie udało się zapisać tego zgłoszenia. Spróbuj ponownie później.",
+    "public_form_refused": "Nie udało się wysłać formularza. Poczekaj chwilę i spróbuj ponownie. Wpisane dane nadal tu są.",
+    "public_form_full": "Ten formularz przyjął już dziś tyle odpowiedzi, ile może. Wróć jutro."
   },
   "timeline": {
     "today": "Dziś",
@@ -639,6 +641,8 @@
     "signIn": "Zaloguj się",
     "deadHeading": "Ten link jest nieaktywny",
     "deadBody": "Mógł wygasnąć, zostać już użyty albo zostać wyłączony. Poproś nadawcę o nowy link.",
+    "fullHeading": "Wróć jutro",
+    "fullBody": "Ten formularz przyjął już dziś tyle odpowiedzi, ile może.",
     "doneHeading": "Zapisano — dziękujemy!",
     "doneBody": "Twoja odpowiedź została zapisana. Możesz zamknąć tę stronę.",
     "again": "Wyślij kolejną odpowiedź",

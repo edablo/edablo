@@ -203,7 +203,7 @@ NOW = datetime.datetime(2030, 1, 1, tzinfo=datetime.timezone.utc)
 
 def _row(lid, row_id, ef, cf, by='boss@x', upsert=False, prefill=None):
     return (lid, f'tok{lid}', row_id, ef, cf, None, NOW, True, None, None, 0, by, NOW, None,
-            None, False, upsert, prefill or {})
+            None, False, upsert, prefill or {}, None)
 
 
 DB.list_rows = [

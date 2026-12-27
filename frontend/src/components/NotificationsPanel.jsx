@@ -67,6 +67,7 @@ const NOTIF_KINDS = [
   // membership of muted_kinds against no allowlist -- so this entry is the
   // whole fix, front to back.
   { id: 'mention',  label: 'Mentions' },
+  { id: 'form_full', label: 'Public forms that are full for the day' },   // T2638: public_form_uses._tell_once
 ];
 
 export default function NotificationsPanel() {
