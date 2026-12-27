@@ -48,6 +48,20 @@
     "replace": "Nowy klucz",
     "since": "Klucz ustawiony {{at}} przez {{who}}"
   },
+  "steps": {
+    "copy": "Kopia (.age)",
+    "copyHint": "Plik pobrany ze strony My copy albo zapisany przez program dla Windows. Jego nazwa kończy się na .zip.age.",
+    "copiesHint": "Pobrana kopia (.zip.age) albo pliki z folderu files-…. Możesz wskazać wiele naraz.",
+    "key": "Plik klucza (.txt)",
+    "keyHint": "Zapisany na Twoim komputerze przy włączaniu kopii. Jego nazwa zaczyna się od edablo-key.",
+    "another": "Wskaż inny",
+    "needBoth": "Brakuje jeszcze kopii i pliku klucza.",
+    "needCopy": "Brakuje jeszcze kopii (krok 1).",
+    "needKey": "Brakuje jeszcze pliku klucza (krok 2).",
+    "copyIsKey": "To jest plik klucza, jego miejsce jest w kroku 2. Tutaj wskaż kopię: jej nazwa kończy się na .age.",
+    "keyIsCopy": "To jest kopia, jej miejsce jest w kroku 1. Tutaj wskaż plik klucza: jego nazwa zaczyna się od edablo-key.",
+    "notCopy": "To nie jest kopia z edablo. Nazwa kopii kończy się na .age."
+  },
   "open": {
     "title": "Otwórz kopię",
     "text": "Zamienia pobraną kopię w zwykły plik .zip, a załącznik w oryginalny plik. Dzieje się to w tej przeglądarce, nic nie jest wysyłane.",
@@ -55,12 +69,14 @@
     "pickKey": "Wskaż plik klucza",
     "button": "Otwórz i zapisz",
     "done": "Zapisano. W kopii zacznij od README.txt.",
-    "noKey": "W tym pliku nie ma klucza.",
+    "noKey": "W tym pliku nie ma klucza. Nazwa pliku klucza zaczyna się od edablo-key.",
     "failed": "Nie da się otworzyć kopii: klucz jest do innej kopii albo plik jest uszkodzony lub niepełny.",
     "count_one": "{{count}} plik",
     "count_other": "Pliki: {{count}}",
     "count_few": "Pliki: {{count}}",
-    "count_many": "Pliki: {{count}}"
+    "count_many": "Pliki: {{count}}",
+    "step": "Otwórz",
+    "stepHint": "Otwarty plik zapisze się na tym komputerze."
   },
   "fromSnapshot": "Pobierz",
   "daily": {
@@ -78,9 +94,9 @@
     "removeAsk": "Zatrzymać program utworzony {{at}}? Nie będzie już pobierał kopii. Kopie, które pobrał, zostają na tamtym komputerze."
   },
   "put": {
-    "title": "Wgraj kopię",
-    "text": "Otwiera kopię w tej przeglądarce i wgrywa ją do tej firmy. Najpierw jest tylko sprawdzenie, nic się nie zmienia. To, co tu jest, nie zostanie nadpisane: kopia jest dokładana obok.",
-    "check": "Sprawdź kopię",
+    "title": "Przywróć kopię",
+    "text": "Przenosi tabele, strony i automatyzacje z kopii do tej firmy. To, co tu jest, nie zostanie nadpisane: kopia jest dokładana obok.",
+    "check": "Sprawdź i przejdź dalej",
     "sending": "Wysyłanie: {{percent}}%",
     "pickFolder": "Wskaż folder files-…",
     "noneFound": "W tym folderze nie ma żadnego z brakujących załączników.",
@@ -95,17 +111,17 @@
     "missing_few": "Brakuje {{count}} załączników. Kopia codzienna trzyma je w folderze files-… na Twoim komputerze.",
     "missing_many": "Brakuje {{count}} załączników. Kopia codzienna trzyma je w folderze files-… na Twoim komputerze.",
     "missing_other": "Brakuje {{count}} załączników. Kopia codzienna trzyma je w folderze files-… na Twoim komputerze.",
-    "question": "Utworzyć kopię obecnego stanu przed wgraniem?",
-    "yes": "Tak, utwórz i wgraj",
-    "no": "Wgraj bez kopii",
-    "go": "Wgraj",
-    "bareAsk": "**Wgrać bez kopii obecnego stanu?**\n\nTa firma ma już dane. Wgranie tylko dokłada nowe tabele i strony, ale bez kopii nie wrócisz dokładnie do tej chwili.",
+    "question": "Zapisać obecny stan przed przywróceniem?",
+    "yes": "Zapisz obecny stan i przywróć",
+    "no": "Przywróć bez zapisywania",
+    "go": "Przywróć tę kopię",
+    "bareAsk": "**Przywrócić bez zapisania obecnego stanu?**\n\nTa firma ma już dane. Przywrócenie tylko dokłada nowe tabele i strony, ale bez zapisanego stanu nie wrócisz dokładnie do tej chwili.",
     "stage": {
       "check": "Sprawdzanie plików: {{done}} z {{total}}",
       "checking": "Sprawdzanie kopii",
       "queued": "Czeka na swoją kolej",
-      "backup": "Tworzenie kopii obecnego stanu",
-      "running": "Wgrywanie",
+      "backup": "Zapisywanie obecnego stanu",
+      "running": "Przywracanie",
       "tables": "Tworzenie tabel: {{done}} z {{total}}",
       "files": "Załączniki: {{done}} z {{total}}",
       "rows": "Wiersze: {{done}} z {{total}}",
@@ -113,9 +129,9 @@
       "pages": "Strony: {{done}} z {{total}}",
       "automations_new": "Tworzenie automatyzacji: {{done}} z {{total}}",
       "automations": "Kroki automatyzacji: {{done}} z {{total}}",
-      "undoing": "Usuwanie wgranych rzeczy"
+      "undoing": "Usuwanie tego, co przywrócono"
     },
-    "done": "Wgrano {{at}}: tabele: {{tables}}, wiersze: {{rows}}, strony: {{pages}}, załączniki: {{files}}.",
+    "done": "Przywrócono {{at}}: tabele: {{tables}}, wiersze: {{rows}}, strony: {{pages}}, załączniki: {{files}}.",
     "next": "Sprawdź strony w Designerze, potem je opublikuj. Adresy webhooków w przyciskach trzeba ustawić ponownie.",
     "autos": {
       "title_one": "Weszła {{count}} automatyzacja. Jest wyłączona i nieopublikowana.",
@@ -155,14 +171,14 @@
         "unpublished_changes": "na starym serwerze była opublikowana. Weszła najnowsza edycja, która może być nowsza niż to, co tam działało: sprawdź ją przed publikacją"
       }
     },
-    "kept": "Stan sprzed wgrania jest w Workspace > Snapshots jako „Before uploading a copy”.",
+    "kept": "Stan sprzed przywrócenia jest w Workspace > Snapshots jako „Before restoring a copy”.",
     "notes_one": "{{count}} uwaga: co weszło inaczej albo wcale",
     "notes_few": "{{count}} uwagi: co weszło inaczej albo wcale",
     "notes_many": "{{count}} uwag: co weszło inaczej albo wcale",
     "notes_other": "{{count}} uwagi: co weszło inaczej albo wcale",
-    "undo": "Usuń to, co wgrano",
-    "undoAsk": "**Usunąć wszystko, co dodało to wgranie?**\n\nZnikną jego tabele, wiersze, strony, sekcje menu i automatyzacje, także to, co zespół wpisał do nich od tamtej pory. Wszystko inne zostaje bez zmian. Tabele zostają jeszcze przez pewien czas w Workspace > Recovery.",
-    "undone": "Wgrane tabele, strony i automatyzacje zostały usunięte. Firma jest taka jak przedtem.",
+    "undo": "Usuń to, co przywrócono",
+    "undoAsk": "**Usunąć wszystko, co dodało to przywrócenie?**\n\nZnikną jego tabele, wiersze, strony, sekcje menu i automatyzacje, także to, co zespół wpisał do nich od tamtej pory. Wszystko inne zostaje bez zmian. Tabele zostają jeszcze przez pewien czas w Workspace > Recovery.",
+    "undone": "Przywrócone tabele, strony i automatyzacje zostały usunięte. Firma jest taka jak przedtem.",
     "again": "Spróbuj usunąć ponownie",
     "note": {
       "autonumber_now_number": "Numery automatyczne zachowały wartości, ale są teraz zwykłymi polami liczbowymi i nie liczą dalej:",
@@ -184,6 +200,9 @@
       "webhook": "Przyciski, które potrzebują ponownie adresu webhooka, według strony lub tabeli:",
       "no_automations": "Ta kopia nie zawiera automatyzacji: powstała, zanim automatyzacje stały się częścią kopii, albo ze snapshotu bez nich.",
       "automation_invalid": "Automatyzacje, których nie dało się odczytać i które pominięto:"
-    }
+    },
+    "step": "Sprawdź i przywróć",
+    "checkHint": "Jeszcze nic się nie zmienia. Potwierdzisz na następnym ekranie.",
+    "checked": "Kopia jest sprawdzona. Nic się jeszcze nie zmieniło."
   }
 }

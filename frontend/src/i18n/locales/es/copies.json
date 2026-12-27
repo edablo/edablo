@@ -47,6 +47,20 @@
     "replace": "Clave nueva",
     "since": "Clave establecida {{at}} por {{who}}"
   },
+  "steps": {
+    "copy": "La copia (.age)",
+    "copyHint": "El archivo que descargó de My copy o que guardó el programa para Windows. Su nombre termina en .zip.age.",
+    "copiesHint": "Una copia descargada (.zip.age) o archivos de la carpeta files-…. Puede elegir muchos a la vez.",
+    "key": "El archivo de clave (.txt)",
+    "keyHint": "Se guardó en su ordenador al configurar las copias. Su nombre empieza por edablo-key.",
+    "another": "Elegir otro",
+    "needBoth": "Todavía faltan la copia y el archivo de clave.",
+    "needCopy": "Todavía falta la copia (paso 1).",
+    "needKey": "Todavía falta el archivo de clave (paso 2).",
+    "copyIsKey": "Este es el archivo de clave, va en el paso 2. Elija aquí la copia: su nombre termina en .age.",
+    "keyIsCopy": "Esto es una copia, va en el paso 1. Elija aquí el archivo de clave: su nombre empieza por edablo-key.",
+    "notCopy": "Esto no es una copia de edablo. El nombre de una copia termina en .age."
+  },
   "open": {
     "title": "Abrir una copia",
     "text": "Convierte una copia descargada en un archivo .zip normal, y un adjunto en el archivo original. Ocurre en este navegador, no se envía nada.",
@@ -54,11 +68,13 @@
     "pickKey": "Elegir el archivo de clave",
     "button": "Abrir y guardar",
     "done": "Guardado. En una copia, empiece por README.txt.",
-    "noKey": "En este archivo no hay ninguna clave.",
+    "noKey": "En este archivo no hay ninguna clave. El nombre del archivo de clave empieza por edablo-key.",
     "failed": "No se puede abrir la copia: la clave es de otra copia, o el archivo está dañado o incompleto.",
     "count_one": "{{count}} archivo",
     "count_other": "{{count}} archivos",
-    "count_many": "{{count}} archivos"
+    "count_many": "{{count}} archivos",
+    "step": "Abrir",
+    "stepHint": "El archivo abierto se guarda en este ordenador."
   },
   "fromSnapshot": "Descargar",
   "daily": {
@@ -76,9 +92,9 @@
     "removeAsk": "¿Detener el programa creado {{at}}? Ya no descargará copias. Las copias que tiene se quedan en ese ordenador."
   },
   "put": {
-    "title": "Cargar una copia",
-    "text": "Abre una copia en este navegador y la carga en esta empresa. Primero solo se comprueba, no cambia nada. No se sobrescribe nada de lo que hay aquí: la copia se añade al lado.",
-    "check": "Comprobar la copia",
+    "title": "Restaurar una copia",
+    "text": "Trae a esta empresa las tablas, páginas y automatizaciones de una copia. No se sobrescribe nada de lo que hay aquí: la copia se añade al lado.",
+    "check": "Comprobar y continuar",
     "sending": "Enviando: {{percent}} %",
     "pickFolder": "Elegir la carpeta files-…",
     "noneFound": "En esta carpeta no está ninguno de los adjuntos que faltan.",
@@ -91,17 +107,17 @@
     "missing_one": "{{count}} adjunto no está en la copia. La copia diaria guarda los adjuntos en la carpeta files-… de su ordenador.",
     "missing_many": "{{count}} adjuntos no están en la copia. La copia diaria los guarda en la carpeta files-… de su ordenador.",
     "missing_other": "{{count}} adjuntos no están en la copia. La copia diaria los guarda en la carpeta files-… de su ordenador.",
-    "question": "¿Crear una copia del estado actual antes de cargar?",
-    "yes": "Sí, crear y cargar",
-    "no": "Cargar sin copia",
-    "go": "Cargar",
-    "bareAsk": "**¿Cargar sin copia del estado actual?**\n\nEsta empresa ya tiene datos. La carga solo añade tablas y páginas nuevas, pero sin copia no podrá volver exactamente a este momento.",
+    "question": "¿Guardar el estado actual antes de restaurar?",
+    "yes": "Guardar el estado actual y restaurar",
+    "no": "Restaurar sin guardar",
+    "go": "Restaurar esta copia",
+    "bareAsk": "**¿Restaurar sin guardar el estado actual?**\n\nEsta empresa ya tiene datos. Restaurar solo añade tablas y páginas nuevas, pero sin un estado guardado no podrá volver exactamente a este momento.",
     "stage": {
       "check": "Comprobando: {{done}} de {{total}} archivos",
       "checking": "Comprobando la copia",
       "queued": "Esperando su turno",
-      "backup": "Creando una copia del estado actual",
-      "running": "Cargando",
+      "backup": "Guardando el estado actual",
+      "running": "Restaurando",
       "tables": "Creando tablas: {{done}} de {{total}}",
       "files": "Adjuntos: {{done}} de {{total}}",
       "rows": "Filas: {{done}} de {{total}}",
@@ -109,9 +125,9 @@
       "pages": "Páginas: {{done}} de {{total}}",
       "automations_new": "Creando automatizaciones: {{done}} de {{total}}",
       "automations": "Pasos de las automatizaciones: {{done}} de {{total}}",
-      "undoing": "Quitando lo que se cargó"
+      "undoing": "Quitando lo que se restauró"
     },
-    "done": "Cargado {{at}}: {{tables}} tablas, {{rows}} filas, {{pages}} páginas, {{files}} adjuntos.",
+    "done": "Restaurado {{at}}: {{tables}} tablas, {{rows}} filas, {{pages}} páginas, {{files}} adjuntos.",
     "next": "Revise las páginas en el Designer y luego publíquelas. Las direcciones de webhooks en botones hay que ponerlas de nuevo.",
     "autos": {
       "title_one": "Entró {{count}} automatización. Está apagada y sin publicar.",
@@ -150,13 +166,13 @@
         "unpublished_changes": "en el servidor antiguo estaba publicada. Ha entrado la edición más reciente, que puede ser más nueva que la que funcionaba allí: revísela antes de publicar"
       }
     },
-    "kept": "El estado anterior a la carga está en Workspace > Snapshots como «Before uploading a copy».",
+    "kept": "El estado anterior a la restauración está en Workspace > Snapshots como «Before restoring a copy».",
     "notes_one": "{{count}} observación: lo que entró de otra forma o no entró",
     "notes_many": "{{count}} observaciones: lo que entró de otra forma o no entró",
     "notes_other": "{{count}} observaciones: lo que entró de otra forma o no entró",
-    "undo": "Quitar lo que se cargó",
-    "undoAsk": "**¿Quitar todo lo que añadió esta subida?**\n\nDesaparecen sus tablas, filas, páginas, secciones del menú y automatizaciones, también lo que su equipo haya escrito en ellas desde entonces. Todo lo demás queda como está. Las tablas siguen un tiempo en Workspace > Recovery.",
-    "undone": "Se quitaron las tablas, páginas y automatizaciones subidas. La empresa está como antes.",
+    "undo": "Quitar lo que se restauró",
+    "undoAsk": "**¿Quitar todo lo que añadió esta restauración?**\n\nDesaparecen sus tablas, filas, páginas, secciones del menú y automatizaciones, también lo que su equipo haya escrito en ellas desde entonces. Todo lo demás queda como está. Las tablas siguen un tiempo en Workspace > Recovery.",
+    "undone": "Se quitaron las tablas, páginas y automatizaciones restauradas. La empresa está como antes.",
     "again": "Intentar quitarlo otra vez",
     "note": {
       "autonumber_now_number": "Los números automáticos conservaron sus valores, pero ahora son campos numéricos normales y no siguen contando:",
@@ -178,6 +194,9 @@
       "webhook": "Botones que necesitan de nuevo su dirección de webhook, por página o tabla:",
       "no_automations": "Esta copia no contiene automatizaciones: se hizo antes de que formaran parte de una copia, o a partir de un snapshot sin ellas.",
       "automation_invalid": "Automatizaciones que no se pudieron leer y se omitieron:"
-    }
+    },
+    "step": "Comprobar y restaurar",
+    "checkHint": "Todavía no cambia nada. Lo confirma en la pantalla siguiente.",
+    "checked": "La copia está comprobada. Todavía no ha cambiado nada."
   }
 }

@@ -544,6 +544,9 @@ if DSN:
     spawned[:] = [i for i in spawned if i != u7]
     job.sweep()
     check("a dead process: undone once", spawned == [u5], spawned)
+    up = job.latest("acme")
+    check("the restart is said as a restore, with its code (T2654)", "during the restore" in up["error"]
+          and [x["code"] for x in up["error_parts"]] == ["copy_restore_restarted"], up)
     job.run(u5, ops)
     check("and nothing is left of it", job.latest("acme")["status"] == "failed" and state(ops) == clean and not os.path.exists(job.folder(u5)))
     cio.ImportOps.has_data = lambda self: False

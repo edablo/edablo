@@ -46,6 +46,20 @@
     "replace": "New key",
     "since": "Key set {{at}} by {{who}}"
   },
+  "steps": {
+    "copy": "The copy (.age)",
+    "copyHint": "The file you downloaded from My copy, or one the Windows program saved. Its name ends in .zip.age.",
+    "copiesHint": "A copy you downloaded (.zip.age), or files from the folder files-…. You can choose many at once.",
+    "key": "The key file (.txt)",
+    "keyHint": "Saved on your computer when the copies were set up. Its name starts with edablo-key.",
+    "another": "Choose another",
+    "needBoth": "Still missing: the copy and the key file.",
+    "needCopy": "Still missing: the copy (step 1).",
+    "needKey": "Still missing: the key file (step 2).",
+    "copyIsKey": "This is the key file, it belongs in step 2. Choose the copy here: its name ends in .age.",
+    "keyIsCopy": "This is a copy, it belongs in step 1. Choose the key file here: its name starts with edablo-key.",
+    "notCopy": "This is not a copy from edablo. The name of a copy ends in .age."
+  },
   "open": {
     "title": "Open a copy",
     "text": "Turns a downloaded copy into an ordinary .zip file, and an attachment into the original file. It happens in this browser, nothing is sent.",
@@ -53,10 +67,12 @@
     "pickKey": "Choose the key file",
     "button": "Open and save",
     "done": "Saved. In a copy, start with README.txt.",
-    "noKey": "There is no key in this file.",
+    "noKey": "There is no key in this file. The name of the key file starts with edablo-key.",
     "failed": "The copy cannot be opened: the key is for another copy, or the file is damaged or not complete.",
     "count_one": "{{count}} file",
-    "count_other": "{{count}} files"
+    "count_other": "{{count}} files",
+    "step": "Open",
+    "stepHint": "The opened file is saved on this computer."
   },
   "fromSnapshot": "Download",
   "daily": {
@@ -74,9 +90,9 @@
     "removeAsk": "Stop the program made {{at}}? It will not download copies any more. The copies it has stay on that computer."
   },
   "put": {
-    "title": "Put a copy back",
-    "text": "Opens a copy in this browser and puts it into this company. First it is only checked, nothing changes. Nothing that is here now is overwritten: the copy is added next to it.",
-    "check": "Check the copy",
+    "title": "Restore a copy",
+    "text": "Brings the tables, pages and automations of a copy into this company. Nothing that is here now is overwritten: the copy is added next to it.",
+    "check": "Check and continue",
     "sending": "Sending: {{percent}}%",
     "pickFolder": "Choose the files-… folder",
     "noneFound": "None of the missing attachments is in this folder.",
@@ -87,17 +103,17 @@
     "adds": "Tables come in as new ones. Pages and the menu go to the draft, your team sees them after you publish. Automations come in switched off and not published.",
     "missing_one": "{{count}} attachment is not inside the copy. A daily copy keeps attachments in the folder files-… on your computer.",
     "missing_other": "{{count}} attachments are not inside the copy. A daily copy keeps them in the folder files-… on your computer.",
-    "question": "Make a copy of the present state before the upload?",
-    "yes": "Yes, make it and upload",
-    "no": "Upload without a copy",
-    "go": "Upload",
-    "bareAsk": "**Upload without a copy of the present state?**\n\nThis company already has data. The upload only adds new tables and pages, but without a copy you cannot return to exactly this moment.",
+    "question": "Save the present state before restoring?",
+    "yes": "Save the present state and restore",
+    "no": "Restore without saving",
+    "go": "Restore this copy",
+    "bareAsk": "**Restore without saving the present state?**\n\nThis company already has data. Restoring only adds new tables and pages, but without a saved state you cannot return to exactly this moment.",
     "stage": {
       "check": "Checking: {{done}} of {{total}} files",
       "checking": "Checking the copy",
       "queued": "Waiting for its turn",
-      "backup": "Making a copy of the present state",
-      "running": "Uploading",
+      "backup": "Saving the present state",
+      "running": "Restoring",
       "tables": "Creating tables: {{done}} of {{total}}",
       "files": "Attachments: {{done}} of {{total}}",
       "rows": "Rows: {{done}} of {{total}}",
@@ -105,9 +121,9 @@
       "pages": "Pages: {{done}} of {{total}}",
       "automations_new": "Creating automations: {{done}} of {{total}}",
       "automations": "Steps of automations: {{done}} of {{total}}",
-      "undoing": "Removing what was uploaded"
+      "undoing": "Removing what was restored"
     },
-    "done": "Uploaded {{at}}: {{tables}} tables, {{rows}} rows, {{pages}} pages, {{files}} attachments.",
+    "done": "Restored {{at}}: {{tables}} tables, {{rows}} rows, {{pages}} pages, {{files}} attachments.",
     "next": "Check the pages in the Designer, then publish them. Webhook addresses in buttons have to be set again.",
     "autos": {
       "title_one": "{{count}} automation came in. It is switched off and not published.",
@@ -145,12 +161,12 @@
         "unpublished_changes": "it was published on the old server. What came in is the newest edit, which can be newer than what ran there: check it before you publish"
       }
     },
-    "kept": "The state before the upload is in Workspace > Snapshots, as \"Before uploading a copy\".",
+    "kept": "The state before the restore is in Workspace > Snapshots, as \"Before restoring a copy\".",
     "notes_one": "{{count}} remark: what came in differently or not at all",
     "notes_other": "{{count}} remarks: what came in differently or not at all",
-    "undo": "Remove what was uploaded",
-    "undoAsk": "**Remove everything this upload added?**\n\nIts tables, rows, pages, menu sections and automations disappear, also what your team has written into them since. Everything else stays as it is. The tables stay in Workspace > Recovery for some time.",
-    "undone": "The uploaded tables, pages and automations were removed. The company is as it was before.",
+    "undo": "Remove what was restored",
+    "undoAsk": "**Remove everything this restore added?**\n\nIts tables, rows, pages, menu sections and automations disappear, also what your team has written into them since. Everything else stays as it is. The tables stay in Workspace > Recovery for some time.",
+    "undone": "The restored tables, pages and automations were removed. The company is as it was before.",
     "again": "Try to remove it again",
     "note": {
       "autonumber_now_number": "Automatic numbers kept their values, but are ordinary number fields now and do not count on:",
@@ -172,6 +188,9 @@
       "webhook": "Buttons that need their webhook address again, by page or table:",
       "no_automations": "This copy holds no automations: it was made before automations were part of a copy, or from a snapshot without them.",
       "automation_invalid": "Automations that could not be read and were left out:"
-    }
+    },
+    "step": "Check and restore",
+    "checkHint": "Nothing changes yet. You confirm on the next screen.",
+    "checked": "The copy is checked. Nothing has changed yet."
   }
 }

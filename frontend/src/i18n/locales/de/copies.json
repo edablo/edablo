@@ -46,6 +46,20 @@
     "replace": "Neuer Schlüssel",
     "since": "Schlüssel gesetzt {{at}} von {{who}}"
   },
+  "steps": {
+    "copy": "Die Kopie (.age)",
+    "copyHint": "Die Datei, die Sie unter My copy heruntergeladen haben oder die das Windows-Programm gespeichert hat. Ihr Name endet auf .zip.age.",
+    "copiesHint": "Eine heruntergeladene Kopie (.zip.age) oder Dateien aus dem Ordner files-…. Sie können viele auf einmal wählen.",
+    "key": "Die Schlüsseldatei (.txt)",
+    "keyHint": "Beim Einrichten der Kopien auf Ihrem Computer gespeichert. Ihr Name beginnt mit edablo-key.",
+    "another": "Andere wählen",
+    "needBoth": "Es fehlen noch die Kopie und die Schlüsseldatei.",
+    "needCopy": "Es fehlt noch die Kopie (Schritt 1).",
+    "needKey": "Es fehlt noch die Schlüsseldatei (Schritt 2).",
+    "copyIsKey": "Das ist die Schlüsseldatei, sie gehört in Schritt 2. Wählen Sie hier die Kopie: Ihr Name endet auf .age.",
+    "keyIsCopy": "Das ist eine Kopie, sie gehört in Schritt 1. Wählen Sie hier die Schlüsseldatei: Ihr Name beginnt mit edablo-key.",
+    "notCopy": "Das ist keine Kopie aus edablo. Der Name einer Kopie endet auf .age."
+  },
   "open": {
     "title": "Kopie öffnen",
     "text": "Macht aus einer heruntergeladenen Kopie eine gewöhnliche .zip-Datei und aus einem Anhang die Originaldatei. Das geschieht in diesem Browser, nichts wird gesendet.",
@@ -53,10 +67,12 @@
     "pickKey": "Schlüsseldatei wählen",
     "button": "Öffnen und speichern",
     "done": "Gespeichert. Beginnen Sie in einer Kopie mit README.txt.",
-    "noKey": "In dieser Datei ist kein Schlüssel.",
+    "noKey": "In dieser Datei ist kein Schlüssel. Der Name der Schlüsseldatei beginnt mit edablo-key.",
     "failed": "Die Kopie lässt sich nicht öffnen: Der Schlüssel gehört zu einer anderen Kopie, oder die Datei ist beschädigt oder unvollständig.",
     "count_one": "{{count}} Datei",
-    "count_other": "{{count}} Dateien"
+    "count_other": "{{count}} Dateien",
+    "step": "Öffnen",
+    "stepHint": "Die geöffnete Datei wird auf diesem Computer gespeichert."
   },
   "fromSnapshot": "Herunterladen",
   "daily": {
@@ -74,9 +90,9 @@
     "removeAsk": "Das am {{at}} erstellte Programm stoppen? Es lädt dann keine Kopien mehr. Die vorhandenen Kopien bleiben auf jenem Computer."
   },
   "put": {
-    "title": "Kopie einspielen",
-    "text": "Öffnet eine Kopie in diesem Browser und spielt sie in diese Firma ein. Zuerst wird sie nur geprüft, es ändert sich nichts. Vorhandenes wird nicht überschrieben: Die Kopie kommt daneben.",
-    "check": "Kopie prüfen",
+    "title": "Kopie wiederherstellen",
+    "text": "Bringt die Tabellen, Seiten und Automatisierungen einer Kopie in diese Firma. Vorhandenes wird nicht überschrieben: Die Kopie kommt daneben.",
+    "check": "Prüfen und weiter",
     "sending": "Senden: {{percent}} %",
     "pickFolder": "Ordner files-… wählen",
     "noneFound": "In diesem Ordner ist keiner der fehlenden Anhänge.",
@@ -87,17 +103,17 @@
     "adds": "Tabellen kommen als neue an. Seiten und Menü gehen in den Entwurf, Ihr Team sieht sie nach dem Veröffentlichen. Automatisierungen kommen ausgeschaltet und unveröffentlicht an.",
     "missing_one": "{{count}} Anhang ist nicht in der Kopie. Bei der täglichen Kopie liegen Anhänge im Ordner files-… auf Ihrem Computer.",
     "missing_other": "{{count}} Anhänge sind nicht in der Kopie. Bei der täglichen Kopie liegen sie im Ordner files-… auf Ihrem Computer.",
-    "question": "Vor dem Einspielen eine Kopie des jetzigen Stands erstellen?",
-    "yes": "Ja, erstellen und einspielen",
-    "no": "Ohne Kopie einspielen",
-    "go": "Einspielen",
-    "bareAsk": "**Ohne Kopie des jetzigen Stands einspielen?**\n\nDiese Firma hat bereits Daten. Das Einspielen fügt nur neue Tabellen und Seiten hinzu, aber ohne Kopie können Sie nicht genau zu diesem Moment zurück.",
+    "question": "Den jetzigen Stand vor dem Wiederherstellen sichern?",
+    "yes": "Jetzigen Stand sichern und wiederherstellen",
+    "no": "Ohne Sichern wiederherstellen",
+    "go": "Diese Kopie wiederherstellen",
+    "bareAsk": "**Wiederherstellen, ohne den jetzigen Stand zu sichern?**\n\nDiese Firma hat bereits Daten. Das Wiederherstellen fügt nur neue Tabellen und Seiten hinzu, aber ohne gesicherten Stand können Sie nicht genau zu diesem Moment zurück.",
     "stage": {
       "check": "Prüfen: {{done}} von {{total}} Dateien",
       "checking": "Kopie wird geprüft",
       "queued": "Wartet",
-      "backup": "Kopie des jetzigen Stands wird erstellt",
-      "running": "Wird eingespielt",
+      "backup": "Der jetzige Stand wird gesichert",
+      "running": "Wird wiederhergestellt",
       "tables": "Tabellen: {{done}} von {{total}}",
       "files": "Anhänge: {{done}} von {{total}}",
       "rows": "Zeilen: {{done}} von {{total}}",
@@ -105,9 +121,9 @@
       "pages": "Seiten: {{done}} von {{total}}",
       "automations_new": "Automatisierungen anlegen: {{done}} von {{total}}",
       "automations": "Schritte der Automatisierungen: {{done}} von {{total}}",
-      "undoing": "Eingespieltes wird entfernt"
+      "undoing": "Wiederhergestelltes wird entfernt"
     },
-    "done": "Eingespielt {{at}}: {{tables}} Tabellen, {{rows}} Zeilen, {{pages}} Seiten, {{files}} Anhänge.",
+    "done": "Wiederhergestellt {{at}}: {{tables}} Tabellen, {{rows}} Zeilen, {{pages}} Seiten, {{files}} Anhänge.",
     "next": "Prüfen Sie die Seiten im Designer und veröffentlichen Sie sie dann. Webhook-Adressen in Schaltflächen müssen neu gesetzt werden.",
     "autos": {
       "title_one": "{{count}} Automatisierung ist angekommen. Sie ist ausgeschaltet und nicht veröffentlicht.",
@@ -145,12 +161,12 @@
         "unpublished_changes": "auf dem alten Server war sie veröffentlicht. Angekommen ist die neueste Bearbeitung, die neuer sein kann als das, was dort lief: vor dem Veröffentlichen prüfen"
       }
     },
-    "kept": "Der Stand vor dem Einspielen liegt unter Workspace > Snapshots als „Before uploading a copy“.",
+    "kept": "Der Stand vor dem Wiederherstellen liegt unter Workspace > Snapshots als „Before restoring a copy“.",
     "notes_one": "{{count}} Hinweis: was anders oder gar nicht übernommen wurde",
     "notes_other": "{{count}} Hinweise: was anders oder gar nicht übernommen wurde",
-    "undo": "Eingespieltes entfernen",
-    "undoAsk": "**Alles entfernen, was dieser Upload hinzugefügt hat?**\n\nSeine Tabellen, Zeilen, Seiten, Menübereiche und Automatisierungen verschwinden, auch was Ihr Team seitdem hineingeschrieben hat. Alles andere bleibt, wie es ist. Die Tabellen bleiben noch einige Zeit in Workspace > Recovery.",
-    "undone": "Die hochgeladenen Tabellen, Seiten und Automatisierungen wurden entfernt. Die Firma ist wie zuvor.",
+    "undo": "Wiederhergestelltes entfernen",
+    "undoAsk": "**Alles entfernen, was dieses Wiederherstellen hinzugefügt hat?**\n\nSeine Tabellen, Zeilen, Seiten, Menübereiche und Automatisierungen verschwinden, auch was Ihr Team seitdem hineingeschrieben hat. Alles andere bleibt, wie es ist. Die Tabellen bleiben noch einige Zeit in Workspace > Recovery.",
+    "undone": "Die wiederhergestellten Tabellen, Seiten und Automatisierungen wurden entfernt. Die Firma ist wie zuvor.",
     "again": "Noch einmal entfernen",
     "note": {
       "autonumber_now_number": "Automatische Nummern haben ihre Werte behalten, sind aber jetzt normale Zahlenfelder und zählen nicht weiter:",
@@ -172,6 +188,9 @@
       "webhook": "Schaltflächen, die ihre Webhook-Adresse neu brauchen, nach Seite oder Tabelle:",
       "no_automations": "Diese Kopie enthält keine Automatisierungen: Sie entstand, bevor Automatisierungen Teil einer Kopie waren, oder aus einem Snapshot ohne sie.",
       "automation_invalid": "Automatisierungen, die nicht gelesen werden konnten und ausgelassen wurden:"
-    }
+    },
+    "step": "Prüfen und wiederherstellen",
+    "checkHint": "Es ändert sich noch nichts. Sie bestätigen auf dem nächsten Bildschirm.",
+    "checked": "Die Kopie ist geprüft. Es hat sich noch nichts geändert."
   }
 }

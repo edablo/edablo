@@ -27,6 +27,7 @@ import traceback
 
 from . import copy_store as store
 from .copy_package import CopyError
+from .copy_restore_text import parts, say
 
 PART = 16 * 1024 * 1024
 KEEP_H = 24
@@ -64,6 +65,7 @@ def _row(r):
     d = dict(zip(_COLS, r))
     for k in ("created_at", "finished_at"):
         d[k] = d[k].isoformat() if d[k] else None
+    d["error_parts"] = parts(d["error"])        # for the reader's language; None: show `error`
     return d
 
 
@@ -100,7 +102,7 @@ def begin(tenant_id, login, data_root, size):
         cur.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", ("edablo.upload." + tenant_id,))
         cur.execute("SELECT 1 FROM panel.copy_uploads WHERE tenant_id = %s AND status = ANY(%s)", (tenant_id, list(_BUSY)))
         if cur.fetchone():
-            raise store.CopyBusy("A copy is being uploaded already")
+            raise store.CopyBusy(say("copy_restore_busy"))
         cur.execute("UPDATE panel.copy_uploads SET status = 'cancelled', finished_at = now() "
                     "WHERE tenant_id = %s AND status IN ('uploading', 'checked')", (tenant_id,))
         cur.execute("INSERT INTO panel.copy_uploads (tenant_id, size_bytes, data_root, created_by) "
@@ -119,7 +121,7 @@ def _get(tenant_id, upload_id, *statuses):
         return cur.fetchone()
     r = _run(read)
     if not r:
-        raise LookupError("This upload does not exist")
+        raise LookupError(say("copy_restore_missing"))
     if r[0] not in statuses:
         raise store.CopyBusy("This is not possible now")
     return r
@@ -212,7 +214,7 @@ def _finish(upload_id, status, **cols):
 
 
 def _left(left):
-    return "Not everything could be removed: " + "; ".join(left)[:400]
+    return say("copy_restore_leftover", what="; ".join(left)[:400])
 
 
 def _end(upload_id, tenant, login, status, **cols):
@@ -239,12 +241,12 @@ def sweep():
                     "status IN ('uploading', 'checked') AND created_at < now() - make_interval(hours => %s)" + only,
                     (KEEP_H, *who))
         cur.execute("UPDATE panel.copy_uploads SET status = 'failed', finished_at = now(), "
-                    "error = 'The server was restarted during the check. Start again.' WHERE status = 'checking' "
-                    "AND heartbeat_at < now() - make_interval(mins => %s)" + only, (store.STALE_MIN, *who))
+                    "error = %s WHERE status = 'checking' "
+                    "AND heartbeat_at < now() - make_interval(mins => %s)" + only, (say("copy_restore_restarted_check"), store.STALE_MIN, *who))
         cur.execute("UPDATE panel.copy_uploads SET status = 'undoing', heartbeat_at = now(), "
-                    "error = 'The server was restarted during the upload, so it was undone. Start again.' WHERE "
+                    "error = %s WHERE "
                     "status IN ('queued', 'running', 'undoing') AND heartbeat_at < now() - make_interval(mins => %s)"
-                    + only + " RETURNING id", (store.STALE_MIN, *who))
+                    + only + " RETURNING id", (say("copy_restore_restarted"), store.STALE_MIN, *who))
         again = [r[0] for r in cur.fetchall()]
         cur.execute("SELECT id, tenant_id, status IN ('uploading', 'checking', 'checked', 'queued', 'running') FROM panel.copy_uploads")
         return again, {i for i, t, busy in cur.fetchall() if busy or (mine is not None and t not in mine)}
@@ -265,7 +267,7 @@ def backup_now(tenant_id, login, data_root):
     from .copy_freeze import has_files
     from .platform_tables import hidden_table_ids
     from .tenant_manager import tenant_app_ids
-    made = sm.create_snapshot(tenant_id, "Before uploading a copy", login, data_root=data_root)
+    made = sm.create_snapshot(tenant_id, sm.BEFORE_COPY, login, data_root=data_root)
 
     def look(cur):
         cur.execute("SELECT schema_name FROM panel.snapshots WHERE id = %s AND tenant_id = %s AND status = 'ready'",
@@ -281,7 +283,7 @@ def backup_now(tenant_id, login, data_root):
         return cur.fetchone()[0] == 0
     if not _run(look):
         sm.delete_snapshot(tenant_id, made["id"])      # never left in the list as a good one
-        raise CopyError("The copy of the present state is not complete, so nothing was uploaded. Try again.")
+        raise CopyError(say("copy_restore_no_backup"))
     return made["id"]
 
 
@@ -344,10 +346,10 @@ def run(upload_id, ops=None):
         # the kind and the place only: the message may quote a value of the customer
         at = traceback.extract_tb(e.__traceback__)[-1]
         print("[upload] %d failed: %s at %s:%d" % (upload_id, type(e).__name__, os.path.basename(at.filename), at.lineno), flush=True)
-        reason = str(e) if isinstance(e, (CopyError, ValueError)) else "The upload did not work (%s)." % type(e).__name__
+        reason = str(e) if isinstance(e, (CopyError, ValueError)) else say("copy_restore_failed", kind=type(e).__name__)
         left = undo_import(j, ops, root) if j else []
         _end(upload_id, tenant, login, "leftover" if left else "failed",
-             error="%s %s" % (reason[:300], _left(left) if left else "Nothing was changed."))
+             error="%s %s" % (reason[:300], _left(left) if left else say("copy_restore_unchanged")))
     finally:
         stop.set()
         if status != "checking" or _run(read)[1] != "checked":

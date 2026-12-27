@@ -20,6 +20,7 @@ from .pg import pg_connect
 from . import sql_ident as _sid
 from . import schema_restore as sr
 from .permissions_common import gate_roles
+from .snapshot_manager import shown_label
 from .tenant_manager import get_tenant
 
 # Types Baserow computes: nothing is LOST when such a field goes, it is derived
@@ -180,7 +181,7 @@ def _point_meta(cur, tenant_id, schema):
                 "WHERE tenant_id=%s AND schema_name=%s", (tenant_id, schema))
     r = cur.fetchone()
     if r:
-        return {"label": r[0] or "", "at": r[1].isoformat() if r[1] else None}
+        return {"label": shown_label(r[0]), "at": r[1].isoformat() if r[1] else None}
     return {"label": "", "at": None}
 
 

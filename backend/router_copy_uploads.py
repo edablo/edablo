@@ -11,6 +11,7 @@ from pydantic import BaseModel
 from . import copy_import_job as job
 from .admin_audit import admin_act, audited_routes
 from .copy_package import CopyError
+from .copy_restore_text import detail
 from .copy_store import CopyBusy
 from .deps import get_current_user
 from .router_copies import _not_demo, _owner
@@ -35,9 +36,9 @@ def _do(fn, *args):
     try:
         return fn(*args)
     except LookupError as e:
-        raise HTTPException(404, str(e))
+        raise HTTPException(404, detail(str(e)))
     except CopyBusy as e:
-        raise HTTPException(409, str(e))
+        raise HTTPException(409, detail(str(e)))
     except PermissionError as e:
         raise HTTPException(428, str(e))
     except (CopyError, ValueError) as e:

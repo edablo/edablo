@@ -1,19 +1,20 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// components/CopyUploadPanel.jsx -- T2436 stage 3: put a copy back. First only a check and
+// components/CopyUploadPanel.jsx -- T2436 stage 3: restore a copy (T2654: in three steps). First only a check and
 // a preview; then the question whether to keep the present state; then the report and Undo.
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FileKey, FolderOpen, Loader2, PackagePlus, Undo2 } from 'lucide-react';
-import { apiDelete, apiGet, apiPost } from '../api/client';
+import { ArrowRight, FolderOpen, Loader2, PackagePlus, Undo2 } from 'lucide-react';
+import { apiDelete, apiGet, apiPost, resolveErrPayload } from '../api/client';
 import { btnCls } from './fieldDensity';
 import ConfirmDialog from './ConfirmDialog';
+import CopyFileSteps, { CopyFilePick } from './CopyFileSteps';
 import CopyUploadAutomations from './CopyUploadAutomations';
 import { readKeyFile } from '../utils/copyKey';
 import { uploadAttachments, uploadCopy } from '../utils/copyUpload';
 
 const POLL_MS = 2500;
 const RUNNING = ['checking', 'queued', 'running', 'undoing'];
-const MAIN = 'inline-flex items-center gap-1.5 h-9 px-3 text-sm font-semibold rounded-lg bg-accent text-accent-fg disabled:opacity-50';
+const MAIN = 'inline-flex items-center gap-1.5 min-h-9 px-3 py-1.5 text-left text-sm font-semibold rounded-lg bg-accent text-accent-fg disabled:opacity-50';
 const OTHER = btnCls('form', 'text-sm disabled:opacity-50');
 
 /** [{what, where: [...]}]: the same kind of remark once, with its places. */
@@ -22,13 +23,13 @@ const grouped = notes => Object.entries(notes.reduce((m, n) => ({ ...m, [n.what]
 export default function CopyUploadPanel({ when }) {
   const { t } = useTranslation('copies');
   const [state, setState] = useState(null);       // {upload, part} from the server
-  const [copy, setCopy] = useState(null);
+  const [copy, setCopy] = useState(null);         // [File], like the key
   const [key, setKey] = useState(null);
   const [sending, setSending] = useState(null);   // 0..1 while this browser sends
   const [busy, setBusy] = useState(false);
   const [ask, setAsk] = useState(null);           // 'bare' | 'undo'
   const [err, setErr] = useState('');
-  const copyRef = useRef(null), keyRef = useRef(null), dirRef = useRef(null);
+  const dirRef = useRef(null);
   const up = state?.upload;
   const running = !!up && RUNNING.includes(up.status);
 
@@ -50,11 +51,11 @@ export default function CopyUploadPanel({ when }) {
     finally { setBusy(false); setSending(null); await load(true); }
   }
   async function identity() {
-    const found = key && readKeyFile(await key.text());
+    const found = key && readKeyFile(await key[0].text());
     if (!found) throw new Error(t('open.noKey'));
     return found;
   }
-  const send = () => act(async () => { const id = await identity(); setSending(0); await uploadCopy(id, copy, setSending); });
+  const send = () => act(async () => { const id = await identity(); setSending(0); await uploadCopy(id, copy[0], setSending); });
   const folder = files => act(async () => {
     const id = await identity();
     setSending(0);
@@ -63,17 +64,8 @@ export default function CopyUploadPanel({ when }) {
   });
   const start = (backup, confirmed) => act(() => apiPost(`/api/copy-uploads/${up.id}/start`, { backup, confirmed }));
 
-  const pick = (ref, file, label, accept, set, id) => (
-    <>
-      <input ref={ref} type="file" accept={accept} className="hidden" data-testid={id}
-        onChange={e => { set(e.target.files?.[0] || null); setErr(''); }} />
-      <button type="button" data-tap className={btnCls('form', 'text-sm max-w-xs')} onClick={() => ref.current?.click()}>
-        <span className="truncate">{file?.name || label}</span>
-      </button>
-    </>
-  );
-  const keyPick = pick(keyRef, key, t('open.pickKey'), '.txt,text/plain', setKey, 'copy-put-key');
   const p = up?.preview, missing = p?.attachments_missing?.length || 0;
+  const choose = set => files => { set(files); setErr(''); };
   const step = () => {
     if (up.status === 'running' && up.stage === 'backup') return t('put.stage.backup');
     const name = up.stage || up.status;
@@ -92,6 +84,7 @@ export default function CopyUploadPanel({ when }) {
 
       {up?.status === 'checked' && sending === null && (
         <div className="space-y-3">
+          <p className="text-sm font-semibold text-fg">{t('put.checked')}</p>
           <p className="text-sm text-fg" data-testid="copy-put-preview">
             {t('put.preview', { company: p.company, at: when(p.made_at), tables: p.tables, rows: p.rows, pages: p.pages, files: p.attachments })}
           </p>
@@ -103,7 +96,7 @@ export default function CopyUploadPanel({ when }) {
             <div className="space-y-2">
               <p className="text-sm text-warn">{t('put.missing', { count: missing })}</p>
               <div className="flex flex-wrap items-center gap-2">
-                {!key && keyPick}
+                {!key && <CopyFilePick kind="key" files={key} onPick={choose(setKey)} testId="copy-put-key" />}
                 <input ref={dirRef} type="file" multiple webkitdirectory="" className="hidden" data-testid="copy-put-folder"
                   onChange={e => { const files = [...(e.target.files || [])]; e.target.value = ''; if (files.length) folder(files); }} />
                 <button type="button" data-tap disabled={busy || !key} className={OTHER} onClick={() => dirRef.current?.click()}>
@@ -144,18 +137,20 @@ export default function CopyUploadPanel({ when }) {
         </div>
       )}
       {up?.status === 'undone' && <p className="text-sm text-fg">{t('put.undone')}</p>}
-      {(up?.status === 'failed' || up?.status === 'leftover') && <p role="alert" className="text-sm text-danger">{up.error}</p>}
+      {(up?.status === 'failed' || up?.status === 'leftover') && <p role="alert" className="text-sm text-danger" data-testid="copy-put-error">{up.error_parts?.map(resolveErrPayload).join(' ') || up.error}</p>}
       {up?.status === 'leftover' && (
         <button type="button" data-tap disabled={busy} className={OTHER} onClick={() => act(() => apiPost(`/api/copy-uploads/${up.id}/undo`, {}))}><Undo2 size={16} /> {t('put.again')}</button>
       )}
 
       {state && !running && up?.status !== 'checked' && up?.status !== 'leftover' && sending === null && (
-        <div className="flex flex-wrap items-center gap-2">
-          {pick(copyRef, copy, t('open.pickCopy'), '.age', setCopy, 'copy-put-file')}
-          {keyPick}
-          <button type="button" data-tap disabled={!copy || !key || busy} data-testid="copy-put-check" onClick={send} className={OTHER}>
-            <FileKey size={16} /> {t('put.check')}
-          </button>
+        <div className={up?.status === 'done' || up?.status === 'failed' ? 'pt-4 border-t border-line' : undefined}>
+          <CopyFileSteps copies={copy} copyKey={key} onCopies={choose(setCopy)} onKey={choose(setKey)}
+            ids={{ copy: 'copy-put-file', key: 'copy-put-key' }}
+            last={{ title: t('put.step'), hint: t('put.checkHint'), button: (
+              <button type="button" data-tap disabled={!copy || !key || busy} data-testid="copy-put-check" onClick={send} className={MAIN}>
+                {t('put.check')} <ArrowRight size={16} />
+              </button>
+            ) }} />
         </div>
       )}
       {err && <p role="alert" className="text-sm text-danger">{err}</p>}

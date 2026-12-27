@@ -224,9 +224,23 @@ def _safe_tenant(tenant_id):
     return s[:24] or "t"
 
 
+BEFORE_COPY = "Before restoring a copy"
+_OLD_BEFORE_COPY = "Before uploading a copy"
+
+
+def shown_label(label):
+    """T2654: snapshots taken before that ticket carry the old name in the database. The rows stay
+    as they are (LIVE and beta share them); every reader shows the present name. A failed one
+    has its reason behind the name."""
+    label = label or ""
+    if label == _OLD_BEFORE_COPY or label.startswith(_OLD_BEFORE_COPY + " — "):
+        return BEFORE_COPY + label[len(_OLD_BEFORE_COPY):]
+    return label
+
+
 def _row_to_dict(r):
     return {
-        "id": r[0], "tenant_id": r[1], "schema_name": r[2], "label": r[3],
+        "id": r[0], "tenant_id": r[1], "schema_name": r[2], "label": shown_label(r[3]),
         "created_at": r[4].isoformat() if r[4] else None,
         "created_by": r[5], "app_id": r[6],
         "table_count": r[7], "size_bytes": r[8], "status": r[9],
