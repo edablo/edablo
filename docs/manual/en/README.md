@@ -9,6 +9,7 @@ The pictures show Northfield Rentals, an equipment rental company we made up. It
 - [What edablo is and how it is built](overview.md): the ideas behind it, for whom, examples
 - [Getting started](getting-started.md): sign in, find your way around
 - [Your own server, without a terminal](own-server.md): get a server, start edablo on it from one file, finish in the browser
+- [Check what you install](check-what-you-install.md): read the installer first, check the signature of the image, install one exact image
 - [Claude connectors](claude-connectors.md): work with your data and build pages from a conversation with Claude
 - [Connect your AI (MCP)](connect-your-ai.md): on your own server, let your AI assistant work within one person's role
 - [Designer token](designer-token.md): the token an assistant needs to build tables and pages

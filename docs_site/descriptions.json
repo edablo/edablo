@@ -10,6 +10,7 @@
   "overview.md": "What edablo is, who it is for and how its parts fit together: tables, pages, widgets, draft and live, automations, with examples.",
   "getting-started.md": "First steps in edablo: sign in, find your way around, two-factor sign-in, keyboard shortcuts, settings and use on a phone.",
   "own-server.md": "Run edablo on your own server without a terminal: get a server at a provider, start edablo from one file, open it in the browser, make your account.",
+  "check-what-you-install.md": "Before you install edablo on your server: read the installer, compare it, check the signature of the Docker image, pin its digest, check an update.",
   "claude-connectors.md": "Connect Claude to edablo: find and change records or prepare pages from a conversation, what a connector may do, and how to set it up.",
   "connect-your-ai.md": "Connect your own AI assistant to a self-hosted edablo over MCP, so that it works with your data within one person's role.",
   "designer-token.md": "The designer token lets an AI assistant propose tables, pages, record cards and forms: who can make one, what it may do and how to revoke it.",

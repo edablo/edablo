@@ -234,8 +234,21 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
+          IMAGE: ${{ needs.build.outputs.image }}
+          VERSION: ${{ needs.build.outputs.version }}
+          DIGEST: ${{ needs.image.outputs.digest }}
+          DIGEST_CAD: ${{ needs.image.outputs.digest_cad }}
         run: |
           set -euo pipefail
+          [[ "$DIGEST" =~ ^sha256:[0-9a-f]{64}$ && "$DIGEST_CAD" =~ ^sha256:[0-9a-f]{64}$ ]] || {
+            echo "::error::no digest from the job image"; exit 1; }
+          {
+            printf '\n### Images\n\n'
+            printf '| Image | Digest |\n|---|---|\n'
+            printf '| `%s:%s` | `%s` |\n' "$IMAGE" "$VERSION" "$DIGEST" "$IMAGE" "$VERSION-cad" "$DIGEST_CAD"
+            printf '\nHow to check the signature and pin a digest: '
+            printf '[Check what you install](https://docs.edablo.com/check-what-you-install.html).\n'
+          } >> "$RUNNER_TEMP/release-notes.md"
           text() {
             gh release "$1" "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" \
               --notes-file "$RUNNER_TEMP/release-notes.md" "${@:2}"
@@ -255,6 +268,11 @@ jobs:
     timeout-minutes: 20
     permissions:
       packages: write
+      id-token: write        # the signature: a certificate for this run, no key of ours
+      attestations: write
+    outputs:
+      digest: ${{ steps.push.outputs.digest }}
+      digest_cad: ${{ steps.push.outputs.digest_cad }}
     env:
       IMAGE: ${{ needs.build.outputs.image }}
     steps:
@@ -271,7 +289,10 @@ jobs:
           { echo "publish=true"; echo "version=$VERSION"; echo "channel=$CHANNEL"; } >> "$GITHUB_OUTPUT"
           gunzip -c "$RUNNER_TEMP/image.tar.gz" | docker load
 
-      - name: Publish
+      # Version by version: first the images with their number, then their signatures, and only
+      # then `stable` or `beta`, so that whoever follows a channel never meets an unsigned image.
+      - name: Publish the version
+        id: push
         if: steps.v.outputs.publish == 'true'
         shell: bash
         env:
@@ -279,10 +300,62 @@ jobs:
         run: |
           set -euo pipefail
           printf '%s' "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          # The panel's own tag last: whoever sees a new version finds its converter there too.
+          docker push "$IMAGE:${{ steps.v.outputs.version }}-cad"
+          docker push "$IMAGE:${{ steps.v.outputs.version }}"
+          digest() {
+            d=$(docker buildx imagetools inspect "$1" --format '{{.Manifest.Digest}}')
+            [[ "$d" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "::error::no digest for $1" >&2; exit 1; }
+            echo "$d"
+          }
+          d=$(digest "$IMAGE:${{ steps.v.outputs.version }}"); echo "digest=$d" >> "$GITHUB_OUTPUT"
+          d=$(digest "$IMAGE:${{ steps.v.outputs.version }}-cad"); echo "digest_cad=$d" >> "$GITHUB_OUTPUT"
+
+      # GitHub's build provenance: which repository, workflow, tag and commit made this digest.
+      # Stored next to the image too, so that it can be checked without a GitHub account. GitHub
+      # offers it to public repositories only.
+      - name: Sign the panel's image
+        if: steps.v.outputs.publish == 'true' && !github.event.repository.private
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6  # v4.2.2
+        with:
+          subject-name: ${{ env.IMAGE }}
+          subject-digest: ${{ steps.push.outputs.digest }}
+          push-to-registry: true
+          create-storage-record: false
+      - name: Sign the converter's image
+        if: steps.v.outputs.publish == 'true' && !github.event.repository.private
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6  # v4.2.2
+        with:
+          subject-name: ${{ env.IMAGE }}
+          subject-digest: ${{ steps.push.outputs.digest_cad }}
+          push-to-registry: true
+          create-storage-record: false
+
+      - name: Publish the channel
+        if: steps.v.outputs.publish == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
           docker tag "$IMAGE:${{ steps.v.outputs.version }}" "$IMAGE:${{ steps.v.outputs.channel }}"
           docker tag "$IMAGE:${{ steps.v.outputs.version }}-cad" "$IMAGE:${{ steps.v.outputs.channel }}-cad"
-          # The panel's own tags last: whoever sees a new version finds its converter there too.
-          docker push "$IMAGE:${{ steps.v.outputs.version }}-cad"
+          # The channel is the same image, so it has the digest that was signed.
+          same() {
+            d=$(docker buildx imagetools inspect "$1" --format '{{.Manifest.Digest}}')
+            [ "$d" = "$2" ] || { echo "::error::$1 is $d, not $2"; exit 1; }
+          }
           docker push "$IMAGE:${{ steps.v.outputs.channel }}-cad"
-          docker push "$IMAGE:${{ steps.v.outputs.version }}"
+          same "$IMAGE:${{ steps.v.outputs.channel }}-cad" "${{ steps.push.outputs.digest_cad }}"
           docker push "$IMAGE:${{ steps.v.outputs.channel }}"
+          same "$IMAGE:${{ steps.v.outputs.channel }}" "${{ steps.push.outputs.digest }}"
+
+      - name: The package is private
+        if: steps.v.outputs.publish == 'true' && github.event.repository.private
+        shell: bash
+        run: |
+          repo=${IMAGE#ghcr.io/}
+          t=$(curl -s "https://ghcr.io/token?scope=repository:$repo:pull" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("token",""))' || true)
+          code=$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $t" \
+            -H 'Accept: application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.v2+json' \
+            "https://ghcr.io/v2/$repo/manifests/${{ steps.v.outputs.version }}")
+          echo "anonymous pull: HTTP $code"
+          case "$code" in 401|403|404) ;; *) echo "::error::the image may be publicly readable (HTTP $code)"; exit 1 ;; esac

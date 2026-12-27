@@ -378,7 +378,7 @@ services:
 
   # 3D view of STEP files over 20 MB. Profile `cad`: up to 2 GB of memory while it converts.
   cad:
-    image: ${EDABLO_IMAGE:-ghcr.io/edablo/edablo}:${EDABLO_VERSION:-stable}-cad
+    image: ${EDABLO_CAD_IMAGE:-${EDABLO_IMAGE:-ghcr.io/edablo/edablo}:${EDABLO_VERSION:-stable}-cad}
     <<: *hardened
     profiles: [cad]
     networks: [cad]
