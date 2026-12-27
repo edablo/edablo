@@ -166,6 +166,13 @@ a.widget:hover { border-color: var(--orange); }
 .providers { list-style: none; padding: 0; margin: 18px 0; display: grid; gap: 12px; }
 .providers li { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .providers .note { margin: 0; }
+.split h4 { margin: 24px 0 0; }
+.split h4 + p { margin-top: 6px; }
+.by-hand { padding-left: 1.3em; color: var(--ink-2); }
+.by-hand li { margin: 10px 0; }
+.by-hand .code { margin: 10px 0 0; }
+.by-hand .code pre { padding: 16px 18px; }
+.by-hand .copy { margin: 0 18px 16px; }
 .link { font-weight: 600; text-decoration: none; }
 .link:hover { text-decoration: underline; }
 .code { background: var(--code-bg); border-radius: var(--radius); overflow-x: auto; }

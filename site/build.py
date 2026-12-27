@@ -90,6 +90,8 @@ EASY = False  # True shows the buttons of EASY_PROVIDERS in "Run it on your own 
 EASY_COMPOSE = "https://edablo.com/easy/docker-compose.yml"
 EASY_TRAEFIK = "https://edablo.com/easy/traefik/docker-compose.yml"      # where Traefik holds the ports 80 and 443
 EASY_CHAPTER = "docs/manual/en/own-server.md"       # the chapter the block links to
+# The button did not bring our file along in the first real purchase (cause unknown), so the block and the
+# chapter also give the address to copy and the clicks. A second provider needs clicks of its own there.
 # (name, address of the provider's page that takes the compose file: {compose} or {traefik}, what the smallest tried server is)
 EASY_PROVIDERS = [
     ("Hostinger", "https://www.hostinger.com/docker-hosting?compose_url={traefik}", "a server with 4 GB of RAM or more"),
@@ -571,7 +573,17 @@ def easy_section(on=None):
       <ul class="providers">
 {rows}
       </ul>
-      <p><a class="link" data-doc="{EASY_CHAPTER}" href="{DOCS}">Step by step, with pictures &rarr;</a></p>
+      <p><strong>One warning from your browser at the start is expected.</strong> A new server has no certificate yet. Check that the address is the one your provider shows, then continue.</p>
+      <h4>No edablo at the provider after you paid?</h4>
+      <p>Start it yourself. At Hostinger:</p>
+      <ol class="by-hand">
+        <li>Open your server, then <b>Docker Manager</b>, then <b>Compose</b>.</li>
+        <li>Choose <b>Compose from URL</b> and paste this address:
+          <div class="code" role="group" aria-label="Address of the file"><pre><code><span data-copy="Copy the address">{esc(EASY_TRAEFIK)}</span></code></pre></div></li>
+        <li>Type the name <b>edablo</b> and press <b>Deploy</b>.</li>
+        <li>Wait two minutes, then open the address of your server in the browser.</li>
+      </ol>
+      <p><a class="link" data-doc="{EASY_CHAPTER}" href="{DOCS}">Every step, to the finished account &rarr;</a></p>
       <!-- easy:end -->"""
 
 

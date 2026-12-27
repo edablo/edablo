@@ -94,6 +94,26 @@ check("on: the sentence about the price, word for word", PRICE in on)
 check("on: one button per provider", on.count('class="btn btn-primary"') == len(names) and all(n in on for n in names))
 check("on: no price", not re.search(r"[$€£]\s*\d|\d+\s*(usd|eur|pln)|per month|/mo\b", on, re.I))
 check("on: the chapter is linked", f'data-doc="{site.EASY_CHAPTER}"' in on and site.EASY_CHAPTER == "docs/manual/en/own-server.md")
+check("on: the address of the file stands there to copy, once, with its button's label",
+      re.findall(r'<span data-copy="Copy the address">(.*?)</span>', on) == [site.EASY_TRAEFIK])
+BY_HAND = ("Docker Manager", "Compose", "Compose from URL", "edablo", "Deploy")       # the clicks at Hostinger
+at = [on.find(f"<b>{w}</b>") for w in BY_HAND]
+check("on: the way without the button, click by click, in this order", -1 not in at and at == sorted(at), at)
+check("on: one warning of the browser is announced before the clicks", 0 < on.find("One warning from your browser") < at[0])
+check("on: it promises no pictures (the chapter has none)", "picture" not in on)
+copy = read("site", "copy.js")
+check("on: the script makes a button for every text to copy", "querySelectorAll('[data-copy]')" in copy)
+was, site.EASY = site.EASY, True
+whole = site.render()[0]
+site.EASY = False
+unswitched = site.render()[0]
+site.EASY = was
+check("the whole page, on: the block is in it once, above the install command, which keeps its own button",
+      whole.count("<!-- easy:start -->") == 1 and whole.index(site.EASY_TRAEFIK) < whole.index("<span data-copy>curl -fsSL"))
+check("the whole page: on and off differ in the block and nowhere else",
+      re.sub(r"<!-- easy:start.*?<!-- easy:end -->", "", whole, flags=re.S)
+      == re.sub(r"<!-- easy:start.*?<!-- easy:end -->", "", unswitched, flags=re.S))
+check("the whole page, off: the file in site/", unswitched == page)
 check("on: it starts and ends with the markers (the build can write it again)",
       on.startswith("<!-- easy:start -->") and on.endswith("<!-- easy:end -->"))
 
@@ -114,6 +134,12 @@ if HAVE_HELP:
     # What the first customer at a provider stumbled over.
     check("the chapter says: Exited is normal, the code comes at the end, Not secure goes with a browser restart",
           "**Exited**" in chapter and "it appears when the preparation ends" in chapter and '"Not secure"' in chapter)
+    # P1, P9: the button may bring nothing along, and the warning must be known before the first click.
+    step1 = chapter[chapter.index("## 1."):chapter.index("## 2.")]
+    at = [step1.find(w) for w in ("**One warning from your browser", "**Docker Manager**", "**Compose**", "**Compose from URL**",
+                                  site.EASY_TRAEFIK, "`edablo`", "**Deploy**", "**Docker and Traefik**. This erases")]
+    check("the chapter leads on without the button: the warning, the clicks, the address, the system, in this order",
+          -1 not in at and at == sorted(at), at)
     # F8: the browser's warning. The reader must know it before the click, and when to stop.
     step2 = chapter[chapter.index("## 2."):chapter.index("## 3.")]
     check("the chapter announces the warning before the button is pressed, and says when to stop",
