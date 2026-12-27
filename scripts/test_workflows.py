@@ -22,7 +22,7 @@ WRITES = {   # (workflow file, job or None for the whole file) -> rights
     ("cla.yml", None): {"contents", "pull-requests", "issues", "statuses"},
     ("docs.yml", "release-pdf"): {"contents"},
     ("pages.yml", "publish"): {"pages", "id-token"},
-    ("release-image.yml", "image"): {"packages"},
+    ("release-image.yml", "image"): {"packages", "id-token", "attestations"},   # signs the images, no key
     ("release-image.yml", "release"): {"contents"},   # the text of the GitHub Release; no checkout
 }
 MERGES = re.compile(

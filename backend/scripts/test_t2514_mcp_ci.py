@@ -182,7 +182,8 @@ jobs = yaml.safe_load(text)["jobs"]
 writers = [j for j, v in jobs.items() if "write" in str((v.get("permissions") or {}).get("packages"))]
 steps = str(jobs[writers[0]]["steps"]) if len(writers) == 1 else ""
 check("one job writes packages, and it neither checks out nor builds", steps and "actions/checkout" not in steps
-      and "docker build" not in steps, writers)
+      # `docker buildx imagetools inspect` reads a digest from the registry; it builds nothing (T2657)
+      and not re.search(r"docker\s+build(?!x imagetools inspect )", steps), writers)
 got = re.search(r'\[\[ "\$version" =~ (\S+) \]\]', text)
 rule = re.compile(got.group(1) if got else "")
 check("VERSION is checked as a version number", got and rule.search("1.20.3")
