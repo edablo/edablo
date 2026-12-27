@@ -200,9 +200,13 @@ check("report form: switched off again leaves the page as it was", build.report_
 check("What's new: linked from the header and the footer", page.count('href="https://docs.edablo.com/whats-new.html">What\'s new</a>'), 2)
 with open(os.path.join(ROOT, "docs_site/whats-new.md"), encoding="utf-8") as handle:
     news = handle.read()
-first_entry = news.split("\n## ")[1]
-check("What's new: the first entry is edablo 1.0 with its date and the overview film",
-      (first_entry.startswith("edablo 1.0\n"), "Version 1.0.0 · 2026-12-27" in first_entry, "\n[film:overview]\n" in first_entry), (True, True, True))
+entries = news.split("\n## ")[1:]
+oldest = entries[-1]
+check("What's new: the oldest entry is edablo 1.0 with its date and the overview film",
+      (oldest.startswith("edablo 1.0\n"), "Version 1.0.0 · 2026-12-27" in oldest, "\n[film:overview]\n" in oldest), (True, True, True))
+dates = [re.search(r"^\*\*Version \d+\.\d+\.\d+ · (\d{4}-\d\d-\d\d)\*\*$", entry, re.M) for entry in entries]
+check("What's new: every entry has its version and date", [entry.split("\n")[0] for entry, found in zip(entries, dates) if not found], [])
+check("What's new: the newest entry comes first", [d.group(1) for d in dates if d], sorted((d.group(1) for d in dates if d), reverse=True))
 with open(os.path.join(ROOT, "docs_site/build.py"), encoding="utf-8") as handle:
     check("What's new: in the navigation of the documentation", '{"What\'s new": "whats-new.md"}' in handle.read(), True)
 mark = "<p>[film:overview]</p>"

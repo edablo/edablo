@@ -248,7 +248,7 @@ On a [record card](record-layouts.md), a title or description can contain values
 | Control | What it does |
 |---|---|
 | **Insert field…** | Adds a field at the cursor as a token. |
-| **Add function…** | Adds a function to the last token. Until there is a token, it is grey, with the hint **Insert a field first — a function applies to the last token**. |
+| **Add function…** | Adds a function to the last token that shows a value, never to `{{if}}`, `{{else}}` or `{{end}}`. Until there is such a token, it is grey, with the hint **Insert a field first — a function applies to the last token**. |
 | **How tokens work** (question mark) | Opens the list of functions and examples. |
 | "Preview:" | Shows the text for the record that you see. |
 

@@ -354,6 +354,26 @@ export function resolveTokens(text, lookup, opts) {
   });
 }
 
+// T2650: where "Add function" puts its function: the index of the closing }} of the LAST token that shows a
+// value. {{if ...}}, {{else}} and {{end}} are tags of a condition and take no function, so they are passed
+// over. -1 = the text has no value token.
+export function lastValueTokenEnd(text) {
+  const s = text === null || text === undefined ? '' : String(text);
+  let at = -1, m;
+  _TOKEN.lastIndex = 0;
+  while ((m = _TOKEN.exec(s))) {
+    if (!_BLOCK_INNER.test(m[1]) && parseToken(m[1]).ref) at = m.index + m[0].length - 2;
+  }
+  return at;
+}
+
+// The text with ` | <insert>` added to that token; unchanged when there is none.
+export function addFnToLastValue(text, insert) {
+  const s = text === null || text === undefined ? '' : String(text);
+  const at = lastValueTokenEnd(s);
+  return at < 0 || !insert ? s : s.slice(0, at) + ' | ' + insert + s.slice(at);
+}
+
 // Every field reference in the text, in order, without duplicates -- for the
 // inspector's "unknown field" hint.
 export function tokenRefs(text) {

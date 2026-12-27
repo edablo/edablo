@@ -18,8 +18,8 @@ const ROOT = path.join(__dirname, '..', '..');
 
 const src = fs.readFileSync(path.join(ROOT, 'frontend/src/utils/composeText.js'), 'utf8');
 const code = src.replace(/export function/g, 'function').replace(/export const/g, 'const');
-const { resolveTokens, makeLookup, tokenRefs, SUPPORTED_FNS, FN_HELP } = new Function(code + NL +
-  'return { resolveTokens, makeLookup, tokenRefs, SUPPORTED_FNS, FN_HELP };')();
+const { resolveTokens, makeLookup, tokenRefs, SUPPORTED_FNS, FN_HELP, lastValueTokenEnd, addFnToLastValue } = new Function(code + NL +
+  'return { resolveTokens, makeLookup, tokenRefs, SUPPORTED_FNS, FN_HELP, lastValueTokenEnd, addFnToLastValue };')();
 
 const FX = JSON.parse(fs.readFileSync(path.join(ROOT, 'backend/scripts/compose_text_fixtures.json'), 'utf8'));
 
@@ -56,6 +56,26 @@ eq('escape hook: value escaped, copy untouched',
 // JS-only: the scalarText hook sees scalars only (objects are already reduced).
 eq('scalarText hook applies to every element\'s scalar (a chip\'s value too)',
    resolveTokens('{{x}} {{y}}', makeLookup({ x: 'a', y: { value: 'b' } }, {}), { scalarText: s => '<' + s + '>' }), '<a> <b>');
+
+// T2650: "Add function" belongs to the last token that shows a value, never to a tag of a condition.
+eq('add function: plain text, last token', addFnToLastValue('{{a}} and {{b}}', 'upper'), '{{a}} and {{b | upper}}');
+eq('add function: after a condition it skips {{end}}',
+   addFnToLastValue('{{if a}}We bring {{b | join(" and ")}}.{{else}}They collect.{{end}}', 'upper'),
+   '{{if a}}We bring {{b | join(" and ") | upper}}.{{else}}They collect.{{end}}');
+eq('add function: skips {{else}} and a spaced {{ end }}', addFnToLastValue('{{if a}}{{b}}{{else}}x{{ end }}', 'count'), '{{if a}}{{b | count}}{{else}}x{{ end }}');
+eq('add function: a value after the condition wins', addFnToLastValue('{{if a}}x{{end}} {{c}}', 'lower'), '{{if a}}x{{end}} {{c | lower}}');
+eq('add function: only a condition, nothing to add to', [lastValueTokenEnd('{{if a}}x{{else}}y{{end}}'), addFnToLastValue('{{if a}}x{{else}}y{{end}}', 'upper')], [-1, '{{if a}}x{{else}}y{{end}}']);
+eq('add function: no token at all', [lastValueTokenEnd('plain'), lastValueTokenEnd(null)], [-1, -1]);
+eq('add function: a field called "end date" is a value', addFnToLastValue('{{end date}}', 'upper'), '{{end date | upper}}');
+const cf = fs.readFileSync(path.join(ROOT, 'frontend/src/components/widgetConfig/CommonFields.jsx'), 'utf8');
+eq('add function: the picker uses the shared rule, not the last }}', [cf.includes('addFnToLastValue(c.description'), /lastIndexOf\('\}\}'\)/.test(cf)], [true, false]);
+
+// T2649: every place on screen that composes a text reads a value like the Text widget does. The Preview
+// of the designer called resolveTokens without scalarText, so a location showed as its stored JSON there.
+for (const f of ['frontend/src/widgets/Text/index.jsx', 'frontend/src/components/recordDesigner/WidgetInspector.jsx']) {
+  const calls = fs.readFileSync(path.join(ROOT, f), 'utf8').split('\n').filter(l => l.includes('resolveTokens(') && !/^\s*(\/\/|import)/.test(l));
+  eq(f + ': every resolveTokens call passes scalarText', calls.length > 0 && calls.every(l => l.includes('scalarText: cellText')), true);
+}
 
 console.log(NL + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

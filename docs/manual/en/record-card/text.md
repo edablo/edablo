@@ -21,7 +21,7 @@ Text shows your own words mixed with values from the record. For example, a sent
 ![A text with values from the record](../../../screenshots/card-text-setup.png)
 
 - **Insert field…** puts a field into the text. It is written as a code with the number of the field, such as {{field_20558}}, and **Preview** shows the value. Renaming the field later does not break the text.
-- **Add function…** changes the last value, for example **unique** or **sort**. See [functions](#functions-for-values).
+- **Add function…** changes the last value, for example **unique** or **sort**. After a condition this is the last field in the text, not `{{end}}`. See [functions](#functions-for-values).
 - **Preview:** shows the text for the record open in the designer. **Bold** and *italic* marks are shown as they will look, not as asterisks.
 - **Height**: **Auto** grows with the text. **Fixed** keeps one size.
 - **Buttons**: an optional row of actions. See [Buttons](buttons.md).

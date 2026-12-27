@@ -14,7 +14,7 @@ import IconPickerButton from '../IconPicker';
 import InlineMdInput from '../InlineMdInput';
 import InlineMd from '../InlineMd';   // T2385: the preview shows the text as the widget will, not raw **bold**
 import { useMemo, useRef, useState } from 'react';
-import { tokenRefs, SUPPORTED_FNS, FN_HELP } from '../../utils/composeText';
+import { tokenRefs, SUPPORTED_FNS, FN_HELP, lastValueTokenEnd, addFnToLastValue } from '../../utils/composeText';
 import { collatorCompare } from '../../utils/sortingFns';
 import { Trash2, CircleHelp } from 'lucide-react';
 import { HEADING_OPTS } from '../../utils/textSizes';
@@ -40,13 +40,13 @@ function FRow({label,children,labelW='w-24'}){
 // record (the record designer); null elsewhere. Powers the live "Preview" line.
 function CommonFields({c,ch,showLabelLayout=false,titlePlaceholder,tokenFields=null,tokenPreview=null,sizeOpts=HEADING_OPTS,titleModeDefault='visible'}){   // T2312: what the VIEW does with no stored key (utils/titleModeDefaults)   // T1946: sizeOpts -- the stat tile passes XS
   const [tokenHelp, setTokenHelp] = useState(false);
-  // "Add function" appends to the LAST token in the description -- deterministic,
-  // no caret arithmetic inside contentEditable. Disabled until there is a token.
-  const lastTokenAt = useMemo(() => String(c.description ?? '').lastIndexOf('}}'), [c.description]);
+  // "Add function" appends to the LAST token that shows a value -- deterministic,
+  // no caret arithmetic inside contentEditable. Disabled until there is one.
+  // T2650: never to {{if}}, {{else}} or {{end}}; after a condition the last }} is {{end}}.
+  const lastTokenAt = useMemo(() => lastValueTokenEnd(c.description), [c.description]);
   const addFn = (name) => {
     const meta = FN_HELP[name]; if (!meta || lastTokenAt < 0) return;
-    const d = String(c.description ?? '');
-    ch({ description: d.slice(0, lastTokenAt) + ' | ' + meta.insert + d.slice(lastTokenAt) });
+    ch({ description: addFnToLastValue(c.description, meta.insert) });
   };
   const preview = useMemo(() => {
     if (!tokenPreview) return null;
