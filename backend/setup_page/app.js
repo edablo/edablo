@@ -4,6 +4,24 @@
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
   var LANG = { en: 'English', pl: 'Polski', de: 'Deutsch', es: 'Español', it: 'Italiano' };
+  // The page people wait on with the log open beside it: said in their own language.
+  var PREPARING = {
+    en: ['Preparing your installation',
+      'The database is being set up. This takes a few minutes. The page continues by itself.',
+      'Next you need a setup code. It appears in the log of the container "panel" only at the end of the preparation. It is not there yet.'],
+    pl: ['Przygotowujemy instalację',
+      'Trwa zakładanie bazy danych. To potrwa kilka minut. Strona sama przejdzie dalej.',
+      'Potem potrzebny będzie kod (SETUP CODE). Pojawi się w logu kontenera „panel” dopiero na końcu przygotowań. Teraz jeszcze go tam nie ma.'],
+    de: ['Ihre Installation wird vorbereitet',
+      'Die Datenbank wird eingerichtet. Das dauert einige Minuten. Die Seite geht von selbst weiter.',
+      'Danach brauchen Sie einen Code (SETUP CODE). Er erscheint erst am Ende der Vorbereitung im Log des Containers „panel“. Jetzt ist er noch nicht da.'],
+    es: ['Preparando su instalación',
+      'Se está creando la base de datos. Tarda unos minutos. La página continúa sola.',
+      'Después necesitará un código (SETUP CODE). Aparece en el registro del contenedor «panel» solo al final de la preparación. Todavía no está ahí.'],
+    it: ['Prepariamo la tua installazione',
+      'Il database è in preparazione. Ci vogliono alcuni minuti. La pagina prosegue da sola.',
+      'Dopo ti servirà un codice (SETUP CODE). Appare nel log del container "panel" solo alla fine della preparazione. Adesso non c\'è ancora.']
+  };
   var sent = null;          // {email, password} of an accepted submission, kept in memory only
   var formShown = false;
   var moving = false;
@@ -15,7 +33,9 @@
     $('v-address').hidden = view !== 'address';
     $('v-form').hidden = view !== 'form';
   }
-  function wait(title, text, extra, go) {
+  function wait(title, text, extra, go, lang) {
+    $('v-wait').lang = lang || 'en';
+    $('wait-extra').className = 'box ' + (lang ? 'grey' : 'amber');      // grey: good to know, nothing is wrong
     $('wait-title').textContent = title;
     $('wait-text').textContent = text;
     $('wait-extra').hidden = !extra;
@@ -95,8 +115,9 @@
   function secure(state) {
     if (sent) { return creating(state); }
     if (state.phase === 'preparing') {
-      wait('Preparing your installation',
-        'The database is being set up. The first start takes a few minutes; this page continues by itself.');
+      var mine = (navigator.language || 'en').slice(0, 2).toLowerCase();
+      if (!PREPARING[mine]) { mine = 'en'; }
+      wait(PREPARING[mine][0], PREPARING[mine][1], PREPARING[mine][2], null, mine);
       return;
     }
     if (state.phase === 'creating') {

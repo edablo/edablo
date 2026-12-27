@@ -28,6 +28,7 @@ Static, no Docker, no database.
 import hmac
 import json
 import os
+import re
 import stat
 import sys
 import tempfile
@@ -408,6 +409,10 @@ st, body, hd = call(r, "GET", "/setup/app.js")
 check("the script is served as a script", st == 200 and hd["Content-Type"].startswith("text/javascript"), st)
 page = call(r, "GET", "/")[1]
 check("the page has no inline script (the policy forbids it)", "<script>" not in page and 'src="/setup/app.js"' in page)
+said = body[body.index("var PREPARING = {"):body.index("var sent = null")]
+check("while it prepares the page says, in each of the five languages, that the code is in the log of panel later",
+      all(re.search(rf"\n    {lang}: \[", said) for lang in sr.LANGUAGES) and said.count("SETUP CODE") == len(sr.LANGUAGES) - 1
+      and len(re.findall(r"panel", said)) == len(sr.LANGUAGES) and "setup code" in said, said[:200])
 check("the page is usable on a phone (viewport)", 'name="viewport"' in page)
 
 # ── 16: a real socket ────────────────────────────────────────────────────────
