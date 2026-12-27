@@ -71,16 +71,20 @@ check("help/ is not in the image", not re.search(r"^!help\b", read(".dockerignor
       and not re.search(r"^COPY help\b", read("Dockerfile"), re.M))
 
 # ── 2: the links ─────────────────────────────────────────────────────────────
-check("the compose file the links name is in this repository",
-      site.EASY_COMPOSE.endswith("/main/selfhosted/easy/docker-compose.yml")
-      and os.path.exists(os.path.join(ROOT, "selfhosted", "easy", "docker-compose.yml")))
+for address in (site.EASY_COMPOSE, site.EASY_TRAEFIK):
+    name = address.removeprefix("https://edablo.com/")
+    check(f"{name} is at our own address, and is a file of this repository",
+          address.startswith("https://edablo.com/easy/") and os.path.exists(os.path.join(ROOT, "selfhosted", name)))
+    refresh = os.path.join(ROOT, "backend", "scripts", "edablo-web-refresh")      # not in the public tree
+    check("... and the website's script serves it", not os.path.exists(refresh)
+          or f'"{name}": "selfhosted/{name}"' in read("backend", "scripts", "edablo-web-refresh"))
 for name, url, note in site.easy_links():
     u = urllib.parse.urlsplit(url)
     q = urllib.parse.parse_qsl(u.query, keep_blank_values=True)
     check(f"{name}: https, and the only parameter is the address of our file",
-          u.scheme == "https" and q == [("compose_url", site.EASY_COMPOSE)] and not u.fragment, url)
+          u.scheme == "https" and q == [("compose_url", site.EASY_TRAEFIK)] and not u.fragment, url)
     check(f"{name}: no referral, affiliate or tracking word in the link",
-          not re.search(r"ref|aff|utm|coupon|partner|promo|campaign|click", url.replace(site.EASY_COMPOSE, ""), re.I), url)
+          not re.search(r"ref|aff|utm|coupon|partner|promo|campaign|click", url.replace(site.EASY_TRAEFIK, ""), re.I), url)
     check(f"{name}: the note promises no price", not re.search(r"[$€£]|\d+\s*(usd|eur|pln|/mo)|per month|free", note, re.I), note)
 check("one provider today", names == ["Hostinger"], names)
 
@@ -105,7 +109,11 @@ if HAVE_HELP:
                         (chapter + n8n + button).lower())
     check("only providers whose path we tried are named", not others and {n.lower() for n in names} <= known, others)
     check("the README section's link is the build's", site.easy_links()[0][1] in button)
-    check("the chapter gives the compose address for any other provider", site.EASY_COMPOSE in chapter)
+    check("the chapter gives the compose address for any other provider", site.EASY_COMPOSE in chapter and site.EASY_TRAEFIK in chapter
+          and "raw.githubusercontent.com" not in chapter + button)
+    # What the first customer at a provider stumbled over.
+    check("the chapter says: Exited is normal, the code comes at the end, Not secure goes with a browser restart",
+          "**Exited**" in chapter and "it appears when the preparation ends" in chapter and '"Not secure"' in chapter)
     # F8: the browser's warning. The reader must know it before the click, and when to stop.
     step2 = chapter[chapter.index("## 2."):chapter.index("## 3.")]
     check("the chapter announces the warning before the button is pressed, and says when to stop",
