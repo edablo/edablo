@@ -19,7 +19,8 @@ HTTP server for the health check. What is faked: docker and its answers.
   8. the swap file (T2557): asked for on a small server without swap, all or nothing, never
      touching a swap or a /swapfile that is there. Paths and swap tools are stand-ins here;
      the real swap is made in GitHub Actions (installer-swap.yml, e2e_install_swap.sh);
-  9. a password typed on a terminal is asked twice and never shown (T2559);
+  9. a password typed on a terminal is asked twice and never shown (T2559), and only its hash
+     is ever written, whatever ends the installer (T2658);
  10. no group of the server is changed (T2656); for real: e2e_install_sudo.py.
 The real thing, from a clean Ubuntu and Debian without Docker, is the ticket's run in an
 isolated systemd container; see T2388.
@@ -34,6 +35,8 @@ import stat
 import subprocess
 import sys
 import tempfile
+
+import bcrypt
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 INSTALL = os.path.join(ROOT, "site", "install.sh")
@@ -64,11 +67,15 @@ case "$*" in
   pull*) echo "denied" >&2; exit 1 ;;
   "image inspect"*) exit 0 ;;
   "run --rm --no-healthcheck --network none --entrypoint tar"*) cat "$FILES_TAR"; exit 0 ;;
+  "run "*" hash-password") [ "${OLD_IMAGE:-}" != 1 ] || { echo "exec: hash-password: not found" >&2; exit 127; }
+     exec python3 "$BOX/hash.py" ;;
 esac
 [ "$1" = compose ] || exit 0
 shift
 case "$*" in
+  "ps -aq panel") [ "${HAS_PANEL:-}" != 1 ] || echo 0123abcd; exit 0 ;;
   "up -d")
+     [ "${FAIL:-}" != up ] || exit 1
      # the panel starts answering /api/health
      [ "${FAIL:-}" = health ] || { sleep "${HEALTH_DELAY:-0}"; exec python3 "$BOX/health.py" "$HEALTH_PORT"; } >/dev/null 2>&1 &
      echo $! > "$BOX/health.pid"; sleep 0.5; exit 0 ;;
@@ -103,6 +110,9 @@ os.makedirs(fake_dir)
 with open(os.path.join(fake_dir, "docker"), "w") as f:
     f.write(FAKE)
 os.chmod(os.path.join(fake_dir, "docker"), 0o755)
+# `edablo hash-password` is the real line of the image's entrypoint
+with open(os.path.join(SH, "entrypoint.sh"), encoding="utf-8") as f, open(os.path.join(box, "hash.py"), "w") as g:
+    g.write(re.search(r"hash-password\) exec python3 -c '([^']*)'", f.read()).group(1) + "\n")
 with open(os.path.join(box, "health.py"), "w") as f:
     f.write(HEALTH)
 
@@ -159,6 +169,13 @@ def env_file(d):
     return out
 
 
+def hash_of(d, value):
+    """Does .env hold the hash of this password, and the password itself nowhere?"""
+    line = env_file(d).get("EDABLO_ADMIN_PASSWORD_HASH", "")
+    with open(os.path.join(d, ".env"), encoding="utf-8") as f:
+        return value not in f.read() and line[:1] == line[-1:] == "'" and bcrypt.checkpw(value.encode(), line[1:-1].encode())
+
+
 SECRETS = ("PG_PASS", "BASEROW_ADMIN_PASS", "BASEROW_TOKEN_KEY", "FILE_TOKEN_KEY")
 PASSWORD = "Test pass#1$x"
 
@@ -175,13 +192,15 @@ check("every secret generated", all(len(e.get(k, "")) >= 32 for k in SECRETS),
 check("answers written to .env", e.get("EDABLO_ADMIN_EMAIL") == "owner@example.com"
       and e.get("EDABLO_TENANT_NAME") == "'Acme Kitchen'" and e.get("EDABLO_LANGUAGE") == "pl"
       and e.get("EDABLO_IMAGE") == "edablo" and e.get("EDABLO_VERSION") == "local", e)
-check("the owner's password is removed from .env after the start", e.get("EDABLO_ADMIN_PASSWORD") == "",
-      "EDABLO_ADMIN_PASSWORD still set")
+check("neither the owner's password nor its hash is in .env after the start",
+      e.get("EDABLO_ADMIN_PASSWORD") == "" and e.get("EDABLO_ADMIN_PASSWORD_HASH") == ""
+      and PASSWORD not in open(os.path.join(d1, ".env")).read(), "still set")
+check("the password is in no docker command", PASSWORD not in calls and "hash-password" in calls, calls)
 log = calls.splitlines() if isinstance(calls, str) else list(calls)
 AGAIN = "compose up -d --no-deps panel"        # the running panel had the password from .env
 check("the panel is made again without the password, before the health check",
       AGAIN in log and log.index(AGAIN) < next(i for i, c in enumerate(log) if c.startswith("compose ps -a")), log)
-check("the installer says the password was removed", "has been removed from .env" in out, out[-800:])
+check("the installer says the password was not written down", "It was not written to .env" in out, out[-800:])
 leaked = [k for k in SECRETS if e.get(k) and e[k] in out] + (["password"] if PASSWORD in out else [])
 check("no secret in what the installer printed", not leaked, leaked)
 check("a first start says how long it usually takes", "usually takes about 6 minutes" in out, out[-900:])
@@ -208,7 +227,7 @@ d3 = os.path.join(box, "link")
 p, out, _ = run(d3, EDABLO_ADMIN_EMAIL="o@example.com", EDABLO_ADMIN_PASSWORD="", NO_PASSWORD=1)
 check("no password: exit 0 and the one-time link printed",
       p.returncode == 0 and "/panel/invite/ONE-TIME-TOKEN" in out, out[-800:])
-check("no password: nothing claims a password was removed", "has been removed" not in out)
+check("no password: nothing claims a password was removed", "password you chose" not in out)
 
 # ── 4. something does not run ────────────────────────────────────────────────
 p, out, _ = run(os.path.join(box, "svc"), EDABLO_ADMIN_EMAIL="o@example.com", FAIL="service")
@@ -225,7 +244,7 @@ d_slow = os.path.join(box, "slow")
 p, out, _ = run(d_slow, EDABLO_ADMIN_EMAIL="o@example.com", EDABLO_ADMIN_PASSWORD="Slow-Start-Pass-1",
                 HEALTH_DELAY=4)
 check("a panel that answers a few seconds later: exit 0", p.returncode == 0, out[-800:])
-check("... and the password is removed from .env", not env_file(d_slow).get("EDABLO_ADMIN_PASSWORD"))
+check("... and the hash is removed from .env", not env_file(d_slow).get("EDABLO_ADMIN_PASSWORD_HASH"))
 # T2564: the panel made anew without the password is waited for like the first one
 for name in ("remade", "asked"):
     if os.path.exists(os.path.join(box, name)):
@@ -578,28 +597,28 @@ def typed_run(name, answers, ask=(), **env_extra):
 c, out, left, e = typed_run("same", [(NEW, "Typed-Pass-1"), (AGAIN_Q, "Typed-Pass-1")])
 check("typed twice the same: goes on, that password is the one in .env",
       c == 0 and not left and out.count(AGAIN_Q) == 1 and "not the same" not in out
-      and e.get("EDABLO_ADMIN_PASSWORD") == "Typed-Pass-1", (c, left, out[-900:]))
+      and hash_of(os.path.join(box, "typed-same"), "Typed-Pass-1"), (c, left, out[-900:]))
 check("a typed password is never on the screen", "Typed-Pass" not in out, out[-900:])
 c, out, left, e = typed_run("differ", [(NEW, "Typed-Pass-1"), (AGAIN_Q, "Typed-Pasa-1"),
                                        (NEW, "Other-Pass-2"), (AGAIN_Q, "Other-Pass-2")])
 check("two different passwords: said so, asked from the start, the second pair is taken",
       c == 0 and not left and "not the same" in out and out.count(NEW) == 2
-      and e.get("EDABLO_ADMIN_PASSWORD") == "Other-Pass-2", (c, left, out[-900:]))
+      and hash_of(os.path.join(box, "typed-differ"), "Other-Pass-2"), (c, left, out[-900:]))
 check("... and none of them is on the screen", "-Pas" not in out, out[-900:])
 c, out, left, e = typed_run("short", [(NEW, "short"), (NEW, "Long-Enough-3"), (AGAIN_Q, "Long-Enough-3")])
 check("too short: said why, asked again without asking to repeat it",
       c == 0 and not left and "it is too short" in out and out.count(AGAIN_Q) == 1
-      and e.get("EDABLO_ADMIN_PASSWORD") == "Long-Enough-3", (c, left, out[-900:]))
+      and hash_of(os.path.join(box, "typed-short"), "Long-Enough-3"), (c, left, out[-900:]))
 c, out, left, e = typed_run("empty", [(NEW, "")])
 check("Enter for a one-time link: nothing to repeat",
-      c == 0 and not left and AGAIN_Q not in out and e.get("EDABLO_ADMIN_PASSWORD") == "", (c, out[-900:]))
+      c == 0 and not left and AGAIN_Q not in out and not e.get("EDABLO_ADMIN_PASSWORD_HASH"), (c, out[-900:]))
 FROM_VAR = "-".join(["From", "Variable", "1"])   # built: a literal here reads as a key to gitleaks
 c, out, left, e = typed_run("var", [], EDABLO_ADMIN_PASSWORD=FROM_VAR, PASSWORD_AGAIN="x")
 check("a password from the variable is not asked at all",
-      c == 0 and NEW not in out and AGAIN_Q not in out and e.get("EDABLO_ADMIN_PASSWORD") == FROM_VAR,
+      c == 0 and NEW not in out and AGAIN_Q not in out and hash_of(os.path.join(box, "typed-var"), FROM_VAR),
       (c, out[-900:]))
 
-# T2559: what is typed or given arrives in .env exactly, as compose's reader sees it
+# T2559: what is typed or given arrives exactly, here as its hash (T2658), below as text
 
 
 def env_read(d, key="EDABLO_ADMIN_PASSWORD"):
@@ -618,18 +637,63 @@ VALUES = (("spaces at both ends", "  two ends  "), ("an apostrophe", "Joe" + Q +
           ("Polish letters", "zażółć-gęślą"))
 for i, (what, value) in enumerate(VALUES):
     c, out, left, e = typed_run("v%d" % i, [(NEW, value), (AGAIN_Q, value)])
-    got = env_read(os.path.join(box, "typed-v%d" % i))
-    check(f"typed, {what}: saved as typed", c == 0 and not left and got == (0, value), (c, left, got[0], out[-600:]))
+    check(f"typed, {what}: the hash is of what was typed", c == 0 and not left
+          and hash_of(os.path.join(box, "typed-v%d" % i), value), (c, left, out[-600:]))
 for i, (what, value) in enumerate(VALUES):
     d = os.path.join(box, "given-%d" % i)
     p, out, _ = run(d, EDABLO_ADMIN_EMAIL="o@example.com", EDABLO_ADMIN_PASSWORD=value, EDABLO_NO_START=1)
-    got = env_read(d)
-    check(f"from the variable, {what}: saved as given", p.returncode == 0 and got == (0, value), (got[0], out[-600:]))
+    check(f"from the variable, {what}: the hash is of what was given", p.returncode == 0 and hash_of(d, value), out[-600:])
     check(f"... and not printed: {what}", value not in out)
 d = os.path.join(box, "given-full")
 p, out, _ = run(d, EDABLO_ADMIN_EMAIL="o@example.com", EDABLO_ADMIN_PASSWORD="end" + Q + "of-line" + BS)
-check("such a password is removed from .env after the start too",
-      p.returncode == 0 and env_read(d) == (0, "") and "has been removed" in out, out[-600:])
+check("nothing of such a password is in .env after the start",
+      p.returncode == 0 and env_read(d) == (0, "") == env_read(d, "EDABLO_ADMIN_PASSWORD_HASH")
+      and "password you chose" in out, out[-600:])
+
+# T2658: whatever ends the installer, no start password stays in clear text
+SECRET_PASS = "-".join(["Left", "Behind", "9"])
+MAIL = {"EDABLO_ADMIN_EMAIL": "o@example.com"}
+p, out, _ = run(os.path.join(box, "nostart"), EDABLO_ADMIN_PASSWORD=SECRET_PASS, EDABLO_NO_START=1, **MAIL)
+check("EDABLO_NO_START=1: only the hash is in .env, and the installer says so", p.returncode == 0
+      and hash_of(os.path.join(box, "nostart"), SECRET_PASS) and "only its hash is" in out, out[-600:])
+p, out, _ = run(os.path.join(box, "failup"), EDABLO_ADMIN_PASSWORD=SECRET_PASS, FAIL="up", **MAIL)
+check("the start fails: only the hash is in .env", p.returncode != 0 and hash_of(os.path.join(box, "failup"), SECRET_PASS), out[-600:])
+p, out, _ = run(os.path.join(box, "oldimage"), EDABLO_ADMIN_PASSWORD=SECRET_PASS, OLD_IMAGE=1, NO_PASSWORD=1, **MAIL)
+e = env_file(os.path.join(box, "oldimage"))
+check("an image that cannot make the hash: said so, nothing written, the one-time link instead", p.returncode == 0
+      and "it is not used" in out and "ONE-TIME-TOKEN" in out and not e.get("EDABLO_ADMIN_PASSWORD")
+      and not e.get("EDABLO_ADMIN_PASSWORD_HASH") and SECRET_PASS not in out, out[-900:])
+
+
+def left_behind(name, line, **extra):
+    """An installation whose .env still has the start password, as an earlier installer left it."""
+    d = os.path.join(box, name)
+    run(d, EDABLO_NO_START=1, **MAIL)
+    with open(os.path.join(d, ".env")) as f:
+        text = re.sub(r"(?m)^EDABLO_ADMIN_PASSWORD=.*\n", "", f.read())
+    with open(os.path.join(d, ".env"), "w") as f:
+        f.write(text + line + "\nAFTER=1\n")
+    p, out, calls = run(d, port=int(env_file(d)["EDABLO_PORT"]), **extra)
+    return d, p, out, open(os.path.join(d, ".env")).read()
+
+
+STAYS = "container still has it"
+for i, line in enumerate((f"EDABLO_ADMIN_PASSWORD={SECRET_PASS}", f"  export EDABLO_ADMIN_PASSWORD = '{SECRET_PASS}'",
+                          f'EDABLO_ADMIN_PASSWORD="{SECRET_PASS}$x"')):
+    d, p, out, text = left_behind(f"left-{i}", line)
+    check(f"run again over a password left in .env ({i + 1}): removed, said so, the rest stays",
+          p.returncode == 0 and "It has been removed" in out and SECRET_PASS not in text + out and "AFTER=1" in text
+          and STAYS not in out, text[-300:] + out[-600:])
+d, p, out, text = left_behind("left-ns", f"EDABLO_ADMIN_PASSWORD={SECRET_PASS}", EDABLO_NO_START=1, HAS_PANEL=1)
+check("... with EDABLO_NO_START=1 and a container that has it: a sentence says where, and the command",
+      p.returncode == 0 and SECRET_PASS not in text and STAYS in out and "compose up -d" in out.split(STAYS)[1], out[-600:])
+check("... and its hash is kept: the account may not exist yet", hash_of(d, SECRET_PASS), text[-300:])
+d, p, out, text = left_behind("left-up", f"EDABLO_ADMIN_PASSWORD={SECRET_PASS}", FAIL="up", HAS_PANEL=1)
+check("... and the same when the start fails", p.returncode != 0 and SECRET_PASS not in text and STAYS in out, out[-600:])
+d = os.path.join(box, "typed-ctrl")
+c, out, left, e = typed_run("ctrl", [(NEW, SECRET_PASS), (AGAIN_Q, chr(3))])
+check("Ctrl+C at the password question: nothing of it on the disk", c != 0 and not e and not any(
+    SECRET_PASS.encode() in open(os.path.join(r, n), "rb").read() for r, _, names in os.walk(d) for n in names), (c, e))
 
 TAB = "long" + chr(9) + "enough"
 for what, value, why in (("a tab", TAB, "control character"), ("a line end", "longenough" + chr(10) + "PG_PASS=x", "control character"),
@@ -646,7 +710,7 @@ check("with an installation already there the variable is not judged", p.returnc
 c, out, left, e = typed_run("tab", [(NEW, TAB), (NEW, "No-Tab-Now-4"), (AGAIN_Q, "No-Tab-Now-4")])
 check("a tab typed: refused at the question, with the reason, asked again",
       c == 0 and not left and "cannot be used" in out and "control character" in out
-      and e.get("EDABLO_ADMIN_PASSWORD") == "No-Tab-Now-4", (c, left, out[-900:]))
+      and hash_of(os.path.join(box, "typed-tab"), "No-Tab-Now-4"), (c, left, out[-900:]))
 
 # T2559: the owner's e-mail and the organisation's name are written like the password
 MAIL_Q, NAME_Q = "Your e-mail", "Name of your organisation"

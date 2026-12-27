@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // utils/copyUpload.js -- T2436 stage 3: open a copy here and send the plain .zip in parts.
 // The private key stays in this browser; the copy is never in memory as a whole.
-import { apiFetch, apiPost } from '../api/client';
+import { apiFetch, apiPost, resolveErrPayload } from '../api/client';
 import { openCopy } from './copyKey';
 
 const TRIES = 4;
@@ -16,7 +16,7 @@ async function sendPart(url, bytes) {
     if (res?.ok) return;
     if (res && (res.status < 500 || n === TRIES)) {
       const body = await res.json().catch(() => ({}));
-      throw new Error(typeof body.detail === 'string' ? body.detail : `HTTP ${res.status}`);
+      throw new Error(resolveErrPayload(body?.detail) || `HTTP ${res.status}`);
     }
     await new Promise(r => setTimeout(r, 1000 * 2 ** n));      // the same part again, at the same place
   }

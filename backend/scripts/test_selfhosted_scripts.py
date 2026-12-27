@@ -236,6 +236,7 @@ if [ "$*" = info ]; then       # NEEDS_ROOT: this user is not in the group docke
 fi
 [ -z "${NEEDS_ROOT:-}" ] || [ "${AS_ROOT:-}" = 1 ] || { echo "permission denied" >&2; exit 1; }
 echo "$*" >> "$LOG"
+drain() { [ -t 0 ] || cat >/dev/null; }       # a terminal has no end to wait for
 case "$*" in                       # the encryption is the real one, without the container
   *"-m backend.age_crypt"*) while [ "$1" != -m ]; do shift; done
      [ "${FAIL:-}" = age ] && { echo "no such image" >&2; exit 125; }
@@ -251,16 +252,16 @@ esac
 case "$*" in
   "ps --services --status running") printf 'postgres\npanel\njobs\nbaserow\n'; exit 0 ;;
   *pg_dump*) [ "${FAIL:-}" = pg_dump ] && { printf 'DUMP-HALF'; exit 1; }; [ "${FAIL:-}" = hup ] && { kill -HUP "$PPID"; sleep 0.2; }; printf 'DUMP-WHOLE'; exit 0 ;;
-  *"pg_restore -f /dev/null"*) cat >/dev/null; [ "${FAIL:-}" != verify ]; exit $? ;;
-  *"pg_restore --list"*) cat >/dev/null
+  *"pg_restore -f /dev/null"*) drain; [ "${FAIL:-}" != verify ]; exit $? ;;
+  *"pg_restore --list"*) drain
      [ "${FAIL:-}" = list ] && { echo "pg_restore: error: input file does not appear to be a valid archive"; exit 1; }
      printf ';\n;     Dumped from database version: %s.3\n' "${DUMP_VER:-17}"; exit 0 ;;
-  *"SHOW server_version_num"*) cat >/dev/null; echo 170012; exit 0 ;;
-  *"FROM pg_database"*) cat >/dev/null; exit 0 ;;
-  *"exec -T postgres"*|*"stop"*) cat >/dev/null; exit 0 ;;
+  *"SHOW server_version_num"*) drain; echo 170012; exit 0 ;;
+  *"FROM pg_database"*) drain; exit 0 ;;
+  *"exec -T postgres"*|*"stop"*) drain; exit 0 ;;
   *"--entrypoint tar panel"*) [ "${FAIL:-}" = tar ] && { printf 'x'; exit 1; }; cat "$PLAIN_TAR"; exit 0 ;;
   *"--entrypoint tar baserow"*) cat "$PLAIN_TAR"; exit 0 ;;
-  *"run --rm"*) cat >/dev/null 2>&1; exit 0 ;;
+  *"run --rm"*) drain; exit 0 ;;
 esac
 exit 0
 '''
@@ -464,11 +465,11 @@ check("restore.sh: the database password goes through stdin, quoted, and is on n
 
 inst = install("firstpw")
 with open(os.path.join(inst, ".env"), "a") as f:
-    f.write("EDABLO_ADMIN_PASSWORD='first pass#1'\nLAST=1\n")
+    f.write("EDABLO_ADMIN_PASSWORD='first pass#1'\nEDABLO_ADMIN_PASSWORD_HASH='$2b$12$abc'\nLAST=1\n")
 p, log = run(inst, ["./backup.sh", "b"])
 env_copy = read_at(os.path.join(inst, "b"), "env")
 check("backup.sh leaves the owner's first password out, and nothing else", p.returncode == 0
-      and env_copy == ENV0 + "EDABLO_ADMIN_PASSWORD=\nLAST=1\n" and "first pass" in read_at(inst, ".env"), env_copy)
+      and env_copy == ENV0 + "EDABLO_ADMIN_PASSWORD=\nEDABLO_ADMIN_PASSWORD_HASH=\nLAST=1\n" and "first pass" in read_at(inst, ".env"), env_copy)
 
 # T2451: an older backup restored into a newer installation keeps the image it runs now
 # (the compose files and db-setup belong to it); everything else comes from the backup.
@@ -684,6 +685,110 @@ check("--nightly after leaving the group: moves to root's crontab, says so, the 
       and "root's crontab" in p.stdout, p.stdout + p.stderr)
 p, sudo, _ = as_anna(anna, ["./backup.sh", "--nightly", "off"])
 check("--nightly off without the group: out of root's crontab", p.returncode == 0 and "backup.sh" not in open(cron["root"]).read())
+with open(cron["anna"], "w") as f:       # T2658: a member of the group before; now a typing error
+    f.write("5 5 * * * mine\n0 3 * * * cd x && ./backup.sh # edablo-backup %s\n" % anna)
+before = open(cron["anna"]).read()
+for bad in ("3:00", "24:00", "03:00:00"):
+    p, sudo, _ = as_anna(anna, ["./backup.sh", "--nightly", bad])
+    check(f"--nightly {bad}: refused, the nightly backup that is there stays", p.returncode != 0
+          and open(cron["anna"]).read() == before, open(cron["anna"]).read())
+odd = os.path.join(box, "with space")
+shutil.copytree(anna, odd)
+with open(os.path.join(odd, "cron.anna"), "w") as f:
+    f.write("0 3 * * * x # edablo-backup %s\n" % odd)
+p, sudo, _ = as_anna(odd, ["./backup.sh", "--nightly", "03:00"])
+check("--nightly in a folder cron cannot take: refused, the old line stays", p.returncode != 0
+      and "characters cron does not take" in p.stdout and "edablo-backup" in open(os.path.join(odd, "cron.anna")).read(), p.stdout)
+
+# ── 4e. T2658: a person at a terminal is offered a key ───────────────────────
+import pty
+import select
+
+
+def on_terminal(d, args, answers, **extra):
+    """backup.sh on a real terminal. An answer may be a function of the screen so far."""
+    env = dict(os.environ, PATH=fake_dir + os.pathsep + os.environ["PATH"], LOG=os.path.join(d, "docker.log"), FAIL="",
+               REPO=ROOT, PLAIN_TAR=PLAIN_TAR, CRON=os.path.join(d, "cron"))
+    env.update(extra)
+    pid, fd = pty.fork()
+    if pid == 0:
+        os.chdir(d)
+        os.execvpe("sh", ["sh", *args], env)
+    screen, seen, left = "", 0, list(answers)
+    while True:
+        if not select.select([fd], [], [], 30)[0]:
+            os.kill(pid, 9)
+            break
+        try:
+            part = os.read(fd, 65536)
+        except OSError:
+            break
+        if not part:
+            break
+        screen += part.decode(errors="replace")
+        if left and left[0][0] in screen[seen:]:
+            answer = left.pop(0)[1]
+            seen = len(screen)
+            os.write(fd, (answer(screen) if callable(answer) else answer).encode())
+    return os.waitstatus_to_exitcode(os.waitpid(pid, 0)[1]), screen, left
+
+
+OFFER, PROOF = "Encrypt the backups? [Y/n]", "last 6 characters of the key:"
+
+
+def last_six(screen):
+    return re.findall(r"AGE-SECRET-KEY-1[0-9A-Z]+", screen)[-1][-6:].lower() + "\n"
+
+
+def parts(d):
+    return sorted(n for r, _, names in os.walk(os.path.join(d, "backups")) for n in names)
+
+
+d = install("offer")
+c, out, left = on_terminal(d, ["./backup.sh"], [(OFFER, "\n"), (PROOF, "nonono\n"), (PROOF, last_six)])
+key_text = read_at(d, "edablo-backup-key.txt") if c == 0 else ""
+check("the first backup at a terminal: Enter = a key, shown, asked for, and the backup is encrypted",
+      c == 0 and not left and "Those are not its last 6" in out and "EDABLO_BACKUP_KEY=age1" in read_at(d, ".env")
+      and "db.dump.age" in parts(d) and "db.dump" not in parts(d), (c, left, out))
+check("... the key on the screen is the one in the file, for its owner only",
+      re.findall(r"AGE-SECRET-KEY-1[0-9A-Z]+", out)[:1] == re.findall(r"(?m)^AGE-SECRET-KEY-1[0-9A-Z]+", key_text)
+      and stat.S_IMODE(os.stat(os.path.join(d, "edablo-backup-key.txt")).st_mode) == 0o600, out)
+new = tempfile.mkdtemp(dir=box, prefix="offer-new-")
+for n in ("restore.sh", "env-read.sh"):
+    shutil.copy(os.path.join(SH, n), new)
+with open(os.path.join(new, "copied.txt"), "w") as f:      # only the line somebody copied from the screen
+    f.write(re.findall(r"AGE-SECRET-KEY-1[0-9A-Z]+", out)[0] + "\n")
+made = os.path.join(d, "backups", os.listdir(os.path.join(d, "backups"))[0])
+p, _ = run(new, ["./restore.sh", "--yes", "--key", "copied.txt", made])
+check("... and a restore on a new server works with nothing but the line copied from the screen",
+      p.returncode == 0 and "PG_PASS=old-pass" in read_at(new, ".env"), p.stdout + p.stderr)
+c, out, left = on_terminal(d, ["./backup.sh", "--nightly", "03:00"], [])
+check("with a key nothing is asked any more", c == 0 and OFFER not in out and "NOT encrypted" not in out, out)
+
+for what, answers in (("three wrong answers", [(OFFER, "y\n")] + [(PROOF, "wrong\n")] * 3),
+                      ("Ctrl+C at the key", [(OFFER, "y\n"), (PROOF, chr(3))]),
+                      ("Ctrl+D at the key", [(OFFER, "y\n"), (PROOF, chr(4))]),
+                      ("Ctrl+D at the question", [(OFFER, chr(4))])):
+    for args in (["./backup.sh"], ["./backup.sh", "--nightly", "03:00"]):
+        d = install("offer-no")
+        with open(os.path.join(d, "cron"), "w") as f:
+            f.write("0 1 * * * old # edablo-backup %s\n" % d)
+        c, out, left = on_terminal(d, args, answers)
+        check(f"{what} ({' '.join(args)}): no key, no backup, the crontab as it was", c != 0 and not left
+              and read_at(d, ".env") == ENV0 and not os.path.exists(os.path.join(d, "edablo-backup-key.txt"))
+              and not os.path.exists(os.path.join(d, "backups")) and " old # " in read_at(d, "cron"), (c, left, out))
+d = install("offer-n")
+c, out, left = on_terminal(d, ["./backup.sh"], [(OFFER, "n\n")])
+check("no = a backup without encryption, as before", c == 0 and "db.dump" in parts(d) and read_at(d, ".env") == ENV0, out)
+c, out, left = on_terminal(d, ["./backup.sh", "again"], [])
+check("... and the next backup does not ask again", c == 0 and OFFER not in out, out)
+c, out, left = on_terminal(d, ["./backup.sh", "--nightly", "03:00"], [(OFFER, "\n"), (PROOF, last_six)])
+check("--nightly asks: yes = the key, then the line", c == 0 and not left and "EDABLO_BACKUP_KEY=age1" in read_at(d, ".env")
+      and "0 3 * * * cd" in read_at(d, "cron") and "NOT encrypted" not in out, (c, left, out))
+d = install("offer-old")
+c, out, left = on_terminal(d, ["./backup.sh"], [(OFFER, "\n")], FAIL="age")
+check("an image that cannot make a key: stops, nothing changed", c != 0 and "The key was not made" in out
+      and read_at(d, ".env") == ENV0 and not os.path.exists(os.path.join(d, "edablo-backup-key.txt")), out)
 shutil.copy(os.path.join(SH, "recovery.sh"), anna)
 p, sudo, _ = as_anna(anna, ["./recovery.sh"])
 check("recovery.sh without the group: goes on with sudo", p.returncode == 0 and len(sudo) == 1 and "Recovery in the panel: off" in p.stdout,
@@ -769,7 +874,7 @@ for n in ("panel", "jobs", "mcp", "gotenberg", "print-gate", "office", "office-g
     check(f"{n} has a memory ceiling", "mem_limit" in service(n) + (xpanel if "*panel" in service(n) else ""))
 check("the panel does not get the MCP server's token and secret",
       'EDABLO_MCP_TOKEN: ""' in xpanel and 'EDABLO_MCP_SECRET: ""' in xpanel)
-floating = [m for m in re.findall(r"image: \$\{\w+:-([^}]+)\}", compose)
+floating = [m for m in re.findall(r"image: \$\{(?!EDABLO_CAD_IMAGE)\w+:-([^}]+)\}", compose)   # ours follows EDABLO_VERSION
             if not re.search(r":v?\d+\.\d+(\.\d+)?(-[\w.]+)?$", m)]
 check("every service image is pinned to a tested minor version", not floating, floating)
 example = read(".env.example")
@@ -862,6 +967,12 @@ check("routes.sh import takes a map, and .env keeps everything else as it was", 
 probe = next((x for x in log.splitlines() if x.startswith("docker run") and "osrm-routed" in x), "")
 check("routes.sh tests a map without rights, read-only, with limits", all(x in probe for x in (
       "--user ", "--read-only", "--cap-drop ALL", "no-new-privileges", "--pids-limit", "--memory=")), probe)
+# T2658: root under umask 077 unpacks files that only root reads; the test runs as the folder's owner
+src = read("routes.sh")
+body = src[src.index("cmd_import() {"):]
+body = body[:body.index("\n}\n")]
+check("routes.sh import: the new map goes to the owner of the folder before the test reads it",
+      0 < body.find('--no-same-permissions') < body.find('mine "$root/new"') < body.find('probe "$root/new"'), body)
 p, _ = routes_run(d, "export", "out 10:30.tar")
 check("routes.sh export: a colon in the name is no other computer", p.returncode == 0 and os.path.exists(os.path.join(d, "out 10:30.tar")), p.stderr)
 d = routes_box()

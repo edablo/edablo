@@ -94,13 +94,17 @@ In this order it:
    it made, says so and goes on. Without a terminal and without `EDABLO_SWAP=1` it only prints
    the commands. It works with `sudo` and puts nobody into the group `docker`
    (2.1 below says why);
-3. takes the files of this folder out of the release image into `~/edablo`;
+3. downloads the release image, prints its digest, checks its signature when `cosign` is on the
+   server ([Check what you install](#check-what-you-install)), and takes the files of this folder
+   out of it into `~/edablo`;
 4. asks for your e-mail, a password (typed twice; any characters, spaces at the ends count too), a domain for HTTPS (or none for now), your
-   organisation and language (names such as O'Brien are fine), and runs `init-env.sh`, which generates every secret. With a
+   organisation and language (names such as O'Brien are fine), and runs `init-env.sh`, which generates every secret.
+   Your password is not written down: `.env` gets only its hash, so nothing readable stays behind when you
+   stop the script (Ctrl+C) or it fails. With a
    domain it checks that ports 80 and 443 are free and whether the domain already points at
    the server;
 5. starts everything, waits for `installation ready` (the first time usually about 6 minutes
-   on 4 GB of RAM and 2 cores, longer on a slower server), removes your password from `.env` and
+   on 4 GB of RAM and 2 cores, longer on a slower server), removes the hash of your password from `.env` and
    from the running panel (it is needed only to create the account), then checks that every service runs,
    that the panel answers `/api/health` and, with a domain, that HTTPS answers with a valid
    certificate (if the domain does not point here yet, it says so and Caddy keeps trying);
@@ -109,7 +113,9 @@ In this order it:
 
 It prints no secret and sends nothing anywhere: it downloads Docker images, and Docker's
 packages when it installs Docker. Run again, it only starts and checks an installation that
-already has a `.env`. The questions can be answered in advance; the head of the script lists
+already has a `.env`; a start password that an older version left there in clear text is removed.
+With `EDABLO_NO_START=1` the hash stays in `.env` until you start; delete the line
+`EDABLO_ADMIN_PASSWORD_HASH` once you can sign in. The questions can be answered in advance; the head of the script lists
 the names. They go in front of `sh`, not of `curl`:
 
     curl -fsSL https://edablo.com/install.sh | EDABLO_ADMIN_EMAIL=you@example.com EDABLO_DOMAIN=panel.example.com sh
@@ -157,7 +163,7 @@ Fill in at least:
 | Variable | What |
 |---|---|
 | `EDABLO_ADMIN_EMAIL` | the e-mail you will sign in with |
-| `EDABLO_ADMIN_PASSWORD` | at least 8 characters; empty = a one-time link in the log instead. The installer takes any character except control characters (tab, line end) and writes it into `.env` for you; by hand, put a value with spaces, `$` or `#` in 'single quotes' |
+| `EDABLO_ADMIN_PASSWORD` | at least 8 characters; empty = a one-time link in the log instead (nothing to clean up afterwards). By hand, put a value with spaces, `$` or `#` in 'single quotes' |
 | `EDABLO_PUBLIC_URL` | the address people will open, e.g. `https://panel.example.com` |
 | `EDABLO_TENANT_NAME`, `EDABLO_LANGUAGE` | your organisation; `en`, `pl`, `de`, `es` or `it` |
 
@@ -180,6 +186,24 @@ in the same folder, only when you use that profile:
 
     sudo docker build -f selfhosted/cad/Dockerfile -t edablo:local-cad .
 
+### Check what you install
+
+Optional. With explanations: [Check what you install](../docs/manual/en/check-what-you-install.md).
+
+- **Read the script first:** `curl -fsSL https://edablo.com/install.sh -o install.sh`, read it, then
+  `sh install.sh`. The same file is in the repository: `site/install.sh`.
+- **Signature.** From 1.2.0 on the release workflow of the public repository signs both images
+  (GitHub build provenance; nobody keeps a key). The installer checks it when `cosign` 3 or newer is
+  on the server and stops on a wrong or missing signature before anything out of the image runs;
+  without `cosign` it says in one line that it did not check. `EDABLO_VERIFY=1` always checks
+  (without `cosign` it uses cosign's Docker image), `EDABLO_VERIFY=0` never.
+- **By hand,** with Docker only: the command is in the chapter above.
+- **One exact image.** The text of each release names the digests. `EDABLO_VERSION=sha256:... sh
+  install.sh` installs that image and no other, and writes `EDABLO_VERSION=1.2.0@sha256:...` into
+  `.env`. The converter of the profile `cad` is a second image: `EDABLO_CAD_IMAGE` in `.env`.
+- **`EDABLO_NO_START=1`** does not start edablo, but everything before that happens: missing packages
+  (Docker too) are installed, swap is offered, the image is downloaded and `.env` is written.
+
 ## 3. First start and first sign-in
 
     sudo docker compose up -d
@@ -200,8 +224,8 @@ cookie over plain HTTP from another computer. To try it before the domain is rea
 a tunnel from your computer, `ssh -L 8080:localhost:8080 you@your-server`, and browse to
 `http://localhost:8080`.
 
-The password in `.env` is used only to create the account (the installer removes it
-afterwards by itself). Installed by hand: change it in the panel, turn on two-factor
+The password in `.env` is used only to create the account (the installer never writes it
+there). Installed by hand: change it in the panel, turn on two-factor
 authentication, then clear the line in `.env` and run `sudo docker compose up -d`, so the running
 panel forgets it too (the panel's log reminds you at every start while it is there). A backup never contains it.
 
@@ -304,7 +328,8 @@ gets 401. Step by step, for each program:
 2. Back up (section 7): `./backup.sh`
 3. If the CHANGELOG says that the files of this folder changed, unpack them (the `tar`
    command below).
-4. Start the new version: `sudo docker compose up -d`
+4. Start the new version: `sudo docker compose up -d`. To check its signature first (from 1.2.0 on):
+   `./verify.sh && sudo docker compose up -d`; on a wrong or missing signature it is not started
 5. Watch it: `sudo docker compose logs -f panel` until `installation ready`.
 
 With an image you built yourself (2.4) there is nothing to pull, and `sudo docker compose pull`
@@ -374,7 +399,14 @@ always a whole backup. The same happens when you stop the script or lose the SSH
 Only a backup killed outright (`kill -9`, a power cut) can leave a `.partial` folder; a backup
 made more than 12 hours later removes it, and `sudo docker compose up -d` starts the services again.
 
-**Encrypt them.** A backup contains your secrets and all your data. `./backup.sh --new-key
+**Encrypt them.** A backup contains your secrets and all your data. The first backup you make at a
+terminal, and `--nightly`, offer to encrypt while there is no key: press Enter, copy the key that is
+shown to a safe place outside this server (a password manager), and type its last 6 characters from
+your copy. Only then is it used. To open a backup you need just that line in a text file. If you stop
+or type it wrong three times, the key is removed and nothing changes. `n` makes backups without
+encryption. Scripts and `cron` are never asked (in a script with a terminal, add `</dev/null`).
+
+To make a key without the questions: `./backup.sh --new-key
 edablo-backup-key.txt` makes a key pair: the public key goes into `.env` as
 `EDABLO_BACKUP_KEY`, the private one into the file you named. **Move that file off this
 server**, to two safe places: without it nobody can open the backups, and next to them it
@@ -388,7 +420,8 @@ from `.env`.
 **Every night.** Run `./backup.sh --nightly 03:00`. It adds one line to the `crontab` of root, or
 to yours when your user may use Docker without `sudo`. Root then runs the files of this folder
 every night, so let nobody else change them. Run it again to change the hour, or with `off` to stop. The 14
-newest backups in `backups/` stay (`--nightly 03:00 --keep 30` for another number), and only
+newest backups in `backups/` stay (`--nightly 03:00 --keep 30` for another number; a wrong hour, such
+as `3:00`, is refused and leaves the backup you had), and only
 folders named by the script are ever deleted. What happened is in `backups/backup.log`: look
 there a day later, and now and then after that.
 
@@ -793,7 +826,8 @@ in many records.
 **Version.** `EDABLO_VERSION=stable` follows releases: `sudo docker compose pull` brings whatever is
 newest that day. A number such as `1.0.0` stays put until you change it. Once people work in the
 installation every day, set the number: an update then happens when you decide, after a backup,
-and a restore on a new server gets the same version.
+and a restore on a new server gets the same version. A number with the digest behind it
+(`1.2.0@sha256:...`) is that exact image; for an update change both together.
 
 **What the services may do.** The services are on separate networks, and each reaches only what
 it needs:

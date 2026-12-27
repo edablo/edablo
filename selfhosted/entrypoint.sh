@@ -12,6 +12,7 @@
 #   edablo reset-2fa <e-mail> [company]   remove one person's lost second step
 #   edablo designer-token create <name> [e-mail] [--days N] | list | revoke <id>
 #                        a token an AI assistant builds with (for an owner), shown once
+#   edablo hash-password  reads a password from stdin, prints its hash (for the installer)
 #   edablo mcp           the MCP server for AI assistants (mcp/server.py; compose profile "mcp")
 #   edablo healthcheck   exit 0 when the panel answers
 set -u
@@ -143,6 +144,8 @@ case "${1:-serve}" in
   api-token)   shift; exec python3 -m backend.bootstrap --api-token "$@" ;;
   reset-2fa)   shift; exec python3 -m backend.bootstrap --reset-2fa "$@" ;;
   designer-token) shift; exec python3 -m backend.bootstrap --designer-token "$@" ;;
+  # The same hash as tenant_users.hash_password, without the panel's settings or database.
+  hash-password) exec python3 -c 'import sys, bcrypt; print(bcrypt.hashpw(sys.stdin.buffer.read(), bcrypt.gensalt()).decode())' ;;
   mcp)         exec python3 /app/mcp/server.py ;;
   healthcheck) health http://127.0.0.1:8080/api/health ;;
   *)           exec "$@" ;;

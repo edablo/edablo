@@ -190,6 +190,7 @@ services:
     environment:
       <<: *panel-env
       EDABLO_ADMIN_PASSWORD: ""      # only the panel's first start uses it
+      EDABLO_ADMIN_PASSWORD_HASH: ""
     depends_on:
       db-setup: { condition: service_completed_successfully }
       panel: { condition: service_started }
@@ -387,7 +388,8 @@ services:
   # it sees no other data. A model that needs more memory than CAD_MEMORY fails alone, with
   # a message, and the service goes on. README, "Previews of Office files and large models".
   cad:
-    image: ${EDABLO_IMAGE:?set EDABLO_IMAGE in .env (see .env.example)}:${EDABLO_VERSION:-stable}-cad
+    # A name of its own, because EDABLO_VERSION may end with a digest (README, "Check what you install").
+    image: ${EDABLO_CAD_IMAGE:-${EDABLO_IMAGE:?set EDABLO_IMAGE in .env (see .env.example)}:${EDABLO_VERSION:-stable}-cad}
     <<: *hardened
     profiles: [cad]
     networks: [cad]

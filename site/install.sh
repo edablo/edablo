@@ -11,13 +11,14 @@
 #      Docker's own apt repository (it asks first; EDABLO_INSTALL_PACKAGES=1 = yes);
 #      with little memory and little or no swap: offers to add a 2 GB swap file, /swapfile
 #      (it asks first; EDABLO_SWAP=1 = yes, 0 = no);
-#   3. downloads the release image and takes the installation files out of it
+#   3. downloads the release image, prints its digest, checks its signature when it can
+#      (EDABLO_VERIFY below) and only then takes the installation files out of it
 #      (the folder `selfhosted` of the repository: compose files, backup, restore);
 #   4. asks five questions (a password that you type is asked twice), creates .env with
-#      init-env.sh and generates every secret;
+#      init-env.sh and generates every secret; of your password only a hash is written;
 #      with a domain it checks that the domain points here and that ports 80 and 443 are free;
-#   5. starts the stack, waits until the panel says "installation ready", removes your
-#      password from .env and from the running panel (it is needed only to create the
+#   5. starts the stack, waits until the panel says "installation ready", removes the hash
+#      of your password from .env and from the running panel (it is needed only to create the
 #      account) and checks that the panel answers (and, with a domain, that HTTPS answers);
 #   6. prints the address to open and how the owner signs in.
 #
@@ -44,9 +45,17 @@
 #   EDABLO_SWAP            below 6 GB of RAM and without 2 GB of swap: 1 = add /swapfile (2 GB)
 #                          without asking, 0 = do not; without a terminal the default is 0
 #   EDABLO_IMAGE, EDABLO_VERSION   another image, e.g. your own build (edablo, local)
+#   EDABLO_VERSION=sha256:...      exactly the image with this digest and no other (the digest
+#                          is in the text of each release); also 1.2.0@sha256:...
+#   EDABLO_VERIFY          the signature of the image: not set = checked when cosign 3 or newer
+#                          is on this server; 1 = always checked, without cosign from cosign's
+#                          own Docker image; 0 = not checked. A wrong or missing signature stops
+#                          the installation before anything out of the image runs.
 #   BASEROW_WORKERS        Baserow processes; default 3, or 2 below 6 GB of RAM
 #   EDABLO_SKIP_CHECKS=1   go on although the server is below the minimum (memory, disk)
-#   EDABLO_NO_START=1      prepare everything, do not start
+#   EDABLO_NO_START=1      do not start edablo. Everything before that still happens: missing
+#                          packages (Docker too) are installed, swap is offered, the image is
+#                          downloaded and .env is written. To only read, download this script.
 #
 # The same by hand, step by step: selfhosted/README.md in the repository
 # (https://docs.edablo.com/install.html).
@@ -63,7 +72,7 @@ main() {
   say "edablo installer"
   # Said before anything is installed or downloaded. With an installation that is already
   # there the variable is not used, so it is not judged.
-  [ -f "$DIR/.env" ] || check_variables
+  [ -f "$DIR/.env" ] || { check_variables; read_version; }
   check_system
   install_missing
   find_docker
@@ -73,10 +82,11 @@ main() {
   if [ -f "$DIR/.env" ]; then
     FIRST_START=0
     say "There is already an installation in $DIR (it has a .env). Starting it;"
-    say "nothing in .env and none of your files change."
+    say "your settings in .env and your files do not change."
     cd "$DIR"
     clean_up_on_exit
     load_env_reader
+    clean_old_password
   else
     check_disk
     fetch_files
@@ -88,6 +98,10 @@ main() {
 
   if [ "${EDABLO_NO_START:-}" = 1 ]; then
     say "Prepared in $DIR. Start it with:  cd $DIR && $DOCKER compose up -d"
+    if [ -n "$(env_val EDABLO_ADMIN_PASSWORD_HASH)" ]; then
+      say "Your password works from the first start on. It is not in .env: only its hash is, in the"
+      say "line EDABLO_ADMIN_PASSWORD_HASH. Delete that line once you can sign in."
+    fi
     exit 0
   fi
   start
@@ -105,7 +119,7 @@ die()  { printf '\nERROR: %s\n' "$*" >&2; exit 1; }
 ENV_NEW=""
 clean_up_on_exit() {
   ENV_NEW="$PWD/.env.new"
-  trap 'rm -f "$ENV_NEW"' EXIT
+  trap 'rm -f "$ENV_NEW"; old_password_note' EXIT
   trap 'stty echo </dev/tty 2>/dev/null || true; exit 130' INT TERM HUP
 }
 has()  { command -v "$1" >/dev/null 2>&1; }
@@ -416,26 +430,115 @@ undo_swap() {
 # The installation files travel inside the image (/app/selfhosted), so the files always
 # match the version that runs them, and there is nothing else to download.
 fetch_files() {
-  step "Downloading $IMAGE:$VERSION (several minutes the first time)"
-  if ! $DOCKER pull "$IMAGE:$VERSION"; then
-    if $DOCKER image inspect "$IMAGE:$VERSION" >/dev/null 2>&1; then
+  ref="$IMAGE:$VERSION"; [ -z "$DIGEST" ] || ref="$IMAGE@$DIGEST"
+  step "Downloading $ref (several minutes the first time)"
+  if ! $DOCKER pull "$ref"; then
+    if $DOCKER image inspect "$ref" >/dev/null 2>&1; then
       say "Could not download it; using the copy already on this server."
     else
-      die "Could not download $IMAGE:$VERSION. Check the network, or the name in EDABLO_IMAGE / EDABLO_VERSION."
+      die "Could not download $ref. Check the network, or the name in EDABLO_IMAGE / EDABLO_VERSION."
     fi
   fi
+  check_image
   mkdir -p "$DIR"
   # The files belong to whoever installs, with ordinary modes whatever the archive or this
   # user's umask says: containers read some of them (Caddyfile, db-setup.sh). None is secret.
   (umask 022
-   $DOCKER run --rm --no-healthcheck --network none --entrypoint tar "$IMAGE:$VERSION" -C /app/selfhosted -cf - . \
+   $DOCKER run --rm --no-healthcheck --network none --entrypoint tar "$ref" -C /app/selfhosted -cf - . \
      | tar -xf - --no-same-owner --no-same-permissions -C "$DIR") || die "Could not take the installation files out of the image."
   [ -f "$DIR/docker-compose.yml" ] && [ -f "$DIR/init-env.sh" ] \
     || die "The image has no installation files in /app/selfhosted."
-  for f in init-env.sh backup.sh restore.sh routes.sh recovery.sh db-setup.sh; do
+  for f in init-env.sh backup.sh restore.sh verify.sh routes.sh recovery.sh db-setup.sh; do
     [ ! -f "$DIR/$f" ] || chmod 755 "$DIR/$f"
   done
   say "Installation files in $DIR"
+}
+
+# ── which image, and who built it ────────────────────────────────────────────
+# read_version -- splits a digest off EDABLO_VERSION: "sha256:..." or "1.2.0@sha256:...".
+# With a digest, Docker itself refuses an image with any other content.
+DIGEST=""
+read_version() {
+  case "${EDABLO_VERIFY:-}" in ""|0|1) ;; *) die "EDABLO_VERIFY must be 1 or 0." ;; esac
+  case "$VERSION" in
+    sha256:*) DIGEST=$VERSION; VERSION="" ;;
+    ?*@*) DIGEST=${VERSION#*@}; VERSION=${VERSION%%@*} ;;
+    *) return 0 ;;
+  esac
+  hex=${DIGEST#sha256:}
+  [ "$hex" != "$DIGEST" ] && [ "${#hex}" = 64 ] || hex=x
+  case "$hex" in *[!0-9a-f]*)
+    die "EDABLO_VERSION: a digest is sha256: and 64 characters 0-9 a-f, like in the text of the release." ;;
+  esac
+}
+
+# check_image -- says which image was downloaded and checks who built it. From here on $ref is
+# that image by its digest, so nothing can be exchanged between the check and its use. A
+# version with a digest goes into .env as tag@digest: compose needs the tag in front.
+check_image() {
+  got=$DIGEST
+  [ -n "$got" ] || got=$($DOCKER image inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "$ref" 2>/dev/null \
+    | awk -v name="$IMAGE@" 'index($0, name) == 1 { print substr($0, length(name) + 1); exit }')
+  if [ -n "$got" ]; then
+    ref="$IMAGE@$got"
+    say "Digest    $got"
+  else
+    say "Digest    none: this image was built or loaded on this server, not downloaded"
+  fi
+  if [ -n "$DIGEST" ]; then
+    if [ -z "$VERSION" ]; then
+      VERSION=$($DOCKER image inspect --format '{{index .Config.Labels "org.opencontainers.image.version"}}' "$ref" 2>/dev/null || true)
+      case "$VERSION" in ""|[!A-Za-z0-9_]*|*[!A-Za-z0-9_.-]*) VERSION=pinned ;; esac
+    fi
+    check_signature
+    VERSION="$VERSION@$DIGEST"
+  else
+    check_signature
+  fi
+}
+
+# check_signature -- was the image $got built by the release workflow of the public repository?
+# The signature is GitHub's build provenance, stored next to the image; nobody holds a key.
+# selfhosted/verify.sh asks the same question about an update.
+SIGNED_IMAGE=ghcr.io/edablo/edablo
+SIGNED_BY='^https://github\.com/edablo/edablo/\.github/workflows/release-image\.yml@refs/tags/v'
+COSIGN_IMAGE=ghcr.io/sigstore/cosign/cosign:v3.1.7@sha256:14c59b6bf8c81a92558aef3628978860e0ca4997797cff8d1bb363d61266134d
+check_signature() {
+  verify=${EDABLO_VERIFY:-}
+  case "$verify" in
+    0) say "Signature not checked (EDABLO_VERIFY=0)"; return 0 ;;
+  esac
+  if [ "$IMAGE" != "$SIGNED_IMAGE" ]; then
+    [ "$verify" != 1 ] || die "EDABLO_VERIFY=1: only $SIGNED_IMAGE is signed by edablo, not $IMAGE."
+    say "Signature not checked: $IMAGE is not the image that edablo publishes"
+    return 0
+  fi
+  major=0
+  if has cosign; then
+    major=$(cosign version 2>&1 | sed -n 's/^GitVersion: *v\{0,1\}\([0-9][0-9]*\)\..*/\1/p')
+  fi
+  if [ "${major:-0}" -ge 3 ]; then cosign=cosign
+  elif [ "$verify" = 1 ]; then cosign="$DOCKER run --rm $COSIGN_IMAGE"
+  else
+    say "Signature not checked: no cosign 3 or newer here (EDABLO_VERIFY=1 checks it without installing anything)"
+    return 0
+  fi
+  [ -n "$got" ] || die "The signature of $IMAGE cannot be checked: this copy was not downloaded from the registry.
+    If you put it on this server yourself: EDABLO_VERIFY=0"
+  # A version number must have been built from the tag of exactly that version.
+  by=$SIGNED_BY
+  case "$VERSION" in [0-9]*.*) by="$by$(printf '%s' "$VERSION" | sed 's/[.+]/\\&/g')\$" ;; esac
+  # shellcheck disable=SC2086
+  if why=$($cosign verify-attestation --type slsaprovenance1 --certificate-identity-regexp "$by" \
+      --certificate-oidc-issuer https://token.actions.githubusercontent.com "$ref" 2>&1 >/dev/null); then
+    say "Signature valid: built by the release workflow of github.com/edablo/edablo"
+    return 0
+  fi
+  printf '%s\n' "$why" | tail -n 5 >&2
+  die "The signature of this image could not be confirmed, so nothing out of it was run:
+    $ref
+    What cosign says is above. Versions up to 1.1.0 have no signature; a server that cannot reach
+    the internet cannot check one. To install without the check: EDABLO_VERIFY=0"
 }
 
 # env_get NAME -- the value in .env, read the way compose reads it (env-read.sh, which
@@ -559,6 +662,7 @@ env_quoted() {
 # character outside the plain set is written in single quotes (.env.example, line 3); the
 # owner's e-mail and password and the organisation's name may hold quotes and backslashes too
 # (env_quoted). The value travels in the environment, never on a command line (ps would show it).
+# Every form of the line that env-read.sh reads is replaced (`export NAME=`, spaces).
 setenv() {
   case "$1" in
     EDABLO_ADMIN_EMAIL|EDABLO_ADMIN_PASSWORD|EDABLO_TENANT_NAME)
@@ -567,7 +671,9 @@ setenv() {
   esac
   val=$(env_quoted "$2")
   (umask 077 && K=$1 V=$val awk 'BEGIN { k = ENVIRON["K"]; v = ENVIRON["V"] }
-    index($0, k "=") == 1 { if (!done) print k "=" v; done = 1; next }
+    { line = $0; sub(/^[ \t]+/, "", line); sub(/^export[ \t]+/, "", line)
+      name = substr(line, 1, index(line, "=") - 1); sub(/[ \t]+$/, "", name) }
+    name == k { if (!done) print k "=" v; done = 1; next }
     { print }
     END { if (!done) print k "=" v }' .env > .env.new && chmod 600 .env.new) && mv .env.new .env \
     || die "Could not write $1 to .env (is the disk full?)."
@@ -635,12 +741,19 @@ configure() {
     check_dns "$EDABLO_DOMAIN"
   fi
 
+  PASSWORD_HASH=""
+  if [ -n "$EDABLO_ADMIN_PASSWORD" ] && ! hash_password "$EDABLO_ADMIN_PASSWORD" "$IMAGE:$VERSION"; then
+    warn "this version of edablo cannot take your password without writing it to .env in clear"
+    say  "         text, so it is not used. You set it with a one-time link instead, shown at the end."
+  fi
+  unset EDABLO_ADMIN_PASSWORD
+
   # init-env.sh creates .env from .env.example and generates the secrets; its question
   # (one company or many) is answered by EDABLO_MODE. Its output names no secret, and it
   # is not shown anyway.
   EDABLO_MODE=$mode ./init-env.sh </dev/null >/dev/null
   setenv EDABLO_ADMIN_EMAIL "$EDABLO_ADMIN_EMAIL"
-  setenv EDABLO_ADMIN_PASSWORD "$EDABLO_ADMIN_PASSWORD"
+  [ -z "$PASSWORD_HASH" ] || setenv EDABLO_ADMIN_PASSWORD_HASH "$PASSWORD_HASH"
   setenv EDABLO_TENANT_NAME "$EDABLO_TENANT_NAME"
   setenv EDABLO_LANGUAGE "$EDABLO_LANGUAGE"
   setenv EDABLO_IMAGE "$IMAGE"
@@ -706,6 +819,7 @@ start() {
   if [ "$FIRST_START" = 1 ]; then step "Starting (the first start prepares the database: several minutes)"
   else step "Starting"; fi
   $DOCKER compose up -d
+  OLD_PASSWORD=0        # a container that still had it has been made anew
   say "Waiting for \"installation ready\" in the panel's log..."
   [ "$FIRST_START" != 1 ] || say "The first start usually takes about 6 minutes (4 GB of RAM, 2 CPU cores), longer on a slower server."
   wait_ready
@@ -794,21 +908,55 @@ check_health() {
 }
 HTTPS_PENDING=0
 
-# The password in .env is used only to create the owner's account, which exists once the
-# panel says "installation ready" (backend/bootstrap.py reads it only on an empty
-# registry). Leaving it in a file is leaving it lying around. The running panel got it from
-# .env too (docker inspect shows it), so the panel is made again without it; the health
-# check comes after that.
+# The owner's password is never written down in clear text. The panel's image turns it into
+# the hash that the panel keeps anyway; only that goes into .env, for the first start to create
+# the account with. So whatever ends this script, no password stays behind.
+#
+# hash_password PASSWORD IMAGE -- sets PASSWORD_HASH; fails when the image cannot do it (older
+# than this way). The password goes in through a pipe, never on a command line.
+PASSWORD_HASH=""
+hash_password() {
+  PASSWORD_HASH=$(printf '%s' "$1" | $DOCKER run --rm -i --no-healthcheck --network none --log-driver none \
+    --entrypoint edablo "$2" hash-password 2>/dev/null) || PASSWORD_HASH=""
+  case "$PASSWORD_HASH" in '$2'*) ;; *) PASSWORD_HASH=""; return 1 ;; esac
+}
+
+# An earlier version of this script, or somebody by hand, may have left the password in .env in
+# clear text. It is replaced by its hash (the account may not exist yet) before anything else.
+OLD_PASSWORD=0
+clean_old_password() {
+  rc=0; old=$(env_get EDABLO_ADMIN_PASSWORD 2>/dev/null) || rc=$?
+  [ -n "$old" ] || [ "$rc" = 2 ] || return 0
+  [ -z "$($DOCKER compose ps -aq panel 2>/dev/null)" ] || OLD_PASSWORD=1
+  image=$(env_val EDABLO_IMAGE); version=$(env_val EDABLO_VERSION)
+  if [ -n "$old" ] && hash_password "$old" "$image:${version:-stable}"; then
+    setenv EDABLO_ADMIN_PASSWORD_HASH "$PASSWORD_HASH"
+  fi
+  unset old
+  setenv EDABLO_ADMIN_PASSWORD ""
+  say "The start password was still in .env in clear text. It has been removed."
+}
+
+# Said on every way out before the panel was made anew.
+old_password_note() {
+  [ "$OLD_PASSWORD" = 1 ] || return 0
+  warn "the start password is no longer in .env, but the panel's container still has it (docker inspect"
+  say  "         shows it). To remove it there too: cd $DIR && $DOCKER compose up -d"
+}
+
+# The account exists once the panel says "installation ready" (backend/bootstrap.py reads the
+# hash only on an empty registry). The running panel got it from .env (docker inspect shows
+# it), so the panel is made again without it; the health check comes after that.
 PASSWORD_WAS_SET=0
 forget_password() {
-  [ -n "$(env_val EDABLO_ADMIN_PASSWORD)" ] || return 0
+  [ -n "$(env_val EDABLO_ADMIN_PASSWORD_HASH)" ] || return 0
   PASSWORD_WAS_SET=1
-  setenv EDABLO_ADMIN_PASSWORD ""
+  setenv EDABLO_ADMIN_PASSWORD_HASH ""
   if $DOCKER compose up -d --no-deps panel >/dev/null 2>&1; then
-    say "Waiting for the panel again: it was made anew, without your password."
+    say "Waiting for the panel again: it was made anew, without the hash of your password."
     wait_ready
   else
-    warn "the panel did not restart without your password. Do it with: cd $DIR && $DOCKER compose up -d"
+    warn "the panel did not restart without the hash of your password. Do it with: cd $DIR && $DOCKER compose up -d"
   fi
 }
 
@@ -825,9 +973,8 @@ finish() {
       say "           For HTTPS later: set EDABLO_DOMAIN in .env ($DIR/README.md, section 4)." ;;
   esac
   if [ "$PASSWORD_WAS_SET" = 1 ]; then
-    say "Sign in:   $email with the password you chose. It has been removed from .env"
-    say "           (it was needed only to create the account). Turn on two-factor"
-    say "           authentication in the panel."
+    say "Sign in:   $email with the password you chose. It was not written to .env"
+    say "           in clear text. Turn on two-factor authentication in the panel."
     say "           Cannot sign in? A one-time link to set a new password, no old one needed:"
     say "           cd $DIR && $DOCKER compose exec panel edablo admin-link"
   elif $DOCKER compose logs --no-color panel 2>/dev/null | grep -q "SET THE PASSWORD"; then

@@ -24,7 +24,8 @@
 #   phase 2  (ids known -- uses the ordinary provisioning core)
 #     * ONE tenant with its owner, when the registry is empty: the same
 #       `_do_provision_tenant` the Customers page calls on our platform. The
-#       owner gets the password from EDABLO_ADMIN_PASSWORD, or -- when that is
+#       owner gets the password from EDABLO_ADMIN_PASSWORD (or its hash from
+#       EDABLO_ADMIN_PASSWORD_HASH, what the installer writes), or -- when that is
 #       empty -- a one-time link to set one, printed to the log;
 #     * AI switched on for the tenant the first time ANTHROPIC_API_KEY is
 #       present (the maintainer, 2026-12-11). Once: an owner who later turns AI off in
@@ -80,6 +81,7 @@ LOCK_KEY = 2340_0719          # pg_advisory_lock id: one bootstrap at a time
 SERVICE_TOKEN_NAME = "EDABLO service"
 _EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 _SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{1,39}$")
+_HASH_RE = re.compile(r"^\$2[aby]\$\d\d\$[./A-Za-z0-9]{53}$")
 
 
 class BootstrapError(RuntimeError):
@@ -143,6 +145,7 @@ def tenant_settings() -> dict:
     s = {
         "email": _env("EDABLO_ADMIN_EMAIL").lower(),
         "password": os.environ.get("EDABLO_ADMIN_PASSWORD") or "",
+        "password_hash": _env("EDABLO_ADMIN_PASSWORD_HASH"),
         "owner_name": _env("EDABLO_ADMIN_NAME"),
         "name": _env("EDABLO_TENANT_NAME", "edablo"),
         "slug": _env("EDABLO_TENANT_SLUG", "main").lower(),
@@ -162,6 +165,11 @@ def tenant_settings() -> dict:
     if s["password"] and len(s["password"]) < 8:
         bad.append("EDABLO_ADMIN_PASSWORD must be at least 8 characters (or leave it empty to get "
                    "a one-time set-password link in the log)")
+    if s["password"]:
+        s["password_hash"] = ""
+    elif s["password_hash"] and not _HASH_RE.match(s["password_hash"]):
+        bad.append("EDABLO_ADMIN_PASSWORD_HASH is not a bcrypt hash in 'single quotes' (delete the line to "
+                   "get a one-time set-password link in the log)")
     if not _SLUG_RE.match(s["slug"]):
         bad.append("EDABLO_TENANT_SLUG must be 2-40 characters of a-z 0-9 _ -")
     if len(s["name"]) < 2:
@@ -530,14 +538,15 @@ def ensure_tenant(cur, settings=None):
     try:
         out = _do_provision_tenant(
             name=s["name"], slug=s["slug"], subdomain=s["slug"], owner_email=s["email"],
-            owner_password=s["password"], owner_name=s["owner_name"], language=s["language"],
+            owner_password=s["password"], owner_password_hash=s.get("password_hash") or "",
+            owner_name=s["owner_name"], language=s["language"],
             max_databases=1, created_by="first-run bootstrap")
     except HTTPException as e:
         raise BootstrapError(f"creating the tenant failed: {e.detail}") from e
     if not out.get("owner_write_identity"):
         log("note: the owner's Baserow write identity was not created now; it is created at their first save")
-    if s["password"]:
-        log(s.get("ready") or f"READY: sign in as {s['email']} with the password from EDABLO_ADMIN_PASSWORD")
+    if s["password"] or s.get("password_hash"):
+        log(s.get("ready") or f"READY: sign in as {s['email']} with the password you chose")
     else:
         _print_link(s["email"], s["slug"], out.get("inviteToken"), out.get("emailed"))
     return out["tenant_id"], True
@@ -599,13 +608,14 @@ def ensure_operator(cur, doc):
     log(f"creating the operator's panel with owner {s['email']}")
     try:
         out = installation.create_operator_tenant(
-            owner_email=s["email"], owner_password=s["password"], owner_name=s["owner_name"],
+            owner_email=s["email"], owner_password=s["password"],
+            owner_password_hash=s["password_hash"], owner_name=s["owner_name"],
             name=_env("EDABLO_OPERATOR_NAME") or (s["name"] if s["name"].lower() != "edablo" else ""),
             language=s["language"])
     except HTTPException as e:
         raise BootstrapError(f"creating the operator's panel failed: {e.detail}") from e
-    if s["password"]:
-        log(f"READY: sign in as {s['email']} with the password from EDABLO_ADMIN_PASSWORD")
+    if s["password"] or s["password_hash"]:
+        log(f"READY: sign in as {s['email']} with the password you chose")
     else:
         _print_link(s["email"], out["tenant_id"], out.get("inviteToken"), out.get("emailed"))
     if first:
@@ -682,31 +692,6 @@ def new_admin_link() -> int:
     table_id, fmap = tm.tenant_users_table(tid)
     token = invite_tokens.create_for_row(u["row_id"], tid, table_id, fmap)
     _print_link(u["email"], tid, token)
-    return 0
-
-
-def new_api_token(name: str, login: str = "", company: str = "") -> int:
-    """--api-token: a personal access token (T2357), so an outside program (n8n) works
-    with records over the panel's own address, within that person's role. Baserow's own
-    tokens need Baserow's port, which the package does not publish. Printed once, like
-    the admin link: the terminal is the operator's."""
-    from . import personal_tokens, tenant_manager as tm
-    # T2401: --company, like --reset-2fa: with many companies the token is for THAT company.
-    tid = tm.tenant_for_subdomain(company, include_inactive=True) if company else _home_tenant_id()
-    if not tid:
-        log(f"there is no company with the address {company!r}" if company
-            else "no tenant yet -- start the installation first")
-        return 1
-    login = (login or _env("EDABLO_ADMIN_EMAIL")).strip().lower()
-    try:
-        token_id, plaintext = personal_tokens.mint(tid, login, name, "cli:edablo api-token")
-    except ValueError as e:
-        log(f"no token was made: {e}")
-        return 1
-    log(f"token {token_id} {name!r} acts as {login}. It is shown only now:")
-    print(plaintext, flush=True)
-    log("send it as the header  Authorization: Bearer <token>")
-    log("revoke it in Workspace > API access")
     return 0
 
 
@@ -787,9 +772,10 @@ def ensure_installation(room=None) -> dict | None:
         if many and cp._env_single():
             log("note: EDABLO_MODE=single in .env is ignored -- this installation was switched "
                 "to many companies. Set EDABLO_MODE=multi to stop seeing this line.")
-        if not created and os.environ.get("EDABLO_ADMIN_PASSWORD"):
-            log("note: EDABLO_ADMIN_PASSWORD is still in .env. It only creates the first account and is "
-                "not used any more: clear that line (EDABLO_ADMIN_PASSWORD=).")
+        for left in ("EDABLO_ADMIN_PASSWORD", "EDABLO_ADMIN_PASSWORD_HASH"):
+            if not created and os.environ.get(left):
+                log(f"note: {left} is still in .env. It only creates the first account and is "
+                    f"not used any more: clear that line ({left}=).")
         from .version import APP_VERSION
         what = "operator's panel" if many else "tenant"
         log(f"installation ready: edablo {APP_VERSION}, schema version {migrated['state']['current']}, "
@@ -883,6 +869,7 @@ def main(argv=None) -> int:
         if a.admin_link:
             return new_admin_link()
         if a.api_token:
+            from .api_token_cli import new_api_token
             return new_api_token(*a.api_token[:2], company=a.company)
         if a.reset_2fa:
             return reset_twofa(*a.reset_2fa[:2])

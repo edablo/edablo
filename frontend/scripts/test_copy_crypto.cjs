@@ -51,9 +51,21 @@ function py(code, args, input) {
     // stage 3: the opened copy goes back in parts; the real sendStream, without its imports
     const up = path.join(__dirname, '..', 'node_modules', `.t2436-copyUpload-${process.pid}.mjs`);
     const code = fs.readFileSync(path.join(__dirname, '..', 'src', 'utils', 'copyUpload.js'), 'utf8');
-    fs.writeFileSync(up, code.replace(/^import .*$/gm, ''));
+    // apiFetch answers what the test says; resolveErrPayload is the real one, with a stand-in for i18next
+    const client = fs.readFileSync(path.join(__dirname, '..', 'src', 'api', 'client.js'), 'utf8');
+    const resolver = client.match(/^export function resolveErrPayload[\s\S]*?^}/m)[0].replace('export ', '');
+    fs.writeFileSync(up, `const i18next = { t: (k, o) => k === 'errors.copy_restore_missing' ? 'translated' : o.defaultValue };
+      const apiFetch = async () => globalThis.t2658Answer;
+      ${resolver}\n${code.replace(/^import .*$/gm, '')}\nexport { sendPart };`);
     try {
-      const { sendStream } = await import(pathToFileURL(up).href);
+      const { sendStream, sendPart } = await import(pathToFileURL(up).href);
+      const refused = async (status, body) => {
+        globalThis.t2658Answer = new Response(body, { status });
+        return sendPart('/x', new Uint8Array(1)).then(() => 'sent', e => e.message);
+      };
+      check('a refused part: a coded answer is its sentence', await refused(404, '{"detail":{"code":"copy_restore_missing","params":{}}}') === 'translated');
+      check('a refused part: a plain sentence stays', await refused(409, '{"detail":"Busy"}') === 'Busy');
+      check('a refused part: no words = the status', await refused(404, '<html>') === 'HTTP 404' && await refused(404, 'null') === 'HTTP 404');
       for (const n of [0, 1, 999, 1000, 1001, 5000, 200_003]) {
         const data = Buffer.from(Array.from({ length: n }, (_, i) => i % 251));
         const got = [];

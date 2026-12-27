@@ -181,7 +181,8 @@ ALLOWED = {
                 "environment.BASEROW_AMOUNT_OF_GUNICORN_WORKERS": "2 by default: a 4 GB server, and nobody to add swap"},
     "panel": dict(PANEL_ENV, ports="reached through the proxy only",
                   **{"depends_on.secrets": "after the secrets exist"}),
-    "jobs": dict(PANEL_ENV, **{"environment.EDABLO_ADMIN_PASSWORD": "there is no such variable here"}),
+    "jobs": dict(PANEL_ENV, **{"environment.EDABLO_ADMIN_PASSWORD": "there is no such variable here",
+                               "environment.EDABLO_ADMIN_PASSWORD_HASH": "nor this one"}),
     "mcp": {"image": "a default", "ports": "reached through the proxy only",
             "environment.EDABLO_MCP_ALLOWED_HOSTS": "EDABLO_ADDRESS takes the place of EDABLO_DOMAIN"},
     "gotenberg": {"profiles": "PDF is always on: a profile needs a variable"},
@@ -205,9 +206,11 @@ for name in sorted(set(easy["services"]) & set(base["services"])):
     check(f"{name}: every listed difference is still there", allowed <= diff, sorted(allowed - diff))
 for svc in ("panel", "jobs", "mcp", "cad"):
     want = IMG + ("-cad" if svc == "cad" else "")
+    if svc == "cad":     # a name of its own, for an EDABLO_VERSION that ends with a digest (T2657)
+        want = "${EDABLO_CAD_IMAGE:-" + want + "}"
     check(f"{svc}: the image is the full package's with its default filled in",
           easy["services"][svc]["image"] == want
-          and base["services"][svc]["image"] == REQ + ("-cad" if svc == "cad" else ""), easy["services"][svc]["image"])
+          and base["services"][svc]["image"] == ("${EDABLO_CAD_IMAGE:-" + REQ + "-cad}" if svc == "cad" else REQ), easy["services"][svc]["image"])
 check("db-setup runs the script of the full package from the image",
       easy["services"]["db-setup"]["image"] == IMG
       and easy["services"]["db-setup"]["entrypoint"][-1].endswith("exec sh /app/selfhosted/db-setup.sh")

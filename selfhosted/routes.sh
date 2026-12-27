@@ -421,6 +421,7 @@ cmd_import() {
   [ "$built" = "$here_img" ] ||
     die "The map was built with $built, this installation runs $here_img." \
         "A map works only with the version that built it. Nothing changed."
+  mine "$root/new"      # unpacked by root under umask 077, the test could not read it
   probe "$root/new"
   install_map
   say "Imported: $(sed -n 's/^areas=//p' "$root/map/INFO"), built $(sed -n 's/^built=//p' "$root/map/INFO")."

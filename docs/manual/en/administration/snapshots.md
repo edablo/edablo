@@ -119,7 +119,7 @@ Snapshots you made by hand are never deleted by themselves. You can keep up to 5
 
 On an installation that we host this screen is always there. On your own server it is an option that the person who runs the server switches on: `./recovery.sh nightly` for every night, `./recovery.sh minute` for any minute of the last days. See [Recovery in the panel](../../../../selfhosted/README.md#recovery-in-the-panel) for what each level costs in disk and memory. Until it is switched on, the screen is not in the menu. When it is on, the line **Backups of this installation** at the top says the level, since when you can go back, and warns when a backup could not be made. At level `minute` the database keeps 1 GB of its last changes on its own disk, a fixed amount, so that the record of changes has no gap after a large import.
 
-On your own server Recovery brings back **rows**. Pages, users, roles, settings and uploaded files come back with `./backup.sh` and `./restore.sh`, which put the whole installation back: see [Backup and restore](../../../../selfhosted/README.md#7-backup-and-restore).
+On your own server Recovery brings back **rows**. Pages, users, roles, settings and uploaded files come back with `./backup.sh` and `./restore.sh`, which put the whole installation back. The first backup offers to encrypt itself; keep the key outside the server, because without it nobody can open the backup: see [Backup and restore](../../../../selfhosted/README.md#7-backup-and-restore).
 
 Open **Workspace → Recovery**. Only the **owner** can do it. **Recovery** has the part **Restore data from a backup**. Live data is not touched until you press a restore button.
 
