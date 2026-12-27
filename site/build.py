@@ -28,10 +28,10 @@
 7. The share tags (Open Graph, Twitter, canonical) from the page's own <title> and description,
    for the picture img/share.png. --share draws that picture again (site/share.cjs).
 
-8. "Run it on your own server" without a terminal (T2594), from EASY_PROVIDERS: a button per
-   server provider that opens the provider's own page with our one compose file. EASY is
-   False today: prepared, not switched, and the block stays empty. A provider is listed only
-   after its whole path was tried on a new server. The links carry no referral code.
+8. "Run it on your own server" without a terminal (T2594), from EASY_PROVIDERS: two steps per
+   server provider, (1) get a server there, (2) start edablo on it from the address of our one
+   compose file. EASY = False leaves the block empty. A provider is listed only after its whole
+   path was tried on a new server.
 
 9. The section "What can you run on it?", from USE_TILES. A tile that names a demo leads to it at
    edablo.com/demo/<id>, but only while backend/demo_site.py lists that demo as ready; every
@@ -84,18 +84,23 @@ REPORT_FORM = "https://edablo.example.com/f/xyp3K1EemYmz3ZZYrAoZFvmTU0SA2SS8-Tk2
 NEWSLETTER = True                      # T2641: the sign-up for the newsletter; True only while /newsletter/challenge answers
 OPERATOR_MARK = "{{OPERATOR}}"         # in privacy.src.html; a page that still holds it is never written
 PRIVACY = "privacy.html"               # exists only while REPORT_FORM or NEWSLETTER is on
-EASY = False  # True shows the buttons of EASY_PROVIDERS in "Run it on your own server"
+EASY = True   # False empties the block without a terminal in "Run it on your own server"
 # Our own addresses, the files of the released version (edablo-web-refresh, EASY_FILES). Not GitHub's:
-# Hostinger takes a github address for a repository and starts another file of it.
+# a control panel can take a github address for a repository and start another file of it.
 EASY_COMPOSE = "https://edablo.com/easy/docker-compose.yml"
 EASY_TRAEFIK = "https://edablo.com/easy/traefik/docker-compose.yml"      # where Traefik holds the ports 80 and 443
 EASY_CHAPTER = "docs/manual/en/own-server.md"       # the chapter the block links to
-# The button did not bring our file along in the first real purchase (cause unknown), so the block and the
-# chapter also give the address to copy and the clicks. A second provider needs clicks of its own there.
-# (name, address of the provider's page that takes the compose file: {compose} or {traefik}, what the smallest tried server is)
-EASY_PROVIDERS = [
-    ("Hostinger", "https://www.hostinger.com/docker-hosting?compose_url={traefik}", "a server with 4 GB of RAM or more"),
-]
+# One entry per provider. "page" is where the button leads. "code" is optional: with one the button leads to
+# "code_page" ({code} is replaced) and "notice" stands next to it; a code without both stops the build.
+EASY_PROVIDERS = [{
+    "name": "Hostinger",
+    "page": "https://www.hostinger.com/docker-hosting",
+    "code": "", "code_page": "", "notice": "",
+    "server": "Choose <b>KVM 1</b> (4 GB of RAM) or a larger one. Choose the period yourself before you pay. "
+              "If the page asks for a system, take <b>Docker and Traefik</b>.",
+    "clicks": "Open your server, then <b>Docker Manager</b>, then <b>Compose</b>.",
+    "file": EASY_TRAEFIK,
+}]
 SHOT_FOLDER = "img/shots"
 HERO = "page-nf-attach.png"
 HERO_WIDTHS = (800, 1440)              # the whole screen
@@ -551,40 +556,65 @@ def write_film(name):
         shutil.copyfile(os.path.join(films.HERE, part), os.path.join(SITE, part))
 
 
-def easy_links():
-    """(name, address, note) of every provider; the address is the provider's own and carries
-    nothing but the address of our compose file, written as in the provider's own example (: and / as they are)."""
-    return [(name, url.format(compose=urllib.parse.quote(EASY_COMPOSE, safe=":/"),
-                              traefik=urllib.parse.quote(EASY_TRAEFIK, safe=":/")), note)
-            for name, url, note in EASY_PROVIDERS]
+def easy_button(provider):
+    """(address of the button, the notice next to it). There is a notice exactly when the address carries a code."""
+    code, page, notice = provider["code"], provider["code_page"], provider["notice"]
+    if not code:
+        return provider["page"], ""
+    if not re.fullmatch(r"[A-Za-z0-9_-]+", code) or "{code}" not in page or not notice:
+        raise SystemExit(f"site/build.py: {provider['name']}: a code needs plain characters, code_page and notice")
+    return page.format(code=code), notice
+
+
+def easy_address(address):
+    return (f'<div class="code" role="group" aria-label="Address of the file"><pre><code>'
+            f'<span data-copy="Copy the address">{html.escape(address)}</span></code></pre></div>')
+
+
+def easy_provider(provider):
+    esc = html.escape
+    name = esc(provider["name"])
+    url, notice = easy_button(provider)
+    rel = "sponsored noopener" if notice else "noopener"
+    note = f' <span class="note">{esc(notice)}</span>' if notice else ""
+    return f"""    <div class="easy-steps">
+      <div>
+        <h4>1. Get a server at {name}</h4>
+        <p>{provider["server"]}</p>
+        <p class="provider"><a class="btn btn-primary" href="{esc(url)}" rel="{rel}">Get a server at {name}</a>{note}</p>
+      </div>
+      <div>
+        <h4>2. Start edablo on it</h4>
+        <ol class="by-hand">
+          <li>{provider["clicks"]}</li>
+          <li>Choose <b>Compose from URL</b> and paste this address:
+            {easy_address(provider["file"])}</li>
+          <li>Type the name <b>edablo</b> and press <b>Deploy</b>.</li>
+          <li>Wait about two minutes, then open the address of your server in the browser.</li>
+        </ol>
+        <p><strong>One warning from your browser is expected.</strong> A new server has no certificate yet. Check that the address is the one your provider shows, then continue.</p>
+      </div>
+    </div>"""
 
 
 def easy_section(on=None):
     """The block between easy:start and easy:end: empty while EASY is off."""
     if not (EASY if on is None else on):
-        return "<!-- easy:start -->\n      <!-- easy:end -->"
-    esc = html.escape
-    rows = "\n".join(
-        f'        <li><a class="btn btn-primary" href="{esc(url)}" rel="noopener">Run it at {esc(name)}</a> '
-        f'<span class="note">{esc(note)}</span></li>' for name, url, note in easy_links())
+        return "<!-- easy:start -->\n  <!-- easy:end -->"
+    steps = "\n".join(map(easy_provider, EASY_PROVIDERS))
     return f"""<!-- easy:start -->
-      <h3>No terminal? Use the button</h3>
-      <p>Choose a server at a provider, and the provider starts edablo on it from one file. Then you open the server's address in a browser and enter the name of your company, your e-mail and a password. edablo is free. You pay only for the server, directly to the provider.</p>
-      <ul class="providers">
-{rows}
-      </ul>
-      <p><strong>One warning from your browser at the start is expected.</strong> A new server has no certificate yet. Check that the address is the one your provider shows, then continue.</p>
-      <h4>No edablo at the provider after you paid?</h4>
-      <p>Start it yourself. At Hostinger:</p>
-      <ol class="by-hand">
-        <li>Open your server, then <b>Docker Manager</b>, then <b>Compose</b>.</li>
-        <li>Choose <b>Compose from URL</b> and paste this address:
-          <div class="code" role="group" aria-label="Address of the file"><pre><code><span data-copy="Copy the address">{esc(EASY_TRAEFIK)}</span></code></pre></div></li>
-        <li>Type the name <b>edablo</b> and press <b>Deploy</b>.</li>
-        <li>Wait two minutes, then open the address of your server in the browser.</li>
-      </ol>
-      <p><a class="link" data-doc="{EASY_CHAPTER}" href="{DOCS}">Every step, to the finished account &rarr;</a></p>
-      <!-- easy:end -->"""
+  <div class="wrap easy">
+    <h3 id="no-terminal">No terminal? Two steps in the browser</h3>
+    <p>You get a server at a provider and start edablo on it from one file. Then a page asks for the name of your company, your e-mail and a password. edablo is free. You pay only for the server, directly to the provider.</p>
+{steps}
+    <div class="easy-other">
+      <h4>Another provider?</h4>
+      <p>The same two steps fit a server with 4 GB of RAM or more whose control panel starts a Docker Compose file from an address. Names there differ. If Traefik already runs on the server, use the address above, otherwise this one:</p>
+      {easy_address(EASY_COMPOSE)}
+    </div>
+    <p><a class="link" data-doc="{EASY_CHAPTER}" href="{DOCS}">Every step, to the finished account &rarr;</a></p>
+  </div>
+  <!-- easy:end -->"""
 
 
 def report_links(page, address=None, newsletter=None):
