@@ -57,7 +57,7 @@ from .router_manualorder    import router as manualorder_router
 from .router_snapshot         import router as snapshot_router
 from .router_copies           import router as copies_router
 from .router_copy_uploads     import router as copy_uploads_router
-from .router_recovery         import router as recovery_router, snapshot_structure_router
+from .router_recovery         import router as recovery_router, snapshot_structure_router, GATE as _RECOVERY
 from .router_customers        import router as customers_router
 from .router_help            import router as help_router
 from .body_limit             import BodyLimitMiddleware   # T2443
@@ -518,7 +518,7 @@ app.include_router(copy_uploads_router)          # T2436 /api/copy-uploads (owne
 app.include_router(copies_router)                # T2436 /api/copies (owner-only: the whole company, encrypted)
 # T2356: multi only -- Recovery restores from our host's backup machinery, which the
 # self-hosted image does not carry (selfhosted/README.md: backup.sh / restore.sh).
-app.include_router(recovery_router, dependencies=_PLATFORM_ONLY)   # T71 /api/recovery (owner-only self-service restore)
+app.include_router(recovery_router, dependencies=_RECOVERY)   # T71 /api/recovery (owner-only self-service restore)
 app.include_router(snapshot_structure_router)     # T1069 structure compare/restore of a SNAPSHOT: both modes
 app.include_router(customers_router, dependencies=_MULTI_ONLY)              # T83 /api/customers (EDABLO-owner-only roster, no business data)
 app.include_router(help_router)

@@ -32,6 +32,7 @@ from pydantic import BaseModel
 from .deps import get_current_user
 from .permissions_common import require_owner as _require_owner   # T1347: shared owner gate
 from . import recovery_manager as rm
+from . import recovery_selfhosted as rs
 from . import schema_restore as sr
 from . import restore_preview as rp
 from .recovery_common import RestoreBusy, restore_lock
@@ -40,6 +41,9 @@ router = APIRouter(prefix="/api/recovery", tags=["recovery"])
 # T2356: what the SNAPSHOTS screen calls (SchemaDiffModal). Same address, no backup
 # machinery behind it, so it stays in a self-hosted installation; `router` does not.
 snapshot_structure_router = APIRouter(prefix="/api/recovery", tags=["recovery"])
+# T2642: how main.py mounts `router`. Recovery is ours on our servers and an OPTION of a
+# self-hosted installation (EDABLO_RECOVERY, off when unset): 404 there unless it is on.
+GATE = [Depends(rs.require_recovery)]
 
 
 class OpenRequest(BaseModel):
@@ -122,8 +126,11 @@ def points(current=Depends(get_current_user)):
     # T1888: points older than this tenant are flagged, and `born` lets the
     # PITR picker start at the later of the window and the tenant's birth.
     born = rm.tenant_born_at(current["tenant_id"])
-    return {"list": rm.list_points(born), "pitr": rm.pitr_window(),
-            "born": born.isoformat() if born else None}
+    out = {"list": rm.list_points(born), "pitr": rm.pitr_window(),
+           "born": born.isoformat() if born else None}
+    if rs.active():   # T2642: level, disk and warnings of a self-hosted installation
+        out["installation"] = rs.status(rs.is_installation_admin(current))
+    return out
 
 
 @router.get("/pitr-plan")
@@ -132,7 +139,11 @@ def pitr_plan(target_time: str = Query(...), current=Depends(get_current_user)):
     # from the server's disk or from the offsite copy, from which backup,
     # how much WAL to replay, how long. Read-only; nothing is restored here.
     _require_owner(current)
+    if rs.active() and not rs.keeps_history():
+        raise HTTPException(status_code=400, detail="Point-in-time recovery is not switched on in this installation")
     try:
+        if rs.active():   # T2642: the worker's own window; no pgBackRest to ask
+            return rs.plan(rm._parse_target_time(target_time))
         return rm.pitr_plan(target_time)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
