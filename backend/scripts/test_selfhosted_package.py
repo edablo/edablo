@@ -7,6 +7,7 @@
 # them by environment variable, and .dockerignore lets in only the scripts the app uses.
 # Both lists rot silently: a new default or a new import works here and breaks (or phones
 # home) at a customer's. This test fails instead. Static -- no Docker, no database.
+import json
 import os
 import re
 import sys
@@ -268,6 +269,12 @@ def main():
        all(x in ignore for x in ("\n!THIRD_PARTY_NOTICES.md\n", "\n!licenses\n", "\n!frontend/scripts/third_party_npm.cjs\n"))
        and "THIRD_PARTY_NOTICES.md" in docker and "COPY licenses ./licenses" in docker
        and "node scripts/third_party_npm.cjs dist/THIRD_PARTY_NPM.txt" in docker)
+    # T2647 added a script to `npm run build` and the image could not be built: only the image build sees it.
+    npm = json.loads(read("frontend/package.json"))["scripts"]
+    steps = " ".join(npm.get(k, "") for k in ("prebuild", "build", "postbuild")) + " " + docker
+    needed = set(re.findall(r"\bnode (scripts/\S+\.c?js)", steps))
+    missing = sorted(f for f in needed if f"\n!frontend/{f}\n" not in ignore)
+    ok("every script the build of the frontend runs is let into the image's build", needed and not missing, ", ".join(missing))
     image = re.search(r"^EDABLO_IMAGE=(\S+)$", example, re.M)
     ok("the image has a name in .env.example", bool(image) and ":" not in image.group(1))
     if image:

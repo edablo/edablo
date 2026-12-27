@@ -73,4 +73,5 @@ frontend/dist.new
 frontend/dist.old
 frontend/scripts/*
 !frontend/scripts/third_party_npm.cjs
+!frontend/scripts/precompress.cjs
 frontend/.sentry-auth-token
