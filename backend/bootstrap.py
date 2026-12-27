@@ -120,7 +120,7 @@ def check_env() -> list[str]:
             from .pg import pg_password    # T2451: the password made by db-setup
             if not pg_password():
                 bad.append(f"PG_PASS_FILE ({_env('PG_PASS_FILE')}) is missing or empty -- the service "
-                           "db-setup makes it: docker compose up -d, then docker compose logs db-setup")
+                           "db-setup makes it: sudo docker compose up -d, then sudo docker compose logs db-setup")
             continue
         if not _env(name):
             bad.append(f"{name} is not set -- {why}")
@@ -590,7 +590,7 @@ def ensure_operator(cur, doc):
             raise BootstrapError(
                 f"switching to many companies failed: {e}\n"
                 "To keep serving one company meanwhile, set EDABLO_MODE=single in .env and run "
-                "docker compose up -d.") from e
+                "sudo docker compose up -d.") from e
         doc.clear()
         doc.update(cp.read_store(cur) or {})
         return out["operator_tenant"], True
@@ -637,7 +637,7 @@ def _print_link(email, tenant_id, token, emailed=False, who="THE ADMIN"):
     if "<address" in url:
         log("  set EDABLO_PUBLIC_URL in .env to get complete links")
     if who == "THE ADMIN":     # admin-link makes a link for the admin only; run on the server
-        log("  expired? in the installation folder: docker compose exec panel edablo admin-link")
+        log("  expired? in the installation folder: sudo docker compose exec panel edablo admin-link")
     log("=" * 72)
 
 

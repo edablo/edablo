@@ -9,11 +9,33 @@ The links to the manual and to other files work in the
 [repository](https://github.com/edablo/edablo/tree/main/selfhosted). On the server you have only the
 files of this folder.
 
-Contents: [requirements](#1-server-requirements) · [install](#2-install-on-a-fresh-server) ·
+Contents: [without a terminal](#without-a-terminal) · [requirements](#1-server-requirements) · [install](#2-install-on-a-fresh-server) ·
 [first sign-in](#3-first-start-and-first-sign-in) · [HTTPS](#4-https) · [AI](#5-ai-optional) ·
 [update](#6-update) · [backup and restore](#7-backup-and-restore) · [options](#8-options) ·
 [integrations](#integrations) · [one company or many](#9-one-company-or-many) ·
 [problems](#10-when-something-is-wrong) · [support](#11-support)
+
+## Without a terminal
+
+You can also start edablo from the control panel of a server provider and finish in the browser.
+edablo is free. You pay only for the server, directly to the provider.
+
+1. **Get a server** with 4 GB of RAM or more. Tried at Hostinger: on their page for
+   [servers with Docker](https://www.hostinger.com/docker-hosting) take KVM 1 or larger and choose
+   the period yourself. System: Docker and Traefik.
+2. **Start edablo on it.** Open **Docker Manager → Compose → Compose from URL**, paste
+
+       https://edablo.com/easy/traefik/docker-compose.yml
+
+   type the name `edablo` and press **Deploy**. After about two minutes open the address of the
+   server in your browser. One warning from the browser is expected: the server has no certificate yet.
+
+Another provider: anything that starts a Docker Compose file from an address. Where Traefik does
+not run on the server, the address is `https://edablo.com/easy/docker-compose.yml`.
+
+Every step, with the setup code and your own domain:
+[Your own server, without a terminal](../docs/manual/en/own-server.md). The rest of this page is
+about the way with a terminal; its scripts belong to that way.
 
 ## 1. Server requirements
 
@@ -45,7 +67,7 @@ Contents: [requirements](#1-server-requirements) · [install](#2-install-on-a-fr
 - **PDF export and printing** use a separate service (Gotenberg), **on by default**:
   about 1.7 GB of disk and 280 MB of RAM. To run without it, set `COMPOSE_PROFILES=`
   (empty, or only `https`) in `.env`; on a running installation also
-  `docker compose --profile pdf rm -sf gotenberg print-gate`.
+  `sudo docker compose --profile pdf rm -sf gotenberg print-gate`.
 - **Previews of Office files** and the **3D view of STEP files over 20 MB** are off by default
   and need more: [what each takes](#previews-of-office-files-and-large-models). A 4 GB server runs
   both only with the swap above; with many users or many large models take the comfortable one.
@@ -70,7 +92,8 @@ In this order it:
    restart (Enter = yes; `EDABLO_SWAP=1` answers yes in advance, `0` no). A swap or a
    `/swapfile` you already have is never changed. If the file cannot be made, it removes what
    it made, says so and goes on. Without a terminal and without `EDABLO_SWAP=1` it only prints
-   the commands;
+   the commands. It works with `sudo` and puts nobody into the group `docker`
+   (2.1 below says why);
 3. takes the files of this folder out of the release image into `~/edablo`;
 4. asks for your e-mail, a password (typed twice; any characters, spaces at the ends count too), a domain for HTTPS (or none for now), your
    organisation and language (names such as O'Brien are fine), and runs `init-env.sh`, which generates every secret. With a
@@ -97,7 +120,20 @@ below. Skip 2.1 to 2.4, which do the same by hand, and sign in as section 3 says
 **2.1 Docker** (Ubuntu / Debian; see docs.docker.com for others):
 
     curl -fsSL https://get.docker.com | sudo sh
+
+Docker belongs to root, so every `docker` command in this guide starts with `sudo`. Leave it out
+when you are root or use Docker Desktop. The scripts of this folder (`./backup.sh`, `./restore.sh`,
+`./recovery.sh`, `./routes.sh`) need no `sudo` in front: when your user may not use Docker, they ask
+for your password once and go on as root, and the files they make still belong to the owner of the
+folder. (Files of version 1.1.0 or older do not do that yet: type `sudo ./backup.sh`.)
+
+**Docker without `sudo`** is possible, but we do not recommend it:
+
     sudo usermod -aG docker $USER        # then sign out and in again
+
+Whoever is in the group `docker` has full control of the server. To leave the group again:
+`sudo gpasswd -d $USER docker`, then sign out and in. If you had switched on the nightly backup
+as a member of the group, run `./backup.sh --nightly 03:00` once more after that.
 
 **2.2 Get the installation files.** They are the folder `selfhosted` of this repository.
 Download the repository to the server with `git clone` (or the green **Code** button →
@@ -136,18 +172,18 @@ release 1.0.0 on (see the **Releases** of this repository). Before that, or to r
 changes, build the image in the root of the repository (the folder above `selfhosted`; about
 5 minutes on a server with 2 cores and 4 GB of RAM):
 
-    docker build -t edablo:local .
+    sudo docker build -t edablo:local .
 
 and set `EDABLO_IMAGE=edablo` and `EDABLO_VERSION=local` in `.env`. The profile `cad`
 ([large 3D models](#previews-of-office-files-and-large-models)) has an image of its own; build it
 in the same folder, only when you use that profile:
 
-    docker build -f selfhosted/cad/Dockerfile -t edablo:local-cad .
+    sudo docker build -f selfhosted/cad/Dockerfile -t edablo:local-cad .
 
 ## 3. First start and first sign-in
 
-    docker compose up -d
-    docker compose logs -f panel
+    sudo docker compose up -d
+    sudo docker compose logs -f panel
 
 The first start usually takes about 6 minutes on a server with 4 GB of RAM and 2 cores,
 longer on a slower one (Baserow prepares an empty database). It is done
@@ -157,7 +193,7 @@ Open `EDABLO_PUBLIC_URL` and sign in with the admin e-mail and password. If you 
 password empty, the log shows a one-time link to set it. To get a new link later, also
 when the password you chose does not work:
 
-    docker compose exec panel edablo admin-link
+    sudo docker compose exec panel edablo admin-link
 
 Sign-in works over **HTTPS**, or on `http://localhost` only: browsers refuse the session
 cookie over plain HTTP from another computer. To try it before the domain is ready, open
@@ -166,7 +202,7 @@ a tunnel from your computer, `ssh -L 8080:localhost:8080 you@your-server`, and b
 
 The password in `.env` is used only to create the account (the installer removes it
 afterwards by itself). Installed by hand: change it in the panel, turn on two-factor
-authentication, then clear the line in `.env` and run `docker compose up -d`, so the running
+authentication, then clear the line in `.env` and run `sudo docker compose up -d`, so the running
 panel forgets it too (the panel's log reminds you at every start while it is there). A backup never contains it.
 
 **The database.** The panel connects to Postgres as its own role `edablo_panel`, which is
@@ -174,12 +210,12 @@ panel forgets it too (the panel's log reminds you at every start while it is the
 (`panel` and the snapshots `snap_*`). It cannot read or run anything on the database
 server, change Baserow's tables, other roles or other databases. Baserow keeps the superuser
 `baserow` (the Postgres image makes it). The short service `db-setup` creates or updates the
-role on every `docker compose up` before the others start, and then ends: `docker compose ps -a`
+role on every `sudo docker compose up` before the others start, and then ends: `sudo docker compose ps -a`
 shows it as `exited (0)`, which is what it should do. The password of the role is made by
 `db-setup` once and kept in the volume `db_secret`, so it is not in `.env`. The panel never
 receives `PG_PASS`, the superuser's password. To see the role:
 
-    docker compose exec postgres psql -U baserow -d baserow -c "\du edablo_panel"
+    sudo docker compose exec postgres psql -U baserow -d baserow -c "\du edablo_panel"
 
 Invite your team in **Workspace → Users**. Without [e-mail set up](#integrations) copy the
 invitation link there and send it yourself.
@@ -192,7 +228,7 @@ invitation link there and send it yourself.
     EDABLO_DOMAIN=panel.example.com
     EDABLO_PUBLIC_URL=https://panel.example.com
 
-then `docker compose up -d`. The DNS record must already point at this server and ports
+then `sudo docker compose up -d`. The DNS record must already point at this server and ports
 80 and 443 must be free. `Caddyfile` in this folder holds the security headers. Without
 `EDABLO_DOMAIN` Caddy does not start and its log says so.
 
@@ -216,7 +252,7 @@ directly. In `.env`:
     ANTHROPIC_API_KEY=sk-ant-...
     AI_MONTHLY_LIMIT_USD=50
 
-then `docker compose up -d`. The limit is a ceiling on the *estimated* cost of one month
+then `sudo docker compose up -d`. The limit is a ceiling on the *estimated* cost of one month
 for the whole installation: `50` in a new `.env`; empty or `0` = no ceiling. Set a spending limit in Anthropic's
 console as well. Without a key the AI features are off and everything else works.
 
@@ -232,9 +268,9 @@ every request against the person's role, so the assistant sees and changes exact
 the person may. The MCP server is in the image, holds none of the panel's secrets and is
 off until you switch it on.
 
-    docker compose exec panel edablo api-token claude-anna anna@example.com
+    sudo docker compose exec panel edablo api-token claude-anna anna@example.com
 
-In `.env` add `mcp` to `COMPOSE_PROFILES`, then `docker compose up -d`. Two ways:
+In `.env` add `mcp` to `COMPOSE_PROFILES`, then `sudo docker compose up -d`. Two ways:
 
 - **Recommended:** leave `EDABLO_MCP_TOKEN` empty. Every program sends its own token to
   `https://<your address>/mcp` in the header `Authorization: Bearer edpat_...`; the server
@@ -249,9 +285,9 @@ With many companies `/mcp` answers on the main address (`EDABLO_DOMAIN`) only.
 
 A token for building, for an owner, with an end date:
 
-    docker compose exec panel edablo designer-token create claude-build
-    docker compose exec panel edablo designer-token list
-    docker compose exec panel edablo designer-token revoke <id>
+    sudo docker compose exec panel edablo designer-token create claude-build
+    sudo docker compose exec panel edablo designer-token list
+    sudo docker compose exec panel edablo designer-token revoke <id>
 
 Any personal token is also revoked in **Workspace → API access**; the next request with it
 gets 401. Step by step, for each program:
@@ -262,17 +298,17 @@ gets 401. Step by step, for each program:
 
 1. Read `CHANGELOG.md` of the new version:
 
-       docker compose pull
-       docker compose run --rm --no-deps --entrypoint cat panel CHANGELOG.md
+       sudo docker compose pull
+       sudo docker compose run --rm --no-deps --entrypoint cat panel CHANGELOG.md
 
 2. Back up (section 7): `./backup.sh`
 3. If the CHANGELOG says that the files of this folder changed, unpack them (the `tar`
    command below).
-4. Start the new version: `docker compose up -d`
-5. Watch it: `docker compose logs -f panel` until `installation ready`.
+4. Start the new version: `sudo docker compose up -d`
+5. Watch it: `sudo docker compose logs -f panel` until `installation ready`.
 
-With an image you built yourself (2.4) there is nothing to pull, and `docker compose pull`
-ends with `pull access denied`. Instead of step 1 run `git pull` and `docker build -t
+With an image you built yourself (2.4) there is nothing to pull, and `sudo docker compose pull`
+ends with `pull access denied`. Instead of step 1 run `git pull` and `sudo docker build -t
 edablo:local .` in the root of the repository; it also brings the new files of this folder.
 With the profile `cad` build its image again too (2.4). Building next to a running installation
 left 0.2 GB free on a 4 GB server without swap: add the swap first (section 1).
@@ -280,22 +316,22 @@ left 0.2 GB free on a 4 GB server without swap: add the swap first (section 1).
 Database migrations run by themselves at start. If one fails, the panel does not start and
 the last lines of its log say why. To go back: put the previous number in `EDABLO_VERSION`
 in `.env`, unpack the files of that version (the `tar` command below, after
-`docker compose pull`), and restore the backup made before the update (a migrated
+`sudo docker compose pull`), and restore the backup made before the update (a migrated
 database is not usable by an older version).
 
 When a release changes the files of this folder (the CHANGELOG says so), unpack them
-again. They also travel inside the image, so after `docker compose pull`, in this folder:
+again. They also travel inside the image, so after `sudo docker compose pull`, in this folder:
 
-    docker compose run --rm --no-deps -T --entrypoint tar panel \
+    sudo docker compose run --rm --no-deps -T --entrypoint tar panel \
       -C /app/selfhosted -cf - . | tar -xf -
 
 It never touches `.env` or your backups; it does overwrite a `Caddyfile` or compose file
 you edited. New settings are described in `.env.example`.
 
 **An installation from before the panel had its own database role** (before 1.0.0) needs
-the new files of this folder: unpack them as above, then `docker compose up -d`. The service
+the new files of this folder: unpack them as above, then `sudo docker compose up -d`. The service
 `db-setup` creates the role `edablo_panel` and hands the panel's own schemas over to it
-(`docker compose logs db-setup` says how many objects); the panel then connects as that role.
+(`sudo docker compose logs db-setup` says how many objects); the panel then connects as that role.
 Nothing in `.env` changes. An image older than this cannot run with the new files.
 
 **The image and the files of this folder travel separately**, so one can be newer than
@@ -336,7 +372,7 @@ once). A backup that fails, for example on a full disk, is removed, and the scri
 `THE BACKUP FAILED` and ends with an error code. So a folder with a date as its name is
 always a whole backup. The same happens when you stop the script or lose the SSH connection.
 Only a backup killed outright (`kill -9`, a power cut) can leave a `.partial` folder; a backup
-made more than 12 hours later removes it, and `docker compose up -d` starts the services again.
+made more than 12 hours later removes it, and `sudo docker compose up -d` starts the services again.
 
 **Encrypt them.** A backup contains your secrets and all your data. `./backup.sh --new-key
 edablo-backup-key.txt` makes a key pair: the public key goes into `.env` as
@@ -349,8 +385,9 @@ protects nothing. From then on every part is encrypted before it reaches the dis
 copy back to check it, so test a restore now and then. To stop encrypting, delete the line
 from `.env`.
 
-**Every night.** Run `./backup.sh --nightly 03:00` as a user who may run Docker. It adds one
-line to that user's `crontab`; run it again to change the hour, or with `off` to stop. The 14
+**Every night.** Run `./backup.sh --nightly 03:00`. It adds one line to the `crontab` of root, or
+to yours when your user may use Docker without `sudo`. Root then runs the files of this folder
+every night, so let nobody else change them. Run it again to change the hour, or with `off` to stop. The 14
 newest backups in `backups/` stay (`--nightly 03:00 --keep 30` for another number), and only
 folders named by the script are ever deleted. What happened is in `backups/backup.log`: look
 there a day later, and now and then after that.
@@ -421,8 +458,8 @@ Everything entered in the database since the copy was taken is lost.
 
 1. Find the file, and take it out of the volume:
 
-       docker compose run --rm --no-deps -T --entrypoint ls panel -l /data/backups
-       docker compose run --rm --no-deps -T --entrypoint cat panel \
+       sudo docker compose run --rm --no-deps -T --entrypoint ls panel -l /data/backups
+       sudo docker compose run --rm --no-deps -T --entrypoint cat panel \
          /data/backups/before-many-companies-20270101-030000.dump > before.dump
 
 2. Keep what you have now: `./backup.sh`.
@@ -430,20 +467,20 @@ Everything entered in the database since the copy was taken is lost.
    switches again.
 4. Replace the database:
 
-       docker compose stop panel jobs baserow
-       docker compose exec -T postgres dropdb -U baserow --force --if-exists baserow
-       docker compose exec -T postgres createdb -U baserow -O baserow baserow
-       docker compose exec -T postgres pg_restore -U baserow -d baserow --exit-on-error < before.dump
-       docker compose up -d
+       sudo docker compose stop panel jobs baserow
+       sudo docker compose exec -T postgres dropdb -U baserow --force --if-exists baserow
+       sudo docker compose exec -T postgres createdb -U baserow -O baserow baserow
+       sudo docker compose exec -T postgres pg_restore -U baserow -d baserow --exit-on-error < before.dump
+       sudo docker compose up -d
 
-5. Wait for `installation ready` in `docker compose logs -f panel`, then sign in at the
+5. Wait for `installation ready` in `sudo docker compose logs -f panel`, then sign in at the
    address you used before the switch.
 
 `before.dump` holds all your data and the password hashes: delete it, or store it as you
 store backups.
 
 **On another server** the database copy needs the `.env` of this installation (copy it
-there before the first `docker compose up -d`, instead of running `init-env.sh`), then do
+there before the first `sudo docker compose up -d`, instead of running `init-env.sh`), then do
 steps 4 and 5. Uploaded files and pages do not come with it; to move a whole installation
 use `./backup.sh` and `./restore.sh`.
 
@@ -471,7 +508,7 @@ addresses for n8n in **Workspace → Integrations**. Step by step, with examples
 | Error tracking (GlitchTip, Sentry) | `GLITCHTIP_BACKEND_DSN` | errors only in the log |
 
 **E-mail** needs no other program: enter your mail server in `.env`, run
-`docker compose up -d` and press **Send test email** in Workspace → Integrations.
+`sudo docker compose up -d` and press **Send test email** in Workspace → Integrations.
 
     EDABLO_SMTP_HOST=smtp.example.com
     EDABLO_SMTP_PORT=587
@@ -486,7 +523,7 @@ Gmail and Microsoft 365 are described in
 table webhooks need a public `https` address; table webhooks cannot point at a private
 network. A token for another program, shown once:
 
-    docker compose exec panel edablo api-token n8n
+    sudo docker compose exec panel edablo api-token n8n
 
 **What leaves your server.** With no settings at all the panel still uses these public
 servers. They are free, limit how much you may ask and promise nothing:
@@ -698,14 +735,14 @@ are downloaded, STEP files up to 20 MB open in the browser and larger ones are d
 To switch them on, add the names to `COMPOSE_PROFILES` in `.env`, keep what is there, and start:
 
     COMPOSE_PROFILES=pdf,office,cad
-    docker compose up -d
+    sudo docker compose up -d
 
 **Workspace → Integrations** shows both and tests them. Models prepared earlier open also after
 `cad` is switched off. To switch one off, take its name out and run:
 
-    docker compose --profile office rm -sf office office-gate      # or
-    docker compose --profile cad rm -sf cad cad-gate
-    docker compose up -d
+    sudo docker compose --profile office rm -sf office office-gate      # or
+    sudo docker compose --profile cad rm -sf cad cad-gate
+    sudo docker compose up -d
 
 - **Large models** are converted one at a time, once each; the next person gets the model at
   once. Memory depends on the model: a file of 76 MB took 1 GB and one and a half minutes, one of
@@ -733,7 +770,7 @@ To switch them on, add the names to `COMPOSE_PROFILES` in `.env`, keep what is t
 the history and snapshots can bring it back. This shows how many stored files nothing uses any
 more, and their size. This command deletes nothing and shows no file names:
 
-    docker compose exec panel edablo unused-files --record
+    sudo docker compose exec panel edablo unused-files --record
 
 `--record` notes the day a file was first seen unused. A file counts as unused for good after 12
 months, as long as the history is kept. Only the dates show that, so run the command now and then, for
@@ -741,7 +778,7 @@ example once a month. If one place cannot be searched, there is no list at all.
 
 To remove the files that are ready, make a backup, then run this at a terminal on the server:
 
-    docker compose run --rm clean-up
+    sudo docker compose run --rm clean-up
 
 It shows the number of files and their size and asks you to type the number back. Anything else
 stops it. It removes only files that nothing has used for 12 months and that were uploaded more
@@ -753,7 +790,7 @@ files in S3.
 Do not delete files from the volume by hand: all companies share them, and the same file can be
 in many records.
 
-**Version.** `EDABLO_VERSION=stable` follows releases: `docker compose pull` brings whatever is
+**Version.** `EDABLO_VERSION=stable` follows releases: `sudo docker compose pull` brings whatever is
 newest that day. A number such as `1.0.0` stays put until you change it. Once people work in the
 installation every day, set the number: an update then happens when you decide, after a backup,
 and a restore on a new server gets the same version.
@@ -784,7 +821,7 @@ tested with this release: Postgres `17.12`, Baserow `2.4.1`, Gotenberg `8.40.0`,
 says so. To move one yourself, back up first, then set it in `.env` and restart:
 
     POSTGRES_IMAGE=postgres:17.13
-    docker compose pull && docker compose up -d
+    sudo docker compose pull && sudo docker compose up -d
 
 Stay within the same major version of Postgres (17.x): a newer major needs a dump and a
 restore, not a new image. Set an older one back the same way. `GOTENBERG_IMAGE`,
@@ -799,9 +836,9 @@ does not need them: the panel puts pictures and fonts into the page before sendi
 sorted **Join text** rollups). One
 command builds Baserow with them on your server:
 
-    docker build -t baserow-edablo:2.4.1-p4 baserow-patch
+    sudo docker build -t baserow-edablo:2.4.1-p4 baserow-patch
 
-then set `BASEROW_IMAGE=baserow-edablo:2.4.1-p4` in `.env` and run `docker compose up -d`.
+then set `BASEROW_IMAGE=baserow-edablo:2.4.1-p4` in `.env` and run `sudo docker compose up -d`.
 Details and how to go back: [`baserow-patch/README.md`](baserow-patch/README.md).
 
 **Not included:** n8n. Recovery from inside the panel is off until you switch it on
@@ -849,7 +886,7 @@ commercial licence: **contact@edablo.com**.
    | `EDABLO_FIRST_CUSTOMER_NAME`, `_SUBDOMAIN`, `_EMAIL` | optional: the first company, made by the first start |
 
 3. DNS: point `example.com` **and** `*.example.com` at the server.
-4. `docker compose up -d`, wait for `installation ready`, open `EDABLO_PUBLIC_URL` and sign
+4. `sudo docker compose up -d`, wait for `installation ready`, open `EDABLO_PUBLIC_URL` and sign
    in. You are in the operator's panel.
 
 The included Caddy obtains the certificate of a company's address the first time somebody
@@ -884,7 +921,7 @@ An installation that started with one company can become one for many. The compa
 becomes the first of them and keeps everything: data, users, passwords, pages, files.
 
 1. Set `EDABLO_DOMAIN` (and DNS for `*.<domain>`) if you have not yet, and
-   `docker compose up -d`.
+   `sudo docker compose up -d`.
 2. **Back up: `./backup.sh`**, and copy the backup off the server. There is no switch back
    in the panel; a backup is the way back.
 3. Sign in as the owner and open **Settings → About → Installation → Switch to many
@@ -915,23 +952,23 @@ with one company). The switch is recorded in the database: setting
 
 ## 10. When something is wrong
 
-    docker compose ps
-    docker compose logs --tail 100 panel baserow
-    docker compose exec panel edablo check     # state of the installation; changes nothing
+    sudo docker compose ps
+    sudo docker compose logs --tail 100 panel baserow
+    sudo docker compose exec panel edablo check     # state of the installation; changes nothing
 
-- The panel restarts every minute: the last lines of `docker compose logs panel` name the
+- The panel restarts every minute: the last lines of `sudo docker compose logs panel` name the
   setting to fix.
 - `installation ready` but sign-in does not stick: you are on plain HTTP (section 3).
 - The only owner lost the phone with the two-factor codes and the recovery codes:
-  `docker compose exec panel edablo reset-2fa owner@example.com`. The password stays.
+  `sudo docker compose exec panel edablo reset-2fa owner@example.com`. The password stays.
 - The rule "Require two-factor sign-in" stops people and no owner can switch it off: set
-  `EDABLO_TWOFA_RULE=off` in `.env` and run `docker compose up -d`. Remove the line afterwards.
+  `EDABLO_TWOFA_RULE=off` in `.env` and run `sudo docker compose up -d`. Remove the line afterwards.
 - Slow or killed containers: not enough memory; see section 1.
-- `docker compose up -d` stops with `service "db-setup" didn't complete successfully`, or the
+- `sudo docker compose up -d` stops with `service "db-setup" didn't complete successfully`, or the
   panel's log says `password authentication failed for user "edablo_panel"` or that
-  `PG_PASS_FILE` is missing: look at `docker compose logs db-setup`. It needs `PG_PASS` in `.env`
+  `PG_PASS_FILE` is missing: look at `sudo docker compose logs db-setup`. It needs `PG_PASS` in `.env`
   to be the database's password (it is set once; changing it in `.env` later does not change
-  the database). Run `docker compose up -d` again after fixing it.
+  the database). Run `sudo docker compose up -d` again after fixing it.
 
 ## 11. Support
 

@@ -21,6 +21,7 @@
 # estimate fits, runs in a container that cannot take more than its limit, and is the first
 # process the system stops when memory runs out. The running map is replaced only after the
 # new one has answered a question. README, "Your own route server".
+# When your user may not use Docker, it asks for your sudo password and goes on as root.
 set -euo pipefail
 export LC_ALL=C
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
@@ -28,7 +29,7 @@ MIRROR=${GEOFABRIK_URL:-https://download.geofabrik.de}
 MIRROR=${MIRROR%/}
 # Joining several areas needs osmium, which the OSRM image does not carry. It is built once
 # into a local image from a pinned Debian (the only step with network), and the join itself
-# then runs as you, without network.
+# then runs as the owner of this folder, without network.
 MERGE_BASE=debian:13.8-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979
 MERGE_IMAGE=edablo-osmium:13.8
 NAME=edablo-routes-build
@@ -50,6 +51,8 @@ fetch() { curl --proto "$scheme" --proto-redir "$scheme" "$@"; }
 
 # shellcheck source=env-read.sh
 . "$here/env-read.sh"
+case ${1:-} in build|import|on|off) with_docker bash "${BASH_SOURCE[0]}" "$@" ;; esac
+mine() { ( cd "$here" && own "$@" ); }   # files made as root go to the owner of this folder
 env_value() {   # NAME's value in .env, read as docker compose reads it; empty when not set
   local v rc=0
   [ -f "$here/.env" ] || return 0
@@ -177,6 +180,7 @@ step() {   # step <title> <image> <command...>: one part of the build, with prog
   local title=$1 img=$2 start state code oom used ram
   shift 2
   start=$SECONDS
+  mine "$root/new"
   say "== $title"
   cleanup
   docker run -d --name "$NAME" --network "$net" --user "$user" \
@@ -251,6 +255,7 @@ lock() {   # one ./routes.sh at a time changes the map and .env; what it leaves 
   need_tools flock
   mkdir -p "$root"
   exec 9>"$root/.lock"
+  mine "$root"
   flock -n 9 || die "Another ./routes.sh is working in this folder."
   trap cleanup EXIT
   trap 'exit 1' INT TERM HUP
@@ -265,6 +270,7 @@ put_env() {   # put_env NAME value; called with the lock held, whose trap remove
     { print }
     END { if (!done) print n "=" v }' "$here/.env" >"$env_tmp"
   chmod --reference="$here/.env" "$env_tmp"
+  mine "$env_tmp"
   mv "$env_tmp" "$here/.env"
   env_tmp=
 }
@@ -279,6 +285,7 @@ install_map() {   # new/ becomes map/; the previous map is kept until the switch
   rm -rf "$root/previous"
   if [ -d "$root/map" ]; then mv "$root/map" "$root/previous"; fi
   mv "$root/new" "$root/map"
+  mine "$root"
 }
 
 switch_on() {
@@ -300,7 +307,7 @@ switch_on() {
     say "Your own route server is on. Check: Workspace > Integrations > Driving routes > Test."
   else
     rm -rf "$root/previous"
-    say "Set in .env. Your own route server starts with: docker compose up -d"
+    say "Set in .env. Your own route server starts with: $D compose up -d"
   fi
 }
 
@@ -321,7 +328,9 @@ start_work() {   # a fresh new/ and log
   lock
   rm -rf "$root/new"; mkdir -p "$root/new"
   log="$root/build.log"; : >"$log"
-  user="$(id -u):$(id -g)"
+  # The containers of the build run as the owner of this folder, also when sudo started this.
+  user=$(id -u):$(id -g)
+  [ "$(id -u)" != 0 ] || user=$(stat -c %u:%g "$here")
 }
 
 cmd_check() {

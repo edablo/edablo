@@ -147,21 +147,21 @@ def _test_pdf(current):
     from . import pdf_gotenberg
     if pdf_gotenberg.is_available():
         return True, "The PDF service works."
-    return False, "The PDF service does not answer. Is the gotenberg container running? (docker compose ps)"
+    return False, "The PDF service does not answer. Is the gotenberg container running? (sudo docker compose ps)"
 
 
 def _test_office(current):
     from . import office_convert
     if office_convert.is_available():
         return True, "The Office preview service works."
-    return False, "The Office preview service does not answer. Are the containers office and office-gate running? (docker compose ps)"
+    return False, "The Office preview service does not answer. Are the containers office and office-gate running? (sudo docker compose ps)"
 
 
 def _test_cad(current):
     from . import cad_derivative
     if cad_derivative.worker_alive():
         return True, "The converter of large 3D models works."
-    return False, "The converter of large 3D models does not answer. Is the cad container running? (docker compose ps)"
+    return False, "The converter of large 3D models does not answer. Is the cad container running? (sudo docker compose ps)"
 
 
 TESTS = {"satellite": _test_satellite, "geocoding": _test_geocoding, "routing": _test_routing,

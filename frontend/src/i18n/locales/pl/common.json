@@ -131,6 +131,14 @@
     "resetDefault": "Przywróć domyślne"
   },
   "errors": {
+    "copy_restore_busy": "Trwa już przywracanie kopii.",
+    "copy_restore_missing": "To przywracanie nie istnieje.",
+    "copy_restore_restarted": "Serwer uruchomił się ponownie w trakcie przywracania, więc zostało ono cofnięte. Zacznij od nowa.",
+    "copy_restore_restarted_check": "Serwer uruchomił się ponownie w trakcie sprawdzania. Zacznij od nowa.",
+    "copy_restore_no_backup": "Kopia obecnego stanu jest niepełna, więc niczego nie przywrócono. Spróbuj ponownie.",
+    "copy_restore_failed": "Przywracanie nie powiodło się ({{kind}}).",
+    "copy_restore_unchanged": "Nic nie zostało zmienione.",
+    "copy_restore_leftover": "Nie wszystko udało się usunąć: {{what}}",
     "maintenance_on": "Trwa planowana konserwacja: zapisywanie jest wstrzymane na kilka minut. Ta zmiana nie została zapisana - spróbuj ponownie za chwilę.",
     "required": "To pole jest wymagane i nie może być puste.",
     "not_a_number": "Musi być liczbą.",
@@ -690,7 +698,7 @@
   },
   "update": {
     "available": "Dostępna jest nowa wersja edablo {{version}}.",
-    "how": "Przeczytaj CHANGELOG, zrób kopię zapasową, potem uruchom: docker compose pull && docker compose up -d",
+    "how": "Przeczytaj CHANGELOG, zrób kopię zapasową, potem uruchom: sudo docker compose pull && sudo docker compose up -d",
     "dismiss": "Ukryj do następnej wersji"
   },
   "connection": {

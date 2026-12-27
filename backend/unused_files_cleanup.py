@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """T2616 -- remove stored files nothing uses. Somebody's OWN installation only.
 
-    docker compose run --rm clean-up          (= edablo unused-files --clean-up)
+    sudo docker compose run --rm clean-up          (= edablo unused-files --clean-up)
 
 The second step of unused_files.py, asked for by the maintainer on 2026-12-25: a command on the
 server, not a button. It removes only files that are `ready` there: used nowhere for a whole
@@ -50,13 +50,13 @@ def gate(seen):
         raise Refused("this command exists only on somebody's own installation")
     media = (os.environ.get("EDABLO_MEDIA_DIR") or "").strip()
     if not media:
-        raise Refused("run it on the server as:  docker compose run --rm clean-up")
+        raise Refused("run it on the server as:  sudo docker compose run --rm clean-up")
     if not os.path.isdir(os.path.join(media, "user_files")):
         raise Refused("there are no uploaded files in %s (are they kept in S3?)" % media)
     if not (sys.stdin.isatty() and sys.stdout.isatty()):
         raise Refused("it asks a question, so it needs a terminal")
     if not seen:
-        raise Refused("no dates yet. Run  docker compose exec panel edablo unused-files --record  now and then; "
+        raise Refused("no dates yet. Run  sudo docker compose exec panel edablo unused-files --record  now and then; "
                       "a file is ready %d months after it was first seen unused" % uf.PURGE_AFTER_MONTHS)
     return media
 

@@ -74,7 +74,7 @@ Potrzebujesz komputera, który działa w nocy, na przykład serwera z edablo, z 
 2. **Token tego konta**, na serwerze:
 
    ```
-   docker compose exec panel edablo api-token learning learning@example.com
+   sudo docker compose exec panel edablo api-token learning learning@example.com
    ```
 
 3. **Ustawienia.** W folderze skryptu:

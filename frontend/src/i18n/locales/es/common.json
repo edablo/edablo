@@ -123,6 +123,14 @@
     "resetDefault": "Restablecer valores predeterminados"
   },
   "errors": {
+    "copy_restore_busy": "Ya se está restaurando una copia.",
+    "copy_restore_missing": "Esta restauración no existe.",
+    "copy_restore_restarted": "El servidor se reinició durante la restauración, por lo que se deshizo. Empieza de nuevo.",
+    "copy_restore_restarted_check": "El servidor se reinició durante la comprobación. Empieza de nuevo.",
+    "copy_restore_no_backup": "La copia del estado actual no está completa, por lo que no se ha restaurado nada. Inténtalo de nuevo.",
+    "copy_restore_failed": "La restauración no ha funcionado ({{kind}}).",
+    "copy_restore_unchanged": "No se ha cambiado nada.",
+    "copy_restore_leftover": "No se ha podido eliminar todo: {{what}}",
     "maintenance_on": "Mantenimiento programado: el guardado está en pausa unos minutos. Este cambio no se guardó - inténtalo de nuevo en breve.",
     "required": "Este campo es obligatorio y no puede estar vacío.",
     "not_a_number": "Debe ser un número.",
@@ -662,7 +670,7 @@
   },
   "update": {
     "available": "edablo {{version}} ya está disponible.",
-    "how": "Lea el CHANGELOG, haga una copia de seguridad y ejecute: docker compose pull && docker compose up -d",
+    "how": "Lea el CHANGELOG, haga una copia de seguridad y ejecute: sudo docker compose pull && sudo docker compose up -d",
     "dismiss": "Ocultar hasta la próxima versión"
   },
   "connection": {

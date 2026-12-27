@@ -40,7 +40,7 @@ _HISTORY_FRESH_SEC = 150          # "to now": the worker said so at most this lo
 
 _NOT_RUNNING = ("The recovery service is not running on this server. Start it in the "
                 "installation folder with ./recovery.sh nightly, or look at its log: "
-                "docker compose logs recovery. If that folder has no recovery.sh, its files "
+                "sudo docker compose logs recovery. If that folder has no recovery.sh, its files "
                 "are older than the edablo image: unpack the files of this version "
                 "(README, section 6 \"Update\")")
 
@@ -218,7 +218,7 @@ def _stalled_sentence(w):
     upto = (" Minutes up to {} can still be opened.".format(
         datetime.fromtimestamp(w["h_to"], tz=timezone.utc).strftime("%Y-%m-%d %H:%M UTC"))
         if w["h_to"] and w["h_from"] and w["h_to"] > w["h_from"] else "")
-    why = w["h_error"] or "the recovery service does not say why (docker compose logs recovery)"
+    why = w["h_error"] or "the recovery service does not say why (sudo docker compose logs recovery)"
     return ("The record of changes stands still: {}.{} The live database is not affected, "
             "and the nightly backups go on.".format(why.rstrip("."), upto))
 
@@ -234,7 +234,7 @@ def window():
     if w["level"] != MINUTE:
         return {"available": False, "pending": True,
                 "reason": "The recovery service still runs at the level of the nightly backups. "
-                          "Run in the installation folder: docker compose up -d"}
+                          "Run in the installation folder: sudo docker compose up -d"}
     if not w["h_from"]:
         return {"available": False, "pending": True,
                 "reason": ("The first base copy is not made yet"

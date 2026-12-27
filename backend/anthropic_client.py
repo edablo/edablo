@@ -138,7 +138,7 @@ def is_configured():
 # neither. The front shows the server's sentence as-is (friendlyError).
 NO_KEY_SINGLE_STATUS = 409
 NO_KEY_SINGLE = ("AI is not set up in this installation. The installation administrator "
-                 "adds ANTHROPIC_API_KEY to the .env file and runs: docker compose up -d")
+                 "adds ANTHROPIC_API_KEY to the .env file and runs: sudo docker compose up -d")
 
 
 def no_key_error():

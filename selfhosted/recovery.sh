@@ -14,6 +14,8 @@
 #   ./recovery.sh off           switch it off; the copies made so far stay on the disk
 #   ./recovery.sh off --delete  switch it off and delete the copies
 #
+# When your user may not use Docker, it asks for your sudo password and goes on as root.
+#
 # Off is the default, and off means nothing runs and nothing is stored. Switched on, one
 # more service runs (`recovery`), with a memory limit, and the copies take disk: one night
 # is roughly a fifth of the database, seven nights stay (EDABLO_RECOVERY_KEEP in .env), and
@@ -25,11 +27,12 @@
 # This is not the backup of the server: the copies lie on the same disk as the database.
 # Keep making ./backup.sh and send that folder elsewhere. README, "Recovery in the panel".
 set -eu
+. "$(dirname "$0")/env-read.sh"
+with_docker sh "$0" "$@"
 say() { printf '%s\n' "$*"; }
 usage() { say "Usage: ./recovery.sh [nightly | minute [--yes] | now | off [--delete]]"; exit 1; }
 cd "$(dirname "$0")"
 [ -f .env ] || { say "No .env here: run this inside the installation folder."; exit 1; }
-. ./env-read.sh
 
 value() { rc=0; v=$(env_get "$1") || rc=$?; [ "$rc" != 2 ] || { say "$1 cannot be read from .env (see above)."; exit 1; }; printf '%s' "$v"; }
 put_env() {   # put_env NAME value: replaces the line, or adds it
@@ -39,6 +42,7 @@ put_env() {   # put_env NAME value: replaces the line, or adds it
     { print }
     END { if (!done) print n "=" v }' .env > "$tmp" || { rm -f "$tmp"; exit 1; }
   chmod --reference=.env "$tmp" 2>/dev/null || chmod 600 "$tmp"
+  own "$tmp"
   mv "$tmp" .env
 }
 profiles() {   # COMPOSE_PROFILES without `recovery`
@@ -65,7 +69,7 @@ fits() {   # fits nightly|minute: do the image and the files of this folder both
   if [ "$rc" != 0 ]; then
     say "The edablo image of this installation ($(value EDABLO_IMAGE):$(value EDABLO_VERSION)) is older than the files"
     say "of this folder and has no Recovery at the level \"$1\" in the panel. Update the image first:"
-    say "    docker compose pull && docker compose up -d"
+    say "    $D compose pull && $D compose up -d"
     say "(with a number in EDABLO_VERSION, put the new number there first; README, section 6"
     say "\"Update\"), then run this again. Nothing was changed."
     exit 1
@@ -81,7 +85,7 @@ switch_on() {   # switch_on nightly|minute
     docker compose up -d
     return 0
   fi
-  say "Set in .env. Recovery starts with: docker compose up -d"
+  say "Set in .env. Recovery starts with: $D compose up -d"
   return 1
 }
 
@@ -91,9 +95,9 @@ case $cmd in
     [ $# -le 1 ] || usage
     say "Recovery in the panel: $(level)"
     [ "$(level)" != off ] || { say "Switch it on with: ./recovery.sh nightly   (or: ./recovery.sh minute)"; exit 0; }
-    running recovery || { say "The service is NOT running. Start it with: docker compose up -d"; exit 1; }
+    running recovery || { say "The service is NOT running. Start it with: $D compose up -d"; exit 1; }
     row=$(sql "SELECT (SELECT count(*) FROM panel.recovery_points), used_bytes, free_bytes, db_bytes, COALESCE(backup_error, ''), EXTRACT(epoch FROM now() - beat_at)::int, backup_at, keep_nights FROM panel.recovery_worker WHERE id = 1") || row=''
-    [ -n "$row" ] || { say "The service has not reported yet. Its log: docker compose logs recovery"; exit 0; }
+    [ -n "$row" ] || { say "The service has not reported yet. Its log: $D compose logs recovery"; exit 0; }
     IFS='|' read -r n used free db err age at keep <<EOF
 $row
 EOF
@@ -114,7 +118,7 @@ EOF
         say "THE RECORD OF CHANGES STANDS STILL: ${herr:-the service does not report it}"
       fi
     fi
-    [ "${age:-0}" -le 120 ] || say "The service has been silent for $age seconds. Its log: docker compose logs recovery"
+    [ "${age:-0}" -le 120 ] || say "The service has been silent for $age seconds. Its log: $D compose logs recovery"
     ;;
   nightly)
     [ $# -eq 1 ] || usage
@@ -211,7 +215,7 @@ EOF
       project=$(docker compose config --format json 2>/dev/null | sed -n 's/^  "name": "\(.*\)",\{0,1\}$/\1/p' | head -1)
       docker volume rm "${project:-edablo}_recovery_data" >/dev/null 2>&1 \
         && say "Recovery is off and its copies are deleted." \
-        || say "Recovery is off. The copies could not be deleted (docker volume rm ${project:-edablo}_recovery_data)."
+        || say "Recovery is off. The copies could not be deleted ($D volume rm ${project:-edablo}_recovery_data)."
     else
       say "Recovery is off. The copies stay on the disk; delete them with: ./recovery.sh off --delete"
     fi

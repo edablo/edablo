@@ -123,6 +123,14 @@
     "resetDefault": "Ripristina predefiniti"
   },
   "errors": {
+    "copy_restore_busy": "È già in corso il ripristino di una copia.",
+    "copy_restore_missing": "Questo ripristino non esiste.",
+    "copy_restore_restarted": "Il server è stato riavviato durante il ripristino, che è stato quindi annullato. Ricomincia.",
+    "copy_restore_restarted_check": "Il server è stato riavviato durante il controllo. Ricomincia.",
+    "copy_restore_no_backup": "La copia dello stato attuale non è completa, quindi non è stato ripristinato nulla. Riprova.",
+    "copy_restore_failed": "Il ripristino non è riuscito ({{kind}}).",
+    "copy_restore_unchanged": "Non è stato modificato nulla.",
+    "copy_restore_leftover": "Non è stato possibile rimuovere tutto: {{what}}",
     "maintenance_on": "Manutenzione programmata: il salvataggio è sospeso per qualche minuto. Questa modifica non è stata salvata - riprova tra poco.",
     "required": "Questo campo è obbligatorio e non può essere vuoto.",
     "not_a_number": "Deve essere un numero.",
@@ -662,7 +670,7 @@
   },
   "update": {
     "available": "È disponibile edablo {{version}}.",
-    "how": "Leggete il CHANGELOG, fate un backup, poi eseguite: docker compose pull && docker compose up -d",
+    "how": "Leggete il CHANGELOG, fate un backup, poi eseguite: sudo docker compose pull && sudo docker compose up -d",
     "dismiss": "Nascondi fino alla prossima versione"
   },
   "connection": {

@@ -9,6 +9,8 @@
 #   ./restore.sh --undo                           goes back to what the last restore replaced
 #   ./restore.sh --forget                         deletes what the last restore replaced
 #
+# When your user may not use Docker, it asks for your sudo password and goes on as root.
+#
 # Works on the same server and on a new one (install Docker, get the
 # installation files, copy the backup folder, run this: README.md, section 7).
 #
@@ -24,6 +26,8 @@
 #   4. the replaced data stays, out of the way, until  ./restore.sh --forget  (it takes
 #      disk space).  ./restore.sh --undo  puts it back.
 set -eu
+. "$(dirname "$0")/env-read.sh"
+with_docker sh "$0" "$@"
 yes=0 mode=restore keyfile=
 while [ $# -gt 0 ]; do
   case $1 in
@@ -43,7 +47,6 @@ else
   [ $# -eq 0 ] || { echo "Usage: ./restore.sh --undo | --forget"; exit 1; }
 fi
 cd "$(dirname "$0")"
-. ./env-read.sh
 one_at_a_time
 
 NEW_DB=baserow_restore_new      # the backup, while it is being loaded
@@ -250,7 +253,7 @@ on_exit() {
       [ "$env_created" = 0 ] || rm -f .env
       if [ -f .env ]; then docker compose up -d; fi
       say "Nothing changed: the installation runs again with its old data."
-      say "The lines above say why. A full disk is a common cause: df -h, docker system df." ;;
+      say "The lines above say why. A full disk is a common cause: df -h, $D system df." ;;
     swap)
       say "The restore failed while switching to the backup (code $rc). Turning back ..."
       turn_back
@@ -267,11 +270,11 @@ on_exit() {
         say "Turning back did not finish. Nothing has been deleted; this is still set aside:"
         say "$left"
         say "The services stay stopped. Run ./restore.sh --undo to put it back,"
-        say "then docker compose up -d if it does not start them."
+        say "then $D compose up -d if it does not start them."
       fi ;;
     started)
       say "The backup is in place, but the installation did not start (code $rc)."
-      say "Look at: docker compose logs panel. To go back to the data before: ./restore.sh --undo" ;;
+      say "Look at: $D compose logs panel. To go back to the data before: ./restore.sh --undo" ;;
     undo)
       say "--undo did not finish (code $rc). Nothing has been deleted; run it again." ;;
     forget)
@@ -312,7 +315,7 @@ if [ "$mode" = undo ]; then
   turn_back
   docker compose up -d
   phase=done
-  say "Back to the data from before the restore. The panel is starting: docker compose logs -f panel"
+  say "Back to the data from before the restore. The panel is starting: $D compose logs -f panel"
   exit 0
 fi
 
@@ -360,7 +363,7 @@ if [ -z "$ext" ] && command -v gzip >/dev/null; then
 fi
 if [ ! -f .env ]; then
   # A new server: there is no installation to protect yet, and compose needs a .env.
-  cp "$work/env" .env; chmod 600 .env; env_created=1
+  cp "$work/env" .env; chmod 600 .env; own .env; env_created=1
 fi
 docker compose up -d --wait postgres </dev/null
 list=$(open_part db.dump 2>/dev/null | pg pg_restore --list 2>&1) \
@@ -419,6 +422,7 @@ if [ "$env_created" = 0 ]; then
   cp -p .env .env.before-restore; chmod 600 .env.before-restore
   cp "$work/env" .env.new; chmod 600 .env.new
   keep_code .env .env.new
+  own .env.new
   mv .env.new .env
 fi
 # The password of the database volume may differ from the restored .env.
@@ -427,6 +431,6 @@ did_pw=1; set_password "$new_pw"
 phase=started
 docker compose up -d
 phase=done
-say "Restored. The panel is starting: docker compose logs -f panel  until \"installation ready\"."
+say "Restored. The panel is starting: $D compose logs -f panel  until \"installation ready\"."
 say "The data it replaced is kept: ./restore.sh --undo puts it back,"
 say "./restore.sh --forget deletes it (it takes as much space as before)."

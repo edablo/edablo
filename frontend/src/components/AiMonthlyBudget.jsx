@@ -37,7 +37,7 @@ export default function AiMonthlyBudget() {
           <p className="text-xs text-fg-2">
             This installation has no Anthropic API key, so AI features are unavailable. The
             installation administrator adds <code>ANTHROPIC_API_KEY</code> to the <code>.env</code> file
-            and runs <code>docker compose up -d</code>. Everything else in the panel works without it.
+            and runs <code>sudo docker compose up -d</code>. Everything else in the panel works without it.
           </p>
         </div>
       )}

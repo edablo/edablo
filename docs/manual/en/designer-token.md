@@ -28,13 +28,13 @@ The owner switches on **AI features are available in this workspace** in **Works
 On the server, in the installation folder:
 
 ```
-docker compose exec panel edablo designer-token create claude-build
+sudo docker compose exec panel edablo designer-token create claude-build
 ```
 
 `claude-build` is a name you choose. Without an e-mail address the token acts as the administrator from `.env`. For another owner, and for 30 days:
 
 ```
-docker compose exec panel edablo designer-token create claude-build anna@example.com --days 30
+sudo docker compose exec panel edablo designer-token create claude-build anna@example.com --days 30
 ```
 
 The token starts with `edpat_` and is shown once. Only its fingerprint is stored, so nobody can show it again. Give it to the MCP server as its token and set the kind to designer:
@@ -49,7 +49,7 @@ On an installation with many companies add `--company <name in its address>`.
 ## See the tokens
 
 ```
-docker compose exec panel edablo designer-token list
+sudo docker compose exec panel edablo designer-token list
 ```
 
 Each line shows the id, the state (`active`, `expired`, `revoked`), the person, the end date, when it was last used and the name. The token itself is never shown.
@@ -61,7 +61,7 @@ The owner sees the same tokens in **Workspace → API access**, under **Personal
 Either on the server, with the id from the list:
 
 ```
-docker compose exec panel edablo designer-token revoke 1a2b3c4d5e6f
+sudo docker compose exec panel edablo designer-token revoke 1a2b3c4d5e6f
 ```
 
 or in the panel: **Workspace → API access → Personal tokens → Revoke**.

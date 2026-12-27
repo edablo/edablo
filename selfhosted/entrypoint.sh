@@ -25,7 +25,7 @@ if [ -n "${PG_PASS_FILE:-}" ]; then
     PG_PASS=$(cat "$PG_PASS_FILE"); export PG_PASS
   elif [ "${1:-serve}" != healthcheck ] && [ "${1:-}" != mcp ]; then
     echo "[edablo] the database password $PG_PASS_FILE is missing: the service db-setup makes it." >&2
-    echo "[edablo] Run  docker compose up -d  (it runs db-setup first), then look at  docker compose logs db-setup" >&2
+    echo "[edablo] Run  sudo docker compose up -d  (it runs db-setup first), then look at  sudo docker compose logs db-setup" >&2
   fi
 fi
 
@@ -87,7 +87,7 @@ serve() {
   # leave the panel down after a reboot of the host; this pause turns that restart from a
   # tight loop into one attempt a minute, so the reason stays readable.
   if [ "$rc" -ne 0 ]; then
-    echo "[edablo] stopped with code $rc; next attempt in ${EDABLO_RETRY_DELAY:-60}s (docker compose stop panel = no more attempts)"
+    echo "[edablo] stopped with code $rc; next attempt in ${EDABLO_RETRY_DELAY:-60}s (sudo docker compose stop panel = no more attempts)"
     pause "${EDABLO_RETRY_DELAY:-60}"
   fi
   exit "$rc"

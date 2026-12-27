@@ -175,7 +175,6 @@ check_disk() {
 
 # ── 2. Docker and the tools ──────────────────────────────────────────────────
 SUDO=""
-GROUP_ADDED=0
 need_root() {
   if [ "$(id -u)" = 0 ]; then SUDO=""
   elif has sudo; then SUDO="sudo"
@@ -259,13 +258,6 @@ then run this again. Or let this installer do it: EDABLO_INSTALL_PACKAGES=1"
       apt_q install docker-compose-plugin || die "Installing the Compose plugin failed."
     fi
     start_docker_service
-    if [ "$(id -u)" != 0 ]; then
-      # Membership of the group "docker" is as good as root on this server: it is what
-      # Docker's own post-install steps do, and it takes effect at the next sign-in.
-      $SUDO usermod -aG docker "$(id -un)" \
-        && GROUP_ADDED=1 \
-        && say "Added $(id -un) to the group docker (from your next sign-in docker works without sudo)."
-    fi
   fi
 }
 
@@ -296,7 +288,8 @@ start_docker_service() {
 # docker through sudo, without asking for a password (only to look)
 sudo_docker() { [ "$(id -u)" != 0 ] && has sudo && sudo -n docker "$@"; }
 
-# DOCKER is "docker", or "sudo docker" for a user who is not in the docker group yet.
+# DOCKER is "docker", or "sudo docker" for a user who may not use Docker. This installer never
+# puts anybody into the group docker: that is as good as root, so it only says how (T2656).
 find_docker() {
   step "Docker"
   has docker || die "Docker is not installed. On Ubuntu or Debian run this again and answer yes,
@@ -305,12 +298,9 @@ or follow https://docs.docker.com/engine/install/"
     DOCKER=docker
   elif [ "$(id -u)" != 0 ] && has sudo && sudo docker info >/dev/null 2>&1; then
     DOCKER="sudo docker"
-    if [ "$GROUP_ADDED" = 1 ]; then
-      say "Until you sign in again, docker needs sudo; this installer uses it."
-    else
-      say "Your user may not use Docker yet, so this installer uses sudo."
-      say "(sudo usermod -aG docker \$USER, then sign in again, removes the need.)"
-    fi
+    say "Docker needs root here, so this installer uses sudo, and so do the commands it prints."
+    say "Only if you want docker without sudo: sudo usermod -aG docker \$USER, then sign in again."
+    say "Whoever is in the group docker has full control of the server."
   else
     die "Docker is installed but does not answer (docker info failed). Is the service running?
     sudo systemctl start docker"
@@ -849,7 +839,8 @@ finish() {
     say "           cd $DIR && $DOCKER compose exec panel edablo admin-link"
   fi
   say ""
-  say "Folder:    $DIR   (back up with ./backup.sh, update: $DIR/README.md section 6)"
+  backup=./backup.sh; [ "$DOCKER" = docker ] || backup="sudo ./backup.sh"
+  say "Folder:    $DIR   (back up with $backup, update: $DIR/README.md section 6)"
   say "Manual:    https://docs.edablo.com"
 }
 

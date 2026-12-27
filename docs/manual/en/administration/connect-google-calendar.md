@@ -42,7 +42,7 @@ You need a [self-hosted edablo](../../../../selfhosted/README.md), your own n8n 
 **A token for n8n.** Run this on the server. The token is shown once and works with the rights of the person whose e-mail you write at the end. That person must be able to see and change all four fields. More in [API access](api-access.md#personal-tokens).
 
 ```
-docker compose exec panel edablo api-token "Google Calendar" office@example.com
+sudo docker compose exec panel edablo api-token "Google Calendar" office@example.com
 ```
 
 **A secret.** Make one up with `openssl rand -hex 32`. If your buttons call n8n already, take the `N8N_WEBHOOK_SECRET` from `.env`.

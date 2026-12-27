@@ -17,7 +17,7 @@ Open **Workspace → Integrations**. Only the owner can use it. It cannot be giv
 
 1. On the server, open the file `.env` in the installation folder. It is `~/edablo` after the installation with one command, or `selfhosted` in a copy of the repository.
 2. Fill in the setting named on the screen.
-3. Run `docker compose up -d`.
+3. Run `sudo docker compose up -d`.
 4. Open **Workspace → Integrations** and press **Test**.
 
 Keys stay in `.env`. The screen never shows them and you cannot type them there. The file `.env.example` describes every setting.
@@ -199,7 +199,7 @@ EDABLO_PUBLIC_URL=https://panel.example.com
    EDABLO_SMTP_FROM=edablo <panel@example.com>
    ```
 
-2. Run `docker compose up -d`.
+2. Run `sudo docker compose up -d`.
 3. Open **Workspace → Integrations** and press **Send test email** next to **Mail (SMTP)**. The message goes to your own address.
 
 | Setting | Meaning |
@@ -314,7 +314,7 @@ The part **Addresses for your n8n workflows** at the end of the Integrations scr
 1. On the server make a token. It acts as the owner, or as the person whose e-mail you add at the end:
 
    ```
-   docker compose exec panel edablo api-token n8n
+   sudo docker compose exec panel edablo api-token n8n
    ```
 
 2. The token is shown once. In n8n create a **Header Auth** credential: name `Authorization`, value `Bearer ` followed by the token.
@@ -357,7 +357,7 @@ The PDF service is part of the installation and is on by default. It is on when 
 Word, Excel, PowerPoint, OpenDocument and RTF files open in the panel as PDF and show a small picture in tables and cards. The service is part of the installation and is **off** by default.
 
 1. In `.env` add `office` to `COMPOSE_PROFILES` and keep the names that are there, for example `COMPOSE_PROFILES=pdf,https,office`.
-2. Run `docker compose up -d`.
+2. Run `sudo docker compose up -d`.
 3. Press **Test** at **Office previews**.
 
 It needs up to 1 GB of memory. It uses the same program image as PDF export, so with `pdf` switched on it takes no more disk; without it about 1.7 GB.
@@ -367,7 +367,7 @@ It needs up to 1 GB of memory. It uses the same program image as PDF export, so 
 STEP files larger than 20 MB, up to 600 MB, open in 3D. The server makes a lighter copy of each model once. The service is **off** by default; smaller STEP files open without it.
 
 1. In `.env` add `cad` to `COMPOSE_PROFILES` and keep the names that are there, for example `COMPOSE_PROFILES=pdf,https,cad`.
-2. Run `docker compose up -d`.
+2. Run `sudo docker compose up -d`.
 3. Press **Test** at **Large 3D models**.
 
 It needs about 1.4 GB of disk, and up to 5 GB for the finished models. Memory is used only while it converts, up to 2 GB. A server with 4 GB of memory needs 2 GB of swap first (the installer offers to add it; [by hand](../../../../selfhosted/README.md#1-server-requirements)); without it the whole server can stop answering. A model that needs more shows **The preview of this model could not be prepared**. If your server has more memory, raise the limit with `CAD_MEMORY` in `.env`: a model of 315 MB took 4 GB.
@@ -390,4 +390,4 @@ Server errors can go to your own [GlitchTip](https://glitchtip.com) or Sentry pr
 GLITCHTIP_BACKEND_DSN=your-dsn
 ```
 
-Without it, read the errors with `docker compose logs panel`.
+Without it, read the errors with `sudo docker compose logs panel`.

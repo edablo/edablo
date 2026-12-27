@@ -173,7 +173,7 @@ export default function IntegrationsPage() {
         <p className="text-sm text-fg-2">
           Outside services this installation can use. All are optional. Keys are set in the{' '}
           <span className="font-mono">.env</span> file on the server, followed by{' '}
-          <span className="font-mono">docker compose up -d</span>; this page never shows them.
+          <span className="font-mono">sudo docker compose up -d</span>; this page never shows them.
         </p>
 
         {err && <p className="text-sm text-danger">{err}</p>}

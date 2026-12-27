@@ -85,7 +85,7 @@ A personal token starts with `edpat_` and acts as one person. It is limited by t
 You cannot make it on this screen. The token is made on the server, so that it is never left open in a browser. In a self-hosted installation:
 
 ```
-docker compose exec panel edablo api-token "Stock sync" stock@example.com
+sudo docker compose exec panel edablo api-token "Stock sync" stock@example.com
 ```
 
 The first word is the name of the token, the second the e-mail of the account. Without an e-mail it acts as the first owner. The token is printed once. Only its fingerprint is stored, so nobody can show it again. This command makes a token of the kind **data** without an expiry date. A token of the kind **designer** is made with `edablo designer-token create`; see [Designer token](../designer-token.md). On an installation that we host, ask support for a token.

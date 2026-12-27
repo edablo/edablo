@@ -148,7 +148,7 @@ Do you expect more than 200 answers in one day, for example after a mailing? Rai
 
 On your own server, a small line stands under every public form: "Built on edablo by EDAB Automation", with links to the website, the source code and the licence. The licence of edablo requires it. Visitors see it on the form and on the page after sending; you see it in **Preview public form**.
 
-With a [commercial licence](../support.md#commercial-licence-rollouts-and-other-matters) you may remove it: write the licence number in `.env` as `EDABLO_COMMERCIAL_LICENCE` and run `docker compose up -d`. The line in **Settings > About** and on the sign-in page stays. On an installation that we host, public forms have no such line.
+With a [commercial licence](../support.md#commercial-licence-rollouts-and-other-matters) you may remove it: write the licence number in `.env` as `EDABLO_COMMERCIAL_LICENCE` and run `sudo docker compose up -d`. The line in **Settings > About** and on the sign-in page stays. On an installation that we host, public forms have no such line.
 
 ### A link for one record
 

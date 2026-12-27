@@ -45,13 +45,15 @@ awk 'BEGIN { split("PG_PASS BASEROW_ADMIN_PASS BASEROW_TOKEN_KEY FILE_TOKEN_KEY 
 for k in PG_PASS BASEROW_ADMIN_PASS BASEROW_TOKEN_KEY FILE_TOKEN_KEY; do
   grep -q "^$k=..........*" .env || { rm -f .env; echo "Could not generate $k (openssl). Nothing was created."; exit 1; }
 done
+# As this user has to type it: Docker belongs to root (T2656).
+D=docker; [ "$(id -u)" = 0 ] || docker info >/dev/null 2>&1 || D="sudo docker"
 if [ "$mode" = multi ]; then
   echo "Created .env for MANY companies. Now set in it:"
   echo "  EDABLO_ADMIN_EMAIL, EDABLO_ADMIN_PASSWORD   who signs in to the operator's panel"
   echo "  EDABLO_PUBLIC_URL                           the address of the operator's panel"
   echo "  EDABLO_DOMAIN                               companies live at <name>.<this domain>"
-  echo "then run: docker compose up -d"
+  echo "then run: $D compose up -d"
 else
   echo "Created .env for ONE company. Now set EDABLO_ADMIN_EMAIL, EDABLO_ADMIN_PASSWORD and"
-  echo "EDABLO_PUBLIC_URL in it, then run: docker compose up -d"
+  echo "EDABLO_PUBLIC_URL in it, then run: $D compose up -d"
 fi

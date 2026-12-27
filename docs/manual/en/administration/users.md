@@ -104,12 +104,12 @@ Usually another owner helps with **Reset two-factor auth** (see above). If there
 
 | What happened | What to do on the server |
 |---|---|
-| The only owner lost the phone and the recovery codes | `docker compose exec panel edablo reset-2fa owner@example.com` |
-| The rule stops people at the setup screen and no owner can switch it off | Put `EDABLO_TWOFA_RULE=off` in `.env`, then run `docker compose up -d` |
+| The only owner lost the phone and the recovery codes | `sudo docker compose exec panel edablo reset-2fa owner@example.com` |
+| The rule stops people at the setup screen and no owner can switch it off | Put `EDABLO_TWOFA_RULE=off` in `.env`, then run `sudo docker compose up -d` |
 
 - **The command** removes the second step of this one person. The password is still needed. If your installation serves many companies, add the name from the company's address: `edablo reset-2fa owner@example.com acme`.
 - **The switch** suspends the rule for everybody, in every company of the installation. It does not change the two-factor sign-in of people who already use it: they still enter a code. The saved choice stays, and this screen says that the rule is not in force.
-- Afterwards set up two-factor sign-in again, remove the line from `.env` (or write `on`) and run `docker compose up -d` again.
+- Afterwards set up two-factor sign-in again, remove the line from `.env` (or write `on`) and run `sudo docker compose up -d` again.
 
 On an installation that we host these two tools do not exist. Contact support there.
 

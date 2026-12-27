@@ -28,7 +28,7 @@ The workflow is one file: [n8n-booking-confirmation.json](../../../examples/n8n-
 | `Confirmation sent on` | Date with time |
 | `Confirmation note` | Text |
 
-**The server.** In `.env` of edablo, write the host of your n8n and a secret that you make up (`openssl rand -hex 32`). Then restart edablo with `docker compose up -d`.
+**The server.** In `.env` of edablo, write the host of your n8n and a secret that you make up (`openssl rand -hex 32`). Then restart edablo with `sudo docker compose up -d`.
 
 ```
 N8N_WEBHOOK_HOSTS=n8n.example.com
@@ -38,7 +38,7 @@ N8N_WEBHOOK_SECRET=a-long-random-text
 **A token for n8n.** On the server run the command below. The token is shown once. It works with the rights of the person whose e-mail you write at the end; without an e-mail, with those of the owner. A person who may only change bookings is the better choice. More in [API access](api-access.md#personal-tokens).
 
 ```
-docker compose exec panel edablo api-token n8n office@example.com
+sudo docker compose exec panel edablo api-token n8n office@example.com
 ```
 
 ## Set up the workflow

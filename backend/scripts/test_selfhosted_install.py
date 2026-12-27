@@ -19,7 +19,8 @@ HTTP server for the health check. What is faked: docker and its answers.
   8. the swap file (T2557): asked for on a small server without swap, all or nothing, never
      touching a swap or a /swapfile that is there. Paths and swap tools are stand-ins here;
      the real swap is made in GitHub Actions (installer-swap.yml, e2e_install_swap.sh);
-  9. a password typed on a terminal is asked twice and never shown (T2559).
+  9. a password typed on a terminal is asked twice and never shown (T2559);
+ 10. no group of the server is changed (T2656); for real: e2e_install_sudo.py.
 The real thing, from a clean Ubuntu and Debian without Docker, is the ticket's run in an
 isolated systemd container; see T2388.
 """
@@ -335,6 +336,51 @@ else:
     check("no Docker on a system it cannot install on: exit 1, nothing installed",
           p.returncode == 1 and not os.path.exists(apt_log), out[-800:])
 
+# T2656: nobody gets into the group docker without asking for it, whoever installs Docker.
+# Everything the installer does with sudo is written down; "docker" answers only through it.
+GROUPS = r"\b(usermod|gpasswd|groupadd|groupmod|adduser|addgroup|newgrp|vigr)\b"
+sudo_log = os.path.join(box, "sudo.log")
+group_log = os.path.join(box, "group.log")
+group_tools = {n: f'echo "{n} $*" >> {group_log}\n' for n in
+               ("usermod", "gpasswd", "groupadd", "groupmod", "adduser", "addgroup", "newgrp", "vigr")}
+real_fake = os.path.join(box, "docker-answers")
+shutil.copy(os.path.join(fake_dir, "docker"), real_fake)
+DENIED = f'[ "$AS_ROOT" = 1 ] || {{ echo "permission denied" >&2; exit 1; }}\nexec {real_fake} "$@"\n'
+for present in (True, False):
+    if not present and not debian_like:
+        continue
+    what = "Docker is there" if present else "the installer installs Docker"
+    b = bin_without("docker", extra={**group_tools, "id": '[ "$1" = -u ] && echo 1000 || echo anna\n'})
+    with open(os.path.join(b, "docker.new"), "w") as f:
+        f.write("#!/bin/sh\n" + DENIED)
+    os.chmod(os.path.join(b, "docker.new"), 0o755)
+    if present:
+        os.rename(os.path.join(b, "docker.new"), os.path.join(b, "docker"))
+    for n, body in (("sudo", f'echo "$*" >> {sudo_log}\n[ "$1" != -n ] || shift\ncase "$1" in\n'
+                             '  docker) AS_ROOT=1; export AS_ROOT; exec "$@" ;;\n'
+                             f'  env) case "$*" in *docker-ce*) mv {b}/docker.new {b}/docker ;; esac ;;\n'
+                             '  tee) cat >/dev/null ;;\n'
+                             '  usermod|gpasswd|groupadd|groupmod|adduser|addgroup|sh) "$@" ;;\nesac\nexit 0\n'),):
+        p_sudo = os.path.join(b, n)
+        if os.path.lexists(p_sudo):
+            os.remove(p_sudo)
+        with open(p_sudo, "w") as f:
+            f.write("#!/bin/sh\n" + body)
+        os.chmod(p_sudo, 0o755)
+    for old in (sudo_log, group_log):
+        if os.path.exists(old):
+            os.remove(old)
+    p, out, _ = run(os.path.join(box, f"nogroup-{present}"), path=b, EDABLO_ADMIN_EMAIL="o@example.com", EDABLO_SWAP="0",
+                    EDABLO_ADMIN_PASSWORD="No-Group-1", EDABLO_INSTALL_PACKAGES="1")
+    asked = open(sudo_log).read() if os.path.exists(sudo_log) else ""
+    check(f"{what}, the user is not in its group: installed with sudo", p.returncode == 0 and "edablo is running" in out
+          and (present or "docker-ce" in asked), out[-1200:])
+    check(f"{what}: no group is changed", not os.path.exists(group_log) and not re.search(GROUPS, asked), asked)
+    check(f"{what}: every command it prints has sudo", "sudo docker compose exec panel edablo admin-link" in out
+          and "back up with sudo ./backup.sh" in out and not re.search(r"(?<!sudo )docker compose [a-z]", out), out[-1200:])
+    check(f"{what}: the way into the group stands next to what it means",
+          "Whoever is in the group docker has full control of the server." in out, out[-1500:])
+
 arm = bin_without("uname", extra={"uname": 'case "$1" in -m) echo aarch64 ;; *) echo Linux ;; esac\n'})
 p, out, calls = run(os.path.join(box, "arm"), path=fake_dir + os.pathsep + arm, EDABLO_ADMIN_EMAIL="o@example.com")
 check("not x86-64: refused before Docker is asked anything",
@@ -643,6 +689,9 @@ src = open(INSTALL, encoding="utf-8").read()
 check("install.sh parses (sh -n)", subprocess.run(["sh", "-n", INSTALL]).returncode == 0)
 check("install.sh never traces its commands (set -x would print every secret)",
       not re.search(r"^\s*set\s+-[a-z]*x", src, re.M))
+code = [l for l in src.splitlines() if not re.match(r"\s*(#|say\b)", l)]
+check("install.sh: no command that changes groups, only the line that tells how (T2656)",
+      not [l for l in code if re.search(GROUPS, l)] and src.count("usermod") == 1, [l for l in code if re.search(GROUPS, l)])
 check("install.sh: everything runs from main() on the last line (a cut download runs nothing)",
       src.rstrip().endswith('main "$@"'))
 # T2559: the command the last screen names is one the image really has
@@ -653,7 +702,7 @@ check("`edablo admin-link` exists in the image",
       and "COPY selfhosted/entrypoint.sh /usr/local/bin/edablo" in image)
 boot = open(os.path.join(ROOT, "backend", "bootstrap.py"), encoding="utf-8").read()
 check("the log's hint under a one-time link is that command, as typed on the server",
-      "docker compose exec panel edablo admin-link" in boot
+      "sudo docker compose exec panel edablo admin-link" in boot
       and not re.search(r"log\(.*python3 -m backend\.bootstrap --admin-link", boot))
 init = open(os.path.join(SH, "init-env.sh"), encoding="utf-8").read()
 check("init-env.sh: no secret on a command line (ps shows command lines)",

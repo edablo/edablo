@@ -21,7 +21,7 @@ A good report says:
 
 - what you did, step by step, and what you expected to happen;
 - what happened instead, with a picture if it helps;
-- the version of edablo. On your own server, run `docker compose exec panel edablo check`; in the panel, open **Settings > About**.
+- the version of edablo. On your own server, run `sudo docker compose exec panel edablo check`; in the panel, open **Settings > About**.
 
 Never write a password, a token or personal data of other people into an issue or into the form. Issues are public.
 

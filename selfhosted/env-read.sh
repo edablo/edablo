@@ -1,10 +1,14 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Reads one value from a .env file the way docker compose reads it. Not run on its own:
-# backup.sh, restore.sh and routes.sh load it with  . ./env-read.sh
+# backup.sh, restore.sh, recovery.sh and routes.sh load it with  . ./env-read.sh
 #
 #   env_get NAME [FILE]     prints the value (FILE defaults to .env)
 #                           exit 0 found, 1 not in the file, 2 found but not readable
 #   one_at_a_time           stops when another backup.sh or restore.sh works here
+#   with_docker CMD...      starts CMD (the script itself) again with sudo when this user may
+#                           not use Docker; does nothing when they may
+#   own FILE...             gives files made as root to the owner of this folder
+#   $D                      docker, as this person types it: "docker" or "sudo docker"
 #
 # What compose does and this does too:
 #   - the LAST line with the name wins
@@ -89,4 +93,25 @@ one_at_a_time() {
   exec 8<.
   _rc=0; flock -n 8 || _rc=$?
   [ "$_rc" != 1 ] || { echo "Another ./backup.sh or ./restore.sh is working in this folder. Nothing changed; try again when it is done."; exit 1; }
+}
+
+# with_docker: Docker belongs to root. A user outside the group docker needs no other rights
+# than sudo: the whole script runs again with it, so the password is asked once, at the start,
+# and not in the middle of a backup while the panel is stopped. T2656
+D=docker; [ -z "${SUDO_USER:-}" ] || D="sudo docker"
+with_docker() {
+  [ "$(id -u)" != 0 ] || return 0
+  _said=$(docker info 2>&1) || true        # no pipe: routes.sh runs with pipefail
+  case $_said in *[Pp]ermission\ denied*) ;; *) return 0 ;; esac
+  command -v sudo >/dev/null || { echo "Your user may not use Docker, and there is no sudo here: run this as root." >&2; exit 1; }
+  echo "Docker needs root here: going on with sudo." >&2
+  # sudo drops the environment; the one variable a script reads from it is routes.sh's.
+  exec sudo env ${GEOFABRIK_URL:+"GEOFABRIK_URL=$GEOFABRIK_URL"} "$@"
+}
+# own: what root makes in the installation folder stays the property of whoever owns that
+# folder (.env, backups), so they can read, copy and delete it as before. A disk that knows no
+# owners (a USB stick) is no error.
+own() {
+  [ "$(id -u)" = 0 ] || return 0
+  chown -hR "$(stat -c %u:%g .)" "$@" 2>/dev/null || true
 }

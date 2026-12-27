@@ -79,7 +79,7 @@ MIN_MEMORY=$((300 * 1024 * 1024))
 export PGHOST=${PGHOST:-postgres} PGPORT=${PGPORT:-5432} PGDATABASE=${PGDATABASE:-baserow}
 export PGUSER=edablo_recovery PGCONNECT_TIMEOUT=10
 for _i in $(seq 1 60); do [ -s "$SECRET" ] && break; sleep 2; done
-[ -s "$SECRET" ] || { say "No password for the role edablo_recovery ($SECRET). Run: docker compose up -d"; sleep 60; exit 1; }
+[ -s "$SECRET" ] || { say "No password for the role edablo_recovery ($SECRET). Run: sudo docker compose up -d"; sleep 60; exit 1; }
 PGPASSWORD=$(cat "$SECRET"); export PGPASSWORD
 
 # psql against the LIVE database. `live` reads as edablo_recovery; `panel` writes as edablo_panel.
@@ -91,7 +91,7 @@ SUSER=scratch SDB=point                 # a night: a new empty cluster. A minute
 throw() { env -u PGPASSWORD -u PGOPTIONS psql -X -q -h "$SOCK" -p 5432 -U "$SUSER" -d "$SDB" -v ON_ERROR_STOP=1 -tA -c "$1"; }
 
 for _i in $(seq 1 60); do live "SELECT 1" >/dev/null 2>&1 && break; sleep 2; done
-live "SELECT 1" >/dev/null || { say "Postgres does not let the role edablo_recovery in. Run: docker compose up -d"; sleep 60; exit 1; }
+live "SELECT 1" >/dev/null || { say "Postgres does not let the role edablo_recovery in. Run: sudo docker compose up -d"; sleep 60; exit 1; }
 
 # This worker's own two tables (it is the only writer). Owned by edablo_panel: the panel reads them.
 panel "CREATE SCHEMA IF NOT EXISTS panel;
@@ -505,14 +505,14 @@ open_job() {   # JOB TENANT POINT SNAP APPS EXCLUDE SOURCE TARGET (the row the p
     with_heartbeat loading scratch_pitr "$target"; t=$?
     SUSER=$SUPER SDB=$PGDATABASE          # scratch_pitr ran in the background: its names again
     if [ $t -ne 0 ]; then
-      msg="The copy of that minute could not be built (see: docker compose logs recovery)."
+      msg="The copy of that minute could not be built (see: sudo docker compose logs recovery)."
       grep -q 'recovery ended before configured recovery target was reached' "$WORK/log" 2>/dev/null \
         && msg="That minute is not in the record of changes (it stood still at that time). Pick an earlier minute, or open a night."
       grep -q 'No space left on device' "$WORK/log" 2>/dev/null && msg="The disk of the server filled up while the copy of that minute was built."
       fail "$msg"; return 0
     fi
   else
-    scratch_start || { fail "The throwaway database did not start (see: docker compose logs recovery)."; return 0; }
+    scratch_start || { fail "The throwaway database did not start (see: sudo docker compose logs recovery)."; return 0; }
     with_heartbeat loading load_point "$file" || { tail -5 "$WORK/restore.err" 2>/dev/null; fail "The backup could not be read (a damaged file or a full disk)."; return 0; }
   fi
 

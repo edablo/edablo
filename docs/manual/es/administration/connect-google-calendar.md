@@ -41,7 +41,7 @@ Necesita un [edablo en su propio servidor](../../../../selfhosted/README.md), su
 **Un token para n8n.** Ejecute esto en el servidor. El token se muestra una sola vez y tiene los permisos de la persona cuyo correo escriba al final. Esa persona debe poder ver y cambiar los cuatro campos. Más en [API access](../../en/administration/api-access.md#personal-tokens) (en inglés).
 
 ```
-docker compose exec panel edablo api-token "Google Calendar" office@example.com
+sudo docker compose exec panel edablo api-token "Google Calendar" office@example.com
 ```
 
 **Un secreto.** Genérelo con `openssl rand -hex 32`. Si sus botones ya llaman a n8n, use el `N8N_WEBHOOK_SECRET` de `.env`.

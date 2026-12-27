@@ -56,7 +56,7 @@ AI can be wrong. Check the source before you change something important.
 
 **Ask** works when the owner turned on **AI features are available in this workspace** in **Workspace → AI**: see [AI](ai.md). The guide always works.
 
-On your own server, AI also needs a key. The person who runs the server writes it in the file `.env` and runs `docker compose up -d` (a plain `restart` does not read the file again):
+On your own server, AI also needs a key. The person who runs the server writes it in the file `.env` and runs `sudo docker compose up -d` (a plain `restart` does not read the file again):
 
 | Setting in `.env` | What it does |
 |---|---|

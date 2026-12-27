@@ -73,7 +73,7 @@ You need a computer that runs at night, for example your edablo server, with Pyt
 2. **A token for this account**, on the server:
 
    ```
-   docker compose exec panel edablo api-token learning learning@example.com
+   sudo docker compose exec panel edablo api-token learning learning@example.com
    ```
 
 3. **The settings.** In the folder of the script:

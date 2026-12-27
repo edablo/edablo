@@ -41,7 +41,7 @@ There are two kinds:
 On the server, in the installation folder:
 
 ```
-docker compose exec panel edablo api-token claude-anna anna@example.com
+sudo docker compose exec panel edablo api-token claude-anna anna@example.com
 ```
 
 The first word is a name you choose, so that you recognise the token later. The e-mail address is the person the assistant will act as. The token starts with `edpat_` and is shown once. Keep it like a password and never paste it into a conversation.
@@ -103,8 +103,8 @@ claude.ai connects to an address on the internet and cannot send a token with it
 2. Start it:
 
    ```
-   docker compose up -d
-   docker compose logs mcp
+   sudo docker compose up -d
+   sudo docker compose logs mcp
    ```
 
    The log says `one token, secret address /mcp/<secret>`. With `EDABLO_DOMAIN` set, the server answers only to that host name. If your programs reach it under another one (your own reverse proxy), put that name into `EDABLO_MCP_ALLOWED_HOSTS`; a wrong name is answered with 421. Without either, the log warns that the host name is not checked.
@@ -123,7 +123,7 @@ claude.ai connects to an address on the internet and cannot send a token with it
 4. Accept the warning, click **Create as a plugin** and install the plugin.
 5. In a new chat type `@`, choose the plugin and ask for something.
 
-**Whoever knows the address works as that person.** Do not share it. When your program can send a header, use way C instead: there the address is no secret. The included Caddy keeps the secret out of its log; in your own reverse proxy switch the access log off for `/mcp/`. One address serves one person; for a second person run a second copy with its own token and secret, or use way C. To close an address, revoke the token (below) or change `EDABLO_MCP_SECRET` and run `docker compose up -d`.
+**Whoever knows the address works as that person.** Do not share it. When your program can send a header, use way C instead: there the address is no secret. The included Caddy keeps the secret out of its log; in your own reverse proxy switch the access log off for `/mcp/`. One address serves one person; for a second person run a second copy with its own token and secret, or use way C. To close an address, revoke the token (below) or change `EDABLO_MCP_SECRET` and run `sudo docker compose up -d`.
 
 ## 2C. On the server, every program sends its own token
 
@@ -233,7 +233,7 @@ Changing many records always takes these two steps, whatever the setting.
 
 Open **Workspace → API access**, find the token under **Personal tokens** and click **Revoke**. The next request with it is refused. See [API access](administration/api-access.md#personal-tokens).
 
-To stop the MCP server itself, take `mcp` out of `COMPOSE_PROFILES` and run `docker compose --profile mcp rm -sf mcp`.
+To stop the MCP server itself, take `mcp` out of `COMPOSE_PROFILES` and run `sudo docker compose --profile mcp rm -sf mcp`.
 
 ## Stay safe
 
@@ -253,7 +253,7 @@ To stop the MCP server itself, take `mcp` out of `COMPOSE_PROFILES` and run `doc
 | The same with a fresh token, many companies | `EDABLO_MCP_PANEL_URL` (or `EDABLO_URL`) must be the address of the company the token belongs to |
 | `not started: EDABLO_MCP_SECRET must have at least 24 characters` | Way B needs the secret. Or empty `EDABLO_MCP_TOKEN` for way C |
 | The address answers 404 | Way B: the address must end with `/mcp/<the random text>` |
-| The address answers 502 | The profile `mcp` is not in `COMPOSE_PROFILES`, or the container is not running: `docker compose logs mcp` |
+| The address answers 502 | The profile `mcp` is not in `COMPOSE_PROFILES`, or the container is not running: `sudo docker compose logs mcp` |
 | A table or a field is missing | The person's role does not allow it. Check [Roles](administration/roles.md) |
 | A person who is not the owner sees no table at all | A token reaches the tables of the pages on that person's menu, in the published interface. A new table is also the owner's alone until the owner opens it with **Who can see this table** |
 | People read **You have no access to this table** on a page that the AI made | A table that an AI proposal creates is visible only to the owner, like every new table. The owner opens it in **Workspace → Databases**, menu of the table, **Who can see this table**, or asks the assistant to propose it and approves with one click |
