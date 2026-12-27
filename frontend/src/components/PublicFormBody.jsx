@@ -10,7 +10,7 @@
 // caller -- the page posts with its token, the preview posts to the authed
 // preview endpoint -- both through the onSubmit prop.
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { evalVisibleWhen } from "../utils/formVisibility";   // T1533 slice 2: ONE evaluator, shared with the panel
 import { dateRange, canCommitDate } from "../utils/dateAllowance";   // T2266: field "Date allowance" rule
@@ -55,6 +55,15 @@ function outValue(f, v) {
   if (f.type === "number" || f.type === "rating") return v === "" ? null : v;
   if (typeof v === "string" && v.trim() === "") return null;       // empty input clears the field
   return v;
+}
+
+// T2638: a note of the form's own designer (a locked text on a create link) may name a page, for
+// example the privacy text; its https address can be clicked. Never on a link to one record: there
+// the text can come from anybody.
+function withLinks(text) {
+  return String(text).split(/(https:\/\/[^\s<>"]+[^\s<>".,;:!?)])/).map((part, i) => i % 2
+    ? <a key={i} href={part} target="_blank" rel="noopener noreferrer" className="text-accent-strong underline break-all">{part}</a>
+    : part);
 }
 
 // T1596: the code -> sentence map that api/client.js:58 applies on the authed
@@ -270,6 +279,7 @@ export default function PublicFormBody({ form, onSubmit, onSubmitted, onFatal = 
   const [errs, setErrs]   = useState({});
   const [error, setError] = useState("");
   const [busy, setBusy]   = useState(false);
+  const info = useRef(null);   // T2638: the trap, see below
 
   // T1533 slice 2: recomputed on every keystroke, because a rule's controller is
   // usually the field the visitor is typing in.
@@ -317,7 +327,7 @@ export default function PublicFormBody({ form, onSubmit, onSubmitted, onFatal = 
     }
     setBusy(true);
     try {
-      const res = await onSubmit(out);
+      const res = await onSubmit(out, info.current?.value || "");
       onSubmitted?.(res);
     } catch (err) {
       const fe = err?.fieldErrors;
@@ -346,10 +356,23 @@ export default function PublicFormBody({ form, onSubmit, onSubmitted, onFatal = 
 
   return (
     <form onSubmit={submit} className="space-y-4">
+      {/* T2638: a box only a script fills in. Outside the picture (not display:none, which
+          scripts look for), out of the Tab order, silent for a screen reader, and closed
+          to autofill and to password managers, so a person never fills it by accident. */}
+      <div aria-hidden="true" className="fixed -left-[9999px] top-0 w-px h-px overflow-hidden">
+        <input ref={info} type="text" name="info" tabIndex={-1} autoComplete="off"
+               data-1p-ignore="" data-lpignore="true" data-bwignore="" />
+      </div>
       {form.label ? <div className="text-base font-semibold text-fg text-center mb-1">{form.label}</div> : null}
       {(form.context || []).length > 0 && (
         <div className="rounded-xl bg-canvas border border-line px-4 py-3 space-y-1.5">
-          {form.context.map(c => (
+          {form.context.map(c => String(c.display || "").length > 60 ? (
+            // T2638: a sentence (a note for the visitor in a locked text field), not a value
+            <div key={c.name} className="text-sm">
+              <div className="font-medium text-fg mb-0.5">{c.name}</div>
+              <div className="text-fg-2 whitespace-pre-line break-words">{form.mode === "create" ? withLinks(c.display) : c.display}</div>
+            </div>
+          ) : (
             <div key={c.name} className="flex justify-between gap-3 text-sm">
               <span className="text-fg-faint shrink-0">{c.name}</span>
               <span className="text-fg text-right break-words">{c.display || "—"}</span>

@@ -110,6 +110,7 @@ A public link is a web address that opens one form. The person does not need an 
 |---|---|---|
 | **Expires** | How long the link works: **7 days**, **30 days**, **90 days** or **1 year** from now. | **30 days** |
 | **Max submissions** | How many times the form can be sent with this link. Empty means no limit. | Empty |
+| **Max per day** | How many times the form can be sent with this link in one day. See [A limit for each day](#a-limit-for-each-day). | **200** |
 | **Require sign-in** | Only people with an account in your panel can use the link. | Off |
 | **Update a matching record instead of adding** | If the key field of the form (Match on) has the same value in the table, that record is updated. The key field must be on the form and not locked. | Off |
 | Label | A name for the link. You see it in the list, up to 120 characters. | Name of the form |
@@ -118,11 +119,30 @@ A public link is a web address that opens one form. The person does not need an 
 
 **Preview public form** shows the page as visitors see it, from your draft. If you send it, a real record is made: you read **Saved — a real record was created.** and have to delete it yourself. **Submit another** opens the empty form again. **Back to link settings** returns to the window.
 
+### Tell visitors something first
+
+A text block of the form is not shown on the public page. To say something above the fields, for example what you use an e-mail address for:
+
+1. Add a long text field to the table and give it a name that works as a heading, for example "Before you send".
+2. Put it on the form, switch **Editable** off, type the sentences as the **Static** default and turn on **Show on public form**.
+
+Visitors read it above the fields. An address that begins with https:// can be clicked, for example your privacy page. The text is saved with every record, so you can see later what they were told.
+
 ### Existing links
 
-The list shows up to 100 links of this form, with the state (active, used, exhausted, expired or revoked), the number of uses and the last day. Click **Revoke** to stop a link at once. Records that were already sent stay.
+**Existing links for this form** shows up to 100 links, with the state (active, used, exhausted, expired or revoked), the number of uses and the last day. Click **Revoke** to stop a link at once. Records that were already sent stay.
 
 A link uses the form as it is published now. If you change the form and publish, all its links show the new form. You do not need new links.
+
+### A limit for each day
+
+Every link takes a limited number of submissions in one day, normally 200. It protects your table if somebody sends the form again and again. The day starts at midnight UTC.
+
+- When the day is full, visitors read that the form has taken all the answers it can take today and that they should come back tomorrow. If somebody was typing at that moment, the text stays in the form.
+- Every owner, and the person who made the link, gets one notification for that day.
+- To change the limit of a link, write a new number in **Max per day** next to the link in the list and press Enter. It works at once. An empty box brings back 200.
+
+Do you expect more than 200 answers in one day, for example after a mailing? Raise the number before you send the link.
 
 ### The line under the form
 
@@ -145,6 +165,9 @@ Choose a designed form, or pick the fields by hand. Such a link works 1, 3, 7 or
 
 Anybody who has the address can use the link, so treat it like a key. This is what the server makes sure of:
 
+- **Only the page of the form can send it.** Every open form gets a code from your server that works once, for this link, for 30 minutes. The browser solves a small calculation for it, which nobody notices. A program that only sends data to the address is refused. So is one that fills in every box, because the form has a box that people cannot see, and one that sends within 3 seconds.
+- **People do not notice it.** There are no pictures to click. If somebody leaves the form open for longer, the page gets a new code by itself and nothing they typed is lost.
+- **No other company is involved.** Your own server does all of this. Nothing is sent to Google or anyone else, and you need no key.
 - **The address cannot be guessed.** It has a long random part. One address can be tried at most 30 times a minute from one connection.
 - **Only the fields of the form.** Visitors can only write into fields that are on the form and not locked. If somebody sends another field, the whole submission is refused.
 - **Locked and hidden fields.** Locked values are set by the server. Values of hidden fields are thrown away. Required fields and the rules of the fields are checked again.
@@ -152,6 +175,10 @@ Anybody who has the address can use the link, so treat it like a key. This is wh
 - **A link for one record ends with its author.** If the account of the person who made it is switched off or deleted, or they may no longer see the table or one of the fields on the link, the link is dead at once: it does not open and it saves nothing.
 - **A dead link tells nothing.** If it expired, was revoked or is used up, the visitor only reads "This link is not active."
 - **The limit of uses is exact**, also when two people send at the same moment. A submission that fails does not count.
+
+This stops simple programs, which send most of the spam. It is no proof that a person is there: a program that opens the page in a real browser can still send the form, slowly. The limit for each day is there for that case. If you need to know who writes, use **Require sign-in**.
+
+A program of your own cannot send a public form either. Let it add records through the [API](../administration/api-access.md).
 
 What visitors can and cannot do:
 

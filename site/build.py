@@ -37,11 +37,15 @@
    edablo.com/demo/<id>, but only while backend/demo_site.py lists that demo as ready; every
    other tile is plain text (T2620).
 
+10. The link to the form "Report a bug or send an idea" (T2638) in the FAQ and in the footer, from
+   REPORT_FORM: empty = no link anywhere. privacy.html is written from privacy.src.html
+   and linked in the footer while REPORT_FORM or NEWSLETTER is on, each with its own part of the text;
+   both off = the page does not exist.
+
     python3 site/build.py --share       draw img/share.png again (needs Playwright, Pillow)
     python3 site/build.py           rewrite index.html and the thumbnails (needs Pillow)
     python3 site/build.py --compare-md   print the comparison as Markdown (README, posts)
-    python3 site/build.py --check   exit 1 when index.html is not what the code says
-"""
+    python3 site/build.py --check   exit 1 when index.html is not what the code says"""
 import ast
 import html
 import json
@@ -68,6 +72,11 @@ THUMB_WIDTH = 560
 FIELD_THUMBS = "img/fields"
 FIELD_WIDTH = 720                      # the cut-outs are read, so they are larger than the widget thumbnails
 FILM = ""     # "overview" switches the video section to that film
+# T2638: the public address of the form "Report a bug or send an idea" (https://.../f/...).
+# Empty = the link stands nowhere on the page. Set it only when the form is open.
+REPORT_FORM = ""
+NEWSLETTER = False                     # T2641: the sign-up for the newsletter
+PRIVACY = "privacy.html"               # exists only while REPORT_FORM or NEWSLETTER is on
 EASY = False  # True shows the buttons of EASY_PROVIDERS in "Run it on your own server"
 EASY_COMPOSE = "https://raw.githubusercontent.com/edablo/edablo/main/selfhosted/easy/docker-compose.yml"
 EASY_CHAPTER = "docs/manual/en/own-server.md"       # the chapter the block links to
@@ -555,6 +564,25 @@ def easy_section(on=None):
       <!-- easy:end -->"""
 
 
+def report_links(page, address=None, newsletter=None):
+    """The form for bugs and ideas, next to the two GitHub links: in the FAQ answer about help
+    and in the footer. Nothing while there is no address."""
+    address = REPORT_FORM if address is None else address
+    newsletter = NEWSLETTER if newsletter is None else newsletter
+    if address and not re.fullmatch(r"https://[a-z0-9.-]+/f/[A-Za-z0-9_-]+", address):
+        raise SystemExit("site/build.py: REPORT_FORM is not the address of a public form")
+    faq = f', or <a href="{address}">report a bug or send an idea</a> without an account' if address else ""
+    foot = f'\n      <a href="{address}" title="No account needed">Report a bug or send an idea</a>' if address else ""
+    if address or newsletter:
+        foot += f'\n      <a href="{PRIVACY}">Privacy</a>'
+    for name, text in (("faq", faq), ("foot", foot)):
+        page, n = re.subn(rf"<!-- report-{name}:start -->.*?<!-- report-{name}:end -->",
+                          lambda _: f"<!-- report-{name}:start -->{text}<!-- report-{name}:end -->", page, flags=re.S)
+        if n != 1:
+            raise SystemExit(f"site/build.py: index.html must hold exactly one report-{name} block")
+    return page
+
+
 def render():
     with open(PAGE, encoding="utf-8") as handle:
         page = handle.read()
@@ -574,6 +602,7 @@ def render():
     page, n = re.subn(r"<!-- easy:start.*?<!-- easy:end -->", lambda _: easy_section(), page, flags=re.S)
     if n != 1:
         raise SystemExit("site/build.py: index.html must hold exactly one easy:start ... easy:end block")
+    page = report_links(page)                                    # before data_block: it reads the FAQ
     page, n = re.subn(r"<!-- share:start.*?<!-- share:end -->", lambda _: share_block(page), page, flags=re.S)
     if n != 1:
         raise SystemExit("site/build.py: index.html must hold exactly one share:start ... share:end block")
@@ -611,6 +640,37 @@ def write_thumbs(items):
             os.remove(os.path.join(SITE, THUMBS, name))
 
 
+def privacy_page(address=None, newsletter=None):
+    """The text of privacy.html with the parts whose switch is on; None while both are off."""
+    on = {"REPORT_FORM": REPORT_FORM if address is None else address,
+          "NEWSLETTER": NEWSLETTER if newsletter is None else newsletter}
+    if not any(on.values()):
+        return None
+    with open(os.path.join(SITE, "privacy.src.html"), encoding="utf-8") as handle:
+        page = handle.read()
+    page = re.sub(r"<!-- T2638: the source.*?-->", "<!-- written by site/build.py from privacy.src.html -->", page, count=1, flags=re.S)
+    return re.sub(r" *<!-- only (\w+) -->\n(.*?) *<!-- end -->\n\n?", lambda m: m.group(2) + "\n" if on[m.group(1)] else "", page, flags=re.S)
+
+
+def privacy_file():
+    """What stands in site/privacy.html now; None = no such file."""
+    path = os.path.join(SITE, PRIVACY)
+    if not os.path.isfile(path):
+        return None
+    with open(path, encoding="utf-8") as handle:
+        return handle.read()
+
+
+def write_privacy():
+    path, text = os.path.join(SITE, PRIVACY), privacy_page()
+    if text is None:
+        if os.path.isfile(path):
+            os.remove(path)
+        return
+    with open(path, "w", encoding="utf-8") as handle:
+        handle.write(text)
+
+
 def main():
     if "--compare-md" in sys.argv:
         print(compare_markdown(comparison()))
@@ -626,7 +686,7 @@ def main():
     if "--check" in sys.argv:
         with open(PAGE, encoding="utf-8") as handle:
             current = handle.read()
-        stale = stale_files()
+        stale = stale_files() + ([PRIVACY] if privacy_file() != privacy_page() else [])
         if stale:
             print(f"site/: not what the code says: {', '.join(stale)}. Run: python3 site/build.py")
             return 1
@@ -641,6 +701,7 @@ def main():
     write_shots(page)
     if FILM:
         write_film(FILM)
+    write_privacy()
     with open(PAGE, "w", encoding="utf-8") as handle:
         handle.write(page)
     for name, text in crawler_files().items():

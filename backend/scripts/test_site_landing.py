@@ -171,6 +171,18 @@ check("FAQ: once, right above 'Rather not run a server?'",
       (page.count('id="faq"'), page[page.index('<section id="faq"') + 1:].split("<section ")[1].startswith('id="hosting"')), (1, True))
 check("FAQ: the brand is written lowercase", "Edablo" in page, False)
 
+# The form for bugs and ideas (T2638): off until its address is known, then in two places, and the
+# structured data still says what the page says.
+check("report form: no link while there is no address",
+      (build.REPORT_FORM, "send an idea" in page, "/f/" in page), ("", False, False))
+with_form = build.report_links(page, "https://x.example.com/f/abc_DEF-1")
+check("report form, on: in the FAQ and in the footer", with_form.count('href="https://x.example.com/f/abc_DEF-1"'), 2)
+check("report form, on: the answer says that no account is needed", dict(build.faq_pairs(with_form))[FAQ[-1][0]],
+      FAQ[-1][1].replace("GitHub.", "GitHub, or report a bug or send an idea without an account."))
+check("report form, on: structured data = visible text", FAQ[-1][1].replace("GitHub.", "GitHub, or report a bug or send an idea without an account.")
+      in build.data_block(with_form), True)
+check("report form: switched off again leaves the page as it was", build.report_links(with_form, "") == page, True)
+
 # What's new (T2526): a page of the documentation site, linked from the top and the foot of this one.
 check("What's new: linked from the header and the footer", page.count('href="https://docs.edablo.com/whats-new.html">What\'s new</a>'), 2)
 with open(os.path.join(ROOT, "docs_site/whats-new.md"), encoding="utf-8") as handle:
