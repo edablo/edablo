@@ -75,44 +75,53 @@ A copy made from a snapshot holds the automations as they were when the snapshot
 
 ## Open a copy
 
-Under **Open a copy** choose the downloaded file and the key file, then click **Open and save**. A copy becomes an ordinary `.zip`, an attachment from the `files-…` folder becomes the original file. You can choose many files at once. `files/index.csv` in the copy says which record each attachment belongs to and its name there. It happens in your browser, nothing is sent. Chrome and Edge write a large copy straight to the disk. Firefox and Safari hold it in memory first, so for a copy of several gigabytes use Chrome or Edge.
+Under **Open a copy** follow the three steps: choose the downloaded file, choose the key file, then click **Open and save**. A copy becomes an ordinary `.zip`, an attachment from the `files-…` folder becomes the original file. You can choose many files at once. `files/index.csv` in the copy says which record each attachment belongs to and its name there. It happens in your browser, nothing is sent. Chrome and Edge write a large copy straight to the disk. Firefox and Safari hold it in memory first, so for a copy of several gigabytes use Chrome or Edge.
 
 It also works without edablo, with the free program [age](https://age-encryption.org):
 
     age -d -i edablo-key-acme.txt -o copy.zip edablo-acme-2027-01-15-0800.zip.age
 
-## Put a copy back
+## Restore a copy
 
 For a new installation, or when you want tables or pages of an earlier day next to the present ones. To return the values of existing records, use [Recovery](snapshots.md) instead.
 
-**An upload only adds.** New tables are created and nothing you have now is overwritten. A table whose name is taken gets the date of the copy in its name. Pages and the menu go to the draft, so your team sees them after you publish. Automations come in as new ones, switched off and not published, whatever they were before. An automation whose name is taken gets the date too.
+**Restoring a copy only adds.** New tables are created and nothing you have now is overwritten. A table whose name is taken gets the date of the copy in its name. Pages and the menu go to the draft, so your team sees them after you publish. Automations come in as new ones, switched off and not published, whatever they were before. An automation whose name is taken gets the date too.
 
-1. Under **Put a copy back** choose the downloaded file and the key file, then click **Check the copy**. The browser opens the copy and sends it. The server compares all checksums. Nothing changes yet.
-2. Read the preview: whose copy it is, its date, and how many tables, rows, pages and automations it has. A copy made before automations were part of it goes in as before, and the preview says that it holds none.
-3. A daily copy keeps its attachments apart. Click **Choose the files-… folder** and pick that folder on your computer.
-4. Answer the question **Make a copy of the present state before the upload?**
-   - **Yes, make it and upload**: a snapshot of the data and the pages comes first. If it fails, nothing is uploaded.
-   - **Upload without a copy**: when the company already has data, you confirm it once more.
+You need two files: the copy and its key. Under **Restore a copy** the page leads you through three steps and marks the one that is next:
 
-   In an empty company there is nothing to copy first, so the question is not asked. Click **Upload**.
-5. The upload runs in the background, you can leave the page. If it fails half way, everything it added is removed.
+- **Step 1, the copy:** click **Choose the copy (.age)**. It is the file you downloaded from this page, or one the Windows program saved. Its name ends in `.zip.age`.
+- **Step 2, the key file:** click **Choose the key file**. It was saved on your computer when the copies were set up, as `edablo-key-<company>.txt`. A copy opens only with the key that was in use when it was made.
+- **Step 3, check and restore:** click **Check and continue**. The browser opens the copy and sends it, and the server compares all checksums. Nothing changes yet.
+
+A chosen file shows its name with a tick. When you choose the wrong kind of file, for example the key in place of the copy, the page says so at once. While something is missing, the button is off and the line next to it says what.
+
+After the check:
+
+1. Read the preview: whose copy it is, its date, and how many tables, rows, pages and automations it has. A copy made before automations were part of it goes in as before, and the preview says that it holds none.
+2. A daily copy keeps its attachments apart. Click **Choose the files-… folder** and pick that folder on your computer.
+3. Answer the question **Save the present state before restoring?**
+   - **Save the present state and restore**: a snapshot of the data and the pages comes first. If it fails, nothing is restored.
+   - **Restore without saving**: you confirm it once more.
+
+   In an empty company there is nothing to save first, so the question is not asked. Click **Restore this copy**.
+4. Restoring runs in the background, you can leave the page. If it fails half way, everything it added is removed.
 
 Then read the remarks in the report. They name what came in differently or not at all:
 
 - automatic numbers keep their values but become ordinary number fields, password fields are empty
-- dates of creation and last change are those of the upload
+- dates of creation and last change are those of the restore
 - people are not created: the report lists who to invite
 - notification rules come in switched off, webhook addresses in buttons have to be set again
 - when this company has other roles than the copy, only owners see the new tables until you choose roles
 - settings that point to a table or field that is not in the copy
 
-**Remove what was uploaded** takes away everything the upload added, automations too, also what was written into it since. The rest of the company is not touched. You can do it as long as the report is on the page, that is until the next upload.
+**Remove what was restored** takes away everything the restore added, automations too, also what was written into it since. The rest of the company is not touched. You can do it as long as the report is on the page, that is until the next restore.
 
 ## Automations after a move
 
 Automations come in last, after tables, rows and pages. Count up to ten seconds for each one: ten automations take one to two minutes, on a small server more. The page shows how many are done, and everybody else can go on working meanwhile.
 
-After an upload the report has a part **Automations**. It says how many came in and lists each one with a link and with what you have to fill in. Nothing runs yet: no mail was sent, no other program was called, no schedule is counting.
+After a restore the report has a part **Automations**. It says how many came in and lists each one with a link and with what you have to fill in. Nothing runs yet: no mail was sent, no other program was called, no schedule is counting.
 
 1. Click the name of an automation in the report. It opens in the editor. You also find all of them in **Workspace > Automations**, each marked as a draft.
 2. Fill in what the report lists for it:
@@ -121,17 +130,17 @@ After an upload the report has a part **Automations**. It says how many came in 
    - **Choose the mail account again**: for **Send email** with its own mail server.
    - **Choose the table, set the fields again, choose the option again**: the step used something that is not in the copy. The step is there, the setting is empty. It never points at another table.
    - **Limited to a view**: views are not in a copy. Set a filter in the step instead.
-   - **Its settings were not accepted**: edablo checks every step of an uploaded automation the same way as when you save it by hand. A step that did not pass, for example an address inside the server's own network, is there but empty.
+   - **Its settings were not accepted**: edablo checks every step of a restored automation the same way as when you save it by hand. A step that did not pass, for example an address inside the server's own network, is there but empty.
 3. **Send email (edablo)** needs nothing: it got a new key by itself.
 4. Run a test: **Test run** for a table trigger, **Run now** for a schedule. Look at the result in **History**.
 5. Click **Publish**. Only now does the automation run by itself.
 
-**Do not let the same automation run on the old and on the new server.** Both would send every mail and make every change twice. Before you publish on the new server, pause or delete the automation on the old one, or switch the old server off. The same holds when you put a copy back into the same company: the automation it came from is still there and still running, so publish the uploaded one only if you want it twice.
+**Do not let the same automation run on the old and on the new server.** Both would send every mail and make every change twice. Before you publish on the new server, pause or delete the automation on the old one, or switch the old server off. The same holds when you restore a copy into the same company: the automation it came from is still there and still running, so publish the restored one only if you want it twice.
 
 An automation that was published on the old server comes in with its newest edits. They can be newer than the version that ran there: edablo cannot read the running version out of the automation engine. The report says so for each such automation. Check it before you publish.
 
-The opened copy lies on the server only for the time of the upload, at most 24 hours. The key stays in your browser.
+The opened copy lies on the server only for the time of the restore, at most 24 hours. The key stays in your browser.
 
-Every key that is set, every upload, and every copy made by hand, downloaded or deleted, and every change of the daily copy is written to the audit log.
+Every key that is set, every restore, and every copy made by hand, downloaded or deleted, and every change of the daily copy is written to the audit log.
 
 See also: [Snapshots and Recovery](snapshots.md).

@@ -30,6 +30,13 @@ export function readKeyFile(text) {
   return (text || '').split(/\r?\n/).map(l => l.trim()).find(l => KEY_LINE.test(l)) || null;
 }
 
+/** What a chosen file is, by its first bytes: 'copy' (encrypted), 'key' or 'other'. */
+export async function fileKind(file) {
+  const head = await file.slice(0, 65536).text();
+  if (head.startsWith('age-encryption.org/')) return 'copy';
+  return readKeyFile(head) ? 'key' : 'other';
+}
+
 /** Open the server's base64 sample. Throws when the key is not the right one. */
 export async function openSample(identity, sample) {
   const d = new Decrypter();
