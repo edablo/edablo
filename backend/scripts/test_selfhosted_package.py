@@ -29,6 +29,7 @@ HARMLESS = {
     "backend/webhook_url_guard.py": "a deny-list: our addresses are refused, not called",
     "backend/geo_common.py:UA": "the User-Agent names the product, as map providers require",
     "backend/recovery_manager.py:_SPOOL_DIR": "Recovery runs on host machinery the image does not have",
+    "backend/demo_site.py:SITE": "words in the share tags of the public demo page (T2594), never contacted",
     "backend/telemetry_dump.py:_STATE_DIR_DEFAULT": "read only when EDABLO_STATE_DIR is unset; the image sets it",
     "backend/tenant_context.py:_ROOT_DOMAIN": "single resolves every host to its one tenant",
     "backend/main.py": "apex page of the platform; single has no apex",
