@@ -96,6 +96,7 @@ from .router_integrations    import router as integrations_router   # T2357: sel
 from .router_installation    import router as installation_router   # T2358: self-hosted only
 from .router_templates       import router as templates_router
 from .router_public_form     import router as public_form_router
+from .router_newsletter      import router as newsletter_router
 from .router_public_links    import router as public_links_router
 from .router_public_upload   import router as public_upload_router
 from .router_incoming_webhook import router as incoming_webhook_router
@@ -558,6 +559,7 @@ app.include_router(templates_router)               # T1542 /api/templates (page 
 app.include_router(public_form_router)            # T831 /api/public-form (token-only) + the designer preview
 app.include_router(public_links_router)           # T2370 /api/public-links -- the SIGNED-IN, role-gated half (mint / list / revoke / fields)
 app.include_router(public_upload_router)          # T1533 /api/public-form/{token}/upload -- token-authorised, NOT the role-gated /api/upload-file
+app.include_router(newsletter_router, dependencies=_PLATFORM_ONLY)   # T2641 /newsletter/* (our website; 404 until it is set up)
 app.include_router(automation_keys_router)        # T852 /api/automation-keys + /api/automation/public-links -- the MACHINE surface, split out T1533
 app.include_router(automation_email_router)     # T1746: /api/automations/email -- mail from an automation, through the EDABLO mail client
 
@@ -672,6 +674,13 @@ async def start_daily_copies():       # T2436
     import asyncio
     from . import copy_daily
     asyncio.create_task(copy_daily.loop())
+
+
+@app.on_event("startup")
+async def start_newsletter_sweep():       # T2641: addresses nobody confirmed
+    import asyncio
+    from . import newsletter
+    asyncio.create_task(newsletter.loop())
 
 
 # ── Statyczne zasoby Vite ──────────────────────────────────────

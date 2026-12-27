@@ -200,6 +200,34 @@ def send_email(recipient: str, subject: str, html: str = "", text: str = "") -> 
     return outcome == DELIVERED
 
 
+# ── the newsletter of edablo.com (T2641) ─────────────────────────────────────
+_NEWSLETTER_SMTP = ("NEWSLETTER_SMTP_HOST", "NEWSLETTER_SMTP_PORT", "NEWSLETTER_SMTP_SECURITY",
+                    "NEWSLETTER_SMTP_USER", "NEWSLETTER_SMTP_PASSWORD", "NEWSLETTER_SMTP_FROM")
+
+
+def newsletter_smtp():
+    """The mailbox the newsletter goes out from, or None. Its own, over SMTP: the webhook drops
+    List-Unsubscribe, and sign-in mails must not share their daily quota with a mailing."""
+    cfg = mail_smtp.settings({n.replace("NEWSLETTER_", "EDABLO_", 1): os.environ.get(n, "") for n in _NEWSLETTER_SMTP})
+    return cfg if cfg and not cfg["problem"] else None
+
+
+def send_newsletter(recipient, subject, text, html="", headers=None):
+    """One mail to one person -> (outcome, reason), like deliver_payload."""
+    to, cfg = str(recipient or "").strip(), newsletter_smtp()
+    if not looks_like_email(to):
+        return PERMANENT, "invalid recipient address"
+    if not cfg:
+        return TRANSIENT, "the newsletter has no mailbox (NEWSLETTER_SMTP_* in .env)"
+    return mail_smtp.send(cfg, to, subject, html=html, text=text,
+                          headers={"Reply-To": os.environ.get("NEWSLETTER_REPLY_TO") or cfg["sender"], **(headers or {})})
+
+
+def may_have_left(outcome, reason) -> bool:
+    """A failure after which sending again could write to the person twice."""
+    return outcome == TRANSIENT and str(reason).startswith(mail_smtp.MAYBE_SENT)
+
+
 # ── links ────────────────────────────────────────────────────────────────────
 def panel_base_url(tenant_id: str) -> str:
     """https://<subdomain>.<root-domain> for a tenant, or "" when the registry has

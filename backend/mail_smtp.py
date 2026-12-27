@@ -18,6 +18,7 @@ import smtplib
 import socket
 import ssl
 from email.message import EmailMessage
+from email.policy import default as _POLICY
 from email.utils import formatdate, make_msgid, parseaddr
 from html import unescape
 
@@ -28,6 +29,8 @@ TRANSIENT = "transient"
 STARTTLS, TLS, PLAIN = "starttls", "tls", "none"
 _PORTS = {STARTTLS: 587, TLS: 465, PLAIN: 25}
 TIMEOUT = 15
+# T2641: the start of the reason when nobody can say whether the message left.
+MAYBE_SENT = "the connection ended while the message was being sent"
 
 
 def settings(environ=None):
@@ -78,14 +81,18 @@ def _as_text(html):
     return re.sub(r"\n\s*\n+", "\n\n", s).strip()
 
 
-def build(sender, recipient, subject, html="", text=""):
+def build(sender, recipient, subject, html="", text="", headers=None):
     name, address = parseaddr(sender)
-    msg = EmailMessage()
+    # T2641: a long link in a header must stay in one piece. With the usual line length Python
+    # writes it as an encoded word, and mail programs then see no List-Unsubscribe.
+    msg = EmailMessage(policy=_POLICY.clone(max_line_length=900) if headers else None)
     msg["From"] = sender if name else "edablo <%s>" % address
     msg["To"] = recipient
     msg["Subject"] = _one_line(subject) or "(no subject)"
     msg["Date"] = formatdate(localtime=True)
     msg["Message-ID"] = make_msgid(domain=address.rsplit("@", 1)[-1])
+    for key, value in (headers or {}).items():
+        msg[key] = _one_line(value)
     msg.set_content(text or _as_text(html) or " ")
     if html:
         msg.add_alternative(html, subtype="html")
@@ -100,14 +107,14 @@ def _refusal(code, reply):
     return TRANSIENT, "the mail server did not accept the message for this address (SMTP %s)" % code
 
 
-def send(cfg, recipient, subject, html="", text=""):
+def send(cfg, recipient, subject, html="", text="", headers=None):
     """-> (DELIVERED | PERMANENT | TRANSIENT, reason). Never raises."""
     where = "%s:%s" % (cfg["host"], cfg["port"])
     if cfg["problem"]:
         return TRANSIENT, "SMTP is not set up completely: check %s in .env" % cfg["problem"]
-    server = None
+    server, sending = None, False
     try:
-        msg = build(cfg["sender"], recipient, subject, html=html, text=text)
+        msg = build(cfg["sender"], recipient, subject, html=html, text=text, headers=headers)
         context = ssl.create_default_context()
         if cfg["security"] == TLS:
             server = smtplib.SMTP_SSL(cfg["host"], cfg["port"], timeout=TIMEOUT, context=context)
@@ -117,6 +124,7 @@ def send(cfg, recipient, subject, html="", text=""):
                 server.starttls(context=context)
         if cfg["user"]:
             server.login(cfg["user"], cfg["password"])
+        sending = True
         server.send_message(msg)
     except smtplib.SMTPRecipientsRefused as exc:
         code, reply = next(iter(exc.recipients.values()), (450, b""))
@@ -132,6 +140,8 @@ def send(cfg, recipient, subject, html="", text=""):
     except ssl.SSLError:
         return TRANSIENT, "no secure connection with %s: check EDABLO_SMTP_SECURITY and EDABLO_SMTP_PORT" % where
     except (OSError, socket.timeout, smtplib.SMTPException):
+        if sending:
+            return TRANSIENT, "%s: %s" % (MAYBE_SENT, where)
         return TRANSIENT, "no answer from the mail server %s" % where
     except Exception as exc:
         # The contract is "never raises"; the class name alone, see the header.

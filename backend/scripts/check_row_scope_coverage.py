@@ -249,6 +249,10 @@ REGISTER = {
         "whether the session may continue (T2441); nothing is returned to a client.",
     "backend/tenant_manager.py":
         "tenant registry / users table plumbing.",
+    "backend/newsletter.py":
+        "T2641: the sign-up list of edablo.com, one table named in .env. No role reads "
+        "through it: a signed link opens exactly its own row, and the mailing runs on the "
+        "server's command line.",
     "backend/usage_collector.py":
         "T723 S1: platform job, no caller -- COUNT(*), pg_total_relation_size "
         "and a SUM of stored file sizes per tenant, computed inside Postgres; "

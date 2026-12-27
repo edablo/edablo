@@ -205,8 +205,9 @@ def _tell_once(link: dict, cap: int):
         tenant, author = link["tenant_id"], link.get("created_by") or ""
         title = f"Public form \"{link.get('label') or 'without a name'}\" is full for today"
         body = (f"It took {cap} submissions today, the most this link takes in one day. Visitors are asked to "
-                "come back later. It opens again at midnight UTC. If you expected so many, raise Max per day "
-                "in the window Public link; if not, revoke the link.")
+                "come back later. It opens again at midnight UTC. "
+                + (link.get("full_hint") or "If you expected so many, raise Max per day "
+                   "in the window Public link; if not, revoke the link."))
         notify_role("owner", "form_full", title, tenant, body=body)
         user = get_tenant_user(author, tenant) or {}
         if user.get("active") and "owner" not in (user.get("roles") or []):

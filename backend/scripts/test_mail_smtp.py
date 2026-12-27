@@ -57,6 +57,8 @@ def serve(conn):
                 "550 5.7.1 relaying denied" if "relay@" in line else
                 "451 4.3.0 try later" if "later@" in line else "250 ok")
         elif cmd == "DATA":
+            if "drop@" in rcpt:
+                break
             say("354 go")
             body = []
             while True:
@@ -64,6 +66,7 @@ def serve(conn):
                 if row in (b".\r\n", b""):
                     break
                 body.append(row[1:] if row.startswith(b"..") else row)
+            RAW.append(b"".join(body))
             MAILBOX.append((sender, rcpt, email.message_from_bytes(b"".join(body), policy=policy.default)))
             say("250 queued")
         else:
@@ -87,7 +90,9 @@ PORT = str(server.getsockname()[1])
 
 NAMES = ("EDABLO_SELF_HOSTED", "EDABLO_MODE", "EDABLO_SMTP_HOST", "EDABLO_SMTP_PORT", "EDABLO_SMTP_SECURITY",
          "EDABLO_SMTP_USER", "EDABLO_SMTP_PASSWORD", "EDABLO_SMTP_FROM", "EDABLO_MAIL_WEBHOOK_URL",
-         "AUTOMATION_ALERT_WEBHOOK_URL", "N8N_WEBHOOK_HOSTS", "N8N_WEBHOOK_SECRET", "EDABLO_PUBLIC_URL")
+         "AUTOMATION_ALERT_WEBHOOK_URL", "N8N_WEBHOOK_HOSTS", "N8N_WEBHOOK_SECRET", "EDABLO_PUBLIC_URL",
+         "NEWSLETTER_SMTP_HOST", "NEWSLETTER_SMTP_PORT", "NEWSLETTER_SMTP_SECURITY", "NEWSLETTER_SMTP_USER",
+         "NEWSLETTER_SMTP_PASSWORD", "NEWSLETTER_SMTP_FROM", "NEWSLETTER_REPLY_TO")
 
 
 @contextmanager
@@ -109,6 +114,7 @@ OWN = dict(SMTP, EDABLO_SELF_HOSTED="1")
 HOOK = "https://n8n.example.com/webhook/mail"
 
 posted = []
+RAW = []
 
 
 class _Answer:
@@ -148,6 +154,25 @@ with env(**OWN, N8N_WEBHOOK_HOSTS="n8n.example.com"):
     posted.clear()
     mailer.deliver_payload({"recipient": "anna@example.com"}, url="https://n8n.example.com/webhook/alerts")
     check("a webhook the caller names stays a webhook, also when SMTP is set", [u for u, _ in posted] == ["https://n8n.example.com/webhook/alerts"], posted)
+
+# T2641: the newsletter's own mailbox, on our servers, beside the webhook.
+NEWS = {n.replace("EDABLO_", "NEWSLETTER_", 1): v for n, v in SMTP.items()}
+with env(**NEWS, EDABLO_MAIL_WEBHOOK_URL=HOOK, N8N_WEBHOOK_HOSTS="n8n.example.com"):
+    posted.clear()
+    out_url = "https://news.example.com/newsletter/unsubscribe/123456.1798364000." + "a" * 32
+    out = mailer.send_newsletter("anna@example.com", "News", "Hello", html="<p>Hello</p>", headers={"List-Unsubscribe": "<%s>" % out_url})
+    check("newsletter: over its own SMTP, not the webhook", out == (mailer.DELIVERED, "") and not posted, (out, posted))
+    check("newsletter: List-Unsubscribe is one readable line on the wire", b"\nList-Unsubscribe: <%s>\r\n" % out_url.encode() in RAW[-1], RAW[-1][:600])
+    check("newsletter: no usual mail goes that way", mailer.deliver("anna@example.com", "s", text="x")[0] == mailer.DELIVERED and len(posted) == 1)
+    out = mailer.send_newsletter("drop@example.com", "News", "Hello")
+    check("newsletter: a line that drops while sending may have left", mailer.may_have_left(*out), out)
+    out = mailer.send_newsletter("later@example.com", "News", "Hello")
+    check("newsletter: a clear 'not now' has not", out[0] == mailer.TRANSIENT and not mailer.may_have_left(*out), out)
+with env(**{**NEWS, "NEWSLETTER_SMTP_PORT": "1"}):
+    out = mailer.send_newsletter("anna@example.com", "News", "Hello")
+    check("newsletter: a server that is not there has not", out[0] == mailer.TRANSIENT and not mailer.may_have_left(*out), out)
+with env(**SMTP):
+    check("newsletter: without its own settings it has no mailbox", mailer.newsletter_smtp() is None)
 
 # Our servers: no EDABLO_SELF_HOSTED, EDABLO_MODE unset or multi.
 for mode in ({}, {"EDABLO_MODE": "multi"}):
