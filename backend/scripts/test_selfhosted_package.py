@@ -38,6 +38,8 @@ HARMLESS.update({k: why for k, why in {
     "backend/router_release.py:_LIVE_DIR": "deploy routes answer 404 in single",
     "backend/release_requests.py:DIR": "release requests live behind the platform-only Release routes (404 in single)",
     "backend/router_docs_preview.py": "private preview of our docs, platform-only (404 in single)",
+    **dict.fromkeys(("backend/newsletter.py", "backend/newsletter_send.py", "backend/router_newsletter.py"),
+                    "T2641: the newsletter of our website, platform-only (404 in every self-hosted installation)"),
 }.items() if os.path.exists(os.path.join(ROOT, k.split(":")[0]))})
 
 

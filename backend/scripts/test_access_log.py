@@ -41,6 +41,7 @@ for address, want in (
     ("/f/" + TOKEN + "?embed=1", "/f/[hidden]?[hidden]"),
     ("/panel/invite/" + TOKEN, "/panel/invite/[hidden]"),
     ("/api/webhooks/" + TOKEN + "/", "/api/webhooks/[hidden]/"),
+    ("/newsletter/unsubscribe/7.1798364000." + TOKEN, "/newsletter/unsubscribe/[hidden]"),
     ("/api/file?name=a.jpg&sig=" + TOKEN + "&exp=1", "/api/file?[hidden]"),
     ("/some/new/route/" + LONG, "/some/new/route/[hidden]"),
     ("/api/baserow/tables/2755/data/1?widgetId=w_a&q=" + TOKEN + "&pageId=x_1",

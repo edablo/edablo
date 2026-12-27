@@ -14,7 +14,7 @@ import re
 
 HIDDEN = "[hidden]"
 # The segment after one of these is a key.
-_KEY_AFTER = re.compile(r"(/(?:public-form|f|invite|webhooks?|webhook-test|mcp)/)(?!\[hidden\])[^/?]+", re.I)
+_KEY_AFTER = re.compile(r"(/(?:public-form|f|invite|webhooks?|webhook-test|mcp|newsletter/(?:confirm|unsubscribe))/)(?!\[hidden\])[^/?]+", re.I)
 # Safety net for a route nobody listed: a long segment mixing letters and digits.
 _OPAQUE = re.compile(r"(?<=/)(?=[^/]*\d)(?=[^/]*[A-Za-z])[^/]{20,}")
 _ASSETS = "/panel/assets/"      # build files: long names, public
