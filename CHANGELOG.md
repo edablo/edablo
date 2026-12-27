@@ -7,6 +7,16 @@ something when updating, MINOR adds features, PATCH fixes things.
 
 ## [Unreleased]
 
+### Security
+
+- **Public forms are protected against programs that send them.** The page of the form gets a code that
+  works once, for one link and 30 minutes, and solves a small calculation for it; a box that people cannot
+  see catches programs that fill in everything. Your own server does it: no other company, no key, nothing
+  to set up. Programs that sent data to the address of a form directly are now refused; let them use the
+  API. Somebody who has a form open during the update has to load the page again.
+- **A limit for each public link and day**, 200 submissions unless you change it (**Max per day**). When it
+  is reached, visitors are asked to come back tomorrow, and the owners get one notification.
+
 ## [1.0.0] - 2026-12-27
 
 First self-hosted release.

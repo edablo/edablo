@@ -86,6 +86,15 @@ Then open the manual: [docs.edablo.com](https://docs.edablo.com).
 - To send a change, read [CONTRIBUTING.md](CONTRIBUTING.md); a contributor agreement
   ([CLA.md](CLA.md)) is needed. Be decent to each other: [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
 
+## Support
+
+edablo is free. You don't have to pay anything, now or later. But if edablo saves you time or
+money, we'd be grateful for your support at [ko-fi.com/edablo](https://ko-fi.com/edablo): once or
+monthly, any amount. It lets us develop edablo more actively. Support is voluntary and doesn't
+include help, extra features or a warranty.
+
+You can also help for free: give the project a star, report a bug or send a fix.
+
 ## Licence
 
 edablo is made by Edgar Dąbrowski, trading as EDAB Automation, and is **free software** under the

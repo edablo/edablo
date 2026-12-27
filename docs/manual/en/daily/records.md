@@ -179,6 +179,7 @@ Right-click a row and choose **Public link**.
    | **Expires** | The link stops working after **1 day**, **3 days**, **7 days** or **30 days**. | 1 day |
    | **Single use** | The link works for one answer only. For the update of a row. | On |
    | **Max submissions** | How many records can be sent. For collecting rows. Empty means no limit. | No limit |
+   | **Max per day** | How many records can be sent in one day. For collecting rows. When the day is full, the page asks people to come back tomorrow. | 200 |
    | **Require sign-in** | Only people with an account can open the link. | Off |
    | Label | A text of up to 120 characters that the person sees. | Empty |
 
@@ -187,7 +188,7 @@ Right-click a row and choose **Public link**.
 
 ### Links that exist
 
-The same window lists earlier links with their state, the number of answers and the end date.
+The same window lists earlier links with their state, the number of answers and the end date: under **Existing links for this row**, or under **Existing collect links for this table** when you collect new rows.
 
 - **Copy link** copies it again.
 - **Revoke** stops it at once. The person then sees that the link is not valid.

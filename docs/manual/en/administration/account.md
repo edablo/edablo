@@ -107,6 +107,7 @@ You get a message when:
 | **Due-date alerts** | A date in a record comes near (the owner sets this up, see below) |
 | **Configuration problems** | A field or page setting broke. Only owners get it. See [Health Centre](health-center.md). |
 | **Mentions** | Somebody wrote your name with @ in a comment |
+| **Public forms that are full for the day** | A public link took all the submissions it can take in one day. Every owner and the person who made the link get it. See [A limit for each day](../designer/forms.md#a-limit-for-each-day). |
 
 - Click a message to open its record (**Open the record**).
 - **Mark all as read** clears the number.

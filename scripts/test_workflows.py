@@ -23,6 +23,7 @@ WRITES = {   # (workflow file, job or None for the whole file) -> rights
     ("docs.yml", "release-pdf"): {"contents"},
     ("pages.yml", "publish"): {"pages", "id-token"},
     ("release-image.yml", "image"): {"packages"},
+    ("release-image.yml", "release"): {"contents"},   # the text of the GitHub Release; no checkout
 }
 MERGES = re.compile(
     r"gh\s+pr\s+(?:merge|review)|/pulls/[^\s\"']*/(?:merge|reviews)|/merges\b|auto-?merge|"

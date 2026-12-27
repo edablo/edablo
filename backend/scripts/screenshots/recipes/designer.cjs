@@ -600,7 +600,7 @@ module.exports = {
   },
   'setup-public-link.png': async (t) => {
     const at = (d) => new Date(Date.parse(day(0, 'T10:00:00+02:00')) + d * 864e5).toISOString();
-    const link = (o) => ({ rowId: null, formId: 'fm_new_booking', editableFields: [], contextFields: [], singleUse: false, requireLogin: false, allowUpsert: false, createdBy: 'Emma Clarke', url: 'https://demo-rental.example.com/f/Yk3vQ8rT1mZx7LpW', ...o });
+    const link = (o) => ({ rowId: null, formId: 'fm_new_booking', editableFields: [], contextFields: [], singleUse: false, requireLogin: false, allowUpsert: false, maxPerDay: 200, createdBy: 'Emma Clarke', url: 'https://demo-rental.example.com/f/Yk3vQ8rT1mZx7LpW', ...o });
     await t.fake(/\/api\/public-links\?/, { links: [link({ id: 'pl1', label: 'Website, rental request', expiresAt: at(24), createdAt: at(-6), useCount: 4, maxUses: 20, state: 'active' }),
       link({ id: 'pl2', label: 'Trade fair', expiresAt: at(-30), createdAt: at(-60), useCount: 11, maxUses: null, state: 'expired' })] });
     await openPage(t, 'nf_bookings');

@@ -161,6 +161,7 @@ The program sends a `POST` to `/api/automation/public-links` at the address of y
 | `ttlHours` | How long the link works: 1 hour to 365 days | 24 hours |
 | `singleUse` | The link stops after one answer | On for `update` |
 | `maxUses` | How many answers a `create` link takes | No limit |
+| `maxPerDay` | How many answers the link takes in one day | 200 |
 | `requireLogin` | The visitor must sign in first | Off |
 | `allowUpsert` | With a form that has **Match on**: change the matching row instead of adding one | Off |
 | `label` | A name for your list of links | None |

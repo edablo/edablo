@@ -8,8 +8,8 @@
 - "first" (optional): 1 to 5, the films for a newcomer, on top of the page "Films" (films_page).
 - "youtube" empty: the published site shows nothing. A preview build (DOCS_FILMS_PREVIEW=1) shows
   the picture with the title, the length and "coming soon".
-- "youtube" set: the picture is a link to the film. films.js plays it in the page, from
-  youtube-nocookie.com, and only after a click: before that nothing is asked from Google.
+- "youtube" set: the picture is a link to the film. films.js plays it in a large window over the
+  page, from youtube-nocookie.com, and only after a click: before that nothing is asked from Google.
   In a preview build a click opens the film on YouTube in a new tab: a player inside a page
   refuses a film that is still private.
 - "length" empty: the film is not recorded yet and is shown nowhere.
@@ -45,6 +45,10 @@ def film_html(film, picture, preview=False, chapter=""):
     title, length = html.escape(film["title"]), html.escape(film["length"])
     image = f'<img src="{html.escape(picture)}" alt="" width="640" height="360" loading="lazy">'
     more = f'<a class="film-chapter" href="{html.escape(chapter)}">Read the chapter</a>' if chapter else ""
+    if film["youtube"] and not preview:
+        more += (f'<a class="film-chapter" href="https://www.youtube.com/watch?v={film["youtube"]}" target="_blank" '
+                 'rel="noopener">Watch on YouTube</a>')
+    more = f'<div class="film-links">{more}</div>' if more else ""
     if not film["youtube"]:
         return (f'<div class="film film-soon">{image}<span class="film-text"><b>{title}</b>'
                 f'<small>{length} &middot; coming soon</small></span>{more}</div>')

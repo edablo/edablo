@@ -13,6 +13,8 @@ Where to go depends on what you need. Please pick the right door; it gets you an
 
 ## Bugs, questions and ideas
 
+No GitHub account? The second way is a form on [edablo.com](https://edablo.com), **Report a bug or send an idea**. The link will stand at the bottom of that page. You need no account for it, and what you write is not public.
+
 Open an issue or a discussion in the project's repository. Search first: your question may already have an answer.
 
 A good report says:
@@ -21,7 +23,7 @@ A good report says:
 - what happened instead, with a picture if it helps;
 - the version of edablo. On your own server, run `docker compose exec panel edablo check`; in the panel, open **Settings > About**.
 
-Never paste a password, a token or personal data of other people into an issue. Issues are public.
+Never write a password, a token or personal data of other people into an issue or into the form. Issues are public.
 
 ## Security vulnerabilities
 
@@ -38,6 +40,12 @@ The same rules are in the file `SECURITY.md` of the repository.
 edablo is free software under the GNU Affero General Public Licence, version 3 or later (the file `LICENSE` in the repository, and the Licence page of this documentation). If that licence does not suit your plans, or you want help with a rollout, write to **contact@edablo.com**.
 
 On your own server, public forms carry the line "Built on edablo by EDAB Automation". A commercial licence also permits removing it: see [The line under the form](designer/forms.md#the-line-under-the-form).
+
+## Support edablo
+
+edablo is free. You don't have to pay anything, now or later. But if edablo saves you time or money, we'd be grateful for your support at [ko-fi.com/edablo](https://ko-fi.com/edablo): once or monthly, any amount. It lets us develop edablo more actively. Support is voluntary and doesn't include help, extra features or a warranty.
+
+You can also help for free: give the project a star on [GitHub](https://github.com/edablo/edablo), report a bug or send a fix.
 
 ## What this page is not
 

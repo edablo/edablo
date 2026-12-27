@@ -194,7 +194,8 @@ export default function RecordDetailDrawer({ tableId, rowId, pageId = null, widg
                 const val   = f.title in draft ? draft[f.title] : record?.[f.title];
                 const isRO  = hasNoInlineEditor(f.uidt);
                 return (
-                  <div key={f.id ?? f.title} {...flashHost(flashed[f.id ?? f.title], f.id ?? f.title, record?._lmb)} style={flashed[f.id ?? f.title] ? { animation: 'edabloFlash 1.45s ease-out', margin: '-2px -6px', padding: '2px 6px', borderRadius: 'calc(8px * var(--radius-factor, 1))' } : undefined}>
+                  <div key={f.id ?? f.title} {...flashHost(flashed[f.id ?? f.title], f.id ?? f.title, record?._lmb)}
+                    style={flashed[f.id ?? f.title] ? { animation: 'edabloFlash 1.45s ease-out', margin: '-2px -6px', padding: '2px 6px', borderRadius: 'calc(8px * var(--radius-factor, 1))' } : undefined}>
                     <div className="flex items-center gap-1.5 mb-1 group/copy">
                       <p className="flex-1 min-w-0 text-xs font-medium text-fg-muted uppercase tracking-wide truncate">{f.title}{flashed[f.id ?? f.title] && record?._lmb?.name && <FlashAuthor lmb={record._lmb} size={14} />}</p>
                       {val != null && val !== '' && !editMode && (

@@ -99,6 +99,7 @@
   "automation-repair": {"title": "An automation failed? Find the mistake and repair it", "chapter": "automations/runs.md", "length": "1:44", "youtube": "ygGOwYmZEzE", "playlist": "Administration and AI"},
   "auto-ai": {"title": "Say it, and AI builds the automation for you", "chapter": "automations/actions.md", "length": "1:42", "youtube": "YhL2cL-umc4", "playlist": "Administration and AI", "section": "ai-prompt"},
   "ask-ai": {"title": "Ask your own data a question", "chapter": "administration/ai-assistant.md", "length": "1:29", "youtube": "U44VWadLg28", "playlist": "Administration and AI"},
+  "learn-overnight": {"title": "Who fixed this last time? Let AI learn from your service orders", "chapter": "administration/ai-learning.md", "length": "2:10", "youtube": "UCLMEHj7YSA", "playlist": "Administration and AI"},
   "ai-settings": {"title": "Give your team AI, and keep the costs in your hand", "chapter": "administration/ai.md", "length": "1:44", "youtube": "ngIoLjF99CY", "playlist": "Administration and AI"},
   "ai-help-me-build": {"title": "Help me build: AI inside edablo, for one small thing", "chapter": "administration/ai-assistant.md", "length": "1:46", "youtube": "qaeYU4QiG5w", "playlist": "Administration and AI", "section": "help-me-build"},
   "ai-extract": {"title": "Let the AI type your invoices: AI Extract", "chapter": "designer/ai-extract.md", "length": "1:41", "youtube": "q0kys_WRMt4", "playlist": "Administration and AI"},
