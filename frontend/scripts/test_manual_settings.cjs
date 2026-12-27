@@ -12,6 +12,8 @@
  * that also says something about it. Labels everybody knows (Cancel, Save) are described
  * once, in the chapter that claims "*".
  *
+ * In a push it runs for: frontend/src/, docs/manual/en/
+ *
  *   node frontend/scripts/test_manual_settings.cjs            the gate (CI)
  *   ... --chapter designer/buttons.md                         only what that chapter claims
  *   ... --table                                               the audit table (TSV)
