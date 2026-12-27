@@ -7,6 +7,19 @@ something when updating, MINOR adds features, PATCH fixes things.
 
 ## [Unreleased]
 
+### Added
+
+- The setup page of the one-file installation says when the server has its real certificate, and why the
+  browser can still show "Not secure" then: it remembers the warning you accepted. A private (incognito)
+  window is free of it at once; your normal one after you have closed the whole browser and opened it again.
+- **AI writes the text of a record card.** In the setup of a Text widget on a record card,
+  **AI assist** above **Description** turns a request in your own words into a text with
+  fields, conditions and functions, or changes the text that is there; **Explain** says in
+  words what a text shows. The answer is a proposal, shown for the open record, and nothing
+  changes before **Accept**. A field or function that does not exist never reaches the text:
+  AI says what is missing. For owners and designers; needs AI switched on. Manual: "Text",
+  "Let AI write the text".
+
 ## [1.1.0] - 2026-12-27
 
 ### Added

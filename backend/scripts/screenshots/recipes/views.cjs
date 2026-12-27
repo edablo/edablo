@@ -406,6 +406,21 @@ const recipes = {
     return win;
   },
   'card-stat-setup.png': async (t) => cut(t, await cardSetup(t, 'Bookings', 'Out', 'w_inv', 'Data Source')),
+  // T2651: the proposal of AI assist. The answer is a fixed one (no model is called for a picture);
+  // what the window shows "for the open record" is composed by the product from the demo's own row.
+  'card-text-ai.png': async (t) => {
+    const f = await columns(t, 'Bookings');
+    await layout(t, 'Bookings', (w) => { w.w_txt.config.description = ''; });
+    await t.fake(/\/api\/ai\/record-text-assist$/, { problem: '', explanation: 'Says who booked, for how long, and where the equipment is.',
+      text: `{{${f.Customer}}} has booking {{${f.Number}}} for {{${f.Days}}} days.\n{{if ${f.Status} = "Out"}}\nThe equipment is with the customer.\n{{else}}\nThe equipment is in the yard.\n{{end}}` });
+    const win = await cardSetup(t, 'Bookings', 'Out', 'w_txt', 'Title & frame');
+    const ai = (name) => win.locator(`[data-record-text-ai="${name}"]`);
+    await ai('toggle').click();
+    await ai('panel').locator('textarea').fill('Say who booked and for how many days. Then say whether the equipment is with the customer or in the yard.');
+    await ai('generate').click();
+    await ai('proposal').waitFor({ timeout: 15000 });
+    return cut(t, win);
+  },
   'card-stages-setup.png': async (t) => {
     await addColumns(t, 'Bookings', [{ id: 'field_990011', title: 'Status changed by', uidt: 'SingleLineText' }, { id: 'field_990012', title: 'Status changed on', uidt: 'DateTime' }], () => ({}));
     await layout(t, 'Bookings', (w) => { w.w_stages.config.stamp = { byField: 'field_990011', atField: 'field_990012' }; });
