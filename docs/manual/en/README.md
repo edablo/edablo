@@ -1,6 +1,6 @@
 # edablo user manual
 
-This manual explains how to use and set up edablo. To install it on your own server, read the [self-hosted guide](../../../selfhosted/README.md).
+This manual explains how to use and set up edablo. To install it on your own server, read the [self-hosted guide](../../../selfhosted/README.md), or [Your own server, without a terminal](own-server.md).
 
 The pictures show Northfield Rentals, an equipment rental company we made up. Its people, customers and machines do not exist.
 
@@ -8,6 +8,7 @@ The pictures show Northfield Rentals, an equipment rental company we made up. It
 
 - [What edablo is and how it is built](overview.md): the ideas behind it, for whom, examples
 - [Getting started](getting-started.md): sign in, find your way around
+- [Your own server, without a terminal](own-server.md): get a server, start edablo on it from one file, finish in the browser
 - [Claude connectors](claude-connectors.md): work with your data and build pages from a conversation with Claude
 - [Connect your AI (MCP)](connect-your-ai.md): on your own server, let your AI assistant work within one person's role
 - [Designer token](designer-token.md): the token an assistant needs to build tables and pages

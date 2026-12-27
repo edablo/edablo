@@ -19,6 +19,42 @@ something when updating, MINOR adds features, PATCH fixes things.
   changes before **Accept**. A field or function that does not exist never reaches the text:
   AI says what is missing. For owners and designers; needs AI switched on. Manual: "Text",
   "Let AI write the text".
+- Manual: the chapter **"Your own server, without a terminal"**. Get a server at a provider, start edablo
+  on it from one file in the provider's control panel, finish in the browser. README, "Without a terminal".
+
+### Changed
+
+- **My copy: restoring a copy is three numbered steps**: the copy, the key file, then **Check and continue**.
+  Each step says what the file is and where you have it, a wrong kind of file is named at once, and the
+  button that does the work says restore. "Put a copy back" is now "Restore a copy"; what it does is the
+  same: the copy is added next to your data, nothing is overwritten. "Open a copy" has the same steps.
+  The snapshot taken first is now named "Before restoring a copy" (older ones are shown under this name
+  too), and the messages about a restore that failed are in your language.
+- **The panel opens faster**: the first load is about half as large. Tables, record windows, forms and
+  dialogs come right after the first drawing, and browsers that take Brotli get smaller files.
+
+### Fixed
+
+- Text on a record card: the **Preview** in the setup shows a location as its address, as the card and the
+  PDF do, and no longer as stored data.
+- Text on a record card: **Add function…** adds the function to the last value in the text. After a
+  condition it no longer writes it into `{{end}}`.
+
+### Security
+
+- **The one-command installer no longer puts your user into the group `docker`.** Until now it did so
+  when it installed Docker, and only said it afterwards. Whoever is in the group `docker` has full
+  control of the server. The installer now works with `sudo`, and the commands it prints, the README
+  and the manual start with `sudo`. How to use Docker without `sudo`, if you want to, is in the
+  README, section 2.1.
+  **Installed before?** You are still in the group. To leave it: `sudo gpasswd -d $USER docker`, then
+  sign out and in again. If the nightly backup is on, unpack the new files first (below) and then run
+  `./backup.sh --nightly 03:00` once more: the backup moves to the crontab of root.
+- `./backup.sh`, `./restore.sh`, `./recovery.sh` and `./routes.sh` work for a user who is not in that
+  group: they ask for your `sudo` password once, at the start. What they make still belongs to the
+  owner of the installation folder. A backup and its key are readable by that owner only, also in a
+  folder whose access rules (default ACLs) say otherwise. **The files of the installation folder changed**: unpack them when
+  you update (README, section 6).
 
 ## [1.1.0] - 2026-12-27
 

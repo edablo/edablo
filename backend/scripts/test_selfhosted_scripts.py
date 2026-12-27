@@ -230,6 +230,11 @@ check("restore.sh offers --undo and --forget", "--undo" in restore and "--forget
 # ── 3 + 4. backup.sh and restore.sh against a fake docker ───────────────────
 FAKE = r'''#!/bin/sh
 # docker, as far as backup.sh and restore.sh ask it
+if [ "$*" = info ]; then       # NEEDS_ROOT: this user is not in the group docker (T2656)
+  [ -z "${NEEDS_ROOT:-}" ] || [ "${AS_ROOT:-}" = 1 ] || { echo "permission denied while trying to connect to the docker API" >&2; exit 1; }
+  exit 0
+fi
+[ -z "${NEEDS_ROOT:-}" ] || [ "${AS_ROOT:-}" = 1 ] || { echo "permission denied" >&2; exit 1; }
 echo "$*" >> "$LOG"
 case "$*" in                       # the encryption is the real one, without the container
   *"-m backend.age_crypt"*) while [ "$1" != -m ]; do shift; done
@@ -617,6 +622,89 @@ for bad in (["--nightly", "25:00"], ["--nightly", "3"], ["--keep", "0"], ["--kee
     p, log = run(inst, ["./backup.sh", *bad], CRON=cron)
     check("backup.sh refuses %s" % " ".join(bad), p.returncode != 0 and "Usage" in p.stdout and log == "")
 
+# ── 4d. T2656: a user who is not in the group docker ─────────────────────────
+# sudo, id and crontab answer from here; "root" is whatever runs below the stand-in for sudo.
+sbin = os.path.join(box, "sbin")
+os.makedirs(sbin)
+for name, body in (
+        ("sudo", 'echo "$*" >> "$SUDO_LOG"\n[ "${NO_SUDO:-}" != 1 ] || exit 1\nAS_ROOT=1 SUDO_USER=anna; export AS_ROOT SUDO_USER; exec "$@"'),
+        ("id", '[ "$*" = -u ] || exec /usr/bin/id "$@"\n[ "${AS_ROOT:-}" = 1 ] && echo 0 || echo 1000'),
+        ("chown", 'echo "$*" >> "$CHOWN_LOG"'),
+        ("crontab", 'u=anna; [ "${AS_ROOT:-}" != 1 ] || u=root\n[ "$1" != -u ] || { u=$2; shift 2; }\n'
+                    '[ "$1" != -l ] || { cat "$CRON.$u" 2>/dev/null; exit $?; }\ncat > "$CRON.$u.new"; mv "$CRON.$u.new" "$CRON.$u"')):
+    with open(os.path.join(sbin, name), "w") as f:
+        f.write("#!/bin/sh\n" + body + "\n")
+    os.chmod(os.path.join(sbin, name), 0o755)
+
+
+def as_anna(d, args, **extra):
+    logs = {k: os.path.join(d, k.lower()) for k in ("SUDO_LOG", "CHOWN_LOG", "CRON")}
+    for k in ("SUDO_LOG", "CHOWN_LOG"):
+        open(logs[k], "w").close()
+    extra = {"NEEDS_ROOT": "1", **logs, "PATH": os.pathsep.join((sbin, fake_dir, os.environ["PATH"])), **extra}
+    env = dict(os.environ, LOG=os.path.join(d, "docker.log"), FAIL="", REPO=ROOT, PLAIN_TAR=PLAIN_TAR, **extra)
+    env.pop("SUDO_USER", None)
+    p = subprocess.run(["sh"] + args, cwd=d, env=env, capture_output=True, text=True, stdin=subprocess.DEVNULL)
+    return p, read_at(d, "sudo_log").splitlines(), read_at(d, "chown_log")
+
+
+anna = install("anna")
+p, sudo, chown = as_anna(anna, ["./backup.sh", "with space"])
+check("backup.sh without the group: asks sudo once, at the start, and makes a whole backup",
+      p.returncode == 0 and sudo == ["env sh ./backup.sh with space"] and os.path.exists(os.path.join(anna, "with space", "SHA256SUMS")),
+      p.stdout + p.stderr + str(sudo))
+check("... which goes to the owner of the folder", ".with space.partial" in chown, chown)
+p, sudo, _ = as_anna(anna, ["./restore.sh", "--yes", "with space"])
+check("restore.sh without the group: works, and says the command with sudo",
+      p.returncode == 0 and len(sudo) == 1 and "sudo docker compose logs -f panel" in p.stdout, p.stdout + p.stderr)
+p, sudo, chown = as_anna(anna, ["./backup.sh", "--new-key", "key.txt"])
+check("backup.sh --new-key without the group: the key file and .env stay the owner's",
+      p.returncode == 0 and "key.txt" in chown and ".env.new" in chown, p.stdout + p.stderr + chown)
+if shutil.which("setfacl"):      # T2656: found on a real server: default ACLs win over the umask
+    acl = install("acl")
+    if subprocess.run(["setfacl", "-d", "-m", "u::rwx,g::rwx,o::r-x", acl], capture_output=True).returncode == 0:
+        p, _ = run(acl, ["./backup.sh", "b"])
+        p2, _ = run(acl, ["./backup.sh", "--new-key", "key.txt"])
+        modes = {n: oct(stat.S_IMODE(os.stat(os.path.join(acl, n)).st_mode)) for n in ("b", "b/env", "key.txt", ".env")}
+        check("a folder with default ACLs: the backup, the key and .env stay private", p.returncode == p2.returncode == 0
+              and modes == {"b": "0o700", "b/env": "0o600", "key.txt": "0o600", ".env": "0o600"}, modes)
+p, sudo, _ = as_anna(anna, ["./backup.sh", "x"], NEEDS_ROOT="")
+check("backup.sh with the group: no sudo at all", p.returncode == 0 and sudo == [], p.stdout + p.stderr)
+p, sudo, _ = as_anna(anna, ["./backup.sh", "y"], NO_SUDO="1")
+check("backup.sh: a refused sudo changes nothing", p.returncode != 0 and not os.path.exists(os.path.join(anna, "y")), p.stdout)
+cron = {u: os.path.join(anna, "cron." + u) for u in ("anna", "root")}
+with open(cron["anna"], "w") as f:
+    f.write("5 5 * * * mine\n")
+p, sudo, _ = as_anna(anna, ["./backup.sh", "--nightly", "03:00"], NEEDS_ROOT="")
+check("--nightly with the group: in the user's own crontab", p.returncode == 0 and "./backup.sh --keep 14" in open(cron["anna"]).read()
+      and not os.path.exists(cron["root"]), p.stdout + p.stderr)
+p, sudo, _ = as_anna(anna, ["./backup.sh", "--nightly", "04:00"])
+check("--nightly after leaving the group: moves to root's crontab, says so, the user's other lines stay",
+      p.returncode == 0 and open(cron["anna"]).read() == "5 5 * * * mine\n" and "0 4 * * * cd" in open(cron["root"]).read()
+      and "root's crontab" in p.stdout, p.stdout + p.stderr)
+p, sudo, _ = as_anna(anna, ["./backup.sh", "--nightly", "off"])
+check("--nightly off without the group: out of root's crontab", p.returncode == 0 and "backup.sh" not in open(cron["root"]).read())
+shutil.copy(os.path.join(SH, "recovery.sh"), anna)
+p, sudo, _ = as_anna(anna, ["./recovery.sh"])
+check("recovery.sh without the group: goes on with sudo", p.returncode == 0 and len(sudo) == 1 and "Recovery in the panel: off" in p.stdout,
+      p.stdout + p.stderr)
+
+# Every place that names the way into the group says what it means, right there.
+WARN = "Whoever is in the group docker has full control of the server."
+places = ["site/install.sh", "CHANGELOG.md"]
+for top in ("selfhosted", "docs/manual", "site", "docs_site"):
+    for at, _, names in os.walk(os.path.join(ROOT, top)):
+        places += [os.path.relpath(os.path.join(at, n), ROOT) for n in names if n.endswith((".md", ".sh", ".html", ".yml", ".example"))]
+found = []
+for place in sorted(set(places)):
+    lines = open(os.path.join(ROOT, place), encoding="utf-8").read().splitlines()
+    for i, l in enumerate(lines):
+        if re.search(r"(usermod|adduser|gpasswd -a)\b.*docker", l):
+            near = " ".join(" ".join(lines[max(0, i - 6):i + 7]).replace("`", "").replace('say "', "").replace('"', "").split())
+            found.append((place, WARN in near))
+check("usermod stands only next to the warning", found and all(ok for _, ok in found)
+      and {p for p, _ in found} == {"site/install.sh", "selfhosted/README.md"}, found)
+
 # ── 5. compose and routes.sh ─────────────────────────────────────────────────
 compose = read("docker-compose.yml")
 
@@ -698,6 +786,7 @@ check("routes.sh: the join image is built once from a pinned Debian",
 
 # ── T2492: routes.sh as it runs, with a docker and a curl that answer from here ──
 FAKE_ROUTES = r"""#!/bin/sh
+[ "$*" != info ] || exit 0
 echo "docker $*" >> "$LOG"
 case "$*" in
   "port "*) [ "${FAIL:-}" = port ] || echo 127.0.0.1:5999 ;;

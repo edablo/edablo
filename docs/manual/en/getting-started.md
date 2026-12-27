@@ -2,7 +2,7 @@
 <!-- settings: components/SettingsModal.jsx, components/ShortcutsModal.jsx, components/Sidebar.jsx, components/SidebarFooter.jsx -->
 # Getting started
 
-edablo is a panel for your company's own data. It shows tables, boards, calendars, charts and record forms on pages that you design. It runs in the web browser. To install it on your own server, see the [self-hosted guide](../../../selfhosted/README.md).
+edablo is a panel for your company's own data. It shows tables, boards, calendars, charts and record forms on pages that you design. It runs in the web browser. To install it on your own server, see the [self-hosted guide](../../../selfhosted/README.md), or [without a terminal](own-server.md).
 
 ## Sign in
 
