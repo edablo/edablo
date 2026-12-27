@@ -17,6 +17,7 @@ import { FRow } from '../widgetConfig/CommonFields';
 import { resolveFieldHeightMode, fieldHeightModePatch } from '../../utils/textSizes';   // T1330
 import { resolveTokens } from '../../utils/composeText';   // T1329
 import { escapeInlineMd } from '../../utils/inlineMd';   // T2385
+import { cellText } from '../../utils/cellText';   // T2649: the preview reads a value like the Text widget does
 import { makeRecordLookup } from '../../utils/fieldTokenFormat';   // T1329
 import SearchableSelect from '../SearchableSelect';
 import useSetupIssues from '../../hooks/useSetupIssues';   // T1276
@@ -328,7 +329,7 @@ export default function WidgetInspector({
                   {{field_N | unique | sort}} -- this is the one host with a row. */}
               <CommonFields c={setupWidget.config ?? {}} ch={partial => patchConfig(setupId, partial)}
                 tokenFields={Object.entries(schemaMap ?? {}).filter(([,f]) => f?.title).map(([k,f]) => ({ key:k, title:f.title }))}
-                tokenPreview={sampleRecord ? (txt => resolveTokens(txt, makeRecordLookup(sampleRecord, schemaMap), { escape: escapeInlineMd })) : null} />
+                tokenPreview={sampleRecord ? (txt => resolveTokens(txt, makeRecordLookup(sampleRecord, schemaMap), { escape: escapeInlineMd, scalarText: cellText })) : null} />
               {/* T1330: the field widgets' Height contract (T267), verbatim -- Auto
                   (default) grows to the composed copy, Fixed keeps the grid h and
                   clips; a height drag on the canvas flips Auto -> Fixed, this row
