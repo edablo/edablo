@@ -7,6 +7,15 @@ something when updating, MINOR adds features, PATCH fixes things.
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-27
+
+### Added
+
+- **The one-file installation runs next to Traefik.** Some server providers put this program in front
+  of every app, and it holds the ports 80 and 443. `selfhosted/easy/traefik/docker-compose.yml` is the
+  same installation for such a server; other apps on it keep working. It needs this version or a newer one.
+- The setup page says, while it prepares, that the setup code appears in the log at the end.
+
 ### Security
 
 - **Public forms are protected against programs that send them.** The page of the form gets a code that
