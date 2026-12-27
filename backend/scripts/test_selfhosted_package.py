@@ -217,7 +217,7 @@ def main():
     ok("no default admin password", re.search(r"^EDABLO_ADMIN_PASSWORD=$", example, re.M) is not None)
 
     for p in ("selfhosted/docker-compose.yml", "selfhosted/.env.example", "selfhosted/Caddyfile",
-              "selfhosted/entrypoint.sh", "selfhosted/init-env.sh", "selfhosted/backup.sh", "selfhosted/restore.sh", "selfhosted/env-read.sh",
+              "selfhosted/entrypoint.sh", "selfhosted/init-env.sh", "selfhosted/backup.sh", "selfhosted/restore.sh", "selfhosted/verify.sh", "selfhosted/env-read.sh",
               "selfhosted/routes.sh",
               "selfhosted/README.md", "CHANGELOG.md"):
         ok(f"{p} names none of our machines", not OURS.search(read(p)))

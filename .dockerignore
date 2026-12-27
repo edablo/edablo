@@ -52,6 +52,7 @@ docs/manual/en/images
 !selfhosted/requirements-pyicu.lock
 !selfhosted/restore.sh
 !selfhosted/routes.sh
+!selfhosted/verify.sh
 
 # backend/scripts is developer tooling (gates, tests, deploy, demo seeds). The application
 # needs exactly these files from it; backend/scripts/test_selfhosted_package.py fails
