@@ -1,4 +1,5 @@
 <!-- covers: record:text -->
+<!-- settings: components/widgetConfig/RecordTextAi.jsx -->
 # Text
 
 Text shows your own words mixed with values from the record. For example, a sentence can name the customer and the dates.
@@ -27,6 +28,24 @@ Text shows your own words mixed with values from the record. For example, a sent
 - **Buttons**: an optional row of actions. See [Buttons](buttons.md).
 - **Access** and **Visible**: who sees it and when. See [visibility](../designer/visibility.md).
 - Title, size, alignment and frame work as in the [Text widget](../widgets/text.md) on a page.
+
+### Let AI write the text
+
+**AI assist**, above **Description**, writes the text from your own words. It is there for owners and designers.
+
+![A proposal from AI, with the text for the open record](../../../screenshots/card-text-ai.png)
+
+1. Press **AI assist** and say what the text should show. For example: "Say which machine the customer has and until when. If there is no address, say they collect it."
+2. Press **Generate**. You get a **Proposal**. Nothing on the card has changed yet.
+3. **For the open record:** shows what the card will say for the record open in the designer. **Text with fields:** shows the same text with its fields, conditions and functions.
+4. **Accept** puts the text into **Description**. **Discard** drops it. **Regenerate** asks for another version.
+
+- When there is a text already, AI changes only what you ask for, for example "make it shorter". The rest stays as it is.
+- **Undo AI change** brings back the text from before. It is there until you change the text yourself.
+- **Explain** says in one to three sentences what a text shows. It changes nothing.
+- AI uses only the fields of this table and only the conditions and functions listed below. When you ask for a field that does not exist, or for a condition such as "if the date has passed", it says so and writes nothing.
+- AI sees the names of the fields, their types and their options. It does not see the values of your records.
+- The text is written in the language you ask in.
 
 ### Conditions
 

@@ -21,7 +21,9 @@ import os
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
-from .anthropic_client import call_messages, cached_system, is_configured
+from .anthropic_client import call_messages, call_structured, cached_system, is_configured
+from . import record_text_ai   # T2651
+from .compose_text import token_refs   # T2651
 from . import ai_output, ai_usage, ai_settings   # T1753 S2 parser / S3 usage log / S5 limits
 from .permissions_common import require_owner, refuse_unreadable    # T1753 S3: the usage report is owner-only
 from .ai_fill_guard import unwritable_cols   # T2512
@@ -358,6 +360,77 @@ def formula_explain(body: dict, current=Depends(get_current_user)):
         feature="formula-explain", current=current,     # T1753 S3
     )
     return {"explanation": _no_bold(text.strip())}
+
+
+# ════════════════════════════════════════════════════════════════
+# T2651 -- the Text of a record card, written from the user's words.
+# Same contract as /formula-assist: NOTHING is written here. The text comes back
+# as a proposal; the designer shows it composed for the open record and the user
+# takes it or leaves it. Two things differ from the formula:
+#   - the answer is CHECKED here (record_text_ai.check_text) before it is
+#     returned: every field a visible field of this table, stored as field_N,
+#     every function one that exists, every condition closed. Baserow validates a
+#     formula on save; nothing validates a token later, a bad one just shows
+#     nothing on the card.
+#   - what cannot be done comes back as `problem`, with an empty text.
+# The model is told field names, types and select options. No value of a record
+# is read here at all -- the preview is composed in the browser, from the row
+# the designer already holds.
+# ════════════════════════════════════════════════════════════════
+class RecordTextAssistReq(BaseModel):
+    tableId: int
+    description: str
+    currentText: str = ""
+
+
+def _record_text_table(current, table_id):
+    require_table_in_tenant(table_id, current["tenant_id"])
+    require_table_reachable(current, table_id)
+    table_name, fields = _fetch_schema(table_id)
+    return table_name, visible_fields(fields, current, table_id)
+
+
+@router.post("/record-text-assist")
+def record_text_assist(req: RecordTextAssistReq, request: Request = None, current=Depends(get_current_user)):
+    require_ai(current, "record-text-assist")
+    table_name, fields = _record_text_table(current, req.tableId)
+    desc = (req.description or "").strip()
+    if len(desc) < 2:
+        raise HTTPException(status_code=400, detail="Describe what the text should say")
+    desc = desc[:record_text_ai.MAX_REQUEST]
+    current_text = (req.currentText or "").strip()
+    if len(current_text) > record_text_ai.MAX_TEXT:
+        # never cut: Accept replaces the whole text, so a cut one would lose its end
+        raise HTTPException(status_code=400, detail="This text is too long for AI to change (over %d characters). Shorten it by hand first." % record_text_ai.MAX_TEXT)
+    model = os.environ.get("AI_FORMULA_MODEL", _FORMULA_DEFAULT_MODEL)   # one model for the designer's writing help
+    system = cached_system(
+        record_text_ai.stable_prompt(table_name, fields),
+        volatile=today_line(request) + "\n" + record_text_ai.edit_block(current_text))
+    parsed = call_structured(
+        model, system, [{"role": "user", "content": desc}],
+        record_text_ai.ANSWER_SCHEMA, max_tokens=3000, service="AI",
+        feature="record-text-assist", current=current)
+    return record_text_ai.read_answer(parsed, fields, keep_refs=token_refs(current_text))
+
+
+@router.post("/record-text-explain")
+def record_text_explain(body: dict, current=Depends(get_current_user)):
+    """POST {tableId, text} -> {explanation}. Changes nothing."""
+    require_ai(current, "record-text-explain")
+    table_id = body.get("tableId")
+    if not table_id:
+        raise HTTPException(status_code=422, detail="tableId required")
+    table_name, fields = _record_text_table(current, request_int(table_id, "tableId"))
+    text = str(body.get("text") or "").strip()[:record_text_ai.MAX_TEXT]
+    if not text:
+        raise HTTPException(status_code=422, detail="text required")
+    model = os.environ.get("AI_FORMULA_MODEL", _FORMULA_DEFAULT_MODEL)   # one model for the designer's writing help
+    out = call_messages(
+        model, record_text_ai.explain_prompt(table_name, fields),
+        [{"role": "user", "content": text}],
+        max_tokens=300, service="AI",
+        feature="record-text-explain", current=current)
+    return {"explanation": record_text_ai.in_words(_no_bold(out.strip()), fields)}
 
 
 # ════════════════════════════════════════════════════════════════

@@ -141,9 +141,10 @@ check("the offer of a commercial licence stays in the manual",
 
 # The form for bugs and ideas (T2638): in two places or nowhere. A key of a public link has 43
 # characters, so a shortened address or a stand-in for it is caught here.
+# Any host: the public copy of this repository names an example host instead of ours (T2643).
 check("report form: the page links it exactly when the switch holds an address",
       page.count(f'href="{build.REPORT_FORM}"') if build.REPORT_FORM else page.count("/f/"), 2 if build.REPORT_FORM else 0)
-check("report form: the address is whole", bool(re.fullmatch(r"|https://edablo\.edablo\.com/f/[A-Za-z0-9_-]{43}", build.REPORT_FORM)), True)
+check("report form: the address is whole", bool(re.fullmatch(r"|https://[a-z0-9-]+(?:\.[a-z0-9-]+)+/f/[A-Za-z0-9_-]{43}", build.REPORT_FORM)), True)
 
 
 def without_form(text):
