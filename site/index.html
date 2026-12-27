@@ -73,7 +73,7 @@
      "name": "Do I need to know how to program?",
      "acceptedAnswer": {
       "@type": "Answer",
-      "text": "Not to build tables and pages: you do that in the browser. To install it you need a Linux server and one command."
+      "text": "Not to build tables and pages: you do that in the browser. To install it you need a Linux server and one command. You can also do it without a terminal, in the control panel of a server provider, for example Hostinger."
      }
     },
     {
@@ -363,8 +363,6 @@
         <li>One company, or many companies of your own group</li>
       </ul>
       <p><a class="link" data-doc="selfhosted/README.md" href="https://docs.edablo.com/install.html">Read the self-hosting guide &rarr;</a></p>
-      <!-- easy:start -->
-      <!-- easy:end -->
     </div>
     <div class="code" role="group" aria-label="Install commands">
 <pre><code><span class="c"># checks the server, installs Docker if it has none (Ubuntu / Debian),</span>
@@ -374,6 +372,36 @@
 <span class="c"># or by hand, step by step: the self-hosting guide</span></code></pre>
     </div>
   </div>
+  <!-- easy:start -->
+  <div class="wrap easy">
+    <h3 id="no-terminal">No terminal? Two steps in the browser</h3>
+    <p>You get a server at a provider and start edablo on it from one file. Then a page asks for the name of your company, your e-mail and a password. edablo is free. You pay only for the server, directly to the provider.</p>
+    <div class="easy-steps">
+      <div>
+        <h4>1. Get a server at Hostinger</h4>
+        <p>Choose <b>KVM 1</b> (4 GB of RAM) or a larger one. Choose the period yourself before you pay. If the page asks for a system, take <b>Docker and Traefik</b>.</p>
+        <p class="provider"><a class="btn btn-primary" href="https://www.hostinger.com/docker-hosting" rel="noopener">Get a server at Hostinger</a></p>
+      </div>
+      <div>
+        <h4>2. Start edablo on it</h4>
+        <ol class="by-hand">
+          <li>Open your server, then <b>Docker Manager</b>, then <b>Compose</b>.</li>
+          <li>Choose <b>Compose from URL</b> and paste this address:
+            <div class="code" role="group" aria-label="Address of the file"><pre><code><span data-copy="Copy the address">https://edablo.com/easy/traefik/docker-compose.yml</span></code></pre></div></li>
+          <li>Type the name <b>edablo</b> and press <b>Deploy</b>.</li>
+          <li>Wait about two minutes, then open the address of your server in the browser.</li>
+        </ol>
+        <p><strong>One warning from your browser is expected.</strong> A new server has no certificate yet. Check that the address is the one your provider shows, then continue.</p>
+      </div>
+    </div>
+    <div class="easy-other">
+      <h4>Another provider?</h4>
+      <p>The same two steps fit a server with 4 GB of RAM or more whose control panel starts a Docker Compose file from an address. Names there differ. If Traefik already runs on the server, use the address above, otherwise this one:</p>
+      <div class="code" role="group" aria-label="Address of the file"><pre><code><span data-copy="Copy the address">https://edablo.com/easy/docker-compose.yml</span></code></pre></div>
+    </div>
+    <p><a class="link" data-doc="docs/manual/en/own-server.md" href="https://docs.edablo.com/own-server.html">Every step, to the finished account &rarr;</a></p>
+  </div>
+  <!-- easy:end -->
 </section>
 
 <section id="compare" aria-labelledby="compare-title">
@@ -458,7 +486,7 @@
       <h3>May I use it in my business, or host it for my customers?</h3>
       <p>Yes, both, also for money. If you change edablo and others use your version, offer them its source code under the same licence, and give it your own name. The line "Built on edablo by EDAB Automation" stays. The licence text decides, not this summary. Want to become an official hosting partner? Write to <a href="mailto:contact@edablo.com">contact@edablo.com</a>.</p>
       <h3>Do I need to know how to program?</h3>
-      <p>Not to build tables and pages: you do that in the browser. To install it you need a Linux server and one command.</p>
+      <p>Not to build tables and pages: you do that in the browser. To install it you need a Linux server and one command. You can also do it <a href="#no-terminal">without a terminal</a>, in the control panel of a server provider, for example Hostinger.</p>
       <h3>What server do I need?</h3>
       <p>Linux on x86-64 with 2 CPU cores, 4 GB of RAM and 30 GB of disk to start. 8 GB of RAM is comfortable.</p>
       <h3>Do I need Baserow?</h3>

@@ -11,7 +11,8 @@ import datetime
 import os
 import sys
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
+ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
+sys.path.insert(0, ROOT)
 from backend import demo_site  # noqa: E402
 
 
@@ -23,6 +24,11 @@ def main():
     today = datetime.date.fromisoformat(args.today) if args.today else None
     result = demo_site.build(args.out, today)
     print('written:', ', '.join(result['written']) or '-')
+    # The pages need the finished build of the frontend. Without them every demo is shared with the words
+    # of the start page, so a missing build stops nothing here.
+    page = os.path.join(ROOT, 'frontend', 'dist', 'demo.html')
+    print('pages:', (', '.join(demo_site.write_pages(page, args.out, result['written'])) or '-')
+          if os.path.isfile(page) else 'none, frontend/dist/demo.html is not built')
     for demo, why in result['refused'].items():
         print(f'REFUSED {demo}: {why}')
     return 1 if result['refused'] else 0

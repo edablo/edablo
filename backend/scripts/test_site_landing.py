@@ -164,7 +164,8 @@ FAQ = [
      'Yes, both, also for money. If you change edablo and others use your version, offer them its source code under the same licence, and give it your own name. The line "Built on edablo by EDAB Automation" stays. The licence text decides, not this summary.'
      ' Want to become an official hosting partner? Write to contact@edablo.com.'),
     ('Do I need to know how to program?',
-     'Not to build tables and pages: you do that in the browser. To install it you need a Linux server and one command.'),
+     'Not to build tables and pages: you do that in the browser. To install it you need a Linux server and one command. '
+     'You can also do it without a terminal, in the control panel of a server provider, for example Hostinger.'),
     ('What server do I need?',
      'Linux on x86-64 with 2 CPU cores, 4 GB of RAM and 30 GB of disk to start. 8 GB of RAM is comfortable.'),
     ('Do I need Baserow?',

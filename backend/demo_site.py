@@ -7,6 +7,7 @@ writes -- one per demo and language -- which are then served as plain files:
 
     <out>/index.json           the demos that are ready (the start page's tiles)
     <out>/<id>.<lang>.json     tables, sample rows and pages of one demo
+    <out>/pages/<id>.html      the page itself with the share tags of one demo (write_pages)
 
 A demo is ONE ENTRY in DEMOS below. The start page lists what index.json
 holds, so a demo that is not ready is simply not written.
@@ -21,6 +22,7 @@ The person behind "@me" is made up.
 /api/templates/preview is NOT opened to visitors and is not used by the page.
 """
 import datetime
+import html
 import json
 import os
 import re
@@ -165,6 +167,62 @@ def build_index(entries, today):
             'pages': cards['en']['creates']['pages'], 'tables': cards['en']['creates']['tables'],
         })
     return {'builtOn': today.isoformat(), 'source': _source_stamp(), 'langs': list(LANGS), 'demos': demos}
+
+
+# T2594: what a chat shows next to a link to the demos. Its bot reads the HTML and runs no script, so the
+# tags of the start page stand in frontend/demo.html (between the markers) and each demo has a page of its
+# own that differs in these tags and in <title>. English only: the address of a demo names no language.
+SITE = 'https://edablo.com/'
+SHARE_ALT = 'edablo: your own business tools, without code. Next to it a board of rental bookings with pictures of the machines.'
+START = {'title': 'Try edablo on a ready example', 'url': SITE + 'demo/',
+         'description': 'Pick a kind of business and click through it in your browser, without an account. '
+                        'Your changes are gone when you reload the page.'}
+_SHARE = re.compile(r'<!-- share:start.*?<!-- share:end -->', re.S)
+_TITLE = re.compile(r'<title>.*?</title>', re.S)
+
+
+def share_tags(page):
+    """The block between the markers, for {'title', 'description', 'url'}."""
+    image = SITE + 'img/share.png'
+    title, text, alt = (html.escape(t) for t in (page['title'], page['description'], SHARE_ALT))
+    tags = [('property', 'og:type', 'website'), ('property', 'og:site_name', 'edablo'), ('property', 'og:title', title),
+            ('property', 'og:description', text), ('property', 'og:url', page['url']), ('property', 'og:image', image),
+            ('property', 'og:image:width', 1200), ('property', 'og:image:height', 630), ('property', 'og:image:alt', alt),
+            ('name', 'description', text), ('name', 'twitter:card', 'summary_large_image'), ('name', 'twitter:title', title),
+            ('name', 'twitter:description', text), ('name', 'twitter:image', image), ('name', 'twitter:image:alt', alt)]
+    return '\n    '.join(['<!-- share:start (the words: backend/demo_site.py) -->',
+                         *(f'<meta {kind}="{key}" content="{value}" />' for kind, key, value in tags),
+                         '<!-- share:end -->'])
+
+
+def demo_page(page, demo_id):
+    """The HTML of the demo page as the address of one demo gets it. An id that is no ready demo, or a page
+    without the markers: the page as it is, with the tags of the start page."""
+    entry = next((e for e in DEMOS if e['id'] == demo_id and e.get('ready')), None)
+    if not entry or len(_SHARE.findall(page)) != 1:
+        return page
+    card = app_templates.card(app_templates.load_app_template(entry['template']), 'en')
+    title = f"{card['label']} - edablo demo"
+    tags = share_tags({'title': title, 'description': card['description'],
+                       'url': f'{SITE}demo/{demo_id}'})
+    page = _SHARE.sub(lambda _: tags, page)
+    return _TITLE.sub(lambda _: f'<title>{html.escape(title)}</title>', page, count=1)
+
+
+def write_pages(page_file, out_dir, ids):
+    """<out>/pages/<id>.html from the built page. Returns the ids written."""
+    with open(page_file, encoding='utf-8') as handle:
+        page = handle.read()
+    folder = os.path.join(out_dir, 'pages')
+    os.makedirs(folder, exist_ok=True)
+    written = []
+    for demo_id in ids:
+        own = demo_page(page, demo_id)
+        if own != page:
+            with open(os.path.join(folder, f'{demo_id}.html'), 'w', encoding='utf-8') as handle:
+                handle.write(own)
+            written.append(demo_id)
+    return written
 
 
 def _write(path, data):
