@@ -14,7 +14,7 @@ import { isAnonymousRoute } from "../state/anonymousRoutes";   // T1651
 import { isLoginRoute, hadSession, forgetSession } from "../state/sessionHint";   // T1783
 import { useMeRefresh } from "../state/meRefresh";   // T1969
 import { setPreviewsOff } from "../utils/attachmentThumb";   // T2531
-import { setTelemetryUser } from "../observability/sentry";   // T2194: longtasks are reported for signed-in people only
+import { setTelemetryUser } from "../observability/report";   // T2194: longtasks are reported for signed-in people only
 
 const AuthCtx = createContext(null);
 

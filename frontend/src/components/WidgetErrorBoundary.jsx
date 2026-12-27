@@ -33,7 +33,8 @@
 import { Component } from 'react';
 import { TriangleAlert } from 'lucide-react';
 import { ACCENT } from '../constants';
-import { Sentry, isDevHost } from '../observability/sentry.js';
+import { Sentry } from '../observability/report';
+import { isDevHost } from '../utils/env';
 
 // Mirrors SetupWindow's TOP (app topbar height): the fallback stands where the
 // window it replaces stood, so the designer's eye does not have to hunt for it.

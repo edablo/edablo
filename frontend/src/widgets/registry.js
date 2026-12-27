@@ -8,7 +8,7 @@ import Text       from './Text';
 import ImageWidget from './Image';
 import SectionHeader from './SectionHeader';
 import ViewRouter from './ViewRouter';
-import MasterDetailWidget from './MasterDetail';
+import MasterDetailWidget from './MasterDetail/LazyMasterDetail';   // T2647
 import ChartWidget from './Chart/LazyChart';  // T80 S2: standalone chart widget (lazy recharts chunk)
 import PivotWidget from './Pivot/LazyPivot';  // T1031 S2: standalone pivot widget; T1448: lazy -- the static edge here was what pinned it in the main chunk
 import RouteMapWidget from './RouteMap/LazyRouteMap';  // T1233: route map (leaflet is already in the static graph via LocationEditor, so no lazy chunk)

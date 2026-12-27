@@ -4,7 +4,7 @@
 //
 // T2645: loaded on demand (demo/loadRun.js). Everything heavy of the public page
 // hangs here -- widgets, record card, forms -- so the start page does not wait for it.
-import { useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { startTransition, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ChevronsLeft, ChevronsRight, X } from 'lucide-react';
@@ -13,10 +13,10 @@ import { StaticAuthProvider } from '../context/AuthContext';
 import { PreviewProvider } from '../context/PreviewContext';
 import { DraftProvider } from '../context/DraftContext';
 import { DbHealthProvider } from '../context/DbHealthContext';
+import { DrawNearContext } from '../context/DrawNearContext';
 import ProposalPagePreview from '../components/ProposalPagePreview';
 import WidgetErrorBoundary from '../components/WidgetErrorBoundary';
-import RecordHostStack from '../components/RecordHostStack';
-import RecordFormHost from '../components/RecordFormHost';
+import { RecordHostStack, RecordFormHost } from '../components/LazyRecordHosts';
 import useEscapeKey from '../hooks/useEscapeKey';
 import SvgIcon from '../components/IconPicker/SvgIcon';
 import { setPreviewData, clearPreviewData, onPreviewWrite } from '../api/previewData';
@@ -62,7 +62,8 @@ function startClean(lang) {
 const FOLD_KEY = 'edablo-demo:menu-folded';
 
 function OpenDemo({ base }) {
-  const { demoId } = useParams();
+  const { demoId, '*': rest } = useParams();
+  const recordInAddress = !!rest;               // /<demo>/r/...: its window is wanted at once
   const { lang } = useContext(LangContext);
   const [data, setData] = useState(null);       // null = loading, false = failed
   const [page, setPage] = useState(() => takeOpenPage(demoId));
@@ -99,7 +100,7 @@ function OpenDemo({ base }) {
     setData(null); setDirty(false);
     // The sample rows are registered BEFORE the first widget mounts and are the
     // only thing any read is answered from. Writable: a change stays in them.
-    loadDemo(demoId, lang, base).then(d => { if (!live) return; _spent = true; forgetDemoSettings(); setPreviewData(d, { writable: true }); setData(d); },
+    loadDemo(demoId, lang, base).then(d => { if (!live) return; _spent = true; forgetDemoSettings(); setPreviewData(d, { writable: true }); startTransition(() => setData(d)); },
       () => { if (live) setData(false); });
     const off = onPreviewWrite(ids => { setDirty(true); ids.forEach(broadcastLocalChange); });
     return () => { live = false; off(); clearPreviewData(); };
@@ -180,7 +181,9 @@ function OpenDemo({ base }) {
             <main key={`${data.id}:${page}`} className="min-h-0 flex-1 overflow-auto" data-demo-canvas="1">
               {current && (
                 <WidgetErrorBoundary key={`${data.id}:${page}`} variant="panel" widgetType="demo_page" widgetId={`${data.id}:${page}`}>
-                  <ProposalPagePreview key={`${data.id}:${page}`} pageId={current.pageConfig.pageId} config={current.pageConfig} />
+                  <DrawNearContext.Provider value={true}>
+                    <ProposalPagePreview key={`${data.id}:${page}`} pageId={current.pageConfig.pageId} config={current.pageConfig} />
+                  </DrawNearContext.Provider>
                 </WidgetErrorBoundary>
               )}
             </main>
@@ -189,8 +192,8 @@ function OpenDemo({ base }) {
         {/* The record card and the form open in the panel's own windows; the card's
             place in the address (/<demo>/r/...) is theirs, as in the panel. */}
         <WidgetErrorBoundary variant="panel" widgetType="demo_record" widgetId={`${data.id}:record`}>
-          <RecordHostStack widgets={widgetsOf(current?.pageConfig)} />
-          <RecordFormHost />
+          <RecordHostStack wait={!recordInAddress} widgets={widgetsOf(current?.pageConfig)} />
+          <RecordFormHost wait />
         </WidgetErrorBoundary>
       </div>
     </StaticAuthProvider>

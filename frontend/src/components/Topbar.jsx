@@ -12,7 +12,6 @@ import { usePreview }          from "../context/PreviewContext";
 import { Menu, Undo2, Redo2, SlidersHorizontal } from 'lucide-react';
 import DesignerLayoutTools from './DesignerLayoutTools';   // T2223: lock / guides / overlay-width reset
 import ThemePicker from './ThemePicker';
-import DisplaySettingsModal from './DisplaySettingsModal';
 import GlobalSearch from './GlobalSearch';
 import NotificationsPanel from './NotificationsPanel';
 import HealthPill from './HealthPill';
@@ -25,11 +24,13 @@ import lazyWithReload from '../utils/lazyWithReload';
 const DevStatsPill   = lazyWithReload(() => import('./DevStatsPill'), 'dev-stats');
 import ViewAsMenu from './ViewAsMenu';
 import DevicePreviewButton from './DevicePreviewButton';   // T2591
-import InterfacePublishControls from './InterfacePublishControls';
 import { undoStore, useUndoState } from '../state/undoStore';
 import UndoHistoryMenu from './UndoHistoryMenu';
 import { useDbHealth } from '../context/DbHealthContext';
 import { useTranslation } from 'react-i18next';
+import { lazyDialog } from './lazyPart';
+const InterfacePublishControls = lazyDialog(() => import('./InterfacePublishControls'), 'publishcontrols');   // T2647: Designer only
+const DisplaySettingsModal = lazyDialog(() => import('./DisplaySettingsModal'), 'displaysettings');   // T2647
 
 function findBreadcrumb(menu, pathname) {
   let best = null;

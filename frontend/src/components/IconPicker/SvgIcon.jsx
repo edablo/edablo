@@ -5,14 +5,11 @@
 //   - PascalCase Lucide IDs: 'Home', 'Settings', 'CheckSquare'
 //   - Old compat IDs: 'home', 'wrench', 'check_sq'
 //   - Raw SVG strings: '<svg>...</svg>' (backward compat)
-// AUD-06: the icon map is loaded async via iconStore; until the one-time
-// load at app start completes, a correctly sized placeholder is rendered
-// (no layout shift), then the component re-renders with the real icon.
+// An icon outside iconCore.js waits for the async library (AUD-06, T2647): until
+// then a correctly sized placeholder is rendered (no layout shift).
 
-import { useSyncExternalStore } from 'react';
 import DOMPurify from 'dompurify';
-import { getIconComponent } from './icons';
-import { getIconLib, subscribeIconLib, loadIconLib } from './iconStore';
+import { useIcon } from './icons';
 
 // T2514: a drawing only. Out: what loads something (image, feImage, use), what changes it
 // afterwards (animate*, set), page-wide CSS (style), links, and the filters (no stored icon has one).
@@ -22,7 +19,7 @@ const SVG_ONLY = {
 };
 
 export default function SvgIcon({ id, size = 16, strokeWidth = 1.8, className, style, ...props }) {
-  const lib = useSyncExternalStore(subscribeIconLib, getIconLib);
+  const { Icon, pending } = useIcon(id);
   if (!id) return null;
   if (id.startsWith('<')) {
     // Audit 2026-07-17 S-11: the raw-SVG compat branch renders designer-provided
@@ -30,8 +27,7 @@ export default function SvgIcon({ id, size = 16, strokeWidth = 1.8, className, s
     const safe = DOMPurify.sanitize(id, SVG_ONLY);
     return <span className={className} style={style} dangerouslySetInnerHTML={{ __html: safe }} />;
   }
-  if (!lib) {
-    loadIconLib();
+  if (pending) {
     return (
       <span
         className={className}
@@ -41,7 +37,6 @@ export default function SvgIcon({ id, size = 16, strokeWidth = 1.8, className, s
       />
     );
   }
-  const Icon = getIconComponent(id);
   if (!Icon) return null;
   return (
     <span className={className} style={style} {...props}>

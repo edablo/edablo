@@ -17,8 +17,6 @@ import { Suspense } from "react";
 import lazyWithReload from "./utils/lazyWithReload";
 import Login from "./pages/Login";
 import TwoFactorGate from "./components/TwoFactorGate";   // T2365
-import InvitePage from "./pages/InvitePage";
-import PublicFormPage from "./pages/PublicFormPage";
 import InterfacePage from "./pages/InterfacePage";
 // T1591: the WORKSPACE pages are owner-only ROUTES, and a route is the one
 // boundary where the cut is unambiguous -- a reader never navigates here, so the
@@ -29,6 +27,8 @@ import InterfacePage from "./pages/InterfacePage";
 //
 // lazyWithReload rather than React.lazy (T1138): a deploy replaces dist wholesale,
 // so a tab open across one asks for a chunk name that no longer exists.
+const InvitePage = lazyWithReload(() => import('./pages/InvitePage'), 'invite');   // T2647
+const PublicFormPage = lazyWithReload(() => import('./pages/PublicFormPage'), 'publicform');   // T2647
 const RawDataPage = lazyWithReload(() => import('./pages/RawDataPage'), 'rawdata');
 const AutomationsPage = lazyWithReload(() => import('./pages/AutomationsPage'), 'automations');
 const WebhooksPage = lazyWithReload(() => import('./pages/WebhooksPage'), 'webhooks');
@@ -120,9 +120,9 @@ function AppRoutes() {
       {/* T83-S5: the /operator entry point is gone (with OperatorLogin + the
           cross-tenant switcher). Every session is now a plain tenant session
           minted at /login on that tenant's own host. */}
-      <Route path="/invite/:token" element={<InvitePage />} />
+      <Route path="/invite/:token" element={<Suspense fallback={<Spinner />}><InvitePage /></Suspense>} />
       {/* T831: public form (no login) — reached via the short /f/<token> redirect. */}
-      <Route path="/f/:token" element={<PublicFormPage />} />
+      <Route path="/f/:token" element={<Suspense fallback={<Spinner />}><PublicFormPage /></Suspense>} />
       <Route path="/" element={
         <Protected><FirstPageRedirect /></Protected>
       } />

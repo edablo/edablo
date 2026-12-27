@@ -28,12 +28,11 @@ import { SectionTablesContext, sectionTableIds } from '../context/SectionTablesC
 // T1591: a reader opens none of these three; static imports put ~1.2 MB of designer code on every page. Lazy on the DOOR, never the panel behind it -- T1433 wants no unguarded panel importable.
 const WidgetPickerPanel = lazyWithReload(() => import('../components/WidgetPickerPanel'), 'widget_picker');
 const GuardedConfigPanel = lazyWithReload(() => import('../components/GuardedConfigPanel'), 'widget_config');
-import RecordHostStack from '../components/RecordHostStack';
+import { RecordHostStack, RecordFormHost } from '../components/LazyRecordHosts';   // T2647
 import SaveErrorBanner from '../components/SaveErrorBanner';   // T1534: seam measured, not guessed
 import AiExtractMount from '../components/AiExtractMount';
 const RecordLayoutsManagerHost = lazyWithReload(() => import('../components/RecordLayoutsManagerHost'), 'record_layouts');
 import ManualOrdersManagerHost from '../components/ManualOrdersManagerHost';
-import RecordFormHost from '../components/RecordFormHost';
 import RecordDeleteHost from '../components/RecordDeleteHost';
 import { useV3SectionCollapse } from '../hooks/useSectionCollapse';
 import useSectionCascade from '../hooks/useSectionCascade';

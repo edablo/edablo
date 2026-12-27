@@ -19,11 +19,12 @@ import { useState, useRef, useCallback, useEffect, useId } from 'react';
 import { Info, TriangleAlert } from 'lucide-react';
 import SmartPortal from '../components/SmartPortal';
 import HelpArticleModal from './HelpArticleModal';
-import { HELP } from './registry';
+import { useHelp } from './helpStore';   // T2647: the texts are not in the first load
 
 const warned = new Set();
 
-function entryOf(id) {
+function entryOf(HELP, id) {
+  if (!HELP) return null;       // on their way
   const e = HELP[id];
   if (!e && !warned.has(id)) {
     warned.add(id);
@@ -37,9 +38,9 @@ function resolve(v, params) {
   return typeof v === 'function' ? v(params || {}) : v;
 }
 
-/** Raw accessor, for the few places that need the string rather than the UI. */
-export function helpLong(id, params) {
-  const e = entryOf(id);
+/** The text itself, for the few places that need the string rather than the UI. */
+export function HelpLong({ id, params }) {
+  const e = entryOf(useHelp(), id);
   return e ? resolve(e.long ?? e.short, params) : '';
 }
 
@@ -50,7 +51,8 @@ export function helpLong(id, params) {
  * moving a paragraph in here never makes it unreachable.
  */
 export function HelpTip({ id, params, tone, className = '' }) {
-  const e = entryOf(id);
+  const HELP = useHelp();
+  const e = entryOf(HELP, id);
   const btnRef = useRef(null);
   const [open, setOpen] = useState(false);
   const [pinned, setPinned] = useState(false);
@@ -150,14 +152,16 @@ export function HelpTip({ id, params, tone, className = '' }) {
  * behaviour; this only adds hover/focus disclosure and aria-describedby.
  */
 export function HelpAnchor({ id, params, children, disabled = false, className = '' }) {
-  const e = entryOf(id);
+  const HELP = useHelp();
+  const e = entryOf(HELP, id);
   const ref = useRef(null);
   const [open, setOpen] = useState(false);
   const descId = useId();
   const close = useCallback(() => setOpen(false), []);
 
-  if (!e || disabled) return children;
-  const body = resolve(e.long ?? e.short, params);
+  // While the texts are on their way the wrapper is already there: adding it later would remount the child.
+  if ((HELP && !e) || disabled) return children;
+  const body = e ? resolve(e.long ?? e.short, params) : '';
 
   return (
     <span
@@ -171,7 +175,7 @@ export function HelpAnchor({ id, params, children, disabled = false, className =
     >
       {children}
       <span id={descId} className="sr-only">{body}</span>
-      {open && (
+      {open && body && (
         <SmartPortal anchor={ref} placement="right-start" onClose={close}>
           <div
             role="tooltip"
@@ -190,7 +194,8 @@ export function HelpAnchor({ id, params, children, disabled = false, className =
  * own -- see the note at the top of registry.js.
  */
 export function HelpNote({ id, params, className = '' }) {
-  const e = entryOf(id);
+  const HELP = useHelp();
+  const e = entryOf(HELP, id);
   if (!e) return null;
   const isWarn = e.tone === 'warn';
   // T1112: the warn block is a left rule on a tint, not a full box -- it sits

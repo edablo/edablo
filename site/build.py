@@ -80,7 +80,7 @@ FIELD_WIDTH = 720                      # the cut-outs are read, so they are larg
 FILM = ""     # "overview" switches the video section to that film
 # T2638: the public address of the form "Report a bug or send an idea" (https://.../f/...).
 # Empty = the link stands nowhere on the page. Set it only when the form is open.
-REPORT_FORM = ""
+REPORT_FORM = "https://edablo.example.com/f/xyp3K1EemYmz3ZZYrAoZFvmTU0SA2SS8-Tk2GegdrCE"
 NEWSLETTER = True                      # T2641: the sign-up for the newsletter; True only while /newsletter/challenge answers
 OPERATOR_MARK = "{{OPERATOR}}"         # in privacy.src.html; a page that still holds it is never written
 PRIVACY = "privacy.html"               # exists only while REPORT_FORM or NEWSLETTER is on

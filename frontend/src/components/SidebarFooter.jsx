@@ -6,11 +6,12 @@
 import { freshFileUrl } from '../state/fileLinks';   // T2615
 import { useState, useEffect, useRef } from "react";
 import UserPopup     from "./UserPopup";
-import RecentOperationsModal from "./RecentOperationsModal";   // T1116 S7
-import SettingsModal from "./SettingsModal";
 import { previewRoles } from "../utils/roles";
 import { Circle } from "lucide-react";
 import { useTranslation } from 'react-i18next';
+import { lazyDialog } from './lazyPart';
+const RecentOperationsModal = lazyDialog(() => import('./RecentOperationsModal'), 'recentops');   // T2647
+const SettingsModal = lazyDialog(() => import('./SettingsModal'), 'settings');   // T2647
 
 export default function SidebarFooter({ user, collapsed, C, menu }) {
   const { t: tc } = useTranslation('common');   // T2295: chrome labels

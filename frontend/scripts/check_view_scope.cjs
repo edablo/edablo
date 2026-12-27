@@ -36,7 +36,7 @@ function parseRoot(root) {
   const keys = [...block.matchAll(/^\s*([a-z_]+):/gm)].map((m) => m[1]);
   if (!keys.length) throw new Error('VIEW_RENDERERS parsed to ZERO view types -- refusing to report OK');
   const imports = Object.fromEntries([...src.matchAll(/import\s+(\w+)\s+from\s+'\.\/([\w/]+)'/g)].map((m) => [m[1], m[2]]));
-  const lazy = Object.fromEntries([...block.matchAll(/^\s*([a-z_]+):\s*lazyWithReload\(\(\) => import\('\.\/([\w/]+)'\)/gm)].map((m) => [m[1], m[2]]));
+  const lazy = Object.fromEntries([...block.matchAll(/^\s*([a-z_]+):\s*(?:lazyWithReload|lazyPart)\(\(\) => import\('\.\/([\w/]+)'\)/gm)].map((m) => [m[1], m[2]]));
   const direct = Object.fromEntries([...block.matchAll(/^\s*([a-z_]+):\s*(\w+),/gm)].map((m) => [m[1], m[2]]));
   return keys.map((k) => {
     const mod = lazy[k] || imports[direct[k]] || null;

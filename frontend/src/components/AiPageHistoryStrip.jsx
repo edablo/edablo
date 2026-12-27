@@ -27,7 +27,6 @@ import { Sparkles, Undo2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { usePreview } from '../context/PreviewContext';
 import { getProposal, listProposals, rowsOf } from '../api/aiBuilder';
-import { undoStored } from '../state/aiProposalActions';
 import { canEditInterface } from '../utils/roles';
 import { whoLine, fmtWhen } from './AiProposalBits';
 import { showToast } from '../utils/toast';
@@ -68,7 +67,8 @@ export default function AiPageHistoryStrip() {
   async function undo() {
     setBusy(true); setMsg('');
     try {
-      const full = await getProposal(latest.id);
+      // T2647: the undo machinery (85 KB) comes with the click, not with every page.
+      const [full, { undoStored }] = await Promise.all([getProposal(latest.id), import('../state/aiProposalActions')]);
       const r = await undoStored(full);
       if (r.ok && !r.message) {
         showToast('AI change undone', 'success');

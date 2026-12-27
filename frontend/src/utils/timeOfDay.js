@@ -12,7 +12,9 @@
 // someone corrects an entry by typing "09:15". This one is for READING, so it
 // follows the reader's locale -- which is exactly why it must not be the same
 // function.
+// T2647: one formatter for all calls -- toLocaleTimeString builds a new one each time, and
+// a planner's day list asks hundreds of times in one drawing.
 export function hhmm(value) {
   const d = new Date(value);
-  return isFinite(d) ? d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
+  return isFinite(d) ? (hhmm.fmt ??= new Intl.DateTimeFormat([], { hour: '2-digit', minute: '2-digit' })).format(d) : '';
 }

@@ -21,7 +21,9 @@
 // That ownership sits in usePageEditor, which loads the config in every mode.
 import { useState } from 'react';
 import { Settings } from 'lucide-react';
-import PageSettingsPanel from './PageSettingsPanel';
+import { lazyDialog } from './lazyPart';
+
+const PageSettingsPanel = lazyDialog(() => import('./PageSettingsPanel'), 'pagesettings');   // T2647
 
 export default function PageSettingsLauncher({ config, onPatchPage }) {
   const [open, setOpen] = useState(false);

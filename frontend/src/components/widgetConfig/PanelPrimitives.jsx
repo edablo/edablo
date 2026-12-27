@@ -13,7 +13,7 @@ import SmartPortal from "../SmartPortal";
 import Segmented from "../Segmented";   // T1472: one segmented control, re-exported here as Seg                                   // T1099: the RolePicker popover
 import { MenuSurface, MenuItem, MenuSeparator, MenuNote } from "../MenuPrimitives";   // T1099: its rows (T963)
 import useEscapeKey from "../../hooks/useEscapeKey";
-import { HelpTip, HelpAnchor, helpLong } from "../../help/HelpText";  // T1112: shared help registry
+import { HelpTip, HelpAnchor, HelpLong } from "../../help/HelpText";  // T1112: shared help registry
 
 // T968 S2: the T935 orphan guard moved to FieldPrimitives (one-way dependency:
 // this file -> FieldPrimitives -> fieldDensity). Re-exported so any historical
@@ -648,7 +648,7 @@ export function RolePicker({ value, onChange, title = 'Visible to roles', hint, 
       <MenuSeparator />
       {/* w-0 + min-w-full: renders at the menu's full width, contributes
           nothing to it (T1118). */}
-      <MenuNote className="leading-snug w-0 min-w-full">{state}{(helpId ? ` ${helpLong(helpId)}` : (hint ? ` ${hint}` : ''))}</MenuNote>
+      <MenuNote className="leading-snug w-0 min-w-full">{state}{helpId ? <> <HelpLong id={helpId} /></> : (hint ? ` ${hint}` : '')}</MenuNote>
     </RoleMenuShell>
   );
 }

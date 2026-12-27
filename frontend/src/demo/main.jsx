@@ -8,7 +8,7 @@
 // ⚠ closedNetwork MUST stay the first import: it shuts the browser's ways out
 // before any other module of this page can use them.
 import './closedNetwork';
-import { StrictMode } from 'react';
+import { StrictMode, startTransition } from 'react';
 import { createRoot } from 'react-dom/client';
 import '../index.css';
 import '../state/pointerModality';
@@ -30,9 +30,10 @@ initI18n({ lng: lang, ns: ['demo'], resources: WORDS })
   .catch(() => {})
   .then(() => {
     try { document.documentElement.lang = lang; } catch { /* no DOM */ }
-    createRoot(document.getElementById('root')).render(
+    // T2647: as a transition, so the browser gets a turn while the page is being built.
+    startTransition(() => createRoot(document.getElementById('root')).render(
       <StrictMode><DemoApp base={base} lang={lang} /></StrictMode>,
-    );
+    ));
   });
 
 // An address that names a demo needs the widgets at once, in parallel with the texts.

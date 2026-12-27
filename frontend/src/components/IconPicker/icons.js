@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // IconPicker/icons.js
-// Icon lookup by ID string. AUD-06: the full lucide map is loaded ASYNC via
-// iconStore (dynamic import of iconLibrary.js) -- no static `import * as`
-// from 'lucide-react' here, so the ~900 KB icon set stays out of the
-// critical path. Lookups read the module cache; before the one-time load
-// completes they return null and subscribed components re-render after load.
-import { getIconLib } from './iconStore';
+// Icon lookup by ID string. T2647: the common icons (iconCore.js) are answered at
+// once; any other needs the full lucide map, which is loaded ASYNC via iconStore
+// (AUD-06: never a static `import * as` from 'lucide-react' here).
+import { useEffect, useSyncExternalStore } from 'react';
+import { getIconLib, subscribeIconLib, needIconLib } from './iconStore';
+import { ICON_CORE } from './iconCore';
 
 const COMPAT = {
   home:'Home', grid:'Grid2X2', list:'List', layout:'Layout',
@@ -44,13 +44,32 @@ const COMPAT = {
 const toPascal = id =>
   id.split(/[-_]+/).map(w => w[0].toUpperCase() + w.slice(1)).join('');
 
-export const getIconComponent = (id) => {
+const getIconComponent = (id) => {
   if (!id || id.startsWith('<')) return null;
-  const L = getIconLib()?.namespace;
-  if (!L) return null; // async lib not landed yet (one-time, app start)
-  if (COMPAT[id] && L[COMPAT[id]]) return L[COMPAT[id]];
-  if (L[id]) return L[id];
-  const p = toPascal(id);
-  return L[p] ?? null;
+  const names = [COMPAT[id], id, toPascal(id)];
+  for (const from of [ICON_CORE, getIconLib()?.namespace ?? {}]) {
+    const hit = names.find(n => n && Object.hasOwn(from, n));
+    if (hit) return from[hit];
+  }
+  return null;
 };
+
+// `find(lib)` answers from what is loaded; no answer and no library yet = bring it.
+function useLookup(wanted, find) {
+  const lib = useSyncExternalStore(subscribeIconLib, getIconLib);
+  const Icon = wanted ? find(lib) : null;
+  const pending = !!wanted && !Icon && !lib;
+  useEffect(() => { if (pending) needIconLib(); }, [pending]);
+  return { Icon, pending };
+}
+
+/** { Icon, pending } for a stored icon id; pending = the full library is on its way. */
+export const useIcon = (id) =>
+  useLookup(typeof id === 'string' && id && !id.startsWith('<'), () => getIconComponent(id));
+
+/** The same for an exact lucide name: no old short ids, no aliases (IconDisplay). */
+export const useLucideIcon = (name) => useLookup(typeof name === 'string' && name, (lib) => {
+  const core = Object.hasOwn(ICON_CORE, name) ? ICON_CORE[name] : null;
+  return core?.displayName === name ? core : (lib?.icons[name] ?? null);
+});
 

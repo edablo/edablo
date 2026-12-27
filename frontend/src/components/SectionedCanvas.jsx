@@ -25,6 +25,7 @@
 import { useRef, useState, useContext, useMemo } from 'react';
 import InterfaceCanvas from './InterfaceCanvas';
 import InsertZone from './InsertZone';
+import { useGrowingWidgets } from './DrawNear';
 import { useCrossSectionDrag, sectionHeaderState } from './crossSectionDrag';
 import SectionHeader from '../widgets/SectionHeader';
 import { DraftLayoutContext } from './RecordButtonStrip';
@@ -114,6 +115,10 @@ export default function SectionedCanvas({
   recordCtx = null,   // T44 fix: record-detail/forms pass {tableId,rowId,record,layoutId} so a section-header button uses the record-layout source instead of falling through to the page source (pageId from context)
 }) {
   const sections = Array.isArray(view?.sections) ? view.sections : [];
+  // T2647 (public demos): a widget that does not know its height yet would push the sections
+  // below it off the screen a moment after they were drawn, so they are not shown until it does.
+  const growing = useGrowingWidgets();
+  const heldFrom = growing.length ? sections.findIndex(s => (s?.body?.layout ?? []).some(w => growing.includes(w.id))) : -1;
   // T1141: the section role gate for renderSection. The viewer comes from context,
   // through the same hook InterfaceCanvas uses, so the section gate and the widget
   // gate cannot answer about two different users. RECORD surfaces hand this canvas
@@ -375,7 +380,7 @@ export default function SectionedCanvas({
                   // stale, pre-collapse delta - the visible drift the maintainer hit.
                   transform: sortable.isDragging ? undefined : CSS.Transform.toString(sortable.transform),
                   transition: sortable.transition }
-              : boxStyle}>
+              : (heldFrom >= 0 && idx > heldFrom ? { ...(boxStyle ?? {}), visibility: 'hidden' } : boxStyle)}>
             {/* T50 S3: gap affordance — a hover "+" strip reaching into the gap
                 ABOVE this section; click inserts an EMPTY section at this index
                 (the bottom "Add section" button still covers the last gap). */}

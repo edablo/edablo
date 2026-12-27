@@ -96,7 +96,23 @@ async function getJson(url) {
 
 export const loadDemoList = (base = demoBase()) => getJson(`${base}/data/index.json`);
 
-export async function loadDemo(id, lang, base = demoBase()) {
+// T2647: the sample file is asked for together with the program that draws it, not after
+// it has arrived. Used once: a second opening of the same demo reads the file again.
+let ahead = null;
+export function loadDemoAhead(id, lang, base = demoBase()) {
+  const key = `${base}/${id}.${lang}`;
+  if (ahead?.key === key) return;
+  ahead = { key, file: readDemo(id, lang, base) };
+  ahead.file.catch(() => {});      // loadDemo reports it
+}
+
+export function loadDemo(id, lang, base = demoBase()) {
+  const mine = ahead?.key === `${base}/${id}.${lang}` ? ahead.file : null;
+  ahead = null;
+  return mine || readDemo(id, lang, base);
+}
+
+async function readDemo(id, lang, base) {
   if (!/^[a-z0-9_-]{1,64}$/.test(String(id))) throw new Error('unknown demo');
   const data = await getJson(`${base}/data/${id}.${lang}.json`);
   return shiftDates(data, staleDays(data.builtOn, data.dateShift));

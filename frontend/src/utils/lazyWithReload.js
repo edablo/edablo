@@ -35,7 +35,7 @@
 
 import { lazy } from 'react';
 import { versionStatus } from '../state/versionStatus';
-import { Sentry } from '../observability/sentry';
+import { Sentry } from '../observability/report';
 
 const RETRY_KEY = 'edablo_chunk_reload_at';
 const RETRY_WINDOW_MS = 60000;

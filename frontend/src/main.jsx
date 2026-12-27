@@ -31,6 +31,7 @@ import { installTouchVariant } from "./state/deviceFrame";   // T2591
 import { i18nReady } from "./i18n";
 import { prefetchPageConfig, pageIdFromPath } from './state/pageConfigPrefetch';   // T1580
 import { withDraft } from './state/interfaceView';   // T1580
+import { warmParts } from "./components/lazyPart";   // T2647
 
 // T1580: the page config is requested HERE, in parallel with /api/auth/me, rather
 // than after <Protected> stops showing its spinner. usePageEditor takes the promise
@@ -111,3 +112,4 @@ function mount() {
   );
 }
 i18nReady.then(mount, mount);
+warmParts();

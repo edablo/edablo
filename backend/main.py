@@ -4,7 +4,6 @@
 
 import os
 from fastapi import FastAPI
-from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, HTMLResponse
 
 # T2340 (epic T719): first-run bootstrap of a self-hosted installation. It MUST
@@ -689,21 +688,10 @@ _DIST = os.path.join(_HERE, "..", "frontend", "dist")
 _ASSETS = os.path.join(_DIST, "assets")
 
 
-class _ImmutableStaticFiles(StaticFiles):
-    # Everything Vite emits under /panel/assets carries a content hash in its
-    # filename (index-<hash>.js, occt-import-js-<hash>.wasm, ...), so every build
-    # changes the URL -- safe to cache hard + immutable. Starlette's StaticFiles
-    # sets only etag/last-modified by default, which left the 7.6 MB occt WASM
-    # doing a conditional round-trip on every CAD-viewer open (T222).
-    async def get_response(self, path, scope):
-        response = await super().get_response(path, scope)
-        if response.status_code == 200:
-            response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
-        return response
-
+from .static_assets import BuildFiles
 
 if os.path.isdir(_ASSETS):
-    app.mount("/panel/assets", _ImmutableStaticFiles(directory=_ASSETS), name="assets")
+    app.mount("/panel/assets", BuildFiles(directory=_ASSETS), name="assets")
 
 
 # ── Build-in-progress page ────────────────────────────────────

@@ -2,7 +2,6 @@
 // components/table/columnHelpers.jsx
 // Pure, stateless helpers extracted from TableGrid.jsx (Slice 3b).
 // Shared by TableGrid (render) and useTableData (buildColumns).
-import { createColumnHelper } from '@tanstack/react-table';
 import { CheckSquare, Square } from 'lucide-react';
 import { BR_HEX, brToHex, textOnHex } from '../../utils/chipColors';
 import { fmtNumber } from '../../utils/numberFormat';   // T1344: one formatter, shared with StatTile
@@ -67,7 +66,6 @@ const BR_HEX_TG = BR_HEX;
 // EditableCell, UserDropdownBar) get dimmed chip colours with zero changes.
 const brHex = brToHex;
 
-const ch = createColumnHelper();
 
 const LINKED_FIELDS = {
   customer:     { field:'customers',    rawKey:'Customer',    labelKey:'Nazwa skrócona', multi:false },
@@ -266,4 +264,4 @@ const fmtNumberEdit = (n, decimals, sep) => {
   return dec === ',' ? out.replace('.', ',') : out;
 };
 
-export { fmtDuration, fmtNumber, fmtBytes, numFmtFromSchema, textOnBg, BR_HEX_TG, brHex, ch, LINKED_FIELDS, BR_FIELD_TYPE_MAP, CheckboxOn, CheckboxOff, fmtLinked, applyDateFormat, brDateFmt, fmtDateTimeCell, parseDateInput, isRealIsoDate, renderNumberAffix, parseNumberInput, fmtNumberEdit };
+export { fmtDuration, fmtNumber, fmtBytes, numFmtFromSchema, textOnBg, BR_HEX_TG, brHex, LINKED_FIELDS, BR_FIELD_TYPE_MAP, CheckboxOn, CheckboxOff, fmtLinked, applyDateFormat, brDateFmt, fmtDateTimeCell, parseDateInput, isRealIsoDate, renderNumberAffix, parseNumberInput, fmtNumberEdit };

@@ -18,7 +18,8 @@
 // back a fresh map instead would silently drop entries for every id outside
 // colOrder, so the model returns `forceTzSet` and `forceTzUnset` and the caller
 // applies exactly the same two operations.
-import { ch, brHex, numFmtFromSchema, BR_FIELD_TYPE_MAP, LINKED_FIELDS, fmtLinked } from '../components/table/columnHelpers';
+import { ch } from '../components/table/columnHelper';
+import { brHex, numFmtFromSchema, BR_FIELD_TYPE_MAP, LINKED_FIELDS, fmtLinked } from '../components/table/columnHelpers';
 import { buildDynColumnDef } from '../hooks/tableColumnDefs';
 import { resolveProgressMode, placementProgress } from './progressColor';
 import { sortingFnForUidt } from './sortingFns';

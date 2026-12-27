@@ -147,7 +147,7 @@ try:
 
     # 1. THE ticket's step 1: a view type with no painter is named.
     t = make_tree(); trees.append(t)
-    edit(t, 'frontend/src/widgets/viewRenderers.js', '  table: Table,', '  sunburst: Table,\n  table: Table,')
+    edit(t, 'frontend/src/widgets/viewRenderers.js', '  table: lazyPart(', '  sunburst: RecordDetailView,\n  table: lazyPart(')
     rc, out = run(t)
     check('a NEW view type without a painter fails the gate', rc == 1, 'exit=%d' % rc)
     check('...and the failure names the type', "'sunburst'" in out, out.strip()[:200])

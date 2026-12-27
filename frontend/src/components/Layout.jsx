@@ -19,7 +19,6 @@ import Topbar  from "./Topbar";
 import Toast   from "./Toast";
 import ActionResultDialog from "./ActionResultDialog";   // T2328
 import TableAccessHost from "./rawData/TableAccessHost";   // T2561
-import SidebarSetupModal from "./SidebarSetupModal";
 import TemplateGallery from "./templates/TemplateGallery";   // T2294: the one template gallery
 // T1542: first-run tour (owner only). T2157: its own chunk, mounted only for the
 // audience it can speak to -- with `active` false it never showed anything (the
@@ -44,6 +43,7 @@ import AiProposalNotifier from "./AiProposalNotifier";   // T2073: toast when a 
 import WidgetErrorBoundary from "./WidgetErrorBoundary";   // T2150 (Ś-7)
 import { setAssistantOpen } from "./assistant/assistantState";
 import AssistantMount from "./assistant/AssistantMount";   // T2108: the "Help me build" side chat; T2149: lazy
+import SidebarSetupMount from "./SidebarSetupMount";
 
 // Desktop sidebar collapse persists in sessionStorage so it survives the Layout
 // remount that happens when navigating across the Protected <-> SystemProtected
@@ -243,7 +243,7 @@ export default function Layout({ children }) {
           <AssistantMount />
         </WidgetErrorBoundary>
       )}
-      <SidebarSetupModal onDraftChange={setSidebarDraft} />
+      <SidebarSetupMount onDraftChange={setSidebarDraft} />
       {/* T2294: mounted once, opened by 'edablo:open-template-gallery' from the Start
           screen tile and from Sidebar Setup -- one place that applies a template. */}
       <TemplateGallery />

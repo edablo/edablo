@@ -1,14 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // components/IconDisplay.jsx
 // Renders a lucide-react icon by name string.
-// AUD-06: the full `icons` map is loaded ASYNC via IconPicker/iconStore
-// (dynamic import) instead of the former static `import { icons }`, which
-// pulled the entire icon set (~900 KB) into the initial bundle. Module
-// cache: after the one-time load at app start every render is synchronous
-// (no flicker on navigation). Public API unchanged.
+// The common icons are there at once (IconPicker/iconCore.js, T2647); for any other
+// the full map is loaded ASYNC (AUD-06) and a placeholder of the same size stands in.
 // Returns null for unknown / missing names -- no fallback.
-import { useSyncExternalStore } from "react";
-import { getIconLib, subscribeIconLib, loadIconLib } from "./IconPicker/iconStore";
+import { useLucideIcon } from "./IconPicker/icons";
 
 /**
  * Parses a label string like "Truck Zamowienia" into { iconName, text }.
@@ -19,10 +15,9 @@ import { getIconLib, subscribeIconLib, loadIconLib } from "./IconPicker/iconStor
  */
 
 export default function IconDisplay({ iconName, size = 16, className = "" }) {
-  const lib = useSyncExternalStore(subscribeIconLib, getIconLib);
+  const { Icon, pending } = useLucideIcon(iconName);
   if (!iconName || typeof iconName !== "string") return null;
-  if (!lib) {
-    loadIconLib();
+  if (pending) {
     return (
       <span
         className={className}
@@ -31,7 +26,6 @@ export default function IconDisplay({ iconName, size = 16, className = "" }) {
       />
     );
   }
-  const Icon = lib.icons[iconName];
   if (!Icon) return null;
   return <Icon size={size} className={className} />;
 }

@@ -106,6 +106,7 @@ export function createProofs(first, renew) {
   };
 }
 
+// SPDX-License-Identifier: AGPL-3.0-or-later
 // The sign-up field of the newsletter (T2641). site/build.py puts utils/formProof.js of the panel in
 // front of this and writes both as newsletter.js, only while NEWSLETTER is on.
 // Nothing is asked of the server before somebody clicks into the field.

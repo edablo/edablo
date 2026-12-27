@@ -11,6 +11,8 @@ import BetaWidgetNotice from './BetaWidgetNotice';
 import WidgetWrapper from './WidgetWrapper';
 import WidgetFrame, { FRAMED_BY_CANVAS } from './WidgetFrame';
 import { CanvasDepthContext } from '../context/CanvasDepthContext';
+import { DrawNearContext } from '../context/DrawNearContext';
+import DrawNear from './DrawNear';
 import InsertZone from './InsertZone';
 import insertZoneShift from '../utils/insertZoneShift';
 import { COLS, ROW_HEIGHT, MARGIN } from '../constants.js';
@@ -83,6 +85,7 @@ export default function InterfaceCanvas({
   // moved the whole tile. Cancel drags that start inside the NEXT depth -- see
   // context/CanvasDepthContext for why depth+1 alone covers any nesting.
   const canvasDepth = useContext(CanvasDepthContext);
+  const drawNear = useContext(DrawNearContext);   // T2647: public demos only
   // T998 S2: `!layoutLocked` is the whole lock on this side. It sits on the two
   // configs rather than on editMode so everything else about the Designer --
   // selection, the config panel, the right-click menu, widget outlines -- keeps
@@ -524,6 +527,7 @@ export default function InterfaceCanvas({
               const _writeFlat = (patch) => {
                 if (onUpdateWidgetConfig) onUpdateWidgetConfig(widget.id, { ...(widget.config ?? {}), ...patch });
               };
+              const _dayList = isScheduler && narrowViewport && widget.config?.phoneDay === 'list';   // T2593
               const extra = {
                 // T1142: a section_header WIDGET (record layouts still have them;
                 // v3 pages absorbed theirs into section.header) gets no filter
@@ -625,7 +629,7 @@ export default function InterfaceCanvas({
                   ? { onHeightChange: (h) => setHeightOverrides(prev => (prev[widget.id] === h ? prev : { ...prev, [widget.id]: h })), fullBleed }
                   : {}),
                 // T2593: a planner that is a list by hour on a phone is as long as the day, not as its box.
-                ...(isScheduler && narrowViewport && widget.config?.phoneDay === 'list'
+                ...(_dayList
                   ? { onHeightChange: (h) => setHeightOverrides(prev => (prev[widget.id] === h ? prev : { ...prev, [widget.id]: h })), fullBleed }
                   : {}),
                 ...(isMD ? {
@@ -671,7 +675,7 @@ export default function InterfaceCanvas({
                   <WidgetWrapper id={widget.id} type={widget.type} editMode={editMode} enableCtxMenu={designerChrome} onSwitchToSections={onSwitchToSections} overflowVisible={cardFramed}
                     onConfigure={onConfigureWidget} onEditField={onEditFieldWidget && (widget.type === 'field' || widget.type === 'linked') && widget.config?.fieldId ? () => onEditFieldWidget(widget.config.fieldId) : null} onCopy={fullBleed ? undefined : (onCopyWidget ? () => onCopyWidget(widget.id) : () => navigator.clipboard.writeText(widget.config?.label || widget.id).catch(()=>{}))} onDuplicate={fullBleed ? undefined : onDuplicateWidget} onRemove={onRemoveWidget} onCopyFormat={onCopyFormat} onPasteFormat={onPasteFormat} canPasteFormat={!!formatClipboardType && formatClipboardType === widget.type}
                     isSelected={selectedId === widget.id || resizingId === widget.id} isMultiSelected={!!multiSelectedIds?.has?.(widget.id)} showBorders={showBorders} resetKeys={_t61ResetKeys(widget, editViewId)}>
-                    {_content}
+                    {drawNear ? <DrawNear id={widget.id} grows={_dayList} height={heightOverrides[widget.id]}>{_content}</DrawNear> : _content}
                   </WidgetWrapper>
                   {/* T2168: an ACTIVE section link filter that does not reach this widget is said on the widget. */}
                   {!editMode && !isSH && <SectionFilterGap labels={sectionFiltersFor(widget).uncovered} />}

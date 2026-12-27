@@ -3,10 +3,15 @@
 // AUD-06: module-level cache for the full lucide icon library.
 // The library lives in iconLibrary.js and is loaded ONLY via the dynamic
 // import below, so the ~900 KB icon set drops out of the critical path.
-// loadIconLib() is kicked off eagerly at module evaluation, so the chunk
-// downloads in parallel with app startup; after the one-time load every
-// read is synchronous (sidebar/header icons never flicker on navigation).
+// T2647: it is loaded when an icon outside iconCore.js is drawn, or the picker
+// opens. A browser that once needed it for a page keeps loading it at the start
+// (SEEN_KEY), so those icons are not later than they were; after the one-time load
+// every read is synchronous (sidebar/header icons never flicker on navigation).
 // Components subscribe via useSyncExternalStore(subscribeIconLib, getIconLib).
+
+import { readRaw, writeRaw } from '../../utils/storage';
+
+const SEEN_KEY = 'edablo_icon_library';
 
 let lib = null;       // { icons, namespace } once loaded
 let promise = null;
@@ -38,5 +43,10 @@ export function subscribeIconLib(fn) {
   return () => listeners.delete(fn);
 }
 
-// Eager kickoff: start fetching the icon chunk as soon as the app boots.
-loadIconLib().catch(() => { /* retried lazily by components */ });
+/** A page draws an icon outside the core: load the library now, and early next time. */
+export function needIconLib() {
+  writeRaw(SEEN_KEY, '1');
+  loadIconLib().catch(() => { /* asked again by the next icon drawn */ });
+}
+
+if (readRaw(SEEN_KEY)) loadIconLib().catch(() => { /* asked again by the next icon drawn */ });

@@ -139,6 +139,21 @@ check("the page sells no hosting", [s for s in ("for a fee", "hosted by us", "We
 check("the offer of a commercial licence stays in the manual",
       "commercial licence" in open(os.path.join(ROOT, "docs/manual/en/support.md"), encoding="utf-8").read(), True)
 
+# The form for bugs and ideas (T2638): in two places or nowhere. A key of a public link has 43
+# characters, so a shortened address or a stand-in for it is caught here.
+check("report form: the page links it exactly when the switch holds an address",
+      page.count(f'href="{build.REPORT_FORM}"') if build.REPORT_FORM else page.count("/f/"), 2 if build.REPORT_FORM else 0)
+check("report form: the address is whole", bool(re.fullmatch(r"|https://edablo\.edablo\.com/f/[A-Za-z0-9_-]{43}", build.REPORT_FORM)), True)
+
+
+def without_form(text):
+    """The page as it is without the form, its structured data too: what the checks below start from."""
+    text = build.report_links(text, "")
+    return re.sub(r"<!-- data:start.*?<!-- data:end -->", lambda _: build.data_block(text), text, count=1, flags=re.S)
+
+
+page = without_form(page)
+
 # The FAQ (T2526): the maintainer accepted this text on 2026-12-23, word for word.
 # 2026-12-25: the sentence about hosting partners added with his consent.
 FAQ = [
@@ -171,10 +186,8 @@ check("FAQ: once, right above 'Rather not run a server?'",
       (page.count('id="faq"'), page[page.index('<section id="faq"') + 1:].split("<section ")[1].startswith('id="hosting"')), (1, True))
 check("FAQ: the brand is written lowercase", "Edablo" in page, False)
 
-# The form for bugs and ideas (T2638): off until its address is known, then in two places, and the
-# structured data still says what the page says.
-check("report form: no link while there is no address",
-      (build.REPORT_FORM, "send an idea" in page, "/f/" in page), ("", False, False))
+# The form for bugs and ideas (T2638), switched on: the structured data still says what the page says.
+check("report form: no link while there is no address", ("send an idea" in page, "/f/" in page), (False, False))
 with_form = build.report_links(page, "https://x.example.com/f/abc_DEF-1")
 check("report form, on: in the FAQ and in the footer", with_form.count('href="https://x.example.com/f/abc_DEF-1"'), 2)
 check("report form, on: the answer says that no account is needed", dict(build.faq_pairs(with_form))[FAQ[-1][0]],

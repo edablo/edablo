@@ -18,7 +18,8 @@
 // `ctx`: cfg, schemaMap, isRaw, authUser, durationFmtRef, numFmtMap. The refs
 // are read at CALL time (the hook rebinds `.current` in render), which is why
 // the ref itself is passed and never its value.
-import { ch, brHex, textOnBg, fmtDuration, fmtNumber, fmtLinked, fmtDateTimeCell, renderNumberAffix } from '../components/table/columnHelpers';
+import { ch } from '../components/table/columnHelper';
+import { brHex, textOnBg, fmtDuration, fmtNumber, fmtLinked, fmtDateTimeCell, renderNumberAffix } from '../components/table/columnHelpers';
 import { codeKindOf } from '../utils/codeColumn';   // T1530
 import CodeCell from '../components/table/CodeCell';   // T1530
 import { renderCheckboxIcon, resolveRatingStyle, CB_FILLED_IDS } from '../components/table/checkboxStyles';

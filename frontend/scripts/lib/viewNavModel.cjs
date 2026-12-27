@@ -60,7 +60,7 @@ function parseRailMap(src, declName) {
 function viewRenderers() {
   const vr = read('widgets/viewRenderers.js');
   const out = {};
-  for (const m of vr.matchAll(/^\s{2}([a-z_]+):\s*(?:lazyWithReload\(\(\)\s*=>\s*import\('\.\/([A-Za-z]+)'\)|([A-Za-z]+),)/gm))
+  for (const m of vr.matchAll(/^\s{2}([a-z_]+):\s*(?:(?:lazyWithReload|lazyPart)\(\(\)\s*=>\s*import\('\.\/([A-Za-z]+)'\)|([A-Za-z]+),)/gm))
     out[m[1]] = m[2] || m[3];
   return out;
 }

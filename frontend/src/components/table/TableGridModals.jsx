@@ -19,13 +19,9 @@ import { useTableGridModals } from './TableGridContext';   // T1479
 import { fieldLabel } from '../../utils/fieldMeta';   // T1347
 import SmartPortal from '../SmartPortal';
 import RowContextMenu from './RowContextMenu';
-import BulkEditModal from './BulkEditModal';
-import PublicLinkModal from './PublicLinkModal';
 import AddColumnPicker from './AddColumnPicker';
-import ColumnSettingsPopover from '../widgetConfig/ColumnSettingsPopover';
-import FieldEditorModal from '../FieldEditorModal';
+import { lazyDialog } from '../lazyPart';
 import ExcelImportModal from '../LazyExcelImportModal';   // T1448: xlsx loads with the dialog, not with the page
-import FieldDependenciesModal from '../FieldDependenciesModal';
 import { canDesign, canBuild } from '../../utils/roles';
 import { apiPost } from '../../api/client';
 import { showToast } from '../../utils/toast';
@@ -34,11 +30,18 @@ import { rowTitle } from '../../utils/undoLabels';
 import AttachmentModal from '../AttachmentModal';
 import CellExpandPopover from '../CellExpandPopover';
 import TableOverlays from './TableOverlays';
-import PdfPreviewModal from '../PdfPreviewModal';       // T839: widget-scope export opens a preview
 import { Check } from 'lucide-react';
 import { EMPTY_LIST } from '../../utils/stableEmpty';   // T1557: a fresh [] per parent render re-proposes the mapping and discards the user's columns
 
 
+
+// T2647: the dialogs below are a third of the grid's code and most visits open none of them.
+const BulkEditModal = lazyDialog(() => import('./BulkEditModal'), 'bulkedit');
+const PublicLinkModal = lazyDialog(() => import('./PublicLinkModal'), 'publiclink');
+const ColumnSettingsPopover = lazyDialog(() => import('../widgetConfig/ColumnSettingsPopover'), 'columnsettings');
+const FieldEditorModal = lazyDialog(() => import('../FieldEditorModal'), 'fieldeditor');
+const FieldDependenciesModal = lazyDialog(() => import('../FieldDependenciesModal'), 'fielddeps');
+const PdfPreviewModal = lazyDialog(() => import('../PdfPreviewModal'), 'pdfpreview');   // T839: widget-scope export opens a preview
 
 const fileRefs = (list) => (list || []).map(f => ({ name: f.name, visible_name: f.visible_name || f.name }));
 

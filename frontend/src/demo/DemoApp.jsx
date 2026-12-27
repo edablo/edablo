@@ -15,13 +15,13 @@
 // import a widget or a panel component here; scripts/test_demo_first_load.cjs
 // counts what the first load reaches.
 import { lazy, Suspense, useContext, useEffect, useMemo, useState } from 'react';
-import { BrowserRouter, Routes, Route, Navigate, Link } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, Link, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft } from 'lucide-react';
 import { ThemeProvider } from '../context/ThemeContext';
 import i18next from '../i18n/core';
 import { writeSessionJSON } from '../utils/storage';
-import { LANGS, loadDemoList, rememberLang } from './demoData';
+import { loadDemoAhead, LANGS, loadDemoList, rememberLang } from './demoData';
 import { LangContext, PAGE_KEY, siteHref } from './demoContext';
 import { DemoBar, Waiting } from './DemoBar';
 import DemoDrawing from './drawings';
@@ -78,6 +78,9 @@ function RunWaiting({ base, failed = false }) {
 }
 const LazyRun = lazy(() => loadRun().catch(() => ({ default: ({ base }) => <RunWaiting base={base} failed /> })));
 function OpenedDemo({ base }) {
+  const { demoId } = useParams();
+  const { lang } = useContext(LangContext);
+  useState(() => { loadDemoAhead(demoId, lang, base); });      // once, with the first drawing
   return <Suspense fallback={<RunWaiting base={base} />}><LazyRun base={base} /></Suspense>;
 }
 

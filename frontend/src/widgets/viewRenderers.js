@@ -11,33 +11,32 @@
 // registry imports ViewRouter, ViewRouter imports this, this imports Table.
 
 import lazyWithReload from '../utils/lazyWithReload';
-import Table from './Table';
-import RecordDetailView from './RecordDetailView';
-import Miniatures from './Miniatures';
-import ListView from './ListView';
+import { lazyPart } from '../components/lazyPart';
 
 
 // T80 S2: 'chart' left this map -- Chart is now a standalone widget (registry),
 // not a view type. Its recharts lazy chunk lives in Chart/LazyChart.jsx.
 export const VIEW_RENDERERS = {
-  table: Table,
-  list: ListView,
+  // T2647: table, list, record detail and miniatures (400 kB of source) are not in the
+  // first load either. lazyPart, not lazyWithReload: the panel fetches them at boot, and
+  // one that is already here is drawn without the "Loading view" frame.
+  table: lazyPart(() => import('./Table'), 'table'),
+  list: lazyPart(() => import('./ListView'), 'list'),
   // T2157: calendar, kanban, gallery and timeline are their own chunks. Statically
   // imported they rode in the startup payload of every page (~390 kB of source in
   // the useWidgetViews chunk), while most pages show a table or a list. ViewRouter
   // already wraps every renderer in Suspense, so the only visible difference is the
-  // "Loading view" box on the first paint of that view type in a tab. Table, list
-  // and record detail stay static: nearly every page opens with one of them.
+  // "Loading view" box on the first paint of that view type in a tab.
   // Written inline, in the shape check_view_scope.cjs reads.
   calendar: lazyWithReload(() => import('./Calendar'), 'calendar'),
-  record_detail: RecordDetailView,
+  record_detail: lazyPart(() => import('./RecordDetailView'), 'record_detail'),
   // T87: 'miniatures' is no longer an offered view type (dropped from
   // PLANNED_VIEW_TYPES in S0) and existing views were migrated to 'list' in S1.
   // The renderer is INTENTIONALLY kept registered as a safety net: /versions/
   // snapshots (T59) can still contain type:'miniatures', and a rollback must be
   // able to render them. Same pattern as record_detail. Do NOT remove this entry
   // (nor widgets/Miniatures/) without first purging miniatures from all snapshots.
-  miniatures: Miniatures,
+  miniatures: lazyPart(() => import('./Miniatures'), 'miniatures'),
   kanban: lazyWithReload(() => import('./Kanban'), 'kanban'),
   gallery: lazyWithReload(() => import('./Gallery'), 'gallery'),
   timeline: lazyWithReload(() => import('./Timeline'), 'timeline'),

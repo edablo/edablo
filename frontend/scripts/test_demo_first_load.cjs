@@ -50,5 +50,28 @@ ok('closedNetwork is the first import', specs(path.join(SRC, 'demo/main.jsx'))[0
 ok('an opened demo comes through loadRun', /import\('\.\/DemoRun'\)/.test(fs.readFileSync(path.join(SRC, 'demo/loadRun.js'), 'utf8')));
 ok('...and it brings the widgets (the same walk does find them there)', reach('demo/DemoRun.jsx').files.some((f) => f.startsWith('widgets/')));
 
+// T2647: parts that come when a page needs them (components/lazyPart.jsx), in an opened demo
+// and in the panel. One static import of any of them and every visit pays for it again:
+// before the split the panel's first load was 826 KB gzip, after it 488.
+const LATER = ['components/TableGrid.jsx', 'components/ListPanel.jsx', 'components/RecordDetail.jsx',
+  'components/table/BulkEditModal.jsx', 'components/table/tableHelpers.jsx', 'components/SidebarSetupModal.jsx',
+  'help/registry.js', 'widgets/MasterDetail/index.jsx', 'widgets/Chart/index.jsx', 'components/IconPicker/library.js'];
+const there = LATER.filter((f) => fs.existsSync(path.join(SRC, f)));
+ok('the later parts were found on the disk', there.length >= 8, LATER.filter((f) => !there.includes(f)));
+for (const [name, entry, no] of [['an opened demo', 'demo/DemoRun.jsx', ['@sentry/react', '@tanstack/react-table', 'recharts', '@xyflow/react']], ['the panel', 'main.jsx', ['recharts', '@xyflow/react']]]) {
+  const all = reach(entry);
+  ok(`${name} starts without the parts that come later`, !there.some((f) => all.files.includes(f)), there.filter((f) => all.files.includes(f)));
+  ok(`${name} starts without ${no.join(', ')}`, !no.some((p) => all.packages.includes(p)), no.filter((p) => all.packages.includes(p)));
+}
+
+// T2647: icons of the first load have a file of their own (vite.config.js, icons-start);
+// one that is missing there brings the panel's whole icon file to the start page.
+const KEBAB = { Loader2: 'loader-circle' };
+const icons = [...new Set(first.files.filter((f) => /\.jsx?$/.test(f)).flatMap((f) => [...fs.readFileSync(path.join(SRC, f), 'utf8')
+  .matchAll(/import\s*\{([^}]*)\}\s*from\s*'lucide-react'/g)].flatMap((m) => m[1].split(',').map((n) => n.trim().split(/\s+as\s+/)[0]).filter(Boolean))))]
+  .map((n) => KEBAB[n] || n.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase()).sort();
+const listed = ((fs.readFileSync(path.join(SRC, '../vite.config.js'), 'utf8').match(/name: 'icons-start',[\s\S]*?icons\[\\\\\/\]\(([a-z0-9|-]+)\)/) || [])[1] || '').split('|').sort();
+ok('the start page\'s icons are the ones listed for icons-start', icons.length > 0 && icons.join() === listed.join(), { icons, listed });
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

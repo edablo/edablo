@@ -3,6 +3,7 @@
 // The DSN is PUBLIC by design (send-only ingest key) — safe to ship in the bundle.
 import * as Sentry from "@sentry/react";
 import { isDevHost } from "../utils/env";
+import { connectReporting } from "./report";   // T2647
 import { withoutSessionTracking } from "./sentryIntegrations";
 import { isAnonymousRoute } from "../state/anonymousRoutes";   // T2194: a public form visitor is a person
 import { createAudienceGate } from "./longtaskAudience";   // T2194
@@ -111,6 +112,11 @@ const _audience = createAudienceGate(
 );
 export const setTelemetryUser = _audience.setUser;
 const captureForPerson = _audience.capture;
+connectReporting({
+  captureException: (...args) => Sentry.captureException(...args),
+  captureMessage: (...args) => Sentry.captureMessage(...args),
+  setTelemetryUser,
+});
 
 // Main-thread stall telemetry (switch-hang triage, 2026-07-03). GlitchTip only sees
 // THROWN exceptions; a frozen UI throws nothing. Observe longtasks and report any

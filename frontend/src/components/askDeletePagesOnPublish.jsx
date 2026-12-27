@@ -15,11 +15,9 @@
 import { createRoot } from 'react-dom/client';
 import { Trash2 } from 'lucide-react';
 import useEscapeKey from '../hooks/useEscapeKey';
-import { HELP } from '../help/registry';
 
-function Dialog({ count, onAnswer }) {
+function Dialog({ count, help, onAnswer }) {
   useEscapeKey(() => onAnswer(false), true);
-  const help = HELP['sidebar.deletePagesOnPublish'];
   return (
     <div className="fixed inset-0 z-dialog flex items-center justify-center bg-backdrop"
       onMouseDown={() => onAnswer(false)} role="dialog" aria-modal="true" data-testid="ask-delete-pages">
@@ -46,8 +44,12 @@ function Dialog({ count, onAnswer }) {
 }
 
 /** Resolves true = queue the pages for deletion at Publish, false = keep them. */
-export default function askDeletePagesOnPublish(count) {
-  if (!count) return Promise.resolve(false);
+export default async function askDeletePagesOnPublish(count) {
+  if (!count) return false;
+  // T2647: the help texts (90 kB) come with the question, not with every page. Without
+  // them there is nothing to ask with, so the answer is the safe one: keep the pages.
+  const help = await import('../help/registry').then(m => m.HELP['sidebar.deletePagesOnPublish'], () => null);
+  if (!help) return false;
   return new Promise(resolve => {
     const host = document.createElement('div');
     document.body.appendChild(host);
@@ -60,6 +62,6 @@ export default function askDeletePagesOnPublish(count) {
       // Unmount after this event finishes, not inside React's own handler.
       setTimeout(() => { root.unmount(); host.remove(); }, 0);
     };
-    root.render(<Dialog count={count} onAnswer={onAnswer} />);
+    root.render(<Dialog count={count} help={help} onAnswer={onAnswer} />);
   });
 }

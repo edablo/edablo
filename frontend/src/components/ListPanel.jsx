@@ -16,7 +16,6 @@ import { useTranslation } from 'react-i18next';
 import useNarrowViewport from '../hooks/useNarrowViewport';   // T711
 import CopyLinkButton from './CopyLinkButton';
 import PdfButton from './PdfButton';
-import OverlayToolbarSettings from './OverlayToolbarSettings';
 import StatTile from '../widgets/StatTile';
 import TableWidget from '../widgets/Table';
 import WidgetWrapper from './WidgetWrapper';
@@ -31,6 +30,8 @@ import { pushHostWidgetCtx } from '../state/hostWidgetCtx';   // T2448 p2, T2450
 import useDrillColumns from '../hooks/useDrillColumns';
 import { DRILL_LIST_DEFAULTS } from '../utils/drillListDefaults';
 import { readDrillScope, writeDrillScope } from '../utils/drillListScope';   // T1128 S3: one blob per SOURCE, not per drill
+import { lazyDialog } from './lazyPart';
+const OverlayToolbarSettings = lazyDialog(() => import('./OverlayToolbarSettings'), 'overlaytoolbar');   // T2647
 
 // T1128 S2: a drill may carry its own filter conditions, and they NARROW the
 // set it inherited from the tile / chart segment -- they never widen it. Both

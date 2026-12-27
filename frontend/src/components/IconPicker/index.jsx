@@ -8,7 +8,7 @@
 import { useState, useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { Search, X, Smile } from "lucide-react";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { getIconComponent } from './icons';
+import { useIcon } from './icons';
 import { getIconLib, subscribeIconLib, loadIconLib } from './iconStore';
 // T1448: 190 kB of search tags. They matter only while the picker is OPEN, and it
 // opens on a click -- so they load then. Until they arrive, matching by icon NAME
@@ -165,7 +165,7 @@ export default function IconPickerButton({ onSelect, currentIcon, size = 14 }) {
   const [open, setOpen] = useState(false);
   const btnRef = useRef(null);
 
-  const CurrentIcon = currentIcon ? getIconComponent(currentIcon) : null;
+  const { Icon: CurrentIcon } = useIcon(currentIcon);
 
   // Close on Escape. T1345: on the shared stack -- this picker opens from inside
   // other popovers (sidebar setup, widget config), and a private listener closed the

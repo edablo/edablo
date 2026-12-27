@@ -14,8 +14,6 @@ import useDndSensors from '../hooks/useDndSensors';
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { Plus } from 'lucide-react';   // T1542: X left with the header (SidebarSetupHeader)
 import { useAuth } from '../context/AuthContext';
-import { usePreview } from '../context/PreviewContext';
-import { canEditInterface } from '../utils/roles';
 import useEscapeKey from '../hooks/useEscapeKey';
 import {
   genId, loadSidebarDraft, previewFromDraft, resolveDragEnd,
@@ -44,9 +42,8 @@ import { SIDEBAR_COLORS, SIDEBAR_COLOR_MAP, SIDEBAR_COLOR_ROW, sidebarColorSwatc
 // (loadSidebarDraft) and every pure mutator live in ./sidebarDraft — ONE model
 // shared with the in-place sidebar editor, so the two surfaces cannot drift.
 
-export default function SidebarSetupModal({ onDraftChange }) {
+export default function SidebarSetupModal({ asked, onDraftChange }) {
   const { user } = useAuth();
-  const { previewMode } = usePreview() ?? {};
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState(null);
   const [saving, setSaving] = useState(false);
@@ -62,11 +59,8 @@ export default function SidebarSetupModal({ onDraftChange }) {
 
   // ---- open / bootstrap -------------------------------------------------
   useEffect(() => {
-    const handler = async () => {
-      // T849: parity with the backend gate (can_design) — ANY designer of the
-      // tenant may edit the sidebar, not just the owner role; never while
-      // previewing. Old check (user.role === 'owner') locked designers out.
-      if (!canEditInterface(user, previewMode)) return;
+    // T2647: SidebarSetupMount hears the event, checks the right to edit and counts `asked`.
+    const start = async () => {
       let boot;
       try { boot = await loadSidebarDraft(); }
       catch { boot = { seed: { sections: [], globalColor: null, accentColor: null, sidebarTone: 'tint', panel_roles: {}, hideLogo: false, radius: null, font: null }, logoUrl: null }; }
@@ -75,9 +69,8 @@ export default function SidebarSetupModal({ onDraftChange }) {
       setLogoBoot({ url: boot.logoUrl, dark: boot.logoDarkUrl || null, key: Date.now() });
       setOpen(true);
     };
-    window.addEventListener('edablo:open-sidebar-setup', handler);
-    return () => window.removeEventListener('edablo:open-sidebar-setup', handler);
-  }, [user, previewMode]);
+    start();
+  }, [asked]);
 
   // ---- live preview pushed to Layout -> Sidebar -------------------------
   useEffect(() => {

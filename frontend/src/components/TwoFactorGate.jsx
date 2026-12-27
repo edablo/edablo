@@ -9,9 +9,11 @@ import { useTranslation } from 'react-i18next';
 import { LogOut } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { ACCENT } from '../constants';
-import { TwoFactorSection } from './AccountTab';
+import { lazyDialog } from './lazyPart';
 
 const P = { text: 'var(--fg)', border: 'var(--line)', active: ACCENT, hover: 'var(--surface-2)' };
+
+const TwoFactorSection = lazyDialog(() => import('./AccountTab').then(m => m && { default: m.TwoFactorSection }), 'twofactor');   // T2647
 
 export default function TwoFactorGate({ children }) {
   const { user, logout, refreshUser } = useAuth();
