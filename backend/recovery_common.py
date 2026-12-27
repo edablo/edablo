@@ -138,6 +138,10 @@ def _ensure_registry(cur):
     # if the helper never got to its own teardown.
     cur.execute("ALTER TABLE panel.recovery_jobs "
                 "ADD COLUMN IF NOT EXISTS work_dir text NOT NULL DEFAULT ''")
+    # T2642: what the worker of a self-hosted installation needs to open the night (the
+    # company's base ids, the table to leave out). On our servers the helper gets the same
+    # as arguments; the column is filled there too and read by nobody.
+    cur.execute("ALTER TABLE panel.recovery_jobs ADD COLUMN IF NOT EXISTS args jsonb")
 
 # --------------------------------------------------------------------------- #
 # Browsing the sandbox (table picker + row preview for cherry-pick)

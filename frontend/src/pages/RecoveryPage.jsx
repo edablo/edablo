@@ -6,7 +6,7 @@
 import { LifeBuoy } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { ACCENT } from '../constants';
-import { isSelfHosted } from '../config/systemSections';
+import { isSelfHosted, recoveryOn } from '../config/systemSections';
 import RecoveryTab from '../components/RecoveryTab';
 
 export default function RecoveryPage() {
@@ -15,11 +15,12 @@ export default function RecoveryPage() {
   const P = { text: 'var(--fg)', border: 'var(--line)', active: ACCENT, hover: 'var(--surface-2)' };
 
   // T2356: the route stays (a bookmark lands here), but /api/recovery is 404 there.
-  if (isSelfHosted(user)) {
+  // T2642: unless the installation switched Recovery on (./recovery.sh nightly).
+  if (isSelfHosted(user) && !recoveryOn(user)) {
     return (
       <div className="flex flex-col items-center justify-center h-full gap-3 px-6 text-center" style={{ color: 'var(--fg-faint)' }}>
         <LifeBuoy size={36} style={{ opacity: 0.3 }} />
-        <p className="text-sm">Recovery is not part of this installation. Backups are made and restored on the server.</p>
+        <p className="text-sm">Recovery is switched off in this installation. Whoever runs the server can switch it on with ./recovery.sh nightly; backups of the whole server are made with ./backup.sh.</p>
       </div>
     );
   }

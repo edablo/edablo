@@ -8,7 +8,7 @@ import { useEffect, useState, useMemo, useRef } from "react";
 import { useLocation } from "react-router-dom";
 import { useAuth }                from "../context/AuthContext";
 import { getMenu, peekMenu } from "../api/system";
-import { withSystemSections, shouldShowWorkspace, isManagementTenant, isSingleMode, manyCompanies, hasVisibleClientSections } from "../config/systemSections";
+import { withSystemSections, shouldShowWorkspace, isManagementTenant, isSingleMode, manyCompanies, installationOptions, hasVisibleClientSections } from "../config/systemSections";
 import { useTheme }    from "../context/ThemeContext";
 import SidebarNav      from "./SidebarNav";
 import SidebarFooter   from "./SidebarFooter";
@@ -119,7 +119,7 @@ export default function Sidebar({ collapsed=false, onToggle, onClose, draftConfi
   const displayMenu = useMemo(
     () => {
       const base = withSystemSections(clientMenu, showSystemSections, showManagement, isOwner, canDesign(user),
-                                      isSingleMode(user), manyCompanies(user));   // T2338, T2358
+                                      isSingleMode(user), manyCompanies(user), installationOptions(user));   // T2338, T2358
       // RBAC View-As fidelity: when an owner previews as a role (rolesOf -> the
       // previewed slot, NOT 'owner'), narrow the sidebar by each item's per-item
       // visibleTo so owner-only nav (e.g. an Offers section) disappears, mirroring

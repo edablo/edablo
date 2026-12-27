@@ -685,6 +685,7 @@ def me(request: Request):
     from .permissions import capabilities as _caps        # T63: capability axis
     from .tenant_manager import is_dev_tenant as _is_dev
     from .edablo_mode import mode as _edablo_mode, is_self_hosted as _is_self_hosted   # T2338, T2358
+    from .recovery_selfhosted import level as _recovery_level   # T2642
     from .compose_profiles import previews_off as _previews_off   # T2531
     from .tenant_settings import roles_payload as _roles_payload   # T65 role config
     _cap = _caps(ctx)
@@ -725,6 +726,9 @@ def me(request: Request):
         # T2358: somebody's own installation (one company or many) -- no code-lab, no
         # Recovery, Integrations instead. False on our servers.
         "self_hosted":   _is_self_hosted(),
+        # T2642: Recovery in THIS installation: "platform" on our servers, else the
+        # installation's own setting ("off" hides the menu entry, "nightly" shows it).
+        "recovery":      _recovery_level(),
         # T2531: previews this installation has not switched on ("office", "cad"); the
         # files then show an icon and a sentence instead of a request that must fail.
         "previews_off":  _previews_off(),

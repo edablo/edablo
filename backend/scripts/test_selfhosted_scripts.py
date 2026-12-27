@@ -633,7 +633,8 @@ def nets(name):
 
 names = re.findall(r"^  ([\w-]+):\n(?:    #.*\n)*    (?:image|<<)", compose[compose.index("\nservices:"):], re.M)
 check("the services were found", {"postgres", "baserow", "panel", "jobs", "mcp", "gotenberg", "print-gate", "caddy",
-                                  "office", "office-gate", "cad", "cad-gate", "osrm", "db-setup", "clean-up"} == set(names), names)
+                                  "office", "office-gate", "cad", "cad-gate", "osrm", "db-setup", "clean-up",
+                                  "recovery"} == set(names), names)
 xpanel = compose[compose.index("x-panel:"):compose.index("\nservices:")]
 check("jobs is on the default and the database network", "networks: [default, db]" in xpanel and "networks:" not in service("jobs"))
 where = {n: nets(n) for n in names if n != "jobs"} | {"jobs": {"default", "db"}}
@@ -644,9 +645,11 @@ check("print-gate meets only the panel and gotenberg", meets("print-gate") == {"
 check("office meets office-gate and nobody else", meets("office") == {"office-gate"}, meets("office"))
 check("office-gate meets only the panel and office", meets("office-gate") == {"panel", "office"}, meets("office-gate"))
 check("cad meets cad-gate and nobody else", meets("cad") == {"cad-gate"}, meets("cad"))
+# T2642: the recovery worker is on the database network alone: no way out, nobody else's network.
+check("recovery is on the internal database network only", nets("recovery") == {"db"}, nets("recovery"))
 for n in ("postgres", "baserow"):
-    check(f"only the panel, jobs, db-setup, cad-gate, clean-up and each other reach {n}",
-          meets(n) == {"postgres", "baserow", "panel", "jobs", "db-setup", "cad-gate", "clean-up"} - {n}, meets(n))
+    check(f"only the panel, jobs, db-setup, cad-gate, clean-up, recovery (T2642) and each other reach {n}",
+          meets(n) == {"postgres", "baserow", "panel", "jobs", "db-setup", "cad-gate", "clean-up", "recovery"} - {n}, meets(n))
 gate = service("cad-gate")
 check("cad-gate hands out uploaded files and nothing else", re.search(
     r"@file \{\s+method GET\s+path /media/user_files/\*\s+\}\s+handle @file \{\s+reverse_proxy baserow:80", gate)

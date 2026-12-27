@@ -37,7 +37,7 @@ export const SYSTEM_SECTIONS = [
       { id: 'sys_my_copy', ownerOnly: true, label: 'My copy', icon: 'HardDriveDownload', url: '/workspace/my-copy', visibleTo: null, hidden: false },
       // T2356: platformOnly -- Recovery restores from our host's backups; a self-hosted
       // installation has backup.sh / restore.sh instead, and /api/recovery answers 404.
-      { id: 'sys_recovery', ownerOnly: true, platformOnly: true, label: 'Recovery',    icon: 'LifeBuoy', url: '/workspace/recovery',    visibleTo: null, hidden: false },
+      { id: 'sys_recovery', ownerOnly: true, platformOnly: true, installationOption: 'recovery', label: 'Recovery',    icon: 'LifeBuoy', url: '/workspace/recovery',    visibleTo: null, hidden: false },
       { id: 'sys_automations', label: 'Automations', icon: 'Zap',      url: '/workspace/automations', visibleTo: null, hidden: false },
       { id: 'sys_webhooks',    label: 'Webhooks',    icon: 'Webhook',  url: '/workspace/webhooks',    visibleTo: null, hidden: false },
       { id: 'sys_api_tokens', ownerOnly: true,  label: 'API access',  icon: 'KeyRound', url: '/workspace/api-access',   visibleTo: null, hidden: false },
@@ -113,6 +113,16 @@ export function isInstallationAdmin(user) {
   return isSingleMode(user) || (user?.tenant_id || '') === MANAGEMENT_TENANT_ID;
 }
 
+// T2642: Recovery is an option of a self-hosted installation (EDABLO_RECOVERY, off by
+// default). /me says "platform" on our servers, "off" or "nightly" there. The eighth
+// argument of withSystemSections: the options this installation has switched on.
+export function recoveryOn(user) {
+  return isSelfHosted(user) && !!user?.recovery && user.recovery !== 'off' && user.recovery !== 'platform';
+}
+export function installationOptions(user) {
+  return recoveryOn(user) ? ['recovery'] : [];
+}
+
 // The seventh argument of withSystemSections: null unless this is a self-hosted
 // installation for many companies.
 export function manyCompanies(user) {
@@ -150,16 +160,18 @@ export const MANAGEMENT_SECTIONS = [
 // `isDesigner` defaults to TRUE so a caller that omits it keeps the order it had
 // before T2018; Sidebar and Topbar pass canDesign(user).
 export function withSystemSections(menu, canSeeWorkspace, isManagement = false, isOwner = false,
-                                   isDesigner = true, isSingle = false, many = null) {
+                                   isDesigner = true, isSingle = false, many = null, options = []) {
   const client = (Array.isArray(menu) ? menu : []).filter(s => !s?.system);
   if (!canSeeWorkspace) return client;
   // T2338: a self-hosted installation drops the platformOnly entries (Usage, Recovery);
   // T2357: every other one drops the singleOnly entry (Integrations).
   // T2358: self-hosted for many companies (`many`) keeps Usage, drops Recovery, and
   // shows Integrations to the operator only -- the .env is the installation's.
+  // T2642: a platformOnly entry that the installation switched on as an option stays.
+  const ours = sub => !!sub?.platformOnly && !(sub?.installationOption && options.includes(sub.installationOption));
   const drop = sub => {
-    if (isSingle) return !!sub?.platformOnly;
-    if (many) return (sub?.platformOnly && !sub?.multiTenant) || (sub?.singleOnly && !many.operator);
+    if (isSingle) return ours(sub);
+    if (many) return (ours(sub) && !sub?.multiTenant) || (sub?.singleOnly && !many.operator);
     return !!sub?.singleOnly;
   };
   const workspace = SYSTEM_SECTIONS.map(

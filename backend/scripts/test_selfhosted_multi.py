@@ -152,7 +152,7 @@ check("require_single is require_self_hosted (the name T2357 gave it)", M.requir
 
 main_src = open(os.path.join(ROOT, "backend", "main.py"), encoding="utf-8").read()
 for router, deps in (("customers_router", "_MULTI_ONLY"), ("usage_router", "_MULTI_ONLY"),
-                     ("recovery_router", "_PLATFORM_ONLY"), ("backlog_router", "_PLATFORM_ONLY"),
+                     ("recovery_router", "_RECOVERY"), ("backlog_router", "_PLATFORM_ONLY"),
                      ("dev_stats_router", "_PLATFORM_ONLY"), ("integrations_router", "_SINGLE_ONLY"),
                      ("installation_router", "_SINGLE_ONLY")):
     check(f"main.py mounts {router} behind {deps}",

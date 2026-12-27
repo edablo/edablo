@@ -122,6 +122,7 @@ finally:
 # ── 3. the real app ──────────────────────────────────────────────────────────
 print("[3] API through backend.main")
 from backend.scripts.skip_policy import skip_import    # noqa: E402
+from backend import recovery_selfhosted as RS          # noqa: E402
 set_mode(None)
 try:
     from fastapi.testclient import TestClient          # noqa: E402
@@ -166,6 +167,16 @@ else:
     check("single: /me is not mode-gated (401 unauthenticated, not 404)", r.status_code == 401,
           f"{r.status_code}")
 
+    # T2642: Recovery switched on in the installation's .env opens its routes and no other.
+    for raw, opens in (("nightly", True), ("NIGHTLY ", True), ("off", False), ("", False), ("yes", False)):
+        os.environ["EDABLO_RECOVERY"] = raw
+        r = call("GET", "/api/recovery/points")
+        check(f"single, EDABLO_RECOVERY={raw!r}: Recovery {'answers' if opens else 'stays 404'}",
+              ("installation" not in r.text) == opens, f"{r.status_code} {r.text[:120]}")
+        r = call("GET", "/api/backlog/items")
+        check(f"single, EDABLO_RECOVERY={raw!r}: the backlog stays 404", r.status_code == 404)
+    os.environ.pop("EDABLO_RECOVERY", None)
+
     for label, value in (("UNSET", None), ("multi", "multi")):
         set_mode(value)
         for method, path in GATED:
@@ -183,7 +194,9 @@ else:
         calls = {getattr(d, "call", None) for d in dep.dependencies}
         # T2358: Customers / Usage carry require_multi; what assumes OUR servers (code-lab,
         # backlog, Recovery) carries require_platform. Both answer 404 with one company.
-        if M.require_multi in calls or M.require_platform in calls:
+        # T2642: Recovery carries require_recovery: ours on our servers, an option (off by
+        # default) of a self-hosted installation.
+        if M.require_multi in calls or M.require_platform in calls or RS.require_recovery in calls:
             carriers.add(r.path)
     # T2417: the Snapshots screen also previews a restore and undoes one, self-hosted too
     snapshots_use = {"/api/recovery/schema-diff", "/api/recovery/restore-schema",

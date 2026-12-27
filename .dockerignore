@@ -47,6 +47,8 @@ docs/manual/en/images
 !selfhosted/entrypoint.sh
 !selfhosted/env-read.sh
 !selfhosted/init-env.sh
+!selfhosted/recovery-worker.sh
+!selfhosted/recovery.sh
 !selfhosted/requirements-pyicu.lock
 !selfhosted/restore.sh
 !selfhosted/routes.sh

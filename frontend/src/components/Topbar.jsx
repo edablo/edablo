@@ -5,7 +5,7 @@ import { useEffect, useState, Suspense } from "react";
 import { setPagePath } from "../state/pageActions";   // T745: breadcrumb -> printout header
 import { useLocation }         from "react-router-dom";
 import { getMenu, peekMenu } from "../api/system";
-import { withSystemSections, shouldShowWorkspace, isManagementTenant, isSingleMode, manyCompanies, hasVisibleClientSections } from "../config/systemSections";
+import { withSystemSections, shouldShowWorkspace, isManagementTenant, isSingleMode, manyCompanies, installationOptions, hasVisibleClientSections } from "../config/systemSections";
 import SvgIcon               from "./IconPicker/SvgIcon";
 import { useAuth }             from "../context/AuthContext";
 import { usePreview }          from "../context/PreviewContext";
@@ -98,7 +98,7 @@ export default function Topbar({ onMenuClick }) {
       // T1151: showWs no longer implies owner, so the management gate and the
       // per-entry split both need isOwner explicitly -- otherwise the breadcrumb
       // would resolve for entries the sidebar does not offer this user.
-      setCrumb(findBreadcrumb(withSystemSections(data?.menu ?? [], showWs, showWs && isOwner && isManagementTenant(user), isOwner, canDesign(user), isSingleMode(user), manyCompanies(user)), location.pathname));    };
+      setCrumb(findBreadcrumb(withSystemSections(data?.menu ?? [], showWs, showWs && isOwner && isManagementTenant(user), isOwner, canDesign(user), isSingleMode(user), manyCompanies(user), installationOptions(user)), location.pathname));    };
     // Seed synchronously from the last-known menu so a Topbar remount (per-route in
     // App.jsx) never blanks the breadcrumb while getMenu() refreshes — parity with
     // the Sidebar menu seed.
