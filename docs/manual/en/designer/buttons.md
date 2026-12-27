@@ -169,7 +169,7 @@ The person who presses needs the right to edit those records. The server checks 
 
 ## Action: Delete record
 
-Deletes the open record. It is offered only on record cards. The question before it is switched on by itself. A deleted record can be brought back with **Ctrl+Z** or in [Recovery](../administration/snapshots.md).
+Deletes the open record. It is offered only on record cards. The question before it is switched on by itself. A deleted record can be brought back with **Ctrl+Z** or from [Recently deleted records](../database/editor-tools.md#recently-deleted-records).
 
 ## What the server checks
 

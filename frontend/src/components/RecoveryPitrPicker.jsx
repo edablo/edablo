@@ -33,7 +33,14 @@ export default function PitrPicker({ pitr, pitrTime, setPitrTime, onOpen, openin
     }, 500);
     return () => { alive = false; clearTimeout(t); };
   }, [pitrTime, pitr?.available]);
-  if (!pitr?.available) return null;
+  // T2637: the backups are there, only the end of the window cannot be read yet.
+  if (!pitr?.available) return !pitr?.pending ? null : (
+    <div className="mt-1 px-2.5 py-2 rounded-lg text-2xs" data-testid="pitr-pending"
+      style={{ border: `1px solid ${P.border}`, color: muted }}>
+      <div className="text-xs font-medium mb-1" style={{ color: P.text }}>Point in time</div>
+      Available again in a few minutes. Your backups are complete; press Refresh to look again.
+    </div>
+  );
   // The moment from which history is on this server (repo1); older = offsite.
   const pitrLocalFrom = (pitr.repos || []).find(r => !r.offsite)?.earliest || null;
   return (

@@ -126,7 +126,7 @@ Open **Workspace → Recovery**. Only the **owner** can do it. **Recovery** has 
 ### 1. Open a backup
 
 - **Recovery points** lists the nightly backups. Click **Open** at the last night before the damage. **Refresh** reads the list again.
-- Point in time: choose the exact second, for example one minute before a wrong import. It takes longer. The panel shows how far back the history goes (it grows up to one year). Recent days are kept on the server and open fastest; older moments come from the offsite backup copy and take longer. After you choose a second, the panel says which copy it comes from and about how long it takes.
+- Point in time: choose the exact second, for example one minute before a wrong import. It takes longer. The panel shows how far back the history goes (it grows up to one year). Recent days are kept on the server and open fastest; older moments come from the offsite backup copy and take longer. After you choose a second, the panel says which copy it comes from and about how long it takes. If you read "Available again in a few minutes" here, the database was started a moment ago: wait, then click **Refresh**.
 - Opening a point never changes your live data. It builds a separate copy to look at. Bringing rows, tables or the whole workspace back is a separate step, and it asks you to confirm.
 
 Only one recovery can be prepared at a time. If the panel says that one is already running, wait until it is finished.
@@ -173,7 +173,7 @@ A snapshot of the live data is taken before each restore. **Recent restores** li
 | You want to | Use |
 |---|---|
 | See how the data looked before | A snapshot |
-| Bring lost rows back | Recovery |
+| Bring lost rows back | [Recently deleted records](../database/editor-tools.md#recently-deleted-records), or Recovery on an installation that we host |
 | Try something on a copy that you can change | **Duplicate base** in [Tables](../database/tables.md#menu-of-a-database) |
 
 ## Other ways back

@@ -176,8 +176,8 @@ check("What's new: linked from the header and the footer", page.count('href="htt
 with open(os.path.join(ROOT, "docs_site/whats-new.md"), encoding="utf-8") as handle:
     news = handle.read()
 first_entry = news.split("\n## ")[1]
-check("What's new: the first entry is edablo 1.0, not yet released, with the overview film",
-      (first_entry.startswith("edablo 1.0\n"), "Version 1.0.0 · not yet released" in first_entry, "\n[film:overview]\n" in first_entry), (True, True, True))
+check("What's new: the first entry is edablo 1.0 with its date and the overview film",
+      (first_entry.startswith("edablo 1.0\n"), "Version 1.0.0 · 2026-12-27" in first_entry, "\n[film:overview]\n" in first_entry), (True, True, True))
 with open(os.path.join(ROOT, "docs_site/build.py"), encoding="utf-8") as handle:
     check("What's new: in the navigation of the documentation", '{"What\'s new": "whats-new.md"}' in handle.read(), True)
 mark = "<p>[film:overview]</p>"

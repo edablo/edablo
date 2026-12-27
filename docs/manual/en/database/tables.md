@@ -157,13 +157,13 @@ Small notes warn you about special cases: "new id" means that the field would be
 
 ### Restore to this point
 
-**Restore to this point** returns the structure to the moment of the snapshot: tables, fields, and the values of fields that were deleted since. It does not rewind rows. To bring back deleted or changed rows use [Recovery](../administration/snapshots.md#recovery).
+**Restore to this point** returns the structure to the moment of the snapshot: tables, fields, and the values of fields that were deleted since. It does not rewind rows. To bring back deleted or changed rows see [Other ways back](../administration/snapshots.md#other-ways-back).
 
 1. Click **Restore to this point** and read the summary.
 2. Click again to confirm.
 3. edablo first makes a new snapshot of today. Then it restores the old state.
 
 - Fields that were added after the snapshot are deleted together with their values.
-- You can undo the restore on the [Recovery](../administration/snapshots.md) tab.
+- The owner can undo the restore: **Workspace → Snapshots**, [Recent restores](../administration/snapshots.md#undo).
 - A restore point that holds only part of the data cannot restore the structure. The window says so.
 - A table that was deleted comes back from **Recently deleted tables**, not from here.

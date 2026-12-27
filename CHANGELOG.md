@@ -7,7 +7,7 @@ something when updating, MINOR adds features, PATCH fixes things.
 
 ## [Unreleased]
 
-## [1.0.0] - not yet released
+## [1.0.0] - 2026-12-27
 
 First self-hosted release.
 

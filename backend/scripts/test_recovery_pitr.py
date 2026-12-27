@@ -90,6 +90,48 @@ check("even a tiny cluster gets a floor estimate, never '0s'",
       rm._pitr_budget(dict(INFO, backup=[dict(INFO["backup"][1], info={"size": 1024})])
                       )["estimate_sec"] >= rm._PITR_MIN_ESTIMATE_SEC)
 
+print("\n-- the window after a restart of the database (T2637) --")
+ARCHIVED = [None]
+
+
+class _Cur:
+    def __enter__(self): return self
+    def __exit__(self, *a): return False
+    def execute(self, *a): pass
+    def fetchone(self): return (ARCHIVED[0],)
+
+
+class _Conn(_Cur):
+    def cursor(self): return _Cur()
+    def close(self): pass
+
+
+def window(info, archived):
+    ARCHIVED[0] = archived
+    keep = rp._pgbackrest_info, rp._conn
+    rp._pgbackrest_info, rp._conn = (lambda: info), _Conn
+    try:
+        return rm.pitr_window()
+    finally:
+        rp._pgbackrest_info, rp._conn = keep
+
+
+def epoch(iso):
+    return datetime.fromisoformat(iso).timestamp()
+
+
+w = window(INFO, None)
+check("empty archiver counters: the choice stays", w["available"] is True)
+check("... and ends where the NEWEST backup ended", w.get("latest") and epoch(w["latest"]) == 1787448040)
+check("... and starts where it always did", w.get("earliest") and epoch(w["earliest"]) == 1786842901)
+w = window(INFO, 1787500000.0)
+check("normal counters: the last archived segment, as before",
+      w["available"] is True and epoch(w["latest"]) == 1787500000)
+no_stop = dict(INFO, backup=[dict(b, timestamp={"start": b["timestamp"]["start"]}) for b in INFO["backup"]])
+check("nothing to measure: not available, but said to come back",
+      window(no_stop, None) == {"available": False, "pending": True})
+check("no backup stack at all: no promise", window(None, None) == {"available": False})
+
 print("\n-- target time: what the picker sends --")
 check("datetime-local without seconds parses",
       rm._parse_target_time("2026-08-24T14:30").minute == 30)

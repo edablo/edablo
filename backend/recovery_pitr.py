@@ -254,11 +254,28 @@ def _pitr_budget(info):
                             int(restore_bytes / _PITR_BYTES_PER_SEC)) if restore_bytes else 0,
     }
 
+def _newest_backup_stop(info):
+    """When the newest complete backup ended (epoch), None if no entry says so. A backup
+    brings the WAL it needs along, so this moment can be restored whatever the archiver
+    counters say."""
+    stops = []
+    for b in info.get("backup") or []:
+        try:
+            stops.append(float(b["timestamp"]["stop"]))
+        except (KeyError, TypeError, ValueError):
+            continue
+    return max(stops, default=None)
+
 def pitr_window():
     """The any-second restore window as DATA (T1072-S1): earliest = start of the
     OLDEST pgBackRest backup, latest = the last WAL segment already archived
     (pg_stat_archiver) - the newest moment guaranteed restorable RIGHT NOW.
     open_point() narrows the freshness gap further with pg_switch_wal().
+
+    T2637: a restart of the database empties pg_stat_archiver until the next segment is
+    archived. The backups are all still there, so `latest` is then the end of the newest
+    backup. When not even that can be read, `pending` lets the screen say "in a few
+    minutes" instead of leaving the choice out.
 
     Carries the restore budget with it so the picker can be honest BEFORE the
     click: how big the copy is, whether it fits, how long it should take.
@@ -282,8 +299,9 @@ def pitr_window():
         latest = None
     finally:
         conn.close()
+    latest = latest or _newest_backup_stop(info)
     if not latest or latest <= earliest:
-        return {"available": False}
+        return {"available": False, "pending": True}
     out = {
         "available": True,
         "earliest": datetime.fromtimestamp(earliest, tz=timezone.utc).astimezone().isoformat(),

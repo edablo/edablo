@@ -6,7 +6,7 @@ The bigger news about edablo. Every change, small fixes too, is in the [Changelo
 
 ## edablo 1.0
 
-**Version 1.0.0 · not yet released**
+**Version 1.0.0 · 2026-12-27**
 
 The first release you can run on your own server. Keep your data in tables and design the pages your team works on in the browser, without programming. One command installs it, and scripts for backup and restore are included.
 
