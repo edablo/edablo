@@ -6,7 +6,7 @@ const form = document.getElementById('newsletter-form');
 const status = document.getElementById('newsletter-status');
 const button = form.querySelector('button');
 const SAYS = {
-  newsletter_address: 'Please check the address. It should look like name@example.org.',
+  newsletter_address: 'Please check the address. It should look like name@example.com.',
   public_form_full: 'Many people signed up today. Please try again tomorrow.',
 };
 

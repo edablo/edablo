@@ -12,10 +12,12 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import '../index.css';
 import '../state/pointerModality';
-import i18next, { i18nReady } from '../i18n';
+import { initI18n } from '../i18n/core';
 import { readRaw, writeRaw } from '../utils/storage';
 import DemoApp from './DemoApp';
 import { demoBase, pickLang } from './demoData';
+import { loadRun, loadRunOnFirstSign } from './loadRun';
+import { WORDS } from './words';
 
 const base = demoBase();
 const lang = pickLang();
@@ -23,9 +25,8 @@ const lang = pickLang();
 // A visitor has never chosen a theme here: follow the device, light or dark.
 if (!readRaw('edablo_theme')) writeRaw('edablo_theme', 'system');
 
-i18nReady
-  .then(() => i18next.changeLanguage(lang))
-  .then(() => i18next.loadNamespaces(['demo']))
+// T2645: only the page's own words first; the panel's texts come with the widgets.
+initI18n({ lng: lang, ns: ['demo'], resources: WORDS })
   .catch(() => {})
   .then(() => {
     try { document.documentElement.lang = lang; } catch { /* no DOM */ }
@@ -33,3 +34,7 @@ i18nReady
       <StrictMode><DemoApp base={base} lang={lang} /></StrictMode>,
     );
   });
+
+// An address that names a demo needs the widgets at once, in parallel with the texts.
+if (window.location.pathname.slice(base.length).replace(/\//g, '')) loadRun().catch(() => {});
+else loadRunOnFirstSign();

@@ -5,7 +5,7 @@
  * Regression guard for UI-language RESOLUTION (T1596). Plain node, no framework.
  * Run: node frontend/scripts/test_lang_detect.cjs
  *
- * Extracts the REAL functions from src/i18n/index.js (storedLang,
+ * Extracts the REAL functions from src/i18n/core.js (storedLang,
  * detectBrowserLang, resolveLang) and drives them with a fake navigator +
  * storage, so the precedence below is checked against the shipping code:
  *
@@ -39,10 +39,10 @@ function eq(label, got, exp) {
 }
 
 // ── extract the real resolution code ─────────────────────────────────────────
-const i18nSrc = fs.readFileSync(path.join(SRC, 'i18n/index.js'), 'utf8');
+const i18nSrc = fs.readFileSync(path.join(SRC, 'i18n/core.js'), 'utf8');
 const from = i18nSrc.indexOf('export const SUPPORTED_LANGS');
 const to   = i18nSrc.indexOf('// Lazy per-language');
-if (from < 0 || to < 0 || to <= from) throw new Error('i18n/index.js: resolution block not found');
+if (from < 0 || to < 0 || to <= from) throw new Error('i18n/core.js: resolution block not found');
 const code = i18nSrc.slice(from, to).replace(/^export /gm, '');
 
 // readRaw and navigator arrive as parameters: the extracted block imports the

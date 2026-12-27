@@ -252,7 +252,7 @@ const statusIs = (v) => JSON.stringify({ logicalOperator: 'and', conditions: [{ 
     Object.keys(globalThis.localStorage).sort().join() === 'edablo_locks_1234,edablo_theme,edablo_x_1900000001234', Object.keys(globalThis.localStorage));
   ok('...the same in the tab\'s own storage', Object.keys(globalThis.sessionStorage).join() === 'edablo-demo:lang', Object.keys(globalThis.sessionStorage));
   put('localStorage', had[0]); put('sessionStorage', had[1]);
-  const app = require('fs').readFileSync(path.join(SRC, 'demo/DemoApp.jsx'), 'utf8');
+  const app = require('fs').readFileSync(path.join(SRC, 'demo/DemoRun.jsx'), 'utf8');
   const guard = app.indexOf('if (_spent) { startClean(lang); return undefined; }'), load = app.indexOf('loadDemo(demoId, lang, base)');
   ok('a demo that follows another one in the same document starts on a clean page, before any data is loaded', guard > 0 && guard < load, { guard, load });
   ok('...and the settings go before the sample data is registered', /_spent = true; forgetDemoSettings\(\); setPreviewData\(/.test(app));

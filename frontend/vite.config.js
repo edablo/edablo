@@ -158,6 +158,9 @@ export default defineConfig({
             // Dynamic name(): every distinct string returned becomes its own chunk.
             { priority: 100, name: (id) => {
                 const m = id.match(/[\\/]i18n[\\/]locales[\\/]([a-z]{2})[\\/]/);
+                // T2645: the public demo page's own words (1 KB a language) are not in it:
+                // that page loads them with its first file, and would pull whole languages.
+                if (m && /[\\/]demo\.json/.test(id)) return 'demo-words';
                 return m ? `locale-${m[1]}` : null;
               } },
             // @sentry/*, @xyflow/react and the CAD stack are NOT above React any more;

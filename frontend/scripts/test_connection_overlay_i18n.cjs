@@ -51,8 +51,8 @@ for (const f of files) {
   for (const s of OLD) check(`${f}: no literal "${s}"`, !code.includes(s));
 }
 
-const idx = fs.readFileSync(path.join(SRC, 'i18n', 'index.js'), 'utf8');
-const ns = (idx.match(/ns:\s*\[([^\]]*)\]/) || [])[1] || '';
+const idx = fs.readFileSync(path.join(SRC, 'i18n', 'core.js'), 'utf8');
+const ns = (idx.match(/PANEL_NS = \[([^\]]*)\]/) || [])[1] || '';
 check("i18n preloads 'common' (offline screens need it in memory)", /'common'/.test(ns), ns);
 
 console.log(`\n${pass} passed, ${fail.length} failed`);

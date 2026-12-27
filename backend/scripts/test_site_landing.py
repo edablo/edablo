@@ -57,7 +57,7 @@ check("a tile without a demo has no link", uses.count("<article ") + uses.count(
 check("the tiles with a demo come first", uses.rindex("<a ") < uses.index("<article "), True)
 check("a demo that is not ready loses its link, not its tile",
       (build.uses_section([]).count("<a "), build.uses_section([]).count("<article ")), (0, len(build.USE_TILES)))
-with open(os.path.join(ROOT, "frontend/src/demo/DemoApp.jsx"), encoding="utf-8") as handle:
+with open(os.path.join(ROOT, "frontend/src/demo/demoContext.js"), encoding="utf-8") as handle:
     demo_app = handle.read()
     check("'Use this template' in the demo leads to the install section of this page, not to a sign-in",
           "base === '/demo' ? '/' : '/site-preview/'" in demo_app and "siteHref(base) + '#self-host'" in demo_app and page.count('id="self-host"') == 1, True)
