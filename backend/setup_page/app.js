@@ -22,12 +22,44 @@
       'Il database è in preparazione. Ci vogliono alcuni minuti. La pagina prosegue da sola.',
       'Dopo ti servirà un codice (SETUP CODE). Appare nel log del container "panel" solo alla fine della preparazione. Adesso non c\'è ancora.']
   };
+  // The real certificate is there, and the browser still says "Not secure": it remembers the warning the
+  // reader accepted until it is closed. No header or setting of ours ends that (measured in Chromium).
+  var STILL_WARNS = {
+    en: 'Your server has its real certificate now, so this connection is secure. If the browser still says "Not secure", '
+      + 'it only remembers the warning you accepted: in a private (incognito) window the words are gone at once, and here '
+      + 'they go away when you close the whole browser after the setup and open it again.',
+    pl: 'Serwer ma już prawdziwy certyfikat, więc to połączenie jest bezpieczne. Jeśli przeglądarka nadal pokazuje „Niezabezpieczona”, '
+      + 'to tylko pamięta wcześniejsze ostrzeżenie: w oknie prywatnym (incognito) napisu od razu nie ma, a tutaj zniknie, '
+      + 'gdy po zakończeniu zamkniesz całą przeglądarkę i otworzysz ją ponownie.',
+    de: 'Ihr Server hat jetzt sein echtes Zertifikat, diese Verbindung ist also sicher. Wenn der Browser noch „Nicht sicher“ anzeigt, '
+      + 'merkt er sich nur die Warnung, die Sie akzeptiert haben: In einem privaten Fenster (Inkognito) ist der Hinweis sofort weg, '
+      + 'und hier verschwindet er, wenn Sie nach der Einrichtung den ganzen Browser schließen und wieder öffnen.',
+    es: 'Su servidor ya tiene su certificado real, así que esta conexión es segura. Si el navegador sigue mostrando «No es seguro», '
+      + 'solo recuerda la advertencia que usted aceptó: en una ventana privada (de incógnito) el aviso desaparece enseguida, y aquí '
+      + 'desaparece cuando, al terminar, cierra todo el navegador y lo abre de nuevo.',
+    it: 'Il tuo server ora ha il suo certificato vero, quindi questa connessione è sicura. Se il browser mostra ancora "Non sicuro", '
+      + 'ricorda solo l\'avviso che hai accettato: in una finestra privata (in incognito) la scritta sparisce subito, e qui '
+      + 'sparisce quando, a configurazione finita, chiudi tutto il browser e lo riapri.'
+  };
   var sent = null;          // {email, password} of an accepted submission, kept in memory only
   var formShown = false;
   var moving = false;
   var confirmed = 0;        // when the address was confirmed on this page
   var failures = 0;         // polls in a row without an answer
 
+  function myLanguage(texts) {
+    var mine = (navigator.language || 'en').slice(0, 2).toLowerCase();
+    return texts[mine] ? mine : 'en';
+  }
+  // Only when the server itself reached THIS address with a certificate everybody trusts.
+  function certificateNote(a) {
+    var good = !!a && a.trust === 'trusted' && a.url === window.location.origin;
+    if (good === !$('still-warns').hidden) { return; }      // no change: a screen reader says it once
+    var mine = myLanguage(STILL_WARNS);
+    $('still-warns').lang = mine;
+    $('still-warns').textContent = good ? STILL_WARNS[mine] : '';
+    $('still-warns').hidden = !good;
+  }
   function show(view) {
     $('v-wait').hidden = view !== 'wait';
     $('v-address').hidden = view !== 'address';
@@ -113,10 +145,10 @@
     $('suggest-name').textContent = a.suggest || '';
   }
   function secure(state) {
+    certificateNote(state.address);
     if (sent) { return creating(state); }
     if (state.phase === 'preparing') {
-      var mine = (navigator.language || 'en').slice(0, 2).toLowerCase();
-      if (!PREPARING[mine]) { mine = 'en'; }
+      var mine = myLanguage(PREPARING);
       wait(PREPARING[mine][0], PREPARING[mine][1], PREPARING[mine][2], null, mine);
       return;
     }

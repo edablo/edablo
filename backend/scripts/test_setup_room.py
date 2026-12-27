@@ -409,10 +409,17 @@ st, body, hd = call(r, "GET", "/setup/app.js")
 check("the script is served as a script", st == 200 and hd["Content-Type"].startswith("text/javascript"), st)
 page = call(r, "GET", "/")[1]
 check("the page has no inline script (the policy forbids it)", "<script>" not in page and 'src="/setup/app.js"' in page)
-said = body[body.index("var PREPARING = {"):body.index("var sent = null")]
+said = body[body.index("var PREPARING = {"):body.index("var STILL_WARNS = {")]
 check("while it prepares the page says, in each of the five languages, that the code is in the log of panel later",
       all(re.search(rf"\n    {lang}: \[", said) for lang in sr.LANGUAGES) and said.count("SETUP CODE") == len(sr.LANGUAGES) - 1
       and len(re.findall(r"panel", said)) == len(sr.LANGUAGES) and "setup code" in said, said[:200])
+note = body[body.index("var STILL_WARNS = {"):body.index("var sent = null")]
+check("the sentence about 'Not secure' exists in each of the five languages",
+      re.findall(r"\n    (\w\w): '", note) == list(sr.LANGUAGES) and note.lower().count("incogni") + note.count("incógnito") + note.count("Inkognito")
+      == len(sr.LANGUAGES), note[:200])
+check("... and is shown only for a trusted certificate of the very address that is open",
+      "a.trust === 'trusted' && a.url === window.location.origin" in body and body.count("$('still-warns').hidden = ") == 1
+      and re.search(r'id="still-warns"[^>]* hidden>', page))
 check("the page is usable on a phone (viewport)", 'name="viewport"' in page)
 
 # ── 16: a real socket ────────────────────────────────────────────────────────
