@@ -68,6 +68,8 @@ class Net:
                 return "<html>some other server</html>"
             n = path.split("n=")[1]
             return self.keeper.echo(n)
+        if "n=" in path and set(path.split("n=")[1]) != {"0"}:   # the question whether an address leads here
+            return self.keeper.echo(path.split("n=")[1]) if host == self.me else "<html>some other server</html>"
         cert = self.certs.get(host, "none")
         if cert == "none":
             raise OSError("refused")
@@ -313,6 +315,26 @@ check("EDABLO_TLS=external: plain HTTP for the proxy in front, whose HTTPS mark 
       and "https://" not in c.split("(mcp) {")[1].split("}\n")[-1] and "issuer" not in c, c[-300:])
 check("... the page is told the address without a check from inside",
       a.status()["url"] == "https://panel.example.com" and a.status()["trust"] == "external")
+a = keeper(env={"EDABLO_TLS": "passthrough"})
+a.write()
+c = conf(a)
+check("EDABLO_TLS=passthrough: the setup page as without a proxy in front, and the PROXY header is read on 443",
+      a.unconfirmed and "https://localhost, https:// {\n\ttls internal" in c and "servers :443 {" in c
+      and "proxy_protocol {" in c and "default_sni localhost" in c, c[:600])
+check("... from addresses on this server only: a visitor cannot write his own", "0.0.0.0/0" not in c and "::/0" not in c
+      and f"allow {pa._NEAR}\n" in c)
+a._net.dns["panel.example.com"] = [ME]
+a.confirm("panel.example.com")
+c = conf(a)
+check("... a name is confirmed and the server's IP learned over HTTPS (the proxy in front only redirects HTTP)",
+      a.state["ip"] == ME and not any(u.startswith("http://") for u in a._net.calls), (a.state, a._net.calls))
+check("... no certificate is asked for over port 80, which is not ours", c.count("disable_http_challenge") == 2
+      and "profile shortlived\n\t\t\tdisable_http_challenge" in c and "issuer internal" in c, c[-700:])
+check("... the page is still told an address only when it answers", a.status()["trust"] == "pending")
+a = keeper()
+a.write()
+a.confirm(ME)
+check("... and without the variable nothing of it is written", "proxy_protocol" not in conf(a) and "disable_http" not in conf(a))
 a = keeper(proxy=False)
 a.confirm("93.184.216.5")
 check("without a proxy of its own nothing is written or confirmed", not a.unconfirmed and a.write() is False and a.hosts() == [])

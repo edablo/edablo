@@ -15,6 +15,9 @@
   6. the image's entrypoint reads the secret files only when asked to, never over a
      variable that is set, and prints no value;
   7. only the proxy publishes ports; only the panel serves the setup page.
+  8. selfhosted/easy/traefik/docker-compose.yml, for a server whose ports 80 and 443 belong
+     to a Traefik (Hostinger), is the first file with the changes in TRAEFIK below and no other.
+     `test_easy_compose.py --write` writes it again after a change of the first file.
 Static: no Docker. The real start is the workflow easy-install.yml.
 """
 import base64
@@ -51,6 +54,67 @@ easy_text, base_text = read(EASY), read(BASE)
 easy, base = yaml.safe_load(easy_text), yaml.safe_load(base_text)
 env_example = dict(l.split("=", 1) for l in read(os.path.join(ROOT, "selfhosted", ".env.example")).splitlines()
                    if re.match(r"^[A-Z_]+=", l))
+
+# ── 8: the file for a server with Traefik ────────────────────────────────────
+# Why a second file: a published port that is taken makes `up` fail, and a range (80-81) gives
+# out the NEXT port at the next start, so the panel would move away from its address.
+TRAEFIK_FILE = os.path.join(ROOT, "selfhosted", "easy", "traefik", "docker-compose.yml")
+TRAEFIK = [
+    ("# edablo on your own server, from this ONE file: panel + Baserow + Postgres + HTTPS.\n#\n",
+     """# edablo on your own server, from this ONE file: panel + Baserow + Postgres + HTTPS.
+#
+# FOR A SERVER WHERE TRAEFIK RUNS ALREADY and holds the ports 80 and 443 (a new server at
+# Hostinger, "Docker and Traefik"). On any other server take the file one folder up.
+# Traefik hands every HTTPS connection to edablo that no other app has a Host rule for, and
+# does not open it: edablo has its own certificate. Other apps next to it (n8n) keep their
+# addresses. It needs Traefik's Docker provider and an entrypoint named websecure on 443.
+#
+# Written by backend/scripts/test_easy_compose.py --write from the file one folder up.
+#
+"""),
+    ("""#       EDABLO_TLS         external = another proxy in front ends HTTPS; this one serves
+#                          plain HTTP on EDABLO_HTTP_PORT to it. Needs EDABLO_ADDRESS.
+#       EDABLO_HTTP_PORT, EDABLO_HTTPS_PORT   other ports than 80 and 443
+""", ""),
+    ("    EDABLO_TLS: ${EDABLO_TLS:-}\n", "    EDABLO_TLS: passthrough\n"),
+    ("""    ports:
+      - "${EDABLO_HTTP_PORT:-80}:80"
+      - "${EDABLO_HTTPS_PORT:-443}:443"
+""", """    # No port is published: Traefik holds 80 and 443 and reaches this container by itself.
+    # An app with a Host rule of its own goes first; what is left comes here, still encrypted.
+    # The PROXY header carries the visitor's address, which wrong codes are counted by.
+    labels:
+      traefik.enable: "true"
+      traefik.tcp.routers.edablo.rule: HostSNI(`*`)
+      traefik.tcp.routers.edablo.entrypoints: websecure
+      traefik.tcp.routers.edablo.tls.passthrough: "true"
+      traefik.tcp.routers.edablo.service: edablo
+      traefik.tcp.services.edablo.loadbalancer.server.port: "443"
+      traefik.tcp.services.edablo.loadbalancer.proxyprotocol.version: "2"
+"""),
+]
+
+
+def behind_traefik(text):
+    for old, new in TRAEFIK:
+        if text.count(old) != 1:
+            raise SystemExit(f"selfhosted/easy/docker-compose.yml: found {text.count(old)} times, not once:\n{old}")
+        text = text.replace(old, new)
+    return text
+
+
+if "--write" in sys.argv:
+    os.makedirs(os.path.dirname(TRAEFIK_FILE), exist_ok=True)
+    with open(TRAEFIK_FILE, "w", encoding="utf-8") as f:
+        f.write(behind_traefik(easy_text))
+    print("written: selfhosted/easy/traefik/docker-compose.yml")
+    sys.exit(0)
+check("the file for Traefik is the first file with the listed changes (else: --write)",
+      os.path.exists(TRAEFIK_FILE) and read(TRAEFIK_FILE) == behind_traefik(easy_text))
+second = yaml.safe_load(read(TRAEFIK_FILE))
+check("... it publishes no port at all", not [n for n, s in second["services"].items() if s.get("ports")])
+check("... only the proxy is offered to Traefik", [n for n, s in second["services"].items() if s.get("labels")] == ["caddy"])
+check("... and it is the same project with the same volumes", second["name"] == easy["name"] and second["volumes"] == easy["volumes"])
 
 # ── 1: it stands alone ───────────────────────────────────────────────────────
 body = "\n".join(l for l in easy_text.splitlines() if not l.lstrip().startswith("#"))

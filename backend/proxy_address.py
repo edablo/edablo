@@ -13,6 +13,10 @@
 #   2. names the owner adds: their own domain.
 #   EDABLO_ADDRESS (comma-separated names or IPs) replaces both: the owner's own word.
 #   EDABLO_TLS=external: another proxy in front ends HTTPS; ours serves plain HTTP to it.
+#   EDABLO_TLS=passthrough: another proxy in front holds the ports 80 and 443 and hands the
+#   HTTPS connection on unopened (selfhosted/easy/traefik). Ours keeps the certificates, so
+#   everything here works as without it, with two differences: port 80 is never ours (the
+#   certificate authority has to ask on 443), and who is calling is told by the PROXY header.
 #
 # NOTHING IS LEARNED FROM A REQUEST THAT DOES NOT CARRY THE SETUP CODE. A container does
 # not know its host's public address, and the Host header, which would tell, is whatever
@@ -149,6 +153,8 @@ def caddy_snippets(path: str = "") -> str:
     return text[start + 1:end].rstrip() + "\n"
 
 
+# Where a proxy on this server calls from. Its PROXY header is believed, nobody else's.
+_NEAR = "127.0.0.0/8 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 ::1/128 fc00::/7"
 _GLOBAL_LOG = """\tlog default {
 \t\tformat filter {
 \t\t\twrap json
@@ -165,7 +171,8 @@ class Address:
         self.state_path = os.path.join(state_dir, "address.json")
         self.proxy_dir = proxy_dir
         self.resolve, self.reverse, self.fetch, self.clock, self.log = resolve, reverse, fetch, clock, log
-        self.external = (env.get("EDABLO_TLS") or "").strip().lower() == "external"
+        tls = (env.get("EDABLO_TLS") or "").strip().lower()
+        self.external, self.passthrough = tls == "external", tls == "passthrough"
         self.fixed = []
         for part in (env.get("EDABLO_ADDRESS") or "").split(","):
             part = part.strip().lower()
@@ -223,6 +230,11 @@ class Address:
         if self.external:
             # The proxy in front tells us whether the visitor came over HTTPS.
             out.append("\tservers {\n\t\ttrusted_proxies static private_ranges\n\t}")
+        elif self.passthrough:
+            out.append("\tservers :443 {\n\t\tlistener_wrappers {\n\t\t\tproxy_protocol {\n"
+                       f"\t\t\t\ttimeout 5s\n\t\t\t\tallow {_NEAR}\n\t\t\t}}\n\t\t\ttls\n\t\t}}\n\t}}")
+        if self.external:
+            pass
         elif hosts:
             # A browser that opens an IP address names no host in the TLS handshake.
             out.append(f"\tdefault_sni {next((h for h in hosts if _ip(h)), hosts[0])}")
@@ -245,7 +257,10 @@ class Address:
             if h == "localhost":
                 out.append("https://localhost {\n\timport mcp\n\timport edablo\n}\n")
                 continue
-            issuer = "issuer acme {\n\t\t\tprofile shortlived\n\t\t}" if _ip(h) else "issuer acme"
+            opts = ["profile shortlived"] if _ip(h) else []
+            if self.passthrough:
+                opts.append("disable_http_challenge")      # port 80 belongs to the proxy in front
+            issuer = "issuer acme" + (" {\n" + "".join(f"\t\t\t{o}\n" for o in opts) + "\t\t}" if opts else "")
             out.append(f"https://{_url_host(h)} {{\n\ttls {{\n\t\t{issuer}\n\t\tissuer internal\n\t}}\n"
                        "\timport mcp\n\timport edablo\n}\n")
         return "\n".join(out)
@@ -276,11 +291,13 @@ class Address:
         return hmac.new(self._key, n.encode("ascii"), hashlib.sha256).hexdigest()
 
     def _leads_here(self, ip: str) -> bool:
-        """Whether http://<ip> ends at this server. It tells a content network's address from
+        """Whether <ip> ends at this server. It tells a content network's address from
         the server's own; it is NO protection (a stranger's server can pass our answer on)."""
         n = secrets.token_hex(16)
         try:
-            got = self.fetch(f"http://{_url_host(ip)}/api/setup/echo?n={n}")
+            # A proxy in front answers plain HTTP itself, with a redirect.
+            scheme = "https" if self.passthrough else "http"
+            got = self.fetch(f"{scheme}://{_url_host(ip)}/api/setup/echo?n={n}", verify=False)
         except (OSError, ValueError):
             return False
         return hmac.compare_digest(got.strip().encode("ascii", "replace"), self.echo(n).encode("ascii"))

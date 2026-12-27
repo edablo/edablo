@@ -43,6 +43,7 @@ docs/manual/en/images
 !selfhosted/db-setup.sh
 !selfhosted/docker-compose.yml
 !selfhosted/easy/docker-compose.yml
+!selfhosted/easy/traefik/docker-compose.yml
 !selfhosted/entrypoint.sh
 !selfhosted/env-read.sh
 !selfhosted/init-env.sh

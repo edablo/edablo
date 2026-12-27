@@ -1,0 +1,531 @@
+# edablo on your own server, from this ONE file: panel + Baserow + Postgres + HTTPS.
+#
+# FOR A SERVER WHERE TRAEFIK RUNS ALREADY and holds the ports 80 and 443 (a new server at
+# Hostinger, "Docker and Traefik"). On any other server take the file one folder up.
+# Traefik hands every HTTPS connection to edablo that no other app has a Host rule for, and
+# does not open it: edablo has its own certificate. Other apps next to it (n8n) keep their
+# addresses. It needs Traefik's Docker provider and an entrypoint named websecure on 443.
+#
+# Written by backend/scripts/test_easy_compose.py --write from the file one folder up.
+#
+# It needs no .env and no other file. Give it to anything that runs a compose file (the
+# Docker page of a server provider's control panel, Portainer, or `docker compose up -d`),
+# then open the address of the server in a browser: a page asks for the name of your
+# company, your e-mail and a password. The one-time SETUP CODE that page asks for is in the
+# log of the container `panel`.
+#
+#   - Secrets are made on the first start, inside, and kept in the volumes secret_db and
+#     secret_panel. A second start, a restart and an update keep them. None is printed.
+#   - The address: the first page comes over HTTPS with a certificate the server made itself,
+#     so the browser warns once. You confirm the address there with the setup code, and only
+#     then does it get a real certificate. Your own domain is added on the same page. With
+#     EDABLO_ADDRESS set from the start there is nothing to confirm and no warning.
+#   - Everything below can be left as it is. What CAN be set, as variables of the project:
+#       EDABLO_ADDRESS     the address(es) to serve, when the automatic way does not fit:
+#                          panel.example.com  (several: comma-separated)
+#       EDABLO_VERSION     a fixed version (1.0.0) instead of the newest release
+#       BASEROW_WORKERS    3 on a server with 8 GB of memory or more (default 2)
+#       COMPOSE_PROFILES   office, cad, mcp: optional services (see the full package)
+#       ANTHROPIC_API_KEY, EDABLO_SMTP_*, N8N_WEBHOOK_HOSTS, N8N_WEBHOOK_SECRET
+#                          AI, e-mail and n8n (see the full package)
+#
+# The full package with every setting, backup and restore scripts and the terminal way is
+# selfhosted/ (README.md there). This file runs the same services with the same limits;
+# a test keeps the two from drifting apart.
+
+name: edablo
+
+x-logging: &logging
+  driver: json-file
+  options: { max-size: "10m", max-file: "5" }
+
+# No service gets more rights than it uses: no way to gain new ones (setuid programs), and
+# none of root's special rights except those named at the service.
+x-hardened: &hardened
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+
+x-panel: &panel
+  <<: *hardened
+  image: ${EDABLO_IMAGE:-ghcr.io/edablo/edablo}:${EDABLO_VERSION:-stable}
+  environment: &panel-env
+    EDABLO_MODE: single
+    EDABLO_SELF_HOSTED: "1"
+    # The owner is asked for on a page in the browser, not read from variables.
+    EDABLO_SETUP: browser
+    EDABLO_SETUP_CODE: ${EDABLO_SETUP_CODE:-}
+    # Where the panel writes the proxy's configuration, and which address it serves.
+    EDABLO_PROXY_DIR: /proxy
+    EDABLO_ADDRESS: ${EDABLO_ADDRESS:-}
+    EDABLO_TLS: passthrough
+    PG_HOST: postgres
+    PG_PORT: "5432"
+    PG_DB: baserow
+    # Its own role, not a superuser. The password is made by the service db-setup.
+    PG_USER: edablo_panel
+    PG_PASS: ""
+    PG_PASS_FILE: /run/edablo-db/panel-password
+    # BASEROW_ADMIN_PASS, BASEROW_TOKEN_KEY and FILE_TOKEN_KEY: files made by the service
+    # secrets, read by the image at its start.
+    EDABLO_SECRETS_DIR: /run/secret-panel
+    BASEROW_ADMIN_EMAIL: edablo-system@example.com
+    BASEROW_URL: http://baserow
+    BASEROW_INTERNAL_URL: http://baserow
+    BASEROW_TRASH_HOURS: ${BASEROW_TRASH_HOURS:-720}
+    GOTENBERG_URL: http://print-gate:3000
+    OFFICE_CONVERT_URL: http://office-gate:3000
+    FILE_TOKEN_ENFORCE: "1"
+    EDABLO_MCP_TOKEN: ""
+    EDABLO_MCP_SECRET: ""
+    ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+    N8N_WEBHOOK_HOSTS: ${N8N_WEBHOOK_HOSTS:-}
+    N8N_WEBHOOK_SECRET: ${N8N_WEBHOOK_SECRET:-}
+    EDABLO_SMTP_HOST: ${EDABLO_SMTP_HOST:-}
+    EDABLO_SMTP_PORT: ${EDABLO_SMTP_PORT:-}
+    EDABLO_SMTP_SECURITY: ${EDABLO_SMTP_SECURITY:-}
+    EDABLO_SMTP_USER: ${EDABLO_SMTP_USER:-}
+    EDABLO_SMTP_PASSWORD: ${EDABLO_SMTP_PASSWORD:-}
+    EDABLO_SMTP_FROM: ${EDABLO_SMTP_FROM:-}
+  restart: unless-stopped
+  stop_grace_period: 20s
+  read_only: true
+  tmpfs: ["/home/edablo:uid=1000,gid=1000,mode=0700,size=64m"]
+  mem_limit: ${PANEL_MEMORY:-2g}
+  pids_limit: 512
+  volumes:
+    - panel_data:/data
+    - cad_data:/cad
+    - panel_tmp:/tmp
+    - db_secret:/run/edablo-db:ro
+    - secret_panel:/run/secret-panel:ro
+    - proxy_config:/proxy
+  networks: [default, db]
+  logging: *logging
+
+services:
+  # Makes the installation's secrets on the first start and never again: a file that is
+  # there is kept. It says "made" or "kept" and never prints a value. It also hands the
+  # folders the panel writes to over to the panel's user. Exits when done (code 0).
+  secrets:
+    image: ${POSTGRES_IMAGE:-postgres:17.12}
+    <<: *hardened
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER]
+    network_mode: none
+    restart: "no"
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        set -eu
+        umask 077
+        hex() { od -An -N"$$1" -tx1 /dev/urandom | tr -d ' \n'; }
+        key() { head -c 32 /dev/urandom | base64 | tr '+/' '-_' | tr -d '\n'; }
+        make() {   # make <file> <length> <command...>: only when the file is missing or empty
+          f=$$1; n=$$2; shift 2
+          if [ -s "$$f" ]; then echo "[secrets] kept $${f##*/}"; return 0; fi
+          "$$@" > "$$f.new"
+          [ "$$(wc -c < "$$f.new")" -eq "$$n" ] || { rm -f "$$f.new"; echo "[secrets] could not make $${f##*/}"; exit 1; }
+          mv "$$f.new" "$$f"
+          echo "[secrets] made $${f##*/}"
+        }
+        make /secret/db/pg-password 48 hex 24
+        make /secret/panel/baserow-admin-pass 48 hex 24
+        make /secret/panel/file-token-key 64 hex 32
+        make /secret/panel/baserow-token-key 44 key
+        chown 0:0 /secret/db /secret/db/pg-password
+        chmod 0700 /secret/db
+        chmod 0400 /secret/db/pg-password /secret/panel/*
+        chown -R 1000:1000 /secret/panel /proxy
+        chmod 0500 /secret/panel
+        chmod 0755 /proxy
+        echo "[secrets] ready"
+    volumes:
+      - secret_db:/secret/db
+      - secret_panel:/secret/panel
+      - proxy_config:/proxy
+    logging: *logging
+
+  postgres:
+    image: ${POSTGRES_IMAGE:-postgres:17.12}
+    <<: *hardened
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]   # its start: own the data, drop root
+    pids_limit: 2048
+    networks: [db]
+    restart: unless-stopped
+    depends_on:
+      secrets: { condition: service_completed_successfully }
+    environment:
+      POSTGRES_DB: baserow
+      POSTGRES_USER: baserow
+      POSTGRES_PASSWORD_FILE: /run/secret-db/pg-password
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - secret_db:/run/secret-db:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U baserow -d baserow"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    shm_size: 256mb
+    stop_grace_period: 1m
+    logging: *logging
+
+  # The panel's own database role (edablo_panel, not a superuser) and its rights: made,
+  # updated or put back on every start, then it exits (code 0 = done). The script is the
+  # one of the full package, taken from the image.
+  db-setup:
+    image: ${EDABLO_IMAGE:-ghcr.io/edablo/edablo}:${EDABLO_VERSION:-stable}
+    <<: *hardened
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER]                   # hands the password file to the panel
+    user: "0:0"
+    networks: [db]
+    restart: "no"
+    depends_on:
+      postgres: { condition: service_healthy }
+    entrypoint: ["sh", "-c", "PGPASSWORD=$$(cat /run/secret-db/pg-password) && export PGPASSWORD && exec sh /app/selfhosted/db-setup.sh"]
+    environment:
+      PGHOST: postgres
+      PGUSER: baserow
+      PGDATABASE: baserow
+    volumes:
+      - db_secret:/secret
+      - secret_db:/run/secret-db:ro
+    logging: *logging
+
+  baserow:
+    image: ${BASEROW_IMAGE:-baserow/baserow:2.4.1}
+    restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [AUDIT_WRITE, MKNOD, NET_RAW]
+    pids_limit: 4096
+    networks: [db, baserow_out]
+    depends_on:
+      postgres: { condition: service_healthy }
+      db-setup: { condition: service_completed_successfully }
+    # The image's own start, after the database password is read from its file.
+    entrypoint: ["/bin/bash", "-c", "DATABASE_PASSWORD=$$(cat /run/secret-db/pg-password) && export DATABASE_PASSWORD && exec /baserow.sh start"]
+    environment:
+      # Reached only by the panel, inside this network. No port is published on purpose:
+      # whoever can open Baserow directly bypasses the panel's permissions.
+      BASEROW_PUBLIC_URL: http://baserow
+      DATABASE_HOST: postgres
+      DATABASE_PORT: "5432"
+      DATABASE_NAME: baserow
+      DATABASE_USER: baserow
+      BASEROW_TRIGGER_SYNC_TEMPLATES_AFTER_MIGRATION: "false"
+      HOURS_UNTIL_TRASH_PERMANENTLY_DELETED: ${BASEROW_TRASH_HOURS:-720}
+      # 0.4-0.7 GB of memory each. 2 fits a server with 4 GB.
+      BASEROW_AMOUNT_OF_GUNICORN_WORKERS: ${BASEROW_WORKERS:-2}
+      BASEROW_CACHE_TTL_SECONDS: "120"
+      # Automations (T2623): rows one list step reads (the editor offers up to 1000; Baserow's
+      # own default is 200), and steps one run may do (a loop counts every row for every step
+      # inside it; the default 1000 stops a run halfway through 1000 rows).
+      BASEROW_INTEGRATION_LOCAL_BASEROW_PAGE_SIZE_LIMIT: "1000"
+      BASEROW_AUTOMATION_MAX_NODE_DISPATCHES_PER_RUN: "10000"
+      TMPDIR: /tmp
+    volumes:
+      - baserow_data:/baserow/data
+      - secret_db:/run/secret-db:ro
+    stop_grace_period: 1m
+    logging: *logging
+
+  # No port is published: the panel is reached through the service caddy only.
+  panel:
+    <<: *panel
+    networks: [default, db, print, office]
+    depends_on:
+      secrets: { condition: service_completed_successfully }
+      postgres: { condition: service_healthy }
+      db-setup: { condition: service_completed_successfully }
+      baserow: { condition: service_started }
+
+  # Due-date reminders, automation alerts and the health scan. Same image, no port.
+  jobs:
+    <<: *panel
+    command: jobs
+    mem_limit: 1g
+    environment:
+      <<: *panel-env
+      EDABLO_SETUP: ""               # only the panel serves the setup page
+      EDABLO_SETUP_CODE: ""
+    depends_on:
+      db-setup: { condition: service_completed_successfully }
+      panel: { condition: service_started }
+    healthcheck: { disable: true }
+
+  # Removes stored files nothing has used for as long as the history is kept (README, "Files
+  # no record uses"). Never starts by itself: `docker compose run --rm clean-up`, at a terminal.
+  # The only service of ours that reaches the uploaded files, so it has no way out and cannot
+  # change the panel's data. The files belong to Baserow's user: DAC_OVERRIDE lets it remove them.
+  clean-up:
+    <<: *panel
+    command: ["unused-files", "--clean-up"]
+    profiles: [clean-up]
+    restart: "no"
+    user: "0:0"
+    cap_add: [DAC_OVERRIDE]
+    mem_limit: 1g
+    networks: [db]
+    environment:
+      <<: *panel-env
+      EDABLO_MEDIA_DIR: /baserow-data/media
+      EDABLO_SECRETS_DIR: ""         # it needs only the database
+    depends_on:
+      postgres: { condition: service_healthy }
+    healthcheck: { disable: true }
+    volumes:
+      - panel_data:/data:ro
+      - baserow_data:/baserow-data
+      - db_secret:/run/edablo-db:ro
+
+  # Your own AI assistant works in edablo (MCP). Profile `mcp`.
+  mcp:
+    image: ${EDABLO_IMAGE:-ghcr.io/edablo/edablo}:${EDABLO_VERSION:-stable}
+    <<: *hardened
+    read_only: true
+    tmpfs: ["/tmp:size=128m,mode=1777"]
+    mem_limit: 1g
+    pids_limit: 256
+    networks: [default]
+    profiles: [mcp]
+    command: mcp
+    restart: unless-stopped
+    depends_on:
+      panel: { condition: service_started }
+    environment:
+      EDABLO_MCP_TRANSPORT: http
+      EDABLO_MCP_HOST: 0.0.0.0
+      EDABLO_MCP_PORT: "8090"
+      EDABLO_URL: ${EDABLO_MCP_PANEL_URL:-http://panel:8080}
+      EDABLO_PUBLIC_URL: ${EDABLO_PUBLIC_URL:-}
+      EDABLO_TOKEN: ${EDABLO_MCP_TOKEN:-}
+      EDABLO_MCP_SECRET: ${EDABLO_MCP_SECRET:-}
+      EDABLO_MCP_SCOPE: ${EDABLO_MCP_SCOPE:-data}
+      EDABLO_MCP_READ_ONLY: ${EDABLO_MCP_READ_ONLY:-0}
+      EDABLO_MCP_CONFIRM: ${EDABLO_MCP_CONFIRM:-1}
+      EDABLO_MCP_DATA_DIR: /data
+      EDABLO_MCP_ALLOWED_HOSTS: ${EDABLO_MCP_ALLOWED_HOSTS:-${EDABLO_ADDRESS:-}}
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8090/healthz', timeout=5).status == 200 else 1)"]
+      interval: 30s
+      timeout: 8s
+      retries: 3
+    volumes:
+      - mcp_data:/data
+    logging: *logging
+
+  # PDF export and printing. Its browser renders HTML that carries record values, so it is
+  # alone on the network `render`, which has no way out.
+  gotenberg:
+    image: ${GOTENBERG_IMAGE:-gotenberg/gotenberg:8.40.0}
+    <<: *hardened
+    networks: [render]
+    restart: unless-stopped
+    command:
+      - gotenberg
+      - "--chromium-deny-list=^(?!file:///tmp/|data:|blob:|about:).*"
+      - --chromium-disable-javascript
+      - --libreoffice-disable-routes
+      - --webhook-disable
+      - --api-disable-download-from
+    mem_limit: ${PDF_MEMORY:-1g}
+    pids_limit: 1024
+    cpu_shares: 512
+    logging: *logging
+
+  # The one-way door between the panel and gotenberg.
+  print-gate:
+    image: ${CADDY_IMAGE:-caddy:2.11.9}
+    <<: *hardened
+    networks: [print, render]
+    restart: unless-stopped
+    user: "65534:65534"
+    read_only: true
+    tmpfs: ["/tmp:size=16m,mode=1777"]
+    environment: { HOME: /tmp, XDG_CONFIG_HOME: /tmp, XDG_DATA_HOME: /tmp }
+    command: ["caddy", "reverse-proxy", "--from", ":3000", "--to", "gotenberg:3000"]
+    mem_limit: 256m
+    pids_limit: 256
+    logging: *logging
+
+  # Previews of Office files. Profile `office`: up to 1 GB of memory more.
+  office:
+    image: ${GOTENBERG_IMAGE:-gotenberg/gotenberg:8.40.0}
+    <<: *hardened
+    profiles: [office]
+    networks: [office_render]
+    restart: unless-stopped
+    command:
+      - gotenberg
+      - --chromium-disable-routes
+      - --pdfengines-disable-routes
+      - --webhook-disable
+      - --api-disable-download-from
+      - --api-timeout=95s
+    mem_limit: ${OFFICE_MEMORY:-1g}
+    pids_limit: 512
+    cpu_shares: 512
+    logging: *logging
+
+  office-gate:
+    image: ${CADDY_IMAGE:-caddy:2.11.9}
+    <<: *hardened
+    profiles: [office]
+    networks: [office, office_render]
+    restart: unless-stopped
+    user: "65534:65534"
+    read_only: true
+    tmpfs: ["/tmp:size=16m,mode=1777"]
+    environment: { HOME: /tmp, XDG_CONFIG_HOME: /tmp, XDG_DATA_HOME: /tmp }
+    command: ["caddy", "reverse-proxy", "--from", ":3000", "--to", "office:3000"]
+    mem_limit: 256m
+    pids_limit: 256
+    logging: *logging
+
+  # 3D view of STEP files over 20 MB. Profile `cad`: up to 2 GB of memory while it converts.
+  cad:
+    image: ${EDABLO_IMAGE:-ghcr.io/edablo/edablo}:${EDABLO_VERSION:-stable}-cad
+    <<: *hardened
+    profiles: [cad]
+    networks: [cad]
+    init: true
+    read_only: true
+    tmpfs: ["/tmp:size=64m,mode=1777"]
+    restart: unless-stopped
+    depends_on:
+      cad-gate: { condition: service_started }
+    environment:
+      BASEROW_URL: http://cad-gate:3000
+      CAD_DERIVATIVE_MAX_MB: ${CAD_DERIVATIVE_MAX_MB:-600}
+      CAD_DERIVATIVE_TIMEOUT_S: ${CAD_DERIVATIVE_TIMEOUT_S:-5400}
+      CAD_CACHE_MAX_MB: ${CAD_CACHE_MAX_MB:-5000}
+    mem_limit: ${CAD_MEMORY:-2g}
+    memswap_limit: ${CAD_MEMORY:-2g}
+    pids_limit: 256
+    cpu_shares: 256
+    volumes:
+      - cad_data:/cad
+    logging: *logging
+
+  cad-gate:
+    image: ${CADDY_IMAGE:-caddy:2.11.9}
+    <<: *hardened
+    profiles: [cad]
+    networks: [db, cad]
+    restart: unless-stopped
+    user: "65534:65534"
+    read_only: true
+    tmpfs: ["/tmp:size=16m,mode=1777"]
+    environment: { HOME: /tmp, XDG_CONFIG_HOME: /tmp, XDG_DATA_HOME: /tmp }
+    command:
+      - sh
+      - -c
+      - |
+        cat > /tmp/Caddyfile <<'END'
+        {
+          admin off
+        }
+        :3000 {
+          @file {
+            method GET
+            path /media/user_files/*
+          }
+          handle @file {
+            reverse_proxy baserow:80 {
+              header_up Host baserow
+            }
+          }
+          handle {
+            respond 404
+          }
+        }
+        END
+        exec caddy run --config /tmp/Caddyfile --adapter caddyfile
+    mem_limit: 256m
+    pids_limit: 256
+    logging: *logging
+
+  # HTTPS with an automatic certificate. Its configuration is written by the panel (the
+  # volume proxy_config) and loaded again whenever it changes; a configuration that is
+  # refused leaves the one before in place.
+  caddy:
+    image: ${CADDY_IMAGE:-caddy:2.11.9}
+    <<: *hardened
+    cap_add: [DAC_OVERRIDE, NET_BIND_SERVICE]
+    mem_limit: 512m
+    pids_limit: 512
+    networks: [default]
+    restart: unless-stopped
+    depends_on:
+      panel: { condition: service_started }
+    command:
+      - sh
+      - -c
+      - |
+        f=/proxy/Caddyfile
+        until [ -s "$$f" ]; do echo "[proxy] waiting for the panel to write the configuration"; sleep 2; done
+        caddy run --config "$$f" --adapter caddyfile &
+        pid=$$!
+        trap 'kill -TERM "$$pid" 2>/dev/null' TERM INT
+        last=$$(cksum < "$$f")
+        while kill -0 "$$pid" 2>/dev/null; do
+          sleep 3
+          now=$$(cksum < "$$f" 2>/dev/null) || continue
+          if [ "$$now" != "$$last" ]; then
+            last=$$now
+            echo "[proxy] the configuration changed: loading it"
+            caddy reload --config "$$f" --adapter caddyfile || echo "[proxy] the new configuration was refused; the one before stays"
+          fi
+        done
+        wait "$$pid"
+    # No port is published: Traefik holds 80 and 443 and reaches this container by itself.
+    # An app with a Host rule of its own goes first; what is left comes here, still encrypted.
+    # The PROXY header carries the visitor's address, which wrong codes are counted by.
+    labels:
+      traefik.enable: "true"
+      traefik.tcp.routers.edablo.rule: HostSNI(`*`)
+      traefik.tcp.routers.edablo.entrypoints: websecure
+      traefik.tcp.routers.edablo.tls.passthrough: "true"
+      traefik.tcp.routers.edablo.service: edablo
+      traefik.tcp.services.edablo.loadbalancer.server.port: "443"
+      traefik.tcp.services.edablo.loadbalancer.proxyprotocol.version: "2"
+    volumes:
+      - proxy_config:/proxy:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    logging: *logging
+
+# `internal` = no way out to the internet and no published ports.
+networks:
+  default:                           # panel, jobs, and what talks to the panel: caddy, mcp
+  db:                                # Postgres and Baserow, with the panel and jobs
+    internal: true
+  baserow_out:                       # Baserow alone, its way out
+  print:                             # panel -> print-gate
+    internal: true
+  render:                            # print-gate -> gotenberg
+    internal: true
+  office:                            # panel -> office-gate
+    internal: true
+  office_render:                     # office-gate -> office
+    internal: true
+  cad:                               # cad -> cad-gate
+    internal: true
+
+volumes:
+  postgres_data:
+  # The password of the Postgres superuser. Read by Postgres, Baserow and db-setup only.
+  secret_db:
+  # What the panel needs to reach Baserow and to sign links. Losing baserow-token-key means
+  # every user's write access has to be issued again: keep a copy of this volume with the data.
+  secret_panel:
+  # The panel's database password (db-setup). A new server makes a new one.
+  db_secret:
+  baserow_data:
+  panel_data:
+  # The proxy's configuration, written by the panel.
+  proxy_config:
+  cad_data:
+  panel_tmp:
+  mcp_data:
+  caddy_data:
+  caddy_config:

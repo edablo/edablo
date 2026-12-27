@@ -20,6 +20,10 @@ selfhosted/easy/docker-compose.yml, and then does what a person and a stranger w
   7. EDABLO_ADDRESS set later moves the installation, also the links in its e-mails;
   8. how much memory the installation takes at rest (printed, for the ticket).
 
+With E2E_TRAEFIK=1 the same on a server whose ports 80 and 443 belong to a Traefik started
+the way Hostinger starts it, with a second app next to edablo: the file is
+selfhosted/easy/traefik/docker-compose.yml, and both apps have to answer all the time.
+
 Environment: E2E_IMAGE, E2E_VERSION (the image under test), E2E_OUT (screenshots).
 Needs docker with compose, and playwright with the system's Chrome. It gives the machine a
 public IP address on its loopback interface and closes the containers' way out to port 443
@@ -44,6 +48,8 @@ OUT = os.environ.get("E2E_OUT") or tempfile.mkdtemp(prefix="easy-shots-")
 IP, STRANGER = "93.184.216.5", "93.184.216.66"
 BASE = f"https://{IP}"
 OWNER, PASSWORD, COMPANY = "owner@example.org", "Phone-width-2026!", "Acme Workshop"
+TRAEFIK = os.environ.get("E2E_TRAEFIK") == "1"
+APP = "n8n.example.org"
 ENV = dict(os.environ, EDABLO_IMAGE=IMAGE, EDABLO_VERSION=VERSION)
 ENV.pop("EDABLO_ADDRESS", None)
 fails = []
@@ -129,9 +135,74 @@ for rule in (["-j", "REJECT", "--reject-with", "tcp-reset"], ["-d", "172.16.0.0/
              ["-d", "192.168.0.0/16", "-j", "RETURN"]):       # each goes in front of the one before
     sh("sudo", "iptables", "-I", "DOCKER-USER", "-p", "tcp", "--dport", "443", "-m", "conntrack", "--ctstate", "NEW", *rule)
 
+# ── 0: a server with Traefik and another app ─────────────────────────────────
+TRAEFIK_YML = """
+services:
+  traefik:
+    image: traefik:latest
+    network_mode: host
+    restart: unless-stopped
+    command:
+      - --providers.docker=true
+      - --providers.docker.exposedbydefault=false
+      - --entrypoints.web.address=:80
+      - --entrypoints.websecure.address=:443
+      - --entrypoints.web.http.redirections.entrypoint.to=websecure
+      - --entrypoints.web.http.redirections.entrypoint.scheme=https
+      - --certificatesresolvers.letsencrypt.acme.httpchallenge=true
+      - --certificatesresolvers.letsencrypt.acme.httpchallenge.entrypoint=web
+      - --certificatesresolvers.letsencrypt.acme.email=owner@example.org
+      - --certificatesresolvers.letsencrypt.acme.storage=/letsencrypt/acme.json
+    volumes: ["traefik-letsencrypt:/letsencrypt", "/var/run/docker.sock:/var/run/docker.sock:ro"]
+volumes: {traefik-letsencrypt: {}}
+"""
+APP_YML = f"""
+services:
+  app:
+    image: traefik/whoami:v1.11.0
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.n8n.rule=Host(`{APP}`)
+      - traefik.http.routers.n8n.entrypoints=websecure
+      - traefik.http.routers.n8n.tls.certresolver=letsencrypt
+      - traefik.http.services.n8n.loadbalancer.server.port=80
+"""
+
+
+def app_answers():
+    r = sh("curl", "-sk", "-m", "10", "--resolve", f"{APP}:443:{IP}", f"https://{APP}/", ok=False)
+    return f"Host: {APP}" in r.stdout
+
+
+def app(when):
+    if TRAEFIK:
+        check(f"the other app still answers under its own name: {when}", app_answers())
+
+
+if TRAEFIK:
+    for name, text in (("traefik", TRAEFIK_YML), ("app", APP_YML)):
+        d = tempfile.mkdtemp(prefix=name + "-")
+        with open(os.path.join(d, "docker-compose.yml"), "w") as f:
+            f.write(text)
+        sh("docker", "compose", "-p", name, "up", "-d", cwd=d)
+    end = time.time() + 60
+    while time.time() < end and not app_answers():
+        time.sleep(1)
+    print(sh("docker", "exec", "traefik-traefik-1", "traefik", "version").stdout, flush=True)
+    app("before edablo")
+    # Why this server needs a file of its own.
+    r = sh("docker", "run", "--rm", "-p", "80:80", "caddy:2.11.9", "true", ok=False)
+    check("a published port 80 cannot start next to Traefik", r.returncode != 0 and "in use" in r.stderr, r.stderr[-300:])
+    ports = []
+    for n in range(3):          # a range, on ports nobody holds: does a new container get the first one again?
+        sh("docker", "run", "-d", "--name", "range", "-p", "9180-9181:80", "caddy:2.11.9")
+        ports.append(sh("docker", "port", "range", "80").stdout.split()[0].rsplit(":", 1)[-1])
+        sh("docker", "rm", "-f", "range")
+    print(f"      a port range 9180-9181, the container replaced twice: {ports}", flush=True)
+
 # ── 1: start ─────────────────────────────────────────────────────────────────
 box = tempfile.mkdtemp(prefix="easy-install-")
-shutil.copy(os.path.join(ROOT, "selfhosted", "easy", "docker-compose.yml"), box)
+shutil.copy(os.path.join(ROOT, "selfhosted", "easy", *(["traefik"] if TRAEFIK else []), "docker-compose.yml"), box)
 check("the folder holds the compose file and nothing else", os.listdir(box) == ["docker-compose.yml"])
 t0 = time.time()
 sh("docker", "compose", "up", "-d", cwd=box)
@@ -153,13 +224,18 @@ check("its state carries nothing but phase, secure, error, languages, address",
       set(s) <= {"phase", "secure", "error", "languages", "address"}, s)
 check("... and names no address: nobody has confirmed one", s.get("address") ==
       {"url": "", "trust": "", "ip": "", "suggest": "", "confirm": True}, s.get("address"))
-st, body, hd = http("GET", f"http://{IP}/")
-check("plain HTTP serves the page that leads to HTTPS", st == 200 and "Set up edablo" in body, st)
-st, body, hd = http("GET", f"http://{IP}/api/setup/state")
-check("... its state names no address either", json.loads(body).get("address") == {}, body)
-for path in ("create", "address", "domain"):
-    st, body, hd = http("POST", f"http://{IP}/api/setup/{path}", {"code": "x"})
-    check(f"a POST to {path} over plain HTTP reaches nothing", st == 405, st)
+app("while edablo waits for its owner")
+if TRAEFIK:
+    st, body, hd = http("GET", f"http://{IP}/")
+    check("plain HTTP: Traefik leads to HTTPS", st in (301, 308) and hd.get("Location", "").startswith(BASE), (st, hd))
+else:
+    st, body, hd = http("GET", f"http://{IP}/")
+    check("plain HTTP serves the page that leads to HTTPS", st == 200 and "Set up edablo" in body, st)
+    st, body, hd = http("GET", f"http://{IP}/api/setup/state")
+    check("... its state names no address either", json.loads(body).get("address") == {}, body)
+    for path in ("create", "address", "domain"):
+        st, body, hd = http("POST", f"http://{IP}/api/setup/{path}", {"code": "x"})
+        check(f"a POST to {path} over plain HTTP reaches nothing", st == 405, st)
 st, body, hd = http("GET", BASE + "/")
 check("the page is served with the proxy's security headers",
       st == 200 and "Set up edablo" in body and "Strict-Transport-Security" in hd and "X-Frame-Options" in hd, (st, list(hd)))
@@ -167,7 +243,8 @@ st, body, _ = http("GET", BASE + "/api/health")
 check("/api/health is 503 until an owner exists (programs wait)", st == 503, st)
 ps = sh("docker", "compose", "ps", "--format", "json", cwd=box).stdout
 published = re.findall(r'"PublishedPort":\s*(\d+)', ps)
-check("only 80 and 443 are published", set(published) - {"0"} == {"80", "443"}, published)
+check("no port is published" if TRAEFIK else "only 80 and 443 are published",
+      set(published) - {"0"} == (set() if TRAEFIK else {"80", "443"}), published)
 
 logs = sh("docker", "compose", "logs", "--no-color", "panel", cwd=box).stdout
 m = re.search(r"SETUP CODE: ([0-9A-Z]{4}-[0-9A-Z]{4}-[0-9A-Z]{4})", logs)
@@ -192,8 +269,9 @@ import json, ssl, sys, urllib.request, urllib.error, http.client
 ctx = ssl.create_default_context(); ctx.check_hostname = False; ctx.verify_mode = ssl.CERT_NONE
 def post(code):
     import socket
-    c = http.client.HTTPSConnection("caddy", 443, context=ctx, timeout=20)
-    c.sock = ctx.wrap_socket(socket.create_connection(("caddy", 443), 20), server_hostname="localhost")
+    at = (sys.argv[2], 443)
+    c = http.client.HTTPSConnection(*at, context=ctx, timeout=20)
+    c.sock = ctx.wrap_socket(socket.create_connection(at, 20), server_hostname="localhost")
     body = json.dumps({"code": code, "company": "Mallory", "language": "en", "email": "m@example.net", "password": "password1"})
     c.request("POST", "/api/setup/create", body, {"Content-Type": "application/json", "Host": "localhost",
               "X-Forwarded-For": "8.8.8.8", "X-Forwarded-Proto": "https"})
@@ -203,7 +281,7 @@ out.append(post(sys.argv[1]))
 print(json.dumps(out))
 '''
 r = sh("docker", "run", "--rm", "--network", "edablo_default", "--entrypoint", "python3", f"{IMAGE}:{VERSION}",
-       "-c", stranger, code)
+       "-c", stranger, code, IP if TRAEFIK else "caddy")      # behind Traefik: from outside, through it
 got = json.loads(r.stdout.strip().splitlines()[-1])
 check("a stranger's five wrong codes: 403 each", got[:5] == [403] * 5, got)
 check("... the sixth try is locked out (429) although it carries the RIGHT code, and an invented "
@@ -222,11 +300,12 @@ with sync_playwright() as pw:
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.goto(f"http://{IP}/")
-    page.wait_for_selector("#wait-go", state="visible", timeout=60000)
-    check("over plain HTTP the page asks for nothing, it leads to https:// on the same host",
-          not page.is_visible("input") and page.inner_text("#wait-go") == f"Open {BASE}", page.inner_text("#wait-go"))
-    page.screenshot(path=os.path.join(OUT, "0-http-phone.png"), full_page=True)
-    page.click("#wait-go")
+    if not TRAEFIK:             # Traefik has sent the browser to https:// already
+        page.wait_for_selector("#wait-go", state="visible", timeout=60000)
+        check("over plain HTTP the page asks for nothing, it leads to https:// on the same host",
+              not page.is_visible("input") and page.inner_text("#wait-go") == f"Open {BASE}", page.inner_text("#wait-go"))
+        page.screenshot(path=os.path.join(OUT, "0-http-phone.png"), full_page=True)
+        page.click("#wait-go")
     page.wait_for_selector("#address-form", state="visible", timeout=60000)
     check("the owner is asked whether this is the server", page.inner_text("#here") == IP and page.url == BASE + "/", page.url)
     page.screenshot(path=os.path.join(OUT, "0-address-phone.png"), full_page=True)
@@ -274,6 +353,7 @@ with sync_playwright() as pw:
     page.screenshot(path=os.path.join(OUT, "3-panel-phone.png"))
     check("no script error on the way", errors == [], errors[:3])
     b.close()
+app("after the setup")
 
 # ── 4: afterwards ────────────────────────────────────────────────────────────
 def after(label):
@@ -305,6 +385,7 @@ for label, cmd in (("a second `up`", ["docker", "compose", "up", "-d"]),
     sh(*cmd, cwd=box)
     wait_for(f"the panel after {label}", lambda: http("GET", BASE + "/api/health")[0] == 200, 15)
     check(f"{label}: every secret file is the same, byte for byte", secret_sums() == sums)
+    app(label)
     after(label)
 kept_logs.append(sh("docker", "compose", "logs", "--no-color", cwd=box).stdout)
 # kept_logs[2] = everything up to the restart (first start, second up, restart); [3] = the replaced containers.
@@ -343,6 +424,8 @@ print("\n== memory at rest, 90 s after the last start (docker stats; for the tic
 print(sh("docker", "stats", "--no-stream", "--format", "{{.Name}}\t{{.MemUsage}}\t{{.MemPerc}}").stdout, flush=True)
 print(sh("free", "-m").stdout, flush=True)
 print(sh("docker", "system", "df").stdout, flush=True)
+if TRAEFIK:
+    print(sh("docker", "logs", "traefik-traefik-1", ok=False).stderr[-3000:], flush=True)
 
 sh("docker", "compose", "down", "-v", cwd=box, ok=False)
 print()
