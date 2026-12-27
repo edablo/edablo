@@ -327,7 +327,7 @@ export default function WidgetInspector({
             {setupWidget.type === 'text' && (<>
               {/* T1317: the record's fields, so the description can compose
                   {{field_N | unique | sort}} -- this is the one host with a row. */}
-              <CommonFields c={setupWidget.config ?? {}} ch={partial => patchConfig(setupId, partial)}
+              <CommonFields key={setupId} c={setupWidget.config ?? {}} ch={partial => patchConfig(setupId, partial)} aiTableId={isForm ? null : tableId}
                 tokenFields={Object.entries(schemaMap ?? {}).filter(([,f]) => f?.title).map(([k,f]) => ({ key:k, title:f.title }))}
                 tokenPreview={sampleRecord ? (txt => resolveTokens(txt, makeRecordLookup(sampleRecord, schemaMap), { escape: escapeInlineMd, scalarText: cellText })) : null} />
               {/* T1330: the field widgets' Height contract (T267), verbatim -- Auto

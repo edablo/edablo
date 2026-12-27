@@ -2,7 +2,7 @@
 <!-- settings: pages/AiSettingsPage.jsx, pages/AiProposalsPage.jsx, pages/AiProposalPage.jsx, components/assistant/AssistantProfileForm.jsx -->
 # AI
 
-AI can fill fields, build filters from a sentence, write formulas, answer questions about your data and prepare new pages. This chapter is for the owner, who switches AI on, and for designers, who review what AI prepared. How to talk to the assistant is in [AI assistant](ai-assistant.md).
+AI can fill fields, build filters from a sentence, write formulas and the text of a record card, answer questions about your data and prepare new pages. This chapter is for the owner, who switches AI on, and for designers, who review what AI prepared. How to talk to the assistant is in [AI assistant](ai-assistant.md).
 
 Everything is **off** until the owner turns it on. A self-hosted installation uses its own key: see [Integrations](integrations.md#ai).
 
@@ -14,7 +14,7 @@ On your own server you can also build a table that learns overnight from what yo
 |---|---|
 | Filter from a sentence, text help, filling fields, Ask in a table | Every signed-in person, where the designer put it. It uses only data this person may see. |
 | Data assistant ("Ask about your data") | Owners and designers. Everybody, if **Data assistant for all users** is on. |
-| Help with formulas, automations from a description, building with the assistant | Owners and designers |
+| Help with formulas, [the text of a record card](../record-card/text.md#let-ai-write-the-text), automations from a description, building with the assistant | Owners and designers |
 | Settings on this page | Owner only |
 | Review of AI proposals | Owners and designers |
 

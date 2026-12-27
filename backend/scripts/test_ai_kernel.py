@@ -441,10 +441,11 @@ from backend import ai_gate                                   # noqa: E402
 from backend.permissions import can_admin_workspace           # noqa: E402
 from backend.tenant_settings import can_edit_schema           # noqa: E402
 
-check('every one of the THIRTEEN AI features is in the matrix',
+check('every one of the FIFTEEN AI features is in the matrix',
       set(ai_gate.FEATURES) == {
           "nl-filter", "text-assist", "fill-fields", "article-suggest",
           "formula-assist", "formula-explain", "automation-formula-assist",
+          "record-text-assist", "record-text-explain",          # T2651
           "automations-generate", "help-ask", "operator", "builder_mcp", "builder_chat",
           "data_chat"})
 check('builder_chat (T2107) is on the same bar as builder_mcp -- same tools, same proposals',

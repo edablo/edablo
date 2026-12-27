@@ -23,6 +23,8 @@
 #   article-suggest             any signed-in user *     * plus the per-widget opt-in, fail-closed
 #   formula-assist              owner or designer        it is part of the field editor
 #   formula-explain             owner or designer        same surface
+#   record-text-assist          owner or designer        T2651: writes the Text of a record card; part of
+#   record-text-explain         owner or designer        the layout designer, same bar as formula-assist
 #   automation-formula-assist   owner or designer        parity with editing the automation (T1746)
 #   automations-generate        owner or designer        already what router_automations enforced
 #   help-ask                    owner or designer        + a per-user daily limit (T1747)
@@ -86,6 +88,8 @@ FEATURES = {
     "article-suggest":           _any_signed_in,
     "formula-assist":            can_edit_schema,
     "formula-explain":           can_edit_schema,
+    "record-text-assist":        can_edit_schema,
+    "record-text-explain":       can_edit_schema,
     "automation-formula-assist": _owner_or_designer,
     "automations-generate":      _owner_or_designer,
     "help-ask":                  _owner_or_designer,
@@ -100,6 +104,8 @@ FEATURES = {
 _DENIED = {
     "formula-assist":            "Formula help is available to designers and owners.",
     "formula-explain":           "Formula help is available to designers and owners.",
+    "record-text-assist":        "Help with the text of a record card is available to designers and owners.",
+    "record-text-explain":       "Help with the text of a record card is available to designers and owners.",
     "automation-formula-assist": "Automation formula help is available to designers and owners.",
     "automations-generate":      "Generating automations is available to designers and owners.",
     "help-ask":                  "The help assistant is available to designers and owners.",

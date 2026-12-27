@@ -36,6 +36,7 @@ from backend import ai_output                                          # noqa: E
 import backend.router_ai_nlfilter as nlf                               # noqa: E402
 import backend.router_automations as autom                             # noqa: E402
 import backend.router_help as helper                                   # noqa: E402
+from backend import record_text_ai as rta                               # noqa: E402  (T2651)
 
 FAILS = []
 
@@ -90,6 +91,7 @@ def _sha(text):
 NL_PROMPT = nlf._stable_system_prompt("Orders", FIELDS)
 AUTOM_PROMPT = autom._nl_stable_prompt("1: Orders\n  2: Amount [number]\n")
 HELP_PROMPT = helper._system_prompt([{"path": "views/kanban.md", "title": "Kanban"}])
+RECORD_TEXT_PROMPT = rta.stable_prompt("Orders", FIELDS) + rta.edit_block("x") + rta.explain_prompt("Orders", FIELDS)
 
 # THE PROMPT VERSION CONTRACT (the routers point here rather than each
 # repeating it): every prompt-owning module exports a *_PROMPT_VERSION.
@@ -112,17 +114,20 @@ HELP_PROMPT = helper._system_prompt([{"path": "views/kanban.md", "title": "Kanba
 #        form the prompt taught is an object and never equals an option name.
 #   automations v6 = T2622: an apostrophe in a text is written \', the doubled one it taught
 #        cannot be saved.
+#   record-text v1 = T2651: the Text of a record card (write, edit and explain share one pin).
 #   help v3 = T2380: answers from sections of the manual (found by a word search, plus a
 #        search tool) instead of the whole help/ base pasted into the prompt.
 PINS = {
     "nl-filter": (nlf.NL_FILTER_PROMPT_VERSION, 2, _sha(NL_PROMPT)),
     "automations": (autom.AUTOMATION_PROMPT_VERSION, 6, _sha(AUTOM_PROMPT)),
     "help": (helper.HELP_PROMPT_VERSION, 3, _sha(HELP_PROMPT)),
+    "record-text": (rta.RECORD_TEXT_PROMPT_VERSION, 1, _sha(RECORD_TEXT_PROMPT)),
 }
 EXPECTED_HASH = {
     "nl-filter": "8c07389b0b1f446a",
     "automations": "ed11194420a1f7ef",
     "help": "3c6776f388487ae9",
+    "record-text": "e84cda1de298d1e5",
 }
 for name, (got_v, want_v, got_hash) in PINS.items():
     check('%s prompt version is pinned at v%d' % (name, want_v), got_v == want_v)

@@ -18,6 +18,7 @@ import { tokenRefs, SUPPORTED_FNS, FN_HELP, lastValueTokenEnd, addFnToLastValue 
 import { collatorCompare } from '../../utils/sortingFns';
 import { Trash2, CircleHelp } from 'lucide-react';
 import { HEADING_OPTS } from '../../utils/textSizes';
+import { useRecordTextAi, RecordTextAiHeader, RecordTextAiPanel } from './RecordTextAi';   // T2651
 
 // Inline labelled row: uppercase label (fixed width, left) + control (right).
 // Keeps single-choice pill groups compact and uniform -- 2-option rows share one
@@ -38,7 +39,10 @@ function FRow({label,children,labelW='w-24'}){
 // pass nothing and see exactly what they saw before.
 // T1329: `tokenPreview(text) -> composed text` from a host that has a sample
 // record (the record designer); null elsewhere. Powers the live "Preview" line.
-function CommonFields({c,ch,showLabelLayout=false,titlePlaceholder,tokenFields=null,tokenPreview=null,sizeOpts=HEADING_OPTS,titleModeDefault='visible'}){   // T2312: what the VIEW does with no stored key (utils/titleModeDefaults)   // T1946: sizeOpts -- the stat tile passes XS
+// T2651: `aiTableId` = the table of that row. With it (and tokenFields) the
+// description gets "AI assist" and "Explain"; the answer is a proposal, composed
+// for the open record by the same tokenPreview before anything is changed.
+function CommonFields({c,ch,showLabelLayout=false,titlePlaceholder,tokenFields=null,tokenPreview=null,aiTableId=null,sizeOpts=HEADING_OPTS,titleModeDefault='visible'}){   // T2312: what the VIEW does with no stored key (utils/titleModeDefaults)   // T1946: sizeOpts -- the stat tile passes XS
   const [tokenHelp, setTokenHelp] = useState(false);
   // "Add function" appends to the LAST token that shows a value -- deterministic,
   // no caret arithmetic inside contentEditable. Disabled until there is one.
@@ -54,6 +58,8 @@ function CommonFields({c,ch,showLabelLayout=false,titlePlaceholder,tokenFields=n
     return d.includes('{{') ? tokenPreview(d) : null;
   }, [tokenPreview, c.description]);
   const descRef = useRef(null);
+  const ai = useRecordTextAi({ tableId: aiTableId, text: c.description, onAccept: v => ch({ description: v }) });
+  const aiOn = !!(tokenFields && aiTableId);
   const tokenOpts = useMemo(() => (tokenFields ?? [])
     .slice().sort((a,b)=>collatorCompare(a.title,b.title))
     .map(f=>({value:f.key,label:f.title})), [tokenFields]);
@@ -110,7 +116,7 @@ function CommonFields({c,ch,showLabelLayout=false,titlePlaceholder,tokenFields=n
           </div>
         )}
       </F>
-      <F label={t('commonFields.description')}>
+      <F label={t('commonFields.description')} aux={aiOn ? <RecordTextAiHeader ai={ai}/> : null}>
         <div className="flex items-start gap-1">
           <div className="flex items-center gap-0.5 flex-shrink-0 pt-1">
             <IconPickerButton currentIcon={c.descriptionIcon??null} onSelect={n=>ch({descriptionIcon:n})}/>
@@ -123,6 +129,7 @@ function CommonFields({c,ch,showLabelLayout=false,titlePlaceholder,tokenFields=n
               placeholder={t('commonFields.descriptionPlaceholder')} minHeight={72}/>
           </div>
         </div>
+        {aiOn && <RecordTextAiPanel ai={ai} tokenPreview={tokenPreview}/>}
         {tokenFields && (
           <div className="mt-1 space-y-1">
             <div className="flex items-center gap-1">
