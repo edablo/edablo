@@ -164,6 +164,7 @@ PANEL_ENV = {
     "environment.EDABLO_SMTP_HOST": "was in .env", "environment.EDABLO_SMTP_PORT": "was in .env",
     "environment.EDABLO_SMTP_SECURITY": "was in .env", "environment.EDABLO_SMTP_USER": "was in .env",
     "environment.EDABLO_SMTP_PASSWORD": "was in .env", "environment.EDABLO_SMTP_FROM": "was in .env",
+    "environment.EDABLO_RECOVERY": "Recovery in the panel is not in the one-file installation: it is switched on with ./recovery.sh, a file of the folder",
     "env_file": "there is no .env",
     "image": "a default instead of a value that must be in .env",
     "volumes": "plus the secret files and the proxy's configuration",
@@ -171,7 +172,8 @@ PANEL_ENV = {
 ALLOWED = {
     "postgres": {"environment.POSTGRES_PASSWORD": "from a file", "environment.POSTGRES_PASSWORD_FILE": "from a file",
                  "volumes": "plus the secret file", "depends_on": "after the secrets exist"},
-    "db-setup": {"image": "the panel's image carries the script; no file beside the compose file",
+    "db-setup": {"environment.EDABLO_RECOVERY": "no Recovery in the panel here: no role for it is made",
+                 "image": "the panel's image carries the script; no file beside the compose file",
                  "user": "that image does not start as root", "entrypoint": "reads the password file, then the same script",
                  "environment.PGPASSWORD": "from a file", "volumes": "the secret file instead of the script"},
     "baserow": {"entrypoint": "reads the password file, then the image's own start",
@@ -192,8 +194,9 @@ ALLOWED = {
               "environment": "no EDABLO_DOMAIN: the panel knows the address",
               "volumes": "the panel's configuration instead of a file beside the compose file"},
 }
-check("services of the full package that are left out: the route server only (it needs a map on the host)",
-      set(base["services"]) - set(easy["services"]) == {"osrm"}, set(base["services"]) - set(easy["services"]))
+check("services of the full package that are left out: the route server (it needs a map on the host) "
+      "and Recovery in the panel (T2642: it needs ./recovery.sh and its worker script beside the compose file)",
+      set(base["services"]) - set(easy["services"]) == {"osrm", "recovery"}, set(base["services"]) - set(easy["services"]))
 check("services added: secrets only", set(easy["services"]) - set(base["services"]) == {"secrets"})
 for name in sorted(set(easy["services"]) & set(base["services"])):
     diff = paths(base["services"][name], easy["services"][name])
@@ -214,8 +217,8 @@ check("the panel's volumes: the full package's, then the two new ones",
       easy["services"]["panel"]["volumes"] == base["services"]["panel"]["volumes"]
       + ["secret_panel:/run/secret-panel:ro", "proxy_config:/proxy"])
 check("networks are the same", easy["networks"] == base["networks"])
-check("volumes: the full package's plus secret_db, secret_panel, proxy_config",
-      set(easy["volumes"]) == set(base["volumes"]) | {"secret_db", "secret_panel", "proxy_config"})
+check("volumes: the full package's (without Recovery's) plus secret_db, secret_panel, proxy_config",
+      set(easy["volumes"]) == (set(base["volumes"]) - {"recovery_data"}) | {"secret_db", "secret_panel", "proxy_config"})
 
 # ── 3: images ────────────────────────────────────────────────────────────────
 base_images = {s["image"] for s in base["services"].values()}

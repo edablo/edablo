@@ -117,7 +117,9 @@ Snapshots you made by hand are never deleted by themselves. You can keep up to 5
 
 ## Recovery
 
-This screen exists only on an installation that we host. In your own installation you use `backup.sh` and `restore.sh`: see [Backup and restore](../../../../selfhosted/README.md#7-backup-and-restore).
+On an installation that we host this screen is always there. On your own server it is an option that the person who runs the server switches on: `./recovery.sh nightly` for every night, `./recovery.sh minute` for any minute of the last days. See [Recovery in the panel](../../../../selfhosted/README.md#recovery-in-the-panel) for what each level costs in disk and memory. Until it is switched on, the screen is not in the menu. When it is on, the line **Backups of this installation** at the top says the level, since when you can go back, and warns when a backup could not be made. At level `minute` the database keeps 1 GB of its last changes on its own disk, a fixed amount, so that the record of changes has no gap after a large import.
+
+On your own server Recovery brings back **rows**. Pages, users, roles, settings and uploaded files come back with `./backup.sh` and `./restore.sh`, which put the whole installation back: see [Backup and restore](../../../../selfhosted/README.md#7-backup-and-restore).
 
 Open **Workspace → Recovery**. Only the **owner** can do it. **Recovery** has the part **Restore data from a backup**. Live data is not touched until you press a restore button.
 
@@ -126,12 +128,12 @@ Open **Workspace → Recovery**. Only the **owner** can do it. **Recovery** has 
 ### 1. Open a backup
 
 - **Recovery points** lists the nightly backups. Click **Open** at the last night before the damage. **Refresh** reads the list again.
-- Point in time: choose the exact second, for example one minute before a wrong import. It takes longer. The panel shows how far back the history goes (it grows up to one year). Recent days are kept on the server and open fastest; older moments come from the offsite backup copy and take longer. After you choose a second, the panel says which copy it comes from and about how long it takes. If you read "Available again in a few minutes" here, the database was started a moment ago: wait, then click **Refresh**.
+- Point in time: choose the exact second, for example one minute before a wrong import. It takes longer. The panel shows how far back the history goes (it grows up to one year). Recent days are kept on the server and open fastest; older moments come from the offsite backup copy and take longer. After you choose a second, the panel says which copy it comes from and about how long it takes. If you read "Available again in a few minutes" here, the database was started a moment ago: wait, then click **Refresh**. If the history is not available for another reason, the panel says the reason instead. On your own server at level `minute` the panel shows from when to when you can go back; when the record of changes stands still (a full disk, for example) it says so, and the minutes up to that moment can still be opened.
 - Opening a point never changes your live data. It builds a separate copy to look at. Bringing rows, tables or the whole workspace back is a separate step, and it asks you to confirm.
 
 Only one recovery can be prepared at a time. If the panel says that one is already running, wait until it is finished.
 
-The panel shows the steps while it works: **Queued**, **Decrypting the backup**, **Restoring the database copy**, **Replaying to the exact moment**, **Extracting this workspace**, **Cleaning up**. If it fails, the reason stays for 7 days. **Dismiss** hides it.
+The panel shows the steps while it works: **Queued**, **Decrypting the backup**, **Restoring the database copy**, **Replaying to the exact moment**, **Extracting this workspace**, **Cleaning up**. On your own server the second step is **Loading the backup**. If it fails, the reason stays for 7 days. **Dismiss** hides it.
 
 The result is under **Open sandboxes**. A sandbox is a private copy that disappears after 24 hours.
 
@@ -173,7 +175,7 @@ A snapshot of the live data is taken before each restore. **Recent restores** li
 | You want to | Use |
 |---|---|
 | See how the data looked before | A snapshot |
-| Bring lost rows back | [Recently deleted records](../database/editor-tools.md#recently-deleted-records), or Recovery on an installation that we host |
+| Bring lost rows back | [Recently deleted records](../database/editor-tools.md#recently-deleted-records), or [Recovery](#recovery) (always there on an installation that we host; on your own server when it is switched on) |
 | Try something on a copy that you can change | **Duplicate base** in [Tables](../database/tables.md#menu-of-a-database) |
 
 ## Other ways back

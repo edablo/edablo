@@ -298,6 +298,16 @@ the new files of this folder: unpack them as above, then `docker compose up -d`.
 (`docker compose logs db-setup` says how many objects); the panel then connects as that role.
 Nothing in `.env` changes. An image older than this cannot run with the new files.
 
+**The image and the files of this folder travel separately**, so one can be newer than
+the other. Neither case stops the panel:
+
+- New image, old files: everything works as before. Recovery cannot be switched on,
+  because `./recovery.sh` and its service are in the new files; if `EDABLO_RECOVERY` was
+  written into `.env` by hand, the Recovery screen says that the service is not running
+  and that the files have to be unpacked.
+- New files, old image: everything works as before. `./recovery.sh nightly` (or `minute`)
+  says that the image has no Recovery yet and changes nothing.
+
 The panel shows the owner a notice when a newer release exists (`EDABLO_UPDATE_CHECK=off`
 turns it off). Nothing updates by itself.
 
@@ -568,6 +578,113 @@ this folder there (no `.env` needed) and run:
 Both folders must be of the same edablo release: a map works only with the version of OSRM
 that built it.
 
+### Recovery in the panel
+
+Somebody deleted or overwrote rows and you want only those back, not yesterday's whole
+database. Snapshots (Workspace > Snapshots) do that for a moment you saved yourself.
+Recovery does it for every night, without anybody having to remember: the owner opens a
+night in Workspace > Recovery, sees which rows were lost or changed since, and brings back
+the ones they pick. Every bring-back has an Undo.
+
+It is **off** by default: no menu entry, nothing runs, nothing is stored. Switch it on in
+the installation folder:
+
+    ./recovery.sh nightly      # on: a copy now, then one every night
+    ./recovery.sh minute       # on: every night, and any minute of the last 3 days
+    ./recovery.sh              # what it holds and how much disk is free
+    ./recovery.sh now          # one more copy now, e.g. before a large import
+    ./recovery.sh off          # off; add --delete to remove the copies too
+
+You can go from one level to another at any time. None of them restarts the database.
+The one-file installation (`easy/`) has no Recovery in the panel: it has no folder with
+`./recovery.sh`. Use the full package for it.
+
+| Level | What the owner can go back to | What it costs | Switch |
+|---|---|---|---|
+| `off` (default) | nothing; the screen is not in the menu | nothing runs, nothing is stored | `./recovery.sh off` |
+| `nightly` | the last 7 nights | one more service (up to 1 GB of memory); a compressed copy of the database per night | `./recovery.sh nightly` |
+| `minute` | the last 7 nights, and any second of the last 3 days | the same, plus a base copy per day, the record of every change, and 1 GB that the database keeps of its last changes | `./recovery.sh minute` |
+
+At every level Recovery brings back **rows** of tables. It does not bring back pages,
+users, roles, settings or uploaded files: for those, and for a lost server, there is
+`./backup.sh` and `./restore.sh` (section 7).
+
+After `./recovery.sh off` the database role of the service stays, without the right to
+log in, and so does its password file; snapshots made before a bring-back stay in
+Workspace > Snapshots until the owner deletes them. `off --delete` removes the copies.
+
+What it costs, so that you can choose by the size of your server:
+
+- **One more service**, `recovery`, limited to 1 GB of memory (`RECOVERY_MEMORY`).
+  It reaches the database and nothing else, as a database role that is not a superuser.
+  The panel gets no new right for this and no access to Docker.
+- **Disk for the copies.** One night is a compressed copy of the database, usually a tenth
+  to a third of its size. Seven nights stay (`EDABLO_RECOVERY_KEEP`). The copy is made at
+  02:30 UTC (`EDABLO_RECOVERY_AT`) and stops nothing.
+- **Disk while a night is open.** Opening loads the night into a throwaway database and
+  copies the company's tables next to the live ones, so for a while it needs free disk of
+  about twice the database plus 1 GB. The panel says so and refuses to open when there is
+  less; it also refuses when the server has under 300 MB of memory available. The
+  throwaway is removed as soon as the night is open, the opened night after 24 hours or
+  when the owner discards it.
+
+The Recovery screen shows the level, how much the copies take and how much is free. When
+a nightly copy could not be made (a full disk), it says that too, and the older nights stay.
+
+#### Level `minute`
+
+`./recovery.sh nightly` gives one moment a day. With `./recovery.sh minute` the owner
+chooses any second of the last 3 days (`EDABLO_RECOVERY_DAYS`), for example one minute
+before a wrong import. The command says how much disk it needs on your server and asks
+before it switches on; `--yes` answers for a script.
+
+How it works, and why the database cannot stop because of it:
+
+- The `recovery` service follows the database like a second reader and writes every
+  change into its own volume as it happens. Every night it takes one full copy (a base
+  copy, compressed, about half the size of the database). A minute is rebuilt from the
+  last base copy before it plus the changes up to it, in a throwaway database inside the
+  `recovery` service: limited memory, no network, never the live database.
+- The database does **not** wait for the recorder and keeps **nothing** for it beyond a
+  fixed 1 GB of its last changes (`wal_keep_size`, set by `db-setup` without a restart
+  and taken back when you leave the level). No archive command, no replication slot. When
+  the recorder is down, slow or its disk is full, the database works on as before.
+- When the recorder was away for longer than that 1 GB of changes covers, there is a gap.
+  It then starts anew with a fresh base copy, and the minutes before the gap can no longer
+  be opened. The nights are not touched by this.
+
+Disk, on top of the nights:
+
+| What | How much |
+|---|---|
+| base copies | about half the database, times (days + 1) |
+| the changes | small while people edit rows; about the size of the data for every large import, for every bring-back with its Undo, and for every backup that is opened |
+| in the database volume | up to 1 GB more, fixed |
+| while a minute is open | about twice the database plus 1 GB, for a while |
+
+Measured on a small server with a database of 1.1 GB (a million rows): the first base
+copy took 30 seconds and 547 MB, opening a minute took 88 seconds, the `recovery` service
+used under 60 MB of memory besides its throwaway database, and the live database was not
+restarted.
+
+When less than 1 GB of disk is free, the service first drops the oldest base copy with its
+changes (fewer days), then stops recording. The Recovery screen and `./recovery.sh` then
+say "The record of changes stands still" with the reason, and show up to which minute one
+can still go back. Free some space and it goes on by itself; nothing has to be restarted.
+The same is shown when the folder of the record cannot be written.
+
+`./recovery.sh nightly` goes back to nights only and removes the record of changes and the
+base copies; `./recovery.sh off` switches everything off.
+
+With many companies each owner opens a night for their own company only and sees only its
+tables. One night is opened at a time on the whole server; the next request waits. The
+sizes of the server's disk are shown to the operator only.
+
+**This is not the backup of the server.** The copies lie in the volume `recovery_data`,
+on the same disk as the database, and Recovery brings back rows only: no uploaded files,
+no pages, no users, no settings. Those come back with `./backup.sh` and `./restore.sh`
+(section 7). Keep making `./backup.sh` and send that folder elsewhere.
+
 ### Previews of Office files and large models
 
 Two optional services. A new installation runs without them: Office files show an icon and
@@ -687,8 +804,8 @@ command builds Baserow with them on your server:
 then set `BASEROW_IMAGE=baserow-edablo:2.4.1-p4` in `.env` and run `docker compose up -d`.
 Details and how to go back: [`baserow-patch/README.md`](baserow-patch/README.md).
 
-**Not included:** n8n, self-service recovery from inside the panel (use `backup.sh` and
-`restore.sh`).
+**Not included:** n8n. Recovery from inside the panel is off until you switch it on
+("Recovery in the panel" above).
 
 **Licences** of the software inside the image: `THIRD_PARTY_NOTICES.md`, in the repository
 and in the image under `/app`.
