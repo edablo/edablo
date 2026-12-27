@@ -39,14 +39,14 @@
 #      with nothing pointing at the cause (T1753 S6 measured what that costs:
 #      $0.231 -> $0.016 on a warm cache).
 
-import datetime as _dt
 import os
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
 from typing import Any, List, Optional
 
 from .ai_gate import require_ai
+from .ai_today import today_line   # T2640
 from .ai_common import _fetch_schema, visible_fields
 from .ai_settings import MODEL_SONNET
 from .anthropic_client import call_structured, cached_system, is_configured
@@ -81,7 +81,7 @@ def _identity_block():
     )
 
 
-def _operator_system(table_name, fields):
+def _operator_system(table_name, fields, request=None):
     """Stable half (rules + this table's catalogue + the view vocabulary) carries
     the cache breakpoint; today's date follows it.
 
@@ -92,7 +92,7 @@ def _operator_system(table_name, fields):
               + vocabulary_block(fields)
               + _identity_block())
     return cached_system(stable,
-                         volatile="Today is " + _dt.date.today().isoformat() + ".")
+                         volatile=today_line(request))
 
 
 def _current_view_block(req):
@@ -120,7 +120,7 @@ class OperatorReq(BaseModel):
 
 
 @router.post("/operator")
-def operator(req: OperatorReq, current=Depends(get_current_user)):
+def operator(req: OperatorReq, request: Request = None, current=Depends(get_current_user)):
     """Sentence -> a view the caller may actually be shown.
 
     Nothing is written here and nothing is saved: the answer is a PROPOSAL the
@@ -158,7 +158,7 @@ def operator(req: OperatorReq, current=Depends(get_current_user)):
         if not view.strip():
             return {"explanation": "This view shows every row of this table.", "rawQuery": ""}
         text = call_structured(
-            model, _operator_system(table_name, fields),
+            model, _operator_system(table_name, fields, request),
             [{"role": "user", "content":
               "Describe, in ONE short sentence in the user's language, what this view shows. "
               "Return only the explanation; leave every other key out.\n" + view}],
@@ -170,7 +170,7 @@ def operator(req: OperatorReq, current=Depends(get_current_user)):
         return {"explanation": str(text.get("explanation") or "").strip(), "rawQuery": ""}
 
     raw = call_structured(
-        model, _operator_system(table_name, fields),
+        model, _operator_system(table_name, fields, request),
         [{"role": "user", "content": _current_view_block(req) + q}],
         OPERATOR_SCHEMA, max_tokens=_MAX_TOKENS, service="AI",
         feature="operator", current=current, strict=False)

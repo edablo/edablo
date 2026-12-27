@@ -17,6 +17,7 @@ from .public_errors import upstream_error   # T2513
 from .ai_settings import MODEL_HAIKU, MODEL_OPUS, MODEL_SONNET
 from .anthropic_client import call_messages, cached_system, is_configured
 from . import ai_output, ai_fill_jobs as _jobs   # T1753 S2: the one output parser; T1963: what runs, for the screen
+from .ai_today import today_line            # T2640: the server's zone, also for the background recompute
 from .ai_gate import require_ai              # T1753 S4: the one permission gate
 from . import ai_fill_guard as _guard        # T2439 p.3 / T2441 p.3
 
@@ -230,7 +231,7 @@ def _fill_system_prompt():
     See router_ai_nlfilter._system_prompt for why the date cannot stay inside
     the cached prefix."""
     return cached_system(_fill_stable_prompt(),
-                         volatile="Today is " + _dt.date.today().isoformat() + ".")
+                         volatile=today_line())
 
 
 def _fill_stable_prompt():

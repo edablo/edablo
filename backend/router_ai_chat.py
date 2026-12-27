@@ -58,6 +58,7 @@ from pydantic import BaseModel
 
 from . import ai_buttons, ai_chat, ai_chat_files, ai_comments, ai_downloads, ai_file_read, ai_history, ai_links, ai_profile, ai_settings, ai_tools, ai_usage, edablo_mode
 from .ai_gate import ai_allowed
+from .ai_today import today_line   # T2640
 from .anthropic_client import (NO_KEY_SINGLE, NO_KEY_SINGLE_STATUS, cached_system,
                                effort_kwargs, is_configured, stream_tools)
 from .audit import _actor as _audit_actor
@@ -444,7 +445,7 @@ records of another table (shown as {id, value}); pages and widgets are how peopl
 the records in the panel, and each record has a card the `link` opens."""
 
 
-def _system(current, lang, mode="design"):
+def _system(current, lang, mode="design", request=None):
     from . import ai_docs
     ask = mode == "ask"
     parts = [_RULES_ASK if ask else _RULES]
@@ -458,6 +459,7 @@ def _system(current, lang, mode="design"):
     volatile = ("Workspace: %s. Signed-in user: %s, roles: %s. Interface language: %s."
                 % (current.get("tenant_id"), _audit_actor(current) or "?",
                    ", ".join(roles) or "none", lang or "en"))
+    volatile += "\n" + today_line(request)   # T2640: changes daily, so never in the cached guides
     # T2110: the company profile is per tenant and owner-edited, so it sits behind the
     # breakpoint with the other per-request facts -- never in the cached guides.
     profile = ai_profile.load(current.get("tenant_id"))
@@ -543,7 +545,7 @@ def _proposal_event(result):
     return out
 
 
-def _chat_input(body, current, mode):
+def _chat_input(body, current, mode, request=None):
     """Everything /chat decides BEFORE the first byte streams (after the role gate): the checks (400/404
     still arrive as plain HTTP errors), the thread, the model, the history, the tools.
     T2153: carved out of chat()."""
@@ -568,7 +570,7 @@ def _chat_input(body, current, mode):
     text = (text + ai_chat_files.note(files)).strip()
     model = _model(current, feature)
     effort = _effort(current, feature)
-    system = _system(current, body.lang, mode)
+    system = _system(current, body.lang, mode, request)
     messages = _history_for_model(prior) + [{"role": "user", "content": text}]
     if len(messages) > 1 and messages[-2]["role"] == "user":
         messages[-2:] = [{"role": "user", "content": messages[-2]["content"] + "\n\n" + text}]
@@ -740,12 +742,12 @@ def _stream_body(ctx, current):
 
 
 @router.post("/chat")
-def chat(body: ChatIn, current=Depends(get_current_user)):
+def chat(body: ChatIn, request: Request = None, current=Depends(get_current_user)):
     mode = mode_of(body.mode)
     _gate(current, mode)   # the role gate stays IN the route (test_pat_scope_matrix pins it)
     slots = _open_slots(current)
     try:
-        ctx = _chat_input(body, current, mode)
+        ctx = _chat_input(body, current, mode, request)
     except BaseException:
         for s in slots:
             s.release()

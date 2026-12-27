@@ -46,13 +46,12 @@
 #   POST   /{wf_id}/publish                -> publish (async) the workflow
 #   POST   /{wf_id}/test                   -> trigger a test run
 #   GET    /{wf_id}/history                -> run history
-import datetime as _dt
 import os
 import threading
 from concurrent.futures import ThreadPoolExecutor
 from typing import Optional
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
 
 from .deps import get_current_user
@@ -319,10 +318,12 @@ def list_automations(current=Depends(get_current_user)):
             "integrationId": res["integration_id"]}
 
 
-def new_workflow(res, tenant_id, name) -> dict:
-    """An empty automation with its bot. Also the installer of app templates (T2593)."""
-    wf = _br_j(f"/api/automation/{res['app_id']}/workflows/", "POST", {"name": name}, raise_400_as_422=True)
-    wf = _aig.owner_gets_failures(_br_j, tenant_id, res, wf)   # T2469
+def new_workflow(res, tenant_id, name, br=None) -> dict:
+    """An empty automation with its bot. Also the installer of app templates (T2593).
+    `br` (T2636): the upload of a copy sends its own _br_j, which waits when writing is paused."""
+    br = br or _br_j
+    wf = br(f"/api/automation/{res['app_id']}/workflows/", "POST", {"name": name}, raise_400_as_422=True)
+    wf = _aig.owner_gets_failures(br, tenant_id, res, wf)   # T2469
     try:
         # T206: provision the workflow's bot identity + integration up front.
         _wf_bot_integration(res, tenant_id, wf.get("id"), wf.get("name"))
@@ -638,6 +639,7 @@ def automation_history(wf_id: int, current=Depends(get_current_user)):
 from .ai_settings import MODEL_SONNET            # noqa: E402
 from .anthropic_client import call_messages, cached_system            # noqa: E402  (T21 S3; T1753 S6)
 from . import ai_output                                                # noqa: E402  T1753 S2: the one output parser
+from .ai_today import today_line                                       # noqa: E402  T2640
 from .ai_gate import require_ai                                        # noqa: E402  T1753 S4: the one permission gate
 from .ai_common import _fetch_schema                                   # noqa: E402  (T21 S3)
 from .tenant_manager import tenant_app_ids, is_internal_table_name   # noqa: E402  (T21 S3; T977 fixture tables)
@@ -736,13 +738,13 @@ def _nl_catalog(tenant_id: str):
     return "\n".join(lines), by_tid, notes
 
 
-def _nl_system_prompt(catalog_text: str) -> str:
+def _nl_system_prompt(catalog_text: str, request=None) -> str:
     """T1753 S6: stable block (spec shape, action rules, this tenant's table
     catalogue) carries the cache breakpoint; today's date follows it. The date
     was the fourth LINE, which put a fresh prefix in front of the whole
     catalogue every day and made the biggest part of this prompt uncacheable."""
     return cached_system(_nl_stable_prompt(catalog_text),
-                         volatile="Today is " + _dt.date.today().isoformat() + ".")
+                         volatile=today_line(request))
 
 
 def _nl_stable_prompt(catalog_text: str) -> str:
@@ -937,7 +939,7 @@ class GenerateReq(BaseModel):
 
 
 @router.post("/generate")
-def generate_automation(req: GenerateReq, current=Depends(get_current_user)):
+def generate_automation(req: GenerateReq, request: Request = None, current=Depends(get_current_user)):
     """T21 S3 -- NL -> normalized automation spec. Read-only (no Baserow writes,
     no audit -- same class as /api/ai/nl-filter); the frontend materializes an
     accepted spec as a draft through the audited node endpoints above."""
@@ -953,7 +955,7 @@ def generate_automation(req: GenerateReq, current=Depends(get_current_user)):
         raise HTTPException(status_code=422, detail="No tables available to automate")
     model = os.environ.get("AUTOMATION_NL_MODEL", _NL_DEFAULT_MODEL)
     text = call_messages(
-        model, _nl_system_prompt(catalog_text),
+        model, _nl_system_prompt(catalog_text, request),
         [{"role": "user", "content": prompt}],
         max_tokens=2000, service="AI",
         feature="automations-generate", current=current,   # T1753 S3

@@ -327,7 +327,7 @@ ai_chat.open_thread = lambda t, w, tid, msg, mode="design": (OPENED.append(mode)
 ai_chat.append = lambda thread, role, content, meta=None: STORE.append((role, content, meta))
 ai_chat.messages = lambda *a, **k: {"messages": []}
 _real_system = rc._system
-rc._system = lambda cur, lang, mode="design": "sys"
+rc._system = lambda cur, lang, mode="design", request=None: "sys"
 rc.counter = lambda cur, feature="builder_chat": {"used": 1, "limit": 2, "scope": "user"}
 rc._budget = lambda tid: None
 rc.ai_settings.load = lambda tid: {"features": {}}

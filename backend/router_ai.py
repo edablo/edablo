@@ -18,15 +18,15 @@
 # EnvironmentFile); model via NL_FILTER_MODEL (default below). 501 if key missing,
 # 502 on API error/timeout.
 import os
-import datetime as _dt
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
 from .anthropic_client import call_messages, cached_system, is_configured
 from . import ai_output, ai_usage, ai_settings   # T1753 S2 parser / S3 usage log / S5 limits
 from .permissions_common import require_owner, refuse_unreadable    # T1753 S3: the usage report is owner-only
 from .ai_fill_guard import unwritable_cols   # T2512
 from .schema_lookup import field_catalog   # T2512
+from .ai_today import today_line              # T2640
 from .ai_gate import require_ai               # T1753 S4: the one permission gate
 
 from .deps import get_current_user
@@ -84,7 +84,7 @@ def _formula_field_catalog(fields):
     return "\n".join(lines)
 
 
-def _formula_system_prompt(table_name, fields, current_formula="", agg_values=""):
+def _formula_system_prompt(table_name, fields, current_formula="", agg_values="", request=None):
     edit_block = ""
     if current_formula:
         edit_block = (
@@ -100,7 +100,7 @@ def _formula_system_prompt(table_name, fields, current_formula="", agg_values=""
         # array (the filtered linked records' values), NOT on table fields.
         return (
             'You write a single Baserow ROLLUP AGGREGATION formula for a field in the table "' + table_name + '".\n'
-            "Today is " + _dt.date.today().isoformat() + ".\n"
+            + today_line(request) + "\n"
             + edit_block +
             "\nRespond with ONLY a JSON object, no prose and no markdown code fences:\n"
             '{ "formula": "<the Baserow aggregation>", "explanation": "<one short sentence in the user\'s language>" }\n\n'
@@ -134,7 +134,7 @@ def _formula_system_prompt(table_name, fields, current_formula="", agg_values=""
         "\nFIELDS:\n" + _formula_field_catalog(fields)
     )
     return cached_system(
-        stable, volatile="Today is " + _dt.date.today().isoformat() + ".\n" + edit_block)
+        stable, volatile=today_line(request) + "\n" + edit_block)
 
 
 def _parse_assist_json(text):
@@ -163,7 +163,7 @@ class FormulaAssistReq(BaseModel):
 
 
 @router.post("/formula-assist")
-def formula_assist(req: FormulaAssistReq, current=Depends(get_current_user)):
+def formula_assist(req: FormulaAssistReq, request: Request = None, current=Depends(get_current_user)):
     # Schema-edit gate (REAL role, View-As ignored) — owner or the `designer`
     # capability (T1151; the per-tenant schema_edit_roles list it used to also
     # accept was removed in T1568). Mirrors rawdata_common._require_schema_edit:
@@ -181,7 +181,7 @@ def formula_assist(req: FormulaAssistReq, current=Depends(get_current_user)):
     fields = visible_fields(fields, current, req.tableId)   # T1100
     model = os.environ.get("AI_FORMULA_MODEL", _FORMULA_DEFAULT_MODEL)
     text = call_messages(
-        model, _formula_system_prompt(table_name, fields, (req.currentFormula or "").strip()[:4000], (req.aggValues or "").strip()[:120]),
+        model, _formula_system_prompt(table_name, fields, (req.currentFormula or "").strip()[:4000], (req.aggValues or "").strip()[:120], request),
         [{"role": "user", "content": desc}],
         max_tokens=700, service="AI",
         feature="formula-assist", current=current,      # T1753 S3
@@ -215,7 +215,7 @@ def _automation_var_catalog(node_id, fields, is_list=True):
     return "\n".join(lines)
 
 
-def _automation_formula_prompt(table_name, node_id, fields, target, current_formula="", is_list=True):
+def _automation_formula_prompt(table_name, node_id, fields, target, current_formula="", is_list=True, request=None):
     edit_block = ""
     if current_formula:
         edit_block = (
@@ -229,8 +229,7 @@ def _automation_formula_prompt(table_name, node_id, fields, target, current_form
         goal = ("You write the VALUE of an automation action (a field value, a row id, an HTTP url or body): "
                 "a Baserow formula whose result is used as that value.\n")
     return (
-        goal +
-        "Today is " + _dt.date.today().isoformat() + ".\n"
+        goal + today_line(request) + "\n"
         + edit_block +
         "\nRespond with ONLY a JSON object, no prose and no markdown code fences:\n"
         '{ "formula": "<the Baserow formula>", "explanation": "<one short sentence in the user\'s language>" }\n\n'
@@ -261,7 +260,7 @@ class AutomationFormulaReq(BaseModel):
 
 
 @router.post("/automation-formula-assist")
-def automation_formula_assist(req: AutomationFormulaReq, current=Depends(get_current_user)):
+def automation_formula_assist(req: AutomationFormulaReq, request: Request = None, current=Depends(get_current_user)):
     # T1746 pt. 2 / T1753 S4: owner-only here was a mismatch with the surface it
     # belongs to -- editing the automation itself is can_admin_workspace (owner
     # OR designer, router_automations._require_workspace), so a designer could
@@ -283,7 +282,7 @@ def automation_formula_assist(req: AutomationFormulaReq, current=Depends(get_cur
     text = call_messages(
         model,
         _automation_formula_prompt(table_name, int(req.triggerNodeId), fields, target,
-                                   (req.currentFormula or "").strip()[:4000], req.rowIsList),
+                                   (req.currentFormula or "").strip()[:4000], req.rowIsList, request),
         [{"role": "user", "content": desc}],
         max_tokens=700, service="AI",
         feature="automation-formula-assist", current=current,    # T1753 S3
@@ -382,7 +381,7 @@ _TEXT_MAX_CONTENT = 12000
 _TEXT_ALLOWED_TAGS = "<p>, <br>, <strong>, <em>, <u>, <s>, <h1>, <h2>, <ul>, <ol>, <li>, <a href>"
 
 
-def _text_system_prompt(has_content):
+def _text_system_prompt(has_content, request=None):
     base = (
         "You are a writing assistant embedded in the rich-text field editor of a business panel.\n"
         "Respond with ONLY the resulting content as an HTML fragment — no explanation, no commentary, "
@@ -402,7 +401,7 @@ def _text_system_prompt(has_content):
         )
     else:
         base += "\nThe field is empty. Write new content following the instruction.\n"
-    return base
+    return base + "\n" + today_line(request) + "\n"   # T2640: "date it today", "by Friday"
 
 
 class TextAssistReq(BaseModel):
@@ -411,7 +410,7 @@ class TextAssistReq(BaseModel):
 
 
 @router.post("/text-assist")
-def text_assist(req: TextAssistReq, current=Depends(get_current_user)):
+def text_assist(req: TextAssistReq, request: Request = None, current=Depends(get_current_user)):
     require_ai(current, "text-assist")    # T1753 S4/S5: any signed-in user, but budgeted
     if not is_configured():
         raise HTTPException(status_code=501, detail="AI not configured (ANTHROPIC_API_KEY missing)")
@@ -427,7 +426,7 @@ def text_assist(req: TextAssistReq, current=Depends(get_current_user)):
         user_msg = "INSTRUCTION:\n" + instruction + "\n\nCURRENT CONTENT (HTML):\n" + content
     model = os.environ.get("AI_TEXT_MODEL", _TEXT_DEFAULT_MODEL)
     text = call_messages(
-        model, _text_system_prompt(has_content),
+        model, _text_system_prompt(has_content, request),
         [{"role": "user", "content": user_msg}],
         max_tokens=2000, service="AI",
         feature="text-assist", current=current,         # T1753 S3

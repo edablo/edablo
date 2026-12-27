@@ -9,11 +9,12 @@ import os
 import json
 import datetime as _dt
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
 from .ai_settings import MODEL_SONNET
 from .anthropic_client import call_messages, cached_system, is_configured
 from . import ai_output                      # T1753 S2: the one output parser
+from .ai_today import today_line            # T2640
 from .ai_gate import require_ai              # T1753 S4: the one permission gate
 
 from .deps import get_current_user
@@ -177,7 +178,7 @@ def _field_catalog(fields):
     return "\n".join(lines)
 
 
-def _system_prompt(table_name, fields):
+def _system_prompt(table_name, fields, request=None):
     """System prompt as TWO blocks: the stable one (rules + this table's field
     catalogue) carries the cache breakpoint, today's date follows it.
 
@@ -189,7 +190,7 @@ def _system_prompt(table_name, fields):
     still fall under the model's minimum cacheable prefix -- 1024-4096 tokens --
     and simply not cache; that is silent by design and costs nothing extra.)"""
     return cached_system(_stable_system_prompt(table_name, fields),
-                         volatile="Today is " + _dt.date.today().isoformat() + ".")
+                         volatile=today_line(request))
 
 
 def _stable_system_prompt(table_name, fields):
@@ -376,7 +377,7 @@ class NLFilterReq(BaseModel):
 
 
 @router.post("/nl-filter")
-def nl_filter(req: NLFilterReq, current=Depends(get_current_user)):
+def nl_filter(req: NLFilterReq, request: Request = None, current=Depends(get_current_user)):
     require_table_in_tenant(req.tableId, current["tenant_id"])
     require_table_reachable(current, req.tableId)   # T2428 p3: names of a table the role has no list of
     q = (req.query or "").strip()
@@ -395,7 +396,7 @@ def nl_filter(req: NLFilterReq, current=Depends(get_current_user)):
     by_id = {f["id"]: f for f in fields}
     model = os.environ.get("NL_FILTER_MODEL", _DEFAULT_MODEL)
     text = call_messages(
-        model, _system_prompt(table_name, fields),
+        model, _system_prompt(table_name, fields, request),
         [{"role": "user", "content": q}],
         max_tokens=_MAX_TOKENS, service="AI",
         feature="nl-filter", current=current,          # T1753 S3: panel.ai_usage
