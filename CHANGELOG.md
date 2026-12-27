@@ -7,6 +7,8 @@ something when updating, MINOR adds features, PATCH fixes things.
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-27
+
 ### Added
 
 - **Recovery in the panel, as an option.** The owner opens a night, or any minute of the
