@@ -38,6 +38,45 @@ fi
 chown "$owner:$owner" "$secret"
 chmod 0400 "$secret"
 
+# T2642: Recovery in the panel (EDABLO_RECOVERY in .env, off by default). Only when it is
+# switched on is there a second role, edablo_recovery, for the service `recovery`:
+#
+#   not a superuser; member of pg_read_all_data (it copies the database every night) and of
+#   edablo_panel (what it writes -- the sandbox schema of an opened night, its own two
+#   tables in `panel` -- belongs to the panel). No DDL on Baserow's tables, no other database.
+#
+# Switched off again, the role stays but cannot log in.
+#
+# Level "minute" (the record of every change) gives this role three things more, and the
+# other levels take them away again, all without a restart of the database:
+#   REPLICATION                  it follows the changes like a standby (pg_receivewal) and
+#                                takes base copies (pg_basebackup). No replication slot is
+#                                made, so Postgres never keeps anything for it.
+#   EXECUTE on pg_switch_wal()   it closes the current change file before a minute is opened.
+#   one line in pg_hba.conf      the image lets a replication connection in from inside the
+#                                database container only; the line lets THIS role in from the
+#                                internal network, with its password. Written by the server
+#                                itself (COPY ... TO PROGRAM as the superuser), then reloaded.
+# And one setting of the server, also without a restart: wal_keep_size = 1024MB. Postgres
+# then keeps the last 1 GB of its changes on its own disk, a FIXED amount whoever reads it
+# or not, so the recorder may fall behind by that much (a large import, its own restart)
+# without a hole. Set only when nobody set it; taken back only when it is still this value.
+recovery=$(printf '%s' "${EDABLO_RECOVERY:-off}" | tr 'A-Z' 'a-z')
+rsecret=/secret/recovery-password
+rowner=999                     # the user `postgres` of the postgres image
+minute=false
+[ "$recovery" = minute ] && minute=true
+if [ "$recovery" = nightly ] || [ "$recovery" = minute ]; then
+  if [ ! -s "$rsecret" ]; then
+    od -An -N24 -tx1 /dev/urandom | tr -d ' \n' > "$rsecret.new"
+    [ "$(wc -c < "$rsecret.new")" -eq 48 ] || { echo "[db-setup] could not make a password"; exit 1; }
+    mv "$rsecret.new" "$rsecret"
+    echo "[db-setup] made the password of the recovery service's database role"
+  fi
+  chown "$rowner:$rowner" "$rsecret"
+  chmod 0400 "$rsecret"
+fi
+
 for i in $(seq 1 30); do
   pg_isready -q && break
   [ "$i" = 30 ] && { echo "[db-setup] Postgres does not answer"; exit 1; }
@@ -135,3 +174,94 @@ BEGIN
 END $$;
 SQL
 echo "[db-setup] the panel's database role is ready (edablo_panel, not a superuser)"
+
+# The line of level "minute" in pg_hba.conf: put in or taken out, only when that changes it.
+hba_line() {   # hba_line add|remove
+  psql -X -q -v ON_ERROR_STOP=1 -v want="$1" <<'SQL'
+SELECT current_setting('hba_file') AS hba \gset
+SELECT CASE :'want' WHEN 'add' THEN
+  format('grep -q edablo_recovery %1$L || printf ''\n# edablo (T2642): the service recovery follows the record of changes\nhost replication edablo_recovery all scram-sha-256\n'' >> %1$L', :'hba')
+ELSE
+  format('! grep -q edablo_recovery %1$L || sed -i -e ''/edablo_recovery/d'' -e ''/edablo (T2642)/d'' %1$L', :'hba')
+END AS cmd \gset
+COPY (SELECT 1) TO PROGRAM :'cmd';
+SELECT COALESCE((SELECT setting FROM pg_file_settings WHERE name = 'wal_keep_size'
+                  AND sourcefile LIKE '%postgresql.auto.conf' ORDER BY seqno DESC LIMIT 1), '') AS kept \gset
+SELECT (:'want' = 'add' AND :'kept' = '') AS set_it, (:'want' <> 'add' AND :'kept' = '1024MB') AS reset_it \gset
+\if :set_it
+  ALTER SYSTEM SET wal_keep_size = '1024MB';
+\endif
+\if :reset_it
+  ALTER SYSTEM RESET wal_keep_size;
+\endif
+SELECT pg_reload_conf() \gset
+SQL
+}
+
+if [ "$recovery" = nightly ] || [ "$recovery" = minute ]; then
+  psql -X -q -v ON_ERROR_STOP=1 -v minute="$minute" <<'SQL'
+\set pw `cat /secret/recovery-password`
+SELECT NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'edablo_recovery') AS missing \gset
+\if :missing
+  CREATE ROLE edablo_recovery;
+  \echo [db-setup] created the role edablo_recovery
+\endif
+ALTER ROLE edablo_recovery WITH LOGIN INHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE
+  NOREPLICATION NOBYPASSRLS CONNECTION LIMIT 8 PASSWORD :'pw';
+\unset pw
+\if :minute
+  ALTER ROLE edablo_recovery WITH REPLICATION;
+  GRANT EXECUTE ON FUNCTION pg_switch_wal() TO edablo_recovery;
+\else
+  REVOKE EXECUTE ON FUNCTION pg_switch_wal() FROM edablo_recovery;
+\endif
+-- Exactly two memberships, whatever was granted by hand before.
+DO $$
+DECLARE r record;
+BEGIN
+  FOR r IN SELECT m.roleid::regrole AS parent FROM pg_auth_members m
+            WHERE m.member = 'edablo_recovery'::regrole
+              AND m.roleid NOT IN ('pg_read_all_data'::regrole, 'edablo_panel'::regrole) LOOP
+    EXECUTE format('REVOKE %s FROM edablo_recovery', r.parent);
+    RAISE NOTICE 'revoked membership of edablo_recovery in %', r.parent;
+  END LOOP;
+END $$;
+GRANT pg_read_all_data, edablo_panel TO edablo_recovery;
+SELECT current_database() AS db \gset
+GRANT CONNECT ON DATABASE :"db" TO edablo_recovery;
+SELECT set_config('edablo.minute', :'minute', false) \gset
+DO $$
+DECLARE r pg_roles%ROWTYPE;
+BEGIN
+  SELECT * INTO r FROM pg_roles WHERE rolname = 'edablo_recovery';
+  IF r.rolsuper OR r.rolcreaterole OR r.rolcreatedb OR r.rolbypassrls
+     OR (r.rolreplication AND current_setting('edablo.minute') <> 'true') THEN
+    RAISE EXCEPTION 'edablo_recovery has a server-wide right it must not have';
+  END IF;
+  -- The panel must not gain anything through this role: membership goes one way only.
+  IF pg_has_role('edablo_panel', 'edablo_recovery', 'MEMBER') THEN
+    RAISE EXCEPTION 'edablo_panel is a member of edablo_recovery';
+  END IF;
+END $$;
+SQL
+  if [ "$minute" = true ]; then
+    hba_line add
+    echo "[db-setup] the recovery service's database role is ready (edablo_recovery, not a superuser; it may follow the record of changes)"
+  else
+    hba_line remove
+    echo "[db-setup] the recovery service's database role is ready (edablo_recovery, not a superuser)"
+  fi
+else
+  psql -X -q -v ON_ERROR_STOP=1 <<'SQL'
+SELECT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'edablo_recovery') AS there \gset
+\if :there
+  SELECT rolcanlogin AS open FROM pg_roles WHERE rolname = 'edablo_recovery' \gset
+  ALTER ROLE edablo_recovery WITH NOLOGIN NOREPLICATION;
+  REVOKE EXECUTE ON FUNCTION pg_switch_wal() FROM edablo_recovery;
+  \if :open
+    \echo [db-setup] Recovery is off: the role edablo_recovery can no longer log in
+  \endif
+\endif
+SQL
+  hba_line remove
+fi

@@ -34,11 +34,15 @@ export default function PitrPicker({ pitr, pitrTime, setPitrTime, onOpen, openin
     return () => { alive = false; clearTimeout(t); };
   }, [pitrTime, pitr?.available]);
   // T2637: the backups are there, only the end of the window cannot be read yet.
+  // T2642: the "few minutes" are a promise, so it is made only right after a restart of
+  // the database; every other cause is said as the server gave it.
   if (!pitr?.available) return !pitr?.pending ? null : (
     <div className="mt-1 px-2.5 py-2 rounded-lg text-2xs" data-testid="pitr-pending"
       style={{ border: `1px solid ${P.border}`, color: muted }}>
       <div className="text-xs font-medium mb-1" style={{ color: P.text }}>Point in time</div>
-      Available again in a few minutes. Your backups are complete; press Refresh to look again.
+      {pitr.restarted
+        ? "The database restarted a moment ago. Available again in a few minutes; your backups are complete. Press Refresh to look again."
+        : (pitr.reason || "Not available right now. Your backups are not affected; press Refresh to look again.")}
     </div>
   );
   // The moment from which history is on this server (repo1); older = offsite.
@@ -60,9 +64,14 @@ export default function PitrPicker({ pitr, pitrTime, setPitrTime, onOpen, openin
           {opening === "__pitr__" ? "Opening" : "Open"}
         </button>
       </div>
-      <div className="text-2xs mt-1" style={{ color: muted }}>
-        History available: any second from {fmtDate(pitr.earliest)} to now.
+      <div className="text-2xs mt-1" style={{ color: muted }} data-testid="pitr-window">
+        History available: any second from {fmtDate(pitr.earliest)} to {pitr.stalled ? fmtDate(pitr.latest) : "now"}.
       </div>
+      {pitr.stalled && pitr.reason && (
+        <div className="text-2xs mt-1 flex items-start gap-1 text-warn" data-testid="pitr-stalled">
+          <AlertTriangle size={12} className="mt-0.5 shrink-0" /> <span>{pitr.reason}</span>
+        </div>
+      )}
       {/* T1973: the window is kept in two places; say which part opens fast. */}
       {pitrLocalFrom && new Date(pitrLocalFrom) > new Date(pitr.earliest) && (
         <div className="text-2xs mt-0.5" style={{ color: muted }}>

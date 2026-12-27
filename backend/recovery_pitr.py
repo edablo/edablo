@@ -25,6 +25,7 @@ from . import snapshot_manager as sm
 from .observability.swallow import swallow
 from .recovery_common import _conn, _ensure_registry
 from . import privileged as _priv   # T2364: docker goes through the broker when one is configured
+from .edablo_mode import is_self_hosted as _self_hosted   # T2642
 
 _SANDBOX_TTL_SEC = 24 * 3600  # auto-drop recovery sandboxes after 24h
 
@@ -254,6 +255,8 @@ def _pitr_budget(info):
                             int(restore_bytes / _PITR_BYTES_PER_SEC)) if restore_bytes else 0,
     }
 
+_RESTART_GRACE_SEC = 900     # T2642: "available again in a few minutes" is said only this long after a restart
+
 def _newest_backup_stop(info):
     """When the newest complete backup ended (epoch), None if no entry says so. A backup
     brings the WAL it needs along, so this moment can be restored whatever the archiver
@@ -274,13 +277,17 @@ def pitr_window():
 
     T2637: a restart of the database empties pg_stat_archiver until the next segment is
     archived. The backups are all still there, so `latest` is then the end of the newest
-    backup. When not even that can be read, `pending` lets the screen say "in a few
-    minutes" instead of leaving the choice out.
+    backup. When not even that can be read, `pending` keeps the choice on the screen.
+    T2642: `restarted` says whether the cause is a restart in the last minutes (then, and
+    only then, the screen promises "in a few minutes"); otherwise it says what it knows.
 
     Carries the restore budget with it so the picker can be honest BEFORE the
     click: how big the copy is, whether it fits, how long it should take.
     Never raises: an unavailable stack reports available=False and the UI hides
     the picker."""
+    if _self_hosted():       # T2642: no pgBackRest there; the worker reports its own window
+        from . import recovery_selfhosted as _rs
+        return _rs.window()
     info = _pgbackrest_info()
     if not info:
         return {"available": False}
@@ -289,19 +296,32 @@ def pitr_window():
     except (KeyError, TypeError, ValueError):   # T1300: pgbackrest info without a usable backup list
         return {"available": False}
     latest = None
+    restarted = False        # the database started in the last minutes: the counters are empty for now
+    unreadable = False
     conn = _conn()
     try:
         with conn, conn.cursor() as cur:
-            cur.execute("SELECT extract(epoch FROM last_archived_time) FROM pg_stat_archiver")
+            cur.execute("SELECT extract(epoch FROM last_archived_time), "
+                        "extract(epoch FROM now() - pg_postmaster_start_time()) FROM pg_stat_archiver")
             r = cur.fetchone()
             latest = float(r[0]) if r and r[0] is not None else None
+            restarted = bool(r and r[1] is not None and float(r[1]) < _RESTART_GRACE_SEC)
     except Exception:
         latest = None
+        unreadable = True
     finally:
         conn.close()
     latest = latest or _newest_backup_stop(info)
     if not latest or latest <= earliest:
-        return {"available": False, "pending": True}
+        if restarted:
+            return {"available": False, "pending": True, "restarted": True}
+        return {"available": False, "pending": True, "restarted": False,
+                "reason": ("The database did not answer when asked how far its record of changes "
+                           "reaches. Your backups are not affected; press Refresh to look again."
+                           if unreadable else
+                           "The record of changes does not reach past the oldest backup yet, so "
+                           "there is no moment to pick. The nightly backups above can be opened; "
+                           "press Refresh to look again.")}
     out = {
         "available": True,
         "earliest": datetime.fromtimestamp(earliest, tz=timezone.utc).astimezone().isoformat(),
@@ -515,7 +535,8 @@ def _reap(tenant_id):
             if dead:
                 print("[RECOVERY] expired abandoned job(s): {}".format(
                     ", ".join(str(d[0]) for d in dead)))
-            _reap_pitr_clusters(cur)
+            if not _self_hosted():   # T2642: there the worker cleans up after itself
+                _reap_pitr_clusters(cur)
             cur.execute(
                 "SELECT id, snap_schema FROM panel.recovery_jobs "
                 "WHERE tenant_id=%s AND status='ready' "

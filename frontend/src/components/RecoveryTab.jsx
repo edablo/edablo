@@ -12,7 +12,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import UndoPreviewNote from "./UndoPreviewNote";
 import PitrPicker from "./RecoveryPitrPicker";
-import { fmtDate, fmtDuration } from "./recoveryFormat";
+import { fmtDate, fmtDuration, fmtBytes } from "./recoveryFormat";
 import {
   LifeBuoy, Loader2, Eye, Trash2, RotateCcw, Check, ChevronLeft,
   ArrowRightToLine, AlertTriangle, History, RefreshCw, Pencil, X, Plus,
@@ -31,6 +31,7 @@ const LONG = { timeoutMs: 600_000, noOfflineReport: true };
 const PHASE_LABEL = {
   queued: "Queued",
   preparing: "Preparing",
+  loading: "Loading the backup",
   decrypting: "Decrypting the backup",
   restoring: "Restoring the database copy",
   replaying: "Replaying to the exact moment",
@@ -70,6 +71,7 @@ export default function RecoveryTab({ user, P }) {
   const [points, setPoints] = useState([]);
   // T71-S3: any-second point-in-time window {available, earliest, latest}
   const [pitr, setPitr] = useState(null);
+  const [installation, setInstallation] = useState(null);   // T2642: self-hosted level, disk, warnings
   const [pitrTime, setPitrTime] = useState("");
   const [jobs, setJobs] = useState([]);
   const [restores, setRestores] = useState([]);
@@ -116,6 +118,7 @@ export default function RecoveryTab({ user, P }) {
       ]);
       setPoints(p?.list || []);
       setPitr(withBornFloor(p?.pitr, p?.born) || null);   // T1888
+      setInstallation(p?.installation || null);
       setJobs(j?.list || []);
       setRestores(r?.list || []);
     } catch (e) {
@@ -360,6 +363,33 @@ export default function RecoveryTab({ user, P }) {
         </div>
       ) : (
         <>
+          {/* T2642: a self-hosted installation says what its own backups take and when one cannot be opened */}
+          {installation && (
+            <div className="mb-4 px-2.5 py-2 rounded-lg text-2xs space-y-1" style={{ border: `1px solid ${P.border}`, color: muted }}>
+              <div style={{ color: P.text }}>
+                <span className="font-semibold">Backups of this installation:</span> every night
+                {installation.backup_at ? ` at ${installation.backup_at} UTC` : ""}
+                {installation.keep_nights ? `, the ${installation.keep_nights} newest stay` : ""}.
+                {installation.level === "minute" && (installation.history_from
+                  ? ` Every change is recorded: any minute from ${fmtDate(installation.history_from)} to ${installation.history_to ? fmtDate(installation.history_to) : "now"}${installation.keep_days ? ` (${installation.keep_days} days stay)` : ""}.`
+                  : " Every change will be recorded from when the first base copy is made.")}
+              </div>
+              {installation.free_bytes != null && (
+                <div>
+                  {installation.points} on the server, {fmtBytes(installation.backups_bytes) || "0 B"} of disk.
+                  {" "}Free: {fmtBytes(installation.free_bytes) || "0 B"}.
+                  {" "}Opening one needs about {fmtBytes(installation.open_needs_bytes)} for a while.
+                  {installation.level === "minute" && ` The record of changes takes ${fmtBytes(installation.history_bytes) || "0 B"}; opening a minute needs about ${fmtBytes(installation.open_minute_needs_bytes)}.`}
+                </div>
+              )}
+              {(installation.warnings || []).map(w => (
+                <div key={w} className="flex items-start gap-1.5 text-warn">
+                  <AlertTriangle size={12} className="shrink-0 mt-0.5" /> <span>{w}</span>
+                </div>
+              ))}
+            </div>
+          )}
+
           {/* Recovery points */}
           <div className="mb-4">
             <div className="flex items-center justify-between mb-1.5">
@@ -377,9 +407,9 @@ export default function RecoveryTab({ user, P }) {
                        style={{ border: `1px solid ${P.border}` }}>
                     <div className="flex-1 min-w-0">
                       <div className="text-xs font-medium truncate" style={{ color: P.text }}>{pt.label}</div>
-                      <div className="text-2xs" style={{ color: muted }}>{pt.before_tenant ? "nightly backup · taken before this workspace existed" : "nightly backup"}</div>
+                      <div className="text-2xs" style={{ color: muted }}>{pt.before_tenant ? "nightly backup · taken before this workspace existed" : (pt.refused || "nightly backup")}</div>
                     </div>
-                    <button onClick={() => onOpen(pt.id)} disabled={!!opening || buildingSandboxes.length > 0 || pt.before_tenant}
+                    <button onClick={() => onOpen(pt.id)} disabled={!!opening || buildingSandboxes.length > 0 || pt.before_tenant || !!pt.refused}
                       className="flex items-center gap-1 px-2 py-1 text-2xs font-semibold rounded-lg text-white shrink-0 disabled:opacity-50"
                       style={{ background: P.active }}>
                       {opening === pt.id ? <Loader2 size={12} className="animate-spin" /> : <LifeBuoy size={12} />}
@@ -419,7 +449,7 @@ export default function RecoveryTab({ user, P }) {
             <div key={j.id} className="flex items-start gap-2 px-2.5 py-2 mb-1 rounded-lg text-2xs"
                  style={{ border: "1px solid #fecaca", background: "#fef2f2", color: "#b91c1c" }}>
               <AlertTriangle size={14} className="mt-0.5 shrink-0" />
-              <div className="flex-1">Failed to open {j.point_label}{j.error ? `: ${j.error}` : ""}.</div>
+              <div className="flex-1">Failed to open {j.point_label}{j.error ? `: ${String(j.error).replace(/\.+$/, "")}` : ""}.</div>
               <button onClick={() => onDiscard(j.snap_schema)} className="font-semibold shrink-0">
                 {confirmDiscard === j.snap_schema ? "Confirm" : "Dismiss"}
               </button>

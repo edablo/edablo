@@ -92,13 +92,14 @@ check("even a tiny cluster gets a floor estimate, never '0s'",
 
 print("\n-- the window after a restart of the database (T2637) --")
 ARCHIVED = [None]
+UPTIME = [60.0]          # seconds since the database started
 
 
 class _Cur:
     def __enter__(self): return self
     def __exit__(self, *a): return False
     def execute(self, *a): pass
-    def fetchone(self): return (ARCHIVED[0],)
+    def fetchone(self): return (ARCHIVED[0], UPTIME[0])
 
 
 class _Conn(_Cur):
@@ -128,8 +129,34 @@ w = window(INFO, 1787500000.0)
 check("normal counters: the last archived segment, as before",
       w["available"] is True and epoch(w["latest"]) == 1787500000)
 no_stop = dict(INFO, backup=[dict(b, timestamp={"start": b["timestamp"]["start"]}) for b in INFO["backup"]])
-check("nothing to measure: not available, but said to come back",
-      window(no_stop, None) == {"available": False, "pending": True})
+check("nothing to measure right after a restart: said to come back in a few minutes",
+      window(no_stop, None) == {"available": False, "pending": True, "restarted": True})
+# T2642 (review of a39e17725): the promise is made only after a restart.
+UPTIME[0] = 6 * 3600.0
+w = window(no_stop, None)
+check("nothing to measure, no restart: no promise, an honest sentence",
+      w.get("available") is False and w.get("pending") is True and w.get("restarted") is False
+      and "few minutes" not in w.get("reason", "") and "Refresh" in w.get("reason", ""))
+
+
+class _Broken(_Conn):
+    def cursor(self): raise RuntimeError("the database does not answer")
+
+
+keep_conn = rp._conn
+keep_info = rp._pgbackrest_info
+rp._conn, rp._pgbackrest_info = _Broken, (lambda: no_stop)
+try:
+    w = rm.pitr_window()
+finally:
+    rp._conn, rp._pgbackrest_info = keep_conn, keep_info
+check("the query fails: no promise, it says the database did not answer",
+      w.get("restarted") is False and "did not answer" in w.get("reason", ""))
+UPTIME[0] = 60.0
+src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "frontend", "src",
+                        "components", "RecoveryPitrPicker.jsx"), encoding="utf-8").read()
+check("the screen says 'in a few minutes' only under `restarted`",
+      src.count("in a few minutes") == 1 and "pitr.restarted" in src.split("in a few minutes")[0][-200:])
 check("no backup stack at all: no promise", window(None, None) == {"available": False})
 
 print("\n-- target time: what the picker sends --")

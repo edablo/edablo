@@ -16,6 +16,7 @@
 # recovery_open.sh, spawned detached. The web backend only tracks jobs and does
 # the live upsert (which touches the live DB it already has a pool for) — it
 # never holds the backup password.
+import json
 import os
 import re
 import time
@@ -42,6 +43,7 @@ from .recovery_common import (                                    # noqa: F401
 )
 from . import recovery_pitr as _pitr
 from . import privileged as _priv, recovery_trash as _rt   # _rt: T2634
+from . import recovery_selfhosted as _rs   # T2642: Recovery as an option of a self-hosted installation
 from .recovery_pitr import (                                      # noqa: F401
     _pgbackrest_info, _container_free_bytes, _pitr_budget, pitr_window,
     _parse_target_time, _ensure_wal_archived, _expire_dead_jobs, pitr_plan,
@@ -86,6 +88,8 @@ def list_points(born=None):
     live offsite (pCloud) and are out of scope for S1. T1888: with `born` (the
     tenant's _tenant_born_at), a point taken before it is flagged `before_tenant`
     -- listed, so the reader sees why it cannot be used, but not openable."""
+    if _rs.active():        # T2642: the nights the installation's own worker holds
+        return _rs.list_points(born)
     out = []
     try:
         for d in sorted(os.listdir(_BACKUP_BASE), reverse=True):
@@ -344,8 +348,17 @@ def open_point(tenant_id, source, point_id, current, target_time=None):
     if not app_ids:
         raise ValueError("No application bound to this tenant")
     born = _tenant_born_at(app_ids)
+    # T2642: in a self-hosted installation the worker container opens the night; the
+    # panel only writes the request (the job row) and starts nothing itself.
+    own = _rs.active()
+    if own and source == "pitr" and not _rs.keeps_history():
+        raise ValueError("This installation keeps nightly backups only. Any minute needs the "
+                         "level \"minute\": ./recovery.sh minute in the installation folder.")
+    target_epoch = None
     if source == "nightly":
-        if not any(p["id"] == point_id for p in list_points()):
+        if own:
+            _rs.check_can_open(point_id)   # worker down, disk, memory: said before anything is written
+        elif not any(p["id"] == point_id for p in list_points()):
             raise ValueError("Recovery point is not available locally")
         _refuse_before_born(_point_moment(point_id), born)
         point_label = _human_point(point_id)
@@ -374,9 +387,15 @@ def open_point(tenant_id, source, point_id, current, target_time=None):
                 "free. Free some space and try again.".format(
                     _human_bytes(win.get("need_bytes")),
                     _human_bytes(win.get("free_bytes"))))
-        # Close + archive the current WAL segment so a target seconds ago is
-        # already in the repo when pgbackrest starts replaying.
-        _ensure_wal_archived(min(tgt, now - timedelta(seconds=2)))
+        if own:
+            # The worker closes the current change file itself; the panel only refuses
+            # what the worker has said it cannot do (stands still, memory, not running).
+            _rs.check_can_open_minute(tgt)
+            target_epoch = int(tgt.timestamp())
+        else:
+            # Close + archive the current WAL segment so a target seconds ago is
+            # already in the repo when pgbackrest starts replaying.
+            _ensure_wal_archived(min(tgt, now - timedelta(seconds=2)))
         mode = "pitr"
         script_target = tgt.strftime("%Y-%m-%d %H:%M:%S%z")
         point_id = "pitr_" + tgt.strftime("%Y%m%d_%H%M%S")
@@ -392,7 +411,7 @@ def open_point(tenant_id, source, point_id, current, target_time=None):
     # helper's pid, so it is recorded on the job row before the helper starts -
     # which is what lets the reaper find and delete a copy the helper abandoned.
     work_dir = ("/var/lib/postgresql/pitr_{}_{}".format(_safe_tenant(tenant_id), ts)
-                if mode == "pitr" else "")
+                if mode == "pitr" and not own else "")
 
     conn = _conn()
     try:
@@ -421,15 +440,21 @@ def open_point(tenant_id, source, point_id, current, target_time=None):
             cur.execute(
                 "INSERT INTO panel.recovery_jobs "
                 "(tenant_id, snap_schema, source, point_id, point_label, status, "
-                " created_by, phase, phase_at, work_dir) "
-                "VALUES (%s,%s,%s,%s,%s,'running',%s,%s,now(),%s) RETURNING id",
+                " created_by, phase, phase_at, work_dir, args) "
+                "VALUES (%s,%s,%s,%s,%s,'running',%s,%s,now(),%s,%s) RETURNING id",
                 (tenant_id, snap, source, point_id, point_label, actor,
-                 "queued", work_dir),
+                 "queued", work_dir,
+                 json.dumps(dict({"app_ids": ",".join(str(a) for a in app_ids),
+                                  "exclude": int(exclude or 0)},
+                                 **({"target": target_epoch} if target_epoch else {})))),
             )
             jid = cur.fetchone()[0]
     finally:
         conn.close()
 
+    if own:      # the worker takes the row from here (selfhosted/recovery-worker.sh)
+        return {"job_id": jid, "snap_schema": snap, "status": "running",
+                "point_label": point_label, "estimate_sec": 0}
     try:
         _spawn_helper(jid, [str(jid), _safe_tenant(tenant_id), point_id,
                             ",".join(str(a) for a in app_ids), str(int(exclude or 0)),
