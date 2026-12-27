@@ -7,6 +7,31 @@ something when updating, MINOR adds features, PATCH fixes things.
 
 ## [Unreleased]
 
+### Added
+
+- **Recovery in the panel, as an option.** The owner opens a night, or any minute of the
+  last days, in **Workspace → Recovery**, sees which rows were lost or changed since, and
+  brings back the ones they pick; every bring-back has an Undo. Three levels, set in the
+  installation folder: `off` (the default: nothing runs, nothing is stored), `nightly`
+  (`./recovery.sh nightly`: a compressed copy of the database every night, 7 stay) and
+  `minute` (`./recovery.sh minute`: also every change is recorded, any second of the last
+  3 days). No level restarts the database, and the panel gets no access to Docker.
+  `./recovery.sh` says what the chosen level costs in disk before it switches on. Recovery
+  brings back rows; pages, users, settings and files still come back with `./backup.sh`
+  and `./restore.sh`. README, "Recovery in the panel".
+
+### Changed
+
+- Recovery, point in time: "Available again in a few minutes" is shown only when the
+  database was started a moment ago; otherwise the panel says why the history is not
+  available.
+
+### Updating
+
+- **The files of the installation folder changed** (`docker-compose.yml`, `db-setup.sh`,
+  new: `recovery.sh`, `recovery-worker.sh`): unpack them (README, section 6). An
+  installation that leaves Recovery off works with the old files too.
+
 ## [1.0.1] - 2026-12-27
 
 ### Added

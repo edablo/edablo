@@ -38,6 +38,9 @@ x-panel: &panel
     # tells the code this is not the vendor's own platform; it is never set by hand.
     EDABLO_MODE: ${EDABLO_MODE:-single}
     EDABLO_SELF_HOSTED: "1"
+    # Recovery inside the panel: off (default), nightly or minute. ./recovery.sh sets it, together
+    # with the profile of the service `recovery` below. README, "Recovery in the panel".
+    EDABLO_RECOVERY: ${EDABLO_RECOVERY:-off}
     PG_HOST: postgres
     PG_PORT: "5432"
     PG_DB: baserow
@@ -118,6 +121,8 @@ services:
       PGUSER: baserow
       PGDATABASE: baserow
       PGPASSWORD: ${PG_PASS:?set PG_PASS in .env}
+      # Not off = it also makes the role of the service `recovery` (never a superuser).
+      EDABLO_RECOVERY: ${EDABLO_RECOVERY:-off}
     volumes:
       - ./db-setup.sh:/db-setup.sh:ro
       - db_secret:/secret
@@ -189,6 +194,46 @@ services:
       db-setup: { condition: service_completed_successfully }
       panel: { condition: service_started }
     healthcheck: { disable: true }
+
+  # Recovery in the panel, levels "nightly" and "minute". Profile `recovery`; ./recovery.sh
+  # switches it on (README, "Recovery in the panel"). Every night it copies the database into
+  # its own volume (at level minute it also records every change, as a reader the database
+  # never waits for), and when the owner asks in the panel it opens one night or one minute
+  # in a throwaway Postgres
+  # INSIDE this container and hands the company's tables to the panel through the database.
+  # The panel itself gets nothing for this: no docker socket, no mount, no new right.
+  # It reaches Postgres and nothing else, as a role that is not a superuser (db-setup.sh).
+  recovery:
+    image: ${POSTGRES_IMAGE:-postgres:17.12}
+    <<: *hardened
+    cap_add: [CHOWN, DAC_OVERRIDE, SETGID, SETUID]           # its start: own the volume, drop root
+    profiles: [recovery]
+    networks: [db]
+    restart: unless-stopped
+    depends_on:
+      postgres: { condition: service_healthy }
+      db-setup: { condition: service_completed_successfully }
+    entrypoint: ["bash", "/recovery-worker.sh"]
+    environment:
+      EDABLO_RECOVERY: ${EDABLO_RECOVERY:-off}
+      EDABLO_RECOVERY_AT: ${EDABLO_RECOVERY_AT:-02:30}
+      EDABLO_RECOVERY_KEEP: ${EDABLO_RECOVERY_KEEP:-7}
+      EDABLO_RECOVERY_DAYS: ${EDABLO_RECOVERY_DAYS:-3}
+      PGHOST: postgres
+      PGDATABASE: baserow
+    # The same number twice = no swap: a night that needs more ends with a message instead
+    # of slowing the live database down.
+    mem_limit: ${RECOVERY_MEMORY:-1g}
+    memswap_limit: ${RECOVERY_MEMORY:-1g}
+    pids_limit: 256
+    cpu_shares: 256
+    shm_size: 128mb
+    stop_grace_period: 30s
+    volumes:
+      - ./recovery-worker.sh:/recovery-worker.sh:ro
+      - recovery_data:/recovery
+      - db_secret:/run/edablo-db:ro
+    logging: *logging
 
   # Removes stored files nothing has used for as long as the history is kept (README, "Files
   # no record uses"). Never starts by itself: `docker compose run --rm clean-up`, at a terminal.
@@ -497,6 +542,9 @@ volumes:
   cad_data:
   # Uploads on their way and other short-lived files; not part of a backup.
   panel_tmp:
+  # The nightly copies of Recovery in the panel and, while one is open, its throwaway.
+  # Not part of a backup: backup.sh takes the database itself.
+  recovery_data:
   mcp_data:
   caddy_data:
   caddy_config:
