@@ -36,7 +36,10 @@ from .atomic_json import write_json_atomic
 LANGS = ('en', 'pl', 'de', 'es', 'it')
 
 # One entry = one demo. `template` is the id of a file in app_templates/.
-# `ready: False` keeps a demo off the start page until it is finished.
+# `ready: False` keeps a demo off the start page until it is finished. With `beta: True` the beta
+# preview (/demo-preview/ with PANEL_ENV=dev, behind the developer sign-in) shows it already: the
+# public build and the LIVE preview read `ready` only (T2662).
+BETA = ('beta', 'dev')
 DEMOS = (
     {'id': 'rental', 'template': 'rental', 'ready': True, 'dateShift': 'weeks', 'drawing': 'rental'},
     {'id': 'property', 'template': 'property', 'ready': True, 'dateShift': 'weeks', 'drawing': 'property'},
@@ -45,6 +48,7 @@ DEMOS = (
     {'id': 'retreat', 'template': 'retreat', 'ready': True, 'dateShift': 'weeks', 'drawing': 'retreat'},
     {'id': 'kitchen', 'template': 'kitchen', 'ready': True, 'dateShift': 'weeks', 'drawing': 'kitchen'},
     {'id': 'production', 'template': 'production', 'ready': True, 'dateShift': 'weeks', 'drawing': 'production'},
+    {'id': 'service', 'template': 'service', 'ready': False, 'beta': True, 'dateShift': 'weeks', 'drawing': 'service'},
 )
 
 # The made-up person the widgets see as "me".
@@ -173,7 +177,7 @@ def build_index(entries, today):
 # tags of the start page stand in frontend/demo.html (between the markers) and each demo has a page of its
 # own that differs in these tags and in <title>. English only: the address of a demo names no language.
 SITE = 'https://edablo.com/'
-SHARE_ALT = 'edablo: your own business tools, without code. Next to it a board of rental bookings with pictures of the machines.'
+SHARE_ALT = "edablo: build your company's panel with your own AI. Next to it a board of rental bookings with pictures of the machines."
 START = {'title': 'Try edablo on a ready example', 'url': SITE + 'demo/',
          'description': 'Pick a kind of business and click through it in your browser, without an account. '
                         'Your changes are gone when you reload the page.'}
@@ -286,6 +290,11 @@ def _source_stamp():
     return f'{newest:.0f}'
 
 
+def preview_demos(tag):
+    """What the preview shows: the ready demos, and on beta those marked for it as well."""
+    return [{**d, 'ready': bool(d.get('ready') or (tag in BETA and d.get('beta')))} for d in DEMOS]
+
+
 def fresh_dir(tag='beta', today=None):
     """A folder holding today's files, built on first use each day (the beta
     preview has no nightly job)."""
@@ -298,5 +307,5 @@ def fresh_dir(tag='beta', today=None):
                 return out
     except (OSError, ValueError):
         pass   # no folder yet, or a half-written one: build it
-    build(out, today)
+    build(out, today, preview_demos(tag))
     return out
