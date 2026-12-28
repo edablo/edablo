@@ -28,6 +28,8 @@ Environment: E2E_IMAGE, E2E_VERSION (the image under test), E2E_OUT (screenshots
 Needs docker with compose, and playwright with the system's Chrome. It gives the machine a
 public IP address on its loopback interface and closes the containers' way out to port 443
 (so no certificate authority is asked about an address that is not ours): GitHub Actions only.
+The test's own Traefik runs in the host's network, where that rule does not reach: its
+certificate resolver points at a closed port on the machine instead of Let's Encrypt (T2668).
 """
 import json
 import os
@@ -113,6 +115,8 @@ def wait_for(what, cond, minutes):
         time.sleep(5)
     sh("docker", "compose", "ps", "-a", cwd=box, ok=False)
     print(sh("docker", "compose", "logs", "--tail", "80", cwd=box, ok=False).stdout[-6000:])
+    if TRAEFIK:
+        traefik_report()
     raise SystemExit(f"timed out waiting for {what}")
 
 
@@ -136,25 +140,33 @@ for rule in (["-j", "REJECT", "--reject-with", "tcp-reset"], ["-d", "172.16.0.0/
     sh("sudo", "iptables", "-I", "DOCKER-USER", "-p", "tcp", "--dport", "443", "-m", "conntrack", "--ctstate", "NEW", *rule)
 
 # ── 0: a server with Traefik and another app ─────────────────────────────────
-TRAEFIK_YML = """
+# A fixed release, so that this test does not change by itself. Raise it on purpose: the
+# tag AND the digest (that of the multi-platform index, the same `docker pull` prints).
+TRAEFIK_IMAGE = "traefik:v3.8.3@sha256:1b619d8d1a5b81c0669c88bb131d09e8fbf578f5105e6d4bc516121ef7db0a09"
+# Where the test's Traefik asks for certificates: nothing listens there. Real requests
+# for made-up names would count against Let's Encrypt's limits.
+NO_CA = "https://127.0.0.1:9/directory"
+TRAEFIK_YML = f"""
 services:
   traefik:
-    image: traefik:latest
+    image: {TRAEFIK_IMAGE}
     network_mode: host
     restart: unless-stopped
     command:
+      - --global.checknewversion=false
       - --providers.docker=true
       - --providers.docker.exposedbydefault=false
       - --entrypoints.web.address=:80
       - --entrypoints.websecure.address=:443
       - --entrypoints.web.http.redirections.entrypoint.to=websecure
       - --entrypoints.web.http.redirections.entrypoint.scheme=https
+      - --certificatesresolvers.letsencrypt.acme.caserver={NO_CA}
       - --certificatesresolvers.letsencrypt.acme.httpchallenge=true
       - --certificatesresolvers.letsencrypt.acme.httpchallenge.entrypoint=web
       - --certificatesresolvers.letsencrypt.acme.email=owner@example.org
       - --certificatesresolvers.letsencrypt.acme.storage=/letsencrypt/acme.json
     volumes: ["traefik-letsencrypt:/letsencrypt", "/var/run/docker.sock:/var/run/docker.sock:ro"]
-volumes: {traefik-letsencrypt: {}}
+volumes: {{traefik-letsencrypt: {{}}}}
 """
 APP_YML = f"""
 services:
@@ -174,6 +186,30 @@ def app_answers():
     return f"Host: {APP}" in r.stdout
 
 
+def traefik_report():
+    """Why the test's own Traefik does not answer: its state, its log, who holds its ports."""
+    name = "traefik-traefik-1"
+    for title, cmd in (
+            ("state", ("docker", "inspect", "--format", "{{.State.Status}} exit={{.State.ExitCode}} "
+                       "restarts={{.RestartCount}} oom={{.State.OOMKilled}} image={{.Config.Image}} "
+                       "error={{.State.Error}}", name)),
+            ("log, the last lines", ("docker", "logs", "--tail", "60", name)),
+            ("who listens on 80 and 443", ("sudo", "ss", "-ltnp", "( sport = :80 or sport = :443 )")),
+            ("containers", ("docker", "ps", "-a"))):
+        r = sh(*cmd, ok=False)
+        print(f"== Traefik, {title} ==\n{(r.stdout + r.stderr)[-6000:]}", flush=True)
+
+
+def traefik_started(seconds=60):
+    """The other app answers through Traefik; if not, say why and stop."""
+    end = time.time() + seconds
+    while not app_answers():
+        if time.time() >= end:
+            traefik_report()
+            raise SystemExit(f"Traefik did not answer within {seconds} s: its state and log are above")
+        time.sleep(1)
+
+
 def app(when):
     if TRAEFIK:
         check(f"the other app still answers under its own name: {when}", app_answers())
@@ -185,9 +221,7 @@ if TRAEFIK:
         with open(os.path.join(d, "docker-compose.yml"), "w") as f:
             f.write(text)
         sh("docker", "compose", "-p", name, "up", "-d", cwd=d)
-    end = time.time() + 60
-    while time.time() < end and not app_answers():
-        time.sleep(1)
+    traefik_started()
     print(sh("docker", "exec", "traefik-traefik-1", "traefik", "version").stdout, flush=True)
     app("before edablo")
     # Why this server needs a file of its own.
@@ -425,7 +459,12 @@ print(sh("docker", "stats", "--no-stream", "--format", "{{.Name}}\t{{.MemUsage}}
 print(sh("free", "-m").stdout, flush=True)
 print(sh("docker", "system", "df").stdout, flush=True)
 if TRAEFIK:
-    print(sh("docker", "logs", "traefik-traefik-1", ok=False).stderr[-3000:], flush=True)
+    traefik_report()
+    r = sh("docker", "logs", "traefik-traefik-1", ok=False)
+    lg = r.stdout + r.stderr
+    # NO_CA in the log shows that certificates were asked for, and where.
+    check("Traefik asked for certificates only at the closed port, never at Let's Encrypt",
+          NO_CA in lg and "letsencrypt.org" not in lg, lg[-600:])
 
 sh("docker", "compose", "down", "-v", cwd=box, ok=False)
 print()
