@@ -20,13 +20,13 @@ import json
 import time
 import logging
 import threading
-from urllib.parse import urlparse
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import JSONResponse
 
 from .router_auth import require_auth
 from .edablo_mode import is_self_hosted
 from .outbound_http import secret_headers, tenant_may_call, webhook_hosts   # T2443, T2458
+from .webhook_address import AddressRefused, read_address   # T2671
 from .pg import pg_connect                     # T1528: resolve field ids -> titles
 from .schema_lookup import field_catalog
 from .action_dynamic_values import _DYNAMIC_SOURCES, _relative_ymd, _resolve_dynamic_value, base_value, VALUE_SOURCES   # noqa: F401  T1528/T2009 (moved: size cap)
@@ -160,17 +160,19 @@ def _hosts_hint() -> str:
 
 def _require_webhook_url(url, ctx):
     """T2458 (R2-17): the one gate of every call that can carry the shared secret: https,
-    a host of ours, and an address THIS workspace may call (outbound_http.tenant_may_call)."""
-    parsed = urlparse(url)
-    if parsed.scheme != 'https':
-        raise HTTPException(status_code=400, detail='Webhook url must be https')
-    host = (parsed.hostname or '').lower()
+    a host of ours, and an address THIS workspace may call (outbound_http.tenant_may_call).
+    -> the checked address (T2671); the caller sends to THIS, not to the text it had."""
+    try:
+        host, _path, checked = read_address(url)
+    except AddressRefused as exc:
+        raise HTTPException(status_code=400, detail='The webhook address ' + str(exc)) from None
     if host not in _allowed_hosts():
         raise HTTPException(status_code=400, detail=f'Webhook host not allowed: {host}' + _hosts_hint())
-    if not tenant_may_call((ctx or {}).get('tenant_id'), url):
+    if not tenant_may_call((ctx or {}).get('tenant_id'), checked):
         hint = (' The person who runs the server adds the workspace to N8N_WEBHOOK_TENANTS in the '
                 '.env file.') if is_self_hosted() else ''
         raise HTTPException(status_code=403, detail='This workspace may not call this webhook address.' + hint)
+    return checked
 
 
 def _derive_test_url(url):
@@ -671,8 +673,7 @@ def run_action(body: dict, ctx=Depends(require_auth)):
         url = action.get('url')
         if not url or not isinstance(url, str):
             raise HTTPException(status_code=400, detail='Action has no url')
-        url = url.strip()
-        _require_webhook_url(url, ctx)
+        url = _require_webhook_url(url, ctx)
 
         method  = (action.get('method') or 'POST').upper()
         if method not in ('POST', 'GET'):
@@ -751,9 +752,9 @@ def test_webhook(body: dict, ctx=Depends(require_auth)):
             detail='No test URL: the webhook URL is not an n8n /webhook/ URL — set a Test URL override')
     # T2458: a TEST fires a test address. Without this testUrl was a way to run any
     # production workflow with a made-up payload.
-    if not urlparse(test_url).path.startswith('/webhook-test/'):
+    test_url = _require_webhook_url(test_url, ctx)
+    if not read_address(test_url).path.startswith('/webhook-test/'):
         raise HTTPException(status_code=400, detail='A test URL must be an n8n /webhook-test/ address')
-    _require_webhook_url(test_url, ctx)
 
     method = (body.get('method') or 'POST').upper()
     if method not in ('POST', 'GET'):
@@ -816,7 +817,7 @@ def fire_url(body: dict, ctx=Depends(require_auth)):
     public_demo.refuse_outbound(ctx)
     from .action_webhook_guard import resolve_silent_button_url
     u = resolve_silent_button_url(body if isinstance(body, dict) else {}, ctx)
-    _require_webhook_url(u, ctx)
+    u = _require_webhook_url(u, ctx)
     method = (body.get('method') or 'GET').upper()
     if method not in ('GET', 'POST'):
         method = 'GET'

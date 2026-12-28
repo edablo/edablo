@@ -40,6 +40,7 @@ from urllib.parse import urlparse, urlsplit
 
 from .edablo_mode import is_self_hosted
 from .scoped_cache import ScopedTTLCache
+from .webhook_address import plain_host, text_refusal   # T2671
 
 # The installation's own domains and addresses: TENANT_WEBHOOK_DENY_DOMAINS /
 # TENANT_WEBHOOK_DENY_IPS (comma separated). Its public host is always refused.
@@ -153,6 +154,9 @@ def check_tenant_webhook_url(url, resolve=None):
     u = url.strip()
     if len(u) > _MAX_URL:
         raise WebhookUrlRefused("The webhook URL is too long.")
+    why = text_refusal(u)
+    if why:
+        raise WebhookUrlRefused("The webhook URL " + why)
     try:
         p = urlparse(u)
         port = p.port
@@ -188,6 +192,8 @@ def check_tenant_webhook_url(url, resolve=None):
             raise WebhookUrlRefused(prefix + why + ".")
         return host_ascii
 
+    if not plain_host(host_ascii):
+        raise WebhookUrlRefused("The webhook URL has an invalid host name.")
     if host_ascii in _LOCAL_NAMES or host_ascii.endswith(_LOCAL_SUFFIXES):
         raise WebhookUrlRefused(prefix + "it points at a local host name.")
     if _host_is_ours(host_ascii):

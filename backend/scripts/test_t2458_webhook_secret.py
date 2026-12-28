@@ -98,7 +98,7 @@ r = press("client", H + "/webhook/cl-labels")
 ok("a limited workspace calls its own address", len(sent) == 1 and "marker" in sent[0][1].values(), (r, sent))
 for path in ("edablo-mail", "cl-x/../edablo-mail", "cl-x/..%2fedablo-mail", "%63l-x", "/cl-x", "cl"):
     r = press("client", H + "/webhook/" + path)
-    ok("  ... and not %r" % path, r == 403 and not sent, (r, sent))
+    ok("  ... and not %r" % path, r in (400, 403) and not sent, (r, sent))
 r = press("client", H + "/api/v1/workflows")
 ok("  ... nor a path that is no webhook", r == 403 and not sent, (r, sent))
 

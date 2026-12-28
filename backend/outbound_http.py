@@ -17,7 +17,6 @@ same way on its side: its user_files handler fetches through `advocate`.
 import os
 import re
 import time
-from urllib.parse import urlsplit
 
 import requests
 from requests.adapters import HTTPAdapter
@@ -28,6 +27,7 @@ from urllib3.util.connection import create_connection
 
 from . import ssrf_guard
 from .integrations import SECRET_HEADERS
+from .webhook_address import AddressRefused, read_address   # T2671
 
 DEFAULT_WEBHOOK_HOSTS = ""   # public default: no outbound webhook host until N8N_WEBHOOK_HOSTS names one
 # T2458: who may call those hosts. `tenant` = every address, `tenant:prefix` = only
@@ -139,9 +139,13 @@ def tenant_may_call(tenant_id, url):
     call trusted, so one workspace's designer must not reach another's workflow.
     N8N_WEBHOOK_TENANTS overrides the default above. One company = always yes."""
     from .edablo_mode import is_self_hosted, is_single
+    tid = str(tenant_id or "").strip().lower()
+    try:
+        path = read_address(url).path
+    except AddressRefused:
+        return False
     if is_single():
         return True
-    tid = str(tenant_id or "").strip().lower()
     if not tid:
         return False
     raw = os.getenv("N8N_WEBHOOK_TENANTS") or ""
@@ -157,7 +161,6 @@ def tenant_may_call(tenant_id, url):
         if not limited:
             return True
         # No % , .. or // : the address must be read by n8n the way it is read here.
-        path = urlsplit((url or "").strip()).path
         m = _PLAIN_PATH.fullmatch(path)
         prefix = prefix.strip()
         if prefix and m and ".." not in path and "//" not in path and m.group(1).startswith(prefix):
@@ -168,11 +171,15 @@ def tenant_may_call(tenant_id, url):
 def secret_headers(url, secret=None, base=None, own_url=False, tenant=None):
     """`base` plus the shared secret when one is set. `own_url`: the address comes
     from the operator's .env, not from a page or a person; otherwise `tenant` says
-    whose button it is (tenant_may_call). The caller must not follow redirects: requests carries the header to the next host."""
+    whose button it is (tenant_may_call). Send to read_address(url).url, the address that
+    was checked here. The caller must not follow redirects: requests carries the header to the next host."""
     headers = dict(base or {})
     secret = secret or os.getenv("N8N_WEBHOOK_SECRET") or ""
-    host = (urlsplit((url or "").strip()).hostname or "").lower()
-    if secret and host and (own_url or (host in webhook_hosts() and tenant_may_call(tenant, url))):
+    try:
+        host = read_address(url, operator=own_url).host
+    except AddressRefused:
+        return headers
+    if secret and (own_url or (host in webhook_hosts() and tenant_may_call(tenant, url))):
         headers.update(dict.fromkeys(SECRET_HEADERS, secret))
     return headers
 

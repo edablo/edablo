@@ -27,6 +27,7 @@ from .public_errors import error_kind   # T2513
 from . import mail_smtp
 from .mail_texts import DEFAULT_LANG, TEXTS, mail_lang
 from .outbound_http import secret_headers, webhook_hosts   # T2443
+from .webhook_address import AddressRefused, read_address
 from .observability.swallow import swallow
 
 _TIMEOUT = 15
@@ -150,11 +151,15 @@ def deliver_payload(payload: dict, url: str = "", secret: str = "",
             return TRANSIENT, "mail is not set up (EDABLO_SMTP_HOST or EDABLO_MAIL_WEBHOOK_URL in .env)"
         return TRANSIENT, ("no mail webhook configured (EDABLO_MAIL_WEBHOOK_URL / "
                            "AUTOMATION_ALERT_WEBHOOK_URL)")
-    host = (urlparse(url).hostname or "").lower()
+    own = url == _webhook_url()
+    try:
+        host, _path, url = read_address(url, operator=True)   # T2671
+    except AddressRefused as exc:
+        return TRANSIENT, "the mail webhook address " + str(exc)
     # T2357: self-hosted, the mail webhook comes from the operator's own .env, so naming its
     # host a second time in N8N_WEBHOOK_HOSTS would guard nothing and fail silently if forgotten.
     from .edablo_mode import is_self_hosted
-    if host not in _allowed_hosts() and not (is_self_hosted() and host and url == _webhook_url()):
+    if host not in _allowed_hosts() and not (is_self_hosted() and own):
         return TRANSIENT, f"webhook host {host!r} not in N8N_WEBHOOK_HOSTS"
     headers = secret_headers(url, secret, {"Content-Type": "application/json"}, own_url=True)   # T2443; host checked above
     try:

@@ -25,6 +25,7 @@ from fastapi import HTTPException
 
 from . import webhook_url_guard as _wug
 from .ssrf_guard import _resolve
+from .webhook_address import plain_host, text_refusal   # T2671
 
 EMAIL_PATH = "/api/automations/email"
 _PORTS = (None, 80, 443)
@@ -89,6 +90,9 @@ def check_step_url(field, own_base=None, resolve=None):
     text = text.strip()
     if len(text) > 2000:
         raise StepUrlRefused("The address of the HTTP step is too long.")
+    why = text_refusal(text)
+    if why:
+        raise StepUrlRefused("The address of the HTTP step " + why)
     m = re.match(r"^([A-Za-z][A-Za-z0-9+.-]*)://([^/?#]*)([/?#]|$)", text)
     if not m or (not whole and not m.group(3)):
         raise StepUrlRefused(
@@ -128,6 +132,8 @@ def check_step_url(field, own_base=None, resolve=None):
         addrs = [ipaddress.ip_address(host.strip("[]"))]
     except ValueError:
         literal = False
+        if not plain_host(host):
+            raise StepUrlRefused("The address of the HTTP step has an invalid host name.")
         try:
             addrs = (resolve or _resolve)(host)
         except (OSError, UnicodeError):

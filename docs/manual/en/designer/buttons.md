@@ -102,6 +102,7 @@ What is sent: the names of the page, widget and button, the table, the person an
 Rules of the server:
 
 - The address must start with `https://`.
+- The address uses the standard port, without a user name or password in it, and has no spaces or backslashes. Write a space as `%20`.
 - The n8n server must be on the list of allowed servers. The person who runs your edablo server keeps this list. See [Integrations](../administration/integrations.md).
 
 ### The result window
