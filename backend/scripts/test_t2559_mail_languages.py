@@ -140,7 +140,7 @@ ME = {"tenant_id": "acme", "session": {"login": "boss@example.com"}}
 body = {"tenant_id": "acme", "email": "new@example.com", "roles": ["role1"], "name": "N"}
 rp.provision_user(rp.ProvisionUserRequest.model_validate({**body, "lang": "pl"}), ME)
 rp.provision_user(rp.ProvisionUserRequest.model_validate(body), ME)
-rp.new_invite(rp.UserDeleteRequest.model_validate({"email": "new@example.com", "lang": "it"}), ME)
+rp.new_invite(rp.UserAccessRequest.model_validate({"email": "new@example.com", "lang": "it"}), ME)
 check("Users: invite and new invite link use the inviter's language",
       SENT == ["Twoje konto edablo dla Acme — ustaw hasło",
                "Your edablo account for Acme — set your password",

@@ -731,10 +731,14 @@ def _ensure_user_secrets_table():
 def set_user_secret(tenant_id, row_id, *, password_hash=_SECRET_UNSET,
                     invite=_SECRET_UNSET, invite_exp=_SECRET_UNSET):
     """Upsert credential fields for (tenant_id, row_id). Only the fields you pass
-    are written; the rest are preserved. PG-direct (panel.* never sees a token)."""
+    are written; the rest are preserved. PG-direct (panel.* never sees a token).
+    T2674: a new password ends the open invite/reset link in the same statement (a link
+    without an expiry opens nothing, see invite_tokens._MATCH)."""
     cols, vals = [], []
     if password_hash is not _SECRET_UNSET:
         cols.append("password_hash"); vals.append(password_hash)
+        invite = None if invite is _SECRET_UNSET else invite
+        invite_exp = None if invite_exp is _SECRET_UNSET else invite_exp
     if invite is not _SECRET_UNSET:
         cols.append("invite"); vals.append(invite)
     if invite_exp is not _SECRET_UNSET:

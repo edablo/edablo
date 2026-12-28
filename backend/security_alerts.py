@@ -315,6 +315,20 @@ def privileged(roles=(), designer=False, developer=False):
     return out
 
 
+# ── (c) two-factor sign-in switched off ──────────────────────────────────────
+
+def twofa_off(tenant, login, ip=None, by=None):
+    """T2403: losing the second factor is worth a look. By the person themselves, or
+    (T2674) by an owner for them: `by`."""
+    login = (login or "").strip()
+    return alert(
+        "2fa_disabled", "%s:%s" % (tenant, login.lower()),
+        "two-factor sign-in was switched off",
+        ["Account: %s" % login, "Reset by: %s" % by if by else None, "IP address: %s" % ip],
+        tenant=tenant,
+        hint="if the owner of the account did not do this, end its sessions and reset its password.")
+
+
 # ── (d) log out everywhere ───────────────────────────────────────────────────
 
 def logout_everywhere(tenant, login, ip=None, revoked=None):

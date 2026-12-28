@@ -3,7 +3,8 @@
 #
 # The token IS the secret: a random 256-bit string bound to exactly one user row;
 # holding it lets you set that user's password. Single use (cleared when the
-# password is set), expires after 72h.
+# password is set), expires after 72h, and ends earlier when the account changes: a new
+# password, a new e-mail, "sign out everywhere" (T2674).
 #
 # Storage: the token lives in panel.user_secrets (PG meta schema), NOT in the
 # tenant's in-app users table -- so a Baserow token the tenant might mint (e.g. for
@@ -140,6 +141,19 @@ def create_for_row(row_id: int, tenant_id: str = None, table_id: int = None,
     token = secrets.token_urlsafe(32)
     _store_secret(tenant_id, int(row_id), token, int(time.time() + _TTL))
     return token
+
+
+def end_link_of(login: str, tenant_id: str) -> None:
+    """T2674: the open invite/reset link of this account stops working ("sign out
+    everywhere"). Says so when it could not be done, instead of answering ok."""
+    from .tenant_manager import clear_user_invite, get_user_record, tenant_users_table
+    table_id, fmap = tenant_users_table(tenant_id)
+    rec = get_user_record(login, tenant_id) if table_id else None
+    if not rec:
+        from fastapi import HTTPException
+        raise HTTPException(503, "Your other sessions are signed out, but an open password link "
+                                 "may still work. Try again in a moment.")
+    clear_user_invite(tenant_id, table_id, fmap, rec["row_id"])
 
 
 def peek(token: str, tenant_id: str = None) -> dict | None:

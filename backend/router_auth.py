@@ -635,6 +635,8 @@ def logout_everywhere(request: Request, current=Depends(get_current_user)):
              ip=client_ip(request), revoked=n)
     security_alerts.logout_everywhere(current.get("tenant_id"), login,
                                       ip=client_ip(request), revoked=n)   # T2286
+    from .invite_tokens import end_link_of
+    end_link_of(login, current.get("tenant_id"))   # T2674
     return {"ok": True, "sessions_revoked": n}
 
 

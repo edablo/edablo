@@ -122,11 +122,7 @@ def twofa_disable(req: CodeRequest, request: Request, current=Depends(get_curren
         raise HTTPException(400, "Invalid code")
     twofa.purge(tenant_id, row_id)
     log_auth("auth.2fa_disabled", login, tenant_id, ip=ip)
-    security_alerts.alert(   # T2403: losing the second factor is worth a look
-        "2fa_disabled", "%s:%s" % (tenant_id, login.lower()),
-        "two-factor sign-in was switched off",
-        ["Account: %s" % login, "IP address: %s" % ip], tenant=tenant_id,
-        hint="if the owner of the account did not do this, end its sessions and reset its password.")
+    security_alerts.twofa_off(tenant_id, login, ip=ip)
     return {"ok": True}
 
 

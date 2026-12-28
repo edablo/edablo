@@ -44,11 +44,11 @@ If you stop before step 4, nothing changes. You still sign in with the password 
 
 Each recovery code signs you in once. The tab shows how many are left. **Turn off** asks for a current code or a recovery code. To get new recovery codes, turn it off and set it up again.
 
-If you lose the phone, sign in with a recovery code. If you have none, ask the owner to use **Reset two-factor auth**.
+If you lose the phone, sign in with a recovery code. If you have none, ask the owner to use **Reset two-factor auth**. If you are the only owner, see [When nobody can get in](users.md#when-nobody-can-get-in).
 
 ## Sign out everywhere
 
-**Sign out everywhere** ends all your other sessions, on other computers and browsers. This session stays open. Use it when you left a shared computer signed in or lost a device.
+**Sign out everywhere** ends all your other sessions, on other computers and browsers. This session stays open. Use it when you left a shared computer signed in or lost a device. A link for a new password that was sent to you before stops working too.
 
 It does not stop API tokens. The owner revokes them in [API access](api-access.md).
 
@@ -85,7 +85,7 @@ The screen gives the same answer for every address. It does not say whether an a
 
 The invitation opens the page **Set your password**. Type a password of at least 8 characters twice and click **Set password & continue**. You are signed in at once. The page, also in its error state, is shown in English, Polish, German, Spanish or Italian, after the language of the browser (or the one chosen earlier in this browser). The invitation mail is written in the panel language of the person who sent the invitation.
 
-**Link invalid or expired** means that the link is older than 72 hours, was already used, or was replaced by a newer one. Ask the owner for a new link. **Back to sign in** opens the normal page.
+**Link invalid or expired** means that the link is older than 72 hours, was already used, was replaced by a newer one, or that the password or e-mail of the account changed after it was sent. Ask the owner for a new link. **Back to sign in** opens the normal page.
 
 ![Choosing a password after an invitation](../../../screenshots/admin-invite.png)
 

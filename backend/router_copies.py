@@ -29,6 +29,7 @@ from .age_crypt import encrypt_stream, encrypted_size
 from .admin_audit import admin_act, audited_routes
 from .audit import log_change
 from .deps import get_current_user
+from .identity_proof import prove_identity
 from .limits import RateLimiter
 from .observability.swallow import swallow
 from .permissions_common import require_owner
@@ -68,22 +69,6 @@ class CopyRequest(BaseModel):
     snapshot_id: int | None = None
 
 
-def _prove_identity(current, tenant_id, login, password, code):
-    """The password again, and the second factor when the account has one."""
-    from . import twofa
-    from .attempt_guard import password_ok_guarded
-    from .tenant_manager import get_tenant_user, verify_password
-    user = get_tenant_user(login, tenant_id)
-    if not user:
-        raise HTTPException(400, "This account cannot set a key")
-    key = "%s:%s" % (tenant_id, login.strip().lower())
-    if not password_ok_guarded(key, lambda: verify_password(password, user["password_hash"])):
-        raise HTTPException(403, "The password is incorrect")
-    if twofa.totp_enabled(tenant_id, user["id"]) and not password_ok_guarded(
-            key + ":2fa", lambda: twofa.verify_code(tenant_id, user["id"], code)):
-        raise HTTPException(403, "The two-factor code is incorrect")
-
-
 @router.get("")
 def overview(current=Depends(get_current_user)):
     tenant_id, login = _owner(current)
@@ -103,7 +88,7 @@ def overview(current=Depends(get_current_user)):
 def begin_key(req: KeyRequest, current=Depends(get_current_user)):
     tenant_id, login = _owner(current)
     _not_demo(current)
-    _prove_identity(current, tenant_id, login, req.password, req.code)
+    prove_identity(current, req.password, req.code)
     try:
         return {"sample": store.begin_key(tenant_id, req.recipient, login)}
     except ValueError as e:

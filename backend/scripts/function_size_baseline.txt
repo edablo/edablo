@@ -31,7 +31,7 @@
 685 frontend/src/components/RecoveryTab.jsx::RecoveryTab
 458 frontend/src/components/SectionedCanvas.jsx::SectionedCanvas
 1155 frontend/src/components/TableGrid.jsx::TableGrid
-354 frontend/src/components/UserAccountsPanel.jsx::UserModal
+348 frontend/src/components/UserAccountsPanel.jsx::UserModal
 472 frontend/src/components/WidgetConfigPanel.jsx::WidgetConfigPanel
 872 frontend/src/components/automations/AutomationEditor.jsx::AutomationEditor
 545 frontend/src/components/fieldEditor/useFieldSave.js::useFieldSave
