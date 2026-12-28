@@ -78,7 +78,7 @@ Tables: clients, orders, dishes, order lines. The office enters orders in a **fo
 
 ### Service workshop
 
-Tables: devices, jobs, parts, technicians. A new job starts from a form. **Stages** on the record card show how far the repair is, and the customer signs the handover in a **Signature** field. An automation sends an email when the job is finished. A **Chart** shows jobs per month.
+Tables: devices, jobs, parts, technicians. A new job starts from a form. **Stages** on the record card show how far the repair is, and the customer signs the handover in a **Signature** field. An automation sends an email when the job is finished. A **Chart** shows jobs per month. For a ready example with technicians, visits by the hour, devices and signed reports, start from the template [Service and repairs](designer/templates.md).
 
 ### Production
 

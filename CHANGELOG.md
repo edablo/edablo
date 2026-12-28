@@ -7,6 +7,12 @@ something when updating, MINOR adds features, PATCH fixes things.
 
 ## [Unreleased]
 
+### Added
+
+- **The template Service and repairs** replaces the simple service template: 13 pages for a firm that looks after
+  devices at its customers, with the technician's day, visits by the hour, a signature on the phone and a PDF report.
+  It is also the seventh ready example on the public demo page. Workspaces installed from the old template stay as they are.
+
 ### Changed
 
 - **A new number field shows a space between thousands** (1 234,50). Before, it started without a sign. A new
