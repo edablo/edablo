@@ -10,7 +10,7 @@ from fastapi.responses import JSONResponse
 
 from .deps import get_current_user
 from .table_reach import require_table_reachable   # T1953
-from .schema_lookup import field_catalog, link_meta, option_labels   # T1347
+from .schema_lookup import field_catalog, link_meta, option_labels, SECRET_MODELS   # T1347
 from . import sql_ident as _sid   # T1347
 from .permissions import is_widget_accessible as _perm_is_widget_accessible, blocked_cols_for_request as _perm_field_blocked, hidden_cols_for_request as _perm_hidden_cols
 from .pg import pg_connect
@@ -141,6 +141,8 @@ def aggregate_table(table_id: str, body: dict = Body(...), current=Depends(get_c
                 continue
             fmodel = fmodel_by_fid[fid]
             q = '\"field_' + str(fid) + '\"'
+            if fmodel in SECRET_MODELS and at not in ("empty", "filled", "pct_empty", "pct_filled"):   # T2693
+                continue
             try:
                 total = row_count
                 if total is None:

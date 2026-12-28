@@ -26,7 +26,7 @@ from .tenant_context import require_table_in_tenant
 from .tenant_ids import request_int   # T2513
 from .pg import pg_connect, refuse_db   # T1565: a DB failure names its cause, not its SQL
 from .schema_lookup import (field_catalog, primary_field, link_meta_many, link_meta,   # T1347
-                            select_options_many, field_type)   # T1486
+                            select_options_many, field_type, masked)   # T1486
 from . import sql_ident as _sid
 from .stat_link_labels import _populate_link_labels   # T1430
 from .filters_sql import _build_where_from_br_filters, drops_from_seen, with_drops   # T2301: + the drop helpers
@@ -109,8 +109,10 @@ def _get_meta(table_id: str) -> dict:
         ltar = {}
         single_sel = {}  # {field_name: field_id}
         ltar_fids = {}  # fname -> fid for linkrowfields
+        models = {}   # T2693: {field_name: model}, for the values handed out masked
         for fid, fname, fmodel in field_catalog(cur, tid):   # T1347
             cols[fname] = f"field_{fid}"
+            models[fname] = fmodel
             if fmodel == "linkrowfield":
                 ltar[fname] = {}
                 ltar_fids[fname] = fid
@@ -138,7 +140,7 @@ def _get_meta(table_id: str) -> dict:
                         "linked_col": linked_col,
                         "pf_col": f"field_{pf_id}" if pf_id else None,
                     }
-        meta_data = {"cols": cols, "ltar": ltar, "table_id": tid, "single_sel": single_sel}
+        meta_data = {"cols": cols, "ltar": ltar, "table_id": tid, "single_sel": single_sel, "models": models}
         if not snap:
             _META[tid] = (_time.time(), meta_data)
         return meta_data
@@ -182,7 +184,7 @@ def _fetch_all_pg(table_id: str) -> list:
                 if fname in single_sel and val is not None:
                     d[fname] = {"id": val, "value": select_opts.get(single_sel[fname], {}).get(val, str(val))}
                 else:
-                    d[fname] = val
+                    d[fname] = masked(meta.get("models", {}).get(fname), val)
             for lf in ltar:
                 d.setdefault(lf, [])
             rows.append(d)

@@ -71,7 +71,7 @@ from fastapi.responses import JSONResponse, Response
 
 from .deps import get_current_user
 from .row_access import require_table_read   # T2443
-from .schema_lookup import field_catalog, option_labels   # T1347
+from .schema_lookup import field_catalog, option_labels, secret_cols   # T1347
 from .permissions import blocked_cols_for_request as _perm_field_blocked, hidden_cols_for_request as _perm_hidden_cols
 from .pdf_name_tokens import resolve_name_template as _resolve_name_template
 from .pg import pg_connect
@@ -222,17 +222,17 @@ def _pivot_aggregate(table_id: str, body: dict, current, loc):
         # condition the widget's DESIGNER configured (_exempt), on every filter.
         _blocked = _perm_field_blocked(current, tid) | _perm_hidden_cols(current, body.get("pageId"), body.get("widgetId"))   # T2411: columns this WIDGET hides (visibleTo) too
         _exempt = widget_config_filter_keys(current, body.get("pageId"), body.get("widgetId"), tid)
-        if ("field_%d" % x_fid) in _blocked:
+        no_axis = _blocked | secret_cols(field_rows)   # T2693
+        if ("field_%d" % x_fid) in no_axis:
             raise HTTPException(status_code=403, detail="No access to this field")
-        if g_fid and ("field_%d" % g_fid) in _blocked:
+        if g_fid and ("field_%d" % g_fid) in no_axis:
             raise HTTPException(status_code=403, detail="No access to this field")
         for m in metrics_cfg:
             mfid = _fid((m or {}).get("fieldId"))
-            if mfid and ("field_%d" % mfid) in _blocked:
+            if mfid and ("field_%d" % mfid) in no_axis:
                 raise HTTPException(status_code=403, detail="No access to this field")
             if blocked_token_hits(str((m or {}).get("filter") or ""), _blocked, _exempt, field_rows):
                 raise HTTPException(status_code=403, detail="No access to this field")
-
         # -- dimensions (rows bucket + optional parent group) -----------------
         x_expr, x_kind, x_join, x_ltid = _dim_sql(cur, current, tid, x_fid, fmodel, bucket, "j", "lt", "rows")
         join_sql = x_join

@@ -16,6 +16,8 @@ import re
 
 from fastapi import HTTPException
 
+from .schema_lookup import SECRET_MODELS
+
 _UNSORTABLE = {"linkrowfield", "multipleselectfield", "multiplecollaboratorsfield", "filefield"}
 _TOKEN = re.compile(r"(-?)(id|field_\d+)\Z")
 DEFAULT = ' ORDER BY t."order" ASC, t.id ASC'   # T2584: Baserow's own order; records added at one moment share `order`
@@ -39,6 +41,8 @@ def order_by_sql(sort: str, field_rows, blocked) -> str:
                 raise HTTPException(400, f"Unknown sort field: {col}")
             if col in (blocked or set()):
                 raise HTTPException(403, "No access to this field")
+            if models[col] in SECRET_MODELS:   # T2693: skipped, a saved sort keeps working
+                continue
             if models[col] in _UNSORTABLE:
                 raise HTTPException(400, f"Field {col} cannot be sorted")
         d = "DESC" if desc else "ASC"

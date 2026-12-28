@@ -33,6 +33,24 @@ _FIELD_CATALOG_DESC_SQL = (
     'SELECT f.id, f.name, ct.model, f."primary", f.description ' + _CATALOG_TAIL)
 
 
+# T2693: a Password column holds a hash. It is never a value anybody is given,
+# compares, sorts by or counts by -- only whether one is set.
+SECRET_MODELS = frozenset({"passwordfield"})
+
+
+HIDDEN_VALUE = "\u2022" * 8
+
+
+def masked(model, value):
+    """What a reader hands out for `value` of a field of `model`."""
+    return HIDDEN_VALUE if model in SECRET_MODELS and value not in (None, "") else value
+
+
+def secret_cols(field_rows):
+    """'field_<id>' of the secret columns in a field_catalog."""
+    return {f"field_{r[0]}" for r in field_rows if r[2] in SECRET_MODELS}
+
+
 def field_catalog(cur, table_id):
     """[(id, name, model), ...] for every live field of `table_id`, display order.
 

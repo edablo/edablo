@@ -50,7 +50,7 @@ from .filter_ops import split_named_operand, warn_dropped, parse_number_operand,
 from .filters_user import _OPS_USER, user_ids as _user_ids_for   # T1565: moved out; filters_sql was at its size cap
 from .filters_lookup import (   # T1999: moved out for the same cap; names re-exported
     array_result as _array_result, _OPS_LOOKUP, _OPS_LOOKUP_SELECT, _OPS_LOOKUP_DATE)
-from .schema_lookup import primary_field as _primary_field, link_meta as _link_meta_row   # T1347
+from .schema_lookup import primary_field as _primary_field, link_meta as _link_meta_row, SECRET_MODELS   # T1347
 from .observability.swallow import swallow   # T1125: a fallback may be broad, never silent
 from .filter_tree_shape import parse_filters   # T2430
 from .filter_limits import FilterBudget, trusted_uidt   # T2430   # T2317
@@ -983,6 +983,9 @@ def _build_where_from_br_filters(cur, tid: int, filters: str, field_rows: list, 
                 gd.drop({"field": fname, "operator": oper, "reason": "unknown field"})
                 continue
 
+            if fmodel in SECRET_MODELS and oper not in ("empty", "not_empty"):   # T2693
+                gd.drop({"field": fname, "name": fname, "operator": oper, "reason": "operator not supported for this field type"})
+                continue
             c = _Cond(helpers, cur, tid, tenant_id, cond, oper, val,
                       trusted_uidt(cond.get("fieldUidt", ""), fmodel), fid, fmodel,
                       '"field_%d"' % fid, _sel_styles.get(fid))

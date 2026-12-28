@@ -39,7 +39,7 @@ from fastapi import APIRouter, Depends, HTTPException, Body, Request
 from fastapi.responses import JSONResponse
 
 from .deps import get_current_user
-from .schema_lookup import field_catalog, option_labels, select_options   # T1347 / T1486
+from .schema_lookup import field_catalog, option_labels, secret_cols, select_options   # T1347 / T1486
 from .permissions import blocked_cols_for_request as _perm_field_blocked, hidden_cols_for_request as _perm_hidden_cols
 from .pg import pg_connect
 from .row_access import require_table_read   # T2443
@@ -234,7 +234,7 @@ def _chart_aggregate(table_id: str, body: dict, current, loc):
         # (x/group) or aggregates (y/y2) -- field ids come from the client.
         _blocked = _perm_field_blocked(current, tid) | _perm_hidden_cols(current, body.get("pageId"), body.get("widgetId"))   # T2411: + columns this WIDGET hides (visibleTo)
         for _bf in (x_fid, g_fid, y_fid, y2_fid):
-            if _bf and ("field_%d" % _bf) in _blocked:
+            if _bf and ("field_%d" % _bf) in _blocked | secret_cols(field_rows):   # T2693
                 raise HTTPException(status_code=403, detail="No access to this field")
         if x_fid not in fmodel:
             raise HTTPException(400, "x.fieldId not on this table")

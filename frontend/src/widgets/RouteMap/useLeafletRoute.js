@@ -25,6 +25,7 @@ import L from 'leaflet';
 import { makeStopLayer, revealStop, CLUSTER_FROM_DEFAULT } from './pinCluster';   // T1532
 import { stopPinColors, inkOn } from './pinColors';   // T2127
 import { attachBaseLayers } from '../../components/mapBaseLayers';   // T2282: OSM / satellite / satellite + labels
+import { textNode } from '../../utils/textNode';   // T2693
 
 
 // Pins are inline SVG/HTML divIcons (Leaflet's PNG pair has the well-known
@@ -185,11 +186,11 @@ export default function useLeafletRoute({
     pins.clearLayers(); line.clearLayers();
     const bounds = [];
     if (startPt) {
-      L.marker([startPt.lat, startPt.lng], { icon: endpointIcon('S'), zIndexOffset: 500 }).bindTooltip('Start' + (startLoc?.address ? ': ' + startLoc.address : '')).addTo(pins);
+      L.marker([startPt.lat, startPt.lng], { icon: endpointIcon('S'), zIndexOffset: 500 }).bindTooltip(textNode('Start' + (startLoc?.address ? ': ' + startLoc.address : ''))).addTo(pins);
       bounds.push([startPt.lat, startPt.lng]);
     }
     if (endMode === 'custom' && endPt) {
-      L.marker([endPt.lat, endPt.lng], { icon: endpointIcon('E'), zIndexOffset: 500 }).bindTooltip('End' + (endLoc?.address ? ': ' + endLoc.address : '')).addTo(pins);
+      L.marker([endPt.lat, endPt.lng], { icon: endpointIcon('E'), zIndexOffset: 500 }).bindTooltip(textNode('End' + (endLoc?.address ? ': ' + endLoc.address : ''))).addTo(pins);
       bounds.push([endPt.lat, endPt.lng]);
     }
     // T1532: stops go into a cluster group once the run is big enough; endpoints
@@ -204,8 +205,8 @@ export default function useLeafletRoute({
       const m = L.marker([s.lat, s.lng],
         { icon: stopIcon(n, s.id === activeId, activeId != null && s.id !== activeId, newIds.has(s.id), fill, ring),
           zIndexOffset: s.id === activeId ? 1000 : 0 })
-        .bindTooltip((n ? n + '. ' : '') + s.label + (s.address ? ' — ' + s.address : '')
-          + (newIds.has(s.id) ? ' — new since the saved plan' : ''))
+        .bindTooltip(textNode((n ? n + '. ' : '') + s.label + (s.address ? ' — ' + s.address : '')
+          + (newIds.has(s.id) ? ' — new since the saved plan' : '')))
         .on('click', () => activeRef.current(s.id));
       stopLayer.addLayer(m);
       markersRef.current.set(s.id, m);
