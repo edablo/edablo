@@ -110,5 +110,17 @@ check("the stored entry itself is not changed", cell["field_7"]["old"][0]["email
 check("a sentence that names a colleague", "@" not in TECH.sentence("applied at 10:00 by jan@example.org.") and TECH.sentence("by nobody") == "by nobody", TECH.sentence("applied at 10:00 by jan@example.org."))
 check("an unreadable user table shows no address either", "@" not in json.dumps(blind.entry({"actor": "jan@example.org"})))
 
+# T2693: the resolve route gives the steps like every other read of a proposal
+from backend import router_ai_package as RP  # noqa: E402
+
+STEP = {"kind": "comment.create", "target": {"notify": [{"login": "jan@example.org", "name": "jan@example.org"}]},
+        "payload": {"body": '<p><span data-mention="jan@example.org">@jan@example.org</span></p>'}}
+RP._require_row = lambda current, pid: None
+RP.ai_proposals._stored = lambda tid, pid: ("applying", {"ops": [STEP]}, {})
+got = RP.resolve_proposal("prp_1", {}, cur("ala@example.org", ["role1"]))
+check("resolve: no address of a colleague", "jan@example.org" not in json.dumps(got) and got["ops"][0]["kind"] == "comment.create", got)
+got = RP.resolve_proposal("prp_1", {}, cur("boss@example.org", ["owner"]))
+check("resolve: the owner gets the step as stored", got["ops"] == [STEP], got)
+
 print("\n%s" % ("FAILED: %s" % FAILS if FAILS else "all passed"))
 sys.exit(1 if FAILS else 0)

@@ -598,14 +598,15 @@ def transition(tenant_id, pid, to, *, by, inverse_ops=None, error=None, reason=N
         inverse_ops = None
     if inverse_ops is not None:
         validate_inverse_ops(inverse_ops)
-    floor = reset = None
-    serialize = False
+    floor, reset, where_from, serialize = None, None, allowed_from, False
     if to == "applying" or inverse_ops is not None:
         from . import proposal_inverse
         probe = probe or proposal_inverse.BaserowProbe(tenant_id, _conn)
         row = _stored(tenant_id, pid)
-        # Absent or in the wrong state: the compare-and-set below answers 404/409.
-        if row and row[0] in allowed_from:
+        # Absent or in the wrong state: the compare-and-set below answers 404/409 (T2693:
+        # it matches only the state read HERE, the one the list is checked for).
+        where_from = [row[0]] if row and row[0] in allowed_from else []
+        if where_from:
             if to == "applying":
                 reset = proposal
                 floor = proposal_inverse.capture_floor(proposal or row[1], probe)
@@ -667,7 +668,7 @@ def transition(tenant_id, pid, to, *, by, inverse_ops=None, error=None, reason=N
         sets.append("error=%s")
         args.append(str(error)[:2000])
     where = ["id=%s", "tenant_id=%s", "status = ANY(%s)"]
-    wargs = [pid, tenant_id, allowed_from]
+    wargs = [pid, tenant_id, where_from]
     if to == "undone" and taken_back:
         where.append(_TAKEN_BACK)
         wargs.append(by)

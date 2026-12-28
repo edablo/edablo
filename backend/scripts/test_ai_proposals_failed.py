@@ -159,7 +159,7 @@ check("failed + inverse_ops writes the inverse_ops column",
 check("...the stored value is the CHECKED descriptor of the first op",
       any(isinstance(a, str) and a.startswith("[") and json.loads(a) == [INV1] for a in args), args)
 check("...and the error still travels", "error=%s" in sql and "step 2 may have completed" in args)
-check("...from applying or applied only", ["applying", "applied"] in args, args)
+check("...from the state that was read", ["applying"] in args, args)
 
 db = use(Db(stored=("applying", DATA, {})))
 bad = raised(lambda: ap.transition("t", "prp_x", "failed", by="u",
@@ -187,11 +187,20 @@ ap.transition("t", "prp_x", "applied", by="u", inverse_ops=[INV1], probe=Probe()
 check("applied is unchanged: inverse_ops set, error cleared",
       "inverse_ops=%s::jsonb" in db.updates()[0][0] and "error=NULL" in db.updates()[0][0])
 
+print("[1b] T2693: the write applies to the state the list was checked against")
+for read in ("proposed", "applied"):
+    db = use(Db(stored=(read, DATA, {}), hit=False, state=("applying", FRESH, "u", False, 0)))
+    bad = raised(lambda: ap.transition("t", "prp_x", "applied", by="u", inverse_ops=[INV1], probe=Probe()),
+                 ap.TransitionError)
+    args = db.updates()[0][1]
+    check("read %r: the write matches no state, whatever the row is by then" % read,
+          [] in args and bool(bad), args)
+
 print("[2] the two ways out of failed are conditional")
 db = use(Db(stored=("failed", DATA, {})))
 ap.transition("t", "prp_x", "applying", by="u", probe=Probe())
 sql, args = db.updates()[0]
-check("applying: from proposed or failed", ["proposed", "failed"] in args, args)
+check("applying: from the state that was read", ["failed"] in args or ["proposed"] in args, args)
 check("applying from failed needs NO backup and NO inverse_ops",
       "(status <> 'failed' OR (backup IS NULL AND NOT (inverse_ops IS NOT NULL AND inverse_ops <> '[]'::jsonb)))" in sql, sql)
 db = use(Db(stored=None))

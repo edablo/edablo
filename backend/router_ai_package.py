@@ -17,6 +17,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from .deps import get_current_user
 from . import ai_proposals, proposal_access, proposal_package, proposal_package_store, proposal_run
 from . import sse as sse_manager
+from .person_keys import People   # T2617
 from .proposal import LiveContext, OpError, validate_proposal_semantic
 from .router_ai_builder import (_login, _preview_url_static, _require, _require_row, _tenant,
                                 _token_id, _with_owner)
@@ -94,6 +95,11 @@ def _field_id_by_name(table_id, name, above=None):
     return int(r[0])
 
 
+def _ops_out(current, ops):
+    """The steps as every other read of a proposal gives them to this caller."""
+    return People(current).proposal({"proposal": {"ops": ops}})["proposal"]["ops"]
+
+
 @router.post("/proposals/{pid}/resolve")
 def resolve_proposal(pid: str, body: dict, current=Depends(get_current_user)):
     """T2519: while a PACKAGE is being applied, the client reports which id a named step
@@ -114,7 +120,7 @@ def resolve_proposal(pid: str, body: dict, current=Depends(get_current_user)):
     if status != "applying":
         raise HTTPException(409, "proposal %s is not being applied (it is %s)" % (pid, status))
     if not proposal_package.is_package(prop):
-        return {"ops": prop.get("ops") or [], "pending": [], "bindings": {}}
+        return {"ops": _ops_out(current, prop.get("ops") or []), "pending": [], "bindings": {}}
     template = proposal_package.template_of(prop)
     known = proposal_package.aliases(template)
     have = {k: int(v) for k, v in (floor.get("bindings") or {}).items()}
@@ -190,7 +196,7 @@ def resolve_proposal(pid: str, body: dict, current=Depends(get_current_user)):
     stored = proposal_package_store.store_resolution(tid, pid, dict(prop, ops=ops, template=template), floor)
     if stored is None:
         raise HTTPException(409, "proposal %s is no longer being applied" % pid)
-    return {"ops": ops, "pending": pending, "bindings": have}
+    return {"ops": _ops_out(current, ops), "pending": pending, "bindings": have}
 
 
 @router.post("/proposals/{pid}/drop")
