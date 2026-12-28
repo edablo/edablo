@@ -27,6 +27,7 @@ from .deps import get_current_user
 from .row_access import require_table_read   # T2443: tenant + widget + reachable, in the one order
 from .permissions import gate_roles as _perm_gate_roles
 from .router_baserow_write import update_row_core
+from .baserow_rows_common import _reject_hidden_write
 from .validate import validate_write
 from .observability.swallow import swallow
 
@@ -214,6 +215,9 @@ def timeline_shift(table_id: str, body: dict, current=Depends(get_current_user))
     if body.get('dryRun'):
         return JSONResponse({'changed': changed, 'dependents': len(plan), 'dryRun': True})
 
+    # T2692: the field gate first, as on every write -- a refusal of validate_write quotes what is stored.
+    _reject_hidden_write(current, pageId, widgetId, tid,
+                         {k for k in (start_key, end_key) if k} | set(root_patch or {}))
     # T2427: the WHOLE plan is validated before the first write. A rule that would
     # refuse the third record (stage transition, date allowance, range) used to
     # surface only after two rows had moved; now nothing moves. validate_write

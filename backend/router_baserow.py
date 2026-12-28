@@ -24,7 +24,7 @@ from fastapi.responses import JSONResponse
 from .deps import get_current_user
 from .person_keys import People   # T2617
 from .table_reach import require_table_reachable   # T1953
-from .schema_lookup import field_catalog, link_meta_many, select_options as _select_options   # T1347
+from .schema_lookup import field_catalog, link_meta_many, masked, select_options as _select_options   # T1347
 from .permissions import is_widget_accessible as _perm_is_widget_accessible, hidden_cols_for_request as _perm_hidden_cols, blocked_cols_for_request as _perm_field_blocked
 from .permissions_fields import masked_link_cols_for_request as _perm_masked_links, mask_link_values as _mask_links   # T2139
 from .tenant_context import require_table_in_tenant
@@ -45,7 +45,7 @@ from .baserow_client import (  # noqa: F401
 )
 from .baserow_rows_common import (  # noqa: F401
     _reject_hidden_write, _strip_blocked_row, _field_title_to_col,
-    _SCALAR_DISPLAY_MODELS, _display_label, _link_display_col, _is_api_request,
+    _SCALAR_DISPLAY_MODELS, _display_label, _link_display_col, chip_label_col, _is_api_request,
 )
 from .row_sort import order_by_sql   # T1841
 
@@ -285,7 +285,7 @@ def get_table_data(
                     # CreatedBy / LastModifiedBy: resolve user ID -> display name
                     if fmodel in ('createdbyfield', 'lastmodifiedbyfield') and sv is not None:
                         sv = user_map.get(sv, sv)
-                    d[name_map.get(col, col)] = sv
+                    d[name_map.get(col, col)] = masked(fmodel, sv)   # T2693
             rows.append(d)
         # Fetch link row fields - Baserow uses database_relation_{lrow_rel_id}
         # Columns: table{tid}model_id (source) and table{rtid}model_id (related)
@@ -310,7 +310,7 @@ def get_table_data(
                 rel_tbl = _sid.rel(lrow_rel_id)   # T1347
                 # T22: chip label column = field_meta displayFieldId (scalar field
                 # on the related table) or the related table's primary as fallback.
-                pfield_col, _ = _link_display_col(cur, rtid, fid, _fm_link)
+                pfield_col = chip_label_col(cur, rtid, _link_display_col(cur, rtid, fid, _fm_link)[0], current)   # T2692
                 # T1156: join the TARGET table and drop trashed rows. The
                 # junction survives a delete (that is what makes Restore work),
                 # so reading it alone served deleted records as ordinary chips --

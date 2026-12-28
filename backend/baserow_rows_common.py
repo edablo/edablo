@@ -512,6 +512,17 @@ def _link_display_col(cur, related_tid, link_fid, fm_fields):
     return (f"field_{pf_id}", False) if pf_id else (None, False)
 
 
+def chip_label_col(cur, related_tid, col, current):
+    """T2692: the column that names a link chip for this caller: `col` when the
+    role may see it, else the primary/first scalar field, else None (the chip
+    then carries no value of the record)."""
+    blocked = _perm_field_blocked(current, related_tid) if col else ()
+    if not col or col not in blocked:
+        return col
+    pf_id, _is_primary = label_field(cur, related_tid, _SCALAR_DISPLAY_MODELS)
+    return f"field_{pf_id}" if pf_id and f"field_{pf_id}" not in blocked else None
+
+
 # T1367: moved here from router_baserow_write, where these were duplicated copies (the row PATCH path and the
 # import/upsert path). Server-side twin of the front's read-only list.
 READONLY_UIDT = {
