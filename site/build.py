@@ -73,7 +73,7 @@ DOCS = "https://docs.edablo.com/"
 URL = "https://edablo.com/"            # the address the page is published at
 SHARE = "img/share.png"                # what a chat or a social network shows next to a link
 SHARE_SIZE = (1200, 630)
-SHARE_ALT = "edablo: your own business tools, without code. Next to it a board of rental bookings with pictures of the machines."
+SHARE_ALT = "edablo: build your company's panel with your own AI. Next to it a board of rental bookings with pictures of the machines."
 THUMB_WIDTH = 560
 FIELD_THUMBS = "img/fields"
 FIELD_WIDTH = 720                      # the cut-outs are read, so they are larger than the widget thumbnails
@@ -102,10 +102,11 @@ EASY_PROVIDERS = [{
     "file": EASY_TRAEFIK,
 }]
 SHOT_FOLDER = "img/shots"
-HERO = "page-nf-attach.png"
+HERO = "ai-page-rentals.png"
 HERO_WIDTHS = (800, 1440)              # the whole screen
+FROM_RIGHT = {"admin-assistant-ask.png": 560}   # the right end of a picture, this wide, instead of its top left
 TILE_WIDTHS = (560, 1120)              # the top left 16:10 of the picture, as the tile shows it
-HERO_SIZES = "(min-width: 1120px) 1080px, calc(100vw - 40px)"
+HERO_SIZES = "(min-width: 1120px) 560px, (min-width: 960px) 50vw, calc(100vw - 40px)"
 TILE_SIZES = "(min-width: 1120px) 492px, (min-width: 640px) calc(50vw - 60px), calc(100vw - 70px)"
 STRIP = 0.2   # a picture lower than 1:5 is a strip that reads as empty at thumbnail size: icon instead
 
@@ -244,7 +245,7 @@ FIELD_TILES = [
 USE_TILES = [
     ("Equipment rental", "What is out, with whom and until when. A calendar for each machine, returns of the day, invoices.", "rental"),
     ("Production", "Orders, parts lists and operations. Everyone sees what can start now and what is waiting.", "production"),
-    ("Service and repairs", "Tickets, devices and visits. The customer signs on the phone, the report is a PDF.", ""),
+    ("Service and repairs", "Tickets, devices and visits. The customer signs on the phone, the report is a PDF.", "service"),
     ("Property management", "Flats and offices, tenants, leases, rent and repairs. See which lease ends next and which rent is late.", "property"),
     ("Clinics and practices", "Appointments by practitioner, reminders and a price list. It plans the day; it does not replace medical records.", "clinic"),
     ("Catering and bakeries", "Orders by delivery day, what to cook or bake tomorrow, and the driver's route.", "kitchen"),
@@ -335,7 +336,7 @@ def shot_plan(picture):
         width, height = unpack(">II", handle.read(24)[16:24])
     if picture == HERO:
         return width, height, list(HERO_WIDTHS)
-    crop = min(width, height * 8 // 5)
+    crop = FROM_RIGHT.get(picture) or min(width, height * 8 // 5)
     return crop, crop * 5 // 8, [w for w in TILE_WIDTHS if w < crop] + ([crop] if crop < TILE_WIDTHS[-1] else [])
 
 
@@ -367,7 +368,8 @@ def write_shots(page):
     for picture in page_shots(page):
         width, height, widths = shot_plan(picture)
         with Image.open(os.path.join(ROOT, "docs/screenshots", picture)) as im:
-            cut = im.convert("RGB").crop((0, 0, width, height))
+            left = im.width - width if picture in FROM_RIGHT else 0
+            cut = im.convert("RGB").crop((left, 0, left + width, height))
             for w in widths:
                 target = os.path.join(SITE, shot_name(picture, w))
                 wanted.add(os.path.basename(target))
@@ -391,6 +393,12 @@ COMPARE_NOTE = ("Airtable, Retool, AppSheet and Power Apps are trademarks of the
                 "edablo is not connected with them. Something out of date? Write to contact@edablo.com.")
 
 
+def read_on(data):
+    """When the sources were read; a row with a "checked" of its own was read on that day."""
+    return f'all read on {data["checked"]}' + "".join(
+        f'; the row "{row["name"]}" on {row["checked"]}' for row in data["rows"] if "checked" in row)
+
+
 def compare_section(data):
     esc = html.escape
     names = data["products"]
@@ -409,7 +417,7 @@ def compare_section(data):
         out.append("      </tr>")
     out += ["      </tbody>", "    </table>", f'    <h3>{esc(FITS_TITLE)}</h3>', '    <ul class="facts">']
     out += [f"      <li><b>{esc(n)}</b>: {esc(why)}</li>" for n, why in data["fits"]]
-    out += ["    </ul>", f'    <p class="note">Sources, all read on {data["checked"]}:']
+    out += ["    </ul>", f'    <p class="note">Sources, {esc(read_on(data))}:']
     for name, links in compare_sources(data):
         out.append(f'      <span class="src"><b>{esc(name)}</b>: ' + ", ".join(
             f'<a {doc}href="{esc(url)}">{esc(label)}</a>' for doc, url, label in links) + ".</span>")
@@ -440,7 +448,7 @@ def compare_markdown(data):
         cells = [f'**{c["big"]}** {c["text"]}' for c in row["cells"]]
         out.append(f'| **{row["name"]}** | ' + " | ".join(cells) + " |")
     out += ["", f"**{FITS_TITLE}**", ""] + [f"- **{n}**: {why}" for n, why in data["fits"]]
-    out += ["", f'Sources, all read on {data["checked"]}: ' + "; ".join(
+    out += ["", f'Sources, {read_on(data)}: ' + "; ".join(
         f"{name}: " + ", ".join(f"[{label}]({url})" for _, url, label in links)
         for name, links in compare_sources(data)) + ".", "", COMPARE_NOTE]
     return "\n".join(out)

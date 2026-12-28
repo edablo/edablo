@@ -198,6 +198,20 @@ long_word = json.loads(json.dumps(base))
 long_word['tables'][0]['fields'].append({'key': 'zz_long', 'name': 'Zz', 'type': 'number', 'prefix': {'en': 'Open: ', 'de': 'Offene Reparaturen: '}})
 ok('a number prefix Baserow would refuse is refused, in any language', any('longer than 10' in p and 'Reparaturen' in p for p in at.validate_template(long_word)), at.validate_template(long_word))
 
+# T2662: a template marked "beta" is offered by the beta panel only, whoever releases to LIVE
+marked = {tid for tid, t, _e in at.load_all() if t and t.get('beta')}
+was_env = os.environ.pop('PANEL_ENV', None)
+for env, shown in ((None, False), ('live', False), ('dev', True)):
+    os.environ.pop('PANEL_ENV', None)
+    if env:
+        os.environ['PANEL_ENV'] = env
+    listed = {c['id'] for c in at.catalog('en')}
+    ok(f'PANEL_ENV={env}: templates marked beta are {"listed" if shown else "not listed"}, the others are', (marked <= listed if shown else not marked & listed) and 'crm' in listed, sorted(marked & listed))
+    ok(f'PANEL_ENV={env}: offered() says the same', at.offered({'beta': True}) is shown and at.offered({}) is True)
+os.environ.pop('PANEL_ENV', None)
+if was_env is not None:
+    os.environ['PANEL_ENV'] = was_env
+
 memory = at.load_app_template('service-memory')
 page = at.preview(memory)['pages'][0]
 raw = str(page)

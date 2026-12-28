@@ -16,6 +16,7 @@ import { DbHealthProvider } from '../context/DbHealthContext';
 import { DrawNearContext } from '../context/DrawNearContext';
 import ProposalPagePreview from '../components/ProposalPagePreview';
 import WidgetErrorBoundary from '../components/WidgetErrorBoundary';
+import Toast from '../components/Toast';
 import { RecordHostStack, RecordFormHost } from '../components/LazyRecordHosts';
 import useEscapeKey from '../hooks/useEscapeKey';
 import SvgIcon from '../components/IconPicker/SvgIcon';
@@ -195,6 +196,7 @@ function OpenDemo({ base }) {
           <RecordHostStack wait={!recordInAddress} widgets={widgetsOf(current?.pageConfig)} />
           <RecordFormHost wait />
         </WidgetErrorBoundary>
+        <Toast />
       </div>
     </StaticAuthProvider>
   );

@@ -27,7 +27,7 @@
 //
 // window.__demoNetwork counts what happened, for the proof: `passed` (static
 // files really fetched), `answered` (kept in the browser), `refused`.
-import { previewRespond, setClosedLayer, closedUnheld } from '../api/previewData';
+import { previewRespond, setClosedLayer, closedUnheld, closedFile } from '../api/previewData';
 
 const API = /^\/api(\/|$)/;      // the panel's API: never a static file, whatever it ends in
 const STATIC = /\.(?:js|mjs|css|json|woff2?|ttf|png|jpe?g|gif|svg|webp|ico|webmanifest|txt|map|pdf|csv)$/i;
@@ -47,13 +47,16 @@ export function templateFileAddress(url, base) {
   return m ? `${base}/files/${m[1]}/${m[2]}` : null;
 }
 
+// T2662: a file the visitor added (a signature, a photo): its copy in the tab's memory.
+const keptFileAddress = (url) => (/^\/api\/(file|thumbnail)$/.test(url.pathname) && closedFile(url.searchParams.get('name'))?.url) || null;
+
 // What an element may be given as its address: the value itself, the static
 // copy of a template picture, or '' for an API address nothing here can answer.
 export function elementAddress(value, here, base) {
   let url;
   try { url = new URL(String(value), here.href); } catch { return value; }
   if (url.origin !== here.origin || !API.test(url.pathname)) return value;
-  return templateFileAddress(url, base) || '';
+  return templateFileAddress(url, base) || keptFileAddress(url) || '';
 }
 
 const ADDRESS_ATTRS = ['src', 'href', 'data', 'poster'];
@@ -89,6 +92,8 @@ function closeOpen(win, log, base) {
     let url;
     try { url = new URL(String(address), win.location.href); } catch { return null; }
     if (url.origin !== win.location.origin || !API.test(url.pathname)) return realOpen ? realOpen(address, ...rest) : null;
+    const kept = keptFileAddress(url);
+    if (kept) return realOpen ? realOpen(kept, ...rest) : null;
     const copy = templateFileAddress(url, base);
     if (!copy) { log.refused.push(`OPEN ${url.pathname}`); return null; }
     log.passed.push(copy);
@@ -120,6 +125,8 @@ export function installClosedNetwork(win = window) {
     }
     const copy = method === 'GET' && url.origin === win.location.origin ? templateFileAddress(url, base) : null;
     if (copy) { log.passed.push(copy); return realFetch(copy); }
+    const kept = method === 'GET' && keptFileAddress(url) ? closedFile(url.searchParams.get('name')) : null;
+    if (kept) { log.answered.push('GET kept file'); return Promise.resolve(new Response(kept.blob, { status: 200 })); }
     if (isStaticRequest(url, method, win.location)) { log.passed.push(url.pathname); return realFetch(input, init); }
     if (url.origin !== win.location.origin) {
       log.refused.push(url.href);

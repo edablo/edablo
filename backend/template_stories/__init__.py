@@ -16,9 +16,9 @@
 import datetime
 import functools
 
-from . import clinic, kitchen, production, property as property_story, rental, retreat
+from . import clinic, kitchen, production, property as property_story, rental, retreat, service
 
-STORIES = {'clinic': clinic.rows, 'kitchen': kitchen.rows, 'production': production.rows, 'property': property_story.rows, 'rental': rental.rows, 'retreat': retreat.rows}
+STORIES = {'clinic': clinic.rows, 'kitchen': kitchen.rows, 'production': production.rows, 'property': property_story.rows, 'rental': rental.rows, 'retreat': retreat.rows, 'service': service.rows}
 
 
 @functools.lru_cache(maxsize=8)

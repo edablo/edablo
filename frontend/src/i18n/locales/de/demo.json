@@ -1,6 +1,7 @@
 {
   "loading": "Demo wird geladen…",
   "loadFailed": "Die Demo konnte nicht geladen werden. Laden Sie die Seite neu, um es erneut zu versuchen.",
+  "noPdf": "Diese Demo kann kein PDF erstellen, denn das macht der edablo-Server. In Ihrem eigenen Panel erstellt dieser Knopf ein PDF von dem, was Sie sehen.",
   "bar": {
     "note": "Dies ist eine Demo. Ihre Änderungen bleiben in diesem Browser und verschwinden, wenn Sie die Seite neu laden.",
     "noteShort": "Demo: Änderungen gehen beim Neuladen verloren.",

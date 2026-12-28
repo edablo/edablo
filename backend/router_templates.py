@@ -245,7 +245,7 @@ def _page_cards(lang):
     exactly the empty page this feature exists to replace."""
     owners = {}                       # page template id -> [(app id, page index, app category)]
     for _tid, tpl, err in app_templates.load_all():
-        if tpl is None or err:
+        if tpl is None or err or not app_templates.offered(tpl):
             continue
         for i, pg in enumerate(tpl.get('pages') or []):
             if pg.get('template'):
@@ -293,7 +293,7 @@ def template_preview(kind: str, id: str, lang: str = 'en', user=Depends(require_
     elif kind != 'app':
         raise HTTPException(status_code=400, detail='kind must be "app" or "page"')
     tpl = app_templates.load_app_template(id)
-    if not tpl:
+    if not tpl or not app_templates.offered(tpl):
         raise HTTPException(status_code=404, detail='Template not found')
     try:
         out = app_templates.preview(tpl, lang=lang, me=_me(user))
@@ -328,7 +328,7 @@ def apply_app_template(template_id: str, request: Request, body: dict = None, us
     guard_table_create(user)
     body = body or {}
     tpl = app_templates.load_app_template(template_id)
-    if not tpl:
+    if not tpl or not app_templates.offered(tpl):
         raise HTTPException(status_code=404, detail='Template not found')
     problems = app_templates.validate_template(tpl)
     if problems:

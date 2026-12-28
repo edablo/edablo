@@ -67,6 +67,20 @@ const statusIs = (v) => JSON.stringify({ logicalOperator: 'and', conditions: [{ 
     ok(`closed, no data: ${p} is answered empty, not sent`, r && r.status === 200 && typeof r.json === 'object', r);
   }
   ok('closed: a write to something outside the data is answered, not sent', (await call('/api/comments', 'POST', { a: 1 })).status === 200);
+  P.setClosedWords({ noPdf: 'no server here' });
+  const form = new globalThis.FormData(); form.append('file', new Blob(['ink'], { type: 'image/png' }), 'signature.png');
+  const up = await (await P.previewRespond('/api/upload-file?table=1', { method: 'POST', body: form })).json();
+  ok('closed: an added file stays in the tab and is found by its name', /^demofile-\d+\.png$/.test(up.name) && up.is_image && up.visible_name === 'signature.png' && (await P.closedFile(up.name).blob.text()) === 'ink', up);
+  ok('...a name nobody added is not found', P.closedFile('demofile-99.png') === null);
+  const page = await call('/api/pdf/page', 'POST', { pageId: 'p' });
+  ok('closed: a PDF is refused with words, not answered with an empty file', page.status === 422 && page.json.detail === 'no server here', page);
+  const printed = payload(); printed.tables[0].rows[0].Report = [{ name: 'tplfile.x.print-report-en.pdf' }]; printed.tables[0].rows[1].Report = [{ name: 'tplfile.x.drawing.pdf' }];
+  P.setPreviewData(printed, { writable: true });
+  const asked = []; const wasFetch = globalThis.fetch; globalThis.fetch = (u) => { asked.push(u); return Promise.resolve(new Response('%PDF')); };
+  const [has, other] = [printed.tables[0].rows[0].id, printed.tables[0].rows[1].id];
+  ok('closed: a record that brings its printout gets that file', (await P.previewRespond('/api/pdf/record', { method: 'POST', body: JSON.stringify({ tableId: T1, rowId: has }) })).status === 200 && asked.join() === '/api/file?name=tplfile.x.print-report-en.pdf', asked);
+  ok('...another PDF of a record is not taken for its printout', (await call('/api/pdf/record', 'POST', { tableId: T1, rowId: other })).status === 422 && asked.length === 1);
+  globalThis.fetch = wasFetch;
   P.setPreviewData(payload(), { writable: true });
   const mixed = await call('/api/widget-aggregate/batch', 'POST', { queries: [{ tableId: T1, aggregation: 'count_records' }, { tableId: 77, aggregation: 'count_records' }] });
   ok('closed: a batch naming a real table is not sent either', mixed.status === 200 && mixed.json.results[0].value === 3, mixed);

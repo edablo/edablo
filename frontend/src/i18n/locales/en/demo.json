@@ -1,6 +1,7 @@
 {
   "loading": "Loading the demo…",
   "loadFailed": "The demo could not be loaded. Reload the page to try again.",
+  "noPdf": "This demo cannot make a PDF: the edablo server prints it. In your own panel this button makes the PDF of what you see.",
   "bar": {
     "note": "This is a demo. Your changes stay in this browser and disappear when you reload the page.",
     "noteShort": "Demo: changes are gone after a reload.",

@@ -1,6 +1,7 @@
 {
   "loading": "Wczytywanie demo…",
   "loadFailed": "Nie udało się wczytać demo. Odśwież stronę, aby spróbować ponownie.",
+  "noPdf": "To demo nie zrobi pliku PDF, bo drukuje go serwer edablo. W Twoim panelu ten przycisk zrobi PDF z tego, co widzisz.",
   "bar": {
     "note": "To jest demo. Twoje zmiany zostają w tej przeglądarce i znikają po odświeżeniu strony.",
     "noteShort": "Demo: zmiany znikają po odświeżeniu.",

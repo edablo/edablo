@@ -1,6 +1,7 @@
 {
   "loading": "Cargando la demo…",
   "loadFailed": "No se pudo cargar la demo. Recargue la página para intentarlo de nuevo.",
+  "noPdf": "Esta demo no puede crear un PDF, porque lo hace el servidor de edablo. En su propio panel, este botón crea el PDF de lo que ve.",
   "bar": {
     "note": "Esto es una demo. Sus cambios se quedan en este navegador y desaparecen al recargar la página.",
     "noteShort": "Demo: los cambios se pierden al recargar.",

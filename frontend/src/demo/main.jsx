@@ -18,9 +18,11 @@ import DemoApp from './DemoApp';
 import { demoBase, pickLang } from './demoData';
 import { loadRun, loadRunOnFirstSign } from './loadRun';
 import { WORDS } from './words';
+import { setClosedWords } from '../api/previewData';
 
 const base = demoBase();
 const lang = pickLang();
+setClosedWords(WORDS[lang].demo);
 
 // A visitor has never chosen a theme here: follow the device, light or dark.
 if (!readRaw('edablo_theme')) writeRaw('edablo_theme', 'system');

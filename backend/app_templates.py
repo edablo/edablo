@@ -23,6 +23,7 @@
 # still ACCEPTS a plain string (an export starts that way); missing_translations()
 # is the completeness rule, and load_all() reports a shipped file that breaks it.
 #   id, label, description, category, icon
+#   beta: true = offered by the beta panel only (T2662), while it waits for its pictures
 #   tables: [{key, name, primary: {key, name},
 #             fields: [{key, name, type, ...}],        # see FIELD_TYPES
 #             rows:   [{<fieldKey>: value}]}]          # sample rows, optional
@@ -104,6 +105,12 @@ def load_app_template(template_id):
         return None
     with open(path, encoding='utf-8') as f:
         return stories.with_rows(json.load(f))
+
+
+def offered(tpl):
+    """A template marked "beta" is still being finished: only the beta panel (PANEL_ENV=dev)
+    lists, previews and installs it. A LIVE release by anybody carries the file along."""
+    return not tpl.get('beta') or os.environ.get('PANEL_ENV') == 'dev'
 
 
 def load_all():
@@ -597,7 +604,7 @@ def catalog(lang='en'):
                         'category': 'other', 'icon': None, 'broken': err or 'unreadable',
                         'creates': {'tables': 0, 'pages': 0, 'sampleRows': 0},
                         'tableNames': [], 'pageNames': [], 'pageTemplates': []})
-        else:
+        elif offered(tpl):
             out.append(card(tpl, lang))
     return out
 
