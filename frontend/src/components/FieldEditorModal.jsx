@@ -28,6 +28,7 @@ import { registerFieldDeleteUndo } from '../state/schemaUndo';
 import { undoStore } from '../state/undoStore';   // T1045 S4: toast Undo == Ctrl+Z   // T1045: delete is undoable
 import { fieldEditorOpened, fieldEditorClosed } from '../state/schemaSaveStatus';   // T194: open-editor guard
 import Spinner from './Spinner';
+import { DEFAULT_NUMBER_SEPARATOR } from '../utils/numberFormat';
 import SaveImpactWarning from './fieldEditor/SaveImpactWarning';
 import { ACCENT, Z } from '../constants';
 import { X } from 'lucide-react';
@@ -122,7 +123,7 @@ export default function FieldEditorModal({ tableId, fieldId = null, onClose, onS
   const [aggAiNote,    setAggAiNote]    = useState('');
 
   // S1b — extra type-specific options (Baserow option parity)
-  const [numSeparator,      setNumSeparator]      = useState('');            // number thousands separator
+  const [numSeparator,      setNumSeparator]      = useState(isEdit ? '' : DEFAULT_NUMBER_SEPARATOR);   // T2660: only a NEW field; a text column turned into numbers is often codes or years
   const [numPrefix,         setNumPrefix]          = useState('');            // number prefix (e.g. $)
   const [numSuffix,         setNumSuffix]          = useState('');            // number suffix (e.g. %)
   const [,                  setRatingColor]        = useState('dark-orange'); // rating field colour (legacy — native style ignored by panel renderer)

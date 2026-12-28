@@ -7,6 +7,13 @@ something when updating, MINOR adds features, PATCH fixes things.
 
 ## [Unreleased]
 
+### Changed
+
+- **A new number field shows a space between thousands** (1 234,50). Before, it started without a sign. A new
+  rollup or count with a condition does the same. Fields you already have do not change, and **Number format** in the field window offers the other ways, also none.
+  Columns that an Excel import creates get the space when the numbers have decimals; whole numbers
+  stay plain, because they are often years or codes.
+
 ## [1.2.0] - 2026-12-28
 
 ### Added

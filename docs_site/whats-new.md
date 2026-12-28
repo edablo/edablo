@@ -10,7 +10,11 @@ The bigger news about edablo. Every change, small fixes too, is in the [Changelo
 
 You say in your own words what the text on a record card should say, and AI writes it with the fields, the conditions and the functions. You see the result for the record you have open before anything changes, and you accept it or discard it. AI also changes a text that is already there and explains what a text shows: [Let AI write the text](../docs/manual/en/record-card/text.md#let-ai-write-the-text).
 
+[film:text-ai]
+
 Restoring a copy of your company is three numbered steps now: the copy, the key file, then Check and continue. A wrong kind of file is named at once, and nothing you have is overwritten: [My copy](../docs/manual/en/administration/my-copy.md).
+
+[film:my-copy]
 
 You can start edablo on your own server without a terminal, in two steps in the browser: [Your own server, without a terminal](../docs/manual/en/own-server.md).
 

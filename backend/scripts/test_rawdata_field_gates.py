@@ -27,7 +27,7 @@ R._require_schema_edit = lambda u: None
 R.require_table_in_tenant = lambda t, ten: (_ for _ in ()).throw(HTTPException(404, 'Table not found')) if int(t) == 99 else None
 R._require_field_in_table = lambda f, t: None
 R.set_undo_session = lambda s: None
-R.require_table_for_schema_edit = lambda t, ten, f=None: None
+R.require_table_for_schema_edit = lambda t, ten, f=None, **k: None
 R.guard_field_update = lambda *a, **k: None
 R.guard_field_delete = lambda *a, **k: None
 R._br_j = br
