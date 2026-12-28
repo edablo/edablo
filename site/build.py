@@ -159,6 +159,9 @@ def registry_entry(src, wtype):
 # The data widget is only the frame its views stand in. A visitor looks for a calendar or a kanban,
 # so the page shows the views and leaves the frame out (the maintainer 2026-12-28, T2685).
 FRAME = "data"
+# Widgets whose own picture is one line of text get a picture made for their tile
+# (backend/scripts/screenshots/recipes/site.cjs, T2689) instead of an icon.
+TILE_PICTURES = {"widget:text": "tile-text.png", "widget:section_header": "tile-section-header.png"}
 
 
 def view_types():
@@ -199,7 +202,7 @@ def widgets():
     chapters = manual_chapters()
 
     def tile(key, name, icon=""):
-        pictures = [p for p in shots.get(key) or [] if not is_strip(p)]
+        pictures = [TILE_PICTURES[key]] if key in TILE_PICTURES else [p for p in shots.get(key) or [] if not is_strip(p)]
         return {"type": key, "name": name, "icon": icon,
                 "picture": pictures[0] if pictures else None, "chapter": chapters.get(key)}
     out = [tile("widget:" + wtype, *registry_entry(reg, wtype)) for wtype in widget_keys() if wtype != FRAME]

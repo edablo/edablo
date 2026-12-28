@@ -1,7 +1,7 @@
 <!-- covers: widget:text -->
 # Text
 
-The Text widget shows a fixed heading or explanation on a page. It does not need a table.
+The Text widget shows a heading or an explanation. On a page the words are fixed. On a [record card](../record-card/text.md) the text can change with the record: it takes in values of its fields, functions and conditions.
 
 ![Text block that introduces a dashboard](../../../screenshots/widget-text.png)
 
@@ -38,4 +38,6 @@ Details of these settings are in [widgets](../designer/widgets.md).
 
 - Point at the text to see the copy button.
 - If you give the widget a fixed height, long text scrolls.
-- The text is the same for everybody and does not read data. To show a value from a record, use a [field on a card](../record-card/field.md).
+- On a page the text is the same for everybody and does not read data. To show values that change, put the Text on a record card: "Booked for {{Customer}} until {{To}}". See [Text on a record card](../record-card/text.md).
+
+![Above: what you type. Below: what the card shows for one booking](../../../screenshots/tile-text.png)

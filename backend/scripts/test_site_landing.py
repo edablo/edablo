@@ -37,7 +37,7 @@ check("no name stands there twice", sorted({n for n in names if names.count(n) >
 check("Calendar and Kanban are tiles of their own", {"view:calendar", "view:kanban"} <= set(types), True)
 check("the views come right after Table",
       types[0] == "widget:table" and [t.startswith("view:") for t in types[1:]] == sorted((t.startswith("view:") for t in types[1:]), reverse=True), True)
-check("no view without a picture", [w["type"] for w in items if w["type"].startswith("view:") and not w["picture"]], [])
+check("no tile without a picture (T2689)", [w["type"] for w in items if not w["picture"]], [])
 check("no widget without a manual chapter", [w["type"] for w in items if not w["chapter"]], [])
 with open(build.PAGE, encoding="utf-8") as handle:
     page = handle.read()

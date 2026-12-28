@@ -4,6 +4,16 @@ The bigger news about edablo. Every change, small fixes too, is in the [Changelo
 
 **Want updates?** On [GitHub](https://github.com/edablo/edablo) choose **Watch > Custom > Releases**, and GitHub sends you an e-mail about every new version. Or follow us on [YouTube](https://www.youtube.com/@edablo-app).
 
+## edablo 1.3
+
+**Version 1.3.0 · 2026-12-28**
+
+Four templates come as complete small applications with sample data: Service and repairs, Warehouse and trade, Construction and installation, Agency and projects. You can click through each of them in the [demo](https://edablo.com/demo/) without signing in.
+
+The quick actions of lists, galleries, boards and trees can stay on every card as buttons, on a phone too.
+
+We also went through the whole code twice, looking for security gaps, and closed what we found. If you run edablo on your own server, please update: [Changelog](../CHANGELOG.md).
+
 ## edablo 1.2
 
 **Version 1.2.0 · 2026-12-28**

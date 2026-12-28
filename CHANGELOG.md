@@ -7,6 +7,8 @@ something when updating, MINOR adds features, PATCH fixes things.
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-28
+
 ### Added
 
 - **The template Warehouse and trade** replaces the simple warehouse template: 16 pages for a firm that buys, stores
@@ -56,12 +58,22 @@ something when updating, MINOR adds features, PATCH fixes things.
 
 ### Fixed
 
+- An e-mail field takes up to 320 characters, and a title or file name built from a template up to 1000. Signing out when you are already signed out records nothing.
+- **Settings that name a table or a column are checked more closely.** **What this role sees** lists the tables of your
+  workspace only, and saving a rollup with a condition or converting a column keeps the columns that are protected
+  elsewhere, with a message that says why.
 - **A stat tile with the filter "current user" on a link to the People table counts only that person's records**,
   the same as the table beside it. Before, it counted everybody's. The same holds for the filter of one pivot
   value and for the filter of a linked field in a chart, a pivot and a tree.
 - **"Not the current user" on a link to the People table shows everybody else's records**, with the ones where
   the link is empty. Before, it showed the person's own. The window that picks a linked record now also follows
   an option filter with "current user"; before, it offered every record. Row visibility rules did not change.
+
+### Security
+
+- **We recommend this update to everybody who runs edablo on their own server.** After two reviews of the whole code
+  we closed several gaps in the checks of input, links, invitations and settings. The entries above say what changes
+  for you. We know of no case in which one of them was used. Update as usual: README, section 6.
 
 ## [1.2.0] - 2026-12-28
 
