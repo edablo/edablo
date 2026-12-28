@@ -82,6 +82,31 @@ const _json = (data, status = 200) => new Response(JSON.stringify(data), {
 });
 const READ_ONLY = () => _json({ detail: 'This is a preview on sample data - nothing here can be changed.' }, 403);
 
+let _noPdf = 'PDF';
+/** What the demo page says when a PDF is asked for: a server prints it, and there is none here. */
+export function setClosedWords({ noPdf }) { _noPdf = noPdf || _noPdf; }
+
+// T2662: a file the visitor adds (a signature, a photo) stays in this tab's memory.
+// The answer has the shape of POST /api/upload-file; closedFile() finds it by its name.
+const _files = new Map();
+export const closedFile = (name) => _files.get(String(name)) || null;
+function _keepFile(form) {
+  const file = form.get('file');
+  if (!file || typeof file === 'string') return _json({ detail: 'No file' }, 422);
+  const ext = (/\.[a-z0-9]{1,8}$/i.exec(file.name || '') || [''])[0].toLowerCase();
+  const name = `demofile-${_files.size + 1}${ext}`;
+  _files.set(name, { blob: file, url: URL.createObjectURL(file) });
+  return _json({ name, visible_name: file.name || name, original_name: file.name || name, size: file.size, mime_type: file.type || '', is_image: /^image\//.test(file.type || ''), uploaded_at: new Date().toISOString() });
+}
+// The printout of a record: a template may bring one as a file of that record, named
+// print-<...>.pdf. For every other record the page says why there is none.
+function _closedPdf(path, body) {
+  const table = path === '/api/pdf/record' && body && _tables && _tables[String(body.tableId)];
+  const row = table && table.rows.find(r => Number(r.id) === Number(body.rowId));
+  const file = row && Object.values(row).flatMap(v => (Array.isArray(v) ? v : [])).find(f => /^tplfile\.[a-z0-9_-]+\.print-[a-z0-9-]+\.pdf$/.test((f && f.name) || ''));
+  return file ? fetch(`/api/file?name=${file.name}`) : _json({ detail: _noPdf }, 422);
+}
+
 // A filter the preview cannot count (previewFilters.PreviewUncountable) becomes
 // an error ANSWER, never a number: 422 with the reason as `detail`.
 const _guard = (fn) => {
@@ -361,6 +386,11 @@ function _submitForm(table, body) {
  *  request belongs to the preview, else null. `realFetch` sends the part of a
  *  mixed stat batch that belongs to the real page under the gallery. */
 export function previewRespond(path, options = {}, realFetch = null) {
+  if (_closed && options.method === 'POST') {          // T2662: what a server does with files, sample data or not
+    const route = String(path).split('?')[0];
+    if (route === '/api/upload-file' && options.body instanceof FormData) return Promise.resolve(_keepFile(options.body));
+    if (/^\/api\/pdf\//.test(route)) return Promise.resolve(_closedPdf(route, typeof options.body === 'string' ? _parse(options.body) : null));
+  }
   if (!_tables) return _closed ? _closedAnswer(options.method, path) : null;
   const method = String(options.method || 'GET').toUpperCase();
   let url;
