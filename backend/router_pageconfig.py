@@ -154,6 +154,9 @@ def get_page_config(page_id: str, request: Request, draft: int = 0, user=Depends
     if not unrestricted(user):
         from .page_role_strip import strip_blocked_pieces
         cfg = strip_blocked_pieces(cfg, _perm_gate_roles(user))
+    if not can_design(user):   # T2693
+        from .page_role_strip import trim_buttons
+        cfg = trim_buttons(cfg, user)
     # T137 S3: stamp per-tenant file tokens onto config-stored images
     # (Image widget fileName). Never persisted -- save strips them.
     try:

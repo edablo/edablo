@@ -67,7 +67,8 @@ def get_record_layouts(table_id: str, draft: int = 0, user=Depends(require_auth)
     # from the canvas of the person doing the restricting (and View-As is a
     # designer-side preview, so it keeps working off the full payload).
     if not can_design(user):
-        cfg = strip_record_layouts_for_role(cfg, user)
+        from .page_role_strip import trim_buttons
+        cfg = trim_buttons(strip_record_layouts_for_role(cfg, user), user)   # T2693
     return JSONResponse(cfg)
 
 

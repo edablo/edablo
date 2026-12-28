@@ -22,6 +22,35 @@ def _section_perms(sec):
     return {"visibleTo": hdr.get("visibleTo"), "ownerOnly": bool(hdr.get("ownerOnly"))}
 
 
+# T2693: a button list is served as the runtime draws it. The press route takes ids
+# and reads the rest from the stored file, so the browser needs only these two.
+_BUTTON_LISTS = ("buttons", "recordButtons")
+_ACTION_DRAWN = ("kind", "scope")
+
+
+def trim_buttons(cfg, current):
+    """Mutates and returns cfg (a page or record layouts) for a caller who may not
+    design: only the buttons they may press, each action cut to what is drawn."""
+    from .permissions import button_pressable
+    todo = [cfg]
+    while todo:
+        node = todo.pop()
+        if isinstance(node, list):
+            todo.extend(node)
+            continue
+        if not isinstance(node, dict):
+            continue
+        for key, val in node.items():
+            if key in _BUTTON_LISTS and isinstance(val, list):
+                val = node[key] = [b for b in val if not isinstance(b, dict) or button_pressable(b, current)]
+                for b in val:
+                    if isinstance(b, dict) and "action" in b:
+                        act = b["action"] if isinstance(b["action"], dict) else {}
+                        b["action"] = {k: act[k] for k in _ACTION_DRAWN if k in act}
+            todo.append(val)
+    return cfg
+
+
 def strip_blocked_pieces(cfg, roles):
     """Mutates and returns cfg. Raises 403 when every view of the page is shut."""
     if not isinstance(cfg, dict) or not is_v3(cfg):
