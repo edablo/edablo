@@ -100,8 +100,9 @@ class People:
         return {k: self._cells(x) for k, x in v.items()} if isinstance(v, dict) else v
 
     def sentence(self, said):
-        """A sentence of ours that names somebody ("applied by ..."): the name instead."""
-        return said if self.open else _ADDRESS.sub(lambda m: str(self.label(m.group(0))), str(said))
+        """A sentence of ours that names somebody ("applied by ..."): the name instead.
+        Always a string: a caller may pass the exception itself, and it goes into a JSON answer."""
+        return str(said) if self.open else _ADDRESS.sub(lambda m: str(self.label(m.group(0))), str(said))
 
     def body(self, text):
         """A comment body with neutral keys in its mentions."""
