@@ -122,6 +122,16 @@ ok("log out everywhere: one alert per account per hour",
 sa.tenant_created("newco", "boss@example.org", by="jan@example.org", subdomain="newco")
 ok("new tenant alert", len(sent) == 2 and "newco" in sent[1] and "boss@example.org" in sent[1], sent)
 
+real_mode = sa.is_self_hosted
+for self_hosted, mine, other in ((False, ("utworzono nowy tenant", "Wlasciciel: b@example.org", "Utworzyl: o@example.org"), "Owner:"),
+                                 (True, ("a new tenant was created", "Owner: b@example.org", "Created by: o@example.org"), "Wlasciciel:")):
+    reset()
+    sa.is_self_hosted = lambda v=self_hosted: v
+    sa.tenant_created("newco", "b@example.org", by="o@example.org", subdomain="newco")
+    ok("new tenant alert speaks one language (%s)" % ("English" if self_hosted else "Polish"),
+       len(sent) == 1 and all(m in sent[0] for m in mine) and other not in sent[0], sent)
+sa.is_self_hosted = real_mode
+
 # ── kill switch ──────────────────────────────────────────────────────────────
 reset()
 os.environ["SECURITY_ALERTS"] = "0"

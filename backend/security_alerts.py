@@ -323,10 +323,13 @@ def twofa_off(tenant, login, ip=None, by=None):
     login = (login or "").strip()
     return alert(
         "2fa_disabled", "%s:%s" % (tenant, login.lower()),
-        "two-factor sign-in was switched off",
-        ["Account: %s" % login, "Reset by: %s" % by if by else None, "IP address: %s" % ip],
+        _t("wylaczono logowanie dwuetapowe", "two-factor sign-in was switched off"),
+        [_t("Konto: %s", "Account: %s") % login,
+         _t("Zresetowal: %s", "Reset by: %s") % by if by else None,
+         _t("Adres IP: %s", "IP address: %s") % ip],
         tenant=tenant,
-        hint="if the owner of the account did not do this, end its sessions and reset its password.")
+        hint=_t("jesli to nie wlasciciel konta, zakoncz jego sesje i zresetuj haslo.",
+                "if the owner of the account did not do this, end its sessions and reset its password."))
 
 
 # ── (d) log out everywhere ───────────────────────────────────────────────────
@@ -350,9 +353,10 @@ def logout_everywhere(tenant, login, ip=None, revoked=None):
 def tenant_created(slug, owner_email, by=None, subdomain=None):
     return alert(
         "tenant_created", str(slug),
-        "utworzono nowy tenant",
-        ["Nowy tenant: %s%s" % (slug, " (subdomena %s)" % subdomain if subdomain else ""),
-         "Wlasciciel: %s" % owner_email,
-         "Utworzyl: %s" % (by or "?")],
+        _t("utworzono nowy tenant", "a new tenant was created"),
+        [_t("Nowy tenant: %s%s", "New tenant: %s%s") % (slug, _t(" (subdomena %s)", " (subdomain %s)") % subdomain if subdomain else ""),
+         _t("Wlasciciel: %s", "Owner: %s") % owner_email,
+         _t("Utworzyl: %s", "Created by: %s") % (by or "?")],
         tenant=slug,
-        hint="czy ten workspace byl zamowiony. Nieznany = zawies go w rejestrze tenantow.")
+        hint=_t("czy ten workspace byl zamowiony. Nieznany = zawies go w rejestrze tenantow.",
+                "was this workspace ordered? If nobody knows it, suspend it in the tenant registry."))
