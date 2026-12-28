@@ -11,12 +11,12 @@ import os
 import re
 import sys
 from collections import Counter, defaultdict
-from concurrent.futures import ProcessPoolExecutor
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 from backend import app_templates as at  # noqa: E402
 from backend import template_compute as tc  # noqa: E402
 from backend.template_stories import clinic  # noqa: E402
+from backend.scripts.story_pool import story_pool  # noqa: E402
 
 START = dt.date(2026, 12, 25)
 REL = re.compile(r'@today([+-]\d+)?(?:T(\d\d):(\d\d))?\Z')
@@ -113,40 +113,41 @@ def stretch(span):
     return [check(START + dt.timedelta(days=n)) for n in range(*span)], problems, first
 
 
-args = argparse.ArgumentParser()
-args.add_argument('--days', type=int, default=400)
-days = args.parse_args().days
-workers = min(4, os.cpu_count() or 1)
-step = -(-days // workers)
-sizes = []
-with ProcessPoolExecutor(workers) as pool:
-    for size, bad, where in pool.map(stretch, [(a, min(days, a + step)) for a in range(0, days, step)]):
-        sizes += size
-        problems.update(bad)
-        for k, v in where.items():
-            first.setdefault(k, v)
-print(f'{days} days from {START}: {min(sizes)} to {max(sizes)} rows, {len(problems)} rule(s) broken')
+if __name__ == '__main__':
+    args = argparse.ArgumentParser()
+    args.add_argument('--days', type=int, default=400)
+    days = args.parse_args().days
+    workers = min(4, os.cpu_count() or 1)
+    step = -(-days // workers)
+    sizes = []
+    with story_pool(workers) as pool:
+        for size, bad, where in pool.map(stretch, [(a, min(days, a + step)) for a in range(0, days, step)]):
+            sizes += size
+            problems.update(bad)
+            for k, v in where.items():
+                first.setdefault(k, v)
+    print(f'{days} days from {START}: {min(sizes)} to {max(sizes)} rows, {len(problems)} rule(s) broken')
 
-# the installed app counts what the story counts
-tpl = next(t for tid, t, _e in at.load_all() if tid == 'clinic')
-err = at.validate_template(tpl)
-need(not err, 'the template is valid', START, err[:3])
-if not err:
-    index, raw = at._field_index(tpl), clinic.rows(START)
-    resolved = {tk: [{k: v if isinstance(v, list) else at.resolve_scalar(v, 'en', START, {}, at.LOCAL) for k, v in row.items()}
-                     for row in table] for tk, table in raw.items()}
-    got = tc.evaluate(index, resolved, START, lambda o: o['label']['en'])
-    done = [a for a in raw['appointments'] if a['status'] == 'done']
-    need(sum(x['value'] for x in got['appointments']) == sum(a['price'] for a in done), 'value of the visits', START)
-    need(sum(x['balance'] for x in got['patients']) == sum(i['amount'] for i in raw['invoices'] if i['status'] != 'paid'), 'open balances', START)
-    need(sum(x['visits_today'] for x in got['rooms']) == sum(offset(a['start']) == 0 for a in raw['appointments']), 'visits today by room', START)
-    need([x['stock'] for x in got['supplies']] == [s[7] for s in clinic.SUPPLIES], 'stock on the card', START)
-    need(Counter(x['state'] for x in got['supplies']) == {'OK': 20, 'Low': 3, 'Out': 1}, 'states of the supplies', START,
-         Counter(x['state'] for x in got['supplies']))
-    need(all(40 <= x['chair_use'] <= 100 for x in got['months']), 'chair use', START, [x['chair_use'] for x in got['months']])
-    need(max(x['missed_count'] for x in got['patients']) == 2, 'missed visits on the card', START)
+    # the installed app counts what the story counts
+    tpl = next(t for tid, t, _e in at.load_all() if tid == 'clinic')
+    err = at.validate_template(tpl)
+    need(not err, 'the template is valid', START, err[:3])
+    if not err:
+        index, raw = at._field_index(tpl), clinic.rows(START)
+        resolved = {tk: [{k: v if isinstance(v, list) else at.resolve_scalar(v, 'en', START, {}, at.LOCAL) for k, v in row.items()}
+                         for row in table] for tk, table in raw.items()}
+        got = tc.evaluate(index, resolved, START, lambda o: o['label']['en'])
+        done = [a for a in raw['appointments'] if a['status'] == 'done']
+        need(sum(x['value'] for x in got['appointments']) == sum(a['price'] for a in done), 'value of the visits', START)
+        need(sum(x['balance'] for x in got['patients']) == sum(i['amount'] for i in raw['invoices'] if i['status'] != 'paid'), 'open balances', START)
+        need(sum(x['visits_today'] for x in got['rooms']) == sum(offset(a['start']) == 0 for a in raw['appointments']), 'visits today by room', START)
+        need([x['stock'] for x in got['supplies']] == [s[7] for s in clinic.SUPPLIES], 'stock on the card', START)
+        need(Counter(x['state'] for x in got['supplies']) == {'OK': 20, 'Low': 3, 'Out': 1}, 'states of the supplies', START,
+             Counter(x['state'] for x in got['supplies']))
+        need(all(40 <= x['chair_use'] <= 100 for x in got['months']), 'chair use', START, [x['chair_use'] for x in got['months']])
+        need(max(x['missed_count'] for x in got['patients']) == 2, 'missed visits on the card', START)
 
-for what, n in problems.most_common():
-    print(f'FAIL {what} ({n}x), first {first[what]}')
-print('FAILED' if problems else 'OK')
-sys.exit(1 if problems else 0)
+    for what, n in problems.most_common():
+        print(f'FAIL {what} ({n}x), first {first[what]}')
+    print('FAILED' if problems else 'OK')
+    sys.exit(1 if problems else 0)

@@ -13,13 +13,13 @@ import os
 import re
 import sys
 from collections import Counter, defaultdict
-from concurrent.futures import ProcessPoolExecutor
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 from backend import app_templates as at  # noqa: E402
 from backend import template_compute as tc  # noqa: E402
 from backend.scripts import demo_rental_story as story  # noqa: E402
 from backend.template_stories import rental  # noqa: E402
+from backend.scripts.story_pool import story_pool  # noqa: E402
 
 START = dt.date(2026, 12, 25)
 DAY = re.compile(r'@today([+-]\d+)?(?:T\d\d:\d\d)?\Z')
@@ -124,7 +124,7 @@ if __name__ == '__main__':
     days = args.parse_args().days
     step = max(1, days // 16)
     sizes = []
-    with ProcessPoolExecutor(min(6, os.cpu_count() or 1)) as pool:
+    with story_pool(min(6, os.cpu_count() or 1)) as pool:
         for size, bad, where in pool.map(stretch, [(a, min(days, a + step)) for a in range(0, days, step)], chunksize=1):
             sizes += size
             for k in bad:

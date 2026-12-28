@@ -11,12 +11,12 @@ import os
 import re
 import sys
 from collections import Counter, defaultdict
-from concurrent.futures import ProcessPoolExecutor
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 from backend import app_templates as at  # noqa: E402
 from backend import template_compute as tc  # noqa: E402
 from backend.template_stories import retreat  # noqa: E402
+from backend.scripts.story_pool import story_pool  # noqa: E402
 
 START = dt.date(2026, 12, 25)
 REL = re.compile(r'@today([+-]\d+)?(?:T(\d\d):(\d\d))?\Z')
@@ -247,7 +247,7 @@ if __name__ == '__main__':
     opt = args.parse_args()
     step = -(-opt.days // opt.workers)
     seen = []
-    with ProcessPoolExecutor(opt.workers) as pool:
+    with story_pool(opt.workers) as pool:
         for out, bad, where in pool.map(stretch, [(a, min(opt.days, a + step)) for a in range(0, opt.days, step)]):
             seen += out
             problems.update(bad)

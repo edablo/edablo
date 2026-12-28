@@ -11,13 +11,13 @@ import os
 import re
 import sys
 from collections import Counter, defaultdict
-from concurrent.futures import ProcessPoolExecutor
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 from backend import app_templates as at  # noqa: E402
 from backend import template_compute as tc  # noqa: E402
 from backend import template_files  # noqa: E402
 from backend.template_stories import production as story  # noqa: E402
+from backend.scripts.story_pool import story_pool  # noqa: E402
 
 START = dt.date(2026, 12, 25)
 REL = re.compile(r'@today([+-]\d+)?(?:T(\d\d):(\d\d))?\Z')
@@ -254,7 +254,7 @@ if __name__ == '__main__':
     a = ap.parse_args()
     parts = [range(w, a.days, a.workers) for w in range(a.workers)]
     bad, seen, total, files = Counter(), {}, 0, set()
-    with ProcessPoolExecutor(a.workers) as pool:
+    with story_pool(a.workers) as pool:
         for p, f, t, u in pool.map(run, parts):
             bad += p
             total += t
