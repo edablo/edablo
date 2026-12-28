@@ -300,7 +300,9 @@ export default function GalleryWidget({ config = EMPTY_OBJECT, viewNav, actionWi
   // never move, the base card keeps the cell height.
   const alwaysLines = useMemo(() => effectiveLines.filter((l) => l.visibility !== 'hover'), [effectiveLines]);
   const hoverLines = useMemo(() => effectiveLines.filter((l) => l.visibility === 'hover'), [effectiveLines]);
-  const hasHover = hoverLines.length > 0;
+  // T2663: buttons that always stand under the card would be covered by the hover card, so every line shows.
+  const allShown = quick.any && quick.buttons === 'always';
+  const hasHover = hoverLines.length > 0 && !allShown;
   const [hovered, setHovered] = useState(null);
 
   // Card background / left-border from the reused color-rules system.
@@ -340,9 +342,9 @@ export default function GalleryWidget({ config = EMPTY_OBJECT, viewNav, actionWi
     return <div className="h-full flex items-center justify-center bg-surface-2 rounded-xl text-xs text-fg-faint">Select a data source.</div>;
   }
 
-  const baseDef = { photoFieldId: photoField ? String(photoField.id) : null, photoSide: 'top', photoHeight: photoH, photoFit, lines: alwaysLines };
+  const baseDef = { photoFieldId: photoField ? String(photoField.id) : null, photoSide: 'top', photoHeight: photoH, photoFit, lines: allShown ? effectiveLines : alwaysLines };
   const fullDef = { ...baseDef, lines: effectiveLines };
-  const photoOnly = alwaysLines.length === 0;
+  const photoOnly = baseDef.lines.length === 0;
 
   // Auto-fill card grid for one row list -- the ungrouped path AND every
   // group's leaf section render through this (single source of the card

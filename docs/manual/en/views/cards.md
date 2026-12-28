@@ -77,14 +77,14 @@ On the **Interactions** tab you can give a card up to two quick actions, **Swipe
 | Table and form | For **Open a form**. If the form has a link to the table of the card, the card is filled in there. Example: **Hand over** on a booking opens the hand-over form with that booking in it. |
 | Record layout | For **Open this record**. Make a short layout with only the fields people fill in at that moment, for example **Take back**. |
 | Icon and label | How the action looks. Without both, the button describes the change by itself. |
-| **Show as buttons on desktop** | Shows the actions as buttons, because a mouse cannot swipe. |
+| **Show as buttons** | **On hover (computer)** shows small buttons when the mouse is over a card. **Always, on a phone too** puts the buttons in a strip under each card, so nobody has to know the swipe. **Never** leaves only the swipe. |
 
 After an action that changes a field, an undo button stays on screen for a few seconds.
 
 How people use them:
 
 - **On a touch screen**, swipe the card. The action shows behind it. Swipe at least about a third of the card, then let go. If you let go earlier, nothing happens. A swipe that starts at the very edge of the screen does not count.
-- **With a mouse**, hover the card. The buttons appear in its bottom right corner.
+- **With a mouse**, hover the card. The buttons appear in its bottom right corner. If the buttons are always shown, they stand under the card, for the mouse and for the finger. A button that would change nothing is pale.
 - **Postpone (date)** counts from today, not from the date in the record.
 - If the card no longer meets the filter after the change, it leaves the list.
 

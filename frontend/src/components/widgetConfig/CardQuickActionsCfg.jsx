@@ -2,7 +2,7 @@
 // components/widgetConfig/CardQuickActionsCfg.jsx -- T1836: the designer's half
 // of card quick actions. Two slots (swipe LEFT, swipe RIGHT), each: what it does
 // (set a value / postpone a date), which field, which value, an optional label;
-// plus whether pointer devices get the same actions as buttons.
+// plus where the same actions stand as buttons (never / on hover / always).
 //
 // Stored as ONE key, `cardActions`, in the view's typeConfig -- the shape is
 // documented in utils/cardActions.js, which is also what reads it back, so the
@@ -13,7 +13,7 @@
 // Who may USE an action is not configured here: it follows the field's own
 // write permission (field_meta editRoles), the same rule a table cell obeys.
 import { useEffect, useState } from 'react';
-import { MiniSelect, PickerRow, FI, Toggle } from './PanelPrimitives';
+import { MiniSelect, PickerRow, FI } from './PanelPrimitives';
 import { getBrFields } from '../../api/baserow';
 import useRecordLayouts from '../../hooks/useRecordLayouts';
 import { FormActionFields } from './ButtonsTab';
@@ -126,11 +126,11 @@ export default function CardQuickActionsCfg({ c, ch }) {
       <p className="text-xs font-semibold text-fg-faint uppercase tracking-wide px-0.5 pt-2 mb-1">Quick actions<HelpTip id="cards.quickActions" /></p>
       <SlotCfg title="Swipe left" slot={raw.left} fields={fields} tableId={c.tableId} onChange={(v) => write({ left: v })} />
       <SlotCfg title="Swipe right" slot={raw.right} fields={fields} tableId={c.tableId} onChange={(v) => write({ right: v })} />
-      <div className="flex items-center justify-between py-1.5 select-none">
-        <div className="text-xs text-fg-2">Show as buttons on desktop</div>
-        <Toggle checked={cur.buttons} onChange={(v) => write({ buttons: v })} />
-      </div>
-      <p className="text-xs text-fg-faint px-0.5">On a phone, swipe a card to run the action; an Undo appears for a few seconds. Only viewers who may edit the field get the action.</p>
+      <PickerRow label="Show as buttons">
+        <MiniSelect value={String(cur.buttons)} onChange={(v) => write({ buttons: v === 'always' ? v : v === 'true' })}
+          options={[{ value: 'true', label: 'On hover (computer)' }, { value: 'always', label: 'Always, on a phone too' }, { value: 'false', label: 'Never' }]} />
+      </PickerRow>
+      <p className="text-xs text-fg-faint px-0.5">On a phone, swipe a card to run the action, or show the buttons always; an Undo appears for a few seconds. Only viewers who may edit the field get the action.</p>
     </div>
   );
 }

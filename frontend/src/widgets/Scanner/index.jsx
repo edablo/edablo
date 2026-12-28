@@ -42,6 +42,7 @@ import { SetupIssueStrip } from '../../components/WidgetStates';   // T1491: fou
 import { getFieldMeta } from '../../api/builder';
 import { applyFieldMeta } from '../../utils/fieldMeta';   // T2311: a value on the card is formatted like the table's cell
 import { hitCells, scanPrintState } from './scanHit';   // T2311: the picked fields of a hit
+import { useHeightCap } from '../useHeightCap';   // T2663
 import ScanHitCard from './ScanHitCard';   // T2308: the result card, out of the widget for the size cap
 
 const rid = row => row?.Id ?? row?.id;
@@ -58,7 +59,7 @@ function nativeDetector() {
   } catch { return null; }
 }
 
-export default function ScannerWidget({ config = {}, widgetId = null, actionWidgetId = null, extraFilters = '' }) {
+export default function ScannerWidget({ config = {}, widgetId = null, actionWidgetId = null, extraFilters = '', onHeightChange = null }) {
   const { t } = useTranslation('common');   // T1447
   const {
     tableId, codeFieldId = '', labelFieldId = '', hitFields = null, filters,
@@ -91,7 +92,9 @@ export default function ScannerWidget({ config = {}, widgetId = null, actionWidg
   const [camOn, setCamOn] = useState(false);
   const [camErr, setCamErr] = useState(null);
   const [engine, setEngine] = useState(null);  // 'native' | 'zxing' | null
-  const inputRef = useRef(null);
+  const inputRef = useRef(null), rootRef = useRef(null), bodyRef = useRef(null);
+  const grow = !!onHeightChange;   // T2663: stacked on a phone, as tall as its content
+  useHeightCap({ config, onHeightChange, rootRef, scrollRef: bodyRef, contentKey: 1, defaultAuto: true });
   const videoRef = useRef(null);
   const streamRef = useRef(null);
   const loopRef = useRef(null);
@@ -320,7 +323,7 @@ export default function ScannerWidget({ config = {}, widgetId = null, actionWidg
   const statusOf = s => s === 'found' ? 'text-fg-2' : s === 'added' ? 'text-accent' : s === 'many' ? 'text-fg-2' : 'text-fg-faint';
 
   return (
-    <div className="h-full flex flex-col overflow-hidden bg-surface">
+    <div ref={rootRef} className="h-full flex flex-col overflow-hidden bg-surface">
       {hasHeader && (
         <div className="px-2.5 pt-2 shrink-0">
           <WidgetHeader title={title} titleMode={titleMode} titleIcon={titleIcon}
@@ -353,12 +356,12 @@ export default function ScannerWidget({ config = {}, widgetId = null, actionWidg
       {(setupIssue || err || camErr) && (
         <SetupIssueStrip issue={setupIssue} error={err ?? camErr} icon={AlertTriangle} />
       )}
-      <div className="flex-1 min-h-0 flex flex-col md:flex-row">
-        <div className={'relative bg-canvas flex items-center justify-center ' + (camOn ? 'flex-1 min-h-[160px]' : 'hidden')}>
+      <div ref={bodyRef} className="flex-1 min-h-0 flex flex-col md:flex-row">
+        <div className={'relative bg-canvas flex items-center justify-center ' + (camOn ? (grow ? 'h-64 shrink-0' : 'flex-1 min-h-[160px]') : 'hidden')}>
           <video ref={videoRef} muted playsInline className="max-h-full max-w-full object-contain" />
           <div className="pointer-events-none absolute inset-6 rounded-xl border-2 border-accent/70" />
         </div>
-        <div className={'min-h-0 overflow-auto text-xs ' + (camOn ? 'md:w-72 md:border-l border-line' : 'flex-1')}>
+        <div className={'min-h-0 text-xs ' + (grow ? 'shrink-0' : 'overflow-auto ') + (grow ? '' : camOn ? 'md:w-72 md:border-l border-line' : 'flex-1')}>
           {hit && (
             <ScanHitCard hit={hit} cells={cells} codeField={codeField} canOpen={canOpen} roleOverridesOpen={roleOverridesOpen}
               openRecord={openRecord} allowAppend={allowAppend} append={append} busy={busy}

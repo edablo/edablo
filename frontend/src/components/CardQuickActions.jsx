@@ -6,6 +6,8 @@
 //     would commit is revealed behind it, a release past the threshold commits;
 //   * BUTTONS on a pointer device -- the same configured actions, shown on hover
 //     (and on keyboard focus) in the card's bottom-right corner;
+//     With `buttons: 'always'` (T2663) they stand in a strip under the card, for a
+//     finger as well: nobody guesses a swipe, and a page may name the button;
 //   * the POSTPONE picker -- tomorrow / in 3 days / in a week / pick a date --
 //     opened by either door, anchored to whatever opened it.
 // What each action MEANS is utils/cardActions.js; what it DOES to the world is
@@ -82,7 +84,7 @@ function PostponePicker({ anchor, onPick, onClose, field }) {
 
 // buttonsClass: where the desktop buttons sit (default: the card's bottom-right
 // corner). A one-line tree row passes a vertically centred spot instead.
-export default function CardQuickActions({ actions, row, swipe = true, children, className = '', buttonsClass = 'bottom-1 right-1' }) {
+export default function CardQuickActions({ actions, row, swipe = true, children, className = '', buttonsClass = '' }) {
   const wrapRef = useRef(null);
   const g = useRef(null);            // live gesture: { id, x0, y0, axis, w }
   const swallowRef = useRef(false);
@@ -141,7 +143,10 @@ export default function CardQuickActions({ actions, row, swipe = true, children,
 
   if (!any) return children;
 
-  const showButtons = actions.buttons !== false && !isTouchUI();
+  const touch = isTouchUI();
+  const always = actions.buttons === 'always';
+  const strip = always && !buttonsClass;                       // a tree row has its own spot
+  const showButtons = !strip && (always || (actions.buttons !== false && !touch));
   const revealing = dx < 0 ? left : dx > 0 ? right : null;
   const ready = revealing && commitSide(dx, wrapRef.current?.offsetWidth || 0, has) != null;
 
@@ -162,13 +167,29 @@ export default function CardQuickActions({ actions, row, swipe = true, children,
       )}
       {/* While it moves, the layer carries the surface colour: a transparent child
           (a tree row) would otherwise show the revealed action THROUGH itself. */}
-      <div className={dx ? 'bg-surface rounded-lg' : undefined}
+      <div className={(dx ? 'bg-surface rounded-lg ' : '') + (strip ? '[&>*]:rounded-b-none!' : '') || undefined}
         style={{ transform: dx ? `translateX(${dx}px)` : undefined, transition: animating ? 'transform 0.18s ease-out' : 'none', position: 'relative' }}
         onTransitionEnd={() => setAnimating(false)}>
         {children}
       </div>
+      {strip && (
+        // tap-ok: its buttons are 40 px high for a finger (min-h below)
+        <div data-card-buttons className="relative flex flex-wrap items-center gap-1.5 px-2 py-1.5 border border-t-0 border-line rounded-b-lg bg-surface">
+          {[left, right].filter(Boolean).map((a, i) => (
+            <button key={i} type="button" title={a.text} aria-label={a.text} disabled={actions.idle?.(a, row)}
+              onPointerDown={(e) => { if (!(swipe && e.pointerType === 'touch')) e.stopPropagation(); }}
+              onClick={(e) => { e.preventDefault(); e.stopPropagation(); fire(a, e.currentTarget); }}
+              className={'flex items-center justify-center gap-1 px-2 rounded-lg border border-line bg-surface-2 font-medium text-fg-2 enabled:hover:text-accent enabled:hover:border-accent/60 disabled:opacity-40 min-w-0 '
+                + (touch ? 'min-h-[40px] flex-1 text-sm' : 'min-h-[28px] text-xs')}>
+              <ActionIcon action={a} size={touch ? 16 : 14} />
+              {(a.shown || !a.icon) && <span className="truncate">{a.shown || a.text}</span>}
+            </button>
+          ))}
+        </div>
+      )}
       {showButtons && (
-        <div className={'absolute ' + buttonsClass + ' z-30 flex items-center gap-1 opacity-0 group-hover/qa:opacity-100 focus-within:opacity-100 transition-opacity'}>
+        <div className={'absolute ' + (buttonsClass || 'bottom-1 right-1') + ' z-30 flex items-center gap-1 '
+          + (always ? '' : 'opacity-0 group-hover/qa:opacity-100 focus-within:opacity-100 transition-opacity')}>
           {[left, right].filter(Boolean).map((a, i) => (
             <button key={i} type="button" title={a.text} aria-label={a.text}
               // A MOUSE press must not reach a dnd-kit drag (Kanban). A FINGER press

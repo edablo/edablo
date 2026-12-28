@@ -44,6 +44,7 @@ const formula = { id: 'field_4', title: 'F', uidt: 'Formula' };
 ok('normalize drops a slot without a field', M.normalizeCardActions({ left: { type: 'set', fieldId: '' } }).left === null);
 ok('normalize keeps buttons ON by default', M.normalizeCardActions({}).buttons === true);
 ok('normalize honours buttons:false', M.normalizeCardActions({ buttons: false }).buttons === false);
+ok("T2663: 'always' is kept, another word is the default", M.normalizeCardActions({ buttons: 'always' }).buttons === 'always' && M.normalizeCardActions({ buttons: 'x' }).buttons === true);
 ok('normalize tolerates garbage', M.normalizeCardActions('x').left === null && M.normalizeCardActions(null).right === null);
 ok('field ids of configured slots', JSON.stringify(M.cardActionFieldIds({ left: { type: 'postpone', fieldId: 'field_2' }, right: { type: 'set', fieldId: 'field_1', value: 'Done' } })) === '["field_2","field_1"]');
 
@@ -135,6 +136,7 @@ for (const w of ['widgets/ListView/index.jsx', 'widgets/Gallery/index.jsx', 'wid
   const s = read(w);
   ok(w + ': card wrapped in CardQuickActions', /<CardQuickActions\b/.test(s) && /useCardActions\(/.test(s));
 }
+ok('T2663: the strip of buttons does not ask for a mouse', /const strip = always && !buttonsClass;/.test(read('components/CardQuickActions.jsx')) && /\{strip && \(/.test(read('components/CardQuickActions.jsx')));
 ok('Kanban offers buttons only (swipe={false})', /<CardQuickActions[^>]*swipe=\{false\}/.test(read('widgets/Kanban/index.jsx')));
 const hook = read('hooks/useCardActions.js');
 ok('hook gates on the field edit roles', /canEditByRoles\(field\.editRoles, user\)/.test(hook));

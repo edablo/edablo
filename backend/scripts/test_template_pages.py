@@ -98,6 +98,7 @@ ok('T2607: a table to print carries its title', t['pdf']['enabled'] and t['pdf']
 a = views['gallery']['cardActions']
 ok('buttons on a card set a value or open a form', a['left'] == {'label': 'Wrócił', 'icon': 'Check', 'type': 'set', 'fieldId': fid['Stan'], 'value': 'Wrócił'}
    and a['right']['type'] == 'form' and a['right']['formId'] == 'fm_default', a)
+ok('T2663: buttons on a card are always in view', a['buttons'] == 'always', a)
 ok('no placeholder is left', '{{file' not in json.dumps(page) and '{{field' not in json.dumps(page))
 
 for label, words, change in [
@@ -134,6 +135,30 @@ x['tables'][0]['rows'] = [{'name': 'Red', 'mail': 'red@boats.example'}, {'name':
 x['people'] = {'table': 'boats', 'emailField': 'mail'}
 got = json.dumps(at.preview(x, lang='en')['pages'][0]['pageConfig'])
 ok('"me" in the preview is the person with my e-mail', '{{currentUser}}' not in got and '"value": "Blue"' in got)
+
+# T2663: a barcode scanner, and a column drawn as a barcode
+x = copy.deepcopy(TPL)
+x['tables'][1]['fields'].append({'key': 'code', 'name': T('Code', 'Kod'), 'type': 'text'})
+x['pages'][0]['sections'].append({'title': T('Scan', 'Skan'), 'widgets': [
+    {'w': 'scanner', 'at': [0, 0, 12, 20], 'table': 'trips', 'title': T('Scan', 'Skan'), 'code': 'code', 'shows': 'name', 'hit': ['state']},
+    {'w': 'data', 'at': [12, 0, 12, 20], 'table': 'trips', 'views': [{'as': 'table', 'cols': ['name', 'code'], 'codes': {'code': 'ean13'}, 'rowHeight': 'M', 'print': T('Codes', 'Kody')}]}]})
+pre = at.preview(x, lang='pl') if at.validate_template(x) == [] else {'pages': [{'pageConfig': {}}], 'tables': []}
+page = pre['pages'][0]['pageConfig']
+fid = {f['title']: f['id'] for t in pre['tables'] if t['key'] == 'trips' for f in t['fields']}
+ok('the panel accepts a scanner', page and validate_page_config({**page, '_gridRes': GRID_RES}) == [], at.validate_template(x))
+scan, table = [y for y in page['views'][0]['sections'][1]['body']['layout']]
+ok('a scanner reads its field and opens the card', (scan['type'], scan['config']['codeFieldId'], scan['config']['labelFieldId'], scan['config']['hitFields'], scan['config']['onHit'], scan['config']['recordLayoutId'])
+   == ('scanner', fid['Kod'], fid['Rejs'], [{'fieldId': fid['Stan'], 'label': 'Stan'}], 'card', 'rl_default'), scan)
+ok('a column is drawn as a barcode, the others are not', {k: v.get('codeAs') for k, v in table['views'][0]['typeConfig']['columns'].items()} == {fid['Rejs']: None, fid['Kod']: 'ean13'}, table['views'][0]['typeConfig']['columns'])
+tc = table['views'][0]['typeConfig']
+ok('a row height by name becomes the number the table knows', tc['rowHeight'] == 2, tc['rowHeight'])
+ok('a table with barcodes prints a sheet of labels', {k: tc['pdf']['labels'][k] for k in ('enabled', 'codeFieldId', 'kind')} == {'enabled': True, 'codeFieldId': fid['Kod'], 'kind': 'ean13'}, tc['pdf'])
+for label, words, change in [('a scanner on a number', 'reads a text field', lambda s: s[0].update(code='price')), ('a scanner with an unknown action', '"card" or "open"', lambda s: s[0].update(on='jump')),
+                             ('a barcode in a column that is not there', 'must be a column', lambda s: s[1]['views'][0].update(codes={'price': 'qr'})), ('an unknown row height', 'a row height is one of', lambda s: s[1]['views'][0].update(rowHeight='huge')),
+                             ('an unknown barcode', 'drawn as one of', lambda s: s[1]['views'][0].update(codes={'code': 'upc'}))]:
+    y = copy.deepcopy(x)
+    change(y['pages'][0]['sections'][1]['widgets'])
+    ok('refused: ' + label, any(words in p for p in at.validate_template(y)), at.validate_template(y))
 
 # the pages "of whoever is signed in", named for a workspace that has its own list of people
 names = {i: at.card(t, 'en')['personalNames'] for i, t, e in at.load_all() if t and not e}

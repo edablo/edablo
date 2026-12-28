@@ -1,30 +1,40 @@
 {
  "id": "warehouse",
+ "beta": true,
  "label": {
-  "en": "Warehouse stock",
-  "pl": "Magazyn: stany",
-  "de": "Lagerbestand",
-  "es": "Stock de almacén",
-  "it": "Giacenze di magazzino"
+  "en": "Warehouse and trade",
+  "pl": "Magazyn i handel",
+  "de": "Lager und Handel",
+  "es": "Almacén y comercio",
+  "it": "Magazzino e commercio"
  },
  "description": {
-  "en": "What is on the shelf, what has run out, and every delivery and issue that changed it.",
-  "pl": "Co leży na półce, czego zabrakło i każde przyjęcie oraz wydanie, które to zmieniło.",
-  "de": "Was im Regal liegt, was ausgegangen ist, und jeder Wareneingang und Warenausgang, der den Bestand verändert hat.",
-  "es": "Qué hay en la estantería, qué se ha agotado y cada entrada y salida que lo ha cambiado.",
-  "it": "Cosa c'è sugli scaffali, cosa è esaurito e ogni carico e scarico che ha cambiato le giacenze."
+  "en": "Stock by place, deliveries, customer orders, barcodes, and what has to be ordered - a year of a wholesaler as sample data.",
+  "pl": "Stan według miejsc, dostawy, zamówienia klientów, kody kreskowe i to, co trzeba zamówić - rok hurtowni jako dane przykładowe.",
+  "de": "Bestand nach Platz, Lieferungen, Kundenaufträge, Barcodes und was bestellt werden muss - ein Jahr eines Großhandels als Beispieldaten.",
+  "es": "Existencias por ubicación, entregas, pedidos, códigos de barras y lo que hay que pedir: un año de un mayorista como datos de ejemplo.",
+  "it": "Giacenze per posizione, consegne, ordini, codici a barre e cosa ordinare: un anno di un grossista come dati di esempio."
  },
  "category": "warehouse",
  "icon": "Package",
+ "story": "warehouse",
+ "people": {
+  "table": "people",
+  "emailField": "email"
+ },
+ "look": {
+  "globalColor": "sage",
+  "sidebarTone": "dark"
+ },
  "tables": [
   {
-   "key": "suppliers",
+   "key": "people",
    "name": {
-    "en": "Suppliers",
-    "pl": "Dostawcy",
-    "de": "Lieferanten",
-    "es": "Proveedores",
-    "it": "Fornitori"
+    "en": "Team",
+    "pl": "Zespół",
+    "de": "Team",
+    "es": "Equipo",
+    "it": "Team"
    },
    "primary": {
     "key": "name",
@@ -37,6 +47,85 @@
     }
    },
    "fields": [
+    {
+     "key": "photo",
+     "name": {
+      "en": "Photo",
+      "pl": "Zdjęcie",
+      "de": "Foto",
+      "es": "Foto",
+      "it": "Foto"
+     },
+     "type": "file"
+    },
+    {
+     "key": "role",
+     "name": {
+      "en": "Role",
+      "pl": "Rola",
+      "de": "Rolle",
+      "es": "Función",
+      "it": "Ruolo"
+     },
+     "type": "single_select",
+     "options": [
+      {
+       "id": "manager",
+       "label": {
+        "en": "Manager",
+        "pl": "Kierownik",
+        "de": "Leitung",
+        "es": "Dirección",
+        "it": "Direzione"
+       },
+       "color": "red"
+      },
+      {
+       "id": "sales",
+       "label": {
+        "en": "Sales",
+        "pl": "Sprzedaż",
+        "de": "Verkauf",
+        "es": "Ventas",
+        "it": "Vendite"
+       },
+       "color": "purple"
+      },
+      {
+       "id": "purchasing",
+       "label": {
+        "en": "Purchasing",
+        "pl": "Zakupy",
+        "de": "Einkauf",
+        "es": "Compras",
+        "it": "Acquisti"
+       },
+       "color": "orange"
+      },
+      {
+       "id": "warehouse",
+       "label": {
+        "en": "Warehouse",
+        "pl": "Magazyn",
+        "de": "Lager",
+        "es": "Almacén",
+        "it": "Magazzino"
+       },
+       "color": "blue"
+      },
+      {
+       "id": "driver",
+       "label": {
+        "en": "Driver",
+        "pl": "Kierowca",
+        "de": "Fahrer",
+        "es": "Conductor",
+        "it": "Autista"
+       },
+       "color": "green"
+      }
+     ]
+    },
     {
      "key": "phone",
      "name": {
@@ -51,124 +140,359 @@
     {
      "key": "email",
      "name": {
-      "en": "E-mail",
+      "en": "Email",
       "pl": "E-mail",
       "de": "E-Mail",
-      "es": "Correo electrónico",
+      "es": "Correo",
       "it": "E-mail"
      },
      "type": "email"
     },
     {
-     "key": "city",
+     "key": "open_orders",
      "name": {
-      "en": "City",
-      "pl": "Miasto",
-      "de": "Stadt",
-      "es": "Ciudad",
-      "it": "Città"
+      "en": "Orders to pick",
+      "pl": "Zamówienia do pobrania",
+      "de": "Aufträge zu packen",
+      "es": "Pedidos por preparar",
+      "it": "Ordini da preparare"
      },
-     "type": "text"
+     "type": "formula",
+     "result": "number",
+     "formula": "sum({orders.open_one})",
+     "decimals": 0,
+     "suffix": {
+      "en": " orders",
+      "pl": " zamówień",
+      "de": " Aufträge",
+      "es": " pedidos",
+      "it": " ordini"
+     }
     }
    ],
-   "rows": [
-    {
-     "name": {
-      "en": "Bolt & Nut Wholesale",
-      "pl": "Hurtownia Śruba",
-      "de": "Schrauben Krause GmbH",
-      "es": "Tornillería Ruiz",
-      "it": "Viteria Lombarda"
-     },
-     "phone": {
-      "en": "+44 20 7946 0101",
-      "pl": "+44 20 7946 0101",
-      "de": "+49 30 23125 101",
-      "es": "+44 20 7946 0101",
-      "it": "+44 20 7946 0101"
-     },
-     "email": {
-      "en": "zamowienia@bolt.example",
-      "pl": "zamowienia@bolt.example",
-      "de": "bestellung@krause.example",
-      "es": "pedidos@tornilleriaruiz.example",
-      "it": "ordini@viterialombarda.example"
-     },
-     "city": {
-      "en": "Radom",
-      "pl": "Radom",
-      "de": "Kassel",
-      "es": "Zaragoza",
-      "it": "Brescia"
-     }
-    },
-    {
-     "name": {
-      "en": "PackRight",
-      "pl": "PakDobrze",
-      "de": "Packfix",
-      "es": "EmbalaFácil",
-      "it": "ImballaBene"
-     },
-     "phone": {
-      "en": "+44 20 7946 0102",
-      "pl": "+44 20 7946 0102",
-      "de": "+49 30 23125 102",
-      "es": "+44 20 7946 0102",
-      "it": "+44 20 7946 0102"
-     },
-     "email": {
-      "en": "biuro@packright.example",
-      "pl": "biuro@packright.example",
-      "de": "info@packfix.example",
-      "es": "oficina@embalafacil.example",
-      "it": "info@imballabene.example"
-     },
-     "city": {
-      "en": "Opole",
-      "pl": "Opole",
-      "de": "Bielefeld",
-      "es": "Valladolid",
-      "it": "Verona"
-     }
-    },
-    {
-     "name": {
-      "en": "Northern Timber",
-      "pl": "Tartak Północ",
-      "de": "Sägewerk Nordholz",
-      "es": "Maderas del Norte",
-      "it": "Legnami del Nord"
-     },
-     "phone": {
-      "en": "+44 20 7946 0103",
-      "pl": "+44 20 7946 0103",
-      "de": "+49 30 23125 103",
-      "es": "+44 20 7946 0103",
-      "it": "+44 20 7946 0103"
-     },
-     "email": {
-      "en": "sprzedaz@timber.example",
-      "pl": "sprzedaz@timber.example",
-      "de": "vertrieb@nordholz.example",
-      "es": "ventas@maderasdelnorte.example",
-      "it": "vendite@legnamidelnord.example"
-     },
-     "city": {
-      "en": "Olsztyn",
-      "pl": "Olsztyn",
-      "de": "Rostock",
-      "es": "Santander",
-      "it": "Trento"
-     }
+   "rows": []
+  },
+  {
+   "key": "customers",
+   "name": {
+    "en": "Customers",
+    "pl": "Klienci",
+    "de": "Kunden",
+    "es": "Clientes",
+    "it": "Clienti"
+   },
+   "primary": {
+    "key": "name",
+    "name": {
+     "en": "Customer",
+     "pl": "Klient",
+     "de": "Kunde",
+     "es": "Cliente",
+     "it": "Cliente"
     }
-   ]
+   },
+   "fields": [
+    {
+     "key": "kind",
+     "name": {
+      "en": "Kind",
+      "pl": "Rodzaj",
+      "de": "Art",
+      "es": "Tipo",
+      "it": "Tipo"
+     },
+     "type": "single_select",
+     "options": [
+      {
+       "id": "centre",
+       "label": {
+        "en": "Garden centre",
+        "pl": "Centrum ogrodnicze",
+        "de": "Gartencenter",
+        "es": "Centro de jardinería",
+        "it": "Garden center"
+       },
+       "color": "green"
+      },
+      {
+       "id": "nursery",
+       "label": {
+        "en": "Plant nursery",
+        "pl": "Szkółka roślin",
+        "de": "Gärtnerei",
+        "es": "Vivero",
+        "it": "Vivaio"
+       },
+       "color": "light-green"
+      },
+      {
+       "id": "landscape",
+       "label": {
+        "en": "Landscaper",
+        "pl": "Firma ogrodnicza",
+        "de": "Gartenbau",
+        "es": "Paisajista",
+        "it": "Giardiniere"
+       },
+       "color": "brown"
+      },
+      {
+       "id": "hotel",
+       "label": {
+        "en": "Hotel and camping",
+        "pl": "Hotel i kemping",
+        "de": "Hotel und Camping",
+        "es": "Hotel y camping",
+        "it": "Hotel e campeggio"
+       },
+       "color": "purple"
+      },
+      {
+       "id": "shop",
+       "label": {
+        "en": "Shop",
+        "pl": "Sklep",
+        "de": "Laden",
+        "es": "Tienda",
+        "it": "Negozio"
+       },
+       "color": "yellow"
+      },
+      {
+       "id": "public",
+       "label": {
+        "en": "Town and parks",
+        "pl": "Miasto i parki",
+        "de": "Stadt und Parks",
+        "es": "Ayuntamiento y parques",
+        "it": "Comune e parchi"
+       },
+       "color": "cyan"
+      }
+     ]
+    },
+    {
+     "key": "contact",
+     "name": {
+      "en": "Contact person",
+      "pl": "Osoba kontaktowa",
+      "de": "Ansprechperson",
+      "es": "Contacto",
+      "it": "Referente"
+     },
+     "type": "text"
+    },
+    {
+     "key": "phone",
+     "name": {
+      "en": "Phone",
+      "pl": "Telefon",
+      "de": "Telefon",
+      "es": "Teléfono",
+      "it": "Telefono"
+     },
+     "type": "phone_number"
+    },
+    {
+     "key": "email",
+     "name": {
+      "en": "Email",
+      "pl": "E-mail",
+      "de": "E-Mail",
+      "es": "Correo",
+      "it": "E-mail"
+     },
+     "type": "email"
+    },
+    {
+     "key": "address",
+     "name": {
+      "en": "Address",
+      "pl": "Adres",
+      "de": "Adresse",
+      "es": "Dirección",
+      "it": "Indirizzo"
+     },
+     "type": "text"
+    },
+    {
+     "key": "order_n",
+     "name": {
+      "en": "Number of orders",
+      "pl": "Liczba zamówień",
+      "de": "Anzahl Aufträge",
+      "es": "Número de pedidos",
+      "it": "Numero di ordini"
+     },
+     "type": "count",
+     "through": "orders"
+    },
+    {
+     "key": "open_orders",
+     "name": {
+      "en": "Open orders",
+      "pl": "Otwarte zamówienia",
+      "de": "Offene Aufträge",
+      "es": "Pedidos abiertos",
+      "it": "Ordini aperti"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "sum({orders.open_one})",
+     "decimals": 0
+    },
+    {
+     "key": "turnover",
+     "name": {
+      "en": "Bought from us",
+      "pl": "Kupił u nas",
+      "de": "Umsatz mit uns",
+      "es": "Nos ha comprado",
+      "it": "Acquistato da noi"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "sum({orders.total})",
+     "decimals": 0,
+     "money": true
+    }
+   ],
+   "rows": []
+  },
+  {
+   "key": "suppliers",
+   "name": {
+    "en": "Suppliers",
+    "pl": "Dostawcy",
+    "de": "Lieferanten",
+    "es": "Proveedores",
+    "it": "Fornitori"
+   },
+   "primary": {
+    "key": "name",
+    "name": {
+     "en": "Supplier",
+     "pl": "Dostawca",
+     "de": "Lieferant",
+     "es": "Proveedor",
+     "it": "Fornitore"
+    }
+   },
+   "fields": [
+    {
+     "key": "days",
+     "name": {
+      "en": "Delivery time",
+      "pl": "Czas dostawy",
+      "de": "Lieferzeit",
+      "es": "Plazo de entrega",
+      "it": "Tempi di consegna"
+     },
+     "type": "number",
+     "suffix": {
+      "en": " days",
+      "pl": " dni",
+      "de": " Tage",
+      "es": " días",
+      "it": " giorni"
+     }
+    },
+    {
+     "key": "contact",
+     "name": {
+      "en": "Contact person",
+      "pl": "Osoba kontaktowa",
+      "de": "Ansprechperson",
+      "es": "Contacto",
+      "it": "Referente"
+     },
+     "type": "text"
+    },
+    {
+     "key": "phone",
+     "name": {
+      "en": "Phone",
+      "pl": "Telefon",
+      "de": "Telefon",
+      "es": "Teléfono",
+      "it": "Telefono"
+     },
+     "type": "phone_number"
+    },
+    {
+     "key": "email",
+     "name": {
+      "en": "Email",
+      "pl": "E-mail",
+      "de": "E-Mail",
+      "es": "Correo",
+      "it": "E-mail"
+     },
+     "type": "email"
+    },
+    {
+     "key": "delivery_n",
+     "name": {
+      "en": "Number of deliveries",
+      "pl": "Liczba dostaw",
+      "de": "Anzahl Lieferungen",
+      "es": "Número de entregas",
+      "it": "Numero di consegne"
+     },
+     "type": "count",
+     "through": "deliveries"
+    },
+    {
+     "key": "open_n",
+     "name": {
+      "en": "Still to come",
+      "pl": "Jeszcze przyjdą",
+      "de": "Kommen noch",
+      "es": "Por llegar",
+      "it": "In arrivo"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "sum({deliveries.sent_one})",
+     "decimals": 0
+    },
+    {
+     "key": "late_share",
+     "name": {
+      "en": "Came late",
+      "pl": "Spóźnione",
+      "de": "Zu spät geliefert",
+      "es": "Llegaron tarde",
+      "it": "Arrivate in ritardo"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "round(100 * sum({deliveries.was_late_one}) / greatest({delivery_n}, 1), 0)",
+     "decimals": 0,
+     "suffix": "%"
+    },
+    {
+     "key": "to_order",
+     "name": {
+      "en": "Articles to order",
+      "pl": "Towary do zamówienia",
+      "de": "Artikel zu bestellen",
+      "es": "Artículos por pedir",
+      "it": "Articoli da ordinare"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "sum({items.order_one})",
+     "decimals": 0
+    }
+   ],
+   "rows": []
   },
   {
    "key": "items",
    "name": {
-    "en": "Items",
-    "pl": "Pozycje",
+    "en": "Articles",
+    "pl": "Towary",
     "de": "Artikel",
     "es": "Artículos",
     "it": "Articoli"
@@ -176,8 +500,8 @@
    "primary": {
     "key": "name",
     "name": {
-     "en": "Item",
-     "pl": "Pozycja",
+     "en": "Article",
+     "pl": "Towar",
      "de": "Artikel",
      "es": "Artículo",
      "it": "Articolo"
@@ -185,140 +509,105 @@
    },
    "fields": [
     {
-     "key": "category",
+     "key": "photo",
      "name": {
-      "en": "Category",
-      "pl": "Kategoria",
-      "de": "Kategorie",
-      "es": "Categoría",
-      "it": "Categoria"
+      "en": "Photo",
+      "pl": "Zdjęcie",
+      "de": "Foto",
+      "es": "Foto",
+      "it": "Foto"
+     },
+     "type": "file"
+    },
+    {
+     "key": "code",
+     "name": {
+      "en": "Barcode",
+      "pl": "Kod kreskowy",
+      "de": "Barcode",
+      "es": "Código de barras",
+      "it": "Codice a barre"
+     },
+     "type": "text"
+    },
+    {
+     "key": "group",
+     "name": {
+      "en": "Group",
+      "pl": "Grupa",
+      "de": "Gruppe",
+      "es": "Grupo",
+      "it": "Gruppo"
      },
      "type": "single_select",
      "options": [
       {
-       "id": "fasteners",
+       "id": "pots",
        "label": {
-        "en": "Fasteners",
-        "pl": "Złączki",
-        "de": "Befestigung",
-        "es": "Tornillería",
-        "it": "Minuteria"
-       },
-       "color": "blue"
-      },
-      {
-       "id": "packaging",
-       "label": {
-        "en": "Packaging",
-        "pl": "Opakowania",
-        "de": "Verpackung",
-        "es": "Embalaje",
-        "it": "Imballaggi"
+        "en": "Pots and planters",
+        "pl": "Donice",
+        "de": "Töpfe und Kübel",
+        "es": "Macetas",
+        "it": "Vasi e fioriere"
        },
        "color": "orange"
       },
       {
-       "id": "timber",
+       "id": "tools",
        "label": {
-        "en": "Timber",
-        "pl": "Drewno",
-        "de": "Holz",
-        "es": "Madera",
-        "it": "Legname"
+        "en": "Garden tools",
+        "pl": "Narzędzia ogrodowe",
+        "de": "Gartengeräte",
+        "es": "Herramientas",
+        "it": "Attrezzi"
+       },
+       "color": "blue"
+      },
+      {
+       "id": "water",
+       "label": {
+        "en": "Watering",
+        "pl": "Podlewanie",
+        "de": "Bewässerung",
+        "es": "Riego",
+        "it": "Irrigazione"
+       },
+       "color": "cyan"
+      },
+      {
+       "id": "soil",
+       "label": {
+        "en": "Soil",
+        "pl": "Ziemia i kora",
+        "de": "Erde und Mulch",
+        "es": "Tierra y corteza",
+        "it": "Terra e corteccia"
        },
        "color": "brown"
       },
       {
-       "id": "tools",
+       "id": "light",
        "label": {
-        "en": "Tools",
-        "pl": "Narzędzia",
-        "de": "Werkzeuge",
-        "es": "Herramientas",
-        "it": "Utensili"
+        "en": "Lanterns and lights",
+        "pl": "Lampiony i światła",
+        "de": "Laternen und Licht",
+        "es": "Faroles y luces",
+        "it": "Lanterne e luci"
        },
-       "color": "purple"
-      }
-     ]
-    },
-    {
-     "key": "qty",
-     "name": {
-      "en": "In stock",
-      "pl": "Na stanie",
-      "de": "Bestand",
-      "es": "En stock",
-      "it": "Giacenza"
-     },
-     "type": "number"
-    },
-    {
-     "key": "min_qty",
-     "name": {
-      "en": "Minimum",
-      "pl": "Minimum",
-      "de": "Mindestbestand",
-      "es": "Mínimo",
-      "it": "Scorta minima"
-     },
-     "type": "number"
-    },
-    {
-     "key": "unit",
-     "name": {
-      "en": "Unit",
-      "pl": "Jednostka",
-      "de": "Einheit",
-      "es": "Unidad",
-      "it": "Unità"
-     },
-     "type": "single_select",
-     "options": [
-      {
-       "id": "pcs",
-       "label": {
-        "en": "pcs",
-        "pl": "szt.",
-        "de": "Stk.",
-        "es": "ud.",
-        "it": "pz"
-       },
-       "color": "light-gray"
+       "color": "yellow"
       },
       {
-       "id": "box",
+       "id": "home",
        "label": {
-        "en": "box",
-        "pl": "opak.",
-        "de": "Pck.",
-        "es": "caja",
-        "it": "conf."
+        "en": "Garden and home",
+        "pl": "Ogród i dom",
+        "de": "Garten und Haus",
+        "es": "Jardín y casa",
+        "it": "Giardino e casa"
        },
-       "color": "light-blue"
-      },
-      {
-       "id": "m",
-       "label": {
-        "en": "m",
-        "pl": "m",
-        "de": "m",
-        "es": "m",
-        "it": "m"
-       },
-       "color": "light-green"
+       "color": "green"
       }
      ]
-    },
-    {
-     "key": "location",
-     "name": {
-      "en": "Location",
-      "pl": "Lokalizacja",
-      "de": "Lagerplatz",
-      "es": "Ubicación",
-      "it": "Ubicazione"
-     },
-     "type": "text"
     },
     {
      "key": "supplier",
@@ -330,270 +619,801 @@
       "it": "Fornitore"
      },
      "type": "link_row",
-     "to": "suppliers"
-    }
-   ],
-   "rows": [
-    {
-     "name": {
-      "en": "Wood screw 4x40",
-      "pl": "Wkręt do drewna 4x40",
-      "de": "Holzschraube 4x40",
-      "es": "Tornillo para madera 4x40",
-      "it": "Vite per legno 4x40"
-     },
-     "category": "fasteners",
-     "qty": 1200,
-     "min_qty": 500,
-     "unit": "pcs",
-     "location": "A-01",
-     "supplier": [
-      0
-     ]
+     "to": "suppliers",
+     "reverse": {
+      "key": "items",
+      "name": {
+       "en": "Articles",
+       "pl": "Towary",
+       "de": "Artikel",
+       "es": "Artículos",
+       "it": "Articoli"
+      }
+     }
     },
     {
+     "key": "buy",
      "name": {
-      "en": "Wood screw 5x60",
-      "pl": "Wkręt do drewna 5x60",
-      "de": "Holzschraube 5x60",
-      "es": "Tornillo para madera 5x60",
-      "it": "Vite per legno 5x60"
+      "en": "Buying price",
+      "pl": "Cena zakupu",
+      "de": "Einkaufspreis",
+      "es": "Precio de compra",
+      "it": "Prezzo d’acquisto"
      },
-     "category": "fasteners",
-     "qty": 0,
-     "min_qty": 300,
-     "unit": "pcs",
-     "location": "A-02",
-     "supplier": [
-      0
-     ]
+     "type": "number",
+     "money": true,
+     "decimals": 2
     },
     {
+     "key": "price",
      "name": {
-      "en": "Hex bolt M8",
-      "pl": "Śruba M8",
-      "de": "Sechskantschraube M8",
-      "es": "Tornillo hexagonal M8",
-      "it": "Bullone esagonale M8"
+      "en": "Selling price",
+      "pl": "Cena sprzedaży",
+      "de": "Verkaufspreis",
+      "es": "Precio de venta",
+      "it": "Prezzo di vendita"
      },
-     "category": "fasteners",
-     "qty": 340,
-     "min_qty": 200,
-     "unit": "pcs",
-     "location": "A-05",
-     "supplier": [
-      0
-     ]
+     "type": "number",
+     "money": true,
+     "decimals": 2
     },
     {
+     "key": "minimum",
      "name": {
-      "en": "Cardboard box 40x30",
-      "pl": "Karton 40x30",
-      "de": "Karton 40x30",
-      "es": "Caja de cartón 40x30",
-      "it": "Scatola di cartone 40x30"
+      "en": "Minimum",
+      "pl": "Minimum",
+      "de": "Mindestbestand",
+      "es": "Mínimo",
+      "it": "Minimo"
      },
-     "category": "packaging",
-     "qty": 85,
-     "min_qty": 100,
-     "unit": "pcs",
-     "location": "C-01",
-     "supplier": [
-      1
-     ]
+     "type": "number"
     },
     {
+     "key": "lot",
      "name": {
-      "en": "Stretch film",
-      "pl": "Folia stretch",
-      "de": "Stretchfolie",
-      "es": "Film estirable",
-      "it": "Film estensibile"
+      "en": "We order",
+      "pl": "Zamawiamy",
+      "de": "Bestellmenge",
+      "es": "Pedimos",
+      "it": "Ordiniamo"
      },
-     "category": "packaging",
-     "qty": 14,
-     "min_qty": 10,
-     "unit": "box",
-     "location": "C-03",
-     "supplier": [
-      1
-     ]
+     "type": "number"
     },
     {
+     "key": "box",
      "name": {
-      "en": "Bubble wrap",
-      "pl": "Folia bąbelkowa",
-      "de": "Luftpolsterfolie",
-      "es": "Plástico de burbujas",
-      "it": "Pluriball"
+      "en": "Pieces in a box",
+      "pl": "Sztuk w kartonie",
+      "de": "Stück im Karton",
+      "es": "Piezas por caja",
+      "it": "Pezzi per scatola"
      },
-     "category": "packaging",
-     "qty": 0,
-     "min_qty": 5,
-     "unit": "box",
-     "location": "C-04",
-     "supplier": [
-      1
-     ]
+     "type": "number"
     },
     {
+     "key": "stock",
      "name": {
-      "en": "Oak board 27 mm",
-      "pl": "Deska dębowa 27 mm",
-      "de": "Eichenbrett 27 mm",
-      "es": "Tabla de roble 27 mm",
-      "it": "Tavola di rovere 27 mm"
+      "en": "In stock",
+      "pl": "Na stanie",
+      "de": "Auf Lager",
+      "es": "En almacén",
+      "it": "In magazzino"
      },
-     "category": "timber",
-     "qty": 120,
-     "min_qty": 60,
-     "unit": "m",
-     "location": "D-10",
-     "supplier": [
-      2
-     ]
+     "type": "formula",
+     "result": "number",
+     "formula": "sum({places.quantity})",
+     "decimals": 0
     },
     {
+     "key": "reserved",
      "name": {
-      "en": "Pine board 18 mm",
-      "pl": "Deska sosnowa 18 mm",
-      "de": "Kiefernbrett 18 mm",
-      "es": "Tabla de pino 18 mm",
-      "it": "Tavola di pino 18 mm"
+      "en": "Promised",
+      "pl": "Obiecane",
+      "de": "Zugesagt",
+      "es": "Reservado",
+      "it": "Impegnato"
      },
-     "category": "timber",
-     "qty": 260,
-     "min_qty": 100,
-     "unit": "m",
-     "location": "D-12",
-     "supplier": [
-      2
-     ]
+     "type": "formula",
+     "result": "number",
+     "formula": "sum({moves.reserved})",
+     "decimals": 0
     },
     {
+     "key": "free",
      "name": {
-      "en": "Sanding disc 125",
-      "pl": "Krążek ścierny 125",
-      "de": "Schleifscheibe 125",
-      "es": "Disco de lija 125",
-      "it": "Disco abrasivo 125"
+      "en": "Free to sell",
+      "pl": "Wolne do sprzedaży",
+      "de": "Frei verkäuflich",
+      "es": "Libre para vender",
+      "it": "Libero da vendere"
      },
-     "category": "tools",
-     "qty": 45,
-     "min_qty": 50,
-     "unit": "pcs",
-     "location": "B-07",
-     "supplier": [
-      0
-     ]
+     "type": "formula",
+     "result": "number",
+     "formula": "{stock} - {reserved}",
+     "decimals": 0,
+     "suffix": {
+      "en": " free",
+      "pl": " wolne",
+      "de": " frei",
+      "es": " libres",
+      "it": " liberi"
+     }
     },
     {
+     "key": "on_order",
      "name": {
-      "en": "Drill bit set",
-      "pl": "Zestaw wierteł",
-      "de": "Bohrer-Set",
-      "es": "Juego de brocas",
-      "it": "Set di punte"
+      "en": "On order",
+      "pl": "Zamówione",
+      "de": "Bestellt",
+      "es": "Pedido",
+      "it": "Ordinato"
      },
-     "category": "tools",
-     "qty": 6,
-     "min_qty": 4,
-     "unit": "box",
-     "location": "B-02",
-     "supplier": [
-      0
-     ]
-    }
-   ]
-  },
-  {
-   "key": "movements",
-   "name": {
-    "en": "Stock movements",
-    "pl": "Ruchy magazynowe",
-    "de": "Lagerbewegungen",
-    "es": "Movimientos de stock",
-    "it": "Movimenti di magazzino"
-   },
-   "primary": {
-    "key": "name",
-    "name": {
-     "en": "Document",
-     "pl": "Dokument",
-     "de": "Beleg",
-     "es": "Documento",
-     "it": "Documento"
-    }
-   },
-   "fields": [
-    {
-     "key": "item",
-     "name": {
-      "en": "Item",
-      "pl": "Pozycja",
-      "de": "Artikel",
-      "es": "Artículo",
-      "it": "Articolo"
-     },
-     "type": "link_row",
-     "to": "items"
+     "type": "formula",
+     "result": "number",
+     "formula": "sum({moves.coming})",
+     "decimals": 0
     },
     {
-     "key": "kind",
+     "key": "asked",
      "name": {
-      "en": "Type",
-      "pl": "Rodzaj",
-      "de": "Art",
-      "es": "Tipo",
-      "it": "Tipo"
+      "en": "On the shopping list",
+      "pl": "Na liście zakupów",
+      "de": "Auf der Einkaufsliste",
+      "es": "En la lista de compra",
+      "it": "Nella lista acquisti"
      },
-     "type": "single_select",
+     "type": "formula",
+     "result": "number",
+     "formula": "sum({moves.asked})",
+     "decimals": 0
+    },
+    {
+     "key": "state",
+     "name": {
+      "en": "State",
+      "pl": "Stan",
+      "de": "Zustand",
+      "es": "Situación",
+      "it": "Situazione"
+     },
+     "type": "formula",
+     "result": "text",
+     "formula": "if({free} >= {minimum}, {:ok}, if({on_order} > 0, {:coming}, {:low}))",
      "options": [
       {
-       "id": "in",
+       "id": "ok",
        "label": {
-        "en": "Delivery",
-        "pl": "Przyjęcie",
-        "de": "Wareneingang",
-        "es": "Entrada",
-        "it": "Carico"
+        "en": "Enough",
+        "pl": "Wystarczy",
+        "de": "Genug",
+        "es": "Suficiente",
+        "it": "Sufficiente"
        },
        "color": "green"
       },
       {
-       "id": "out",
+       "id": "coming",
        "label": {
-        "en": "Issue",
-        "pl": "Wydanie",
-        "de": "Warenausgang",
-        "es": "Salida",
-        "it": "Scarico"
+        "en": "Low, on order",
+        "pl": "Mało, zamówione",
+        "de": "Wenig, bestellt",
+        "es": "Poco, pedido",
+        "it": "Poco, ordinato"
+       },
+       "color": "yellow"
+      },
+      {
+       "id": "low",
+       "label": {
+        "en": "Below minimum",
+        "pl": "Poniżej minimum",
+        "de": "Unter Minimum",
+        "es": "Bajo mínimo",
+        "it": "Sotto il minimo"
+       },
+       "color": "red"
+      }
+     ]
+    },
+    {
+     "key": "order_one",
+     "name": {
+      "en": "To be ordered",
+      "pl": "Trzeba zamówić",
+      "de": "Muss bestellt werden",
+      "es": "Hay que pedir",
+      "it": "Da ordinare"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "if(and({free} < {minimum}, and({on_order} = 0, {asked} = 0)), 1, 0)",
+     "decimals": 0
+    },
+    {
+     "key": "sold_90",
+     "name": {
+      "en": "Sold in 90 days",
+      "pl": "Sprzedane w 90 dni",
+      "de": "Verkauft in 90 Tagen",
+      "es": "Vendido en 90 días",
+      "it": "Venduto in 90 giorni"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "sum({moves.sold_90})",
+     "decimals": 0
+    },
+    {
+     "key": "lasts",
+     "name": {
+      "en": "Lasts for",
+      "pl": "Starczy na",
+      "de": "Reicht für",
+      "es": "Alcanza para",
+      "it": "Basta per"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "greatest(0, least(365, round(90 * {free} / greatest({sold_90}, 1), 0)))",
+     "decimals": 0,
+     "suffix": {
+      "en": " days",
+      "pl": " dni",
+      "de": " Tage",
+      "es": " días",
+      "it": " giorni"
+     }
+    },
+    {
+     "key": "sleeping_one",
+     "name": {
+      "en": "Nobody buys it",
+      "pl": "Nikt nie kupuje",
+      "de": "Niemand kauft es",
+      "es": "Nadie lo compra",
+      "it": "Nessuno lo compra"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "if(and({stock} > 0, {sold_90} = 0), 1, 0)",
+     "decimals": 0
+    },
+    {
+     "key": "value",
+     "name": {
+      "en": "Value in stock",
+      "pl": "Wartość na stanie",
+      "de": "Wert auf Lager",
+      "es": "Valor en almacén",
+      "it": "Valore in magazzino"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "round({stock} * {buy}, 0)",
+     "decimals": 0,
+     "money": true
+    }
+   ],
+   "rows": []
+  },
+  {
+   "key": "places",
+   "name": {
+    "en": "Storage places",
+    "pl": "Miejsca w magazynie",
+    "de": "Lagerplätze",
+    "es": "Ubicaciones",
+    "it": "Posizioni di magazzino"
+   },
+   "primary": {
+    "key": "name",
+    "name": {
+     "en": "Place",
+     "pl": "Miejsce",
+     "de": "Platz",
+     "es": "Ubicación",
+     "it": "Posizione"
+    }
+   },
+   "fields": [
+    {
+     "key": "photo",
+     "name": {
+      "en": "Photo",
+      "pl": "Zdjęcie",
+      "de": "Foto",
+      "es": "Foto",
+      "it": "Foto"
+     },
+     "type": "file"
+    },
+    {
+     "key": "tag",
+     "name": {
+      "en": "Label",
+      "pl": "Etykieta",
+      "de": "Etikett",
+      "es": "Etiqueta",
+      "it": "Etichetta"
+     },
+     "type": "text"
+    },
+    {
+     "key": "area",
+     "name": {
+      "en": "Area",
+      "pl": "Strefa",
+      "de": "Bereich",
+      "es": "Zona",
+      "it": "Zona"
+     },
+     "type": "single_select",
+     "options": [
+      {
+       "id": "hall",
+       "label": {
+        "en": "Hall",
+        "pl": "Hala",
+        "de": "Halle",
+        "es": "Nave",
+        "it": "Capannone"
+       },
+       "color": "blue"
+      },
+      {
+       "id": "small",
+       "label": {
+        "en": "Small parts",
+        "pl": "Drobne towary",
+        "de": "Kleinteile",
+        "es": "Piezas pequeñas",
+        "it": "Minuteria"
+       },
+       "color": "purple"
+      },
+      {
+       "id": "yard",
+       "label": {
+        "en": "Covered yard",
+        "pl": "Plac zadaszony",
+        "de": "Überdachter Hof",
+        "es": "Patio cubierto",
+        "it": "Cortile coperto"
+       },
+       "color": "green"
+      },
+      {
+       "id": "high",
+       "label": {
+        "en": "High shelves",
+        "pl": "Regały wysokie",
+        "de": "Hochregal",
+        "es": "Estantes altos",
+        "it": "Scaffali alti"
        },
        "color": "orange"
       }
      ]
     },
     {
-     "key": "qty",
+     "key": "item",
      "name": {
-      "en": "Quantity",
-      "pl": "Ilość",
-      "de": "Menge",
-      "es": "Cantidad",
-      "it": "Quantità"
+      "en": "Article",
+      "pl": "Towar",
+      "de": "Artikel",
+      "es": "Artículo",
+      "it": "Articolo"
+     },
+     "type": "link_row",
+     "to": "items",
+     "reverse": {
+      "key": "places",
+      "name": {
+       "en": "Storage places",
+       "pl": "Miejsca w magazynie",
+       "de": "Lagerplätze",
+       "es": "Ubicaciones",
+       "it": "Posizioni di magazzino"
+      }
+     }
+    },
+    {
+     "key": "opening",
+     "name": {
+      "en": "Starting stock",
+      "pl": "Stan początkowy",
+      "de": "Anfangsbestand",
+      "es": "Existencias iniciales",
+      "it": "Scorta iniziale"
      },
      "type": "number"
     },
     {
-     "key": "date",
+     "key": "fits",
      "name": {
-      "en": "Date",
-      "pl": "Data",
-      "de": "Datum",
-      "es": "Fecha",
-      "it": "Data"
+      "en": "Room for",
+      "pl": "Mieści",
+      "de": "Platz für",
+      "es": "Caben",
+      "it": "Capienza"
      },
-     "type": "date"
+     "type": "number"
+    },
+    {
+     "key": "came",
+     "name": {
+      "en": "Came in",
+      "pl": "Przyszło",
+      "de": "Zugang",
+      "es": "Entradas",
+      "it": "Entrate"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "sum({came_in.moved})",
+     "decimals": 0
+    },
+    {
+     "key": "left",
+     "name": {
+      "en": "Went out",
+      "pl": "Wyszło",
+      "de": "Abgang",
+      "es": "Salidas",
+      "it": "Uscite"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "sum({went_out.moved})",
+     "decimals": 0
+    },
+    {
+     "key": "quantity",
+     "name": {
+      "en": "Pieces here",
+      "pl": "Sztuk tutaj",
+      "de": "Stück hier",
+      "es": "Piezas aquí",
+      "it": "Pezzi qui"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "{opening} + {came} - {left}",
+     "decimals": 0
+    },
+    {
+     "key": "full",
+     "name": {
+      "en": "Full",
+      "pl": "Zapełnienie",
+      "de": "Belegt",
+      "es": "Ocupación",
+      "it": "Riempimento"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "round(100 * {quantity} / greatest({fits}, 1), 0)",
+     "decimals": 0,
+     "suffix": "%"
+    },
+    {
+     "key": "state",
+     "name": {
+      "en": "State",
+      "pl": "Stan",
+      "de": "Zustand",
+      "es": "Situación",
+      "it": "Situazione"
+     },
+     "type": "formula",
+     "result": "text",
+     "formula": "if({quantity} < 0, {:wrong}, if({quantity} = 0, {:empty}, if({full} <= 25, {:refill}, {:ok})))",
+     "options": [
+      {
+       "id": "ok",
+       "label": {
+        "en": "In use",
+        "pl": "W użyciu",
+        "de": "Belegt",
+        "es": "En uso",
+        "it": "In uso"
+       },
+       "color": "green"
+      },
+      {
+       "id": "refill",
+       "label": {
+        "en": "Nearly empty",
+        "pl": "Prawie puste",
+        "de": "Fast leer",
+        "es": "Casi vacío",
+        "it": "Quasi vuoto"
+       },
+       "color": "yellow"
+      },
+      {
+       "id": "empty",
+       "label": {
+        "en": "Empty",
+        "pl": "Puste",
+        "de": "Leer",
+        "es": "Vacío",
+        "it": "Vuoto"
+       },
+       "color": "gray"
+      },
+      {
+       "id": "wrong",
+       "label": {
+        "en": "Count again",
+        "pl": "Policz ponownie",
+        "de": "Neu zählen",
+        "es": "Contar de nuevo",
+        "it": "Ricontare"
+       },
+       "color": "red"
+      }
+     ]
+    },
+    {
+     "key": "counted_on",
+     "name": {
+      "en": "Counted on",
+      "pl": "Policzono",
+      "de": "Gezählt am",
+      "es": "Contado el",
+      "it": "Contato il"
+     },
+     "type": "date",
+     "format": "EU"
+    },
+    {
+     "key": "count_due_one",
+     "name": {
+      "en": "To be counted",
+      "pl": "Do policzenia",
+      "de": "Zu zählen",
+      "es": "Por contar",
+      "it": "Da contare"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "if(isblank({counted_on}), 0, if(date_diff('dd', {counted_on}, today()) > 90, 1, 0))",
+     "decimals": 0
+    }
+   ],
+   "rows": []
+  },
+  {
+   "key": "orders",
+   "name": {
+    "en": "Customer orders",
+    "pl": "Zamówienia klientów",
+    "de": "Kundenaufträge",
+    "es": "Pedidos de clientes",
+    "it": "Ordini dei clienti"
+   },
+   "primary": {
+    "key": "name",
+    "name": {
+     "en": "Order",
+     "pl": "Zamówienie",
+     "de": "Auftrag",
+     "es": "Pedido",
+     "it": "Ordine"
+    }
+   },
+   "fields": [
+    {
+     "key": "customer",
+     "name": {
+      "en": "Customer",
+      "pl": "Klient",
+      "de": "Kunde",
+      "es": "Cliente",
+      "it": "Cliente"
+     },
+     "type": "link_row",
+     "to": "customers",
+     "reverse": {
+      "key": "orders",
+      "name": {
+       "en": "Customer orders",
+       "pl": "Zamówienia klientów",
+       "de": "Kundenaufträge",
+       "es": "Pedidos de clientes",
+       "it": "Ordini dei clienti"
+      }
+     }
+    },
+    {
+     "key": "status",
+     "name": {
+      "en": "Status",
+      "pl": "Status",
+      "de": "Status",
+      "es": "Estado",
+      "it": "Stato"
+     },
+     "type": "single_select",
+     "options": [
+      {
+       "id": "new",
+       "label": {
+        "en": "New",
+        "pl": "Nowe",
+        "de": "Neu",
+        "es": "Nuevo",
+        "it": "Nuovo"
+       },
+       "color": "red"
+      },
+      {
+       "id": "picking",
+       "label": {
+        "en": "Being picked",
+        "pl": "W kompletacji",
+        "de": "In Arbeit",
+        "es": "En preparación",
+        "it": "In preparazione"
+       },
+       "color": "yellow"
+      },
+      {
+       "id": "packed",
+       "label": {
+        "en": "Packed",
+        "pl": "Spakowane",
+        "de": "Gepackt",
+        "es": "Embalado",
+        "it": "Imballato"
+       },
+       "color": "blue"
+      },
+      {
+       "id": "shipped",
+       "label": {
+        "en": "Sent",
+        "pl": "Wysłane",
+        "de": "Versandt",
+        "es": "Enviado",
+        "it": "Spedito"
+       },
+       "color": "green"
+      }
+     ],
+     "settings": {
+      "default": "new"
+     }
+    },
+    {
+     "key": "ordered_on",
+     "name": {
+      "en": "Ordered on",
+      "pl": "Zamówiono",
+      "de": "Bestellt am",
+      "es": "Pedido el",
+      "it": "Ordinato il"
+     },
+     "type": "date",
+     "format": "EU"
+    },
+    {
+     "key": "ship_by",
+     "name": {
+      "en": "To be sent by",
+      "pl": "Wysłać do",
+      "de": "Versand bis",
+      "es": "Enviar antes del",
+      "it": "Da spedire entro"
+     },
+     "type": "date",
+     "format": "EU"
+    },
+    {
+     "key": "shipped_on",
+     "name": {
+      "en": "Sent on",
+      "pl": "Wysłano",
+      "de": "Versandt am",
+      "es": "Enviado el",
+      "it": "Spedito il"
+     },
+     "type": "date",
+     "format": "EU"
+    },
+    {
+     "key": "way",
+     "name": {
+      "en": "How it goes",
+      "pl": "Sposób dostawy",
+      "de": "Versandart",
+      "es": "Envío",
+      "it": "Spedizione"
+     },
+     "type": "single_select",
+     "options": [
+      {
+       "id": "van",
+       "label": {
+        "en": "Our van",
+        "pl": "Nasz samochód",
+        "de": "Eigener Wagen",
+        "es": "Nuestra furgoneta",
+        "it": "Nostro furgone"
+       },
+       "color": "blue"
+      },
+      {
+       "id": "carrier",
+       "label": {
+        "en": "Carrier",
+        "pl": "Przewoźnik",
+        "de": "Spedition",
+        "es": "Transportista",
+        "it": "Corriere"
+       },
+       "color": "orange"
+      },
+      {
+       "id": "collect",
+       "label": {
+        "en": "Customer collects",
+        "pl": "Odbiór własny",
+        "de": "Abholung",
+        "es": "Recogida",
+        "it": "Ritiro"
+       },
+       "color": "gray"
+      }
+     ],
+     "settings": {
+      "default": "van"
+     }
+    },
+    {
+     "key": "picker",
+     "name": {
+      "en": "Who packs",
+      "pl": "Kto pakuje",
+      "de": "Wer packt",
+      "es": "Quién prepara",
+      "it": "Chi prepara"
+     },
+     "type": "link_row",
+     "to": "people",
+     "reverse": {
+      "key": "orders",
+      "name": {
+       "en": "Customer orders",
+       "pl": "Zamówienia klientów",
+       "de": "Kundenaufträge",
+       "es": "Pedidos de clientes",
+       "it": "Ordini dei clienti"
+      }
+     }
+    },
+    {
+     "key": "driver",
+     "name": {
+      "en": "Driver",
+      "pl": "Kierowca",
+      "de": "Fahrer",
+      "es": "Conductor",
+      "it": "Autista"
+     },
+     "type": "link_row",
+     "to": "people",
+     "reverse": {
+      "key": "tours",
+      "name": {
+       "en": "Orders to drive",
+       "pl": "Zamówienia do rozwiezienia",
+       "de": "Aufträge zu fahren",
+       "es": "Pedidos por repartir",
+       "it": "Ordini da consegnare"
+      }
+     }
     },
     {
      "key": "note",
@@ -604,178 +1424,3307 @@
       "es": "Nota",
       "it": "Nota"
      },
-     "type": "text"
-    }
-   ],
-   "rows": [
-    {
-     "name": {
-      "en": "GR/001",
-      "pl": "PZ/001",
-      "de": "WE/001",
-      "es": "ENT/001",
-      "it": "CAR/001"
-     },
-     "item": [
-      0
-     ],
-     "kind": "in",
-     "qty": 2000,
-     "date": "@today-30"
+     "type": "long_text"
     },
     {
+     "key": "line_n",
      "name": {
-      "en": "GI/001",
-      "pl": "WZ/001",
-      "de": "WA/001",
-      "es": "SAL/001",
-      "it": "SCA/001"
+      "en": "Number of lines",
+      "pl": "Liczba pozycji",
+      "de": "Anzahl Positionen",
+      "es": "Número de líneas",
+      "it": "Numero di righe"
      },
-     "item": [
-      0
-     ],
-     "kind": "out",
-     "qty": 800,
-     "date": "@today-12",
-     "note": {
-      "en": "Order: oak table",
-      "pl": "Zlecenie: stół dębowy",
-      "de": "Auftrag: Eichentisch",
-      "es": "Pedido: mesa de roble",
-      "it": "Ordine: tavolo in rovere"
+     "type": "count",
+     "through": "lines"
+    },
+    {
+     "key": "open_one",
+     "name": {
+      "en": "Open, counted",
+      "pl": "Otwarte, licznik",
+      "de": "Offen, gezählt",
+      "es": "Abierto, contado",
+      "it": "Aperto, contato"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "if({status} = {status:shipped}, 0, 1)",
+     "decimals": 0
+    },
+    {
+     "key": "shipped_one",
+     "name": {
+      "en": "Sent, counted",
+      "pl": "Wysłane, licznik",
+      "de": "Versandt, gezählt",
+      "es": "Enviado, contado",
+      "it": "Spedito, contato"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "if({status} = {status:shipped}, 1, 0)",
+     "decimals": 0
+    },
+    {
+     "key": "picked",
+     "name": {
+      "en": "Picked",
+      "pl": "Pobrane",
+      "de": "Entnommen",
+      "es": "Recogido",
+      "it": "Prelevato"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "round(100 * sum({lines.done_one}) / greatest({line_n}, 1), 0)",
+     "decimals": 0,
+     "suffix": "%"
+    },
+    {
+     "key": "step",
+     "name": {
+      "en": "Goods",
+      "pl": "Towar",
+      "de": "Ware",
+      "es": "Mercancía",
+      "it": "Merce"
+     },
+     "type": "formula",
+     "result": "text",
+     "formula": "if({short_n} > 0, {:waits}, if({picked} = 100, {:all}, if({picked} > 0, {:some}, {:none})))",
+     "options": [
+      {
+       "id": "waits",
+       "label": {
+        "en": "Not enough in stock",
+        "pl": "Za mało na stanie",
+        "de": "Zu wenig auf Lager",
+        "es": "Falta género",
+        "it": "Merce insufficiente"
+       },
+       "color": "red"
+      },
+      {
+       "id": "all",
+       "label": {
+        "en": "All picked",
+        "pl": "Wszystko pobrane",
+        "de": "Alles entnommen",
+        "es": "Todo recogido",
+        "it": "Tutto prelevato"
+       },
+       "color": "green"
+      },
+      {
+       "id": "some",
+       "label": {
+        "en": "Partly picked",
+        "pl": "Częściowo pobrane",
+        "de": "Teilweise entnommen",
+        "es": "Recogido en parte",
+        "it": "Prelevato in parte"
+       },
+       "color": "yellow"
+      },
+      {
+       "id": "none",
+       "label": {
+        "en": "On the shelf",
+        "pl": "Na półce",
+        "de": "Im Regal",
+        "es": "En el estante",
+        "it": "Sullo scaffale"
+       },
+       "color": "gray"
+      }
+     ]
+    },
+    {
+     "key": "short_n",
+     "name": {
+      "en": "Lines without goods",
+      "pl": "Pozycje bez towaru",
+      "de": "Positionen ohne Ware",
+      "es": "Líneas sin género",
+      "it": "Righe senza merce"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "sum({lines.short_one})",
+     "decimals": 0
+    },
+    {
+     "key": "late_one",
+     "name": {
+      "en": "Late, counted",
+      "pl": "Spóźnione, licznik",
+      "de": "Verspätet, gezählt",
+      "es": "Con retraso, contado",
+      "it": "In ritardo, contato"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "if(and({open_one} = 1, {ship_by} < today()), 1, 0)",
+     "decimals": 0
+    },
+    {
+     "key": "late_days",
+     "name": {
+      "en": "Late by",
+      "pl": "Spóźnione o",
+      "de": "Verspätet um",
+      "es": "Retraso",
+      "it": "Ritardo"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "if({late_one} = 1, date_diff('dd', {ship_by}, today()), 0)",
+     "decimals": 0,
+     "suffix": {
+      "en": " days",
+      "pl": " dni",
+      "de": " Tage",
+      "es": " días",
+      "it": " giorni"
      }
     },
     {
+     "key": "total",
      "name": {
-      "en": "GI/002",
-      "pl": "WZ/002",
-      "de": "WA/002",
-      "es": "SAL/002",
-      "it": "SCA/002"
+      "en": "Total",
+      "pl": "Razem",
+      "de": "Summe",
+      "es": "Total",
+      "it": "Totale"
      },
-     "item": [
-      1
-     ],
-     "kind": "out",
-     "qty": 300,
-     "date": "@today-8"
+     "type": "formula",
+     "result": "number",
+     "formula": "sum({lines.sale})",
+     "decimals": 0,
+     "money": true
     },
     {
+     "key": "cost",
      "name": {
-      "en": "GR/002",
-      "pl": "PZ/002",
-      "de": "WE/002",
-      "es": "ENT/002",
-      "it": "CAR/002"
+      "en": "Cost of goods",
+      "pl": "Koszt towaru",
+      "de": "Wareneinsatz",
+      "es": "Coste del género",
+      "it": "Costo della merce"
      },
-     "item": [
-      6
-     ],
-     "kind": "in",
-     "qty": 200,
-     "date": "@today-21"
+     "type": "formula",
+     "result": "number",
+     "formula": "sum({lines.out_cost})",
+     "decimals": 0,
+     "money": true
     },
     {
+     "key": "margin",
      "name": {
-      "en": "GI/003",
-      "pl": "WZ/003",
-      "de": "WA/003",
-      "es": "SAL/003",
-      "it": "SCA/003"
+      "en": "Left for us",
+      "pl": "Zostaje dla nas",
+      "de": "Bleibt uns",
+      "es": "Nos queda",
+      "it": "Ci resta"
      },
-     "item": [
-      6
-     ],
-     "kind": "out",
-     "qty": 80,
-     "date": "@today-5"
-    },
-    {
-     "name": {
-      "en": "GI/004",
-      "pl": "WZ/004",
-      "de": "WA/004",
-      "es": "SAL/004",
-      "it": "SCA/004"
-     },
-     "item": [
-      5
-     ],
-     "kind": "out",
-     "qty": 5,
-     "date": "@today-3"
-    },
-    {
-     "name": {
-      "en": "GR/003",
-      "pl": "PZ/003",
-      "de": "WE/003",
-      "es": "ENT/003",
-      "it": "CAR/003"
-     },
-     "item": [
-      4
-     ],
-     "kind": "in",
-     "qty": 10,
-     "date": "@today-2"
-    },
-    {
-     "name": {
-      "en": "GI/005",
-      "pl": "WZ/005",
-      "de": "WA/005",
-      "es": "SAL/005",
-      "it": "SCA/005"
-     },
-     "item": [
-      3
-     ],
-     "kind": "out",
-     "qty": 40,
-     "date": "@today-1"
+     "type": "formula",
+     "result": "number",
+     "formula": "{total} - {cost}",
+     "decimals": 0,
+     "money": true
     }
-   ]
+   ],
+   "rows": []
+  },
+  {
+   "key": "deliveries",
+   "name": {
+    "en": "Deliveries",
+    "pl": "Dostawy",
+    "de": "Lieferungen",
+    "es": "Entregas",
+    "it": "Consegne"
+   },
+   "primary": {
+    "key": "name",
+    "name": {
+     "en": "Delivery",
+     "pl": "Dostawa",
+     "de": "Lieferung",
+     "es": "Entrega",
+     "it": "Consegna"
+    }
+   },
+   "fields": [
+    {
+     "key": "supplier",
+     "name": {
+      "en": "Supplier",
+      "pl": "Dostawca",
+      "de": "Lieferant",
+      "es": "Proveedor",
+      "it": "Fornitore"
+     },
+     "type": "link_row",
+     "to": "suppliers",
+     "reverse": {
+      "key": "deliveries",
+      "name": {
+       "en": "Deliveries",
+       "pl": "Dostawy",
+       "de": "Lieferungen",
+       "es": "Entregas",
+       "it": "Consegne"
+      }
+     }
+    },
+    {
+     "key": "status",
+     "name": {
+      "en": "Status",
+      "pl": "Status",
+      "de": "Status",
+      "es": "Estado",
+      "it": "Stato"
+     },
+     "type": "single_select",
+     "options": [
+      {
+       "id": "request",
+       "label": {
+        "en": "To order",
+        "pl": "Do zamówienia",
+        "de": "Zu bestellen",
+        "es": "Por pedir",
+        "it": "Da ordinare"
+       },
+       "color": "red"
+      },
+      {
+       "id": "ordered",
+       "label": {
+        "en": "Ordered",
+        "pl": "Zamówione",
+        "de": "Bestellt",
+        "es": "Pedido",
+        "it": "Ordinato"
+       },
+       "color": "yellow"
+      },
+      {
+       "id": "confirmed",
+       "label": {
+        "en": "Confirmed",
+        "pl": "Potwierdzone",
+        "de": "Bestätigt",
+        "es": "Confirmado",
+        "it": "Confermato"
+       },
+       "color": "blue"
+      },
+      {
+       "id": "arrived",
+       "label": {
+        "en": "Arrived",
+        "pl": "Dostarczone",
+        "de": "Angekommen",
+        "es": "Recibido",
+        "it": "Arrivato"
+       },
+       "color": "green"
+      }
+     ],
+     "settings": {
+      "default": "request"
+     }
+    },
+    {
+     "key": "ordered_on",
+     "name": {
+      "en": "Ordered on",
+      "pl": "Zamówiono",
+      "de": "Bestellt am",
+      "es": "Pedido el",
+      "it": "Ordinato il"
+     },
+     "type": "date",
+     "format": "EU"
+    },
+    {
+     "key": "expected",
+     "name": {
+      "en": "Expected",
+      "pl": "Spodziewane",
+      "de": "Erwartet",
+      "es": "Previsto",
+      "it": "Previsto"
+     },
+     "type": "date",
+     "format": "EU"
+    },
+    {
+     "key": "arrived_on",
+     "name": {
+      "en": "Arrived on",
+      "pl": "Dostarczono",
+      "de": "Angekommen am",
+      "es": "Recibido el",
+      "it": "Arrivato il"
+     },
+     "type": "date",
+     "format": "EU"
+    },
+    {
+     "key": "photo",
+     "name": {
+      "en": "Photo",
+      "pl": "Zdjęcie",
+      "de": "Foto",
+      "es": "Foto",
+      "it": "Foto"
+     },
+     "type": "file"
+    },
+    {
+     "key": "note",
+     "name": {
+      "en": "Note",
+      "pl": "Uwagi",
+      "de": "Notiz",
+      "es": "Nota",
+      "it": "Nota"
+     },
+     "type": "long_text"
+    },
+    {
+     "key": "line_n",
+     "name": {
+      "en": "Number of lines",
+      "pl": "Liczba pozycji",
+      "de": "Anzahl Positionen",
+      "es": "Número de líneas",
+      "it": "Numero di righe"
+     },
+     "type": "count",
+     "through": "lines"
+    },
+    {
+     "key": "arrived_one",
+     "name": {
+      "en": "Arrived, counted",
+      "pl": "Dostarczone, licznik",
+      "de": "Angekommen, gezählt",
+      "es": "Recibido, contado",
+      "it": "Arrivato, contato"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "if({status} = {status:arrived}, 1, 0)",
+     "decimals": 0
+    },
+    {
+     "key": "sent_one",
+     "name": {
+      "en": "On its way, counted",
+      "pl": "W drodze, licznik",
+      "de": "Unterwegs, gezählt",
+      "es": "En camino, contado",
+      "it": "In viaggio, contato"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "if(or({status} = {status:ordered}, {status} = {status:confirmed}), 1, 0)",
+     "decimals": 0
+    },
+    {
+     "key": "late_one",
+     "name": {
+      "en": "Late, counted",
+      "pl": "Spóźnione, licznik",
+      "de": "Verspätet, gezählt",
+      "es": "Con retraso, contado",
+      "it": "In ritardo, contato"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "if(and({sent_one} = 1, {expected} < today()), 1, 0)",
+     "decimals": 0
+    },
+    {
+     "key": "was_late_one",
+     "name": {
+      "en": "Came late, counted",
+      "pl": "Przyszło późno, licznik",
+      "de": "Kam zu spät, gezählt",
+      "es": "Llegó tarde, contado",
+      "it": "Arrivato tardi, contato"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "if(and({arrived_one} = 1, {arrived_on} > {expected}), 1, 0)",
+     "decimals": 0
+    },
+    {
+     "key": "pieces",
+     "name": {
+      "en": "Pieces",
+      "pl": "Sztuki",
+      "de": "Stück",
+      "es": "Piezas",
+      "it": "Pezzi"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "sum({lines.quantity})",
+     "decimals": 0
+    },
+    {
+     "key": "total",
+     "name": {
+      "en": "Total",
+      "pl": "Razem",
+      "de": "Summe",
+      "es": "Total",
+      "it": "Totale"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "sum({lines.in_cost})",
+     "decimals": 0,
+     "money": true
+    }
+   ],
+   "rows": []
+  },
+  {
+   "key": "moves",
+   "name": {
+    "en": "Stock movements",
+    "pl": "Ruchy magazynowe",
+    "de": "Lagerbewegungen",
+    "es": "Movimientos de almacén",
+    "it": "Movimenti di magazzino"
+   },
+   "primary": {
+    "key": "name",
+    "name": {
+     "en": "Movement",
+     "pl": "Ruch",
+     "de": "Bewegung",
+     "es": "Movimiento",
+     "it": "Movimento"
+    }
+   },
+   "fields": [
+    {
+     "key": "kind",
+     "name": {
+      "en": "Kind",
+      "pl": "Rodzaj",
+      "de": "Art",
+      "es": "Tipo",
+      "it": "Tipo"
+     },
+     "type": "single_select",
+     "options": [
+      {
+       "id": "delivery",
+       "label": {
+        "en": "Goods in",
+        "pl": "Przyjęcie",
+        "de": "Wareneingang",
+        "es": "Entrada",
+        "it": "Carico"
+       },
+       "color": "green"
+      },
+      {
+       "id": "issue",
+       "label": {
+        "en": "Goods out",
+        "pl": "Wydanie",
+        "de": "Warenausgang",
+        "es": "Salida",
+        "it": "Scarico"
+       },
+       "color": "blue"
+      },
+      {
+       "id": "move",
+       "label": {
+        "en": "Moved",
+        "pl": "Przesunięcie",
+        "de": "Umlagerung",
+        "es": "Traslado",
+        "it": "Spostamento"
+       },
+       "color": "purple"
+      },
+      {
+       "id": "return",
+       "label": {
+        "en": "Return",
+        "pl": "Zwrot",
+        "de": "Rückgabe",
+        "es": "Devolución",
+        "it": "Reso"
+       },
+       "color": "cyan"
+      },
+      {
+       "id": "damage",
+       "label": {
+        "en": "Broken",
+        "pl": "Uszkodzone",
+        "de": "Bruch",
+        "es": "Roto",
+        "it": "Rotto"
+       },
+       "color": "red"
+      },
+      {
+       "id": "count",
+       "label": {
+        "en": "Stock count",
+        "pl": "Inwentaryzacja",
+        "de": "Inventur",
+        "es": "Recuento",
+        "it": "Inventario"
+       },
+       "color": "orange"
+      }
+     ]
+    },
+    {
+     "key": "item",
+     "name": {
+      "en": "Article",
+      "pl": "Towar",
+      "de": "Artikel",
+      "es": "Artículo",
+      "it": "Articolo"
+     },
+     "type": "link_row",
+     "to": "items",
+     "reverse": {
+      "key": "moves",
+      "name": {
+       "en": "Stock movements",
+       "pl": "Ruchy magazynowe",
+       "de": "Lagerbewegungen",
+       "es": "Movimientos de almacén",
+       "it": "Movimenti di magazzino"
+      }
+     }
+    },
+    {
+     "key": "quantity",
+     "name": {
+      "en": "Quantity",
+      "pl": "Ilość",
+      "de": "Menge",
+      "es": "Cantidad",
+      "it": "Quantità"
+     },
+     "type": "number"
+    },
+    {
+     "key": "status",
+     "name": {
+      "en": "Status",
+      "pl": "Status",
+      "de": "Status",
+      "es": "Estado",
+      "it": "Stato"
+     },
+     "type": "single_select",
+     "options": [
+      {
+       "id": "open",
+       "label": {
+        "en": "Open",
+        "pl": "Otwarte",
+        "de": "Offen",
+        "es": "Abierto",
+        "it": "Aperto"
+       },
+       "color": "yellow"
+      },
+      {
+       "id": "done",
+       "label": {
+        "en": "Done",
+        "pl": "Zrobione",
+        "de": "Erledigt",
+        "es": "Hecho",
+        "it": "Fatto"
+       },
+       "color": "green"
+      }
+     ],
+     "settings": {
+      "default": "open"
+     }
+    },
+    {
+     "key": "day",
+     "name": {
+      "en": "Day",
+      "pl": "Dzień",
+      "de": "Tag",
+      "es": "Día",
+      "it": "Giorno"
+     },
+     "type": "date",
+     "format": "EU"
+    },
+    {
+     "key": "out_of",
+     "name": {
+      "en": "From",
+      "pl": "Skąd",
+      "de": "Von",
+      "es": "De",
+      "it": "Da"
+     },
+     "type": "link_row",
+     "to": "places",
+     "reverse": {
+      "key": "went_out",
+      "name": {
+       "en": "Lines out",
+       "pl": "Wydania",
+       "de": "Abgänge",
+       "es": "Líneas de salida",
+       "it": "Righe in uscita"
+      }
+     }
+    },
+    {
+     "key": "into",
+     "name": {
+      "en": "To",
+      "pl": "Dokąd",
+      "de": "Nach",
+      "es": "A",
+      "it": "A"
+     },
+     "type": "link_row",
+     "to": "places",
+     "reverse": {
+      "key": "came_in",
+      "name": {
+       "en": "Lines in",
+       "pl": "Przyjęcia",
+       "de": "Zugänge",
+       "es": "Líneas de entrada",
+       "it": "Righe in entrata"
+      }
+     }
+    },
+    {
+     "key": "order",
+     "name": {
+      "en": "Order",
+      "pl": "Zamówienie",
+      "de": "Auftrag",
+      "es": "Pedido",
+      "it": "Ordine"
+     },
+     "type": "link_row",
+     "to": "orders",
+     "reverse": {
+      "key": "lines",
+      "name": {
+       "en": "Lines",
+       "pl": "Pozycje",
+       "de": "Positionen",
+       "es": "Líneas",
+       "it": "Righe"
+      }
+     }
+    },
+    {
+     "key": "delivery",
+     "name": {
+      "en": "Delivery",
+      "pl": "Dostawa",
+      "de": "Lieferung",
+      "es": "Entrega",
+      "it": "Consegna"
+     },
+     "type": "link_row",
+     "to": "deliveries",
+     "reverse": {
+      "key": "lines",
+      "name": {
+       "en": "Lines",
+       "pl": "Pozycje",
+       "de": "Positionen",
+       "es": "Líneas",
+       "it": "Righe"
+      }
+     }
+    },
+    {
+     "key": "person",
+     "name": {
+      "en": "Person",
+      "pl": "Osoba",
+      "de": "Person",
+      "es": "Persona",
+      "it": "Persona"
+     },
+     "type": "link_row",
+     "to": "people",
+     "reverse": {
+      "key": "moves",
+      "name": {
+       "en": "Stock movements",
+       "pl": "Ruchy magazynowe",
+       "de": "Lagerbewegungen",
+       "es": "Movimientos de almacén",
+       "it": "Movimenti di magazzino"
+      }
+     }
+    },
+    {
+     "key": "done_one",
+     "name": {
+      "en": "Booked, counted",
+      "pl": "Zaksięgowane, licznik",
+      "de": "Gebucht, gezählt",
+      "es": "Registrado, contado",
+      "it": "Registrato, contato"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "if(or({status} = {status:done}, sum({order.shipped_one}) + sum({delivery.arrived_one}) > 0), 1, 0)",
+     "decimals": 0
+    },
+    {
+     "key": "booked",
+     "name": {
+      "en": "State",
+      "pl": "Stan",
+      "de": "Zustand",
+      "es": "Situación",
+      "it": "Situazione"
+     },
+     "type": "formula",
+     "result": "text",
+     "formula": "if({done_one} = 1, {:yes}, {:no})",
+     "options": [
+      {
+       "id": "yes",
+       "label": {
+        "en": "Done",
+        "pl": "Zrobione",
+        "de": "Erledigt",
+        "es": "Hecho",
+        "it": "Fatto"
+       },
+       "color": "green"
+      },
+      {
+       "id": "no",
+       "label": {
+        "en": "Open",
+        "pl": "Otwarte",
+        "de": "Offen",
+        "es": "Abierto",
+        "it": "Aperto"
+       },
+       "color": "yellow"
+      }
+     ]
+    },
+    {
+     "key": "moved",
+     "name": {
+      "en": "Pieces booked",
+      "pl": "Sztuki zaksięgowane",
+      "de": "Stück gebucht",
+      "es": "Piezas registradas",
+      "it": "Pezzi registrati"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "if({done_one} = 1, {quantity}, 0)",
+     "decimals": 0
+    },
+    {
+     "key": "reserved",
+     "name": {
+      "en": "Promised",
+      "pl": "Obiecane",
+      "de": "Zugesagt",
+      "es": "Reservado",
+      "it": "Impegnato"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "if(and({kind} = {kind:issue}, {done_one} = 0), {quantity}, 0)",
+     "decimals": 0
+    },
+    {
+     "key": "coming",
+     "name": {
+      "en": "On its way",
+      "pl": "W drodze",
+      "de": "Unterwegs",
+      "es": "En camino",
+      "it": "In viaggio"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "if(and({kind} = {kind:delivery}, and({done_one} = 0, sum({delivery.sent_one}) > 0)), {quantity}, 0)",
+     "decimals": 0
+    },
+    {
+     "key": "asked",
+     "name": {
+      "en": "On the shopping list",
+      "pl": "Na liście zakupów",
+      "de": "Auf der Einkaufsliste",
+      "es": "En la lista de compra",
+      "it": "Nella lista acquisti"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "if(and({kind} = {kind:delivery}, and({done_one} = 0, sum({delivery.sent_one}) = 0)), {quantity}, 0)",
+     "decimals": 0
+    },
+    {
+     "key": "sold_90",
+     "name": {
+      "en": "Sold in 90 days",
+      "pl": "Sprzedane w 90 dni",
+      "de": "Verkauft in 90 Tagen",
+      "es": "Vendido en 90 días",
+      "it": "Venduto in 90 giorni"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "if(and({kind} = {kind:issue}, and({done_one} = 1, date_diff('dd', {day}, today()) <= 90)), {quantity}, 0)",
+     "decimals": 0
+    },
+    {
+     "key": "short_one",
+     "name": {
+      "en": "Goods are missing",
+      "pl": "Brakuje towaru",
+      "de": "Ware fehlt",
+      "es": "Falta género",
+      "it": "Manca merce"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "if(and({reserved} > 0, max({item.free}) < 0), 1, 0)",
+     "decimals": 0
+    },
+    {
+     "key": "out_n",
+     "name": {
+      "en": "Places from",
+      "pl": "Miejsca skąd",
+      "de": "Plätze von",
+      "es": "Ubicaciones de origen",
+      "it": "Posizioni di partenza"
+     },
+     "type": "count",
+     "through": "out_of"
+    },
+    {
+     "key": "in_n",
+     "name": {
+      "en": "Places to",
+      "pl": "Miejsca dokąd",
+      "de": "Plätze nach",
+      "es": "Ubicaciones de destino",
+      "it": "Posizioni di arrivo"
+     },
+     "type": "count",
+     "through": "into"
+    },
+    {
+     "key": "no_place_one",
+     "name": {
+      "en": "Place is missing",
+      "pl": "Brakuje miejsca",
+      "de": "Platz fehlt",
+      "es": "Falta la ubicación",
+      "it": "Manca la posizione"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "if(and({done_one} = 1, {out_n} + {in_n} = 0), 1, 0)",
+     "decimals": 0
+    },
+    {
+     "key": "sale",
+     "name": {
+      "en": "Sales value",
+      "pl": "Wartość sprzedaży",
+      "de": "Verkaufswert",
+      "es": "Valor de venta",
+      "it": "Valore di vendita"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "if({kind} = {kind:issue}, {quantity} * max({item.price}), 0)",
+     "decimals": 2,
+     "money": true
+    },
+    {
+     "key": "out_cost",
+     "name": {
+      "en": "Cost of goods",
+      "pl": "Koszt towaru",
+      "de": "Wareneinsatz",
+      "es": "Coste del género",
+      "it": "Costo della merce"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "if({kind} = {kind:issue}, {quantity} * max({item.buy}), 0)",
+     "decimals": 2,
+     "money": true
+    },
+    {
+     "key": "in_cost",
+     "name": {
+      "en": "Buying value",
+      "pl": "Wartość zakupu",
+      "de": "Einkaufswert",
+      "es": "Valor de compra",
+      "it": "Valore d’acquisto"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "if({kind} = {kind:delivery}, {quantity} * max({item.buy}), 0)",
+     "decimals": 2,
+     "money": true
+    },
+    {
+     "key": "buy_one",
+     "name": {
+      "en": "Article to be ordered",
+      "pl": "Towar do zamówienia",
+      "de": "Artikel zu bestellen",
+      "es": "Artículo por pedir",
+      "it": "Articolo da ordinare"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "max({item.order_one})",
+     "decimals": 0
+    },
+    {
+     "key": "lot",
+     "name": {
+      "en": "We order",
+      "pl": "Zamawiamy",
+      "de": "Bestellmenge",
+      "es": "Pedimos",
+      "it": "Ordiniamo"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "max({item.lot})",
+     "decimals": 0
+    }
+   ],
+   "rows": []
+  },
+  {
+   "key": "months",
+   "name": {
+    "en": "Months",
+    "pl": "Miesiące",
+    "de": "Monate",
+    "es": "Meses",
+    "it": "Mesi"
+   },
+   "primary": {
+    "key": "name",
+    "name": {
+     "en": "Month",
+     "pl": "Miesiąc",
+     "de": "Monat",
+     "es": "Mes",
+     "it": "Mese"
+    }
+   },
+   "fields": [
+    {
+     "key": "month",
+     "name": {
+      "en": "First day",
+      "pl": "Pierwszy dzień",
+      "de": "Erster Tag",
+      "es": "Primer día",
+      "it": "Primo giorno"
+     },
+     "type": "date",
+     "format": "EU",
+     "shift": "month"
+    },
+    {
+     "key": "orders",
+     "name": {
+      "en": "Customer orders",
+      "pl": "Zamówienia klientów",
+      "de": "Kundenaufträge",
+      "es": "Pedidos de clientes",
+      "it": "Ordini dei clienti"
+     },
+     "type": "number"
+    },
+    {
+     "key": "on_time",
+     "name": {
+      "en": "Sent on time",
+      "pl": "Wysłane w terminie",
+      "de": "Pünktlich versandt",
+      "es": "Enviados a tiempo",
+      "it": "Spediti in tempo"
+     },
+     "type": "number"
+    },
+    {
+     "key": "revenue",
+     "name": {
+      "en": "Revenue",
+      "pl": "Przychód",
+      "de": "Umsatz",
+      "es": "Ingresos",
+      "it": "Ricavi"
+     },
+     "type": "number",
+     "money": true,
+     "decimals": 0
+    },
+    {
+     "key": "cost",
+     "name": {
+      "en": "Cost of goods",
+      "pl": "Koszt towaru",
+      "de": "Wareneinsatz",
+      "es": "Coste del género",
+      "it": "Costo della merce"
+     },
+     "type": "number",
+     "money": true,
+     "decimals": 0
+    },
+    {
+     "key": "stock_value",
+     "name": {
+      "en": "Stock value",
+      "pl": "Wartość magazynu",
+      "de": "Lagerwert",
+      "es": "Valor del almacén",
+      "it": "Valore del magazzino"
+     },
+     "type": "number",
+     "money": true,
+     "decimals": 0
+    },
+    {
+     "key": "margin",
+     "name": {
+      "en": "Left for us",
+      "pl": "Zostaje dla nas",
+      "de": "Bleibt uns",
+      "es": "Nos queda",
+      "it": "Ci resta"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "{revenue} - {cost}",
+     "decimals": 0,
+     "money": true
+    },
+    {
+     "key": "on_time_share",
+     "name": {
+      "en": "Sent on time, share",
+      "pl": "W terminie, udział",
+      "de": "Pünktlich, Anteil",
+      "es": "A tiempo, porcentaje",
+      "it": "In tempo, quota"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "round(100 * {on_time} / greatest({orders}, 1), 0)",
+     "decimals": 0,
+     "suffix": "%"
+    }
+   ],
+   "rows": []
+  }
+ ],
+ "menus": [
+  {
+   "key": "day",
+   "label": {
+    "en": "Every day",
+    "pl": "Na co dzień",
+    "de": "Jeden Tag",
+    "es": "Cada día",
+    "it": "Ogni giorno"
+   },
+   "icon": "Sun"
+  },
+  {
+   "key": "stock",
+   "label": {
+    "en": "Stock",
+    "pl": "Magazyn",
+    "de": "Lager",
+    "es": "Almacén",
+    "it": "Magazzino"
+   },
+   "icon": "Warehouse"
+  },
+  {
+   "key": "buy",
+   "label": {
+    "en": "Buying",
+    "pl": "Zakupy",
+    "de": "Einkauf",
+    "es": "Compras",
+    "it": "Acquisti"
+   },
+   "icon": "ShoppingCart"
+  },
+  {
+   "key": "manage",
+   "label": {
+    "en": "Management",
+    "pl": "Zarządzanie",
+    "de": "Verwaltung",
+    "es": "Gestión",
+    "it": "Gestione"
+   },
+   "icon": "ChartColumn"
   }
  ],
  "pages": [
   {
+   "key": "my_day",
+   "menu": "day",
+   "icon": "PackageCheck",
    "label": {
-    "en": "Stock",
-    "pl": "Stany",
-    "de": "Bestand",
-    "es": "Stock",
-    "it": "Giacenze"
+    "en": "My day",
+    "pl": "Mój dzień",
+    "de": "Mein Tag",
+    "es": "Mi día",
+    "it": "La mia giornata"
    },
-   "icon": "Package",
-   "template": "magazyn-stany",
-   "map": {
-    "main": "items",
-    "title": "items.name",
-    "qty": "items.qty",
-    "category": "items.category"
-   }
-  },
-  {
-   "label": {
-    "en": "Movements",
-    "pl": "Ruchy",
-    "de": "Bewegungen",
-    "es": "Movimientos",
-    "it": "Movimenti"
-   },
-   "icon": "ArrowLeftRight",
-   "list": "movements",
-   "columns": [
-    "name",
-    "item",
-    "kind",
-    "qty",
-    "date",
-    "note"
+   "sections": [
+    {
+     "title": {
+      "en": "My orders and shelves",
+      "pl": "Moje zamówienia i półki",
+      "de": "Meine Aufträge und Regale",
+      "es": "Mis pedidos y estantes",
+      "it": "I miei ordini e scaffali"
+     },
+     "icon": "PackageCheck",
+     "text": {
+      "en": "Take the goods from the place on the line and press \"Picked\". The stock changes at once.",
+      "pl": "Weź towar z miejsca podanego w pozycji i naciśnij „Pobrane”. Stan zmienia się od razu.",
+      "de": "Ware vom genannten Platz nehmen und „Entnommen“ drücken. Der Bestand ändert sich sofort.",
+      "es": "Toma el género de la ubicación indicada y pulsa «Recogido». Las existencias cambian al momento.",
+      "it": "Prendi la merce dalla posizione indicata e premi «Prelevato». La giacenza cambia subito."
+     },
+     "widgets": [
+      {
+       "w": "data",
+       "at": [
+        0,
+        0,
+        12,
+        46
+       ],
+       "table": "moves",
+       "views": [
+        {
+         "as": "list",
+         "main": "name",
+         "more": [
+          "out_of",
+          "into",
+          "quantity",
+          "kind",
+          "day"
+         ],
+         "sort": [
+          "day"
+         ],
+         "height": 600,
+         "actions": [
+          {
+           "label": {
+            "en": "Picked",
+            "pl": "Pobrane",
+            "de": "Entnommen",
+            "es": "Recogido",
+            "it": "Prelevato"
+           },
+           "icon": "Check",
+           "set": {
+            "status": "done"
+           }
+          }
+         ]
+        }
+       ],
+       "title": {
+        "en": "To pick",
+        "pl": "Do pobrania",
+        "de": "Zu entnehmen",
+        "es": "Por recoger",
+        "it": "Da prelevare"
+       },
+       "where": [
+        [
+         "person",
+         "me"
+        ],
+        [
+         "done_one",
+         "equal",
+         0
+        ],
+        [
+         "kind",
+         "not_equal",
+         "delivery"
+        ]
+       ]
+      },
+      {
+       "w": "data",
+       "at": [
+        12,
+        0,
+        12,
+        46
+       ],
+       "table": "orders",
+       "views": [
+        {
+         "as": "list",
+         "main": "name",
+         "more": [
+          "customer",
+          "ship_by",
+          "status",
+          "step"
+         ],
+         "sort": [
+          "ship_by"
+         ],
+         "height": 600,
+         "actions": [
+          {
+           "label": {
+            "en": "Start",
+            "pl": "Zacznij",
+            "de": "Beginnen",
+            "es": "Empezar",
+            "it": "Inizia"
+           },
+           "icon": "Play",
+           "set": {
+            "status": "picking"
+           }
+          },
+          {
+           "label": {
+            "en": "Packed",
+            "pl": "Spakowane",
+            "de": "Gepackt",
+            "es": "Embalado",
+            "it": "Imballato"
+           },
+           "icon": "Package",
+           "set": {
+            "status": "packed"
+           }
+          }
+         ]
+        }
+       ],
+       "title": {
+        "en": "My orders",
+        "pl": "Moje zamówienia",
+        "de": "Meine Aufträge",
+        "es": "Mis pedidos",
+        "it": "I miei ordini"
+       },
+       "where": [
+        [
+         "picker",
+         "me"
+        ],
+        [
+         "open_one",
+         "equal",
+         1
+        ]
+       ]
+      }
+     ]
+    }
    ]
   },
   {
+   "key": "today",
+   "menu": "day",
+   "icon": "Sun",
+   "label": {
+    "en": "Today",
+    "pl": "Dziś",
+    "de": "Heute",
+    "es": "Hoy",
+    "it": "Oggi"
+   },
+   "sections": [
+    {
+     "widgets": [
+      {
+       "w": "text",
+       "at": [
+        0,
+        0,
+        24,
+        5
+       ],
+       "body": {
+        "en": "**Larkfen Garden Trade** and all its people, customers, suppliers and pictures are made up.",
+        "pl": "**Larkfen Garden Trade** oraz wszyscy ludzie, klienci, dostawcy i zdjęcia są zmyśleni.",
+        "de": "**Larkfen Garden Trade** und alle Personen, Kunden, Lieferanten und Bilder sind erfunden.",
+        "es": "**Larkfen Garden Trade** y todas sus personas, clientes, proveedores e imágenes son inventados.",
+        "it": "**Larkfen Garden Trade** e tutte le persone, i clienti, i fornitori e le immagini sono inventati."
+       }
+      }
+     ]
+    },
+    {
+     "title": {
+      "en": "At a glance",
+      "pl": "W skrócie",
+      "de": "Auf einen Blick",
+      "es": "De un vistazo",
+      "it": "In sintesi"
+     },
+     "icon": "Gauge",
+     "widgets": [
+      {
+       "w": "stat",
+       "at": [
+        0,
+        0,
+        5,
+        8
+       ],
+       "title": {
+        "en": "To send today",
+        "pl": "Dziś do wysłania",
+        "de": "Heute zu versenden",
+        "es": "Para enviar hoy",
+        "it": "Da spedire oggi"
+       },
+       "text": {
+        "en": "Still in the house",
+        "pl": "Jeszcze u nas",
+        "de": "Noch im Haus",
+        "es": "Aún en casa",
+        "it": "Ancora da noi"
+       },
+       "table": "orders",
+       "where": [
+        [
+         "open_one",
+         "equal",
+         1
+        ],
+        [
+         "ship_by",
+         "date_is",
+         "today"
+        ]
+       ]
+      },
+      {
+       "w": "stat",
+       "at": [
+        5,
+        0,
+        5,
+        8
+       ],
+       "title": {
+        "en": "Late orders",
+        "pl": "Spóźnione zamówienia",
+        "de": "Verspätete Aufträge",
+        "es": "Pedidos con retraso",
+        "it": "Ordini in ritardo"
+       },
+       "text": {
+        "en": "Past the promised day",
+        "pl": "Minął obiecany dzień",
+        "de": "Zugesagter Tag vorbei",
+        "es": "Pasó el día prometido",
+        "it": "Oltre il giorno promesso"
+       },
+       "table": "orders",
+       "where": [
+        [
+         "late_one",
+         "equal",
+         1
+        ]
+       ],
+       "good": "zero"
+      },
+      {
+       "w": "stat",
+       "at": [
+        10,
+        0,
+        5,
+        8
+       ],
+       "title": {
+        "en": "Orders that wait for goods",
+        "pl": "Zamówienia bez towaru",
+        "de": "Aufträge ohne Ware",
+        "es": "Pedidos sin género",
+        "it": "Ordini senza merce"
+       },
+       "text": {
+        "en": "More promised than in stock",
+        "pl": "Obiecane więcej niż jest",
+        "de": "Mehr zugesagt als da ist",
+        "es": "Prometido más de lo que hay",
+        "it": "Promesso più del disponibile"
+       },
+       "table": "orders",
+       "where": [
+        [
+         "short_n",
+         "higher_than",
+         0
+        ]
+       ],
+       "good": "zero"
+      },
+      {
+       "w": "stat",
+       "at": [
+        15,
+        0,
+        5,
+        8
+       ],
+       "title": {
+        "en": "To be ordered",
+        "pl": "Trzeba zamówić",
+        "de": "Zu bestellen",
+        "es": "Hay que pedir",
+        "it": "Da ordinare"
+       },
+       "text": {
+        "en": "Low, and nobody has ordered",
+        "pl": "Mało, a nikt nie zamówił",
+        "de": "Wenig, und niemand hat bestellt",
+        "es": "Poco y nadie ha pedido",
+        "it": "Poco e nessuno ha ordinato"
+       },
+       "table": "items",
+       "where": [
+        [
+         "order_one",
+         "equal",
+         1
+        ]
+       ],
+       "good": "zero"
+      },
+      {
+       "w": "stat",
+       "at": [
+        20,
+        0,
+        4,
+        8
+       ],
+       "title": {
+        "en": "Expected today",
+        "pl": "Dziś przyjdą",
+        "de": "Heute erwartet",
+        "es": "Se esperan hoy",
+        "it": "Attese oggi"
+       },
+       "text": {
+        "en": "Deliveries",
+        "pl": "Dostawy",
+        "de": "Lieferungen",
+        "es": "Entregas",
+        "it": "Consegne"
+       },
+       "table": "deliveries",
+       "where": [
+        [
+         "sent_one",
+         "equal",
+         1
+        ],
+        [
+         "expected",
+         "date_is",
+         "today"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "widgets": [
+      {
+       "w": "data",
+       "at": [
+        0,
+        0,
+        15,
+        42
+       ],
+       "table": "orders",
+       "views": [
+        {
+         "as": "kanban",
+         "main": "name",
+         "more": [
+          "customer",
+          "ship_by"
+         ],
+         "stack": "status",
+         "hide": [
+          "shipped"
+         ],
+         "sort": [
+          "ship_by"
+         ]
+        }
+       ],
+       "title": {
+        "en": "Orders on their way out",
+        "pl": "Zamówienia w toku",
+        "de": "Aufträge in Arbeit",
+        "es": "Pedidos en marcha",
+        "it": "Ordini in corso"
+       },
+       "where": [
+        [
+         "open_one",
+         "equal",
+         1
+        ],
+        [
+         "ship_by",
+         "date_is_on_or_before",
+         "days_from_now::3"
+        ]
+       ]
+      },
+      {
+       "w": "alerts",
+       "at": [
+        15,
+        0,
+        9,
+        42
+       ],
+       "title": {
+        "en": "Needs attention",
+        "pl": "Wymaga uwagi",
+        "de": "Braucht Aufmerksamkeit",
+        "es": "Requiere atención",
+        "it": "Da controllare"
+       },
+       "rules": [
+        {
+         "label": {
+          "en": "Late orders",
+          "pl": "Spóźnione zamówienia",
+          "de": "Verspätete Aufträge",
+          "es": "Pedidos con retraso",
+          "it": "Ordini in ritardo"
+         },
+         "quiet": {
+          "en": "No order is late",
+          "pl": "Żadne zamówienie nie jest spóźnione",
+          "de": "Kein Auftrag ist verspätet",
+          "es": "Ningún pedido con retraso",
+          "it": "Nessun ordine in ritardo"
+         },
+         "table": "orders",
+         "where": [
+          [
+           "late_one",
+           "equal",
+           1
+          ]
+         ],
+         "severity": "red"
+        },
+        {
+         "label": {
+          "en": "Orders that wait for goods",
+          "pl": "Zamówienia bez towaru",
+          "de": "Aufträge ohne Ware",
+          "es": "Pedidos sin género",
+          "it": "Ordini senza merce"
+         },
+         "quiet": {
+          "en": "Every order has its goods",
+          "pl": "Każde zamówienie ma towar",
+          "de": "Jeder Auftrag hat seine Ware",
+          "es": "Todos los pedidos tienen género",
+          "it": "Ogni ordine ha la sua merce"
+         },
+         "table": "orders",
+         "where": [
+          [
+           "short_n",
+           "higher_than",
+           0
+          ]
+         ],
+         "severity": "red"
+        },
+        {
+         "label": {
+          "en": "Deliveries that are late",
+          "pl": "Spóźnione dostawy",
+          "de": "Verspätete Lieferungen",
+          "es": "Entregas con retraso",
+          "it": "Consegne in ritardo"
+         },
+         "quiet": {
+          "en": "No delivery is late",
+          "pl": "Żadna dostawa się nie spóźnia",
+          "de": "Keine Lieferung ist verspätet",
+          "es": "Ninguna entrega con retraso",
+          "it": "Nessuna consegna in ritardo"
+         },
+         "table": "deliveries",
+         "where": [
+          [
+           "late_one",
+           "equal",
+           1
+          ]
+         ]
+        },
+        {
+         "label": {
+          "en": "Articles to be ordered",
+          "pl": "Towary do zamówienia",
+          "de": "Artikel zu bestellen",
+          "es": "Artículos por pedir",
+          "it": "Articoli da ordinare"
+         },
+         "quiet": {
+          "en": "Everything low is on order",
+          "pl": "Wszystko, czego mało, jest zamówione",
+          "de": "Alles Knappe ist bestellt",
+          "es": "Todo lo escaso está pedido",
+          "it": "Tutto ciò che è scarso è ordinato"
+         },
+         "table": "items",
+         "where": [
+          [
+           "order_one",
+           "equal",
+           1
+          ]
+         ]
+        },
+        {
+         "label": {
+          "en": "Orders nobody packs yet",
+          "pl": "Zamówienia, których nikt nie pakuje",
+          "de": "Aufträge, die noch niemand packt",
+          "es": "Pedidos que nadie prepara aún",
+          "it": "Ordini che nessuno prepara ancora"
+         },
+         "quiet": {
+          "en": "Every order has somebody",
+          "pl": "Każde zamówienie ma osobę",
+          "de": "Jeder Auftrag hat jemanden",
+          "es": "Cada pedido tiene a alguien",
+          "it": "Ogni ordine ha qualcuno"
+         },
+         "table": "orders",
+         "where": [
+          [
+           "open_one",
+           "equal",
+           1
+          ],
+          [
+           "picker",
+           "empty"
+          ]
+         ]
+        },
+        {
+         "label": {
+          "en": "Places to count",
+          "pl": "Miejsca do policzenia",
+          "de": "Zu zählende Plätze",
+          "es": "Ubicaciones por contar",
+          "it": "Posizioni da contare"
+         },
+         "quiet": {
+          "en": "Every place was counted",
+          "pl": "Każde miejsce policzone",
+          "de": "Jeder Platz ist gezählt",
+          "es": "Todas las ubicaciones contadas",
+          "it": "Ogni posizione è stata contata"
+         },
+         "table": "places",
+         "where": [
+          [
+           "count_due_one",
+           "equal",
+           1
+          ]
+         ]
+        },
+        {
+         "label": {
+          "en": "Movements without a place",
+          "pl": "Ruchy bez miejsca",
+          "de": "Bewegungen ohne Platz",
+          "es": "Movimientos sin ubicación",
+          "it": "Movimenti senza posizione"
+         },
+         "quiet": {
+          "en": "Every movement has its place",
+          "pl": "Każdy ruch ma swoje miejsce",
+          "de": "Jede Bewegung hat ihren Platz",
+          "es": "Cada movimiento tiene su ubicación",
+          "it": "Ogni movimento ha la sua posizione"
+         },
+         "table": "moves",
+         "where": [
+          [
+           "no_place_one",
+           "equal",
+           1
+          ]
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "title": {
+      "en": "Running low",
+      "pl": "Kończy się",
+      "de": "Wird knapp",
+      "es": "Se está acabando",
+      "it": "In esaurimento"
+     },
+     "icon": "TriangleAlert",
+     "widgets": [
+      {
+       "w": "data",
+       "at": [
+        0,
+        0,
+        24,
+        40
+       ],
+       "table": "items",
+       "views": [
+        {
+         "as": "gallery",
+         "main": "name",
+         "more": [
+          "state",
+          "free",
+          "lasts",
+          "supplier"
+         ],
+         "photo": "photo",
+         "size": "M",
+         "sort": [
+          "name"
+         ]
+        }
+       ],
+       "where": [
+        [
+         "state",
+         "not_equal",
+         "ok"
+        ]
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "key": "orders",
+   "menu": "day",
+   "icon": "ClipboardList",
+   "label": {
+    "en": "Customer orders",
+    "pl": "Zamówienia klientów",
+    "de": "Kundenaufträge",
+    "es": "Pedidos de clientes",
+    "it": "Ordini dei clienti"
+   },
+   "sections": [
+    {
+     "widgets": [
+      {
+       "w": "data",
+       "at": [
+        0,
+        0,
+        24,
+        64
+       ],
+       "table": "orders",
+       "views": [
+        {
+         "as": "kanban",
+         "name": {
+          "en": "Board",
+          "pl": "Tablica",
+          "de": "Board",
+          "es": "Tablero",
+          "it": "Bacheca"
+         },
+         "main": "name",
+         "more": [
+          "customer",
+          "ship_by"
+         ],
+         "stack": "status",
+         "hide": [
+          "shipped"
+         ],
+         "sort": [
+          "ship_by"
+         ],
+         "tabs": [
+          {
+           "id": "late",
+           "label": {
+            "en": "Late orders",
+            "pl": "Spóźnione zamówienia",
+            "de": "Verspätete Aufträge",
+            "es": "Pedidos con retraso",
+            "it": "Ordini in ritardo"
+           },
+           "icon": "TriangleAlert",
+           "where": [
+            [
+             "late_one",
+             "equal",
+             1
+            ]
+           ]
+          },
+          {
+           "id": "nobody",
+           "label": {
+            "en": "Nobody packs yet",
+            "pl": "Nikt nie pakuje",
+            "de": "Noch niemand",
+            "es": "Sin preparar",
+            "it": "Senza addetto"
+           },
+           "icon": "UserX",
+           "where": [
+            [
+             "picker",
+             "empty"
+            ]
+           ]
+          }
+         ]
+        },
+        {
+         "as": "table",
+         "name": {
+          "en": "Table",
+          "pl": "Tabela",
+          "de": "Tabelle",
+          "es": "Tabla",
+          "it": "Tabella"
+         },
+         "cols": [
+          "name",
+          "customer",
+          "status",
+          "ship_by",
+          "step",
+          "line_n",
+          "picker",
+          "way",
+          "total",
+          "ordered_on",
+          "shipped_on"
+         ],
+         "widths": {
+          "name": 95,
+          "customer": 210,
+          "status": 130,
+          "ship_by": 130,
+          "step": 165,
+          "line_n": 95,
+          "picker": 150,
+          "way": 150,
+          "total": 100,
+          "ordered_on": 120,
+          "shipped_on": 115
+         },
+         "sort": [
+          "-ship_by"
+         ],
+         "tabs": [
+          {
+           "id": "open",
+           "label": {
+            "en": "Open",
+            "pl": "Otwarte",
+            "de": "Offen",
+            "es": "Abiertos",
+            "it": "Aperti"
+           },
+           "icon": "Inbox",
+           "where": [
+            [
+             "open_one",
+             "equal",
+             1
+            ]
+           ]
+          },
+          {
+           "id": "late",
+           "label": {
+            "en": "Late orders",
+            "pl": "Spóźnione zamówienia",
+            "de": "Verspätete Aufträge",
+            "es": "Pedidos con retraso",
+            "it": "Ordini in ritardo"
+           },
+           "icon": "TriangleAlert",
+           "where": [
+            [
+             "late_one",
+             "equal",
+             1
+            ]
+           ]
+          }
+         ],
+         "opens": "open"
+        },
+        {
+         "as": "calendar",
+         "name": {
+          "en": "Calendar",
+          "pl": "Kalendarz",
+          "de": "Kalender",
+          "es": "Calendario",
+          "it": "Calendario"
+         },
+         "start": "ship_by",
+         "shows": "customer",
+         "color": "status",
+         "weekend": "show"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "key": "picking",
+   "menu": "day",
+   "icon": "ListChecks",
+   "label": {
+    "en": "Picking list",
+    "pl": "Lista pobrań",
+    "de": "Pickliste",
+    "es": "Lista de recogida",
+    "it": "Lista di prelievo"
+   },
+   "sections": [
+    {
+     "title": {
+      "en": "To pick",
+      "pl": "Do pobrania",
+      "de": "Zu entnehmen",
+      "es": "Por recoger",
+      "it": "Da prelevare"
+     },
+     "icon": "ListChecks",
+     "text": {
+      "en": "Sorted by the day it has to leave. Tick the lines and press \"Picked\".",
+      "pl": "Według dnia wysyłki. Zaznacz pozycje i naciśnij „Pobrane”.",
+      "de": "Nach Versandtag. Positionen ankreuzen und „Entnommen“ drücken.",
+      "es": "Por día de envío. Marca las líneas y pulsa «Recogido».",
+      "it": "Per giorno di spedizione. Spunta le righe e premi «Prelevato»."
+     },
+     "widgets": [
+      {
+       "w": "data",
+       "at": [
+        0,
+        0,
+        24,
+        60
+       ],
+       "table": "moves",
+       "views": [
+        {
+         "as": "table",
+         "cols": [
+          "name",
+          "out_of",
+          "item",
+          "quantity",
+          "into",
+          "order",
+          "person",
+          "day",
+          "kind"
+         ],
+         "widths": {
+          "name": 290,
+          "out_of": 90,
+          "item": 220,
+          "quantity": 85,
+          "into": 90,
+          "order": 100,
+          "person": 150,
+          "day": 105,
+          "kind": 125
+         },
+         "sort": [
+          "day",
+          "name"
+         ],
+         "print": {
+          "en": "Picking list",
+          "pl": "Lista pobrań",
+          "de": "Pickliste",
+          "es": "Lista de recogida",
+          "it": "Lista di prelievo"
+         },
+         "selected": [
+          {
+           "label": {
+            "en": "Picked",
+            "pl": "Pobrane",
+            "de": "Entnommen",
+            "es": "Recogido",
+            "it": "Prelevato"
+           },
+           "icon": "Check",
+           "color": "green",
+           "set": {
+            "status": "done",
+            "day": "@today"
+           }
+          }
+         ],
+         "tabs": [
+          {
+           "id": "mine",
+           "label": {
+            "en": "Mine",
+            "pl": "Moje",
+            "de": "Meine",
+            "es": "Míos",
+            "it": "Miei"
+           },
+           "icon": "User",
+           "where": [
+            [
+             "person",
+             "me"
+            ]
+           ]
+          },
+          {
+           "id": "today",
+           "label": {
+            "en": "Today",
+            "pl": "Dziś",
+            "de": "Heute",
+            "es": "Hoy",
+            "it": "Oggi"
+           },
+           "icon": "Sun",
+           "where": [
+            [
+             "day",
+             "date_is_on_or_before",
+             "today"
+            ]
+           ]
+          },
+          {
+           "id": "refill",
+           "label": {
+            "en": "Shelves to refill",
+            "pl": "Półki do uzupełnienia",
+            "de": "Regale auffüllen",
+            "es": "Estantes por reponer",
+            "it": "Scaffali da rifornire"
+           },
+           "icon": "ArrowRightLeft",
+           "where": [
+            [
+             "kind",
+             "equal",
+             "move"
+            ]
+           ]
+          }
+         ]
+        }
+       ],
+       "where": [
+        [
+         "done_one",
+         "equal",
+         0
+        ],
+        [
+         "kind",
+         "not_equal",
+         "delivery"
+        ]
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "key": "scan",
+   "menu": "day",
+   "icon": "ScanBarcode",
+   "label": {
+    "en": "Scan",
+    "pl": "Skanowanie",
+    "de": "Scannen",
+    "es": "Escanear",
+    "it": "Scansione"
+   },
+   "sections": [
+    {
+     "title": {
+      "en": "What is this, and where does it belong?",
+      "pl": "Co to jest i gdzie leży?",
+      "de": "Was ist das, und wo gehört es hin?",
+      "es": "¿Qué es y dónde va?",
+      "it": "Che cos’è e dove va?"
+     },
+     "icon": "ScanBarcode",
+     "text": {
+      "en": "Use the camera or a hand scanner. Without one, type 2000041000005 for an article or A-01 for a place, and press Enter.",
+      "pl": "Użyj aparatu lub skanera ręcznego. Bez niego wpisz 2000041000005 (towar) albo A-01 (miejsce) i naciśnij Enter.",
+      "de": "Kamera oder Handscanner benutzen. Ohne Scanner 2000041000005 (Artikel) oder A-01 (Platz) eintippen und Enter drücken.",
+      "es": "Usa la cámara o un lector. Sin lector, escribe 2000041000005 (artículo) o A-01 (ubicación) y pulsa Intro.",
+      "it": "Usa la fotocamera o un lettore. Senza lettore, scrivi 2000041000005 (articolo) o A-01 (posizione) e premi Invio."
+     },
+     "widgets": [
+      {
+       "w": "scanner",
+       "table": "items",
+       "title": {
+        "en": "Scan an article",
+        "pl": "Zeskanuj towar",
+        "de": "Artikel scannen",
+        "es": "Escanear un artículo",
+        "it": "Scansiona un articolo"
+       },
+       "code": "code",
+       "shows": "name",
+       "hit": [
+        "stock",
+        "free",
+        "state",
+        "places"
+       ],
+       "on": "card",
+       "at": [
+        0,
+        0,
+        12,
+        28
+       ]
+      },
+      {
+       "w": "scanner",
+       "at": [
+        12,
+        0,
+        12,
+        28
+       ],
+       "table": "places",
+       "title": {
+        "en": "Scan a place",
+        "pl": "Zeskanuj miejsce",
+        "de": "Platz scannen",
+        "es": "Escanear una ubicación",
+        "it": "Scansiona una posizione"
+       },
+       "code": "tag",
+       "shows": "name",
+       "hit": [
+        "item",
+        "quantity",
+        "state",
+        "counted_on"
+       ],
+       "on": "card"
+      }
+     ]
+    },
+    {
+     "title": {
+      "en": "Booked today",
+      "pl": "Zaksięgowane dziś",
+      "de": "Heute gebucht",
+      "es": "Registrado hoy",
+      "it": "Registrato oggi"
+     },
+     "icon": "History",
+     "widgets": [
+      {
+       "w": "data",
+       "at": [
+        0,
+        0,
+        24,
+        30
+       ],
+       "table": "moves",
+       "views": [
+        {
+         "as": "table",
+         "cols": [
+          "name",
+          "kind",
+          "item",
+          "quantity",
+          "out_of",
+          "into",
+          "person"
+         ],
+         "widths": {
+          "name": 300,
+          "kind": 130,
+          "item": 220,
+          "quantity": 85,
+          "out_of": 90,
+          "into": 90,
+          "person": 150
+         },
+         "sort": [
+          "name"
+         ]
+        }
+       ],
+       "where": [
+        [
+         "done_one",
+         "equal",
+         1
+        ],
+        [
+         "day",
+         "date_is",
+         "today"
+        ]
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "key": "items",
+   "menu": "stock",
+   "icon": "Package",
+   "label": {
+    "en": "Articles",
+    "pl": "Towary",
+    "de": "Artikel",
+    "es": "Artículos",
+    "it": "Articoli"
+   },
+   "sections": [
+    {
+     "widgets": [
+      {
+       "w": "data",
+       "at": [
+        0,
+        0,
+        24,
+        66
+       ],
+       "table": "items",
+       "views": [
+        {
+         "as": "gallery",
+         "name": {
+          "en": "Pictures",
+          "pl": "Obrazki",
+          "de": "Bilder",
+          "es": "Imágenes",
+          "it": "Immagini"
+         },
+         "main": "name",
+         "more": [
+          "state",
+          "free",
+          "places"
+         ],
+         "photo": "photo",
+         "size": "M",
+         "sort": [
+          "name"
+         ],
+         "tabs": [
+          {
+           "id": "low",
+           "label": {
+            "en": "Low",
+            "pl": "Mało",
+            "de": "Knapp",
+            "es": "Poco",
+            "it": "Poco"
+           },
+           "icon": "TriangleAlert",
+           "where": [
+            [
+             "state",
+             "not_equal",
+             "ok"
+            ]
+           ]
+          }
+         ]
+        },
+        {
+         "as": "table",
+         "name": {
+          "en": "Table",
+          "pl": "Tabela",
+          "de": "Tabelle",
+          "es": "Tabla",
+          "it": "Tabella"
+         },
+         "cols": [
+          "name",
+          "photo",
+          "state",
+          "stock",
+          "reserved",
+          "free",
+          "minimum",
+          "on_order",
+          "lasts",
+          "sold_90",
+          "places",
+          "supplier",
+          "price"
+         ],
+         "widths": {
+          "name": 230,
+          "photo": 70,
+          "state": 135,
+          "stock": 85,
+          "reserved": 90,
+          "free": 115,
+          "minimum": 120,
+          "on_order": 95,
+          "lasts": 100,
+          "sold_90": 125,
+          "places": 130,
+          "supplier": 190,
+          "price": 110
+         },
+         "sort": [
+          "name"
+         ],
+         "tabs": [
+          {
+           "id": "low",
+           "label": {
+            "en": "Low",
+            "pl": "Mało",
+            "de": "Knapp",
+            "es": "Poco",
+            "it": "Poco"
+           },
+           "icon": "TriangleAlert",
+           "where": [
+            [
+             "state",
+             "not_equal",
+             "ok"
+            ]
+           ]
+          },
+          {
+           "id": "sleep",
+           "label": {
+            "en": "Not sold for 90 days",
+            "pl": "Niesprzedawane od 90 dni",
+            "de": "Seit 90 Tagen nicht verkauft",
+            "es": "Sin ventas en 90 días",
+            "it": "Non venduti da 90 giorni"
+           },
+           "icon": "Moon",
+           "where": [
+            [
+             "sleeping_one",
+             "equal",
+             1
+            ]
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "key": "places",
+   "menu": "stock",
+   "icon": "Warehouse",
+   "label": {
+    "en": "Stock by place",
+    "pl": "Stan według miejsc",
+    "de": "Bestand nach Platz",
+    "es": "Existencias por ubicación",
+    "it": "Giacenze per posizione"
+   },
+   "sections": [
+    {
+     "widgets": [
+      {
+       "w": "data",
+       "at": [
+        0,
+        0,
+        24,
+        64
+       ],
+       "table": "places",
+       "views": [
+        {
+         "as": "table",
+         "name": {
+          "en": "Table",
+          "pl": "Tabela",
+          "de": "Tabelle",
+          "es": "Tabla",
+          "it": "Tabella"
+         },
+         "cols": [
+          "name",
+          "area",
+          "item",
+          "quantity",
+          "fits",
+          "full",
+          "state",
+          "counted_on"
+         ],
+         "widths": {
+          "name": 80,
+          "area": 130,
+          "item": 240,
+          "quantity": 100,
+          "fits": 100,
+          "full": 95,
+          "state": 135,
+          "counted_on": 120
+         },
+         "group": "area",
+         "sort": [
+          "name"
+         ],
+         "selected": [
+          {
+           "label": {
+            "en": "Counted, it is right",
+            "pl": "Policzone, zgadza się",
+            "de": "Gezählt, stimmt",
+            "es": "Contado, correcto",
+            "it": "Contato, corretto"
+           },
+           "icon": "ClipboardCheck",
+           "color": "green",
+           "set": {
+            "counted_on": "@today"
+           }
+          }
+         ],
+         "tabs": [
+          {
+           "id": "refill",
+           "label": {
+            "en": "Nearly empty",
+            "pl": "Prawie puste",
+            "de": "Fast leer",
+            "es": "Casi vacías",
+            "it": "Quasi vuote"
+           },
+           "icon": "ArrowDownToLine",
+           "where": [
+            [
+             "state",
+             "equal",
+             "refill"
+            ]
+           ]
+          },
+          {
+           "id": "count",
+           "label": {
+            "en": "Places to count",
+            "pl": "Miejsca do policzenia",
+            "de": "Zu zählende Plätze",
+            "es": "Ubicaciones por contar",
+            "it": "Posizioni da contare"
+           },
+           "icon": "ClipboardCheck",
+           "where": [
+            [
+             "count_due_one",
+             "equal",
+             1
+            ]
+           ]
+          },
+          {
+           "id": "empty",
+           "label": {
+            "en": "Free places",
+            "pl": "Wolne miejsca",
+            "de": "Freie Plätze",
+            "es": "Ubicaciones libres",
+            "it": "Posizioni libere"
+           },
+           "icon": "Square",
+           "where": [
+            [
+             "state",
+             "equal",
+             "empty"
+            ]
+           ]
+          }
+         ]
+        },
+        {
+         "as": "kanban",
+         "name": {
+          "en": "By area",
+          "pl": "Według stref",
+          "de": "Nach Bereich",
+          "es": "Por zona",
+          "it": "Per zona"
+         },
+         "main": "name",
+         "more": [
+          "item",
+          "quantity",
+          "full"
+         ],
+         "stack": "area",
+         "sort": [
+          "name"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "key": "moves",
+   "menu": "stock",
+   "icon": "ArrowRightLeft",
+   "label": {
+    "en": "Stock movements",
+    "pl": "Ruchy magazynowe",
+    "de": "Lagerbewegungen",
+    "es": "Movimientos de almacén",
+    "it": "Movimenti di magazzino"
+   },
+   "sections": [
+    {
+     "text": {
+      "en": "Every piece that came, left or changed its place. The stock is counted from these lines.",
+      "pl": "Każda sztuka, która przyszła, wyszła lub zmieniła miejsce. Stan liczy się z tych pozycji.",
+      "de": "Jedes Stück, das kam, ging oder umzog. Der Bestand wird aus diesen Zeilen berechnet.",
+      "es": "Cada pieza que entró, salió o cambió de sitio. Las existencias se calculan con estas líneas.",
+      "it": "Ogni pezzo entrato, uscito o spostato. La giacenza si calcola da queste righe."
+     },
+     "title": {
+      "en": "Stock movements",
+      "pl": "Ruchy magazynowe",
+      "de": "Lagerbewegungen",
+      "es": "Movimientos de almacén",
+      "it": "Movimenti di magazzino"
+     },
+     "icon": "ArrowRightLeft",
+     "widgets": [
+      {
+       "w": "data",
+       "at": [
+        0,
+        0,
+        24,
+        60
+       ],
+       "table": "moves",
+       "views": [
+        {
+         "as": "table",
+         "cols": [
+          "name",
+          "kind",
+          "item",
+          "quantity",
+          "out_of",
+          "into",
+          "day",
+          "booked",
+          "person"
+         ],
+         "widths": {
+          "name": 300,
+          "kind": 130,
+          "item": 220,
+          "quantity": 85,
+          "out_of": 80,
+          "into": 80,
+          "day": 105,
+          "booked": 105,
+          "person": 150
+         },
+         "sort": [
+          "-day",
+          "name"
+         ],
+         "tabs": [
+          {
+           "id": "in",
+           "label": {
+            "en": "Goods in",
+            "pl": "Przyjęcia",
+            "de": "Eingang",
+            "es": "Entradas",
+            "it": "Carichi"
+           },
+           "icon": "ArrowDownToLine",
+           "where": [
+            [
+             "kind",
+             "equal",
+             "delivery"
+            ]
+           ]
+          },
+          {
+           "id": "out",
+           "label": {
+            "en": "Goods out",
+            "pl": "Wydania",
+            "de": "Ausgang",
+            "es": "Salidas",
+            "it": "Scarichi"
+           },
+           "icon": "ArrowUpFromLine",
+           "where": [
+            [
+             "kind",
+             "equal",
+             "issue"
+            ]
+           ]
+          },
+          {
+           "id": "moved",
+           "label": {
+            "en": "Moved",
+            "pl": "Przesunięcia",
+            "de": "Umlagerung",
+            "es": "Traslados",
+            "it": "Spostamenti"
+           },
+           "icon": "ArrowRightLeft",
+           "where": [
+            [
+             "kind",
+             "equal",
+             "move"
+            ]
+           ]
+          },
+          {
+           "id": "lost",
+           "label": {
+            "en": "Broken and counted",
+            "pl": "Uszkodzone i policzone",
+            "de": "Bruch und Inventur",
+            "es": "Roto y recuento",
+            "it": "Rotti e inventario"
+           },
+           "icon": "TriangleAlert",
+           "where": [
+            {
+             "any": [
+              [
+               "kind",
+               "equal",
+               "damage"
+              ],
+              [
+               "kind",
+               "equal",
+               "count"
+              ]
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ],
+       "where": [
+        [
+         "done_one",
+         "equal",
+         1
+        ]
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "key": "labels",
+   "menu": "stock",
+   "icon": "Barcode",
+   "label": {
+    "en": "Barcode labels",
+    "pl": "Etykiety z kodami",
+    "de": "Barcode-Etiketten",
+    "es": "Etiquetas con código",
+    "it": "Etichette con codice"
+   },
+   "sections": [
+    {
+     "title": {
+      "en": "Articles",
+      "pl": "Towary",
+      "de": "Artikel",
+      "es": "Artículos",
+      "it": "Articoli"
+     },
+     "icon": "Barcode",
+     "text": {
+      "en": "Print the sheet, cut it and put the labels on the shelves.",
+      "pl": "Wydrukuj arkusz, potnij i przyklej etykiety na półki.",
+      "de": "Blatt drucken, schneiden und die Etiketten ans Regal kleben.",
+      "es": "Imprime la hoja, córtala y pega las etiquetas en los estantes.",
+      "it": "Stampa il foglio, taglialo e metti le etichette sugli scaffali."
+     },
+     "widgets": [
+      {
+       "w": "data",
+       "at": [
+        0,
+        0,
+        13,
+        66
+       ],
+       "table": "items",
+       "views": [
+        {
+         "as": "table",
+         "cols": [
+          "name",
+          "code",
+          "places"
+         ],
+         "widths": {
+          "name": 125,
+          "code": 180,
+          "places": 130
+         },
+         "codes": {
+          "code": "ean13"
+         },
+         "rowHeight": "M",
+         "sort": [
+          "name"
+         ],
+         "print": {
+          "en": "Barcodes of the articles",
+          "pl": "Kody towarów",
+          "de": "Barcodes der Artikel",
+          "es": "Códigos de los artículos",
+          "it": "Codici degli articoli"
+         }
+        }
+       ]
+      },
+      {
+       "w": "data",
+       "at": [
+        13,
+        0,
+        11,
+        66
+       ],
+       "table": "places",
+       "views": [
+        {
+         "as": "table",
+         "cols": [
+          "name",
+          "tag",
+          "item"
+         ],
+         "widths": {
+          "name": 80,
+          "tag": 160,
+          "item": 200
+         },
+         "codes": {
+          "tag": "code128"
+         },
+         "rowHeight": "M",
+         "sort": [
+          "name"
+         ],
+         "print": {
+          "en": "Barcodes of the places",
+          "pl": "Kody miejsc",
+          "de": "Barcodes der Plätze",
+          "es": "Códigos de las ubicaciones",
+          "it": "Codici delle posizioni"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "key": "to_order",
+   "menu": "buy",
+   "icon": "ShoppingCart",
+   "label": {
+    "en": "To be ordered",
+    "pl": "Trzeba zamówić",
+    "de": "Zu bestellen",
+    "es": "Hay que pedir",
+    "it": "Da ordinare"
+   },
+   "sections": [
+    {
+     "title": {
+      "en": "Low, and nobody has ordered",
+      "pl": "Mało, a nikt nie zamówił",
+      "de": "Knapp, und niemand hat bestellt",
+      "es": "Poco y nadie ha pedido",
+      "it": "Poco e nessuno ha ordinato"
+     },
+     "icon": "TriangleAlert",
+     "text": {
+      "en": "Open an article and press \"Order more\". It then leaves this list.",
+      "pl": "Otwórz towar i naciśnij „Zamów więcej”. Wtedy zniknie z tej listy.",
+      "de": "Artikel öffnen und „Nachbestellen“ drücken. Dann verschwindet er aus dieser Liste.",
+      "es": "Abre un artículo y pulsa «Pedir más». Entonces sale de esta lista.",
+      "it": "Apri un articolo e premi «Ordina altri». Così esce da questo elenco."
+     },
+     "widgets": [
+      {
+       "w": "data",
+       "at": [
+        0,
+        0,
+        24,
+        26
+       ],
+       "table": "items",
+       "views": [
+        {
+         "as": "table",
+         "cols": [
+          "name",
+          "photo",
+          "free",
+          "minimum",
+          "lasts",
+          "sold_90",
+          "lot",
+          "supplier",
+          "buy"
+         ],
+         "widths": {
+          "name": 240,
+          "photo": 70,
+          "free": 120,
+          "minimum": 125,
+          "lasts": 110,
+          "sold_90": 130,
+          "lot": 115,
+          "supplier": 200,
+          "buy": 115
+         },
+         "sort": [
+          "name"
+         ]
+        }
+       ],
+       "where": [
+        [
+         "order_one",
+         "equal",
+         1
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "title": {
+      "en": "On the shopping list, not sent yet",
+      "pl": "Na liście zakupów, jeszcze niewysłane",
+      "de": "Auf der Einkaufsliste, noch nicht bestellt",
+      "es": "En la lista de compra, sin enviar",
+      "it": "Nella lista acquisti, non ancora inviati"
+     },
+     "icon": "ListPlus",
+     "widgets": [
+      {
+       "w": "data",
+       "at": [
+        0,
+        0,
+        24,
+        20
+       ],
+       "table": "moves",
+       "views": [
+        {
+         "as": "table",
+         "cols": [
+          "name",
+          "item",
+          "asked",
+          "delivery",
+          "into",
+          "day"
+         ],
+         "widths": {
+          "name": 300,
+          "item": 240,
+          "asked": 150,
+          "delivery": 130,
+          "into": 90,
+          "day": 110
+         },
+         "form": "order",
+         "sort": [
+          "name"
+         ]
+        }
+       ],
+       "where": [
+        [
+         "asked",
+         "higher_than",
+         0
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "title": {
+      "en": "Low, but on its way",
+      "pl": "Mało, ale w drodze",
+      "de": "Knapp, aber unterwegs",
+      "es": "Poco, pero en camino",
+      "it": "Poco, ma in arrivo"
+     },
+     "icon": "Truck",
+     "widgets": [
+      {
+       "w": "data",
+       "at": [
+        0,
+        0,
+        24,
+        30
+       ],
+       "table": "items",
+       "views": [
+        {
+         "as": "table",
+         "cols": [
+          "name",
+          "photo",
+          "free",
+          "minimum",
+          "on_order",
+          "supplier"
+         ],
+         "widths": {
+          "name": 240,
+          "photo": 70,
+          "free": 120,
+          "minimum": 125,
+          "on_order": 110,
+          "supplier": 200
+         },
+         "sort": [
+          "name"
+         ]
+        }
+       ],
+       "where": [
+        [
+         "state",
+         "equal",
+         "coming"
+        ]
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "key": "deliveries",
+   "menu": "buy",
+   "icon": "Truck",
+   "label": {
+    "en": "Deliveries",
+    "pl": "Dostawy",
+    "de": "Lieferungen",
+    "es": "Entregas",
+    "it": "Consegne"
+   },
+   "sections": [
+    {
+     "widgets": [
+      {
+       "w": "data",
+       "at": [
+        0,
+        0,
+        24,
+        64
+       ],
+       "table": "deliveries",
+       "views": [
+        {
+         "as": "kanban",
+         "name": {
+          "en": "Board",
+          "pl": "Tablica",
+          "de": "Board",
+          "es": "Tablero",
+          "it": "Bacheca"
+         },
+         "main": "name",
+         "more": [
+          "supplier",
+          "expected"
+         ],
+         "stack": "status",
+         "sort": [
+          "-expected"
+         ],
+         "tabs": [
+          {
+           "id": "late",
+           "label": {
+            "en": "Late",
+            "pl": "Spóźnione",
+            "de": "Verspätet",
+            "es": "Con retraso",
+            "it": "In ritardo"
+           },
+           "icon": "TriangleAlert",
+           "where": [
+            [
+             "late_one",
+             "equal",
+             1
+            ]
+           ]
+          }
+         ]
+        },
+        {
+         "as": "table",
+         "name": {
+          "en": "Table",
+          "pl": "Tabela",
+          "de": "Tabelle",
+          "es": "Tabla",
+          "it": "Tabella"
+         },
+         "cols": [
+          "name",
+          "supplier",
+          "status",
+          "expected",
+          "arrived_on",
+          "ordered_on",
+          "line_n",
+          "pieces",
+          "total",
+          "note"
+         ],
+         "widths": {
+          "name": 90,
+          "supplier": 210,
+          "status": 130,
+          "expected": 115,
+          "arrived_on": 130,
+          "ordered_on": 120,
+          "line_n": 100,
+          "pieces": 90,
+          "total": 100,
+          "note": 300
+         },
+         "sort": [
+          "-expected"
+         ],
+         "tabs": [
+          {
+           "id": "open",
+           "label": {
+            "en": "Still to come",
+            "pl": "Jeszcze w drodze",
+            "de": "Kommt noch",
+            "es": "Por llegar",
+            "it": "In arrivo"
+           },
+           "icon": "Truck",
+           "where": [
+            [
+             "status",
+             "not_equal",
+             "arrived"
+            ]
+           ]
+          },
+          {
+           "id": "late",
+           "label": {
+            "en": "Late",
+            "pl": "Spóźnione",
+            "de": "Verspätet",
+            "es": "Con retraso",
+            "it": "In ritardo"
+           },
+           "icon": "TriangleAlert",
+           "where": [
+            [
+             "late_one",
+             "equal",
+             1
+            ]
+           ]
+          }
+         ],
+         "opens": "open"
+        },
+        {
+         "as": "calendar",
+         "name": {
+          "en": "Calendar",
+          "pl": "Kalendarz",
+          "de": "Kalender",
+          "es": "Calendario",
+          "it": "Calendario"
+         },
+         "start": "expected",
+         "shows": "supplier",
+         "color": "status",
+         "weekend": "show"
+        }
+       ],
+       "where": [
+        {
+         "any": [
+          [
+           "status",
+           "not_equal",
+           "arrived"
+          ],
+          [
+           "arrived_on",
+           "date_is_on_or_after",
+           "days_ago::60"
+          ]
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "key": "suppliers",
+   "menu": "buy",
+   "icon": "Factory",
    "label": {
     "en": "Suppliers",
     "pl": "Dostawcy",
@@ -783,24 +4732,3434 @@
     "es": "Proveedores",
     "it": "Fornitori"
    },
-   "icon": "Truck",
-   "list": "suppliers",
-   "columns": [
-    "name",
-    "phone",
-    "email",
-    "city"
+   "sections": [
+    {
+     "widgets": [
+      {
+       "w": "data",
+       "at": [
+        0,
+        0,
+        24,
+        44
+       ],
+       "table": "suppliers",
+       "views": [
+        {
+         "as": "table",
+         "cols": [
+          "name",
+          "contact",
+          "phone",
+          "email",
+          "days",
+          "open_n",
+          "to_order",
+          "delivery_n",
+          "late_share"
+         ],
+         "widths": {
+          "name": 210,
+          "contact": 160,
+          "phone": 150,
+          "email": 220,
+          "days": 120,
+          "open_n": 110,
+          "to_order": 140,
+          "delivery_n": 140,
+          "late_share": 125
+         },
+         "sort": [
+          "name"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "key": "customers",
+   "menu": "manage",
+   "icon": "Building2",
+   "label": {
+    "en": "Customers",
+    "pl": "Klienci",
+    "de": "Kunden",
+    "es": "Clientes",
+    "it": "Clienti"
+   },
+   "sections": [
+    {
+     "widgets": [
+      {
+       "w": "data",
+       "at": [
+        0,
+        0,
+        24,
+        62
+       ],
+       "table": "customers",
+       "views": [
+        {
+         "as": "table",
+         "cols": [
+          "name",
+          "kind",
+          "contact",
+          "phone",
+          "address",
+          "order_n",
+          "open_orders",
+          "turnover"
+         ],
+         "widths": {
+          "name": 220,
+          "kind": 160,
+          "contact": 150,
+          "phone": 150,
+          "address": 190,
+          "order_n": 120,
+          "open_orders": 115,
+          "turnover": 130
+         },
+         "sort": [
+          "name"
+         ],
+         "tabs": [
+          {
+           "id": "open",
+           "label": {
+            "en": "Open orders",
+            "pl": "Otwarte zamówienia",
+            "de": "Offene Aufträge",
+            "es": "Pedidos abiertos",
+            "it": "Ordini aperti"
+           },
+           "icon": "ClipboardList",
+           "where": [
+            [
+             "open_orders",
+             "higher_than",
+             0
+            ]
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "key": "team",
+   "menu": "manage",
+   "icon": "Users",
+   "label": {
+    "en": "Team",
+    "pl": "Zespół",
+    "de": "Team",
+    "es": "Equipo",
+    "it": "Team"
+   },
+   "sections": [
+    {
+     "widgets": [
+      {
+       "w": "data",
+       "at": [
+        0,
+        0,
+        24,
+        52
+       ],
+       "table": "people",
+       "views": [
+        {
+         "as": "gallery",
+         "name": {
+          "en": "Pictures",
+          "pl": "Obrazki",
+          "de": "Bilder",
+          "es": "Imágenes",
+          "it": "Immagini"
+         },
+         "main": "name",
+         "more": [
+          "role",
+          "phone",
+          "open_orders"
+         ],
+         "photo": "photo",
+         "fit": "cover",
+         "size": "L"
+        },
+        {
+         "as": "table",
+         "name": {
+          "en": "Table",
+          "pl": "Tabela",
+          "de": "Tabelle",
+          "es": "Tabla",
+          "it": "Tabella"
+         },
+         "cols": [
+          "name",
+          "role",
+          "phone",
+          "email",
+          "open_orders"
+         ],
+         "widths": {
+          "name": 170,
+          "role": 140,
+          "phone": 150,
+          "email": 230,
+          "open_orders": 140
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "key": "value",
+   "menu": "manage",
+   "icon": "Coins",
+   "label": {
+    "en": "Stock value",
+    "pl": "Wartość magazynu",
+    "de": "Lagerwert",
+    "es": "Valor del almacén",
+    "it": "Valore del magazzino"
+   },
+   "sections": [
+    {
+     "text": {
+      "en": "Only the manager sees this page.",
+      "pl": "Tę stronę widzi tylko kierownik.",
+      "de": "Nur die Leitung sieht diese Seite.",
+      "es": "Solo dirección ve esta página.",
+      "it": "Solo la direzione vede questa pagina."
+     },
+     "title": {
+      "en": "Stock value",
+      "pl": "Wartość magazynu",
+      "de": "Lagerwert",
+      "es": "Valor del almacén",
+      "it": "Valore del magazzino"
+     },
+     "icon": "Coins",
+     "widgets": [
+      {
+       "w": "stat",
+       "at": [
+        0,
+        0,
+        8,
+        8
+       ],
+       "title": {
+        "en": "Goods in the house",
+        "pl": "Towar w firmie",
+        "de": "Ware im Haus",
+        "es": "Género en casa",
+        "it": "Merce in casa"
+       },
+       "text": {
+        "en": "At buying prices",
+        "pl": "W cenach zakupu",
+        "de": "Zu Einkaufspreisen",
+        "es": "A precio de compra",
+        "it": "Ai prezzi d’acquisto"
+       },
+       "table": "items",
+       "where": [],
+       "agg": [
+        "sum",
+        "value"
+       ]
+      },
+      {
+       "w": "stat",
+       "at": [
+        8,
+        0,
+        8,
+        8
+       ],
+       "title": {
+        "en": "In articles nobody buys",
+        "pl": "W towarach, których nikt nie kupuje",
+        "de": "In Artikeln, die niemand kauft",
+        "es": "En artículos que nadie compra",
+        "it": "In articoli che nessuno compra"
+       },
+       "text": {
+        "en": "Not sold for 90 days",
+        "pl": "Niesprzedawane od 90 dni",
+        "de": "Seit 90 Tagen nicht verkauft",
+        "es": "Sin ventas en 90 días",
+        "it": "Non venduti da 90 giorni"
+       },
+       "table": "items",
+       "where": [
+        [
+         "sleeping_one",
+         "equal",
+         1
+        ]
+       ],
+       "agg": [
+        "sum",
+        "value"
+       ],
+       "good": "zero"
+      },
+      {
+       "w": "stat",
+       "at": [
+        16,
+        0,
+        8,
+        8
+       ],
+       "title": {
+        "en": "On its way to us",
+        "pl": "W drodze do nas",
+        "de": "Unterwegs zu uns",
+        "es": "En camino",
+        "it": "In arrivo da noi"
+       },
+       "text": {
+        "en": "Ordered from suppliers",
+        "pl": "Zamówione u dostawców",
+        "de": "Bei Lieferanten bestellt",
+        "es": "Pedido a proveedores",
+        "it": "Ordinato ai fornitori"
+       },
+       "table": "deliveries",
+       "where": [
+        [
+         "sent_one",
+         "equal",
+         1
+        ]
+       ],
+       "agg": [
+        "sum",
+        "total"
+       ]
+      }
+     ]
+    },
+    {
+     "widgets": [
+      {
+       "w": "chart",
+       "at": [
+        0,
+        0,
+        12,
+        32
+       ],
+       "table": "items",
+       "kind": "bar",
+       "lie": true,
+       "title": {
+        "en": "Value by group",
+        "pl": "Wartość według grup",
+        "de": "Wert nach Gruppe",
+        "es": "Valor por grupo",
+        "it": "Valore per gruppo"
+       },
+       "x": "group",
+       "y": [
+        "sum",
+        "value"
+       ],
+       "sort": "y"
+      },
+      {
+       "w": "chart",
+       "at": [
+        12,
+        0,
+        12,
+        32
+       ],
+       "table": "months",
+       "kind": "line",
+       "title": {
+        "en": "Stock value at the end of each month",
+        "pl": "Wartość magazynu na koniec miesiąca",
+        "de": "Lagerwert am Monatsende",
+        "es": "Valor del almacén a fin de mes",
+        "it": "Valore del magazzino a fine mese"
+       },
+       "x": "month",
+       "bucket": "month",
+       "y": [
+        "sum",
+        "stock_value"
+       ]
+      }
+     ]
+    },
+    {
+     "title": {
+      "en": "Where the money is",
+      "pl": "Gdzie są pieniądze",
+      "de": "Wo das Geld steckt",
+      "es": "Dónde está el dinero",
+      "it": "Dove sono i soldi"
+     },
+     "icon": "Package",
+     "widgets": [
+      {
+       "w": "data",
+       "at": [
+        0,
+        0,
+        24,
+        46
+       ],
+       "table": "items",
+       "views": [
+        {
+         "as": "table",
+         "cols": [
+          "name",
+          "group",
+          "stock",
+          "buy",
+          "value",
+          "sold_90",
+          "lasts"
+         ],
+         "widths": {
+          "name": 250,
+          "group": 160,
+          "stock": 95,
+          "buy": 125,
+          "value": 140,
+          "sold_90": 140,
+          "lasts": 120
+         },
+         "sort": [
+          "-value"
+         ],
+         "tabs": [
+          {
+           "id": "sleep",
+           "label": {
+            "en": "Not sold for 90 days",
+            "pl": "Niesprzedawane od 90 dni",
+            "de": "Seit 90 Tagen nicht verkauft",
+            "es": "Sin ventas en 90 días",
+            "it": "Non venduti da 90 giorni"
+           },
+           "icon": "Moon",
+           "where": [
+            [
+             "sleeping_one",
+             "equal",
+             1
+            ]
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "key": "figures",
+   "menu": "manage",
+   "icon": "ChartColumn",
+   "label": {
+    "en": "Figures",
+    "pl": "Liczby",
+    "de": "Zahlen",
+    "es": "Cifras",
+    "it": "Numeri"
+   },
+   "sections": [
+    {
+     "widgets": [
+      {
+       "w": "chart",
+       "at": [
+        0,
+        0,
+        14,
+        30
+       ],
+       "table": "months",
+       "kind": "bar",
+       "title": {
+        "en": "Revenue per month",
+        "pl": "Przychód na miesiąc",
+        "de": "Umsatz pro Monat",
+        "es": "Ingresos por mes",
+        "it": "Ricavi al mese"
+       },
+       "x": "month",
+       "bucket": "month",
+       "y": [
+        "sum",
+        "revenue"
+       ]
+      },
+      {
+       "w": "chart",
+       "at": [
+        14,
+        0,
+        10,
+        30
+       ],
+       "table": "months",
+       "kind": "line",
+       "title": {
+        "en": "Left for us per month",
+        "pl": "Zostaje dla nas na miesiąc",
+        "de": "Bleibt uns pro Monat",
+        "es": "Nos queda al mes",
+        "it": "Ci resta al mese"
+       },
+       "x": "month",
+       "bucket": "month",
+       "y": [
+        "sum",
+        "margin"
+       ]
+      },
+      {
+       "w": "chart",
+       "at": [
+        0,
+        30,
+        12,
+        30
+       ],
+       "table": "months",
+       "kind": "bar",
+       "title": {
+        "en": "Orders per month",
+        "pl": "Zamówienia na miesiąc",
+        "de": "Aufträge pro Monat",
+        "es": "Pedidos por mes",
+        "it": "Ordini al mese"
+       },
+       "x": "month",
+       "bucket": "month",
+       "y": [
+        "sum",
+        "orders"
+       ]
+      },
+      {
+       "w": "chart",
+       "at": [
+        12,
+        30,
+        12,
+        30
+       ],
+       "table": "months",
+       "kind": "bar",
+       "title": {
+        "en": "Sent on time, in percent",
+        "pl": "Wysłane w terminie, w procentach",
+        "de": "Pünktlich versandt, in Prozent",
+        "es": "Enviados a tiempo, en %",
+        "it": "Spediti in tempo, in %"
+       },
+       "x": "month",
+       "bucket": "month",
+       "y": [
+        "sum",
+        "on_time_share"
+       ]
+      },
+      {
+       "w": "pivot",
+       "at": [
+        0,
+        60,
+        12,
+        36
+       ],
+       "table": "items",
+       "title": {
+        "en": "By group, last 90 days",
+        "pl": "Według grup, ostatnie 90 dni",
+        "de": "Nach Gruppe, letzte 90 Tage",
+        "es": "Por grupo, últimos 90 días",
+        "it": "Per gruppo, ultimi 90 giorni"
+       },
+       "rows": "group",
+       "metrics": [
+        {
+         "label": {
+          "en": "Articles",
+          "pl": "Towary",
+          "de": "Artikel",
+          "es": "Artículos",
+          "it": "Articoli"
+         }
+        },
+        {
+         "label": {
+          "en": "Sold",
+          "pl": "Sprzedane",
+          "de": "Verkauft",
+          "es": "Vendido",
+          "it": "Venduto"
+         },
+         "agg": [
+          "sum",
+          "sold_90"
+         ]
+        },
+        {
+         "label": {
+          "en": "In stock",
+          "pl": "Na stanie",
+          "de": "Auf Lager",
+          "es": "En almacén",
+          "it": "In magazzino"
+         },
+         "agg": [
+          "sum",
+          "stock"
+         ]
+        },
+        {
+         "label": {
+          "en": "Stock value",
+          "pl": "Wartość magazynu",
+          "de": "Lagerwert",
+          "es": "Valor del almacén",
+          "it": "Valore del magazzino"
+         },
+         "agg": [
+          "sum",
+          "value"
+         ]
+        }
+       ]
+      },
+      {
+       "w": "chart",
+       "at": [
+        12,
+        60,
+        12,
+        36
+       ],
+       "table": "customers",
+       "kind": "bar",
+       "lie": true,
+       "title": {
+        "en": "Who buys from us",
+        "pl": "Kto u nas kupuje",
+        "de": "Wer bei uns kauft",
+        "es": "Quién nos compra",
+        "it": "Chi compra da noi"
+       },
+       "x": "kind",
+       "y": [
+        "sum",
+        "turnover"
+       ],
+       "sort": "y"
+      }
+     ]
+    }
    ]
   }
  ],
- "menu": {
-  "label": {
-   "en": "Warehouse",
-   "pl": "Magazyn",
-   "de": "Lager",
-   "es": "Almacén",
-   "it": "Magazzino"
+ "cards": [
+  {
+   "table": "orders",
+   "name": {
+    "en": "Order",
+    "pl": "Zamówienie",
+    "de": "Auftrag",
+    "es": "Pedido",
+    "it": "Ordine"
+   },
+   "header": [
+    "name",
+    "customer",
+    "step"
+   ],
+   "print": {
+    "title": {
+     "en": "Delivery note",
+     "pl": "Dokument dostawy",
+     "de": "Lieferschein",
+     "es": "Albarán",
+     "it": "Bolla di consegna"
+    },
+    "filename": {
+     "en": "Delivery note {record}",
+     "pl": "Dostawa {record}",
+     "de": "Lieferschein {record}",
+     "es": "Albaran {record}",
+     "it": "Bolla {record}"
+    }
+   },
+   "sections": [
+    {
+     "title": {
+      "en": "Order",
+      "pl": "Zamówienie",
+      "de": "Auftrag",
+      "es": "Pedido",
+      "it": "Ordine"
+     },
+     "icon": "ClipboardList",
+     "color": "blue",
+     "body": [
+      {
+       "stages": "status"
+      },
+      {
+       "buttons": [
+        {
+         "label": {
+          "en": "Start picking",
+          "pl": "Zacznij pobieranie",
+          "de": "Entnahme beginnen",
+          "es": "Empezar a recoger",
+          "it": "Inizia il prelievo"
+         },
+         "icon": "Play",
+         "color": "amber",
+         "set": {
+          "status": "picking"
+         }
+        },
+        {
+         "label": {
+          "en": "Packed",
+          "pl": "Spakowane",
+          "de": "Gepackt",
+          "es": "Embalado",
+          "it": "Imballato"
+         },
+         "icon": "Package",
+         "color": "blue",
+         "set": {
+          "status": "packed"
+         }
+        },
+        {
+         "label": {
+          "en": "Sent",
+          "pl": "Wysłane",
+          "de": "Versandt",
+          "es": "Enviado",
+          "it": "Spedito"
+         },
+         "icon": "Truck",
+         "color": "green",
+         "set": {
+          "status": "shipped",
+          "shipped_on": "@today"
+         }
+        },
+        {
+         "label": {
+          "en": "Add a line",
+          "pl": "Dodaj pozycję",
+          "de": "Position hinzufügen",
+          "es": "Añadir línea",
+          "it": "Aggiungi riga"
+         },
+         "icon": "Plus",
+         "color": "slate",
+         "form": "moves.issue"
+        }
+       ],
+       "h": 5
+      },
+      [
+       "customer",
+       12
+      ],
+      [
+       "ship_by",
+       12
+      ],
+      [
+       "picker",
+       12
+      ],
+      [
+       "way",
+       12
+      ],
+      [
+       "driver",
+       12
+      ],
+      [
+       "picked",
+       12
+      ],
+      [
+       "note",
+       24,
+       6
+      ]
+     ]
+    },
+    {
+     "title": {
+      "en": "Lines",
+      "pl": "Pozycje",
+      "de": "Positionen",
+      "es": "Líneas",
+      "it": "Righe"
+     },
+     "icon": "Package",
+     "color": "green",
+     "body": [
+      {
+       "linked": "lines",
+       "columns": [
+        "name",
+        "out_of",
+        "quantity",
+        "booked",
+        "sale"
+       ],
+       "widths": {
+        "name": 230
+       },
+       "sort": {
+        "field": "name",
+        "desc": false
+       },
+       "h": 20
+      }
+     ]
+    },
+    {
+     "title": {
+      "en": "Money",
+      "pl": "Pieniądze",
+      "de": "Geld",
+      "es": "Dinero",
+      "it": "Denaro"
+     },
+     "icon": "Coins",
+     "color": "slate",
+     "body": [
+      [
+       "total",
+       8
+      ],
+      [
+       "cost",
+       8
+      ],
+      [
+       "margin",
+       8
+      ],
+      [
+       "ordered_on",
+       12
+      ],
+      [
+       "shipped_on",
+       12
+      ]
+     ],
+     "collapsed": true
+    },
+    {
+     "title": {
+      "en": "History and comments",
+      "pl": "Historia i komentarze",
+      "de": "Verlauf und Kommentare",
+      "es": "Historial y comentarios",
+      "it": "Cronologia e commenti"
+     },
+     "icon": "History",
+     "color": "slate",
+     "body": [
+      {
+       "history": true
+      }
+     ],
+     "collapsed": true
+    }
+   ]
   },
-  "icon": "Package"
- }
+  {
+   "table": "deliveries",
+   "name": {
+    "en": "Delivery",
+    "pl": "Dostawa",
+    "de": "Lieferung",
+    "es": "Entrega",
+    "it": "Consegna"
+   },
+   "header": [
+    "name",
+    "supplier",
+    "status"
+   ],
+   "sections": [
+    {
+     "title": {
+      "en": "Delivery",
+      "pl": "Dostawa",
+      "de": "Lieferung",
+      "es": "Entrega",
+      "it": "Consegna"
+     },
+     "icon": "Truck",
+     "color": "blue",
+     "body": [
+      {
+       "stages": "status"
+      },
+      {
+       "buttons": [
+        {
+         "label": {
+          "en": "Ordered",
+          "pl": "Zamówione",
+          "de": "Bestellt",
+          "es": "Pedido",
+          "it": "Ordinato"
+         },
+         "icon": "ShoppingCart",
+         "color": "blue",
+         "set": {
+          "status": "ordered",
+          "ordered_on": "@today"
+         }
+        },
+        {
+         "label": {
+          "en": "Everything arrived",
+          "pl": "Wszystko dotarło",
+          "de": "Alles angekommen",
+          "es": "Ha llegado todo",
+          "it": "È arrivato tutto"
+         },
+         "icon": "PackageCheck",
+         "color": "green",
+         "set": {
+          "status": "arrived",
+          "arrived_on": "@today"
+         }
+        },
+        {
+         "label": {
+          "en": "Add a line",
+          "pl": "Dodaj pozycję",
+          "de": "Position hinzufügen",
+          "es": "Añadir línea",
+          "it": "Aggiungi riga"
+         },
+         "icon": "Plus",
+         "color": "slate",
+         "form": "moves.order"
+        }
+       ],
+       "h": 5
+      },
+      [
+       "supplier",
+       12
+      ],
+      [
+       "expected",
+       12
+      ],
+      [
+       "ordered_on",
+       12
+      ],
+      [
+       "arrived_on",
+       12
+      ],
+      [
+       "photo",
+       12,
+       18
+      ],
+      [
+       "note",
+       12,
+       18
+      ]
+     ]
+    },
+    {
+     "title": {
+      "en": "Lines",
+      "pl": "Pozycje",
+      "de": "Positionen",
+      "es": "Líneas",
+      "it": "Righe"
+     },
+     "icon": "Package",
+     "color": "green",
+     "body": [
+      {
+       "linked": "lines",
+       "columns": [
+        "name",
+        "into",
+        "quantity",
+        "booked"
+       ],
+       "widths": {
+        "name": 230
+       },
+       "sort": {
+        "field": "name",
+        "desc": false
+       },
+       "h": 18
+      }
+     ]
+    },
+    {
+     "title": {
+      "en": "Money",
+      "pl": "Pieniądze",
+      "de": "Geld",
+      "es": "Dinero",
+      "it": "Denaro"
+     },
+     "icon": "Coins",
+     "color": "slate",
+     "body": [
+      [
+       "pieces",
+       12
+      ],
+      [
+       "total",
+       12
+      ]
+     ],
+     "collapsed": true
+    },
+    {
+     "title": {
+      "en": "History and comments",
+      "pl": "Historia i komentarze",
+      "de": "Verlauf und Kommentare",
+      "es": "Historial y comentarios",
+      "it": "Cronologia e commenti"
+     },
+     "icon": "History",
+     "color": "slate",
+     "body": [
+      {
+       "history": true
+      }
+     ],
+     "collapsed": true
+    }
+   ]
+  },
+  {
+   "table": "items",
+   "name": {
+    "en": "Article",
+    "pl": "Towar",
+    "de": "Artikel",
+    "es": "Artículo",
+    "it": "Articolo"
+   },
+   "header": [
+    "name",
+    "state"
+   ],
+   "sections": [
+    {
+     "title": {
+      "en": "Article",
+      "pl": "Towar",
+      "de": "Artikel",
+      "es": "Artículo",
+      "it": "Articolo"
+     },
+     "icon": "Package",
+     "color": "blue",
+     "body": [
+      [
+       "photo",
+       12,
+       24
+      ],
+      [
+       "stock",
+       12
+      ],
+      [
+       "reserved",
+       12
+      ],
+      [
+       "free",
+       12
+      ],
+      [
+       "on_order",
+       12
+      ],
+      [
+       "minimum",
+       12
+      ],
+      [
+       "lasts",
+       12
+      ],
+      {
+       "buttons": [
+        {
+         "label": {
+          "en": "Goods in",
+          "pl": "Przyjęcie",
+          "de": "Wareneingang",
+          "es": "Entrada",
+          "it": "Carico"
+         },
+         "icon": "ArrowDownToLine",
+         "color": "green",
+         "form": "moves.receive"
+        },
+        {
+         "label": {
+          "en": "Goods out",
+          "pl": "Wydanie",
+          "de": "Warenausgang",
+          "es": "Salida",
+          "it": "Scarico"
+         },
+         "icon": "ArrowUpFromLine",
+         "color": "blue",
+         "form": "moves.issue"
+        },
+        {
+         "label": {
+          "en": "Move goods",
+          "pl": "Przesuń towar",
+          "de": "Umlagern",
+          "es": "Trasladar",
+          "it": "Sposta merce"
+         },
+         "icon": "ArrowRightLeft",
+         "color": "slate",
+         "form": "moves.move"
+        },
+        {
+         "label": {
+          "en": "Order more",
+          "pl": "Zamów więcej",
+          "de": "Nachbestellen",
+          "es": "Pedir más",
+          "it": "Ordina altri"
+         },
+         "icon": "ShoppingCart",
+         "color": "amber",
+         "form": "moves.order"
+        }
+       ],
+       "h": 5
+      }
+     ]
+    },
+    {
+     "title": {
+      "en": "Storage places",
+      "pl": "Miejsca w magazynie",
+      "de": "Lagerplätze",
+      "es": "Ubicaciones",
+      "it": "Posizioni di magazzino"
+     },
+     "icon": "Warehouse",
+     "color": "green",
+     "body": [
+      {
+       "linked": "places",
+       "columns": [
+        "name",
+        "area",
+        "quantity",
+        "full",
+        "state"
+       ],
+       "sort": {
+        "field": "name",
+        "desc": false
+       },
+       "h": 12
+      }
+     ]
+    },
+    {
+     "title": {
+      "en": "Stock movements",
+      "pl": "Ruchy magazynowe",
+      "de": "Lagerbewegungen",
+      "es": "Movimientos de almacén",
+      "it": "Movimenti di magazzino"
+     },
+     "icon": "ArrowRightLeft",
+     "color": "purple",
+     "body": [
+      {
+       "linked": "moves",
+       "columns": [
+        "day",
+        "name",
+        "kind",
+        "quantity",
+        "booked"
+       ],
+       "widths": {
+        "name": 230
+       },
+       "sort": {
+        "field": "day",
+        "desc": true
+       },
+       "h": 22
+      }
+     ]
+    },
+    {
+     "title": {
+      "en": "Details",
+      "pl": "Szczegóły",
+      "de": "Details",
+      "es": "Detalles",
+      "it": "Dettagli"
+     },
+     "icon": "Info",
+     "color": "slate",
+     "body": [
+      [
+       "code",
+       12
+      ],
+      [
+       "group",
+       12
+      ],
+      [
+       "supplier",
+       12
+      ],
+      [
+       "lot",
+       12
+      ],
+      [
+       "box",
+       8
+      ],
+      [
+       "buy",
+       8
+      ],
+      [
+       "price",
+       8
+      ],
+      [
+       "sold_90",
+       12
+      ],
+      [
+       "value",
+       12
+      ]
+     ]
+    },
+    {
+     "title": {
+      "en": "History and comments",
+      "pl": "Historia i komentarze",
+      "de": "Verlauf und Kommentare",
+      "es": "Historial y comentarios",
+      "it": "Cronologia e commenti"
+     },
+     "icon": "History",
+     "color": "slate",
+     "body": [
+      {
+       "history": true
+      }
+     ],
+     "collapsed": true
+    }
+   ]
+  },
+  {
+   "table": "places",
+   "name": {
+    "en": "Place",
+    "pl": "Miejsce",
+    "de": "Platz",
+    "es": "Ubicación",
+    "it": "Posizione"
+   },
+   "header": [
+    "name",
+    "item",
+    "state"
+   ],
+   "sections": [
+    {
+     "title": {
+      "en": "Place",
+      "pl": "Miejsce",
+      "de": "Platz",
+      "es": "Ubicación",
+      "it": "Posizione"
+     },
+     "icon": "Warehouse",
+     "color": "blue",
+     "body": [
+      [
+       "photo",
+       12,
+       20
+      ],
+      [
+       "quantity",
+       12
+      ],
+      [
+       "fits",
+       12
+      ],
+      [
+       "full",
+       12
+      ],
+      [
+       "area",
+       12
+      ],
+      [
+       "counted_on",
+       12
+      ],
+      [
+       "item",
+       24
+      ],
+      {
+       "buttons": [
+        {
+         "label": {
+          "en": "Counted, it is right",
+          "pl": "Policzone, zgadza się",
+          "de": "Gezählt, stimmt",
+          "es": "Contado, correcto",
+          "it": "Contato, corretto"
+         },
+         "icon": "ClipboardCheck",
+         "color": "green",
+         "set": {
+          "counted_on": "@today"
+         }
+        },
+        {
+         "label": {
+          "en": "Correct the stock",
+          "pl": "Popraw stan",
+          "de": "Bestand korrigieren",
+          "es": "Corregir existencias",
+          "it": "Correggi la giacenza"
+         },
+         "icon": "PencilLine",
+         "color": "amber",
+         "form": "moves.count"
+        },
+        {
+         "label": {
+          "en": "Move goods",
+          "pl": "Przesuń towar",
+          "de": "Umlagern",
+          "es": "Trasladar",
+          "it": "Sposta merce"
+         },
+         "icon": "ArrowRightLeft",
+         "color": "slate",
+         "form": "moves.move"
+        }
+       ],
+       "h": 5
+      }
+     ]
+    },
+    {
+     "title": {
+      "en": "Came in",
+      "pl": "Przyszło",
+      "de": "Zugang",
+      "es": "Entradas",
+      "it": "Entrate"
+     },
+     "icon": "ArrowDownToLine",
+     "color": "green",
+     "body": [
+      {
+       "linked": "came_in",
+       "columns": [
+        "day",
+        "name",
+        "quantity",
+        "booked"
+       ],
+       "widths": {
+        "name": 230
+       },
+       "sort": {
+        "field": "day",
+        "desc": true
+       },
+       "h": 16
+      }
+     ]
+    },
+    {
+     "title": {
+      "en": "Went out",
+      "pl": "Wyszło",
+      "de": "Abgang",
+      "es": "Salidas",
+      "it": "Uscite"
+     },
+     "icon": "ArrowUpFromLine",
+     "color": "orange",
+     "body": [
+      {
+       "linked": "went_out",
+       "columns": [
+        "day",
+        "name",
+        "quantity",
+        "booked"
+       ],
+       "widths": {
+        "name": 230
+       },
+       "sort": {
+        "field": "day",
+        "desc": true
+       },
+       "h": 16
+      }
+     ]
+    },
+    {
+     "title": {
+      "en": "Details",
+      "pl": "Szczegóły",
+      "de": "Details",
+      "es": "Detalles",
+      "it": "Dettagli"
+     },
+     "icon": "Info",
+     "color": "slate",
+     "body": [
+      [
+       "tag",
+       8
+      ],
+      [
+       "opening",
+       8
+      ],
+      [
+       "came",
+       8
+      ],
+      [
+       "left",
+       8
+      ]
+     ],
+     "collapsed": true
+    },
+    {
+     "title": {
+      "en": "History and comments",
+      "pl": "Historia i komentarze",
+      "de": "Verlauf und Kommentare",
+      "es": "Historial y comentarios",
+      "it": "Cronologia e commenti"
+     },
+     "icon": "History",
+     "color": "slate",
+     "body": [
+      {
+       "history": true
+      }
+     ],
+     "collapsed": true
+    }
+   ]
+  },
+  {
+   "table": "moves",
+   "name": {
+    "en": "Movement",
+    "pl": "Ruch",
+    "de": "Bewegung",
+    "es": "Movimiento",
+    "it": "Movimento"
+   },
+   "header": [
+    "name",
+    "kind"
+   ],
+   "sections": [
+    {
+     "title": {
+      "en": "Movement",
+      "pl": "Ruch",
+      "de": "Bewegung",
+      "es": "Movimiento",
+      "it": "Movimento"
+     },
+     "icon": "ArrowRightLeft",
+     "color": "blue",
+     "body": [
+      {
+       "stages": "status"
+      },
+      {
+       "buttons": [
+        {
+         "label": {
+          "en": "Done",
+          "pl": "Zrobione",
+          "de": "Erledigt",
+          "es": "Hecho",
+          "it": "Fatto"
+         },
+         "icon": "Check",
+         "color": "green",
+         "set": {
+          "status": "done",
+          "day": "@today"
+         }
+        }
+       ]
+      },
+      [
+       "item",
+       12
+      ],
+      [
+       "quantity",
+       12
+      ],
+      [
+       "out_of",
+       12
+      ],
+      [
+       "into",
+       12
+      ],
+      [
+       "order",
+       12
+      ],
+      [
+       "delivery",
+       12
+      ],
+      [
+       "person",
+       12
+      ],
+      [
+       "day",
+       12
+      ]
+     ]
+    },
+    {
+     "title": {
+      "en": "History and comments",
+      "pl": "Historia i komentarze",
+      "de": "Verlauf und Kommentare",
+      "es": "Historial y comentarios",
+      "it": "Cronologia e commenti"
+     },
+     "icon": "History",
+     "color": "slate",
+     "body": [
+      {
+       "history": true
+      }
+     ],
+     "collapsed": true
+    }
+   ]
+  },
+  {
+   "table": "customers",
+   "name": {
+    "en": "Customer",
+    "pl": "Klient",
+    "de": "Kunde",
+    "es": "Cliente",
+    "it": "Cliente"
+   },
+   "header": [
+    "name",
+    "kind"
+   ],
+   "sections": [
+    {
+     "title": {
+      "en": "Contact person",
+      "pl": "Osoba kontaktowa",
+      "de": "Ansprechperson",
+      "es": "Contacto",
+      "it": "Referente"
+     },
+     "icon": "Contact",
+     "color": "blue",
+     "body": [
+      [
+       "contact",
+       12
+      ],
+      [
+       "phone",
+       12
+      ],
+      [
+       "email",
+       12
+      ],
+      [
+       "address",
+       12
+      ],
+      [
+       "order_n",
+       8
+      ],
+      [
+       "open_orders",
+       8
+      ],
+      [
+       "turnover",
+       8
+      ]
+     ]
+    },
+    {
+     "title": {
+      "en": "Customer orders",
+      "pl": "Zamówienia klientów",
+      "de": "Kundenaufträge",
+      "es": "Pedidos de clientes",
+      "it": "Ordini dei clienti"
+     },
+     "icon": "ClipboardList",
+     "color": "green",
+     "body": [
+      {
+       "linked": "orders",
+       "columns": [
+        "name",
+        "ship_by",
+        "status",
+        "line_n",
+        "total"
+       ],
+       "sort": {
+        "field": "ship_by",
+        "desc": true
+       },
+       "h": 26
+      }
+     ]
+    },
+    {
+     "title": {
+      "en": "History and comments",
+      "pl": "Historia i komentarze",
+      "de": "Verlauf und Kommentare",
+      "es": "Historial y comentarios",
+      "it": "Cronologia e commenti"
+     },
+     "icon": "History",
+     "color": "slate",
+     "body": [
+      {
+       "history": true
+      }
+     ],
+     "collapsed": true
+    }
+   ]
+  },
+  {
+   "table": "suppliers",
+   "name": {
+    "en": "Supplier",
+    "pl": "Dostawca",
+    "de": "Lieferant",
+    "es": "Proveedor",
+    "it": "Fornitore"
+   },
+   "header": [
+    "name"
+   ],
+   "sections": [
+    {
+     "title": {
+      "en": "Contact person",
+      "pl": "Osoba kontaktowa",
+      "de": "Ansprechperson",
+      "es": "Contacto",
+      "it": "Referente"
+     },
+     "icon": "Factory",
+     "color": "blue",
+     "body": [
+      [
+       "contact",
+       12
+      ],
+      [
+       "phone",
+       12
+      ],
+      [
+       "email",
+       12
+      ],
+      [
+       "days",
+       12
+      ],
+      [
+       "delivery_n",
+       12
+      ],
+      [
+       "late_share",
+       12
+      ]
+     ]
+    },
+    {
+     "title": {
+      "en": "Articles",
+      "pl": "Towary",
+      "de": "Artikel",
+      "es": "Artículos",
+      "it": "Articoli"
+     },
+     "icon": "Package",
+     "color": "green",
+     "body": [
+      {
+       "linked": "items",
+       "columns": [
+        "name",
+        "state",
+        "free",
+        "minimum",
+        "on_order"
+       ],
+       "sort": {
+        "field": "name",
+        "desc": false
+       },
+       "h": 20
+      }
+     ]
+    },
+    {
+     "title": {
+      "en": "Deliveries",
+      "pl": "Dostawy",
+      "de": "Lieferungen",
+      "es": "Entregas",
+      "it": "Consegne"
+     },
+     "icon": "Truck",
+     "color": "amber",
+     "body": [
+      {
+       "linked": "deliveries",
+       "columns": [
+        "name",
+        "status",
+        "expected",
+        "arrived_on",
+        "pieces"
+       ],
+       "sort": {
+        "field": "expected",
+        "desc": true
+       },
+       "h": 18
+      }
+     ]
+    },
+    {
+     "title": {
+      "en": "History and comments",
+      "pl": "Historia i komentarze",
+      "de": "Verlauf und Kommentare",
+      "es": "Historial y comentarios",
+      "it": "Cronologia e commenti"
+     },
+     "icon": "History",
+     "color": "slate",
+     "body": [
+      {
+       "history": true
+      }
+     ],
+     "collapsed": true
+    }
+   ]
+  },
+  {
+   "table": "people",
+   "name": {
+    "en": "Person",
+    "pl": "Osoba",
+    "de": "Person",
+    "es": "Persona",
+    "it": "Persona"
+   },
+   "header": [
+    "name",
+    "role"
+   ],
+   "sections": [
+    {
+     "title": {
+      "en": "Person",
+      "pl": "Osoba",
+      "de": "Person",
+      "es": "Persona",
+      "it": "Persona"
+     },
+     "icon": "User",
+     "color": "blue",
+     "body": [
+      [
+       "photo",
+       12,
+       24
+      ],
+      [
+       "role",
+       12
+      ],
+      [
+       "phone",
+       12
+      ],
+      [
+       "email",
+       12
+      ],
+      [
+       "open_orders",
+       12
+      ]
+     ]
+    },
+    {
+     "title": {
+      "en": "Customer orders",
+      "pl": "Zamówienia klientów",
+      "de": "Kundenaufträge",
+      "es": "Pedidos de clientes",
+      "it": "Ordini dei clienti"
+     },
+     "icon": "ClipboardList",
+     "color": "green",
+     "body": [
+      {
+       "linked": "orders",
+       "columns": [
+        "name",
+        "customer",
+        "ship_by",
+        "status"
+       ],
+       "sort": {
+        "field": "ship_by",
+        "desc": true
+       },
+       "h": 20
+      }
+     ]
+    },
+    {
+     "title": {
+      "en": "History and comments",
+      "pl": "Historia i komentarze",
+      "de": "Verlauf und Kommentare",
+      "es": "Historial y comentarios",
+      "it": "Cronologia e commenti"
+     },
+     "icon": "History",
+     "color": "slate",
+     "body": [
+      {
+       "history": true
+      }
+     ],
+     "collapsed": true
+    }
+   ]
+  },
+  {
+   "table": "months",
+   "name": {
+    "en": "Month",
+    "pl": "Miesiąc",
+    "de": "Monat",
+    "es": "Mes",
+    "it": "Mese"
+   },
+   "header": [
+    "name"
+   ],
+   "sections": [
+    {
+     "title": {
+      "en": "Month",
+      "pl": "Miesiąc",
+      "de": "Monat",
+      "es": "Mes",
+      "it": "Mese"
+     },
+     "icon": "ChartColumn",
+     "color": "blue",
+     "body": [
+      [
+       "orders",
+       8
+      ],
+      [
+       "on_time",
+       8
+      ],
+      [
+       "on_time_share",
+       8
+      ],
+      [
+       "revenue",
+       8
+      ],
+      [
+       "cost",
+       8
+      ],
+      [
+       "margin",
+       8
+      ],
+      [
+       "stock_value",
+       24
+      ]
+     ]
+    }
+   ]
+  }
+ ],
+ "forms": [
+  {
+   "table": "orders",
+   "name": {
+    "en": "Add order",
+    "pl": "Dodaj zamówienie",
+    "de": "Auftrag hinzufügen",
+    "es": "Añadir pedido",
+    "it": "Aggiungi ordine"
+   },
+   "required": [
+    "name",
+    "customer",
+    "ship_by"
+   ],
+   "submit": {
+    "en": "Add order",
+    "pl": "Dodaj zamówienie",
+    "de": "Auftrag hinzufügen",
+    "es": "Añadir pedido",
+    "it": "Aggiungi ordine"
+   },
+   "sections": [
+    {
+     "title": {
+      "en": "Details",
+      "pl": "Szczegóły",
+      "de": "Details",
+      "es": "Detalles",
+      "it": "Dettagli"
+     },
+     "icon": "Info",
+     "body": [
+      [
+       "name",
+       12
+      ],
+      [
+       "customer",
+       12
+      ],
+      [
+       "ordered_on",
+       12,
+       4,
+       {
+        "defaultMode": "dynamic",
+        "dynamicSource": "today"
+       }
+      ],
+      [
+       "ship_by",
+       12
+      ],
+      [
+       "way",
+       12,
+       4,
+       {
+        "defaultValue": "{{option:orders__way__van}}"
+       }
+      ],
+      [
+       "picker",
+       12
+      ],
+      [
+       "status",
+       24,
+       4,
+       {
+        "defaultValue": "{{option:orders__status__new}}"
+       }
+      ],
+      [
+       "note",
+       24,
+       6
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "table": "deliveries",
+   "name": {
+    "en": "Add delivery",
+    "pl": "Dodaj dostawę",
+    "de": "Lieferung hinzufügen",
+    "es": "Añadir entrega",
+    "it": "Aggiungi consegna"
+   },
+   "required": [
+    "name",
+    "supplier",
+    "expected"
+   ],
+   "submit": {
+    "en": "Add delivery",
+    "pl": "Dodaj dostawę",
+    "de": "Lieferung hinzufügen",
+    "es": "Añadir entrega",
+    "it": "Aggiungi consegna"
+   },
+   "sections": [
+    {
+     "title": {
+      "en": "Details",
+      "pl": "Szczegóły",
+      "de": "Details",
+      "es": "Detalles",
+      "it": "Dettagli"
+     },
+     "icon": "Info",
+     "body": [
+      [
+       "name",
+       12
+      ],
+      [
+       "supplier",
+       12
+      ],
+      [
+       "expected",
+       12
+      ],
+      [
+       "status",
+       12,
+       4,
+       {
+        "defaultValue": "{{option:deliveries__status__request}}"
+       }
+      ],
+      [
+       "note",
+       24,
+       6
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "table": "moves",
+   "name": {
+    "en": "Add movement",
+    "pl": "Dodaj ruch",
+    "de": "Bewegung hinzufügen",
+    "es": "Añadir movimiento",
+    "it": "Aggiungi movimento"
+   },
+   "required": [
+    "name",
+    "kind",
+    "item",
+    "quantity",
+    "day"
+   ],
+   "submit": {
+    "en": "Add movement",
+    "pl": "Dodaj ruch",
+    "de": "Bewegung hinzufügen",
+    "es": "Añadir movimiento",
+    "it": "Aggiungi movimento"
+   },
+   "sections": [
+    {
+     "title": {
+      "en": "Details",
+      "pl": "Szczegóły",
+      "de": "Details",
+      "es": "Detalles",
+      "it": "Dettagli"
+     },
+     "icon": "Info",
+     "body": [
+      [
+       "name",
+       24
+      ],
+      [
+       "kind",
+       12
+      ],
+      [
+       "item",
+       12
+      ],
+      [
+       "quantity",
+       12
+      ],
+      [
+       "day",
+       12,
+       4,
+       {
+        "defaultMode": "dynamic",
+        "dynamicSource": "today"
+       }
+      ],
+      [
+       "out_of",
+       12
+      ],
+      [
+       "into",
+       12
+      ],
+      [
+       "order",
+       12
+      ],
+      [
+       "delivery",
+       12
+      ],
+      [
+       "status",
+       12,
+       4,
+       {
+        "defaultValue": "{{option:moves__status__done}}"
+       }
+      ],
+      [
+       "person",
+       12,
+       4,
+       {
+        "defaultMode": "dynamic",
+        "dynamicSource": "currentUser"
+       }
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "table": "moves",
+   "id": "receive",
+   "name": {
+    "en": "Goods in",
+    "pl": "Przyjęcie",
+    "de": "Wareneingang",
+    "es": "Entrada",
+    "it": "Carico"
+   },
+   "required": [
+    "name",
+    "item",
+    "quantity",
+    "day",
+    "into"
+   ],
+   "submit": {
+    "en": "Goods in",
+    "pl": "Przyjęcie",
+    "de": "Wareneingang",
+    "es": "Entrada",
+    "it": "Carico"
+   },
+   "sections": [
+    {
+     "title": {
+      "en": "Details",
+      "pl": "Szczegóły",
+      "de": "Details",
+      "es": "Detalles",
+      "it": "Dettagli"
+     },
+     "icon": "Info",
+     "body": [
+      [
+       "name",
+       24,
+       4,
+       {
+        "defaultValue": {
+         "en": "Goods in",
+         "pl": "Przyjęcie",
+         "de": "Wareneingang",
+         "es": "Entrada",
+         "it": "Carico"
+        }
+       }
+      ],
+      [
+       "item",
+       12
+      ],
+      [
+       "quantity",
+       12
+      ],
+      [
+       "into",
+       24
+      ],
+      [
+       "delivery",
+       24
+      ],
+      [
+       "kind",
+       8,
+       4,
+       {
+        "defaultValue": "{{option:moves__kind__delivery}}",
+        "locked": true
+       }
+      ],
+      [
+       "status",
+       8,
+       4,
+       {
+        "defaultValue": "{{option:moves__status__done}}"
+       }
+      ],
+      [
+       "day",
+       8,
+       4,
+       {
+        "defaultMode": "dynamic",
+        "dynamicSource": "today"
+       }
+      ],
+      [
+       "person",
+       24,
+       4,
+       {
+        "defaultMode": "dynamic",
+        "dynamicSource": "currentUser"
+       }
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "table": "moves",
+   "id": "issue",
+   "name": {
+    "en": "Goods out",
+    "pl": "Wydanie",
+    "de": "Warenausgang",
+    "es": "Salida",
+    "it": "Scarico"
+   },
+   "required": [
+    "name",
+    "item",
+    "quantity",
+    "day",
+    "out_of"
+   ],
+   "submit": {
+    "en": "Goods out",
+    "pl": "Wydanie",
+    "de": "Warenausgang",
+    "es": "Salida",
+    "it": "Scarico"
+   },
+   "sections": [
+    {
+     "title": {
+      "en": "Details",
+      "pl": "Szczegóły",
+      "de": "Details",
+      "es": "Detalles",
+      "it": "Dettagli"
+     },
+     "icon": "Info",
+     "body": [
+      [
+       "name",
+       24,
+       4,
+       {
+        "defaultValue": {
+         "en": "Goods out",
+         "pl": "Wydanie",
+         "de": "Warenausgang",
+         "es": "Salida",
+         "it": "Scarico"
+        }
+       }
+      ],
+      [
+       "item",
+       12
+      ],
+      [
+       "quantity",
+       12
+      ],
+      [
+       "out_of",
+       24
+      ],
+      [
+       "order",
+       24
+      ],
+      [
+       "kind",
+       8,
+       4,
+       {
+        "defaultValue": "{{option:moves__kind__issue}}",
+        "locked": true
+       }
+      ],
+      [
+       "status",
+       8,
+       4,
+       {
+        "defaultValue": "{{option:moves__status__open}}"
+       }
+      ],
+      [
+       "day",
+       8,
+       4,
+       {
+        "defaultMode": "dynamic",
+        "dynamicSource": "today"
+       }
+      ],
+      [
+       "person",
+       24,
+       4,
+       {
+        "defaultMode": "dynamic",
+        "dynamicSource": "currentUser"
+       }
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "table": "moves",
+   "id": "move",
+   "name": {
+    "en": "Move goods",
+    "pl": "Przesuń towar",
+    "de": "Umlagern",
+    "es": "Trasladar",
+    "it": "Sposta merce"
+   },
+   "required": [
+    "name",
+    "item",
+    "quantity",
+    "day",
+    "out_of",
+    "into"
+   ],
+   "submit": {
+    "en": "Move goods",
+    "pl": "Przesuń towar",
+    "de": "Umlagern",
+    "es": "Trasladar",
+    "it": "Sposta merce"
+   },
+   "sections": [
+    {
+     "title": {
+      "en": "Details",
+      "pl": "Szczegóły",
+      "de": "Details",
+      "es": "Detalles",
+      "it": "Dettagli"
+     },
+     "icon": "Info",
+     "body": [
+      [
+       "name",
+       24,
+       4,
+       {
+        "defaultValue": {
+         "en": "Move goods",
+         "pl": "Przesuń towar",
+         "de": "Umlagern",
+         "es": "Trasladar",
+         "it": "Sposta merce"
+        }
+       }
+      ],
+      [
+       "item",
+       12
+      ],
+      [
+       "quantity",
+       12
+      ],
+      [
+       "out_of",
+       12
+      ],
+      [
+       "into",
+       12
+      ],
+      [
+       "kind",
+       8,
+       4,
+       {
+        "defaultValue": "{{option:moves__kind__move}}",
+        "locked": true
+       }
+      ],
+      [
+       "status",
+       8,
+       4,
+       {
+        "defaultValue": "{{option:moves__status__done}}"
+       }
+      ],
+      [
+       "day",
+       8,
+       4,
+       {
+        "defaultMode": "dynamic",
+        "dynamicSource": "today"
+       }
+      ],
+      [
+       "person",
+       24,
+       4,
+       {
+        "defaultMode": "dynamic",
+        "dynamicSource": "currentUser"
+       }
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "table": "moves",
+   "id": "count",
+   "name": {
+    "en": "Correct the stock",
+    "pl": "Popraw stan",
+    "de": "Bestand korrigieren",
+    "es": "Corregir existencias",
+    "it": "Correggi la giacenza"
+   },
+   "required": [
+    "name",
+    "item",
+    "quantity",
+    "day",
+    "out_of"
+   ],
+   "submit": {
+    "en": "Correct the stock",
+    "pl": "Popraw stan",
+    "de": "Bestand korrigieren",
+    "es": "Corregir existencias",
+    "it": "Correggi la giacenza"
+   },
+   "sections": [
+    {
+     "title": {
+      "en": "Details",
+      "pl": "Szczegóły",
+      "de": "Details",
+      "es": "Detalles",
+      "it": "Dettagli"
+     },
+     "icon": "Info",
+     "body": [
+      [
+       "name",
+       24,
+       4,
+       {
+        "defaultValue": {
+         "en": "Correct the stock",
+         "pl": "Popraw stan",
+         "de": "Bestand korrigieren",
+         "es": "Corregir existencias",
+         "it": "Correggi la giacenza"
+        }
+       }
+      ],
+      [
+       "item",
+       12
+      ],
+      [
+       "quantity",
+       12
+      ],
+      [
+       "out_of",
+       24
+      ],
+      [
+       "kind",
+       8,
+       4,
+       {
+        "defaultValue": "{{option:moves__kind__count}}",
+        "locked": true
+       }
+      ],
+      [
+       "status",
+       8,
+       4,
+       {
+        "defaultValue": "{{option:moves__status__done}}"
+       }
+      ],
+      [
+       "day",
+       8,
+       4,
+       {
+        "defaultMode": "dynamic",
+        "dynamicSource": "today"
+       }
+      ],
+      [
+       "person",
+       24,
+       4,
+       {
+        "defaultMode": "dynamic",
+        "dynamicSource": "currentUser"
+       }
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "table": "moves",
+   "id": "order",
+   "name": {
+    "en": "Order more",
+    "pl": "Zamów więcej",
+    "de": "Nachbestellen",
+    "es": "Pedir más",
+    "it": "Ordina altri"
+   },
+   "required": [
+    "name",
+    "item",
+    "quantity",
+    "day"
+   ],
+   "submit": {
+    "en": "Order more",
+    "pl": "Zamów więcej",
+    "de": "Nachbestellen",
+    "es": "Pedir más",
+    "it": "Ordina altri"
+   },
+   "sections": [
+    {
+     "title": {
+      "en": "Details",
+      "pl": "Szczegóły",
+      "de": "Details",
+      "es": "Detalles",
+      "it": "Dettagli"
+     },
+     "icon": "Info",
+     "body": [
+      [
+       "name",
+       24,
+       4,
+       {
+        "defaultValue": {
+         "en": "Order more",
+         "pl": "Zamów więcej",
+         "de": "Nachbestellen",
+         "es": "Pedir más",
+         "it": "Ordina altri"
+        }
+       }
+      ],
+      [
+       "item",
+       12
+      ],
+      [
+       "quantity",
+       12
+      ],
+      [
+       "delivery",
+       12
+      ],
+      [
+       "into",
+       12
+      ],
+      [
+       "kind",
+       8,
+       4,
+       {
+        "defaultValue": "{{option:moves__kind__delivery}}",
+        "locked": true
+       }
+      ],
+      [
+       "status",
+       8,
+       4,
+       {
+        "defaultValue": "{{option:moves__status__open}}",
+        "locked": true
+       }
+      ],
+      [
+       "day",
+       8,
+       4,
+       {
+        "defaultMode": "dynamic",
+        "dynamicSource": "today"
+       }
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "table": "items",
+   "name": {
+    "en": "Add article",
+    "pl": "Dodaj towar",
+    "de": "Artikel hinzufügen",
+    "es": "Añadir artículo",
+    "it": "Aggiungi articolo"
+   },
+   "required": [
+    "name"
+   ],
+   "submit": {
+    "en": "Add article",
+    "pl": "Dodaj towar",
+    "de": "Artikel hinzufügen",
+    "es": "Añadir artículo",
+    "it": "Aggiungi articolo"
+   },
+   "sections": [
+    {
+     "title": {
+      "en": "Details",
+      "pl": "Szczegóły",
+      "de": "Details",
+      "es": "Detalles",
+      "it": "Dettagli"
+     },
+     "icon": "Info",
+     "body": [
+      [
+       "name",
+       24
+      ],
+      [
+       "code",
+       12
+      ],
+      [
+       "group",
+       12
+      ],
+      [
+       "supplier",
+       24
+      ],
+      [
+       "buy",
+       12
+      ],
+      [
+       "price",
+       12
+      ],
+      [
+       "minimum",
+       8
+      ],
+      [
+       "lot",
+       8
+      ],
+      [
+       "box",
+       8
+      ],
+      [
+       "photo",
+       24,
+       8
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "table": "places",
+   "name": {
+    "en": "Add place",
+    "pl": "Dodaj miejsce",
+    "de": "Platz hinzufügen",
+    "es": "Añadir ubicación",
+    "it": "Aggiungi posizione"
+   },
+   "required": [
+    "name",
+    "area",
+    "tag"
+   ],
+   "submit": {
+    "en": "Add place",
+    "pl": "Dodaj miejsce",
+    "de": "Platz hinzufügen",
+    "es": "Añadir ubicación",
+    "it": "Aggiungi posizione"
+   },
+   "sections": [
+    {
+     "title": {
+      "en": "Details",
+      "pl": "Szczegóły",
+      "de": "Details",
+      "es": "Detalles",
+      "it": "Dettagli"
+     },
+     "icon": "Info",
+     "body": [
+      [
+       "name",
+       12
+      ],
+      [
+       "tag",
+       12
+      ],
+      [
+       "area",
+       12
+      ],
+      [
+       "item",
+       12
+      ],
+      [
+       "opening",
+       12
+      ],
+      [
+       "fits",
+       12
+      ],
+      [
+       "counted_on",
+       24,
+       4,
+       {
+        "defaultMode": "dynamic",
+        "dynamicSource": "today"
+       }
+      ],
+      [
+       "photo",
+       24,
+       8
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "table": "customers",
+   "name": {
+    "en": "Add customer",
+    "pl": "Dodaj klienta",
+    "de": "Kunde hinzufügen",
+    "es": "Añadir cliente",
+    "it": "Aggiungi cliente"
+   },
+   "required": [
+    "name"
+   ],
+   "submit": {
+    "en": "Add customer",
+    "pl": "Dodaj klienta",
+    "de": "Kunde hinzufügen",
+    "es": "Añadir cliente",
+    "it": "Aggiungi cliente"
+   },
+   "sections": [
+    {
+     "title": {
+      "en": "Details",
+      "pl": "Szczegóły",
+      "de": "Details",
+      "es": "Detalles",
+      "it": "Dettagli"
+     },
+     "icon": "Info",
+     "body": [
+      [
+       "name",
+       12
+      ],
+      [
+       "kind",
+       12
+      ],
+      [
+       "contact",
+       12
+      ],
+      [
+       "phone",
+       12
+      ],
+      [
+       "email",
+       12
+      ],
+      [
+       "address",
+       12
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "table": "suppliers",
+   "name": {
+    "en": "Add supplier",
+    "pl": "Dodaj dostawcę",
+    "de": "Lieferant hinzufügen",
+    "es": "Añadir proveedor",
+    "it": "Aggiungi fornitore"
+   },
+   "required": [
+    "name"
+   ],
+   "submit": {
+    "en": "Add supplier",
+    "pl": "Dodaj dostawcę",
+    "de": "Lieferant hinzufügen",
+    "es": "Añadir proveedor",
+    "it": "Aggiungi fornitore"
+   },
+   "sections": [
+    {
+     "title": {
+      "en": "Details",
+      "pl": "Szczegóły",
+      "de": "Details",
+      "es": "Detalles",
+      "it": "Dettagli"
+     },
+     "icon": "Info",
+     "body": [
+      [
+       "name",
+       24
+      ],
+      [
+       "contact",
+       12
+      ],
+      [
+       "days",
+       12
+      ],
+      [
+       "phone",
+       12
+      ],
+      [
+       "email",
+       12
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "table": "people",
+   "name": {
+    "en": "Add person",
+    "pl": "Dodaj osobę",
+    "de": "Person hinzufügen",
+    "es": "Añadir persona",
+    "it": "Aggiungi persona"
+   },
+   "required": [
+    "name",
+    "role"
+   ],
+   "submit": {
+    "en": "Add person",
+    "pl": "Dodaj osobę",
+    "de": "Person hinzufügen",
+    "es": "Añadir persona",
+    "it": "Aggiungi persona"
+   },
+   "sections": [
+    {
+     "title": {
+      "en": "Details",
+      "pl": "Szczegóły",
+      "de": "Details",
+      "es": "Detalles",
+      "it": "Dettagli"
+     },
+     "icon": "Info",
+     "body": [
+      [
+       "name",
+       12
+      ],
+      [
+       "role",
+       12
+      ],
+      [
+       "phone",
+       12
+      ],
+      [
+       "email",
+       12
+      ],
+      [
+       "photo",
+       24,
+       8
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "table": "months",
+   "name": {
+    "en": "Add month",
+    "pl": "Dodaj miesiąc",
+    "de": "Monat hinzufügen",
+    "es": "Añadir mes",
+    "it": "Aggiungi mese"
+   },
+   "required": [
+    "name",
+    "month"
+   ],
+   "submit": {
+    "en": "Add month",
+    "pl": "Dodaj miesiąc",
+    "de": "Monat hinzufügen",
+    "es": "Añadir mes",
+    "it": "Aggiungi mese"
+   },
+   "sections": [
+    {
+     "title": {
+      "en": "Details",
+      "pl": "Szczegóły",
+      "de": "Details",
+      "es": "Detalles",
+      "it": "Dettagli"
+     },
+     "icon": "Info",
+     "body": [
+      [
+       "name",
+       12
+      ],
+      [
+       "month",
+       12
+      ],
+      [
+       "orders",
+       12
+      ],
+      [
+       "on_time",
+       12
+      ],
+      [
+       "revenue",
+       8
+      ],
+      [
+       "cost",
+       8
+      ],
+      [
+       "stock_value",
+       8
+      ]
+     ]
+    }
+   ]
+  }
+ ],
+ "roles": [
+  {
+   "key": "manager",
+   "label": {
+    "en": "Manager",
+    "pl": "Kierownik",
+    "de": "Leitung",
+    "es": "Dirección",
+    "it": "Direzione"
+   },
+   "pages": [
+    "*"
+   ],
+   "tables": {
+    "people": "edit",
+    "customers": "edit",
+    "suppliers": "edit",
+    "items": "edit",
+    "places": "edit",
+    "orders": "edit",
+    "deliveries": "edit",
+    "moves": "edit",
+    "months": "edit"
+   }
+  },
+  {
+   "key": "office",
+   "label": {
+    "en": "Office",
+    "pl": "Biuro",
+    "de": "Büro",
+    "es": "Oficina",
+    "it": "Ufficio"
+   },
+   "pages": [
+    "today",
+    "orders",
+    "picking",
+    "scan",
+    "items",
+    "places",
+    "moves",
+    "labels",
+    "to_order",
+    "deliveries",
+    "suppliers",
+    "customers",
+    "team"
+   ],
+   "tables": {
+    "people": "edit",
+    "customers": "edit",
+    "suppliers": "edit",
+    "items": {
+     "edit": true,
+     "add": true,
+     "hide": [
+      "value"
+     ]
+    },
+    "places": "edit",
+    "orders": {
+     "edit": true,
+     "add": true,
+     "hide": [
+      "cost",
+      "margin"
+     ]
+    },
+    "deliveries": "edit",
+    "moves": {
+     "edit": true,
+     "add": true,
+     "hide": [
+      "out_cost"
+     ]
+    }
+   }
+  },
+  {
+   "key": "warehouse",
+   "label": {
+    "en": "Warehouse",
+    "pl": "Magazyn",
+    "de": "Lager",
+    "es": "Almacén",
+    "it": "Magazzino"
+   },
+   "pages": [
+    "my_day",
+    "orders",
+    "picking",
+    "scan",
+    "items",
+    "places",
+    "moves",
+    "labels",
+    "deliveries"
+   ],
+   "tables": {
+    "moves": {
+     "edit": true,
+     "add": true,
+     "hide": [
+      "sale",
+      "out_cost",
+      "in_cost"
+     ]
+    },
+    "orders": {
+     "edit": [
+      "status",
+      "shipped_on",
+      "picker",
+      "driver",
+      "note"
+     ],
+     "hide": [
+      "total",
+      "cost",
+      "margin"
+     ]
+    },
+    "deliveries": {
+     "edit": [
+      "status",
+      "arrived_on",
+      "photo",
+      "note"
+     ],
+     "hide": [
+      "total"
+     ]
+    },
+    "items": {
+     "edit": [
+      "photo"
+     ],
+     "hide": [
+      "buy",
+      "price",
+      "value"
+     ]
+    },
+    "places": {
+     "edit": [
+      "item",
+      "counted_on",
+      "photo",
+      "fits"
+     ]
+    },
+    "customers": {
+     "hide": [
+      "email",
+      "turnover"
+     ]
+    },
+    "suppliers": {
+     "hide": [
+      "email",
+      "late_share"
+     ]
+    },
+    "people": {
+     "hide": [
+      "phone",
+      "email"
+     ]
+    }
+   }
+  }
+ ],
+ "automations": [
+  {
+   "name": {
+    "en": "Stock below the minimum: put it on the shopping list",
+    "pl": "Stan poniżej minimum: dopisz do listy zakupów",
+    "de": "Bestand unter Minimum: auf die Einkaufsliste",
+    "es": "Bajo mínimo: a la lista de compra",
+    "it": "Sotto il minimo: nella lista acquisti"
+   },
+   "on": {
+    "table": "moves",
+    "fields": [
+     "status"
+    ]
+   },
+   "if": [
+    [
+     "buy_one",
+     "more",
+     0
+    ]
+   ],
+   "steps": [
+    {
+     "create": "moves",
+     "set": {
+      "name": "@row.name",
+      "kind": "delivery",
+      "item": "@row.item",
+      "quantity": "@row.lot",
+      "status": "open",
+      "day": "@today"
+     }
+    }
+   ]
+  },
+  {
+   "name": {
+    "en": "Last line picked: the order is packed",
+    "pl": "Ostatnia pozycja pobrana: zamówienie spakowane",
+    "de": "Letzte Position entnommen: Auftrag gepackt",
+    "es": "Última línea recogida: pedido embalado",
+    "it": "Ultima riga prelevata: ordine imballato"
+   },
+   "on": {
+    "table": "moves",
+    "fields": [
+     "status"
+    ]
+   },
+   "if": [
+    [
+     "status",
+     "is",
+     "done"
+    ],
+    [
+     "order",
+     "filled"
+    ]
+   ],
+   "steps": [
+    {
+     "each": "orders",
+     "where": [
+      [
+       "status",
+       "is",
+       "picking"
+      ],
+      [
+       "step",
+       "is",
+       "all"
+      ]
+     ],
+     "set": {
+      "status": "packed"
+     }
+    }
+   ]
+  },
+  {
+   "name": {
+    "en": "Order sent: write down the day",
+    "pl": "Zamówienie wysłane: zapisz dzień",
+    "de": "Auftrag versandt: Tag eintragen",
+    "es": "Pedido enviado: anotar el día",
+    "it": "Ordine spedito: scrivi il giorno"
+   },
+   "on": {
+    "table": "orders",
+    "fields": [
+     "status"
+    ]
+   },
+   "if": [
+    [
+     "status",
+     "is",
+     "shipped"
+    ],
+    [
+     "shipped_on",
+     "empty"
+    ]
+   ],
+   "steps": [
+    {
+     "update": "row",
+     "set": {
+      "shipped_on": "@today"
+     }
+    }
+   ]
+  },
+  {
+   "name": {
+    "en": "Delivery arrived: write down the day",
+    "pl": "Dostawa dotarła: zapisz dzień",
+    "de": "Lieferung angekommen: Tag eintragen",
+    "es": "Entrega recibida: anotar el día",
+    "it": "Consegna arrivata: scrivi il giorno"
+   },
+   "on": {
+    "table": "deliveries",
+    "fields": [
+     "status"
+    ]
+   },
+   "if": [
+    [
+     "status",
+     "is",
+     "arrived"
+    ],
+    [
+     "arrived_on",
+     "empty"
+    ]
+   ],
+   "steps": [
+    {
+     "update": "row",
+     "set": {
+      "arrived_on": "@today"
+     }
+    }
+   ]
+  }
+ ]
 }

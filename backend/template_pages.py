@@ -22,12 +22,15 @@
 #     image      file "{{file:name.jpg}}", alt
 #     timer      table, start, end, hours (a number field), on (the link: what one works on), on_where, note,
 #                person (link to the people table: who made the entry)
+#     scanner    table, code (the text field that carries the barcode), shows (a field), hit [fields shown for a hit],
+#                on "card" | "open" (what a hit does), add: true = an unknown code can be added (T2663)
 #     form       table, form (an id, or left out for the default form): filled in step by step
 #   view     {"as": "table", "cols": [...], "widths": {field: px}, "form": false,
 #             "selected": [{"label", "icon", "color", "set": {field: value}}]}   buttons for the rows
 #             the reader ticks (T2607); values as in a button of a card, "+2w" included;
 #             "print": T = a PDF button, T is the title of the printed sheet
 #             "tree": the link of a row to the row above it, in the same table: rows as a tree (T2626)
+#             "codes": {field: "qr" | "code128" | "ean13"} draws the value as a barcode (T2663)
 #             "import": true = rows can be imported from a CSV or Excel file (T2626)
 #            {"as": "prodtree", "tree", "kind", "assembly" (option of "kind"), "shows", "photo", "project",
 #             "done" [status field, option], "first": "simple" | "advanced" | "work",
@@ -53,6 +56,8 @@ from .page_templates import TemplateProblem, load_template
 from .template_fields import FIELD_TYPES, _FORMULA_UIDT, tr
 
 GREEN, RED, BLUE = '#22c55e', '#ef4444', '#3b82f6'
+_ROWS = {'S': 1, 'M': 2, 'L': 4, 'XL': 6}   # the table knows its row heights by number (tableHelpers.PX_MAP); a word it reads as the lowest row
+_CODES = ('qr', 'code128', 'ean13')          # code_render.SYMBOLOGIES, without loading the drawing libraries
 _LINES = ('table', 'list', 'gallery', 'kanban')
 _TIMES = ('calendar', 'timeline', 'scheduler')
 _SETTABLE = ('single_select', 'boolean', 'number', 'text', 'long_text', 'email', 'url', 'phone_number')
@@ -176,10 +181,18 @@ class Page:
             out['hierarchy'] = {'parentFieldId': self.above(tk, v['tree']), 'lead': 'level'}
         if v.get('widths'):
             out['colWidths'] = {self.f(tk, k): px for k, px in v['widths'].items()}
+        for fk, kind in (v.get('codes') or {}).items():
+            if fk not in v['cols'] or kind not in _CODES:
+                raise TemplateProblem([f'"codes": "{fk}" must be a column of the view, drawn as one of {", ".join(_CODES)}'])
+            out['columns'][self.f(tk, fk)]['codeAs'] = kind
         if v.get('rowHeight'):
-            out['rowHeight'] = v['rowHeight']
+            out['rowHeight'] = _ROWS.get(v['rowHeight'], v['rowHeight'])
+            if out['rowHeight'] not in (0, *_ROWS.values()):
+                raise TemplateProblem([f'a row height is one of {", ".join(_ROWS)}'])
         if v.get('print'):
             out['pdf'] = {'enabled': True, 'header': True, 'orientation': v.get('paper') or 'portrait', 'title': self.words(v['print'])}
+            for fk, kind in list((v.get('codes') or {}).items())[:1]:      # a printed table has the numbers; the sheet of labels has the bars
+                out['pdf']['labels'] = {'enabled': True, 'codeFieldId': self.f(tk, fk), 'codeFieldLabel': self.name(tk, fk), 'kind': kind}
         if v.get('selected'):
             out['buttons'] = [tl.button(self.ids, tk, b, self.new('b')) for b in v['selected']]
             for b in out['buttons']:
@@ -237,7 +250,7 @@ class Page:
             out.update({'autoHeight': False, 'heightCap': v.get('height') or 560})
         if v.get('actions'):
             left, right = (list(v['actions']) + [None])[:2]
-            out['cardActions'] = {'buttons': True, 'left': self.action(tk, left), 'right': self.action(tk, right)}
+            out['cardActions'] = {'buttons': 'always', 'left': self.action(tk, left), 'right': self.action(tk, right)}
         return out
 
     def as_time(self, tk, v):
@@ -387,6 +400,16 @@ class Page:
             if w.get('on_where'):
                 out['linkFilter'] = self.where(self.spec(tk, w['on'])['to'], w['on_where'])
         return out
+
+    def w_scanner(self, w):
+        tk = w['table']
+        if self.uidt(tk, w['code']) != 'SingleLineText':
+            raise TemplateProblem([f'a scanner reads a text field, "{w["code"]}" of "{tk}" is none (a number loses its leading zeros)'])
+        if w.get('on', 'card') not in ('card', 'open'):
+            raise TemplateProblem(['"on" of a scanner is "card" or "open"'])
+        return {**self.head(w), 'tableId': self.table_id(tk), 'codeFieldId': self.f(tk, w['code']), 'labelFieldId': self.f(tk, w['shows']) if w.get('shows') else '',
+                'hitFields': [{'fieldId': self.f(tk, c), 'label': self.name(tk, c)} for c in w.get('hit') or []], 'onHit': w.get('on') or 'card',
+                'allowAppend': bool(w.get('add')), 'startOnLoad': False, 'filters': self.where(tk, w.get('where')), **self.opens(tk)}
 
     def w_form(self, w):
         if w['table'] not in self.forms:

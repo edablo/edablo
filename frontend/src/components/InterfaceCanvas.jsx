@@ -629,7 +629,8 @@ export default function InterfaceCanvas({
                   ? { onHeightChange: (h) => setHeightOverrides(prev => (prev[widget.id] === h ? prev : { ...prev, [widget.id]: h })), fullBleed }
                   : {}),
                 // T2593: a planner that is a list by hour on a phone is as long as the day, not as its box.
-                ...(_dayList
+                // T2663: so is a scanner on a phone; the box of the desktop would leave a gap below it.
+                ...(_dayList || (isScanner && stackMode)
                   ? { onHeightChange: (h) => setHeightOverrides(prev => (prev[widget.id] === h ? prev : { ...prev, [widget.id]: h })), fullBleed }
                   : {}),
                 ...(isMD ? {

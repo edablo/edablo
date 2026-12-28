@@ -9,6 +9,8 @@ something when updating, MINOR adds features, PATCH fixes things.
 
 ### Added
 
+- **Buttons that always stand on a card.** The quick actions of lists, galleries, boards and trees can now be shown on
+  every card all the time, on a phone too (**Show as buttons**: **Always, on a phone too**). The templates use it.
 - **The template Service and repairs** replaces the simple service template: 13 pages for a firm that looks after
   devices at its customers, with the technician's day, visits by the hour, a signature on the phone and a PDF report.
   It is also the seventh ready example on the public demo page. Workspaces installed from the old template stay as they are.

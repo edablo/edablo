@@ -153,7 +153,7 @@ The click still works while a note is shown. It leads as far as it can.
 
 ## Quick actions on cards
 
-Lists, kanban boards, trees and galleries can have up to two quick actions on each card. On a phone, people swipe the card. On a computer, they click small buttons. A kanban board has only the buttons, because a swipe there moves the board.
+Lists, kanban boards, trees and galleries can have up to two quick actions on each card. On a phone, people swipe the card. On a computer, they click small buttons. You can also show the buttons on every card all the time, on a phone too. A kanban board has only the buttons, because a swipe there moves the board.
 
 ![Two quick actions on the list of service orders, and their buttons on a card](../../../screenshots/setup-quick-actions.png)
 
@@ -168,7 +168,7 @@ Lists, kanban boards, trees and galleries can have up to two quick actions on ea
 | **Record layout** | For **Open this record**: the layout that opens. The list starts with **(choose layout)**. A short layout works best, with only the fields people fill in at that moment. | Not set |
 | **Value** | Only for setting a value. For a select pick an option, or **(clear)** to empty it. For a checkbox pick **Checked** or **Unchecked**, which sets or removes the tick. | Not set |
 | Icon and label | What the button shows. **Remove icon** takes the icon away. Without both, the button shows the value. | No icon |
-| Show as buttons on desktop | Shows the actions as small buttons on the card. | On |
+| **Show as buttons** | **On hover (computer)**: small buttons when the mouse is over the card. **Always, on a phone too**: a strip with buttons under every card. **Never**: only the swipe. | **On hover (computer)** |
 
 - After an action a message with **Undo** stays for a few seconds. **Ctrl+Z** works as well.
 - Postponing keeps the time of day, when the field has one.

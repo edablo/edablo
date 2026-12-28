@@ -140,5 +140,8 @@ export default function useCardActions({ config, schemaMap, tableId, pageId = nu
     });
   }, [rowOf, put, drop, tableId, pageId, widgetId, openRecord]);
 
-  return { left, right, buttons: cfg.buttons, any: !!(left || right), run, rowOf };
+  // T2663: a button that would change nothing ("Done" on a done card) is shown as switched off.
+  const idle = (a, row) => a.type === 'set' && !planCardAction({ action: a, field: a.field, row: rowOf(row) });
+
+  return { left, right, buttons: cfg.buttons, any: !!(left || right), run, rowOf, idle };
 }

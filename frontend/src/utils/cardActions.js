@@ -11,7 +11,8 @@
 //          | { type:'form', tableId, formId, label?, icon? }
 //          | { type:'open', recordLayoutId, label?, icon? } | null,
 //     right: { ... } | null,
-//     buttons: true }                      // desktop buttons; default ON
+//     buttons: true | false | 'always' }   // true (default) = a mouse gets them on hover; 'always' = they
+//                                          // stand on the card, on a phone too (T2663)
 // `left` is what a swipe TOWARDS the left does (finger moves left, card slides
 // left), the Gmail convention. No table-specific code anywhere: the field and
 // the value are the designer's, which is the whole ticket.
@@ -73,7 +74,7 @@ function normalizeOne(a) {
 
 export function normalizeCardActions(cfg) {
   const c = cfg && typeof cfg === 'object' ? cfg : {};
-  return { left: normalizeOne(c.left), right: normalizeOne(c.right), buttons: c.buttons !== false };
+  return { left: normalizeOne(c.left), right: normalizeOne(c.right), buttons: c.buttons === 'always' ? 'always' : c.buttons !== false };
 }
 
 // The columns an action READS (current value for Undo / no-op detection). A

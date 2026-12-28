@@ -285,7 +285,7 @@ export const HELP = {
   'cards.quickActions': {
     kb: 'docs/manual/en/views/cards.md',
     tone: 'info',
-    short: 'Swipe a card (phone) or click its button (desktop) to change one field.',
+    short: 'Swipe a card (phone) or press its button to change one field.',
     long:
       'Each direction can set a value (a status, a checkbox, a fixed text or number) or postpone a ' +
       'date field to tomorrow, in 3 days, in a week or a picked date. Every action shows an Undo ' +
