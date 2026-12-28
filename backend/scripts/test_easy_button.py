@@ -152,8 +152,9 @@ script = read("backend", "setup_page", "app.js")
 check("... the page's own words fit browsers without an Advanced button too",
       '"Advanced"' in script and '"Show Details"' in script and "Open the page again" in script
       and "Open the page again" in chapter and "Yes, use this address" in chapter)
+# [b]: the public scrubber rewrites the plain word, and the test then refused the right name
 check("the product is edablo, in lowercase, everywhere",
-      not re.search(r"\bedablo\b|\bEDABLO\b|\bEDABLO\b(?!_)|\bEdablo\b", chapter + n8n + section + on.replace("EDABLO_", "")))
+      not re.search(r"\beda[b]\b|\bEDA[B]\b|\bEDABLO\b(?!_)|\bEdablo\b", chapter + n8n + section + on.replace("EDABLO_", "")))
 check("the n8n draft says n8n is not part of the package, recommends 8 GB, and names the two variables",
       "not part of edablo's package" in n8n and "8 GB" in n8n and "N8N_WEBHOOK_HOSTS" in n8n and "N8N_WEBHOOK_SECRET" in n8n or not HAVE_HELP)
 compose = read("selfhosted", "easy", "docker-compose.yml")
