@@ -44,6 +44,8 @@ EDABLO_MCP_TOKEN=edpat_...
 EDABLO_MCP_SCOPE=designer
 ```
 
+These are the names in `.env` on the server. When the MCP server runs [on your own computer](connect-your-ai.md#2a-on-your-computer-claude-desktop-claude-code), the token is `EDABLO_TOKEN` and the kind is `EDABLO_MCP_SCOPE`, both in the settings of your program.
+
 On an installation with many companies add `--company <name in its address>`.
 
 ## See the tokens

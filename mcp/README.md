@@ -10,8 +10,8 @@ change: the person's role, hidden and read-only fields, row rules. The server ne
 talks to the database and cannot widen a permission; its own settings only narrow
 (read-only, confirm every change).
 
-    pip install -r mcp/requirements.txt
-    EDABLO_URL=https://edablo.example.com EDABLO_TOKEN=edpat_... python3 mcp/server.py
+    python3 -m venv ~/edablo-mcp && ~/edablo-mcp/bin/pip install -r mcp/requirements.txt
+    EDABLO_URL=https://edablo.example.com EDABLO_TOKEN=edpat_... ~/edablo-mcp/bin/python mcp/server.py
 
 - `server.py`: the tools, the transport (stdio or streamable HTTP) and the settings;
   its first comment lists every setting.
