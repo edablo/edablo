@@ -93,6 +93,10 @@ The invitation opens the page **Set your password**. Type a password of at least
 
 After 5 wrong passwords within a minute the account is locked for 60 seconds. The same happens to a network address after 10 wrong attempts. Each further series doubles the wait, up to 15 minutes. A correct sign-in clears the count. Nobody can unlock it by hand, so wait for the time the screen shows.
 
+A browser that has signed in to your account before is counted on its own, so wrong passwords typed elsewhere do not lock it.
+
+With two-factor sign-in, after 10 wrong codes in a row the code step also waits: 15 minutes, then longer each time, at most a day. It does not hold a browser that has signed in before. A new password (**Forgot password**) starts the count again.
+
 ## Notifications
 
 The bell at the top collects messages for you. A red number shows how many are unread (**9+** for more than nine).

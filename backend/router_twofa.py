@@ -16,7 +16,9 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 from .audit import log_auth   # T1788
-from .attempt_guard import SIGN_IN_ACCOUNT, SIGN_IN_IP, TOO_MANY, client_ip   # T1424
+from .attempt_guard import (SIGN_IN_ACCOUNT, SIGN_IN_IP, TOO_MANY, account_key, client_ip,   # T1424
+                            known_device)
+from .session_cookie import set_device_cookie   # T2691
 from . import security_alerts   # T2286
 from .deps import get_current_user
 from . import twofa, twofa_policy
@@ -179,6 +181,10 @@ def twofa_policy_put(req: PolicyRequest, request: Request, current=Depends(get_c
     return _policy_answer(current)
 
 
+TOO_MANY_CODES = ("Too many wrong codes. Try again in %d seconds, or set a new password with "
+                  "\"Forgot password\".")
+
+
 class Login2FARequest(BaseModel):
     challenge: str
     code: str
@@ -211,7 +217,7 @@ def login_2fa(req: Login2FARequest, request: Request):
     # T2457 (R2-27): DEFAULT_TENANT, as in router_auth.login -- not a literal id.
     if (tenant_id_from_host(request_host(request)) or DEFAULT_TENANT) != tenant_id:
         raise HTTPException(401, "This sign-in attempt has expired — start again")
-    acct_key = "%s:%s" % (tenant_id, (login or "").lower())
+    acct_key = account_key(request, tenant_id, login)   # T2691
     wait = SIGN_IN_ACCOUNT.retry_after(acct_key)
     if wait:
         security_alerts.sign_in_failed(tenant_id, login, ip_key, refused=True)   # T2286
@@ -226,6 +232,14 @@ def login_2fa(req: Login2FARequest, request: Request):
     # so parallel requests cannot share one count.
     if twofa.claim_try(req.challenge) is None:
         raise HTTPException(401, "Too many attempts — start again")
+    # T2691: wrong codes are also counted over time, across challenges, for a browser
+    # that has never completed a sign-in to this account.
+    if not known_device(request, tenant_id, login):
+        wait = twofa.claim_code_try(tenant_id, int(pu["id"]), pu.get("password_hash"))
+        if wait:
+            log_auth("auth.2fa_failed", login, tenant_id, ip=ip_key)
+            security_alerts.sign_in_failed(tenant_id, login, ip_key, refused=True)
+            raise HTTPException(429, TOO_MANY_CODES % wait, headers={"Retry-After": str(wait)})
     if not twofa.verify_code(tenant_id, int(pu["id"]), req.code):
         SIGN_IN_IP.fail(ip_key)
         SIGN_IN_ACCOUNT.fail(acct_key)
@@ -242,6 +256,7 @@ def login_2fa(req: Login2FARequest, request: Request):
     log_auth("auth.2fa_passed", login, tenant_id, ip=ip_key)
     SIGN_IN_IP.passed(ip_key)          # the sign-in is complete: forget the count
     SIGN_IN_ACCOUNT.passed(acct_key)
+    twofa.clear_code_tries(tenant_id, int(pu["id"]))   # T2691
     remember = bool(ch.get("remember"))
     token = mint_session(login, pu, tenant_id, remember=remember)
 
@@ -254,4 +269,5 @@ def login_2fa(req: Login2FARequest, request: Request):
 
     response = JSONResponse({"ok": True, "tenant_id": tenant_id})
     set_session_cookie(response, token, remember=remember, request=request)
+    set_device_cookie(response, request, tenant_id, login)   # T2691
     return response

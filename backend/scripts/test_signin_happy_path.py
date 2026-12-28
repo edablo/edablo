@@ -129,10 +129,12 @@ check('it answers 200', r.status_code == 200, r.status_code)
 check('and says which tenant the session belongs to',
       body_of(r).get("ok") is True and body_of(r).get("tenant_id") == TENANT, body_of(r))
 ck = cookies_of(r)
-written = [c for c in ck if "max-age=0" not in c.lower()]
+written = [c for c in ck if "max-age=0" not in c.lower() and not c.startswith("edablo_device_")]
+check('the browser gets its note for the account (T2691)',
+      any(c.startswith("edablo_device_") and "HttpOnly" in c for c in ck), ck)
 check('one session, written once, under the current name (T2572)',
       [c.split("=", 1)[0] for c in written] == [session_cookie.COOKIE], ck)
-gone = [c.split("=", 1)[0] for c in ck if c not in written]
+gone = [c.split("=", 1)[0] for c in ck if c not in written and not c.startswith("edablo_device_")]
 check('a left-over cookie of the earlier name is deleted, and nothing else',
       gone == [n for n in (session_cookie.OLD_COOKIE,) if n != session_cookie.COOKIE], ck)
 one = written[0] if written else ""
@@ -195,6 +197,8 @@ with Stubs(
     (router_twofa, "get_tenant_user",
      lambda login, tenant_id: {"id": 7, "active": True, "must_reset": False}),
     (twofa, "verify_code", lambda tenant_id, uid, code: code == "123456"),
+    (twofa, "claim_code_try", lambda tenant_id, uid, password_hash: 0),   # T2691
+    (twofa, "clear_code_tries", lambda tenant_id, uid: None),
     (router_twofa, "mint_session",
      lambda login, pu, tenant_id, remember=False: "TOKEN-2FA"),
     (tenant_manager, "record_login", lambda *a, **k: None),

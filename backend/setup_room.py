@@ -39,7 +39,7 @@ import secrets
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from .attempt_guard import AttemptGuard
+from .attempt_guard import AttemptGuard, drop_inner_hop
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
 PAGE_DIR = os.path.join(_HERE, "setup_page")
@@ -107,7 +107,7 @@ def _caller(headers: dict, peer: str) -> str:
         inside = False
     hops = [h.strip() for h in (headers.get("x-forwarded-for") or "").split(",") if h.strip()]
     if inside and hops:
-        return hops[-1][:64]
+        return drop_inner_hop(hops)[-1][:64]
     return peer or "?"
 
 

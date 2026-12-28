@@ -65,6 +65,16 @@ def set_session_cookie(response, token: str, *, remember: bool = False,
     return response
 
 
+def set_device_cookie(response, request, tenant_id, login):
+    """T2691: the note of attempt_guard, written where a sign-in completes. It opens
+    nothing by itself and signing out keeps it."""
+    from .attempt_guard import DEVICE_MAX_AGE, device_cookie_name, new_device_note
+    response.set_cookie(key=device_cookie_name(tenant_id, login),
+                        value=new_device_note(request, tenant_id, login),
+                        max_age=DEVICE_MAX_AGE, path="/api", httponly=True,
+                        samesite="lax", secure=cookie_secure(request))
+
+
 def _delete(response, name: str, request):
     response.delete_cookie(key=name, path="/", httponly=True,
                            samesite="lax", secure=cookie_secure(request))

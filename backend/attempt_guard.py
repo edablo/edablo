@@ -31,9 +31,12 @@
 # the panel runs one uvicorn process per service today, and a shared store is
 # only worth it when that stops being true.
 
+import hashlib
+import hmac
 import ipaddress
 import math
 import os
+import secrets
 import socket
 import sys
 import threading
@@ -132,6 +135,17 @@ def _is_trusted(ip, entries):
     return False
 
 
+def drop_inner_hop(hops):
+    """T2691: with EDABLO_TLS=external the panel's own proxy stands behind another one and
+    adds THAT proxy's (private) address after the visitor's. That one entry is left out;
+    what stands before it was written by the proxy in front."""
+    if (os.environ.get("EDABLO_TLS") or "").strip().lower() == "external" and len(hops) > 1:
+        ip = _address(hops[-1])
+        if ip is not None and (ip.is_private or ip.is_loopback):
+            return hops[:-1]
+    return hops
+
+
 def client_ip(request) -> str:
     """The caller's address: the socket's, or -- when the socket belongs to a trusted
     proxy -- the hop that proxy wrote, which is the LAST entry of X-Forwarded-For,
@@ -158,10 +172,12 @@ def client_ip(request) -> str:
     if not parts:
         return peer or "?"
     entries = _proxy_entries()
+    if "*" not in entries and not _is_trusted(_address(peer), entries):
+        return peer or "?"
+    if is_self_hosted():
+        parts = drop_inner_hop(parts)
     if "*" in entries:
         return parts[-1]
-    if not _is_trusted(_address(peer), entries):
-        return peer or "?"
     for hop in reversed(parts):
         if not _is_trusted(_address(hop), entries):
             return hop
@@ -303,12 +319,60 @@ SIGN_IN_ACCOUNT = AttemptGuard("sign-in/account", max_fails=5, window=60,
 TOO_MANY = "Too many sign-in attempts. Try again in %d seconds."
 
 
+# ── a browser that has signed in to the account before (T2691) ──────────────
+# The account counter is shared by everybody who types that login. A browser that
+# completed a sign-in carries a signed note and is counted on its own, with the same
+# numbers, so what others type does not count against it.
+_DEVICE_KEY = secrets.token_bytes(32)    # without FILE_TOKEN_KEY the notes end with a restart
+DEVICE_COOKIE_PREFIX = "edablo_device_"
+DEVICE_MAX_AGE = 365 * 24 * 3600
+
+
+def _device_mac(*parts):
+    base = (os.environ.get("FILE_TOKEN_KEY") or "").strip().encode("utf-8") or _DEVICE_KEY
+    key = hmac.new(base, b"sign-in-device-v1", hashlib.sha256).digest()
+    return hmac.new(key, "\x00".join(parts).encode("utf-8"), hashlib.sha256).hexdigest()
+
+
+def device_cookie_name(tenant_id, login):
+    return DEVICE_COOKIE_PREFIX + _device_mac("name", str(tenant_id), (login or "").strip().lower())[:16]
+
+
+def known_device(request, tenant_id, login) -> str:
+    """The id of this browser's note for the account, or "" when it has no valid one."""
+    raw = (getattr(request, "cookies", None) or {}).get(device_cookie_name(tenant_id, login)) or ""
+    try:
+        device, until, mac = raw.split(".")
+        if int(until) < time.time():
+            return ""
+    except ValueError:
+        return ""   # deny-ok: no note = the shared count of the account
+    want = _device_mac("note", str(tenant_id), (login or "").strip().lower(), device, until)
+    return device if hmac.compare_digest(want.encode(), mac.encode("utf-8", "replace")) else ""
+
+
+def new_device_note(request, tenant_id, login) -> str:
+    device = known_device(request, tenant_id, login) or secrets.token_hex(12)
+    until = str(int(time.time()) + DEVICE_MAX_AGE)
+    return "%s.%s.%s" % (device, until, _device_mac(
+        "note", str(tenant_id), (login or "").strip().lower(), device, until))
+
+
+def account_key(request, tenant_id, login) -> str:
+    """Under which key SIGN_IN_ACCOUNT counts this request."""
+    key = "%s:%s" % (tenant_id, (login or "").lower())
+    device = known_device(request, tenant_id, login)
+    return "device:%s:%s" % (device, key) if device else key
+
+
 def password_ok_guarded(key, verify):
     """T2412: a password check outside the sign-in form (the current password on
-    PATCH /api/provision/password) counts against the SAME account counter as
-    sign-in, so a held session cannot guess faster there. 429 while locked;
-    True / False otherwise. `key` is "<tenant>:<login>", as at sign-in."""
+    PATCH /api/provision/password) is counted with the same numbers as sign-in, so a
+    held session cannot guess faster there. T2691: on a count of its own -- the caller is
+    signed in, and what is typed on the sign-in form does not count against them.
+    429 while locked; True / False otherwise. `key` is "<tenant>:<login>"."""
     from fastapi import HTTPException
+    key = "session:" + key
     wait = SIGN_IN_ACCOUNT.retry_after(key)
     if wait:
         raise HTTPException(429, TOO_MANY % wait, headers={"Retry-After": str(wait)})

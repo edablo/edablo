@@ -153,6 +153,7 @@ def purge(tenant_id, row_id) -> bool:
     except Exception:
         swallow('twofa.purge', tenant_id=tenant_id)
         done = False
+    clear_code_tries(tenant_id, row_id)
     for fn in _ON_CHANGE:
         fn(tenant_id)
     return done
@@ -191,6 +192,78 @@ _ON_CHANGE: list = []
 
 def on_change(fn):
     _ON_CHANGE.append(fn)
+
+
+# ── wrong codes over time (T2691) ─────────────────────────────────────────────
+# Every CODE_TRIES codes in a row that did not end in a sign-in, the code step
+# waits: 15 minutes, then twice as long each time, at most a day. A completed
+# sign-in, a new password and a new 2FA setup start the count again.
+CODE_TRIES = 10
+_CODE_WAIT, _CODE_WAIT_MAX = 900, 86400
+_CODE_DDL = """
+CREATE SCHEMA IF NOT EXISTS panel;
+CREATE TABLE IF NOT EXISTS panel.totp_tries (
+    tenant_id    text        NOT NULL,
+    user_row_id  bigint      NOT NULL,
+    tries        integer     NOT NULL,
+    password_tag text        NOT NULL,
+    locked_until timestamptz,
+    PRIMARY KEY (tenant_id, user_row_id)
+)
+"""
+_CODE_CLAIM = """
+INSERT INTO panel.totp_tries AS t (tenant_id, user_row_id, tries, password_tag)
+VALUES (%(t)s, %(r)s, 1, %(p)s)
+ON CONFLICT (tenant_id, user_row_id) DO UPDATE SET
+    tries = CASE WHEN t.password_tag = %(p)s THEN t.tries + 1 ELSE 1 END,
+    password_tag = %(p)s,
+    locked_until = CASE WHEN t.password_tag = %(p)s AND (t.tries + 1) %% %(every)s = 0
+        THEN now() + make_interval(secs =>
+             LEAST(%(wait)s * power(2, LEAST((t.tries + 1) / %(every)s - 1, 10)), %(most)s))
+        ELSE NULL END
+WHERE t.password_tag <> %(p)s OR t.locked_until IS NULL OR t.locked_until <= now()
+RETURNING tries
+"""
+
+
+def claim_code_try(tenant_id, row_id, password_hash) -> int:
+    """Counts one code before it is checked. 0 = check it; else the seconds to wait.
+    Raises TwofaUnavailable when it cannot be counted."""
+    args = {"t": _tkey(tenant_id), "r": int(row_id), "every": CODE_TRIES, "wait": _CODE_WAIT,
+            "most": _CODE_WAIT_MAX,
+            "p": hashlib.sha256(str(password_hash or "").encode("utf-8")).hexdigest()[:16]}
+    try:
+        with closing(pg_connect(connect_timeout=5)) as conn:
+            with conn.cursor() as cur:
+                cur.execute(_CODE_DDL)
+                cur.execute(_CODE_CLAIM, args)
+                counted = cur.fetchone()
+                left = None
+                if not counted:
+                    cur.execute("SELECT CEIL(EXTRACT(EPOCH FROM locked_until - now())) "
+                                "FROM panel.totp_tries WHERE tenant_id = %(t)s "
+                                "AND user_row_id = %(r)s", args)
+                    left = cur.fetchone()
+            conn.commit()
+    except Exception as exc:                      # noqa: BLE001 -- not counted = not checked
+        swallow('twofa.claim_code_try', tenant_id=tenant_id)
+        raise TwofaUnavailable() from exc
+    if counted:
+        return 0
+    return max(1, int((left or [1])[0] or 1))
+
+
+def clear_code_tries(tenant_id, row_id):
+    try:
+        with closing(pg_connect(connect_timeout=5)) as conn:
+            with conn.cursor() as cur:
+                cur.execute("DELETE FROM panel.totp_tries WHERE tenant_id = %s AND user_row_id = %s",
+                            (_tkey(tenant_id), int(row_id)))
+            conn.commit()
+    except psycopg2.errors.UndefinedTable:
+        pass   # silent-ok: nobody has typed a wrong code yet
+    except Exception:
+        swallow('twofa.clear_code_tries', tenant_id=tenant_id)
 
 
 # ── TOTP primitives ───────────────────────────────────────────────────────────
@@ -283,6 +356,7 @@ def confirm_enable(tenant_id, row_id, code: str):
         conn.commit()
     finally:
         conn.close()
+    clear_code_tries(tenant_id, row_id)
     for fn in _ON_CHANGE:        # T2403 p7: the policy cache sees the new 2FA at once
         fn(tenant_id)
     return plain
