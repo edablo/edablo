@@ -97,7 +97,7 @@ Holds a number, for example a price or a quantity.
 |---|---|---|
 | **Decimal places** | Digits after the decimal point, 0 to 10. The server refuses a number with more digits. | 0 |
 | **Allow negative** | Allows numbers below zero. If it is off, a negative number is refused. | On |
-| **Number format** | Signs between thousands and before decimals. See the list below. | **None (1000.00)** |
+| **Number format** | Signs between thousands and before decimals. See the list below. Choose **None (1000.00)** for years, codes and other numbers that are not amounts. | **Space / comma (1 000,00)** |
 | **Prefix** | Text before the number, for example $. | Empty |
 | **Suffix** | Text after the number, for example % or kg. | Empty |
 | **Allowed range** | The smallest and the largest number. See [Rules for values](field-rules.md#required-unique-and-range). | No limit |

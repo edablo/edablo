@@ -133,12 +133,14 @@ chk('table name carries the sheet when there are several', M.proposeTableName('a
 // ── bodies and pending fields ───────────────────────────────────────────────
 let b = M.fieldBody({ name: 'Kwota', type: 'number', decimals: 2 });
 chk('number body: decimals + negatives allowed', b.number_decimal_places === 2 && b.number_negative === true, b);
+chk('T2660: numbers with decimals import with the thousands space', b.number_separator === 'SPACE_COMMA', b);
 b = M.fieldBody({ name: 'D', type: 'date', dateFormat: 'EU', includeTime: true });
 chk('date body: format and time', b.date_format === 'EU' && b.date_include_time === true, b);
 b = M.fieldBody({ name: 'S', type: 'single_select', options: ['A', 'B'] });
 chk('select body: options with colours', b.select_options.length === 2 && b.select_options[0].value === 'A' && b.select_options[0].color, b);
 b = M.fieldBody({ name: 'T', type: 'number' });
 chk('a type changed by hand still gets a valid body', b.number_decimal_places === 0, b);
+chk('T2660: whole numbers (years, codes) import without a thousands sign', !('number_separator' in b), b);
 chk('primary column never a checkbox or select', M.primaryType('boolean') === 'text' && M.primaryType('single_select') === 'text' && M.primaryType('date') === 'date');
 
 // The preview coerces a PENDING field exactly as it will coerce the created one.

@@ -236,11 +236,12 @@ def require_table_for_row_delete(table_id, tenant_id: str):
     refuse_registry_row_change(table_id, tenant_id)
 
 
-def require_table_for_schema_edit(table_id, tenant_id: str, field_id=None):
+def require_table_for_schema_edit(table_id, tenant_id: str, field_id=None, body=None, before=None):
     """require_table_in_tenant + T723 S0: no rename/delete of the customer
-    registry, no type change/delete of a registry field the code reads."""
+    registry, no type change/delete of a registry field the code reads (T2660:
+    an update passes body + before, so its display may change)."""
     require_table_in_tenant(table_id, tenant_id)
-    refuse_registry_schema_change(table_id, tenant_id, field_id)
+    refuse_registry_schema_change(table_id, tenant_id, field_id, body, before)
 
 
 def filter_table_ids_in_tenant(table_ids: list, tenant_id: str) -> list:

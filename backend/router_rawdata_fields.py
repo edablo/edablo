@@ -712,7 +712,8 @@ def update_raw_field(table_id: int, field_id: int, body: dict, _user=Depends(get
     gated (S4). Reads the before-snapshot first so the schema audit carries
     {before, after}."""
     _require_schema_edit(_user)
-    require_table_for_schema_edit(table_id, _user["tenant_id"], field_id)   # T723 S0
+    require_table_for_schema_edit(table_id, _user["tenant_id"], field_id, body=body,   # T723 S0, T2660
+                                  before=lambda: _br_j(f"/api/database/fields/{field_id}/"))
     _require_field_in_table(field_id, table_id)
     _refuse_blocked_field(_user, table_id, field_id)   # T2428 p.1
     guard_field_update(_user, table_id, field_id, body,

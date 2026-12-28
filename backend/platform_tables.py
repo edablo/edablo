@@ -29,7 +29,8 @@
 #                   suspended on the Customers page, which writes with its own
 #                   path and its own gate);
 #                 * no type change / delete of any field the code reads, and no
-#                   rename or delete of the table itself.
+#                   rename or delete of the table itself (how a number LOOKS may
+#                   change: T2660, _DISPLAY_KEYS).
 #               Fields the operator adds by hand are ordinary fields.
 #
 # Scope: ONLY the management tenant (registry-driven, tenant_manager.
@@ -176,10 +177,28 @@ def refuse_registry_row_change(table_id, tenant_id):
         raise HTTPException(403, _HISTORY_MSG)
 
 
-def refuse_registry_schema_change(table_id, tenant_id, field_id=None):
+# T2660: how a value LOOKS. The stored value is the same before and after, so the
+# code that reads the field cannot tell. Decimal places are not here: fewer of
+# them rounds what is stored.
+_DISPLAY_KEYS = frozenset({"number_separator", "number_prefix", "number_suffix", "description"})
+
+
+def _display_only(body, before) -> bool:
+    """True when every key in `body` that differs from the stored field is a
+    display key. The field editor sends the whole definition, so a key that is
+    PRESENT says nothing; only a different value does."""
+    if not isinstance(body, dict) or not isinstance(before, dict):
+        return False
+    return all(k in _DISPLAY_KEYS or (k in before and before[k] == v)
+               for k, v in body.items())
+
+
+def refuse_registry_schema_change(table_id, tenant_id, field_id=None, body=None, before=None):
     """Raw Data schema edits on the registry, Plans and the usage history.
     field_id=None = a TABLE-level change (rename/delete), refused outright; with
-    a field id, refused when the code reads that field (every history field)."""
+    a field id, refused when the code reads that field (every history field).
+    T2660: a field UPDATE passes `body` and `before` (a callable returning the
+    stored field), and a change of the display alone goes through."""
     reg, plans, hist = (is_registry(table_id, tenant_id),
                         _is_named(table_id, tenant_id, PLANS_TABLE_NAME),
                         is_history(table_id, tenant_id))
@@ -195,5 +214,8 @@ def refuse_registry_schema_change(table_id, tenant_id, field_id=None):
     from . import plan_limits as pl
     read = (code_read_field_ids() if reg else pl.PLANS_CODE_READ if plans else None)
     if read is None or fid in read:
-        raise HTTPException(403, "This registry field is read by edablo itself; its "
-                                 "type cannot be changed and it cannot be deleted.")
+        if body is not None and before is not None and _display_only(body, before()):
+            return
+        raise HTTPException(403, "This field is read by edablo itself. You can change its "
+                                 "number format (separator, prefix, suffix) and description, "
+                                 "but not its name, type or decimal places, and you cannot delete it.")

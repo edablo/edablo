@@ -25,6 +25,7 @@
 // says so, and a Number field would reject the one cell nobody looks at.
 import { parseSheetDate } from './coerce';
 import { isBlankRow } from '../../utils/xlsxParse';
+import { DEFAULT_NUMBER_SEPARATOR } from '../../utils/numberFormat';
 
 // The types the importer offers for a NEW field. `type` is Baserow's create
 // type, `model` the schema's ct.model (what `fields[].type` carries and what
@@ -328,6 +329,9 @@ export function fieldBody(spec) {
   if (spec.type === 'number') {
     body.number_decimal_places = Math.min(MAX_DECIMALS, Math.max(0, spec.decimals | 0));
     body.number_negative = true;
+    // T2660: amounts get the thousands space of a new number field. Whole numbers
+    // stay plain: in a spreadsheet they are often years, codes or numbers of documents.
+    if (body.number_decimal_places > 0) body.number_separator = DEFAULT_NUMBER_SEPARATOR;
   } else if (spec.type === 'date') {
     body.date_format = spec.dateFormat || 'ISO';
     body.date_include_time = !!spec.includeTime;

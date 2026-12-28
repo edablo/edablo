@@ -104,6 +104,29 @@ try:
           status_of(pt.refuse_registry_schema_change, 935, "edablo", 11689) == 403)
     check("...also for an editable-value field the code reads (max_databases)",
           status_of(pt.refuse_registry_schema_change, 935, "edablo", 11726) == 403)
+    # T2660: the editor sends the WHOLE definition; only what differs counts.
+    stored = {"id": 15836, "name": "usage_storage_files_mb", "type": "number", "description": None,
+              "number_decimal_places": 1, "number_negative": False, "number_separator": "",
+              "number_prefix": "", "number_suffix": "", "number_default": None}
+    full = {k: v for k, v in stored.items() if k != "id"}
+
+    def patch(fid, before=stored, **changes):
+        return status_of(lambda: pt.refuse_registry_schema_change(
+            935, "edablo", fid, body={**full, **changes}, before=lambda: before))
+    check("T2660: separator, prefix, suffix, description of a code-read field pass",
+          patch(15836, number_separator="SPACE_COMMA", number_prefix="~", number_suffix="MB",
+                description="Files") is None)
+    for key, val in (("type", "text"), ("name", "x"), ("number_decimal_places", 0),
+                     ("number_negative", True), ("number_default", 5), ("unknown_key", 1)):
+        check(f"T2660: ...but not together with {key}",
+              patch(15836, number_separator="SPACE_COMMA", **{key: val}) == 403)
+    check("T2660: an unreadable stored field refuses", patch(15836, before=None) == 403)
+    check("T2660: the same on the usage history",
+          status_of(lambda: pt.refuse_registry_schema_change(
+              1283, "edablo", 15854, body={"number_separator": "SPACE_COMMA"}, before=lambda: stored)) is None)
+    check("T2660: a table-level change stays refused",
+          status_of(lambda: pt.refuse_registry_schema_change(
+              935, "edablo", None, body={"number_separator": ""}, before=lambda: stored)) == 403)
     check("operator's own field may be changed",
           status_of(pt.refuse_registry_schema_change, 935, "edablo", 99999) is None)
     check("other tables' schema is free",

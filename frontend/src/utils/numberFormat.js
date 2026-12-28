@@ -54,3 +54,7 @@ export const fmtNumber = (n, decimals, sep) => {
     return n.toFixed(d);
   }
 };
+
+// T2660 (the maintainer, 2026-12-28): a NEW number field groups thousands with a space.
+// An existing field keeps its own setting -- the prefill writes it over this.
+export const DEFAULT_NUMBER_SEPARATOR = 'SPACE_COMMA';
