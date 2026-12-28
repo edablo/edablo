@@ -23,6 +23,7 @@ import { Select } from './FieldPrimitives';   // T1966: the list's sort picker
 import { useAuth } from '../context/AuthContext';
 import { useSearchParams } from 'react-router-dom';
 import { ACCENT } from '../constants';
+import useOwnerProof from './OwnerProofDialog';   // T2674
 
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 const inputCls = 'w-full px-3 py-2 text-sm rounded-lg border border-line focus:border-line-2 outline-none';
@@ -164,6 +165,13 @@ function Field({ label, hint, children }) {
 // T1881: why the Designer toggle is locked on your own row.
 const SELF_DESIGNER_HINT = 'You cannot remove Designer from your own account — another owner can';
 
+// T2674: your own password and second factor are changed where they are asked for first.
+const OWN_ACCOUNT_HINT = 'For your own account use Settings, tab Account';
+const standing = (user, selfEmail) => ({
+  isSelf: !!selfEmail && user?.email === selfEmail.toLowerCase(),
+  isOwner: rolesOfUser(user).includes('owner'),
+});
+
 // T63: one capability toggle (designer / developer). Orange = on.
 function CapToggle({ on, locked, onClick, label, hint }) {
   return (
@@ -201,8 +209,23 @@ function DangerRow({ icon: Icon, iconBg, iconColor, label, description, action }
   );
 }
 
+function DeleteConfirm({ busy, onCancel, onDelete }) {
+  return (
+    <div className="flex items-center gap-2 py-2.5 px-1">
+      <AlertTriangle size={14} className="text-red-500 flex-shrink-0" />
+      <span className="flex-1 text-xs text-red-700">This cannot be undone.</span>
+      <button onClick={onCancel} disabled={busy}
+        className="px-2.5 py-1 text-xs rounded-lg text-fg-2 hover:bg-surface-2 disabled:opacity-40">Cancel</button>
+      <button onClick={onDelete} disabled={busy}
+        className="px-2.5 py-1 text-xs rounded-lg bg-red-600 text-white hover:bg-red-700 disabled:opacity-40 flex items-center gap-1">
+        {busy && <Loader2 size={12} className="animate-spin" />}Delete forever
+      </button>
+    </div>
+  );
+}
+
 // ── Edit modal ───────────────────────────────────────────────────────────────
-function UserModal({ type, user, tenantId, onClose, onDone, onInvite, currentAvatarUrl, selfEmail, refreshUser, isDevTenant }) {
+function UserModal({ type, user, tenantId, onClose, onDone, onInvite, currentAvatarUrl, selfEmail, selfTwofa, refreshUser, isDevTenant }) {
   const [busy, setBusy]         = useState(false);
   const [name, setName]         = useState(user?.name  || '');
   const [email, setEmail]       = useState('');
@@ -225,6 +248,8 @@ function UserModal({ type, user, tenantId, onClose, onDone, onInvite, currentAva
   const [deleteConfirm, setDeleteConfirm] = useState(false);
 
   useEscapeKey(() => { if (!busy) onClose(); }, true);
+  const [prove, proofDialog] = useOwnerProof(selfTwofa);   // T2674
+  const { isSelf, isOwner } = standing(user, selfEmail);
 
   const isAdd  = type === 'add';
   const isEdit = type === 'edit';
@@ -262,7 +287,7 @@ function UserModal({ type, user, tenantId, onClose, onDone, onInvite, currentAva
         if (!EMAIL_RE.test(em)) return showToast('Enter a valid email');
         if (!roles.length) return showToast('Pick at least one role');
         setBusy(true);
-        const res = await apiPost('/api/provision/user', { tenant_id: tenantId, email: em, roles, name: name.trim(), designer: designer || developer, developer, lang: uiLang() });
+        const res = await prove(roles.includes('owner'), 'Add an owner', (p) => apiPost('/api/provision/user', { tenant_id: tenantId, email: em, roles, name: name.trim(), designer: designer || developer, developer, lang: uiLang(), ...p }));
         onInvite(em, res?.inviteToken, res?.emailed, res?.inviteUrl, res?.mailOff);
         return;
       } else if (isEdit) {
@@ -276,13 +301,13 @@ function UserModal({ type, user, tenantId, onClose, onDone, onInvite, currentAva
         const em = newEmail.trim().toLowerCase();
         if (em && em !== user.email) {
           if (!EMAIL_RE.test(em)) throw new Error('Enter a valid email');
-          const r = await apiPatch('/api/provision/user/email', { email: user.email, new_email: em });
+          const r = await prove(isOwner, 'Change the e-mail of an owner', (p) => apiPatch('/api/provision/user/email', { email: user.email, new_email: em, ...p }));
           if (r?.requires_relogin) showToast('Email changed — user must sign in again', 'info');
           changed = true;
         }
         if (!sameRoleSet(roles, user.roles || (user.role ? [user.role] : []))) {
           if (!roles.length) throw new Error('Pick at least one role');
-          await apiPatch('/api/provision/user/role', { email: user.email, roles });
+          await prove(roles.includes('owner') && !isOwner, 'Give the role owner', (p) => apiPatch('/api/provision/user/role', { email: user.email, roles, ...p }));
           changed = true;
         }
         const capDesigner = designer || developer;
@@ -322,7 +347,7 @@ function UserModal({ type, user, tenantId, onClose, onDone, onInvite, currentAva
   const handleNewInvite = async () => {
     try {
       setBusy(true);
-      const res = await apiPost('/api/provision/user/new-invite', { email: user.email, lang: uiLang() });
+      const res = await prove(isOwner, 'New link for an owner', (p) => apiPost('/api/provision/user/new-invite', { email: user.email, lang: uiLang(), ...p }));
       onInvite(user.email, res?.inviteToken, res?.emailed, res?.inviteUrl, res?.mailOff);
     } catch (e) { setBusy(false); showToast(e?.message || 'Action failed'); }
   };
@@ -341,7 +366,7 @@ function UserModal({ type, user, tenantId, onClose, onDone, onInvite, currentAva
   const handleResetTwofa = async () => {
     try {
       setBusy(true);
-      await apiPost('/api/provision/user/2fa-reset', { email: user.email });
+      await prove(isOwner, 'Reset two-factor auth of an owner', (p) => apiPost('/api/provision/user/2fa-reset', { email: user.email, ...p }));
       showToast('Two-factor authentication reset', 'success');
       onDone();
     } catch (e) { setBusy(false); showToast(e?.message || 'Action failed'); }
@@ -486,8 +511,8 @@ function UserModal({ type, user, tenantId, onClose, onDone, onInvite, currentAva
                 <DangerRow
                   icon={Link2} iconBg="#eff6ff" iconColor="#1d4ed8"
                   label="New invite link"
-                  description="Generate a fresh 72h activation or password-reset link"
-                  action={actionBtn('Generate', handleNewInvite, '#1d4ed8', '#eff6ff')}
+                  description={isSelf ? OWN_ACCOUNT_HINT : 'Generate a fresh 72h activation or password-reset link'}
+                  action={actionBtn('Generate', handleNewInvite, '#1d4ed8', '#eff6ff', isSelf)}
                 />
 
                 {user.active ? (
@@ -510,23 +535,14 @@ function UserModal({ type, user, tenantId, onClose, onDone, onInvite, currentAva
                   <DangerRow
                     icon={ShieldOff} iconBg="#f0fdf4" iconColor="#166534"
                     label="Reset two-factor auth"
-                    description="Lost authenticator? Clears 2FA so they sign in with password only"
-                    action={actionBtn('Reset 2FA', handleResetTwofa, '#166534', '#f0fdf4')}
+                    description={isSelf ? OWN_ACCOUNT_HINT : 'Lost authenticator? Clears 2FA so they sign in with password only'}
+                    action={actionBtn('Reset 2FA', handleResetTwofa, '#166534', '#f0fdf4', isSelf)}
                   />
                 )}
 
                 {selfEmail !== user.email && (
                   deleteConfirm ? (
-                    <div className="flex items-center gap-2 py-2.5 px-1">
-                      <AlertTriangle size={14} className="text-red-500 flex-shrink-0" />
-                      <span className="flex-1 text-xs text-red-700">This cannot be undone.</span>
-                      <button onClick={() => setDeleteConfirm(false)} disabled={busy}
-                        className="px-2.5 py-1 text-xs rounded-lg text-fg-2 hover:bg-surface-2 disabled:opacity-40">Cancel</button>
-                      <button onClick={handleDelete} disabled={busy}
-                        className="px-2.5 py-1 text-xs rounded-lg bg-red-600 text-white hover:bg-red-700 disabled:opacity-40 flex items-center gap-1">
-                        {busy && <Loader2 size={12} className="animate-spin" />}Delete forever
-                      </button>
-                    </div>
+                    <DeleteConfirm busy={busy} onCancel={() => setDeleteConfirm(false)} onDelete={handleDelete} />
                   ) : (
                     <DangerRow
                       icon={Trash2} iconBg="#fef2f2" iconColor="#dc2626"
@@ -552,6 +568,7 @@ function UserModal({ type, user, tenantId, onClose, onDone, onInvite, currentAva
           </button>
         </div>
       </div>
+      {proofDialog}
     </div>,
     document.body
   );
@@ -846,7 +863,7 @@ export default function UserAccountsPanel({ selfEmail }) {
         <UserModal
           type={modal.type} user={modal.user} tenantId={tenantId}
           currentAvatarUrl={modal.user?.avatarUrl ?? null}
-          selfEmail={selfEmail} refreshUser={refreshUser} isDevTenant={isDevTenant}
+          selfEmail={selfEmail} selfTwofa={!!(users || []).find(u => u.email === selfEmail?.toLowerCase())?.twofa} refreshUser={refreshUser} isDevTenant={isDevTenant}
           onClose={() => setModal(null)} onDone={onDone}
           onInvite={(email, token, emailed, inviteUrl, mailOff) => { setModal(null); load(); setInvite({ email, token, emailed, inviteUrl, mailOff }); }}
         />

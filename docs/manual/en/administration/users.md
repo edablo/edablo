@@ -30,7 +30,7 @@ Example: Northfield Rentals hires Anna as a driver.
 ### The invitation link
 
 - If the installation can send mail, you see **Invite email sent**. If not, you see **Invite link ready**. In both cases the link is shown. Click **Copy** to put it on the clipboard, then **Done** to close.
-- It works once and for 72 hours. A new link makes the old one useless.
+- It works once and for 72 hours. A new link makes the old one useless. So does a change of the password or of the e-mail, and **Sign out everywhere**.
 - The person opens it, chooses a password and is signed in: [The first sign-in](account.md#the-first-sign-in).
 - Whoever has the link can set the password. Send it only to the person.
 
@@ -62,7 +62,9 @@ Click the pencil in the row. The window **Edit user** opens. **Upload photo** se
 
 - A change of roles, **Designer** or **Developer** works at once. The person does not need to sign in again.
 - After a change of the e-mail the person signs in again, with the new address.
+- To change the e-mail of an owner, also your own, confirm with your own password, and with your two-factor code if you use one.
 - You cannot switch off **Designer** for your own account. Another owner can.
+- To give somebody the role owner, also in **Add user**, confirm with your own password, and with your two-factor code if you use one.
 
 Changes are written with **Save**. The actions in the **Danger zone** work at once:
 
@@ -73,6 +75,8 @@ Changes are written with **Save**. The actions in the **Danger zone** work at on
 | **Reactivate user** | Opens the account again with the same roles and password. |
 | **Reset two-factor auth** | Shown when the person has two-factor sign-in. Removes it, for example after a lost phone. The person then signs in with the password only and sets it up again if the rule below names them. |
 | **Delete account** | Asks once more. **Delete forever** removes the account. It cannot be undone. You cannot delete your own account. |
+
+**New invite link** and **Reset two-factor auth** work with one click for ordinary users. For another owner edablo asks for your own password, and for your two-factor code if you use one. For your own account they are switched off: change your password and turn off two-factor sign-in in [Your account](account.md).
 
 ![Danger zone of an account](../../../screenshots/admin-users-danger.png)
 

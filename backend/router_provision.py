@@ -24,6 +24,7 @@ from pydantic import BaseModel
 
 from .public_errors import upstream_error   # T2513
 from .deps import get_current_user
+from .attempt_guard import client_ip
 from .tenant_auth import revoke_other_sessions, refresh_session_capabilities, refresh_session_roles   # T1787, T63, T1865
 from .twofa import purge as _totp_purge   # T2412 p2
 from .audit import log_auth, annotate_activity   # T1788; T1966: Users-list activity
@@ -42,7 +43,7 @@ from .tenant_paths import (
 from .tenant_manager import (
     get_tenant, get_tenant_user, tenant_users_table,
     hash_password, verify_password, invalidate_tenant_cache,
-    set_user_secret, set_user_password, delete_user_secret,
+    set_user_secret, set_user_password, delete_user_secret, clear_user_invite,
     list_tenant_users, get_user_record, count_active_owners, has_owner_role, USER_TABLE_FIELD_SPEC,
     IDENTITY_TABLE_NAME,
     is_dev_tenant, list_customers,        # T83-S2 uniqueness (T106 availability moved to subdomain_rules.py)
@@ -66,6 +67,11 @@ _MIN_PW = 8
 
 # T106 subdomain rules (host label + reserved names + uniqueness) live in subdomain_rules.py (moved T2286).
 from .subdomain_rules import ensure_subdomain_available as _ensure_subdomain_available   # noqa: E402
+from .identity_proof import prove_for_owner, prove_for_owner_account, prove_for_owner_role   # noqa: E402 -- T2674
+from .provision_requests import (   # noqa: E402
+    ProvisionUserRequest, PasswordChangeRequest, UserRoleRequest, UserEmailRequest,
+    UserActiveRequest, UserNameRequest, UserCapabilitiesRequest, UserDeleteRequest, UserAccessRequest,
+)
 
 # Baserow REST rows API needs the NUMERIC table id; derive it from the PG table
 # name (single source = tenant_manager _T_TBL) -- no new magic number. The user
@@ -76,47 +82,6 @@ _T_TBL_ID = int(_T_TBL.rsplit("_", 1)[1])
 
 def _valid_email(email: str) -> bool:
     return bool(_EMAIL_RE.match((email or "").strip()))
-
-
-# -- request models (plain str + explicit validation; no EmailStr -> no email-validator dep) --
-# T83-S5: ProvisionTenantRequest left with the operator's /tenant endpoint. The
-# Customers tab carries its own AddCustomerRequest (router_customers) -- notably
-# WITHOUT an owner_password field, so no caller can seed a password it knows.
-
-
-class ProvisionUserRequest(BaseModel):
-    tenant_id: str
-    email: str
-    password: str = ""          # ignored: account is activated via the invite link
-    role: str = "biuro"         # legacy single-role (back-compat); superseded by roles
-    roles: list[str] | None = None   # T56 composable roles; falls back to [role]
-    name: str = ""
-    designer: bool = False      # T63 capability: may design the interface
-    developer: bool = False     # T63 capability: code + deploy (dev tenant only)
-    lang: str | None = None     # T2559: the inviter's panel language, for the mail
-
-
-class PasswordChangeRequest(BaseModel):
-    new_password: str
-    old_password: str = ""   # required for self-change
-    email: str = ""          # target for owner-reset; empty => change own
-
-
-# -- per-user management (T13): owner edits role / email / active state --
-class UserRoleRequest(BaseModel):
-    email: str               # locator (current email of the target user)
-    role: str = ""           # legacy single-role (back-compat); superseded by roles
-    roles: list[str] | None = None   # T56 composable roles; falls back to [role]
-
-
-class UserEmailRequest(BaseModel):
-    email: str               # locator (current email)
-    new_email: str
-
-
-class UserActiveRequest(BaseModel):
-    email: str               # locator (current email)
-    active: bool
 
 
 _br_wait = waiting(lambda *a, **kw: _br_j(*a, **kw))   # T2517: asks again while Baserow is busy
@@ -659,6 +624,7 @@ def provision_user(req: ProvisionUserRequest, current=Depends(get_current_user))
     tid, fmap = tenant_users_table(target_tenant)
     if not tid or not fmap:
         raise HTTPException(503, "User store unavailable")
+    prove_for_owner_role(current, req, roles)   # T2674
 
     email = req.email.strip().lower()
     name = (req.name or "").strip() or email.split("@")[0]
@@ -748,6 +714,7 @@ def change_password(req: PasswordChangeRequest, request: Request, current=Depend
         pu = get_tenant_user(target_email, actor_tenant)
         if not pu:
             raise HTTPException(404, "User not found")
+        prove_for_owner(current, req, pu)   # T2674
 
     tid, fmap = tenant_users_table(actor_tenant)
     if not tid or not fmap:
@@ -823,6 +790,7 @@ def update_user_role(req: UserRoleRequest, current=Depends(get_current_user)):
         raise HTTPException(409, "Cannot demote the last active owner of a tenant")
     if set(roles) == set(old_roles):
         return {"ok": True, "email": rec["email"], "role": roles[-1], "roles": roles}   # no-op
+    prove_for_owner_role(current, req, roles, old_roles)   # T2674
     _br_j(f"/api/database/rows/table/{tid}/{rec['row_id']}/",
           method="PATCH", body={fmap["role"]: ",".join(roles)})
     invalidate_tenant_cache()
@@ -832,12 +800,6 @@ def update_user_role(req: UserRoleRequest, current=Depends(get_current_user)):
         security_alerts.privileged(roles) - security_alerts.privileged(old_roles),
         by=(current.get("session") or {}).get("login"))
     return {"ok": True, "email": rec["email"], "role": roles[-1], "roles": roles}
-
-
-class UserCapabilitiesRequest(BaseModel):
-    email: str                # locator (current email of the target user)
-    designer: bool = False    # T63: may design the interface (page/record layouts, sidebar)
-    developer: bool = False   # T63: code + deploy + publish (active only in the dev tenant)
 
 
 @router.patch("/user/capabilities")
@@ -889,11 +851,16 @@ def update_user_email(req: UserEmailRequest, current=Depends(get_current_user)):
     clash = _find_user_row_id(new_email, tid, fmap, rec["tenant_id"])
     if clash and clash != rec["row_id"]:
         raise HTTPException(409, "Email already in use")
+    prove_for_owner(current, req, rec)   # T2674
+    # T2674: a link belongs to the address it was sent to. Before the write, so a failure
+    # changes nothing; and after it, for a link asked for in between.
+    clear_user_invite(rec["tenant_id"], tid, fmap, rec["row_id"])
     _br_j(f"/api/database/rows/table/{tid}/{rec['row_id']}/",
           method="PATCH", body={fmap["email"]: new_email})
     invalidate_tenant_cache()   # T2412 p2: the old login's sessions are revoked, not just said to be
-    return {"ok": True, "email": new_email, "requires_relogin": True,
-            "sessions_revoked": revoke_other_sessions(rec["email"], rec["tenant_id"])}
+    revoked = revoke_other_sessions(rec["email"], rec["tenant_id"])
+    clear_user_invite(rec["tenant_id"], tid, fmap, rec["row_id"])
+    return {"ok": True, "email": new_email, "requires_relogin": True, "sessions_revoked": revoked}
 
 
 @router.patch("/user/active")
@@ -919,11 +886,6 @@ def update_user_active(req: UserActiveRequest, current=Depends(get_current_user)
         _revoked = revoke_other_sessions(rec["email"], rec["tenant_id"])
     return {"ok": True, "email": rec["email"], "active": new_active,
             "sessions_revoked": _revoked}
-
-
-class UserNameRequest(BaseModel):
-    email: str
-    name: str = ""
 
 
 @router.patch("/user/name")
@@ -978,11 +940,6 @@ def set_user_avatar(email: str = Form(""), file: UploadFile = File(None),
                          + _sig_q(fname, current.get("tenant_id"))}
 
 
-class UserDeleteRequest(BaseModel):
-    email: str
-    lang: str | None = None     # T2559: new-invite only, the inviter's panel language
-
-
 @router.delete("/user/avatar")
 def clear_user_avatar(req: UserDeleteRequest, current=Depends(get_current_user)):
     """Owner: remove a user's avatar (revert to initials). Clears the avatar
@@ -998,12 +955,13 @@ def clear_user_avatar(req: UserDeleteRequest, current=Depends(get_current_user))
 
 
 @router.post("/user/new-invite")
-def new_invite(req: UserDeleteRequest, current=Depends(get_current_user)):
+def new_invite(req: UserAccessRequest, current=Depends(get_current_user)):
     """Owner: mint a fresh invite token for an existing user without touching
     the must_reset flag. Use when the previous link expired before activation.
     T35: the link is also mailed to the user (best-effort; the token is still
     returned so the owner can copy the link if delivery failed)."""
     rec, tid, fmap = _require_owner_for_user(current, req.email)
+    prove_for_owner_account(current, req, rec)   # T2674
     token = invite_tokens.create_for_row(rec["row_id"], rec["tenant_id"], tid, fmap)
     emailed = mailer.send_invite_email(
         rec["tenant_id"], rec["email"], token,
@@ -1013,12 +971,15 @@ def new_invite(req: UserDeleteRequest, current=Depends(get_current_user)):
 
 
 @router.post("/user/2fa-reset")
-def reset_user_twofa(req: UserDeleteRequest, current=Depends(get_current_user)):
+def reset_user_twofa(req: UserAccessRequest, request: Request, current=Depends(get_current_user)):
     """Owner: clear a user's two-factor authentication (lost phone / lost
     recovery codes). The user signs in with password only afterwards and can
     re-enroll from their Account screen. T33."""
     rec, tid, fmap = _require_owner_for_user(current, req.email)
+    prove_for_owner_account(current, req, rec)   # T2674
     _totp_purge(rec["tenant_id"], rec["row_id"])
+    security_alerts.twofa_off(rec["tenant_id"], rec["email"], ip=client_ip(request),
+                              by=(current.get("session") or {}).get("login"))
     return {"ok": True, "email": rec["email"]}
 
 
