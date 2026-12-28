@@ -322,3 +322,45 @@ def evaluate(index, rows, today, label_of):
             row = {a: native(tk, i, a) for what, a, _b in refs(spec['formula']) if what == 'field'}
             cell[fk] = _shown(spec, fe._eval(_reduce(ast, row, linked, today), row))
     return out
+
+
+# --------------------------------------------------------- for the demo page --
+
+def steps(index, id_of, title_of, label_of):
+    """The computed fields in the order to work them out, for a reader that has no formula parser
+    (frontend/src/api/previewCompute.js): a formula travels as its parsed tree, with the table ids
+    and field titles of the sample data. T2663"""
+    def tree(tk, node):
+        if isinstance(node, list):
+            return [tree(tk, n) for n in node]
+        if not isinstance(node, tuple):
+            return node
+        if node[0] == 'call' and node[1] == 'field':
+            fk = node[2][0][1]
+            return ['field', title_of(tk, fk), result_of(index[tk][fk], index)]
+        if node[0] == 'call' and node[1] == 'lookup':
+            link, target = node[2][0][1], node[2][1][1]
+            to = index[tk][link]['to']
+            return ['linked', title_of(tk, link), id_of(to), title_of(to, target), result_of(index[to][target], index)]
+        return [tree(tk, n) for n in node]
+
+    out = []
+    for tk, fk in order(index)[0]:
+        spec = index[tk][fk]
+        step = {'table': id_of(tk), 'title': title_of(tk, fk), 'kind': spec['type']}
+        if spec['type'] in ('count', 'lookup'):
+            step['through'] = title_of(tk, spec['through'])
+        if spec['type'] == 'lookup':
+            to = index[tk][spec['through']]['to']
+            step.update(to=id_of(to), target=title_of(to, spec['target']))
+        if spec['type'] == 'formula':
+            parsed = fe._Parser(fe._tokenize(compile_formula(tk, spec, index, lambda _t, f: f, label_of))).parse()
+            step.update(tree=tree(tk, parsed), result=spec['result'], digits=places(spec), time=bool(spec.get('time')))
+        out.append(step)
+    return out
+
+
+def link_pairs(index, id_of, title_of):
+    """[table, field, other table, field there]: the two sides of every link."""
+    return [[id_of(spec['to']), title_of(spec['to'], spec['reverse_of']), id_of(tk), title_of(tk, fk)]
+            for tk, cols in index.items() for fk, spec in cols.items() if spec.get('reverse_of')]

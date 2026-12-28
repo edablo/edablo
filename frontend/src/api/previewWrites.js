@@ -84,16 +84,17 @@ function relabelLinks(tables, table, row) {
 }
 
 // A link has two sides, as in the database: set on one record, it shows on the
-// other. The template names no pair, so a pair is taken only where it cannot be
-// mistaken: ONE link column from this table to the other and ONE back.
+// other. The demo file names the pairs (T2663). Without them a pair is taken only where
+// it cannot be mistaken: ONE link column from this table to the other and ONE back.
 function mirrorLinks(tables, table, row) {
   const touched = [];
   const links = table.fields.filter(_isLink);
   for (const f of links) {
     const other = tables[String(f.link_row_table_id)];
-    if (!other || other === table) continue;
-    if (links.filter(x => String(x.link_row_table_id) === String(other.id)).length !== 1) continue;
-    const back = other.fields.filter(x => _isLink(x) && String(x.link_row_table_id) === String(table.id));
+    if (!other) continue;
+    const named = table.pairs && table.pairs[f.title];
+    if (!named && (other === table || links.filter(x => String(x.link_row_table_id) === String(other.id)).length !== 1)) continue;
+    const back = other.fields.filter(x => (named ? x.title === named : _isLink(x) && String(x.link_row_table_id) === String(table.id)));
     if (back.length !== 1) continue;
     const g = back[0];
     const mine = new Set((Array.isArray(row[f.title]) ? row[f.title] : []).map(c => Number(c.id)));
@@ -225,7 +226,7 @@ export function previewWrite(tables, table, rest, method, body, url) {
     const remove = (m[3] ? (body?.remove || []) : (method === 'DELETE' ? [body?.targetId] : [])).map(Number);
     const next = [...new Set(have.filter(id => !remove.includes(id)).concat(add))];
     row[field.title] = toReadShape(tables, field, next);
-    return done({ ok: true, row: _copy(row) });
+    return done({ ok: true, row: _copy(row) }, mirrorLinks(tables, table, row));
   }
   void url;
   return null;

@@ -20,6 +20,7 @@ import Toast from '../components/Toast';
 import { RecordHostStack, RecordFormHost } from '../components/LazyRecordHosts';
 import useEscapeKey from '../hooks/useEscapeKey';
 import SvgIcon from '../components/IconPicker/SvgIcon';
+import { PageIdContext } from '../context/PageIdContext';
 import { setPreviewData, clearPreviewData, onPreviewWrite } from '../api/previewData';
 import { broadcastLocalChange } from '../hooks/usePageSSE';
 import { readSessionJSON, writeSessionJSON, removeSessionKey } from '../utils/storage';
@@ -193,7 +194,9 @@ function OpenDemo({ base }) {
         {/* The record card and the form open in the panel's own windows; the card's
             place in the address (/<demo>/r/...) is theirs, as in the panel. */}
         <WidgetErrorBoundary variant="panel" widgetType="demo_record" widgetId={`${data.id}:record`}>
-          <RecordHostStack wait={!recordInAddress} widgets={widgetsOf(current?.pageConfig)} />
+          <PageIdContext.Provider value={current?.pageConfig?.pageId ?? null}>{/* as in the panel: the lists in a card follow the page's changes (T2663) */}
+            <RecordHostStack wait={!recordInAddress} widgets={widgetsOf(current?.pageConfig)} />
+          </PageIdContext.Provider>
           <RecordFormHost wait />
         </WidgetErrorBoundary>
         <Toast />

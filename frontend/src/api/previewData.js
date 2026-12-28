@@ -33,6 +33,7 @@
 import { filterRows, parseJson as _parse } from './previewFilters';
 import { aggregate, chartAggregate, pivotAggregate } from './previewAggregates';
 import { previewWrite } from './previewWrites';
+import { recompute } from './previewCompute';
 import { importSchema } from './previewImport';
 import { collatorCompare } from '../utils/sortingFns';
 
@@ -42,6 +43,8 @@ let _tables = null;            // { [tableId]: { id, fields, rows } }
 let _writable = false;         // T2601 S3: the public demo page keeps changes in memory
 let _closed = false;           // T2601 S2: nothing at all may leave the browser
 let _pages = [];              // the template's pages: where a page button's action is read
+let _compute = null;          // T2663: { steps, today }: how the computed cells are worked out again
+let _codes = {};              // T2663: the barcodes of the sample data, drawn when the demo was built
 let _me = '';                 // the demo's made-up person, for a button that writes "me"
 const _writeListeners = new Set();
 
@@ -51,12 +54,17 @@ const _writeListeners = new Set();
 export function setPreviewData(payload, opts = {}) {
   const next = {};
   for (const t of (payload && payload.tables) || []) next[String(t.id)] = { id: String(t.id), fields: t.fields || [], rows: t.rows || [], fieldMeta: t.fieldMeta || {}, recordLayouts: t.recordLayouts || null, recordForms: t.recordForms || null };
+  const { steps, pairs } = (payload && payload.compute) || {};
+  for (const [t, field, , back] of pairs || []) if (next[t]) (next[t].pairs ||= {})[field] = back;
+  for (const [, back, t, field] of pairs || []) if (next[t]) (next[t].pairs ||= {})[field] = back;
+  _compute = opts.writable && steps ? { steps, today: payload.today || payload.builtOn } : null;
   _tables = next;
   _writable = !!opts.writable;
   _pages = (payload && payload.pages) || [];
+  _codes = (payload && payload.codes) || {};
   _me = (payload && payload.me && (payload.me.email || payload.me.name)) || '';
 }
-export function clearPreviewData() { _tables = null; _writable = false; _pages = []; _me = ''; }
+export function clearPreviewData() { _tables = null; _writable = false; _pages = []; _codes = {}; _compute = null; _me = ''; }
 
 /** T2601 S2: the CLOSED data layer of the public demo page. Once on, a request
  *  that is not answered from the sample data gets an empty answer HERE and is
@@ -97,6 +105,12 @@ function _keepFile(form) {
   const name = `demofile-${_files.size + 1}${ext}`;
   _files.set(name, { blob: file, url: URL.createObjectURL(file) });
   return _json({ name, visible_name: file.name || name, original_name: file.name || name, size: file.size, mime_type: file.type || '', is_image: /^image\//.test(file.type || ''), uploaded_at: new Date().toISOString() });
+}
+// T2663: a server draws barcodes (POST /api/codes/qr). The demo brings those of its sample data;
+// for any other text the cell shows the text and why there are no bars.
+function _closedCodes(body) {
+  const drawn = _codes[(body && body.kind) || 'qr'] || {};
+  return _json({ codes: ((body && body.items) || []).map(({ id, text }) => (drawn[text] ? { id, uri: drawn[text] } : { id, error: 'The demo draws the barcodes of its sample data only' })) });
 }
 // The printout of a record: a template may bring one as a file of that record, named
 // print-<...>.pdf. For every other record the page says why there is none.
@@ -203,7 +217,7 @@ function _tableRouteRaw(table, rest, url, method, body) {
   }
   if (method === 'GET') { _unheld(method, url.pathname); return _json({ list: [], fields: {}, counts: {} }); }
   if (_writable) {
-    const w = previewWrite(_tables, table, rest, method, _withPerson(table, rest, method, body, url), url);
+    const w = _write(table, rest, method, _withPerson(table, rest, method, body, url), url);
     if (w) {
       if (w.tables.length) _writeListeners.forEach(fn => { try { fn(w.tables); } catch { /* a listener must not undo the change */ } });
       return _json(w.body, w.status);
@@ -355,6 +369,15 @@ function _lockedFields(node, out = []) {
   for (const v of Array.isArray(node) ? node : Object.values(node)) _lockedFields(v, out);
   return out;
 }
+// One change, and everything that is counted from it (T2663).
+function _write(table, ...rest) {
+  const w = previewWrite(_tables, table, ...rest);
+  if (!w || !_compute || !w.tables.length) return w;
+  w.tables = [...new Set([...w.tables, ...recompute(_tables, _compute.steps, _compute.today, (step, row, e) => console.warn(`demo: "${step.title}" of row ${row.id} keeps its value: ${e.message}`), w.tables)])];
+  const fresh = (r) => { const now = r && r.id != null && table.rows.find(x => Number(x.id) === Number(r.id)); if (now) Object.assign(r, JSON.parse(JSON.stringify(now))); };
+  if (w.body && !w.body.deleted) [w.body, w.body.row, ...(Array.isArray(w.body.items) ? w.body.items : [])].forEach(r => r && typeof r === 'object' && ('Id' in r) && fresh(r));
+  return w;
+}
 function _submitForm(table, body) {
   const data = { ...((body && body.data) || {}) };
   const forms = table.recordForms;
@@ -372,10 +395,10 @@ function _submitForm(table, body) {
     else if (src === 'currentUser') { if (_me) data[field.title] = _meFor(field); }
     else data[field.title] = cfg.defaultValue;
   }
-  const w = previewWrite(_tables, table, 'rows', 'POST', data);
+  const w = _write(table, 'rows', 'POST', data);
   const links = Object.fromEntries(Object.entries(data).map(([k, v]) => [k, Array.isArray(v) ? v.map(x => (x && typeof x === 'object' ? x : { id: x })) : v]));
   for (const t of (w.status || 200) < 400 ? _alsoSet(table, form && form.alsoSet, links) : []) {   // T2602
-    const x = previewWrite(_tables, _tables[t.tableId], `data/${t.rowId}`, 'PATCH', t.values);
+    const x = _write(_tables[t.tableId], `data/${t.rowId}`, 'PATCH', t.values);
     w.tables = [...new Set([...w.tables, ...x.tables])];
   }
   if (w.tables.length) _writeListeners.forEach(fn => { try { fn(w.tables); } catch { /* a listener must not undo the change */ } });
@@ -389,6 +412,7 @@ export function previewRespond(path, options = {}, realFetch = null) {
   if (_closed && options.method === 'POST') {          // T2662: what a server does with files, sample data or not
     const route = String(path).split('?')[0];
     if (route === '/api/upload-file' && options.body instanceof FormData) return Promise.resolve(_keepFile(options.body));
+    if (route === '/api/codes/qr') return Promise.resolve(_closedCodes(typeof options.body === 'string' ? _parse(options.body) : null));
     if (/^\/api\/pdf\//.test(route)) return Promise.resolve(_closedPdf(route, typeof options.body === 'string' ? _parse(options.body) : null));
   }
   if (!_tables) return _closed ? _closedAnswer(options.method, path) : null;

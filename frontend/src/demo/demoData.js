@@ -115,5 +115,6 @@ export function loadDemo(id, lang, base = demoBase()) {
 async function readDemo(id, lang, base) {
   if (!/^[a-z0-9_-]{1,64}$/.test(String(id))) throw new Error('unknown demo');
   const data = await getJson(`${base}/data/${id}.${lang}.json`);
-  return shiftDates(data, staleDays(data.builtOn, data.dateShift));
+  const days = staleDays(data.builtOn, data.dateShift);
+  return { ...shiftDates(data, days), today: _shift(data.builtOn, days) };      // the day its formulas count from (T2663)
 }
