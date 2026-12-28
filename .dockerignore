@@ -61,6 +61,7 @@ backend/scripts/*
 !backend/scripts/cad_step_to_glb.py
 !backend/scripts/demo_rental_story.py
 !backend/scripts/dxf_thumb_render.py
+!backend/scripts/xlsx_fit_child.py
 !backend/scripts/notification_scan.py
 !backend/scripts/automation_alert_scan.py
 !backend/scripts/health_scan_sweep.py
