@@ -1083,6 +1083,18 @@ printed = [l for l in printed if not l.startswith("#")]
 check("install.sh: the messages name the README in the installation folder",
       len(printed) == 3 and all("$DIR/README.md" in l for l in printed), "\n      ".join(printed))
 
+# T2658, measured on the public 1.2.0: a nightly line made without sudo by a user outside the group
+# docker never ran, and the update does not repair it. Both texts name the two commands.
+with open(os.path.join(SH, "README.md"), encoding="utf-8") as f:
+    steps = f.read().split("\n## 6. Update\n")[1].split("\n## 7. ")[0]
+with open(os.path.join(ROOT, "CHANGELOG.md"), encoding="utf-8") as f:
+    entry = f.read().split("\n## [1.2.0]")[1].split("\n## [")[0]
+again = re.compile(r"^ +cd ~/edablo\n +\./backup\.sh --nightly 03:00$", re.M)
+check("update from 1.1.0: README and CHANGELOG say how to switch the nightly backup on again",
+      again.search(steps) and again.search(entry), "")
+check("update from 1.1.0: step 2 of the README names sudo ./backup.sh",
+      "`sudo ./backup.sh`" in steps.split("\n3. ")[0], steps[:600])
+
 shutil.rmtree(box, ignore_errors=True)
 # Repeated at the end: CI shows only the last lines of a failed test.
 print("\n" + "\n".join("FAILED: " + f for f in fails) + f"\n{len(fails)} failed" if fails else "\nall passed")

@@ -27,3 +27,23 @@
     source.closest('.code').appendChild(button);
   });
 })();
+
+/* The menu button of a phone (T2383): opens the links of the header; a link, Escape or a tap outside closes it. */
+(function () {
+  var button = document.querySelector('.top-menu');
+  var links = document.getElementById('top-links');
+  if (!button || !links) return;
+  function set(open) {
+    links.classList.toggle('open', open);
+    button.setAttribute('aria-expanded', String(open));
+  }
+  button.hidden = false;
+  button.addEventListener('click', function () { set(!links.classList.contains('open')); });
+  links.addEventListener('click', function (event) { if (event.target.closest('a')) set(false); });
+  document.addEventListener('click', function (event) { if (!event.target.closest('.top-nav')) set(false); });
+  document.addEventListener('keydown', function (event) {
+    if (event.key !== 'Escape' || !links.classList.contains('open')) return;
+    set(false);
+    button.focus();
+  });
+})();

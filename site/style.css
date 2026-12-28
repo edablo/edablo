@@ -42,9 +42,15 @@ a:focus-visible, .btn:focus-visible, .copy:focus-visible { outline: 3px solid va
 .top-row { display: flex; align-items: center; justify-content: space-between; height: 60px; }
 .brand { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; text-decoration: none; color: var(--ink); }
 .brand span { font-weight: 700; font-size: 1.3rem; letter-spacing: -.02em; }
-.top-nav { display: flex; align-items: center; gap: 18px; }
-.top-nav a:not(.btn) { display: none; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; color: var(--ink-2); text-decoration: none; font-size: .95rem; }
-.top-nav a.top-docs { display: inline-flex; }   /* the only text link a phone keeps */
+.top-nav { display: flex; align-items: center; gap: 8px; }
+.top-nav a:not(.btn) { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; color: var(--ink-2); text-decoration: none; font-size: .95rem; }
+.top-nav a.top-docs { justify-content: center; }   /* the only text link a phone keeps in the bar */
+/* A phone opens the other links with the button (copy.js); without the script they are in the footer. */
+.top-links { display: none; position: absolute; top: 100%; left: 0; right: 0; padding: 8px 20px 12px; background: var(--paper); border-bottom: 1px solid var(--line); }
+.top-links.open { display: grid; }
+.top-menu { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin-right: -10px; padding: 0; border: 0; background: none; color: var(--ink); cursor: pointer; }
+.top-menu[hidden] { display: none; }
+.top-menu:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
 .top-nav a:not(.btn):hover { color: var(--ink); }
 
 /* buttons */
@@ -246,8 +252,13 @@ a.widget:hover { border-color: var(--orange); }
   .signup { grid-template-columns: 1fr auto; }
   .signup label { grid-column: 1 / -1; }
 }
+@media (min-width: 680px) {   /* every link in the bar, also on an unfolded phone (about 730 px) */
+  .top-nav, .top-links, .top-links.open { display: flex; gap: 18px; }
+  .top-links { position: static; padding: 0; background: none; border: 0; }
+  .top-nav a:not(.btn) { justify-content: center; }
+  .top-menu { display: none; }
+}
 @media (min-width: 820px) {
-  .top-nav a:not(.btn) { display: inline-flex; }
   .hero { padding: 80px 0 72px; }
   section { padding: 88px 0; }
   .split { grid-template-columns: 1fr 1fr; gap: 48px; }

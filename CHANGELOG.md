@@ -72,6 +72,16 @@ something when updating, MINOR adds features, PATCH fixes things.
   **Installed before?** You are still in the group. To leave it: `sudo gpasswd -d $USER docker`, then
   sign out and in again. If the nightly backup is on, unpack the new files first (below) and then run
   `./backup.sh --nightly 03:00` once more: the backup moves to the crontab of root.
+- **You switched on the nightly backup in 1.1.0 or older? Check that it really runs**: look at the end of
+  `backups/backup.log`. `Backup written` = it works, nothing to do. `permission denied` or `a terminal is
+  required` = it never ran: it was switched on without `sudo` by a user who is not in the group `docker`,
+  and the update alone does not repair it. Unpack the new files (README, section 6), then switch it on
+  once more, with your hour:
+
+      cd ~/edablo
+      ./backup.sh --nightly 03:00
+
+  It asks for your `sudo` password and offers to encrypt the backups.
 - `./backup.sh`, `./restore.sh`, `./recovery.sh` and `./routes.sh` work for a user who is not in that
   group: they ask for your `sudo` password once, at the start. What they make still belongs to the
   owner of the installation folder. A backup and its key are readable by that owner only, also in a

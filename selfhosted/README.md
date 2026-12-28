@@ -325,12 +325,23 @@ gets 401. Step by step, for each program:
        sudo docker compose pull
        sudo docker compose run --rm --no-deps --entrypoint cat panel CHANGELOG.md
 
-2. Back up (section 7): `./backup.sh`
+2. Back up (section 7): `./backup.sh`. With the files of version 1.1.0 or older, and a user who is
+   not in the group `docker`: `sudo ./backup.sh`
 3. If the CHANGELOG says that the files of this folder changed, unpack them (the `tar`
    command below).
 4. Start the new version: `sudo docker compose up -d`. To check its signature first (from 1.2.0 on):
    `./verify.sh && sudo docker compose up -d`; on a wrong or missing signature it is not started
 5. Watch it: `sudo docker compose logs -f panel` until `installation ready`.
+6. Only when you come from 1.1.0 or older and have a nightly backup: look at the end of
+   `backups/backup.log`. `Backup written` = it works, nothing to do. `permission denied` or
+   `a terminal is required` = it never ran: it was switched on without `sudo` by a user who is not in
+   the group `docker`, and an update alone does not repair it. Switch it on once more, with your hour:
+
+       cd ~/edablo
+       ./backup.sh --nightly 03:00
+
+   It asks for your `sudo` password and offers to encrypt the backups. Look into the log again a
+   day later.
 
 With an image you built yourself (2.4) there is nothing to pull, and `sudo docker compose pull`
 ends with `pull access denied`. Instead of step 1 run `git pull` and `sudo docker build -t

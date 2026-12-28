@@ -247,7 +247,11 @@ if os.path.isfile(picture):
     check("share: the picture is 1200 x 630, as the tags say",
           (size, tags.get("og:image:width"), tags.get("og:image:height")), ((1200, 630), "1200", "630"))
     check("share: the picture is under 300 KB", os.path.getsize(picture) < 300_000, True)
-check("a phone keeps the Docs link in the header", '<a class="top-docs" data-doc=' in page and ".top-nav a.top-docs { display: inline-flex; }" in css, True)
+check("a phone keeps the Docs link in the header", '<a class="top-docs" data-doc=' in page and ".top-nav a:not(.btn) { display: inline-flex;" in css, True)
+with open(os.path.join(ROOT, "site/copy.js"), encoding="utf-8") as handle:
+    check("a phone reaches the other links of the header, What's new too, with the menu button",
+          'aria-controls="top-links" hidden>' in page and ">What's new</a>" in page[page.index('id="top-links"'):page.index('class="top-docs"')]
+          and "querySelector('.top-menu')" in handle.read(), True)
 with open(os.path.join(ROOT, "docs_site/overrides/main.html"), encoding="utf-8") as handle:
     docs_head = handle.read()
 check("docs site: the same tags, a title per page (docs_site/build.py checks every built page)",
