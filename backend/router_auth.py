@@ -598,7 +598,9 @@ def logout(request: Request):
     # stored: end it too, not only the cookie (T2572).
     for token in {request.cookies.get(name) for name in (COOKIE, OLD_COOKIE)} - {None, ""}:
         # kto sie wylogowal, trzeba odczytac PRZED skasowaniem sesji -- potem nie ma juz skad
-        _sess = _auth.get_session(token) or {}
+        _sess = _auth.get_session(token)
+        if not _sess:
+            continue                 # no such session: nothing to end, nothing to record
         log_auth("auth.logout", _sess.get("login"), _sess.get("tenant_id"),
                  ip=client_ip(request))
         _auth.logout(token)

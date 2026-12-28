@@ -403,6 +403,8 @@ def _hash_plain_keys(store):
 
 def logout(token):
     """Usuwa sesję — na dysku też, żeby wylogowanie objęło oba kanały."""
+    if not get_session(token):
+        return                      # unknown or already ended: nothing is written
     with _MEM_LOCK:
         for k in _keys_of(token):
             SESSIONS.pop(k, None)

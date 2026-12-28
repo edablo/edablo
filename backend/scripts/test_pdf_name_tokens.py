@@ -96,6 +96,12 @@ check("has_tokens: yes", has_tokens("a{today}b"), True)
 check("has_tokens: no", has_tokens("a{draft}b"), False)
 check("has_tokens: None", has_tokens(None), False)
 
+# -- T2687: length limits ----------------------------------------------------
+check("a template is cut", len(resolve_name_template("a" * 5000)), 1000)
+check("a token value is cut",
+      len(resolve_name_template("{view}", names={"view": "v" * 5000})), 1000)
+check("two empty tokens, the last at the end", r("A_{field_103}_B_{field_103}"), "A_B_")
+
 if FAILS:
     print("FAIL (%d)" % len(FAILS))
     for f in FAILS:

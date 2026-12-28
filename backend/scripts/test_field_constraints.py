@@ -166,5 +166,12 @@ check('uniqueLoose on a number still compares numerically',
 check('uniqueLoose ignored on a non-unique model (date)',
       _validate_field(HIT2, F(model='datefield', unique_loose=True), '2026-01-01', table_id=5) is None)
 
+# --- T2687: length of an e-mail address ---
+_EM = F(model='emailfield')
+check('an ordinary address passes', _validate_field(NC, _EM, 'ala@example.com') is None)
+check('320 characters pass', _validate_field(NC, _EM, 'a' * 308 + '@example.com') is None)
+check('321 characters are refused',
+      _validate_field(NC, _EM, 'a' * 309 + '@example.com') is not None)
+
 print(f"\n{len(PASS)} passed, {len(FAIL)} failed")
 sys.exit(1 if FAIL else 0)

@@ -186,6 +186,26 @@ try:
 finally:
     auth._WRITE_HASHED = True
 
+# -- T2687: signing out without a session changes nothing ----------------------
+reset()
+put("real", "ala@example.org", "northwind", time.time())
+
+
+def stamp():
+    return [(os.stat(f).st_ino, os.stat(f).st_mtime_ns) if os.path.exists(f) else None
+            for f in (auth._SESSION_FILE, auth._REVOKED_FILE)]
+
+
+before = stamp()
+for token in ("never-issued", "", None):
+    auth.logout(token)
+check("T2687: no session, both files stay as they were", stamp(), before)
+auth.logout("real")
+check("T2687: a real session still ends", auth.get_session("real"), None)
+put("other", "ola@example.org", "northwind", time.time(), in_memory=False)
+auth.logout("other")
+check("T2687: a session written by the other process ends too", on_disk(), {})
+
 print()
 if FAILED:
     print(f"{len(FAILED)} failed, {8 - 0} groups run")

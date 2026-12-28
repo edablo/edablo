@@ -81,7 +81,7 @@ _T_TBL_ID = int(_T_TBL.rsplit("_", 1)[1])
 
 
 def _valid_email(email: str) -> bool:
-    return bool(_EMAIL_RE.match((email or "").strip()))
+    return len(e := (email or "").strip()) <= 320 and bool(_EMAIL_RE.match(e))
 
 
 _br_wait = waiting(lambda *a, **kw: _br_j(*a, **kw))   # T2517: asks again while Baserow is busy

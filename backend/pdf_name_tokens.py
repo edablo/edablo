@@ -71,6 +71,10 @@ _FORMATS = {
 
 _HOLE = "\x00"
 
+# Far above any real title or file name (a file name is cut to 80 anyway).
+_TEMPLATE_MAX = 1000
+_VALUE_MAX = 1000
+
 
 def _parse_date(value):
     """A cell value -> datetime, or None when it is not a date at all.
@@ -158,21 +162,27 @@ def _collapse_holes(text):
     saying so beats a rule nobody can predict. A hole at either end takes its
     separator with it entirely.
     """
-    def repl(m):
-        before, after = m.group(1), m.group(2)
-        if m.start() == 0 or m.end() == len(text):
-            return ""
-        return before[:1] or after[:1] or ""
+    parts = text.split(_HOLE)
+    out = list(parts[0])
+    for i in range(1, len(parts)):
+        segment = parts[i]
+        before = ""
+        while out and _is_sep(out[-1]):
+            before = out.pop()               # ends as the FIRST of the run
+        j = 0
+        while j < len(segment) and _is_sep(segment[j]):
+            j += 1
+        rest = segment[j:]
+        # "At the end" counts for a template's only hole (what this always did).
+        at_end = i == 1 and len(parts) == 2 and not rest
+        if out and not at_end:
+            out.extend(before or segment[:j][:1])
+        out.extend(rest)
+    return "".join(out).strip()
 
-    pattern = re.compile(r"([\s_.\-]*)" + _HOLE + r"([\s_.\-]*)")
-    out = text
-    while _HOLE in out:
-        new = pattern.sub(repl, out, count=1)
-        if new == out:                       # defensive: never loop forever
-            out = out.replace(_HOLE, "")
-            break
-        out = new
-    return out.strip()
+
+def _is_sep(ch):
+    return ch.isspace() or ch in "_.-"
 
 
 def resolve_name_template(template, row=None, fmap=None, names=None, now=None):
@@ -202,9 +212,9 @@ def resolve_name_template(template, row=None, fmap=None, names=None, now=None):
                 when.strftime("%Y-%m-%d %H-%M") if name == "now" else base.strftime("%Y-%m-%d"))
         else:
             value = str(nm.get(name) or "").strip()
-        return value or _HOLE
+        return value[:_VALUE_MAX] or _HOLE
 
-    return _collapse_holes(_TOKEN.sub(sub, template))
+    return _collapse_holes(_TOKEN.sub(sub, template[:_TEMPLATE_MAX]))
 
 
 def has_tokens(template):

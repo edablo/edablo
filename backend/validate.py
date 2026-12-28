@@ -52,6 +52,8 @@ from .field_meta_schema import TRANSITION_AUTOMATION, TRANSITION_CREATE   # T175
 # Baserow PhoneNumberField accepts this character set (Django field), max len 100.
 _PHONE_RE = re.compile(r"^[0-9NnXx,+._*()#=;/ -]{1,100}$")
 _EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+# Longest e-mail address accepted (same figure as mailer.py).
+_EMAIL_MAX = 320
 
 # Read-only field models: never written by the panel; deferred per slice spec
 # (formula/rollup/lookup/count/AI are read-only anyway).
@@ -712,7 +714,8 @@ def _validate_field(cur, f, val, table_id=None, row_id=None):
             return _err("not_boolean")
 
     elif model == "emailfield":
-        if not isinstance(val, str) or not _EMAIL_RE.match(val.strip()):
+        if (not isinstance(val, str) or len(val.strip()) > _EMAIL_MAX
+                or not _EMAIL_RE.match(val.strip())):
             return _err("invalid_email")
 
     elif model == "urlfield":
