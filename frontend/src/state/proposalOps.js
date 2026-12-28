@@ -182,6 +182,9 @@ export function buildUrl(op) {
   return url;
 }
 
+// Absent, a number, or a package reference still to be resolved.
+const isTargetId = (v) => v == null || /^([1-9]\d*|\$(table|row):.+)$/s.test(String(v));
+
 export function assertOpAllowed(op, index = 0) {
   if (!op || typeof op !== 'object') throw new Error(`ops[${index}]: not an object`);
   if (!endpointAllowed(op.kind, op.method, op.endpoint)) {
@@ -213,6 +216,9 @@ export function assertOpAllowed(op, index = 0) {
       throw new Error(`ops[${index}]: field.type_change needs payload.type`);
     }
     if ('primary' in p) throw new Error(`ops[${index}]: field.type_change may not change primary`);
+  }
+  if (op.kind === 'row.update' && ['tableId', 'rowId'].some(k => !isTargetId(op.target?.[k]))) {   // T2693
+    throw new Error(`ops[${index}]: row.update needs a number as target.tableId and target.rowId`);
   }
   if (op.kind === 'row.move' && !['prev', 'next'].every(k => op.target?.to && k in op.target.to)) throw new Error(`ops[${index}]: row.move needs target.to, the records it goes between`);   // T2580
   if (['row.duplicate', 'row.trash', 'row.move'].includes(op.kind)) {   // T2577: the target says it all

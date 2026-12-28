@@ -17,6 +17,7 @@
 # No FastAPI / no relative imports -> importable standalone.
 
 import logging
+import re
 import secrets
 
 _log = logging.getLogger("edablo.pageconfig")
@@ -747,6 +748,26 @@ def _validate_v3(cfg):
     return errs
 
 
+# T2693: table ids are put into request paths by the browser.
+_TABLE_REF_KEYS = ("tableId", "filterTableId", "linkRowTableId")
+_PATH_CHARS = re.compile(r"[/\\?#%]|\.\.")
+
+
+def table_ref_errors(cfg):
+    """Errors for a stored table id that could change the path it is put into."""
+    errs, todo = [], [cfg]
+    while todo:
+        node = todo.pop()
+        if isinstance(node, list):
+            todo.extend(node)
+        elif isinstance(node, dict):
+            for key, val in node.items():
+                if key in _TABLE_REF_KEYS and isinstance(val, str) and _PATH_CHARS.search(val):
+                    errs.append("%s is not a table id" % key)
+                todo.append(val)
+    return errs
+
+
 def validate_page_config(cfg):
     """Structural validation for the POST write path.
 
@@ -760,8 +781,8 @@ def validate_page_config(cfg):
     if cfg.get("_v") == PAGE_SCHEMA_VERSION:
         errs = _validate_v3(cfg)
         _validate_unique_widget_ids(cfg, errs)
-        return errs
-    errs = []
+        return errs + table_ref_errors(cfg)
+    errs = table_ref_errors(cfg)
     views = cfg.get("views", [])
     if not isinstance(views, list):
         return ["'views' must be a list"]

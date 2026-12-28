@@ -37,7 +37,7 @@
 import re
 import secrets
 
-from .pageconfig_schema import GRID_RES, scale_grid_item, _norm_section_pdf  # T94 half vertical grid step; T741 S1 per-section PDF
+from .pageconfig_schema import GRID_RES, scale_grid_item, _norm_section_pdf, table_ref_errors  # T94 half vertical grid step; T741 S1 per-section PDF
 from .recordlayout_views import inherit_view_ids, normalize_views   # T684
 from .form_visibility import SECTION_VISIBILITY_OPS as _SECTION_VW_OPS, STAT_RULE_OPS as _STAT_RULE_OPS  # T1073 section target: + the date family; T1076 stat arm: numeric comparisons only
 from .form_visibility import (is_exact_day_value as _vw_exact_day, VISIBILITY_OPS as _VW_TREE_OPS,  # T947 one operator table, shared with the evaluator
@@ -703,7 +703,7 @@ def dropped_widgets(before, after):
 
 
 def validate_record_layouts(cfg):
-    errs = _validate_collection(cfg, "layouts", "layoutId", "record layouts")
+    errs = _validate_collection(cfg, "layouts", "layoutId", "record layouts") + table_ref_errors(cfg)   # T2693
     # T1009 S1: shape of the root row-click pin. Deliberately NOT a reference
     # check -- see CLICK_LAYOUT_KEY.
     if isinstance(cfg, dict) and CLICK_LAYOUT_KEY in cfg:
@@ -1020,7 +1020,7 @@ def stamp_record_forms_rev(cfg, stored):
 
 def validate_record_forms(cfg):
     from .also_set import form_problems   # T2602
-    errs = _validate_collection(cfg, "forms", "formId", "record forms") + form_problems(cfg)
+    errs = _validate_collection(cfg, "forms", "formId", "record forms") + form_problems(cfg) + table_ref_errors(cfg)
     # T51 S0 invariant: a locked field widget needs a resolvable source -- a static
     # defaultValue present OR a dynamicSource set (validate runs on the normalized
     # cfg, so dynamicSource is already vetted). Otherwise reject the PUT (422).

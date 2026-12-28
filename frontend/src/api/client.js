@@ -2,6 +2,7 @@
 // api/client.js — bazowy wrapper fetch dla wszystkich requestów API
 import { noteDroppedConditions } from '../state/droppedConditions';   // T2301
 import { previewRespond } from './previewData';
+import { assertApiPath } from '../utils/apiPath';   // T2693
 import { mayHoldLinks, noteFileLinks } from '../state/fileLinks';   // T2615
 import { COLLATION_LOCALE } from '../utils/sortingFns';   // T1101: reader's alphabet, sent on every request
 import { clearInterfaceMode, isReadDraft } from '../state/interfaceView';   // T2232: isReadDraft
@@ -341,6 +342,7 @@ function _noteTableWrite(path, method) {
 
 export async function apiFetch(path, options = {}) {
   const { headers: extraHeaders, timeoutMs, signal: extSignal, noOfflineReport = false, skipPreview = false, onUploadProgress, ...rest } = options;
+  assertApiPath(path);
   // T2294: while the template gallery shows a live preview, requests that name
   // one of its FAKE tables are answered from the sample data in memory and never
   // leave the browser (api/previewData.js). Null for everything else -- and

@@ -144,6 +144,49 @@ check("sections not a list is tolerated",
       P.strip_record_layouts_for_role({"layouts": [{"sections": "nope"}]}, user(TECH)),
       {"layouts": [{"sections": "nope"}]})
 
+# 10. T2693: the card's buttons, as a caller who may not design receives them.
+from backend.page_role_strip import trim_buttons   # noqa: E402
+
+
+def btn(bid, **extra):
+    return dict({"buttonId": bid, "label": bid,
+                 "action": {"kind": "n8n", "scope": "selected", "url": "u", "testUrl": "t",
+                            "payload": {"a": 1}, "values": {"f": 1}}}, **extra)
+
+
+row = [btn("open"), btn("office", roles=[OFFICE]), btn("own", ownerOnly=True),
+       btn("off", visibility="hidden")]
+got = trim_buttons({"layouts": [{"sections": [{"header": {"buttons": copy.deepcopy(row)}, "body": {"widgets": {
+    "w": {"type": "buttons", "config": {"buttons": copy.deepcopy(row)}}}}}]}]}, user(TECH))
+sec = got["layouts"][0]["sections"][0]
+for where, served in (("header", sec["header"]["buttons"]),
+                      ("widget", sec["body"]["widgets"]["w"]["config"]["buttons"])):
+    check("%s: only pressable buttons" % where, [b["buttonId"] for b in served], ["open"])
+    check("%s: only what is drawn of the action" % where,
+          served[0]["action"], {"kind": "n8n", "scope": "selected"})
+
+# 11. T2693: a stored table id may not reshape the path it is put into.
+from backend.pageconfig_schema import table_ref_errors   # noqa: E402
+from backend.proposal import OpError, validate_op   # noqa: E402
+
+check("plain ids pass", table_ref_errors({"a": [{"tableId": 5, "linkRowTableId": "12", "filterTableId": "tbl_x"}]}), [])
+for bad in ("../x", "5/rows", "5?x", "5#", "%2e"):
+    check("refused table id %r" % bad, len(table_ref_errors({"a": [{"tableId": bad}]})), 1)
+
+
+def refused(target):
+    try:
+        validate_op({"kind": "row.update", "method": "PATCH", "target": target, "payload": {"a": 1},
+                     "endpoint": "/api/baserow/tables/{table_id}/data/{row_id}"})
+        return False
+    except OpError:
+        return True
+
+
+check("row.update with numbers passes", refused({"tableId": 5, "rowId": "7"}), False)
+check("row.update with a package reference passes", refused({"tableId": "$table:t", "rowId": 1}), False)
+check("row.update with a text rowId is refused", refused({"tableId": 5, "rowId": "../x"}), True)
+
 print()
 if FAILS:
     print("FAILED: %d" % len(FAILS))

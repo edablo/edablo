@@ -57,6 +57,7 @@ const harness = `
   let _snapshotHeader = null;
   const _readDraftHeader = () => ({});   // T2232: module-level helper apiFetch spreads into headers
   const previewRespond = () => null;       // T2294: no template preview open -- apiFetch asks, the answer is "not mine"
+  const assertApiPath = (p) => p;          // T2693: covered by test_api_path.cjs
   const _notifyDbError = (k) => __notify(k);
   ${guardSrc}
   ${parseSrc}

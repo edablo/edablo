@@ -54,6 +54,7 @@ import { PageIdContext } from '../../context/PageIdContext';
 import ViewSwitcher from '../../components/ViewSwitcher';
 import WidgetActionButtons, { hasWidgetActionButtons } from '../../components/WidgetActionButtons';
 import UserFilterBar from '../../components/UserFilterBar';          // T1094: tabs + dropdowns, one shared bar
+import { assertApiPath } from '../../utils/apiPath';   // T2693
 import { ViewState } from '../../components/WidgetStates';   // T1491: one empty/loading box, not twenty-two copies
 
 /** The sign in the empty middle of the widget: what is still to be chosen, or that there is nothing to show. */
@@ -345,7 +346,7 @@ export default function PivotWidget({ config = {}, viewNav, actionWidgetId = nul
       draft: isReadDraft() || undefined, ...exportCtx(b0.widgetId),
     };
     try {
-      const res = await fetch('/api/baserow/tables/' + tableId + '/pivot-export', {
+      const res = await fetch(assertApiPath('/api/baserow/tables/' + tableId + '/pivot-export'), {
         method: 'POST', credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),

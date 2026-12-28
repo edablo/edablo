@@ -321,8 +321,7 @@ def validate_op(op, index=0):
     method = str(op.get("method") or "").upper()
     if method not in _METHODS:
         raise OpError("%s: method %r is not one of %s" % (where, method, ", ".join(_METHODS)))
-    path = str(op.get("endpoint") or "")
-    if not _PATH_RE.match(path):
+    if not _PATH_RE.match(path := str(op.get("endpoint") or "")):
         raise OpError("%s: endpoint %r is not a local /api path" % (where, path))
     if not endpoint_allowed(kind, method, path):
         raise OpError("%s: %s %s is not on the allowlist for %s (allowed: %s)" % (where, method, path, kind,
@@ -333,6 +332,7 @@ def validate_op(op, index=0):
     payload = op.get("payload")
     if payload is not None and not isinstance(payload, (dict, list)):
         raise OpError("%s: payload must be an object, a list, or absent" % where)
+    _rows.check_ids(kind, target, where)   # T2693: ids of a request path
     if "files" in target:   # T2575
         from .proposal_files import check
         check(kind, target, payload, where)

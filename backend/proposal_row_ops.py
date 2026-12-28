@@ -22,6 +22,18 @@ _KEYS = {"row.duplicate": {"tableId", "rowId", "pageId", "widgetId"},
          "row.trash": {"tableId", "rowId", "pageId", "widgetId", "record"}}
 
 
+def check_ids(kind, target, where):
+    """T2693: a row.update's table and record id become part of the request path."""
+    if kind != "row.update":
+        return
+    from .proposal import OpError
+    from .proposal_files import number
+    for key in ("tableId", "rowId"):
+        value = target.get(key)
+        if value is not None and number(value) is None and not str(value).startswith(("$table:", "$row:")):
+            raise OpError("%s: target.%s must be a positive number" % (where, key))
+
+
 def check(kind, target, payload, where):
     """validate_op's question for ASSISTANT_KINDS, and the place of a new record: OpError (a 422)."""
     from .proposal import OpError
