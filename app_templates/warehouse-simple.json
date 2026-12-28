@@ -1,0 +1,806 @@
+{
+ "id": "warehouse-simple",
+ "label": {
+  "en": "Warehouse stock",
+  "pl": "Magazyn: stany",
+  "de": "Lagerbestand",
+  "es": "Stock de almacén",
+  "it": "Giacenze di magazzino"
+ },
+ "description": {
+  "en": "What is on the shelf, what has run out, and every delivery and issue that changed it.",
+  "pl": "Co leży na półce, czego zabrakło i każde przyjęcie oraz wydanie, które to zmieniło.",
+  "de": "Was im Regal liegt, was ausgegangen ist, und jeder Wareneingang und Warenausgang, der den Bestand verändert hat.",
+  "es": "Qué hay en la estantería, qué se ha agotado y cada entrada y salida que lo ha cambiado.",
+  "it": "Cosa c'è sugli scaffali, cosa è esaurito e ogni carico e scarico che ha cambiato le giacenze."
+ },
+ "category": "warehouse",
+ "icon": "Package",
+ "tables": [
+  {
+   "key": "suppliers",
+   "name": {
+    "en": "Suppliers",
+    "pl": "Dostawcy",
+    "de": "Lieferanten",
+    "es": "Proveedores",
+    "it": "Fornitori"
+   },
+   "primary": {
+    "key": "name",
+    "name": {
+     "en": "Name",
+     "pl": "Nazwa",
+     "de": "Name",
+     "es": "Nombre",
+     "it": "Nome"
+    }
+   },
+   "fields": [
+    {
+     "key": "phone",
+     "name": {
+      "en": "Phone",
+      "pl": "Telefon",
+      "de": "Telefon",
+      "es": "Teléfono",
+      "it": "Telefono"
+     },
+     "type": "phone_number"
+    },
+    {
+     "key": "email",
+     "name": {
+      "en": "E-mail",
+      "pl": "E-mail",
+      "de": "E-Mail",
+      "es": "Correo electrónico",
+      "it": "E-mail"
+     },
+     "type": "email"
+    },
+    {
+     "key": "city",
+     "name": {
+      "en": "City",
+      "pl": "Miasto",
+      "de": "Stadt",
+      "es": "Ciudad",
+      "it": "Città"
+     },
+     "type": "text"
+    }
+   ],
+   "rows": [
+    {
+     "name": {
+      "en": "Bolt & Nut Wholesale",
+      "pl": "Hurtownia Śruba",
+      "de": "Schrauben Krause GmbH",
+      "es": "Tornillería Ruiz",
+      "it": "Viteria Lombarda"
+     },
+     "phone": {
+      "en": "+44 20 7946 0101",
+      "pl": "+44 20 7946 0101",
+      "de": "+49 30 23125 101",
+      "es": "+44 20 7946 0101",
+      "it": "+44 20 7946 0101"
+     },
+     "email": {
+      "en": "zamowienia@bolt.example",
+      "pl": "zamowienia@bolt.example",
+      "de": "bestellung@krause.example",
+      "es": "pedidos@tornilleriaruiz.example",
+      "it": "ordini@viterialombarda.example"
+     },
+     "city": {
+      "en": "Radom",
+      "pl": "Radom",
+      "de": "Kassel",
+      "es": "Zaragoza",
+      "it": "Brescia"
+     }
+    },
+    {
+     "name": {
+      "en": "PackRight",
+      "pl": "PakDobrze",
+      "de": "Packfix",
+      "es": "EmbalaFácil",
+      "it": "ImballaBene"
+     },
+     "phone": {
+      "en": "+44 20 7946 0102",
+      "pl": "+44 20 7946 0102",
+      "de": "+49 30 23125 102",
+      "es": "+44 20 7946 0102",
+      "it": "+44 20 7946 0102"
+     },
+     "email": {
+      "en": "biuro@packright.example",
+      "pl": "biuro@packright.example",
+      "de": "info@packfix.example",
+      "es": "oficina@embalafacil.example",
+      "it": "info@imballabene.example"
+     },
+     "city": {
+      "en": "Opole",
+      "pl": "Opole",
+      "de": "Bielefeld",
+      "es": "Valladolid",
+      "it": "Verona"
+     }
+    },
+    {
+     "name": {
+      "en": "Northern Timber",
+      "pl": "Tartak Północ",
+      "de": "Sägewerk Nordholz",
+      "es": "Maderas del Norte",
+      "it": "Legnami del Nord"
+     },
+     "phone": {
+      "en": "+44 20 7946 0103",
+      "pl": "+44 20 7946 0103",
+      "de": "+49 30 23125 103",
+      "es": "+44 20 7946 0103",
+      "it": "+44 20 7946 0103"
+     },
+     "email": {
+      "en": "sprzedaz@timber.example",
+      "pl": "sprzedaz@timber.example",
+      "de": "vertrieb@nordholz.example",
+      "es": "ventas@maderasdelnorte.example",
+      "it": "vendite@legnamidelnord.example"
+     },
+     "city": {
+      "en": "Olsztyn",
+      "pl": "Olsztyn",
+      "de": "Rostock",
+      "es": "Santander",
+      "it": "Trento"
+     }
+    }
+   ]
+  },
+  {
+   "key": "items",
+   "name": {
+    "en": "Items",
+    "pl": "Pozycje",
+    "de": "Artikel",
+    "es": "Artículos",
+    "it": "Articoli"
+   },
+   "primary": {
+    "key": "name",
+    "name": {
+     "en": "Item",
+     "pl": "Pozycja",
+     "de": "Artikel",
+     "es": "Artículo",
+     "it": "Articolo"
+    }
+   },
+   "fields": [
+    {
+     "key": "category",
+     "name": {
+      "en": "Category",
+      "pl": "Kategoria",
+      "de": "Kategorie",
+      "es": "Categoría",
+      "it": "Categoria"
+     },
+     "type": "single_select",
+     "options": [
+      {
+       "id": "fasteners",
+       "label": {
+        "en": "Fasteners",
+        "pl": "Złączki",
+        "de": "Befestigung",
+        "es": "Tornillería",
+        "it": "Minuteria"
+       },
+       "color": "blue"
+      },
+      {
+       "id": "packaging",
+       "label": {
+        "en": "Packaging",
+        "pl": "Opakowania",
+        "de": "Verpackung",
+        "es": "Embalaje",
+        "it": "Imballaggi"
+       },
+       "color": "orange"
+      },
+      {
+       "id": "timber",
+       "label": {
+        "en": "Timber",
+        "pl": "Drewno",
+        "de": "Holz",
+        "es": "Madera",
+        "it": "Legname"
+       },
+       "color": "brown"
+      },
+      {
+       "id": "tools",
+       "label": {
+        "en": "Tools",
+        "pl": "Narzędzia",
+        "de": "Werkzeuge",
+        "es": "Herramientas",
+        "it": "Utensili"
+       },
+       "color": "purple"
+      }
+     ]
+    },
+    {
+     "key": "qty",
+     "name": {
+      "en": "In stock",
+      "pl": "Na stanie",
+      "de": "Bestand",
+      "es": "En stock",
+      "it": "Giacenza"
+     },
+     "type": "number"
+    },
+    {
+     "key": "min_qty",
+     "name": {
+      "en": "Minimum",
+      "pl": "Minimum",
+      "de": "Mindestbestand",
+      "es": "Mínimo",
+      "it": "Scorta minima"
+     },
+     "type": "number"
+    },
+    {
+     "key": "unit",
+     "name": {
+      "en": "Unit",
+      "pl": "Jednostka",
+      "de": "Einheit",
+      "es": "Unidad",
+      "it": "Unità"
+     },
+     "type": "single_select",
+     "options": [
+      {
+       "id": "pcs",
+       "label": {
+        "en": "pcs",
+        "pl": "szt.",
+        "de": "Stk.",
+        "es": "ud.",
+        "it": "pz"
+       },
+       "color": "light-gray"
+      },
+      {
+       "id": "box",
+       "label": {
+        "en": "box",
+        "pl": "opak.",
+        "de": "Pck.",
+        "es": "caja",
+        "it": "conf."
+       },
+       "color": "light-blue"
+      },
+      {
+       "id": "m",
+       "label": {
+        "en": "m",
+        "pl": "m",
+        "de": "m",
+        "es": "m",
+        "it": "m"
+       },
+       "color": "light-green"
+      }
+     ]
+    },
+    {
+     "key": "location",
+     "name": {
+      "en": "Location",
+      "pl": "Lokalizacja",
+      "de": "Lagerplatz",
+      "es": "Ubicación",
+      "it": "Ubicazione"
+     },
+     "type": "text"
+    },
+    {
+     "key": "supplier",
+     "name": {
+      "en": "Supplier",
+      "pl": "Dostawca",
+      "de": "Lieferant",
+      "es": "Proveedor",
+      "it": "Fornitore"
+     },
+     "type": "link_row",
+     "to": "suppliers"
+    }
+   ],
+   "rows": [
+    {
+     "name": {
+      "en": "Wood screw 4x40",
+      "pl": "Wkręt do drewna 4x40",
+      "de": "Holzschraube 4x40",
+      "es": "Tornillo para madera 4x40",
+      "it": "Vite per legno 4x40"
+     },
+     "category": "fasteners",
+     "qty": 1200,
+     "min_qty": 500,
+     "unit": "pcs",
+     "location": "A-01",
+     "supplier": [
+      0
+     ]
+    },
+    {
+     "name": {
+      "en": "Wood screw 5x60",
+      "pl": "Wkręt do drewna 5x60",
+      "de": "Holzschraube 5x60",
+      "es": "Tornillo para madera 5x60",
+      "it": "Vite per legno 5x60"
+     },
+     "category": "fasteners",
+     "qty": 0,
+     "min_qty": 300,
+     "unit": "pcs",
+     "location": "A-02",
+     "supplier": [
+      0
+     ]
+    },
+    {
+     "name": {
+      "en": "Hex bolt M8",
+      "pl": "Śruba M8",
+      "de": "Sechskantschraube M8",
+      "es": "Tornillo hexagonal M8",
+      "it": "Bullone esagonale M8"
+     },
+     "category": "fasteners",
+     "qty": 340,
+     "min_qty": 200,
+     "unit": "pcs",
+     "location": "A-05",
+     "supplier": [
+      0
+     ]
+    },
+    {
+     "name": {
+      "en": "Cardboard box 40x30",
+      "pl": "Karton 40x30",
+      "de": "Karton 40x30",
+      "es": "Caja de cartón 40x30",
+      "it": "Scatola di cartone 40x30"
+     },
+     "category": "packaging",
+     "qty": 85,
+     "min_qty": 100,
+     "unit": "pcs",
+     "location": "C-01",
+     "supplier": [
+      1
+     ]
+    },
+    {
+     "name": {
+      "en": "Stretch film",
+      "pl": "Folia stretch",
+      "de": "Stretchfolie",
+      "es": "Film estirable",
+      "it": "Film estensibile"
+     },
+     "category": "packaging",
+     "qty": 14,
+     "min_qty": 10,
+     "unit": "box",
+     "location": "C-03",
+     "supplier": [
+      1
+     ]
+    },
+    {
+     "name": {
+      "en": "Bubble wrap",
+      "pl": "Folia bąbelkowa",
+      "de": "Luftpolsterfolie",
+      "es": "Plástico de burbujas",
+      "it": "Pluriball"
+     },
+     "category": "packaging",
+     "qty": 0,
+     "min_qty": 5,
+     "unit": "box",
+     "location": "C-04",
+     "supplier": [
+      1
+     ]
+    },
+    {
+     "name": {
+      "en": "Oak board 27 mm",
+      "pl": "Deska dębowa 27 mm",
+      "de": "Eichenbrett 27 mm",
+      "es": "Tabla de roble 27 mm",
+      "it": "Tavola di rovere 27 mm"
+     },
+     "category": "timber",
+     "qty": 120,
+     "min_qty": 60,
+     "unit": "m",
+     "location": "D-10",
+     "supplier": [
+      2
+     ]
+    },
+    {
+     "name": {
+      "en": "Pine board 18 mm",
+      "pl": "Deska sosnowa 18 mm",
+      "de": "Kiefernbrett 18 mm",
+      "es": "Tabla de pino 18 mm",
+      "it": "Tavola di pino 18 mm"
+     },
+     "category": "timber",
+     "qty": 260,
+     "min_qty": 100,
+     "unit": "m",
+     "location": "D-12",
+     "supplier": [
+      2
+     ]
+    },
+    {
+     "name": {
+      "en": "Sanding disc 125",
+      "pl": "Krążek ścierny 125",
+      "de": "Schleifscheibe 125",
+      "es": "Disco de lija 125",
+      "it": "Disco abrasivo 125"
+     },
+     "category": "tools",
+     "qty": 45,
+     "min_qty": 50,
+     "unit": "pcs",
+     "location": "B-07",
+     "supplier": [
+      0
+     ]
+    },
+    {
+     "name": {
+      "en": "Drill bit set",
+      "pl": "Zestaw wierteł",
+      "de": "Bohrer-Set",
+      "es": "Juego de brocas",
+      "it": "Set di punte"
+     },
+     "category": "tools",
+     "qty": 6,
+     "min_qty": 4,
+     "unit": "box",
+     "location": "B-02",
+     "supplier": [
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "key": "movements",
+   "name": {
+    "en": "Stock movements",
+    "pl": "Ruchy magazynowe",
+    "de": "Lagerbewegungen",
+    "es": "Movimientos de stock",
+    "it": "Movimenti di magazzino"
+   },
+   "primary": {
+    "key": "name",
+    "name": {
+     "en": "Document",
+     "pl": "Dokument",
+     "de": "Beleg",
+     "es": "Documento",
+     "it": "Documento"
+    }
+   },
+   "fields": [
+    {
+     "key": "item",
+     "name": {
+      "en": "Item",
+      "pl": "Pozycja",
+      "de": "Artikel",
+      "es": "Artículo",
+      "it": "Articolo"
+     },
+     "type": "link_row",
+     "to": "items"
+    },
+    {
+     "key": "kind",
+     "name": {
+      "en": "Type",
+      "pl": "Rodzaj",
+      "de": "Art",
+      "es": "Tipo",
+      "it": "Tipo"
+     },
+     "type": "single_select",
+     "options": [
+      {
+       "id": "in",
+       "label": {
+        "en": "Delivery",
+        "pl": "Przyjęcie",
+        "de": "Wareneingang",
+        "es": "Entrada",
+        "it": "Carico"
+       },
+       "color": "green"
+      },
+      {
+       "id": "out",
+       "label": {
+        "en": "Issue",
+        "pl": "Wydanie",
+        "de": "Warenausgang",
+        "es": "Salida",
+        "it": "Scarico"
+       },
+       "color": "orange"
+      }
+     ]
+    },
+    {
+     "key": "qty",
+     "name": {
+      "en": "Quantity",
+      "pl": "Ilość",
+      "de": "Menge",
+      "es": "Cantidad",
+      "it": "Quantità"
+     },
+     "type": "number"
+    },
+    {
+     "key": "date",
+     "name": {
+      "en": "Date",
+      "pl": "Data",
+      "de": "Datum",
+      "es": "Fecha",
+      "it": "Data"
+     },
+     "type": "date"
+    },
+    {
+     "key": "note",
+     "name": {
+      "en": "Note",
+      "pl": "Uwagi",
+      "de": "Notiz",
+      "es": "Nota",
+      "it": "Nota"
+     },
+     "type": "text"
+    }
+   ],
+   "rows": [
+    {
+     "name": {
+      "en": "GR/001",
+      "pl": "PZ/001",
+      "de": "WE/001",
+      "es": "ENT/001",
+      "it": "CAR/001"
+     },
+     "item": [
+      0
+     ],
+     "kind": "in",
+     "qty": 2000,
+     "date": "@today-30"
+    },
+    {
+     "name": {
+      "en": "GI/001",
+      "pl": "WZ/001",
+      "de": "WA/001",
+      "es": "SAL/001",
+      "it": "SCA/001"
+     },
+     "item": [
+      0
+     ],
+     "kind": "out",
+     "qty": 800,
+     "date": "@today-12",
+     "note": {
+      "en": "Order: oak table",
+      "pl": "Zlecenie: stół dębowy",
+      "de": "Auftrag: Eichentisch",
+      "es": "Pedido: mesa de roble",
+      "it": "Ordine: tavolo in rovere"
+     }
+    },
+    {
+     "name": {
+      "en": "GI/002",
+      "pl": "WZ/002",
+      "de": "WA/002",
+      "es": "SAL/002",
+      "it": "SCA/002"
+     },
+     "item": [
+      1
+     ],
+     "kind": "out",
+     "qty": 300,
+     "date": "@today-8"
+    },
+    {
+     "name": {
+      "en": "GR/002",
+      "pl": "PZ/002",
+      "de": "WE/002",
+      "es": "ENT/002",
+      "it": "CAR/002"
+     },
+     "item": [
+      6
+     ],
+     "kind": "in",
+     "qty": 200,
+     "date": "@today-21"
+    },
+    {
+     "name": {
+      "en": "GI/003",
+      "pl": "WZ/003",
+      "de": "WA/003",
+      "es": "SAL/003",
+      "it": "SCA/003"
+     },
+     "item": [
+      6
+     ],
+     "kind": "out",
+     "qty": 80,
+     "date": "@today-5"
+    },
+    {
+     "name": {
+      "en": "GI/004",
+      "pl": "WZ/004",
+      "de": "WA/004",
+      "es": "SAL/004",
+      "it": "SCA/004"
+     },
+     "item": [
+      5
+     ],
+     "kind": "out",
+     "qty": 5,
+     "date": "@today-3"
+    },
+    {
+     "name": {
+      "en": "GR/003",
+      "pl": "PZ/003",
+      "de": "WE/003",
+      "es": "ENT/003",
+      "it": "CAR/003"
+     },
+     "item": [
+      4
+     ],
+     "kind": "in",
+     "qty": 10,
+     "date": "@today-2"
+    },
+    {
+     "name": {
+      "en": "GI/005",
+      "pl": "WZ/005",
+      "de": "WA/005",
+      "es": "SAL/005",
+      "it": "SCA/005"
+     },
+     "item": [
+      3
+     ],
+     "kind": "out",
+     "qty": 40,
+     "date": "@today-1"
+    }
+   ]
+  }
+ ],
+ "pages": [
+  {
+   "label": {
+    "en": "Stock",
+    "pl": "Stany",
+    "de": "Bestand",
+    "es": "Stock",
+    "it": "Giacenze"
+   },
+   "icon": "Package",
+   "template": "magazyn-stany",
+   "map": {
+    "main": "items",
+    "title": "items.name",
+    "qty": "items.qty",
+    "category": "items.category"
+   }
+  },
+  {
+   "label": {
+    "en": "Movements",
+    "pl": "Ruchy",
+    "de": "Bewegungen",
+    "es": "Movimientos",
+    "it": "Movimenti"
+   },
+   "icon": "ArrowLeftRight",
+   "list": "movements",
+   "columns": [
+    "name",
+    "item",
+    "kind",
+    "qty",
+    "date",
+    "note"
+   ]
+  },
+  {
+   "label": {
+    "en": "Suppliers",
+    "pl": "Dostawcy",
+    "de": "Lieferanten",
+    "es": "Proveedores",
+    "it": "Fornitori"
+   },
+   "icon": "Truck",
+   "list": "suppliers",
+   "columns": [
+    "name",
+    "phone",
+    "email",
+    "city"
+   ]
+  }
+ ],
+ "menu": {
+  "label": {
+   "en": "Warehouse",
+   "pl": "Magazyn",
+   "de": "Lager",
+   "es": "Almacén",
+   "it": "Magazzino"
+  },
+  "icon": "Package"
+ }
+}

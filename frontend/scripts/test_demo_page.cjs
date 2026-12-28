@@ -72,6 +72,9 @@ const statusIs = (v) => JSON.stringify({ logicalOperator: 'and', conditions: [{ 
   const up = await (await P.previewRespond('/api/upload-file?table=1', { method: 'POST', body: form })).json();
   ok('closed: an added file stays in the tab and is found by its name', /^demofile-\d+\.png$/.test(up.name) && up.is_image && up.visible_name === 'signature.png' && (await P.closedFile(up.name).blob.text()) === 'ink', up);
   ok('...a name nobody added is not found', P.closedFile('demofile-99.png') === null);
+  P.setPreviewData({ ...payload(), codes: { ean13: { 2000041000005: 'data:drawn' } } }, { writable: true });
+  const drawn = (await call('/api/codes/qr', 'POST', { kind: 'ean13', items: [{ id: 'a', text: '2000041000005' }, { id: 'b', text: 'other' }] })).json.codes;
+  ok('closed: a barcode of the sample data is drawn, another says why not', drawn[0].uri === 'data:drawn' && drawn[1].id === 'b' && !drawn[1].uri && /sample data/.test(drawn[1].error), drawn);
   const page = await call('/api/pdf/page', 'POST', { pageId: 'p' });
   ok('closed: a PDF is refused with words, not answered with an empty file', page.status === 422 && page.json.detail === 'no server here', page);
   const printed = payload(); printed.tables[0].rows[0].Report = [{ name: 'tplfile.x.print-report-en.pdf' }]; printed.tables[0].rows[1].Report = [{ name: 'tplfile.x.drawing.pdf' }];
