@@ -207,11 +207,24 @@ print("an ordinary user: one click, as before")
 ALERTS.clear()
 out = rp.new_invite(rp.UserAccessRequest(email="anna@example.org"), BOSS)
 ok("new link", opens(out["inviteToken"]))
-rp.reset_user_twofa(rp.UserAccessRequest(email="anna@example.org"), Req(), BOSS)
-ok("2FA reset", PURGED == [3], PURGED)
-ok("...sends the alert of switching 2FA off", len(ALERTS) == 1 and ALERTS[0][0] == "2fa_disabled"
-   and "Account: anna@example.org" in ALERTS[0][2] and "Reset by: Boss@example.org" in ALERTS[0][2]
-   and "IP address: 203.0.113.9" in ALERTS[0][2], ALERTS)
+TWOFA_ALERT = {
+    False: ("wylaczono logowanie dwuetapowe",
+            ["Konto: anna@example.org", "Zresetowal: Boss@example.org", "Adres IP: 203.0.113.9"],
+            "jesli to nie wlasciciel konta, zakoncz jego sesje i zresetuj haslo."),
+    True: ("two-factor sign-in was switched off",
+           ["Account: anna@example.org", "Reset by: Boss@example.org", "IP address: 203.0.113.9"],
+           "if the owner of the account did not do this, end its sessions and reset its password."),
+}
+real_mode = security_alerts.is_self_hosted
+for self_hosted, texts in TWOFA_ALERT.items():
+    security_alerts.is_self_hosted = lambda v=self_hosted: v
+    ALERTS.clear()
+    PURGED.clear()
+    rp.reset_user_twofa(rp.UserAccessRequest(email="anna@example.org"), Req(), BOSS)
+    ok("2FA reset", PURGED == [3], PURGED)
+    ok("...sends the alert of switching 2FA off, all of it in %s" % ("English" if self_hosted else "Polish"),
+       ALERTS == [("2fa_disabled", *texts)], ALERTS)
+security_alerts.is_self_hosted = real_mode
 status_ok, _ = status(rp.update_user_role, rp.UserRoleRequest(email="anna@example.org", roles=["role1", "role2"]), BOSS)
 ok("a role other than owner", status_ok == 200)
 
