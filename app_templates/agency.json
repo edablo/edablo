@@ -1,0 +1,9535 @@
+{
+ "id": "agency",
+ "label": {
+  "en": "Agency and projects",
+  "pl": "Agencja i projekty",
+  "de": "Agentur und Projekte",
+  "es": "Agencia y proyectos",
+  "it": "Agenzia e progetti"
+ },
+ "description": {
+  "en": "Clients, projects, tasks and hours with a work timer, budget against hours, drafts for the client - a year of a design studio as sample data.",
+  "pl": "Klienci, projekty, zadania i godziny z licznikiem czasu, budżet wobec godzin, szkice dla klienta - rok studia projektowego jako dane przykładowe.",
+  "de": "Kunden, Projekte, Aufgaben und Stunden mit Zeiterfassung, Budget gegen Stunden, Entwürfe für den Kunden - ein Jahr eines Designstudios als Beispieldaten.",
+  "es": "Clientes, proyectos, tareas y horas con cronómetro, presupuesto frente a horas, borradores para el cliente: un año de un estudio de diseño como datos de ejemplo.",
+  "it": "Clienti, progetti, attività e ore con timer, budget e ore a confronto, bozze per il cliente: un anno di uno studio di design come dati di esempio."
+ },
+ "category": "other",
+ "icon": "PenTool",
+ "story": "agency",
+ "people": {
+  "table": "people",
+  "emailField": "email"
+ },
+ "look": {
+  "globalColor": "slate",
+  "sidebarTone": "dark"
+ },
+ "tables": [
+  {
+   "key": "people",
+   "name": {
+    "en": "Team",
+    "pl": "Zespół",
+    "de": "Team",
+    "es": "Equipo",
+    "it": "Team"
+   },
+   "primary": {
+    "key": "name",
+    "name": {
+     "en": "Name",
+     "pl": "Imię i nazwisko",
+     "de": "Name",
+     "es": "Nombre",
+     "it": "Nome"
+    }
+   },
+   "fields": [
+    {
+     "key": "photo",
+     "name": {
+      "en": "Picture",
+      "pl": "Obraz",
+      "de": "Bild",
+      "es": "Imagen",
+      "it": "Immagine"
+     },
+     "type": "file"
+    },
+    {
+     "key": "role",
+     "name": {
+      "en": "Role",
+      "pl": "Rola",
+      "de": "Rolle",
+      "es": "Función",
+      "it": "Ruolo"
+     },
+     "type": "single_select",
+     "options": [
+      {
+       "id": "lead",
+       "label": {
+        "en": "Project lead",
+        "pl": "Prowadzący",
+        "de": "Projektleitung",
+        "es": "Responsable",
+        "it": "Responsabile"
+       },
+       "color": "purple"
+      },
+      {
+       "id": "maker",
+       "label": {
+        "en": "Studio",
+        "pl": "Studio",
+        "de": "Studio",
+        "es": "Estudio",
+        "it": "Studio"
+       },
+       "color": "blue"
+      },
+      {
+       "id": "office",
+       "label": {
+        "en": "Office",
+        "pl": "Biuro",
+        "de": "Büro",
+        "es": "Oficina",
+        "it": "Ufficio"
+       },
+       "color": "gray"
+      }
+     ]
+    },
+    {
+     "key": "job",
+     "name": {
+      "en": "Job",
+      "pl": "Zajęcie",
+      "de": "Tätigkeit",
+      "es": "Trabajo",
+      "it": "Mansione"
+     },
+     "type": "text"
+    },
+    {
+     "key": "phone",
+     "name": {
+      "en": "Phone",
+      "pl": "Telefon",
+      "de": "Telefon",
+      "es": "Teléfono",
+      "it": "Telefono"
+     },
+     "type": "phone_number"
+    },
+    {
+     "key": "email",
+     "name": {
+      "en": "Email",
+      "pl": "E-mail",
+      "de": "E-Mail",
+      "es": "Correo",
+      "it": "E-mail"
+     },
+     "type": "email"
+    },
+    {
+     "key": "week",
+     "name": {
+      "en": "Hours a week",
+      "pl": "Godziny w tygodniu",
+      "de": "Stunden pro Woche",
+      "es": "Horas por semana",
+      "it": "Ore a settimana"
+     },
+     "type": "number",
+     "suffix": " h"
+    },
+    {
+     "key": "open_tasks",
+     "name": {
+      "en": "Open tasks",
+      "pl": "Otwarte zadania",
+      "de": "Offene Aufgaben",
+      "es": "Tareas abiertas",
+      "it": "Attività aperte"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "sum({tasks.open_one})",
+     "decimals": 0
+    },
+    {
+     "key": "late_tasks",
+     "name": {
+      "en": "Late tasks",
+      "pl": "Spóźnione zadania",
+      "de": "Verspätete Aufgaben",
+      "es": "Tareas con retraso",
+      "it": "Attività in ritardo"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "sum({tasks.late_one})",
+     "decimals": 0
+    },
+    {
+     "key": "ahead",
+     "name": {
+      "en": "Hours still planned",
+      "pl": "Godziny jeszcze w planie",
+      "de": "Noch geplante Stunden",
+      "es": "Horas aún previstas",
+      "it": "Ore ancora previste"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "round(sum({tasks.left}), 0)",
+     "decimals": 0,
+     "suffix": " h"
+    }
+   ],
+   "rows": []
+  },
+  {
+   "key": "clients",
+   "name": {
+    "en": "Clients",
+    "pl": "Klienci",
+    "de": "Kunden",
+    "es": "Clientes",
+    "it": "Clienti"
+   },
+   "primary": {
+    "key": "name",
+    "name": {
+     "en": "Client",
+     "pl": "Klient",
+     "de": "Kunde",
+     "es": "Cliente",
+     "it": "Cliente"
+    }
+   },
+   "fields": [
+    {
+     "key": "photo",
+     "name": {
+      "en": "Picture",
+      "pl": "Obraz",
+      "de": "Bild",
+      "es": "Imagen",
+      "it": "Immagine"
+     },
+     "type": "file"
+    },
+    {
+     "key": "kind",
+     "name": {
+      "en": "Kind",
+      "pl": "Rodzaj",
+      "de": "Art",
+      "es": "Tipo",
+      "it": "Tipo"
+     },
+     "type": "single_select",
+     "options": [
+      {
+       "id": "food",
+       "label": {
+        "en": "Food and drink",
+        "pl": "Jedzenie i napoje",
+        "de": "Essen und Trinken",
+        "es": "Alimentación",
+        "it": "Cibo e bevande"
+       },
+       "color": "orange"
+      },
+      {
+       "id": "shop",
+       "label": {
+        "en": "Shop",
+        "pl": "Handel",
+        "de": "Handel",
+        "es": "Comercio",
+        "it": "Commercio"
+       },
+       "color": "blue"
+      },
+      {
+       "id": "craft",
+       "label": {
+        "en": "Craft",
+        "pl": "Rzemiosło",
+        "de": "Handwerk",
+        "es": "Artesanía",
+        "it": "Artigianato"
+       },
+       "color": "green"
+      },
+      {
+       "id": "culture",
+       "label": {
+        "en": "Culture",
+        "pl": "Kultura",
+        "de": "Kultur",
+        "es": "Cultura",
+        "it": "Cultura"
+       },
+       "color": "purple"
+      },
+      {
+       "id": "travel",
+       "label": {
+        "en": "Travel and sport",
+        "pl": "Podróże i sport",
+        "de": "Reisen und Sport",
+        "es": "Viajes y deporte",
+        "it": "Viaggi e sport"
+       },
+       "color": "cyan"
+      }
+     ]
+    },
+    {
+     "key": "contact",
+     "name": {
+      "en": "Contact person",
+      "pl": "Osoba kontaktowa",
+      "de": "Ansprechperson",
+      "es": "Contacto",
+      "it": "Referente"
+     },
+     "type": "text"
+    },
+    {
+     "key": "phone",
+     "name": {
+      "en": "Phone",
+      "pl": "Telefon",
+      "de": "Telefon",
+      "es": "Teléfono",
+      "it": "Telefono"
+     },
+     "type": "phone_number"
+    },
+    {
+     "key": "email",
+     "name": {
+      "en": "Email",
+      "pl": "E-mail",
+      "de": "E-Mail",
+      "es": "Correo",
+      "it": "E-mail"
+     },
+     "type": "email"
+    },
+    {
+     "key": "address",
+     "name": {
+      "en": "Address",
+      "pl": "Adres",
+      "de": "Adresse",
+      "es": "Dirección",
+      "it": "Indirizzo"
+     },
+     "type": "text"
+    },
+    {
+     "key": "project_n",
+     "name": {
+      "en": "Number of projects",
+      "pl": "Liczba projektów",
+      "de": "Anzahl Projekte",
+      "es": "Número de proyectos",
+      "it": "Numero di progetti"
+     },
+     "type": "count",
+     "through": "projects"
+    },
+    {
+     "key": "open_projects",
+     "name": {
+      "en": "Open projects",
+      "pl": "Otwarte projekty",
+      "de": "Offene Projekte",
+      "es": "Proyectos abiertos",
+      "it": "Progetti aperti"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "sum({projects.open_one})",
+     "decimals": 0
+    },
+    {
+     "key": "sold",
+     "name": {
+      "en": "Sold in total",
+      "pl": "Sprzedaż razem",
+      "de": "Insgesamt verkauft",
+      "es": "Vendido en total",
+      "it": "Venduto in totale"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "sum({projects.total})",
+     "decimals": 0,
+     "money": true
+    },
+    {
+     "key": "unpaid",
+     "name": {
+      "en": "Client still owes",
+      "pl": "Klient ma do zapłaty",
+      "de": "Kunde schuldet noch",
+      "es": "Pendiente de cobro",
+      "it": "Da incassare"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "sum({projects.unpaid})",
+     "decimals": 0,
+     "money": true
+    }
+   ],
+   "rows": []
+  },
+  {
+   "key": "enquiries",
+   "name": {
+    "en": "Enquiries",
+    "pl": "Zapytania",
+    "de": "Anfragen",
+    "es": "Consultas",
+    "it": "Richieste"
+   },
+   "primary": {
+    "key": "name",
+    "name": {
+     "en": "Enquiry",
+     "pl": "Zapytanie",
+     "de": "Anfrage",
+     "es": "Consulta",
+     "it": "Richiesta"
+    }
+   },
+   "fields": [
+    {
+     "key": "firm",
+     "name": {
+      "en": "Company",
+      "pl": "Firma",
+      "de": "Firma",
+      "es": "Empresa",
+      "it": "Azienda"
+     },
+     "type": "text"
+    },
+    {
+     "key": "client",
+     "name": {
+      "en": "Existing client",
+      "pl": "Już klient",
+      "de": "Schon Kunde",
+      "es": "Ya es cliente",
+      "it": "Già cliente"
+     },
+     "type": "link_row",
+     "to": "clients",
+     "reverse": {
+      "key": "enquiries",
+      "name": {
+       "en": "Enquiries",
+       "pl": "Zapytania",
+       "de": "Anfragen",
+       "es": "Consultas",
+       "it": "Richieste"
+      }
+     }
+    },
+    {
+     "key": "kind",
+     "name": {
+      "en": "What they want",
+      "pl": "Czego chcą",
+      "de": "Was gewünscht ist",
+      "es": "Qué quieren",
+      "it": "Cosa vogliono"
+     },
+     "type": "single_select",
+     "options": [
+      {
+       "id": "web",
+       "label": {
+        "en": "New website",
+        "pl": "Nowa strona",
+        "de": "Neue Website",
+        "es": "Nueva web",
+        "it": "Nuovo sito"
+       },
+       "color": "blue"
+      },
+      {
+       "id": "shop",
+       "label": {
+        "en": "Online shop",
+        "pl": "Sklep internetowy",
+        "de": "Onlineshop",
+        "es": "Tienda en línea",
+        "it": "Negozio online"
+       },
+       "color": "cyan"
+      },
+      {
+       "id": "brand",
+       "label": {
+        "en": "Brand and logo",
+        "pl": "Marka i logo",
+        "de": "Marke und Logo",
+        "es": "Marca y logotipo",
+        "it": "Marchio e logo"
+       },
+       "color": "purple"
+      },
+      {
+       "id": "pack",
+       "label": {
+        "en": "Packaging",
+        "pl": "Opakowania",
+        "de": "Verpackung",
+        "es": "Envases",
+        "it": "Confezioni"
+       },
+       "color": "orange"
+      },
+      {
+       "id": "photo",
+       "label": {
+        "en": "Product photos",
+        "pl": "Zdjęcia produktów",
+        "de": "Produktfotos",
+        "es": "Fotos de producto",
+        "it": "Foto dei prodotti"
+       },
+       "color": "yellow"
+      },
+      {
+       "id": "print",
+       "label": {
+        "en": "Brochure",
+        "pl": "Broszura",
+        "de": "Broschüre",
+        "es": "Folleto",
+        "it": "Brochure"
+       },
+       "color": "green"
+      },
+      {
+       "id": "stand",
+       "label": {
+        "en": "Exhibition stand",
+        "pl": "Stoisko targowe",
+        "de": "Messestand",
+        "es": "Stand de feria",
+        "it": "Stand fieristico"
+       },
+       "color": "red"
+      },
+      {
+       "id": "film",
+       "label": {
+        "en": "Short film",
+        "pl": "Krótki film",
+        "de": "Kurzfilm",
+        "es": "Vídeo corto",
+        "it": "Breve video"
+       },
+       "color": "pink"
+      },
+      {
+       "id": "care",
+       "label": {
+        "en": "Monthly care",
+        "pl": "Stała opieka",
+        "de": "Laufende Betreuung",
+        "es": "Cuidado mensual",
+        "it": "Assistenza mensile"
+       },
+       "color": "gray"
+      }
+     ]
+    },
+    {
+     "key": "stage",
+     "name": {
+      "en": "Stage",
+      "pl": "Etap",
+      "de": "Stufe",
+      "es": "Fase",
+      "it": "Fase"
+     },
+     "type": "single_select",
+     "options": [
+      {
+       "id": "new",
+       "label": {
+        "en": "New",
+        "pl": "Nowe",
+        "de": "Neu",
+        "es": "Nueva",
+        "it": "Nuova"
+       },
+       "color": "blue"
+      },
+      {
+       "id": "talk",
+       "label": {
+        "en": "First talk",
+        "pl": "Rozmowa",
+        "de": "Erstgespräch",
+        "es": "Primera charla",
+        "it": "Primo colloquio"
+       },
+       "color": "purple"
+      },
+      {
+       "id": "offer",
+       "label": {
+        "en": "Offer sent",
+        "pl": "Oferta wysłana",
+        "de": "Angebot gesendet",
+        "es": "Oferta enviada",
+        "it": "Offerta inviata"
+       },
+       "color": "yellow"
+      },
+      {
+       "id": "won",
+       "label": {
+        "en": "Won",
+        "pl": "Wygrane",
+        "de": "Gewonnen",
+        "es": "Ganada",
+        "it": "Vinta"
+       },
+       "color": "green"
+      },
+      {
+       "id": "lost",
+       "label": {
+        "en": "Lost",
+        "pl": "Przegrane",
+        "de": "Verloren",
+        "es": "Perdida",
+        "it": "Persa"
+       },
+       "color": "gray"
+      }
+     ],
+     "settings": {
+      "default": "new"
+     }
+    },
+    {
+     "key": "value",
+     "name": {
+      "en": "Value",
+      "pl": "Wartość",
+      "de": "Wert",
+      "es": "Valor",
+      "it": "Valore"
+     },
+     "type": "number",
+     "money": true,
+     "decimals": 0
+    },
+    {
+     "key": "person",
+     "name": {
+      "en": "Person",
+      "pl": "Osoba",
+      "de": "Person",
+      "es": "Persona",
+      "it": "Persona"
+     },
+     "type": "link_row",
+     "to": "people",
+     "reverse": {
+      "key": "enquiries",
+      "name": {
+       "en": "Enquiries",
+       "pl": "Zapytania",
+       "de": "Anfragen",
+       "es": "Consultas",
+       "it": "Richieste"
+      }
+     }
+    },
+    {
+     "key": "asked_on",
+     "name": {
+      "en": "Asked on",
+      "pl": "Zapytano",
+      "de": "Gefragt am",
+      "es": "Preguntado el",
+      "it": "Chiesto il"
+     },
+     "type": "date",
+     "format": "EU"
+    },
+    {
+     "key": "next_on",
+     "name": {
+      "en": "Next step on",
+      "pl": "Następny krok",
+      "de": "Nächster Schritt am",
+      "es": "Próximo paso el",
+      "it": "Prossimo passo il"
+     },
+     "type": "date",
+     "format": "EU"
+    },
+    {
+     "key": "source",
+     "name": {
+      "en": "Came from",
+      "pl": "Skąd",
+      "de": "Kam über",
+      "es": "Llegó por",
+      "it": "Arrivata da"
+     },
+     "type": "single_select",
+     "options": [
+      {
+       "id": "recommended",
+       "label": {
+        "en": "Recommended",
+        "pl": "Z polecenia",
+        "de": "Empfehlung",
+        "es": "Recomendación",
+        "it": "Passaparola"
+       },
+       "color": "green"
+      },
+      {
+       "id": "website",
+       "label": {
+        "en": "Our website",
+        "pl": "Nasza strona",
+        "de": "Unsere Website",
+        "es": "Nuestra web",
+        "it": "Il nostro sito"
+       },
+       "color": "blue"
+      },
+      {
+       "id": "fair",
+       "label": {
+        "en": "Trade fair",
+        "pl": "Targi",
+        "de": "Messe",
+        "es": "Una feria",
+        "it": "Una fiera"
+       },
+       "color": "orange"
+      },
+      {
+       "id": "client",
+       "label": {
+        "en": "Client",
+        "pl": "Klient",
+        "de": "Kunde",
+        "es": "Cliente",
+        "it": "Cliente"
+       },
+       "color": "purple"
+      }
+     ]
+    },
+    {
+     "key": "contact",
+     "name": {
+      "en": "Contact person",
+      "pl": "Osoba kontaktowa",
+      "de": "Ansprechperson",
+      "es": "Contacto",
+      "it": "Referente"
+     },
+     "type": "text"
+    },
+    {
+     "key": "phone",
+     "name": {
+      "en": "Phone",
+      "pl": "Telefon",
+      "de": "Telefon",
+      "es": "Teléfono",
+      "it": "Telefono"
+     },
+     "type": "phone_number"
+    },
+    {
+     "key": "email",
+     "name": {
+      "en": "Email",
+      "pl": "E-mail",
+      "de": "E-Mail",
+      "es": "Correo",
+      "it": "E-mail"
+     },
+     "type": "email"
+    },
+    {
+     "key": "note",
+     "name": {
+      "en": "Note",
+      "pl": "Uwagi",
+      "de": "Notiz",
+      "es": "Nota",
+      "it": "Nota"
+     },
+     "type": "long_text"
+    },
+    {
+     "key": "open_one",
+     "name": {
+      "en": "Open, counted",
+      "pl": "Otwarte, licznik",
+      "de": "Offen, gezählt",
+      "es": "Abierto, contado",
+      "it": "Aperto, contato"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "if(or({stage} = {stage:won}, {stage} = {stage:lost}), 0, 1)",
+     "decimals": 0
+    },
+    {
+     "key": "late_one",
+     "name": {
+      "en": "Late, counted",
+      "pl": "Spóźnione, licznik",
+      "de": "Verspätet, gezählt",
+      "es": "Con retraso, contado",
+      "it": "In ritardo, contato"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "if(and({open_one} = 1, {next_on} < today()), 1, 0)",
+     "decimals": 0
+    }
+   ],
+   "rows": []
+  },
+  {
+   "key": "projects",
+   "name": {
+    "en": "Projects",
+    "pl": "Projekty",
+    "de": "Projekte",
+    "es": "Proyectos",
+    "it": "Progetti"
+   },
+   "primary": {
+    "key": "name",
+    "name": {
+     "en": "Project",
+     "pl": "Projekt",
+     "de": "Projekt",
+     "es": "Proyecto",
+     "it": "Progetto"
+    }
+   },
+   "fields": [
+    {
+     "key": "photo",
+     "name": {
+      "en": "Picture",
+      "pl": "Obraz",
+      "de": "Bild",
+      "es": "Imagen",
+      "it": "Immagine"
+     },
+     "type": "file"
+    },
+    {
+     "key": "number",
+     "name": {
+      "en": "Number",
+      "pl": "Numer",
+      "de": "Nummer",
+      "es": "Número",
+      "it": "Numero"
+     },
+     "type": "text"
+    },
+    {
+     "key": "kind",
+     "name": {
+      "en": "Kind",
+      "pl": "Rodzaj",
+      "de": "Art",
+      "es": "Tipo",
+      "it": "Tipo"
+     },
+     "type": "single_select",
+     "options": [
+      {
+       "id": "web",
+       "label": {
+        "en": "New website",
+        "pl": "Nowa strona",
+        "de": "Neue Website",
+        "es": "Nueva web",
+        "it": "Nuovo sito"
+       },
+       "color": "blue"
+      },
+      {
+       "id": "shop",
+       "label": {
+        "en": "Online shop",
+        "pl": "Sklep internetowy",
+        "de": "Onlineshop",
+        "es": "Tienda en línea",
+        "it": "Negozio online"
+       },
+       "color": "cyan"
+      },
+      {
+       "id": "brand",
+       "label": {
+        "en": "Brand and logo",
+        "pl": "Marka i logo",
+        "de": "Marke und Logo",
+        "es": "Marca y logotipo",
+        "it": "Marchio e logo"
+       },
+       "color": "purple"
+      },
+      {
+       "id": "pack",
+       "label": {
+        "en": "Packaging",
+        "pl": "Opakowania",
+        "de": "Verpackung",
+        "es": "Envases",
+        "it": "Confezioni"
+       },
+       "color": "orange"
+      },
+      {
+       "id": "photo",
+       "label": {
+        "en": "Product photos",
+        "pl": "Zdjęcia produktów",
+        "de": "Produktfotos",
+        "es": "Fotos de producto",
+        "it": "Foto dei prodotti"
+       },
+       "color": "yellow"
+      },
+      {
+       "id": "print",
+       "label": {
+        "en": "Brochure",
+        "pl": "Broszura",
+        "de": "Broschüre",
+        "es": "Folleto",
+        "it": "Brochure"
+       },
+       "color": "green"
+      },
+      {
+       "id": "stand",
+       "label": {
+        "en": "Exhibition stand",
+        "pl": "Stoisko targowe",
+        "de": "Messestand",
+        "es": "Stand de feria",
+        "it": "Stand fieristico"
+       },
+       "color": "red"
+      },
+      {
+       "id": "film",
+       "label": {
+        "en": "Short film",
+        "pl": "Krótki film",
+        "de": "Kurzfilm",
+        "es": "Vídeo corto",
+        "it": "Breve video"
+       },
+       "color": "pink"
+      },
+      {
+       "id": "care",
+       "label": {
+        "en": "Monthly care",
+        "pl": "Stała opieka",
+        "de": "Laufende Betreuung",
+        "es": "Cuidado mensual",
+        "it": "Assistenza mensile"
+       },
+       "color": "gray"
+      }
+     ]
+    },
+    {
+     "key": "status",
+     "name": {
+      "en": "Status",
+      "pl": "Status",
+      "de": "Status",
+      "es": "Estado",
+      "it": "Stato"
+     },
+     "type": "single_select",
+     "options": [
+      {
+       "id": "planned",
+       "label": {
+        "en": "Planned",
+        "pl": "Zaplanowany",
+        "de": "Geplant",
+        "es": "Planificado",
+        "it": "Pianificato"
+       },
+       "color": "gray"
+      },
+      {
+       "id": "running",
+       "label": {
+        "en": "In work",
+        "pl": "W pracy",
+        "de": "In Arbeit",
+        "es": "En curso",
+        "it": "In lavorazione"
+       },
+       "color": "blue"
+      },
+      {
+       "id": "client",
+       "label": {
+        "en": "With the client",
+        "pl": "U klienta",
+        "de": "Beim Kunden",
+        "es": "Con el cliente",
+        "it": "Dal cliente"
+       },
+       "color": "yellow"
+      },
+      {
+       "id": "done",
+       "label": {
+        "en": "Finished",
+        "pl": "Zakończone",
+        "de": "Fertig",
+        "es": "Terminado",
+        "it": "Finito"
+       },
+       "color": "green"
+      }
+     ],
+     "settings": {
+      "default": "planned"
+     }
+    },
+    {
+     "key": "client",
+     "name": {
+      "en": "Client",
+      "pl": "Klient",
+      "de": "Kunde",
+      "es": "Cliente",
+      "it": "Cliente"
+     },
+     "type": "link_row",
+     "to": "clients",
+     "reverse": {
+      "key": "projects",
+      "name": {
+       "en": "Projects",
+       "pl": "Projekty",
+       "de": "Projekte",
+       "es": "Proyectos",
+       "it": "Progetti"
+      }
+     }
+    },
+    {
+     "key": "client_phone",
+     "name": {
+      "en": "Client’s phone",
+      "pl": "Telefon klienta",
+      "de": "Telefon des Kunden",
+      "es": "Teléfono del cliente",
+      "it": "Telefono del cliente"
+     },
+     "type": "lookup",
+     "through": "client",
+     "target": "phone"
+    },
+    {
+     "key": "lead",
+     "name": {
+      "en": "Project lead",
+      "pl": "Prowadzący",
+      "de": "Projektleitung",
+      "es": "Responsable",
+      "it": "Responsabile"
+     },
+     "type": "link_row",
+     "to": "people",
+     "reverse": {
+      "key": "projects",
+      "name": {
+       "en": "Projects",
+       "pl": "Projekty",
+       "de": "Projekte",
+       "es": "Proyectos",
+       "it": "Progetti"
+      }
+     }
+    },
+    {
+     "key": "start",
+     "name": {
+      "en": "Start",
+      "pl": "Początek",
+      "de": "Beginn",
+      "es": "Inicio",
+      "it": "Inizio"
+     },
+     "type": "date",
+     "format": "EU"
+    },
+    {
+     "key": "end",
+     "name": {
+      "en": "Promised for",
+      "pl": "Obiecane na",
+      "de": "Zugesagt bis",
+      "es": "Prometido para",
+      "it": "Promesso per"
+     },
+     "type": "date",
+     "format": "EU"
+    },
+    {
+     "key": "finished_on",
+     "name": {
+      "en": "Finished on",
+      "pl": "Zakończono",
+      "de": "Fertig am",
+      "es": "Terminado el",
+      "it": "Finito il"
+     },
+     "type": "date",
+     "format": "EU"
+    },
+    {
+     "key": "note",
+     "name": {
+      "en": "What the client wants",
+      "pl": "Czego chce klient",
+      "de": "Was der Kunde möchte",
+      "es": "Qué quiere el cliente",
+      "it": "Cosa vuole il cliente"
+     },
+     "type": "long_text"
+    },
+    {
+     "key": "budget",
+     "name": {
+      "en": "Hours sold",
+      "pl": "Godziny sprzedane",
+      "de": "Verkaufte Stunden",
+      "es": "Horas vendidas",
+      "it": "Ore vendute"
+     },
+     "type": "number",
+     "suffix": " h"
+    },
+    {
+     "key": "price",
+     "name": {
+      "en": "Agreed price",
+      "pl": "Uzgodniona cena",
+      "de": "Vereinbarter Preis",
+      "es": "Precio acordado",
+      "it": "Prezzo concordato"
+     },
+     "type": "number",
+     "money": true,
+     "decimals": 0
+    },
+    {
+     "key": "rate",
+     "name": {
+      "en": "Cost of an hour",
+      "pl": "Koszt godziny",
+      "de": "Kosten einer Stunde",
+      "es": "Coste por hora",
+      "it": "Costo orario"
+     },
+     "type": "number",
+     "money": true,
+     "decimals": 0
+    },
+    {
+     "key": "open_one",
+     "name": {
+      "en": "Open, counted",
+      "pl": "Otwarte, licznik",
+      "de": "Offen, gezählt",
+      "es": "Abierto, contado",
+      "it": "Aperto, contato"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "if({status} = {status:done}, 0, 1)",
+     "decimals": 0
+    },
+    {
+     "key": "done_one",
+     "name": {
+      "en": "Finished, counted",
+      "pl": "Zakończone, licznik",
+      "de": "Fertig, gezählt",
+      "es": "Terminado, contado",
+      "it": "Finito, contato"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "if({status} = {status:done}, 1, 0)",
+     "decimals": 0
+    },
+    {
+     "key": "task_n",
+     "name": {
+      "en": "Number of tasks",
+      "pl": "Liczba zadań",
+      "de": "Anzahl Aufgaben",
+      "es": "Número de tareas",
+      "it": "Numero di attività"
+     },
+     "type": "count",
+     "through": "tasks"
+    },
+    {
+     "key": "tasks_done",
+     "name": {
+      "en": "Tasks finished",
+      "pl": "Zadania zakończone",
+      "de": "Aufgaben fertig",
+      "es": "Tareas terminadas",
+      "it": "Attività finite"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "sum({tasks.done_one})",
+     "decimals": 0
+    },
+    {
+     "key": "progress",
+     "name": {
+      "en": "Progress",
+      "pl": "Postęp",
+      "de": "Fortschritt",
+      "es": "Avance",
+      "it": "Avanzamento"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "round(100 * {tasks_done} / greatest({task_n}, 1), 0)",
+     "decimals": 0,
+     "suffix": "%"
+    },
+    {
+     "key": "late_one",
+     "name": {
+      "en": "Late, counted",
+      "pl": "Spóźnione, licznik",
+      "de": "Verspätet, gezählt",
+      "es": "Con retraso, contado",
+      "it": "In ritardo, contato"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "if(and({open_one} = 1, {end} < today()), 1, 0)",
+     "decimals": 0
+    },
+    {
+     "key": "late_days",
+     "name": {
+      "en": "Late by",
+      "pl": "Spóźnione o",
+      "de": "Verspätet um",
+      "es": "Retraso",
+      "it": "Ritardo"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "if({late_one} = 1, date_diff('dd', {end}, today()), 0)",
+     "decimals": 0,
+     "suffix": {
+      "en": " days",
+      "pl": " dni",
+      "de": " Tage",
+      "es": " días",
+      "it": " giorni"
+     }
+    },
+    {
+     "key": "waiting",
+     "name": {
+      "en": "Drafts with the client",
+      "pl": "Szkice u klienta",
+      "de": "Entwürfe beim Kunden",
+      "es": "Borradores con el cliente",
+      "it": "Bozze dal cliente"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "sum({drafts.sent_one})",
+     "decimals": 0
+    },
+    {
+     "key": "hours",
+     "name": {
+      "en": "Hours spent",
+      "pl": "Godziny wykorzystane",
+      "de": "Stunden verbraucht",
+      "es": "Horas usadas",
+      "it": "Ore usate"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "sum({tasks.hours})",
+     "decimals": 1,
+     "suffix": " h"
+    },
+    {
+     "key": "extra_hours",
+     "name": {
+      "en": "Extra hours agreed",
+      "pl": "Uzgodnione dodatkowe godziny",
+      "de": "Vereinbarte Zusatzstunden",
+      "es": "Horas extra acordadas",
+      "it": "Ore extra concordate"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "sum({extras.agreed_hours})",
+     "decimals": 0,
+     "suffix": " h"
+    },
+    {
+     "key": "budget_all",
+     "name": {
+      "en": "Budget in hours",
+      "pl": "Budżet godzin",
+      "de": "Stundenbudget",
+      "es": "Presupuesto de horas",
+      "it": "Budget di ore"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "{budget} + {extra_hours}",
+     "decimals": 0,
+     "suffix": " h"
+    },
+    {
+     "key": "used",
+     "name": {
+      "en": "Budget used",
+      "pl": "Budżet wykorzystany",
+      "de": "Budget verbraucht",
+      "es": "Presupuesto usado",
+      "it": "Budget usato"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "round(100 * {hours} / greatest({budget_all}, 1), 0)",
+     "decimals": 0,
+     "suffix": "%"
+    },
+    {
+     "key": "hours_left",
+     "name": {
+      "en": "Hours left",
+      "pl": "Godziny pozostałe",
+      "de": "Stunden übrig",
+      "es": "Horas restantes",
+      "it": "Ore rimaste"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "{budget_all} - {hours}",
+     "decimals": 1,
+     "suffix": " h"
+    },
+    {
+     "key": "over_one",
+     "name": {
+      "en": "Over budget, counted",
+      "pl": "Ponad budżet, licznik",
+      "de": "Über Budget, gezählt",
+      "es": "Pasado, contado",
+      "it": "Oltre il budget, contato"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "if({hours} > {budget_all}, 1, 0)",
+     "decimals": 0
+    },
+    {
+     "key": "budget_state",
+     "name": {
+      "en": "Budget",
+      "pl": "Budżet",
+      "de": "Budget",
+      "es": "Presupuesto",
+      "it": "Budget"
+     },
+     "type": "formula",
+     "result": "text",
+     "formula": "if({over_one} = 1, {:over}, if(and({used} >= 85, {open_one} = 1), {:near}, {:fine}))",
+     "options": [
+      {
+       "id": "over",
+       "label": {
+        "en": "Over budget",
+        "pl": "Ponad budżet",
+        "de": "Über Budget",
+        "es": "Pasado",
+        "it": "Oltre il budget"
+       },
+       "color": "red"
+      },
+      {
+       "id": "near",
+       "label": {
+        "en": "Nearly used up",
+        "pl": "Prawie wykorzystany",
+        "de": "Fast verbraucht",
+        "es": "Casi agotado",
+        "it": "Quasi esaurito"
+       },
+       "color": "orange"
+      },
+      {
+       "id": "fine",
+       "label": {
+        "en": "All right",
+        "pl": "W porządku",
+        "de": "In Ordnung",
+        "es": "Todo bien",
+        "it": "Tutto bene"
+       },
+       "color": "green"
+      }
+     ]
+    },
+    {
+     "key": "step",
+     "name": {
+      "en": "What is next",
+      "pl": "Co dalej",
+      "de": "Was kommt jetzt",
+      "es": "Qué sigue",
+      "it": "Cosa viene dopo"
+     },
+     "type": "formula",
+     "result": "text",
+     "formula": "if({status} = {status:done}, {:done}, if({status} = {status:planned}, {:start}, if({status} = {status:client}, {:yes}, if({waiting} > 0, {:look}, if({tasks_done} < {task_n}, {:work}, {:hand})))))",
+     "options": [
+      {
+       "id": "start",
+       "label": {
+        "en": "Starts soon",
+        "pl": "Wkrótce start",
+        "de": "Beginnt bald",
+        "es": "Empieza pronto",
+        "it": "Inizia presto"
+       },
+       "color": "gray"
+      },
+      {
+       "id": "look",
+       "label": {
+        "en": "Client is looking at a draft",
+        "pl": "Klient ogląda szkic",
+        "de": "Kunde prüft Entwurf",
+        "es": "El cliente ve un borrador",
+        "it": "Il cliente vede una bozza"
+       },
+       "color": "yellow"
+      },
+      {
+       "id": "work",
+       "label": {
+        "en": "Work in progress",
+        "pl": "Praca trwa",
+        "de": "Arbeit läuft",
+        "es": "Sigue el trabajo",
+        "it": "Lavoro in corso"
+       },
+       "color": "blue"
+      },
+      {
+       "id": "hand",
+       "label": {
+        "en": "Hand over",
+        "pl": "Przekaż klientowi",
+        "de": "Übergeben",
+        "es": "Entregar",
+        "it": "Consegnare"
+       },
+       "color": "purple"
+      },
+      {
+       "id": "yes",
+       "label": {
+        "en": "Final approval",
+        "pl": "Ostateczna zgoda klienta",
+        "de": "Endgültiges Ja des Kunden",
+        "es": "Visto bueno final",
+        "it": "Ok finale del cliente"
+       },
+       "color": "orange"
+      },
+      {
+       "id": "done",
+       "label": {
+        "en": "Finished",
+        "pl": "Zakończone",
+        "de": "Fertig",
+        "es": "Terminado",
+        "it": "Finito"
+       },
+       "color": "green"
+      }
+     ]
+    },
+    {
+     "key": "extras_ok",
+     "name": {
+      "en": "Extras agreed",
+      "pl": "Uzgodnione dodatki",
+      "de": "Vereinbarte Extras",
+      "es": "Extras acordados",
+      "it": "Extra concordati"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "sum({extras.agreed})",
+     "decimals": 0,
+     "money": true
+    },
+    {
+     "key": "total",
+     "name": {
+      "en": "Price with extras",
+      "pl": "Cena z dodatkami",
+      "de": "Preis mit Extras",
+      "es": "Precio con extras",
+      "it": "Prezzo con extra"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "{price} + {extras_ok}",
+     "decimals": 0,
+     "money": true
+    },
+    {
+     "key": "cost",
+     "name": {
+      "en": "Cost of our hours",
+      "pl": "Koszt naszych godzin",
+      "de": "Kosten unserer Stunden",
+      "es": "Coste de nuestras horas",
+      "it": "Costo delle nostre ore"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "round({hours} * {rate}, 0)",
+     "decimals": 0,
+     "money": true
+    },
+    {
+     "key": "margin",
+     "name": {
+      "en": "Left for us",
+      "pl": "Zostaje dla nas",
+      "de": "Bleibt uns",
+      "es": "Nos queda",
+      "it": "Ci resta"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "if({status} = {status:done}, {total} - {cost}, 0)",
+     "decimals": 0,
+     "money": true
+    },
+    {
+     "key": "margin_share",
+     "name": {
+      "en": "Left for us, share",
+      "pl": "Zostaje, część ceny",
+      "de": "Bleibt uns, Anteil",
+      "es": "Nos queda, porcentaje",
+      "it": "Ci resta, quota"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "round(100 * {margin} / greatest({total}, 1), 0)",
+     "decimals": 0,
+     "suffix": "%"
+    },
+    {
+     "key": "per_hour",
+     "name": {
+      "en": "Earned per hour",
+      "pl": "Przychód na godzinę",
+      "de": "Erlös pro Stunde",
+      "es": "Ingreso por hora",
+      "it": "Ricavo per ora"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "if({status} = {status:done}, round({total} / greatest({hours}, 1), 0), 0)",
+     "decimals": 0,
+     "money": true
+    },
+    {
+     "key": "invoiced",
+     "name": {
+      "en": "Invoiced",
+      "pl": "Zafakturowano",
+      "de": "Berechnet",
+      "es": "Facturado",
+      "it": "Fatturato"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "sum({payments.sent})",
+     "decimals": 0,
+     "money": true
+    },
+    {
+     "key": "paid",
+     "name": {
+      "en": "Paid",
+      "pl": "Zapłacono",
+      "de": "Bezahlt",
+      "es": "Pagado",
+      "it": "Pagato"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "sum({payments.paid})",
+     "decimals": 0,
+     "money": true
+    },
+    {
+     "key": "unpaid",
+     "name": {
+      "en": "Client still owes",
+      "pl": "Klient ma do zapłaty",
+      "de": "Kunde schuldet noch",
+      "es": "Pendiente de cobro",
+      "it": "Da incassare"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "{invoiced} - {paid}",
+     "decimals": 0,
+     "money": true
+    }
+   ],
+   "rows": []
+  },
+  {
+   "key": "tasks",
+   "name": {
+    "en": "Tasks",
+    "pl": "Zadania",
+    "de": "Aufgaben",
+    "es": "Tareas",
+    "it": "Attività"
+   },
+   "primary": {
+    "key": "name",
+    "name": {
+     "en": "Task",
+     "pl": "Zadanie",
+     "de": "Aufgabe",
+     "es": "Tarea",
+     "it": "Attività"
+    }
+   },
+   "fields": [
+    {
+     "key": "project",
+     "name": {
+      "en": "Project",
+      "pl": "Projekt",
+      "de": "Projekt",
+      "es": "Proyecto",
+      "it": "Progetto"
+     },
+     "type": "link_row",
+     "to": "projects",
+     "reverse": {
+      "key": "tasks",
+      "name": {
+       "en": "Tasks",
+       "pl": "Zadania",
+       "de": "Aufgaben",
+       "es": "Tareas",
+       "it": "Attività"
+      }
+     }
+    },
+    {
+     "key": "person",
+     "name": {
+      "en": "Person",
+      "pl": "Osoba",
+      "de": "Person",
+      "es": "Persona",
+      "it": "Persona"
+     },
+     "type": "link_row",
+     "to": "people",
+     "reverse": {
+      "key": "tasks",
+      "name": {
+       "en": "Tasks",
+       "pl": "Zadania",
+       "de": "Aufgaben",
+       "es": "Tareas",
+       "it": "Attività"
+      }
+     }
+    },
+    {
+     "key": "status",
+     "name": {
+      "en": "Status",
+      "pl": "Status",
+      "de": "Status",
+      "es": "Estado",
+      "it": "Stato"
+     },
+     "type": "single_select",
+     "options": [
+      {
+       "id": "todo",
+       "label": {
+        "en": "To do",
+        "pl": "Do zrobienia",
+        "de": "Zu erledigen",
+        "es": "Por hacer",
+        "it": "Da fare"
+       },
+       "color": "gray"
+      },
+      {
+       "id": "doing",
+       "label": {
+        "en": "In work",
+        "pl": "W pracy",
+        "de": "In Arbeit",
+        "es": "En curso",
+        "it": "In lavorazione"
+       },
+       "color": "blue"
+      },
+      {
+       "id": "waiting",
+       "label": {
+        "en": "Waiting",
+        "pl": "Czeka",
+        "de": "Wartet",
+        "es": "En espera",
+        "it": "In attesa"
+       },
+       "color": "yellow"
+      },
+      {
+       "id": "done",
+       "label": {
+        "en": "Finished",
+        "pl": "Zakończone",
+        "de": "Fertig",
+        "es": "Terminado",
+        "it": "Finito"
+       },
+       "color": "green"
+      }
+     ],
+     "settings": {
+      "default": "todo"
+     }
+    },
+    {
+     "key": "kind",
+     "name": {
+      "en": "Kind",
+      "pl": "Rodzaj",
+      "de": "Art",
+      "es": "Tipo",
+      "it": "Tipo"
+     },
+     "type": "single_select",
+     "options": [
+      {
+       "id": "plan",
+       "label": {
+        "en": "Planning",
+        "pl": "Planowanie",
+        "de": "Planung",
+        "es": "Planificación",
+        "it": "Pianificazione"
+       },
+       "color": "gray"
+      },
+      {
+       "id": "design",
+       "label": {
+        "en": "Design",
+        "pl": "Projektowanie",
+        "de": "Gestaltung",
+        "es": "Diseño",
+        "it": "Design"
+       },
+       "color": "purple"
+      },
+      {
+       "id": "text",
+       "label": {
+        "en": "Texts",
+        "pl": "Teksty",
+        "de": "Texte",
+        "es": "Textos",
+        "it": "Testi"
+       },
+       "color": "green"
+      },
+      {
+       "id": "photo",
+       "label": {
+        "en": "Photo and film",
+        "pl": "Zdjęcia i film",
+        "de": "Foto und Film",
+        "es": "Foto y vídeo",
+        "it": "Foto e video"
+       },
+       "color": "yellow"
+      },
+      {
+       "id": "build",
+       "label": {
+        "en": "Building",
+        "pl": "Budowa",
+        "de": "Umsetzung",
+        "es": "Realización",
+        "it": "Realizzazione"
+       },
+       "color": "blue"
+      },
+      {
+       "id": "test",
+       "label": {
+        "en": "Testing",
+        "pl": "Testy",
+        "de": "Test",
+        "es": "Pruebas",
+        "it": "Prove"
+       },
+       "color": "cyan"
+      }
+     ]
+    },
+    {
+     "key": "start",
+     "name": {
+      "en": "Start",
+      "pl": "Początek",
+      "de": "Beginn",
+      "es": "Inicio",
+      "it": "Inizio"
+     },
+     "type": "date",
+     "format": "EU"
+    },
+    {
+     "key": "due",
+     "name": {
+      "en": "Due",
+      "pl": "Termin",
+      "de": "Fällig am",
+      "es": "Para el",
+      "it": "Entro il"
+     },
+     "type": "date",
+     "format": "EU"
+    },
+    {
+     "key": "estimate",
+     "name": {
+      "en": "Hours planned",
+      "pl": "Godziny planowane",
+      "de": "Stunden geplant",
+      "es": "Horas previstas",
+      "it": "Ore previste"
+     },
+     "type": "number",
+     "suffix": " h"
+    },
+    {
+     "key": "urgent",
+     "name": {
+      "en": "Urgent",
+      "pl": "Pilne",
+      "de": "Dringend",
+      "es": "Urgente",
+      "it": "Urgente"
+     },
+     "type": "boolean"
+    },
+    {
+     "key": "note",
+     "name": {
+      "en": "Note",
+      "pl": "Uwagi",
+      "de": "Notiz",
+      "es": "Nota",
+      "it": "Nota"
+     },
+     "type": "long_text"
+    },
+    {
+     "key": "hours",
+     "name": {
+      "en": "Hours spent",
+      "pl": "Godziny wykorzystane",
+      "de": "Stunden verbraucht",
+      "es": "Horas usadas",
+      "it": "Ore usate"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "sum({times.hours})",
+     "decimals": 2,
+     "suffix": " h"
+    },
+    {
+     "key": "left",
+     "name": {
+      "en": "Hours left",
+      "pl": "Godziny pozostałe",
+      "de": "Stunden übrig",
+      "es": "Horas restantes",
+      "it": "Ore rimaste"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "if({status} = {status:done}, 0, greatest({estimate} - {hours}, 0))",
+     "decimals": 1,
+     "suffix": " h"
+    },
+    {
+     "key": "over",
+     "name": {
+      "en": "Longer than planned",
+      "pl": "Dłużej niż w planie",
+      "de": "Länger als geplant",
+      "es": "Más de lo previsto",
+      "it": "Oltre il previsto"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "greatest({hours} - {estimate}, 0)",
+     "decimals": 1,
+     "suffix": " h"
+    },
+    {
+     "key": "done_one",
+     "name": {
+      "en": "Finished, counted",
+      "pl": "Zakończone, licznik",
+      "de": "Fertig, gezählt",
+      "es": "Terminado, contado",
+      "it": "Finito, contato"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "if({status} = {status:done}, 1, 0)",
+     "decimals": 0
+    },
+    {
+     "key": "open_one",
+     "name": {
+      "en": "Open, counted",
+      "pl": "Otwarte, licznik",
+      "de": "Offen, gezählt",
+      "es": "Abierto, contado",
+      "it": "Aperto, contato"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "if({status} = {status:done}, 0, 1)",
+     "decimals": 0
+    },
+    {
+     "key": "late_one",
+     "name": {
+      "en": "Late, counted",
+      "pl": "Spóźnione, licznik",
+      "de": "Verspätet, gezählt",
+      "es": "Con retraso, contado",
+      "it": "In ritardo, contato"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "if(and({open_one} = 1, {due} < today()), 1, 0)",
+     "decimals": 0
+    },
+    {
+     "key": "late_days",
+     "name": {
+      "en": "Late by",
+      "pl": "Spóźnione o",
+      "de": "Verspätet um",
+      "es": "Retraso",
+      "it": "Ritardo"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "if({late_one} = 1, date_diff('dd', {due}, today()), 0)",
+     "decimals": 0,
+     "suffix": {
+      "en": " days",
+      "pl": " dni",
+      "de": " Tage",
+      "es": " días",
+      "it": " giorni"
+     }
+    },
+    {
+     "key": "person_n",
+     "name": {
+      "en": "People",
+      "pl": "Osoby",
+      "de": "Personen",
+      "es": "Personas",
+      "it": "Persone"
+     },
+     "type": "count",
+     "through": "person"
+    },
+    {
+     "key": "nobody_one",
+     "name": {
+      "en": "Nobody yet, counted",
+      "pl": "Bez osoby, licznik",
+      "de": "Ohne Person, gezählt",
+      "es": "Sin nadie, contado",
+      "it": "Senza persona, contato"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "if(and({open_one} = 1, {person_n} = 0), 1, 0)",
+     "decimals": 0
+    },
+    {
+     "key": "when",
+     "name": {
+      "en": "When",
+      "pl": "Kiedy",
+      "de": "Wann",
+      "es": "Cuándo",
+      "it": "Quando"
+     },
+     "type": "formula",
+     "result": "text",
+     "formula": "if({status} = {status:done}, {:done}, if({late_one} = 1, {:late}, if({start} <= today(), {:now}, {:later})))",
+     "options": [
+      {
+       "id": "late",
+       "label": {
+        "en": "Late",
+        "pl": "Spóźnione",
+        "de": "Verspätet",
+        "es": "Con retraso",
+        "it": "In ritardo"
+       },
+       "color": "red"
+      },
+      {
+       "id": "now",
+       "label": {
+        "en": "Today",
+        "pl": "Dziś",
+        "de": "Heute",
+        "es": "Hoy",
+        "it": "Oggi"
+       },
+       "color": "blue"
+      },
+      {
+       "id": "later",
+       "label": {
+        "en": "Later",
+        "pl": "Później",
+        "de": "Später",
+        "es": "Más tarde",
+        "it": "Più avanti"
+       },
+       "color": "gray"
+      },
+      {
+       "id": "done",
+       "label": {
+        "en": "Finished",
+        "pl": "Zakończone",
+        "de": "Fertig",
+        "es": "Terminado",
+        "it": "Finito"
+       },
+       "color": "green"
+      }
+     ]
+    }
+   ],
+   "rows": []
+  },
+  {
+   "key": "times",
+   "name": {
+    "en": "Hours",
+    "pl": "Godziny",
+    "de": "Stunden",
+    "es": "Horas",
+    "it": "Ore"
+   },
+   "primary": {
+    "key": "name",
+    "name": {
+     "en": "What was done",
+     "pl": "Co zrobiono",
+     "de": "Was wurde gemacht",
+     "es": "Qué se hizo",
+     "it": "Cosa è stato fatto"
+    }
+   },
+   "fields": [
+    {
+     "key": "task",
+     "name": {
+      "en": "Task",
+      "pl": "Zadanie",
+      "de": "Aufgabe",
+      "es": "Tarea",
+      "it": "Attività"
+     },
+     "type": "link_row",
+     "to": "tasks",
+     "reverse": {
+      "key": "times",
+      "name": {
+       "en": "Hours",
+       "pl": "Godziny",
+       "de": "Stunden",
+       "es": "Horas",
+       "it": "Ore"
+      }
+     }
+    },
+    {
+     "key": "person",
+     "name": {
+      "en": "Person",
+      "pl": "Osoba",
+      "de": "Person",
+      "es": "Persona",
+      "it": "Persona"
+     },
+     "type": "link_row",
+     "to": "people",
+     "reverse": {
+      "key": "times",
+      "name": {
+       "en": "Hours",
+       "pl": "Godziny",
+       "de": "Stunden",
+       "es": "Horas",
+       "it": "Ore"
+      }
+     }
+    },
+    {
+     "key": "start",
+     "name": {
+      "en": "Start",
+      "pl": "Początek",
+      "de": "Beginn",
+      "es": "Inicio",
+      "it": "Inizio"
+     },
+     "type": "date",
+     "format": "EU",
+     "time": true
+    },
+    {
+     "key": "end",
+     "name": {
+      "en": "End",
+      "pl": "Koniec",
+      "de": "Ende",
+      "es": "Fin",
+      "it": "Fine"
+     },
+     "type": "date",
+     "format": "EU",
+     "time": true
+    },
+    {
+     "key": "hours",
+     "name": {
+      "en": "Hours",
+      "pl": "Godziny",
+      "de": "Stunden",
+      "es": "Horas",
+      "it": "Ore"
+     },
+     "type": "number",
+     "decimals": 2,
+     "suffix": " h"
+    }
+   ],
+   "rows": []
+  },
+  {
+   "key": "drafts",
+   "name": {
+    "en": "Drafts",
+    "pl": "Szkice",
+    "de": "Entwürfe",
+    "es": "Borradores",
+    "it": "Bozze"
+   },
+   "primary": {
+    "key": "name",
+    "name": {
+     "en": "Draft",
+     "pl": "Szkic",
+     "de": "Entwurf",
+     "es": "Borrador",
+     "it": "Bozza"
+    }
+   },
+   "fields": [
+    {
+     "key": "photo",
+     "name": {
+      "en": "Picture",
+      "pl": "Obraz",
+      "de": "Bild",
+      "es": "Imagen",
+      "it": "Immagine"
+     },
+     "type": "file"
+    },
+    {
+     "key": "project",
+     "name": {
+      "en": "Project",
+      "pl": "Projekt",
+      "de": "Projekt",
+      "es": "Proyecto",
+      "it": "Progetto"
+     },
+     "type": "link_row",
+     "to": "projects",
+     "reverse": {
+      "key": "drafts",
+      "name": {
+       "en": "Drafts",
+       "pl": "Szkice",
+       "de": "Entwürfe",
+       "es": "Borradores",
+       "it": "Bozze"
+      }
+     }
+    },
+    {
+     "key": "person",
+     "name": {
+      "en": "Made by",
+      "pl": "Autor",
+      "de": "Gemacht von",
+      "es": "Hecho por",
+      "it": "Fatta da"
+     },
+     "type": "link_row",
+     "to": "people",
+     "reverse": {
+      "key": "drafts",
+      "name": {
+       "en": "Drafts",
+       "pl": "Szkice",
+       "de": "Entwürfe",
+       "es": "Borradores",
+       "it": "Bozze"
+      }
+     }
+    },
+    {
+     "key": "version",
+     "name": {
+      "en": "Version",
+      "pl": "Wersja",
+      "de": "Version",
+      "es": "Versión",
+      "it": "Versione"
+     },
+     "type": "number"
+    },
+    {
+     "key": "status",
+     "name": {
+      "en": "Status",
+      "pl": "Status",
+      "de": "Status",
+      "es": "Estado",
+      "it": "Stato"
+     },
+     "type": "single_select",
+     "options": [
+      {
+       "id": "sent",
+       "label": {
+        "en": "With the client",
+        "pl": "Klient ogląda",
+        "de": "Kunde prüft",
+        "es": "La ve el cliente",
+        "it": "Il cliente guarda"
+       },
+       "color": "yellow"
+      },
+      {
+       "id": "changes",
+       "label": {
+        "en": "To be changed",
+        "pl": "Do poprawy",
+        "de": "Zu ändern",
+        "es": "Por cambiar",
+        "it": "Da modificare"
+       },
+       "color": "red"
+      },
+      {
+       "id": "approved",
+       "label": {
+        "en": "Approved",
+        "pl": "Przyjęty",
+        "de": "Freigegeben",
+        "es": "Aprobado",
+        "it": "Approvata"
+       },
+       "color": "green"
+      },
+      {
+       "id": "old",
+       "label": {
+        "en": "Replaced by a new one",
+        "pl": "Zastąpiony nowym",
+        "de": "Durch neuen ersetzt",
+        "es": "Sustituido por otro",
+        "it": "Sostituita"
+       },
+       "color": "gray"
+      }
+     ],
+     "settings": {
+      "default": "sent"
+     }
+    },
+    {
+     "key": "sent_on",
+     "name": {
+      "en": "Sent on",
+      "pl": "Wysłano",
+      "de": "Gesendet am",
+      "es": "Enviado el",
+      "it": "Inviato il"
+     },
+     "type": "date",
+     "format": "EU"
+    },
+    {
+     "key": "due",
+     "name": {
+      "en": "Answer by",
+      "pl": "Odpowiedź do",
+      "de": "Antwort bis",
+      "es": "Respuesta antes del",
+      "it": "Risposta entro"
+     },
+     "type": "date",
+     "format": "EU"
+    },
+    {
+     "key": "answered_on",
+     "name": {
+      "en": "Answered on",
+      "pl": "Odpowiedź",
+      "de": "Antwort am",
+      "es": "Respondido el",
+      "it": "Risposto il"
+     },
+     "type": "date",
+     "format": "EU"
+    },
+    {
+     "key": "note",
+     "name": {
+      "en": "Note",
+      "pl": "Uwagi",
+      "de": "Notiz",
+      "es": "Nota",
+      "it": "Nota"
+     },
+     "type": "long_text"
+    },
+    {
+     "key": "sent_one",
+     "name": {
+      "en": "With the client, counted",
+      "pl": "U klienta, licznik",
+      "de": "Beim Kunden, gezählt",
+      "es": "Con el cliente, contado",
+      "it": "Dal cliente, contato"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "if({status} = {status:sent}, 1, 0)",
+     "decimals": 0
+    },
+    {
+     "key": "waits",
+     "name": {
+      "en": "Waits for",
+      "pl": "Czeka od",
+      "de": "Wartet seit",
+      "es": "Espera desde hace",
+      "it": "Aspetta da"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "if({status} = {status:sent}, date_diff('dd', {sent_on}, today()), 0)",
+     "decimals": 0,
+     "suffix": {
+      "en": " days",
+      "pl": " dni",
+      "de": " Tage",
+      "es": " días",
+      "it": " giorni"
+     }
+    },
+    {
+     "key": "late_one",
+     "name": {
+      "en": "Late, counted",
+      "pl": "Spóźnione, licznik",
+      "de": "Verspätet, gezählt",
+      "es": "Con retraso, contado",
+      "it": "In ritardo, contato"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "if(and({status} = {status:sent}, {due} < today()), 1, 0)",
+     "decimals": 0
+    }
+   ],
+   "rows": []
+  },
+  {
+   "key": "extras",
+   "name": {
+    "en": "Extra wishes",
+    "pl": "Dodatkowe życzenia",
+    "de": "Zusatzwünsche",
+    "es": "Peticiones extra",
+    "it": "Richieste extra"
+   },
+   "primary": {
+    "key": "name",
+    "name": {
+     "en": "Extra wish",
+     "pl": "Dodatkowe życzenie",
+     "de": "Zusatzwunsch",
+     "es": "Petición extra",
+     "it": "Richiesta extra"
+    }
+   },
+   "fields": [
+    {
+     "key": "project",
+     "name": {
+      "en": "Project",
+      "pl": "Projekt",
+      "de": "Projekt",
+      "es": "Proyecto",
+      "it": "Progetto"
+     },
+     "type": "link_row",
+     "to": "projects",
+     "reverse": {
+      "key": "extras",
+      "name": {
+       "en": "Extra wishes",
+       "pl": "Dodatkowe życzenia",
+       "de": "Zusatzwünsche",
+       "es": "Peticiones extra",
+       "it": "Richieste extra"
+      }
+     }
+    },
+    {
+     "key": "hours",
+     "name": {
+      "en": "Hours",
+      "pl": "Godziny",
+      "de": "Stunden",
+      "es": "Horas",
+      "it": "Ore"
+     },
+     "type": "number",
+     "suffix": " h"
+    },
+    {
+     "key": "price",
+     "name": {
+      "en": "Price",
+      "pl": "Cena",
+      "de": "Preis",
+      "es": "Precio",
+      "it": "Prezzo"
+     },
+     "type": "number",
+     "money": true,
+     "decimals": 0
+    },
+    {
+     "key": "status",
+     "name": {
+      "en": "Status",
+      "pl": "Status",
+      "de": "Status",
+      "es": "Estado",
+      "it": "Stato"
+     },
+     "type": "single_select",
+     "options": [
+      {
+       "id": "asked",
+       "label": {
+        "en": "Client decides",
+        "pl": "Klient decyduje",
+        "de": "Kunde entscheidet",
+        "es": "Decide el cliente",
+        "it": "Decide il cliente"
+       },
+       "color": "yellow"
+      },
+      {
+       "id": "approved",
+       "label": {
+        "en": "Agreed",
+        "pl": "Uzgodnione",
+        "de": "Vereinbart",
+        "es": "Acordado",
+        "it": "Concordata"
+       },
+       "color": "green"
+      },
+      {
+       "id": "refused",
+       "label": {
+        "en": "Not wanted",
+        "pl": "Rezygnacja",
+        "de": "Nicht gewünscht",
+        "es": "No lo quiere",
+        "it": "Non voluta"
+       },
+       "color": "gray"
+      }
+     ],
+     "settings": {
+      "default": "asked"
+     }
+    },
+    {
+     "key": "asked_on",
+     "name": {
+      "en": "Asked on",
+      "pl": "Zapytano",
+      "de": "Gefragt am",
+      "es": "Preguntado el",
+      "it": "Chiesto il"
+     },
+     "type": "date",
+     "format": "EU"
+    },
+    {
+     "key": "answered_on",
+     "name": {
+      "en": "Answered on",
+      "pl": "Odpowiedź",
+      "de": "Antwort am",
+      "es": "Respondido el",
+      "it": "Risposto il"
+     },
+     "type": "date",
+     "format": "EU"
+    },
+    {
+     "key": "note",
+     "name": {
+      "en": "Note",
+      "pl": "Uwagi",
+      "de": "Notiz",
+      "es": "Nota",
+      "it": "Nota"
+     },
+     "type": "long_text"
+    },
+    {
+     "key": "agreed",
+     "name": {
+      "en": "Agreed amount",
+      "pl": "Uzgodniona kwota",
+      "de": "Vereinbarter Betrag",
+      "es": "Importe acordado",
+      "it": "Importo concordato"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "if({status} = {status:approved}, {price}, 0)",
+     "decimals": 0,
+     "money": true
+    },
+    {
+     "key": "agreed_hours",
+     "name": {
+      "en": "Agreed hours",
+      "pl": "Uzgodnione godziny",
+      "de": "Vereinbarte Stunden",
+      "es": "Horas acordadas",
+      "it": "Ore concordate"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "if({status} = {status:approved}, {hours}, 0)",
+     "decimals": 0,
+     "suffix": " h"
+    },
+    {
+     "key": "waits",
+     "name": {
+      "en": "Waits for",
+      "pl": "Czeka od",
+      "de": "Wartet seit",
+      "es": "Espera desde hace",
+      "it": "Aspetta da"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "if({status} = {status:asked}, date_diff('dd', {asked_on}, today()), 0)",
+     "decimals": 0,
+     "suffix": {
+      "en": " days",
+      "pl": " dni",
+      "de": " Tage",
+      "es": " días",
+      "it": " giorni"
+     }
+    }
+   ],
+   "rows": []
+  },
+  {
+   "key": "meetings",
+   "name": {
+    "en": "Meetings",
+    "pl": "Spotkania",
+    "de": "Termine",
+    "es": "Reuniones",
+    "it": "Riunioni"
+   },
+   "primary": {
+    "key": "name",
+    "name": {
+     "en": "Meeting",
+     "pl": "Spotkanie",
+     "de": "Termin",
+     "es": "Reunión",
+     "it": "Riunione"
+    }
+   },
+   "fields": [
+    {
+     "key": "project",
+     "name": {
+      "en": "Project",
+      "pl": "Projekt",
+      "de": "Projekt",
+      "es": "Proyecto",
+      "it": "Progetto"
+     },
+     "type": "link_row",
+     "to": "projects",
+     "reverse": {
+      "key": "meetings",
+      "name": {
+       "en": "Meetings",
+       "pl": "Spotkania",
+       "de": "Termine",
+       "es": "Reuniones",
+       "it": "Riunioni"
+      }
+     }
+    },
+    {
+     "key": "people",
+     "name": {
+      "en": "Who comes",
+      "pl": "Kto przychodzi",
+      "de": "Wer kommt",
+      "es": "Quién va",
+      "it": "Chi partecipa"
+     },
+     "type": "link_row",
+     "to": "people",
+     "reverse": {
+      "key": "meetings",
+      "name": {
+       "en": "Meetings",
+       "pl": "Spotkania",
+       "de": "Termine",
+       "es": "Reuniones",
+       "it": "Riunioni"
+      }
+     }
+    },
+    {
+     "key": "start",
+     "name": {
+      "en": "Start",
+      "pl": "Początek",
+      "de": "Beginn",
+      "es": "Inicio",
+      "it": "Inizio"
+     },
+     "type": "date",
+     "format": "EU",
+     "time": true
+    },
+    {
+     "key": "end",
+     "name": {
+      "en": "End",
+      "pl": "Koniec",
+      "de": "Ende",
+      "es": "Fin",
+      "it": "Fine"
+     },
+     "type": "date",
+     "format": "EU",
+     "time": true
+    },
+    {
+     "key": "place",
+     "name": {
+      "en": "Where",
+      "pl": "Gdzie",
+      "de": "Wo",
+      "es": "Dónde",
+      "it": "Dove"
+     },
+     "type": "single_select",
+     "options": [
+      {
+       "id": "studio",
+       "label": {
+        "en": "In our studio",
+        "pl": "W naszym studiu",
+        "de": "Bei uns im Studio",
+        "es": "En nuestro estudio",
+        "it": "Nel nostro studio"
+       },
+       "color": "blue"
+      },
+      {
+       "id": "video",
+       "label": {
+        "en": "Video call",
+        "pl": "Rozmowa wideo",
+        "de": "Videogespräch",
+        "es": "Videollamada",
+        "it": "Videochiamata"
+       },
+       "color": "purple"
+      },
+      {
+       "id": "client",
+       "label": {
+        "en": "At the client",
+        "pl": "U klienta",
+        "de": "Beim Kunden",
+        "es": "Con el cliente",
+        "it": "Dal cliente"
+       },
+       "color": "orange"
+      }
+     ],
+     "settings": {
+      "default": "studio"
+     }
+    },
+    {
+     "key": "note",
+     "name": {
+      "en": "What we agreed",
+      "pl": "Co ustaliliśmy",
+      "de": "Was vereinbart wurde",
+      "es": "Qué acordamos",
+      "it": "Cosa abbiamo deciso"
+     },
+     "type": "long_text"
+    }
+   ],
+   "rows": []
+  },
+  {
+   "key": "absences",
+   "name": {
+    "en": "Days off",
+    "pl": "Nieobecności",
+    "de": "Abwesenheiten",
+    "es": "Ausencias",
+    "it": "Assenze"
+   },
+   "primary": {
+    "key": "name",
+    "name": {
+     "en": "Time off",
+     "pl": "Nieobecność",
+     "de": "Abwesenheit",
+     "es": "Ausencia",
+     "it": "Assenza"
+    }
+   },
+   "fields": [
+    {
+     "key": "person",
+     "name": {
+      "en": "Person",
+      "pl": "Osoba",
+      "de": "Person",
+      "es": "Persona",
+      "it": "Persona"
+     },
+     "type": "link_row",
+     "to": "people",
+     "reverse": {
+      "key": "absences",
+      "name": {
+       "en": "Days off",
+       "pl": "Nieobecności",
+       "de": "Abwesenheiten",
+       "es": "Ausencias",
+       "it": "Assenze"
+      }
+     }
+    },
+    {
+     "key": "start",
+     "name": {
+      "en": "Start",
+      "pl": "Początek",
+      "de": "Beginn",
+      "es": "Inicio",
+      "it": "Inizio"
+     },
+     "type": "date",
+     "format": "EU"
+    },
+    {
+     "key": "end",
+     "name": {
+      "en": "End",
+      "pl": "Koniec",
+      "de": "Ende",
+      "es": "Fin",
+      "it": "Fine"
+     },
+     "type": "date",
+     "format": "EU"
+    },
+    {
+     "key": "kind",
+     "name": {
+      "en": "Kind",
+      "pl": "Rodzaj",
+      "de": "Art",
+      "es": "Tipo",
+      "it": "Tipo"
+     },
+     "type": "single_select",
+     "options": [
+      {
+       "id": "holiday",
+       "label": {
+        "en": "Holiday",
+        "pl": "Urlop",
+        "de": "Urlaub",
+        "es": "Vacaciones",
+        "it": "Ferie"
+       },
+       "color": "green"
+      },
+      {
+       "id": "course",
+       "label": {
+        "en": "Course",
+        "pl": "Szkolenie",
+        "de": "Fortbildung",
+        "es": "Curso",
+        "it": "Corso"
+       },
+       "color": "blue"
+      },
+      {
+       "id": "dayoff",
+       "label": {
+        "en": "Day off",
+        "pl": "Dzień wolny",
+        "de": "Freier Tag",
+        "es": "Día libre",
+        "it": "Giorno libero"
+       },
+       "color": "yellow"
+      }
+     ],
+     "settings": {
+      "default": "holiday"
+     }
+    },
+    {
+     "key": "status",
+     "name": {
+      "en": "Status",
+      "pl": "Status",
+      "de": "Status",
+      "es": "Estado",
+      "it": "Stato"
+     },
+     "type": "single_select",
+     "options": [
+      {
+       "id": "asked",
+       "label": {
+        "en": "Asked for",
+        "pl": "Wniosek",
+        "de": "Beantragt",
+        "es": "Solicitado",
+        "it": "Richiesta"
+       },
+       "color": "yellow"
+      },
+      {
+       "id": "agreed",
+       "label": {
+        "en": "Agreed",
+        "pl": "Uzgodnione",
+        "de": "Genehmigt",
+        "es": "Aprobado",
+        "it": "Approvata"
+       },
+       "color": "green"
+      },
+      {
+       "id": "refused",
+       "label": {
+        "en": "Not possible",
+        "pl": "Odmowa",
+        "de": "Nicht möglich",
+        "es": "No es posible",
+        "it": "Non possibile"
+       },
+       "color": "gray"
+      }
+     ],
+     "settings": {
+      "default": "asked"
+     }
+    },
+    {
+     "key": "away_one",
+     "name": {
+      "en": "Away today, counted",
+      "pl": "Dziś nieobecni, licznik",
+      "de": "Heute weg, gezählt",
+      "es": "Fuera hoy, contado",
+      "it": "Assenti oggi, contato"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "if(and({status} = {status:agreed}, and({start} <= today(), {end} >= today())), 1, 0)",
+     "decimals": 0
+    }
+   ],
+   "rows": []
+  },
+  {
+   "key": "payments",
+   "name": {
+    "en": "Invoices",
+    "pl": "Faktury",
+    "de": "Rechnungen",
+    "es": "Facturas",
+    "it": "Fatture"
+   },
+   "primary": {
+    "key": "name",
+    "name": {
+     "en": "Invoice",
+     "pl": "Faktura",
+     "de": "Rechnung",
+     "es": "Factura",
+     "it": "Fattura"
+    }
+   },
+   "fields": [
+    {
+     "key": "project",
+     "name": {
+      "en": "Project",
+      "pl": "Projekt",
+      "de": "Projekt",
+      "es": "Proyecto",
+      "it": "Progetto"
+     },
+     "type": "link_row",
+     "to": "projects",
+     "reverse": {
+      "key": "payments",
+      "name": {
+       "en": "Invoices",
+       "pl": "Faktury",
+       "de": "Rechnungen",
+       "es": "Facturas",
+       "it": "Fatture"
+      }
+     }
+    },
+    {
+     "key": "amount",
+     "name": {
+      "en": "Amount",
+      "pl": "Kwota",
+      "de": "Betrag",
+      "es": "Importe",
+      "it": "Importo"
+     },
+     "type": "number",
+     "money": true,
+     "decimals": 0
+    },
+    {
+     "key": "status",
+     "name": {
+      "en": "Status",
+      "pl": "Status",
+      "de": "Status",
+      "es": "Estado",
+      "it": "Stato"
+     },
+     "type": "single_select",
+     "options": [
+      {
+       "id": "planned",
+       "label": {
+        "en": "Planned",
+        "pl": "Zaplanowana",
+        "de": "Geplant",
+        "es": "Planificada",
+        "it": "Pianificata"
+       },
+       "color": "gray"
+      },
+      {
+       "id": "sent",
+       "label": {
+        "en": "Sent",
+        "pl": "Wysłana",
+        "de": "Gesendet",
+        "es": "Enviada",
+        "it": "Inviata"
+       },
+       "color": "yellow"
+      },
+      {
+       "id": "paid",
+       "label": {
+        "en": "Paid",
+        "pl": "Zapłacona",
+        "de": "Bezahlt",
+        "es": "Pagada",
+        "it": "Pagata"
+       },
+       "color": "green"
+      }
+     ],
+     "settings": {
+      "default": "planned"
+     }
+    },
+    {
+     "key": "issue_on",
+     "name": {
+      "en": "Invoice date",
+      "pl": "Data faktury",
+      "de": "Rechnungsdatum",
+      "es": "Fecha de factura",
+      "it": "Data fattura"
+     },
+     "type": "date",
+     "format": "EU"
+    },
+    {
+     "key": "due",
+     "name": {
+      "en": "To be paid by",
+      "pl": "Termin płatności",
+      "de": "Zahlbar bis",
+      "es": "Vence el",
+      "it": "Scadenza"
+     },
+     "type": "date",
+     "format": "EU"
+    },
+    {
+     "key": "paid_on",
+     "name": {
+      "en": "Paid on",
+      "pl": "Zapłacono dnia",
+      "de": "Bezahlt am",
+      "es": "Pagada el",
+      "it": "Pagata il"
+     },
+     "type": "date",
+     "format": "EU"
+    },
+    {
+     "key": "sent",
+     "name": {
+      "en": "Invoiced",
+      "pl": "Zafakturowano",
+      "de": "Berechnet",
+      "es": "Facturado",
+      "it": "Fatturato"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "if({status} = {status:planned}, 0, {amount})",
+     "decimals": 0,
+     "money": true
+    },
+    {
+     "key": "paid",
+     "name": {
+      "en": "Amount paid",
+      "pl": "Kwota zapłacona",
+      "de": "Bezahlter Betrag",
+      "es": "Importe pagado",
+      "it": "Importo pagato"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "if({status} = {status:paid}, {amount}, 0)",
+     "decimals": 0,
+     "money": true
+    },
+    {
+     "key": "late_one",
+     "name": {
+      "en": "Late, counted",
+      "pl": "Spóźnione, licznik",
+      "de": "Verspätet, gezählt",
+      "es": "Con retraso, contado",
+      "it": "In ritardo, contato"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "if(and({status} = {status:sent}, {due} < today()), 1, 0)",
+     "decimals": 0
+    },
+    {
+     "key": "late_days",
+     "name": {
+      "en": "Late by",
+      "pl": "Spóźnione o",
+      "de": "Verspätet um",
+      "es": "Retraso",
+      "it": "Ritardo"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "if({late_one} = 1, date_diff('dd', {due}, today()), 0)",
+     "decimals": 0,
+     "suffix": {
+      "en": " days",
+      "pl": " dni",
+      "de": " Tage",
+      "es": " días",
+      "it": " giorni"
+     }
+    },
+    {
+     "key": "bill_one",
+     "name": {
+      "en": "Must be sent now",
+      "pl": "Trzeba już wysłać",
+      "de": "Jetzt zu senden",
+      "es": "Hay que enviarla ya",
+      "it": "Da inviare ora"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "if(and({status} = {status:planned}, {issue_on} <= today()), 1, 0)",
+     "decimals": 0
+    }
+   ],
+   "rows": []
+  },
+  {
+   "key": "months",
+   "name": {
+    "en": "Months",
+    "pl": "Miesiące",
+    "de": "Monate",
+    "es": "Meses",
+    "it": "Mesi"
+   },
+   "primary": {
+    "key": "name",
+    "name": {
+     "en": "Month",
+     "pl": "Miesiąc",
+     "de": "Monat",
+     "es": "Mes",
+     "it": "Mese"
+    }
+   },
+   "fields": [
+    {
+     "key": "month",
+     "name": {
+      "en": "First day",
+      "pl": "Pierwszy dzień",
+      "de": "Erster Tag",
+      "es": "Primer día",
+      "it": "Primo giorno"
+     },
+     "type": "date",
+     "format": "EU",
+     "shift": "month"
+    },
+    {
+     "key": "finished",
+     "name": {
+      "en": "Projects finished",
+      "pl": "Zakończone projekty",
+      "de": "Fertige Projekte",
+      "es": "Proyectos terminados",
+      "it": "Progetti finiti"
+     },
+     "type": "number"
+    },
+    {
+     "key": "on_time",
+     "name": {
+      "en": "Finished on time",
+      "pl": "Zakończone w terminie",
+      "de": "Pünktlich fertig",
+      "es": "Terminados a tiempo",
+      "it": "Finiti in tempo"
+     },
+     "type": "number"
+    },
+    {
+     "key": "invoiced",
+     "name": {
+      "en": "Invoiced",
+      "pl": "Zafakturowano",
+      "de": "Berechnet",
+      "es": "Facturado",
+      "it": "Fatturato"
+     },
+     "type": "number",
+     "money": true,
+     "decimals": 0
+    },
+    {
+     "key": "hours",
+     "name": {
+      "en": "Hours",
+      "pl": "Godziny",
+      "de": "Stunden",
+      "es": "Horas",
+      "it": "Ore"
+     },
+     "type": "number",
+     "decimals": 2,
+     "suffix": " h"
+    },
+    {
+     "key": "cost",
+     "name": {
+      "en": "Cost of our hours",
+      "pl": "Koszt naszych godzin",
+      "de": "Kosten unserer Stunden",
+      "es": "Coste de nuestras horas",
+      "it": "Costo delle nostre ore"
+     },
+     "type": "number",
+     "money": true,
+     "decimals": 0
+    },
+    {
+     "key": "margin",
+     "name": {
+      "en": "Left for us",
+      "pl": "Zostaje dla nas",
+      "de": "Bleibt uns",
+      "es": "Nos queda",
+      "it": "Ci resta"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "{invoiced} - {cost}",
+     "decimals": 0,
+     "money": true
+    },
+    {
+     "key": "on_time_share",
+     "name": {
+      "en": "On time, share",
+      "pl": "W terminie, udział",
+      "de": "Pünktlich, Anteil",
+      "es": "A tiempo, porcentaje",
+      "it": "In tempo, quota"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "round(100 * {on_time} / greatest({finished}, 1), 0)",
+     "decimals": 0,
+     "suffix": "%"
+    }
+   ],
+   "rows": []
+  }
+ ],
+ "menus": [
+  {
+   "key": "day",
+   "label": {
+    "en": "Every day",
+    "pl": "Na co dzień",
+    "de": "Jeden Tag",
+    "es": "Cada día",
+    "it": "Ogni giorno"
+   },
+   "icon": "Sun"
+  },
+  {
+   "key": "work",
+   "label": {
+    "en": "Projects",
+    "pl": "Projekty",
+    "de": "Projekte",
+    "es": "Proyectos",
+    "it": "Progetti"
+   },
+   "icon": "FolderKanban"
+  },
+  {
+   "key": "sales",
+   "label": {
+    "en": "Clients",
+    "pl": "Klienci",
+    "de": "Kunden",
+    "es": "Clientes",
+    "it": "Clienti"
+   },
+   "icon": "Building2"
+  },
+  {
+   "key": "manage",
+   "label": {
+    "en": "Management",
+    "pl": "Zarządzanie",
+    "de": "Verwaltung",
+    "es": "Gestión",
+    "it": "Gestione"
+   },
+   "icon": "ChartColumn"
+  }
+ ],
+ "pages": [
+  {
+   "key": "my_day",
+   "menu": "day",
+   "icon": "ListTodo",
+   "label": {
+    "en": "My day",
+    "pl": "Mój dzień",
+    "de": "Mein Tag",
+    "es": "Mi día",
+    "it": "La mia giornata"
+   },
+   "sections": [
+    {
+     "title": {
+      "en": "My day",
+      "pl": "Mój dzień",
+      "de": "Mein Tag",
+      "es": "Mi día",
+      "it": "La mia giornata"
+     },
+     "icon": "ListTodo",
+     "text": {
+      "en": "Your tasks for today. Press Start on the timer and the hours are written on the task.",
+      "pl": "Twoje zadania na dziś. Naciśnij Start w liczniku, a godziny zapiszą się przy zadaniu.",
+      "de": "Deine Aufgaben für heute. Drück Start in der Zeiterfassung, dann stehen die Stunden bei der Aufgabe.",
+      "es": "Tus tareas de hoy. Pulsa Iniciar en el cronómetro y las horas se anotan en la tarea.",
+      "it": "Le tue attività di oggi. Premi Avvia sul timer e le ore si registrano sull’attività."
+     },
+     "widgets": [
+      {
+       "w": "data",
+       "at": [
+        0,
+        0,
+        15,
+        36
+       ],
+       "table": "tasks",
+       "views": [
+        {
+         "as": "list",
+         "main": "name",
+         "more": [
+          "when",
+          "due",
+          "status",
+          "left"
+         ],
+         "sort": [
+          "due"
+         ],
+         "height": 470,
+         "actions": [
+          {
+           "label": {
+            "en": "Start",
+            "pl": "Zacznij",
+            "de": "Beginnen",
+            "es": "Empezar",
+            "it": "Inizia"
+           },
+           "icon": "Play",
+           "set": {
+            "status": "doing"
+           }
+          },
+          {
+           "label": {
+            "en": "Finished",
+            "pl": "Zakończ",
+            "de": "Fertig",
+            "es": "Terminado",
+            "it": "Finito"
+           },
+           "icon": "Check",
+           "set": {
+            "status": "done"
+           }
+          }
+         ]
+        }
+       ],
+       "title": {
+        "en": "To do now",
+        "pl": "Do zrobienia teraz",
+        "de": "Jetzt zu tun",
+        "es": "Para hacer ahora",
+        "it": "Da fare adesso"
+       },
+       "where": [
+        [
+         "person",
+         "me"
+        ],
+        [
+         "open_one",
+         "equal",
+         1
+        ],
+        [
+         "start",
+         "date_is_on_or_before",
+         "today"
+        ]
+       ]
+      },
+      {
+       "w": "timer",
+       "at": [
+        15,
+        0,
+        9,
+        26
+       ],
+       "table": "times",
+       "title": {
+        "en": "Work timer",
+        "pl": "Licznik czasu",
+        "de": "Zeiterfassung",
+        "es": "Cronómetro",
+        "it": "Timer di lavoro"
+       },
+       "start": "start",
+       "end": "end",
+       "hours": "hours",
+       "on": "task",
+       "on_where": [
+        [
+         "person",
+         "me"
+        ],
+        [
+         "open_one",
+         "equal",
+         1
+        ]
+       ],
+       "note": "name",
+       "person": "person",
+       "where": [
+        [
+         "person",
+         "me"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "widgets": [
+      {
+       "w": "data",
+       "at": [
+        0,
+        0,
+        12,
+        32
+       ],
+       "table": "meetings",
+       "views": [
+        {
+         "as": "list",
+         "main": "name",
+         "more": [
+          "start",
+          "place",
+          "project"
+         ],
+         "sort": [
+          "start"
+         ],
+         "height": 360
+        }
+       ],
+       "title": {
+        "en": "My meetings",
+        "pl": "Moje spotkania",
+        "de": "Meine Termine",
+        "es": "Mis reuniones",
+        "it": "Le mie riunioni"
+       },
+       "where": [
+        [
+         "people",
+         "me"
+        ],
+        [
+         "start",
+         "date_is_on_or_after",
+         "today"
+        ]
+       ]
+      },
+      {
+       "w": "data",
+       "at": [
+        12,
+        0,
+        12,
+        32
+       ],
+       "table": "tasks",
+       "views": [
+        {
+         "as": "list",
+         "main": "name",
+         "more": [
+          "start",
+          "due",
+          "estimate"
+         ],
+         "sort": [
+          "start"
+         ],
+         "height": 360
+        }
+       ],
+       "title": {
+        "en": "Coming up",
+        "pl": "Następne w kolejce",
+        "de": "Als Nächstes",
+        "es": "Lo siguiente",
+        "it": "In arrivo"
+       },
+       "where": [
+        [
+         "person",
+         "me"
+        ],
+        [
+         "open_one",
+         "equal",
+         1
+        ],
+        [
+         "start",
+         "date_is_after",
+         "today"
+        ]
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "key": "today",
+   "menu": "day",
+   "icon": "Sun",
+   "label": {
+    "en": "Today",
+    "pl": "Dziś",
+    "de": "Heute",
+    "es": "Hoy",
+    "it": "Oggi"
+   },
+   "sections": [
+    {
+     "widgets": [
+      {
+       "w": "text",
+       "at": [
+        0,
+        0,
+        24,
+        7
+       ],
+       "body": {
+        "en": "**Wrenholt Studio** and all its people, clients, addresses and pictures are made up.",
+        "pl": "**Wrenholt Studio** oraz wszyscy ludzie, klienci, adresy i zdjęcia są zmyśleni.",
+        "de": "**Wrenholt Studio** und alle Personen, Kunden, Adressen und Bilder sind erfunden.",
+        "es": "**Wrenholt Studio** y todas sus personas, clientes, direcciones e imágenes son inventados.",
+        "it": "**Wrenholt Studio** e tutte le persone, i clienti, gli indirizzi e le immagini sono inventati."
+       }
+      }
+     ]
+    },
+    {
+     "title": {
+      "en": "At a glance",
+      "pl": "W skrócie",
+      "de": "Auf einen Blick",
+      "es": "De un vistazo",
+      "it": "In sintesi"
+     },
+     "icon": "Gauge",
+     "widgets": [
+      {
+       "w": "stat",
+       "at": [
+        0,
+        0,
+        5,
+        8
+       ],
+       "title": {
+        "en": "Open projects",
+        "pl": "Otwarte projekty",
+        "de": "Offene Projekte",
+        "es": "Proyectos abiertos",
+        "it": "Progetti aperti"
+       },
+       "text": {
+        "en": "In work or planned",
+        "pl": "W pracy lub w planie",
+        "de": "In Arbeit oder geplant",
+        "es": "En curso o previstos",
+        "it": "In corso o previsti"
+       },
+       "table": "projects",
+       "where": [
+        [
+         "open_one",
+         "equal",
+         1
+        ]
+       ]
+      },
+      {
+       "w": "stat",
+       "at": [
+        5,
+        0,
+        5,
+        8
+       ],
+       "title": {
+        "en": "Past the promised date",
+        "pl": "Po obiecanym terminie",
+        "de": "Über dem zugesagten Tag",
+        "es": "Pasado el día prometido",
+        "it": "Oltre il giorno promesso"
+       },
+       "text": {
+        "en": "Projects",
+        "pl": "Projekty",
+        "de": "Projekte",
+        "es": "Proyectos",
+        "it": "Progetti"
+       },
+       "table": "projects",
+       "where": [
+        [
+         "late_one",
+         "equal",
+         1
+        ]
+       ],
+       "good": "zero"
+      },
+      {
+       "w": "stat",
+       "at": [
+        10,
+        0,
+        5,
+        8
+       ],
+       "title": {
+        "en": "Over budget",
+        "pl": "Ponad budżet",
+        "de": "Über Budget",
+        "es": "Pasados de horas",
+        "it": "Oltre il budget"
+       },
+       "text": {
+        "en": "Open projects with too many hours",
+        "pl": "Otwarte projekty z nadmiarem godzin",
+        "de": "Offene Projekte mit zu vielen Stunden",
+        "es": "Proyectos abiertos con demasiadas horas",
+        "it": "Progetti aperti con troppe ore"
+       },
+       "table": "projects",
+       "where": [
+        [
+         "open_one",
+         "equal",
+         1
+        ],
+        [
+         "over_one",
+         "equal",
+         1
+        ]
+       ],
+       "good": "zero"
+      },
+      {
+       "w": "stat",
+       "at": [
+        15,
+        0,
+        5,
+        8
+       ],
+       "title": {
+        "en": "Drafts with the client",
+        "pl": "Szkice u klienta",
+        "de": "Entwürfe beim Kunden",
+        "es": "Borradores con el cliente",
+        "it": "Bozze dal cliente"
+       },
+       "text": {
+        "en": "We wait for an answer",
+        "pl": "Czekamy na odpowiedź",
+        "de": "Wir warten auf Antwort",
+        "es": "Esperamos respuesta",
+        "it": "Aspettiamo una risposta"
+       },
+       "table": "drafts",
+       "where": [
+        [
+         "status",
+         "equal",
+         "sent"
+        ]
+       ]
+      },
+      {
+       "w": "stat",
+       "at": [
+        20,
+        0,
+        4,
+        8
+       ],
+       "title": {
+        "en": "Away today",
+        "pl": "Dziś nieobecni",
+        "de": "Heute weg",
+        "es": "Fuera hoy",
+        "it": "Assenti oggi"
+       },
+       "text": {
+        "en": "Team",
+        "pl": "Zespół",
+        "de": "Team",
+        "es": "Equipo",
+        "it": "Team"
+       },
+       "table": "absences",
+       "where": [
+        [
+         "away_one",
+         "equal",
+         1
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "title": {
+      "en": "Who does what",
+      "pl": "Kto co robi",
+      "de": "Wer macht was",
+      "es": "Quién hace qué",
+      "it": "Chi fa cosa"
+     },
+     "icon": "Users",
+     "widgets": [
+      {
+       "w": "scheduler",
+       "table": "tasks",
+       "resource": "person",
+       "rows_where": [
+        [
+         "role",
+         "not_equal",
+         "office"
+        ]
+       ],
+       "start": "start",
+       "end": "due",
+       "shows": "name",
+       "scale": "week",
+       "color": "kind",
+       "edit": true,
+       "phone": "list",
+       "at": [
+        0,
+        0,
+        15,
+        42
+       ]
+      },
+      {
+       "w": "alerts",
+       "at": [
+        15,
+        0,
+        9,
+        34
+       ],
+       "title": {
+        "en": "Needs attention",
+        "pl": "Wymaga uwagi",
+        "de": "Braucht Aufmerksamkeit",
+        "es": "Requiere atención",
+        "it": "Da controllare"
+       },
+       "rules": [
+        {
+         "label": {
+          "en": "Projects past the promised date",
+          "pl": "Projekty po obiecanym terminie",
+          "de": "Projekte über dem zugesagten Tag",
+          "es": "Proyectos pasados de fecha",
+          "it": "Progetti oltre il termine"
+         },
+         "quiet": {
+          "en": "Every project is on time",
+          "pl": "Każdy projekt w terminie",
+          "de": "Jedes Projekt liegt im Plan",
+          "es": "Todos los proyectos a tiempo",
+          "it": "Ogni progetto è in tempo"
+         },
+         "table": "projects",
+         "where": [
+          [
+           "late_one",
+           "equal",
+           1
+          ]
+         ],
+         "severity": "red"
+        },
+        {
+         "label": {
+          "en": "Projects over budget",
+          "pl": "Projekty ponad budżet",
+          "de": "Projekte über Budget",
+          "es": "Proyectos pasados de horas",
+          "it": "Progetti oltre il budget"
+         },
+         "quiet": {
+          "en": "No project is over budget",
+          "pl": "Żaden projekt nie przekroczył budżetu",
+          "de": "Kein Projekt ist über Budget",
+          "es": "Ningún proyecto pasado de horas",
+          "it": "Nessun progetto oltre il budget"
+         },
+         "table": "projects",
+         "where": [
+          [
+           "open_one",
+           "equal",
+           1
+          ],
+          [
+           "over_one",
+           "equal",
+           1
+          ]
+         ],
+         "severity": "red"
+        },
+        {
+         "label": {
+          "en": "Budget nearly used up",
+          "pl": "Budżet prawie wykorzystany",
+          "de": "Budget fast verbraucht",
+          "es": "Presupuesto casi agotado",
+          "it": "Budget quasi esaurito"
+         },
+         "quiet": {
+          "en": "Every budget has room",
+          "pl": "Każdy budżet ma zapas",
+          "de": "Jedes Budget hat Luft",
+          "es": "Todos con margen",
+          "it": "Ogni budget ha margine"
+         },
+         "table": "projects",
+         "where": [
+          [
+           "open_one",
+           "equal",
+           1
+          ],
+          [
+           "over_one",
+           "equal",
+           0
+          ],
+          [
+           "used",
+           "higher_than_or_equal",
+           85
+          ]
+         ]
+        },
+        {
+         "label": {
+          "en": "Late tasks",
+          "pl": "Spóźnione zadania",
+          "de": "Verspätete Aufgaben",
+          "es": "Tareas con retraso",
+          "it": "Attività in ritardo"
+         },
+         "quiet": {
+          "en": "No task is late",
+          "pl": "Żadne zadanie nie jest spóźnione",
+          "de": "Keine Aufgabe ist verspätet",
+          "es": "Ninguna tarea con retraso",
+          "it": "Nessuna attività in ritardo"
+         },
+         "table": "tasks",
+         "where": [
+          [
+           "late_one",
+           "equal",
+           1
+          ]
+         ]
+        },
+        {
+         "label": {
+          "en": "Drafts waiting too long",
+          "pl": "Szkice bez odpowiedzi w terminie",
+          "de": "Entwürfe ohne rechtzeitige Antwort",
+          "es": "Borradores sin respuesta a tiempo",
+          "it": "Bozze senza risposta in tempo"
+         },
+         "quiet": {
+          "en": "Clients answer on time",
+          "pl": "Klienci odpowiadają na czas",
+          "de": "Kunden antworten rechtzeitig",
+          "es": "Los clientes responden a tiempo",
+          "it": "I clienti rispondono in tempo"
+         },
+         "table": "drafts",
+         "where": [
+          [
+           "late_one",
+           "equal",
+           1
+          ]
+         ]
+        },
+        {
+         "label": {
+          "en": "Tasks without a person",
+          "pl": "Zadania bez osoby",
+          "de": "Aufgaben ohne Person",
+          "es": "Tareas sin persona",
+          "it": "Attività senza persona"
+         },
+         "quiet": {
+          "en": "Every task has a person",
+          "pl": "Każde zadanie ma osobę",
+          "de": "Jede Aufgabe hat eine Person",
+          "es": "Cada tarea tiene persona",
+          "it": "Ogni attività ha una persona"
+         },
+         "table": "tasks",
+         "where": [
+          [
+           "nobody_one",
+           "equal",
+           1
+          ]
+         ]
+        },
+        {
+         "label": {
+          "en": "Enquiries to answer",
+          "pl": "Zapytania do odpowiedzi",
+          "de": "Anfragen zu beantworten",
+          "es": "Consultas por responder",
+          "it": "Richieste a cui rispondere"
+         },
+         "quiet": {
+          "en": "Nobody is waiting for us",
+          "pl": "Nikt na nas nie czeka",
+          "de": "Niemand wartet auf uns",
+          "es": "Nadie nos espera",
+          "it": "Nessuno ci aspetta"
+         },
+         "table": "enquiries",
+         "where": [
+          [
+           "open_one",
+           "equal",
+           1
+          ],
+          [
+           "next_on",
+           "date_is_on_or_before",
+           "today"
+          ]
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "title": {
+      "en": "Projects in work",
+      "pl": "Projekty w pracy",
+      "de": "Projekte in Arbeit",
+      "es": "Proyectos en curso",
+      "it": "Progetti in lavorazione"
+     },
+     "icon": "FolderKanban",
+     "widgets": [
+      {
+       "w": "data",
+       "at": [
+        0,
+        0,
+        24,
+        40
+       ],
+       "table": "projects",
+       "views": [
+        {
+         "as": "gallery",
+         "main": "name",
+         "more": [
+          "step",
+          "end",
+          "progress",
+          "budget_state"
+         ],
+         "photo": "photo",
+         "fit": "cover",
+         "size": "M",
+         "sort": [
+          "end"
+         ]
+        }
+       ],
+       "where": [
+        {
+         "any": [
+          [
+           "status",
+           "equal",
+           "running"
+          ],
+          [
+           "status",
+           "equal",
+           "client"
+          ]
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "key": "week_plan",
+   "menu": "day",
+   "icon": "CalendarDays",
+   "label": {
+    "en": "Week plan",
+    "pl": "Plan tygodnia",
+    "de": "Wochenplan",
+    "es": "Plan semanal",
+    "it": "Piano settimanale"
+   },
+   "sections": [
+    {
+     "title": {
+      "en": "Week plan",
+      "pl": "Plan tygodnia",
+      "de": "Wochenplan",
+      "es": "Plan semanal",
+      "it": "Piano settimanale"
+     },
+     "icon": "CalendarDays",
+     "text": {
+      "en": "One line per person, with the planned hours against a 35-hour week. Drag a task to another day or another person.",
+      "pl": "Jedna osoba, jeden wiersz, z planem godzin wobec 35 w tygodniu. Przeciągnij zadanie na inny dzień albo do innej osoby.",
+      "de": "Eine Person, eine Zeile, mit den geplanten Stunden von 35 pro Woche. Eine Aufgabe auf einen anderen Tag oder eine andere Person ziehen.",
+      "es": "Una persona, una línea, con las horas previstas sobre 35 por semana. Arrastra una tarea a otro día u otra persona.",
+      "it": "Una persona, una riga, con le ore previste su 35 a settimana. Trascina un’attività su un altro giorno o un’altra persona."
+     },
+     "widgets": [
+      {
+       "w": "data",
+       "at": [
+        0,
+        0,
+        24,
+        54
+       ],
+       "table": "tasks",
+       "views": [
+        {
+         "resource": "person",
+         "rows_where": [
+          [
+           "role",
+           "not_equal",
+           "office"
+          ]
+         ],
+         "start": "start",
+         "end": "due",
+         "shows": "name",
+         "scale": "week",
+         "color": "kind",
+         "edit": true,
+         "phone": "list",
+         "as": "scheduler",
+         "load": [
+          "estimate",
+          35
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "title": {
+      "en": "Tasks without a person",
+      "pl": "Zadania bez osoby",
+      "de": "Aufgaben ohne Person",
+      "es": "Tareas sin persona",
+      "it": "Attività senza persona"
+     },
+     "icon": "UserX",
+     "widgets": [
+      {
+       "w": "data",
+       "at": [
+        0,
+        0,
+        24,
+        16
+       ],
+       "table": "tasks",
+       "views": [
+        {
+         "as": "table",
+         "cols": [
+          "name",
+          "project",
+          "due",
+          "estimate",
+          "person"
+         ],
+         "widths": {
+          "name": 330,
+          "project": 290,
+          "due": 110,
+          "estimate": 130,
+          "person": 170
+         },
+         "sort": [
+          "due"
+         ]
+        }
+       ],
+       "where": [
+        [
+         "nobody_one",
+         "equal",
+         1
+        ]
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "key": "meetings",
+   "menu": "day",
+   "icon": "Handshake",
+   "label": {
+    "en": "Meetings",
+    "pl": "Spotkania",
+    "de": "Termine",
+    "es": "Reuniones",
+    "it": "Riunioni"
+   },
+   "sections": [
+    {
+     "widgets": [
+      {
+       "w": "data",
+       "at": [
+        0,
+        0,
+        24,
+        66
+       ],
+       "table": "meetings",
+       "views": [
+        {
+         "as": "calendar",
+         "name": {
+          "en": "Calendar",
+          "pl": "Kalendarz",
+          "de": "Kalender",
+          "es": "Calendario",
+          "it": "Calendario"
+         },
+         "start": "start",
+         "end": "end",
+         "shows": "name",
+         "color": "place",
+         "scale": "week",
+         "hours": [
+          8,
+          18
+         ],
+         "weekend": "show",
+         "add": true
+        },
+        {
+         "as": "table",
+         "name": {
+          "en": "Table",
+          "pl": "Tabela",
+          "de": "Tabelle",
+          "es": "Tabla",
+          "it": "Tabella"
+         },
+         "cols": [
+          "name",
+          "start",
+          "end",
+          "place",
+          "people",
+          "project"
+         ],
+         "widths": {
+          "name": 300,
+          "start": 150,
+          "end": 150,
+          "place": 130,
+          "people": 300,
+          "project": 260
+         },
+         "sort": [
+          "-start"
+         ],
+         "tabs": [
+          {
+           "id": "mine",
+           "label": {
+            "en": "Mine",
+            "pl": "Moje",
+            "de": "Meine",
+            "es": "Míos",
+            "it": "Miei"
+           },
+           "icon": "User",
+           "where": [
+            [
+             "people",
+             "me"
+            ]
+           ]
+          },
+          {
+           "id": "next",
+           "label": {
+            "en": "Coming up",
+            "pl": "Najbliższe",
+            "de": "Demnächst",
+            "es": "Próximas",
+            "it": "Prossime"
+           },
+           "icon": "CalendarDays",
+           "where": [
+            [
+             "start",
+             "date_is_on_or_after",
+             "today"
+            ]
+           ]
+          }
+         ],
+         "opens": "next"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "key": "projects",
+   "menu": "work",
+   "icon": "FolderKanban",
+   "label": {
+    "en": "Projects",
+    "pl": "Projekty",
+    "de": "Projekte",
+    "es": "Proyectos",
+    "it": "Progetti"
+   },
+   "sections": [
+    {
+     "widgets": [
+      {
+       "w": "data",
+       "at": [
+        0,
+        0,
+        24,
+        68
+       ],
+       "table": "projects",
+       "views": [
+        {
+         "as": "kanban",
+         "name": {
+          "en": "Board",
+          "pl": "Tablica",
+          "de": "Board",
+          "es": "Tablero",
+          "it": "Bacheca"
+         },
+         "main": "name",
+         "more": [
+          "end",
+          "budget_state"
+         ],
+         "photo": "photo",
+         "stack": "status",
+         "hide": [
+          "done"
+         ],
+         "sort": [
+          "end"
+         ],
+         "tabs": [
+          {
+           "id": "late",
+           "label": {
+            "en": "Late",
+            "pl": "Spóźnione",
+            "de": "Verspätet",
+            "es": "Con retraso",
+            "it": "In ritardo"
+           },
+           "icon": "TriangleAlert",
+           "where": [
+            [
+             "late_one",
+             "equal",
+             1
+            ]
+           ]
+          },
+          {
+           "id": "mine",
+           "label": {
+            "en": "Mine",
+            "pl": "Moje",
+            "de": "Meine",
+            "es": "Míos",
+            "it": "Miei"
+           },
+           "icon": "User",
+           "where": [
+            [
+             "lead",
+             "me"
+            ]
+           ]
+          }
+         ]
+        },
+        {
+         "as": "gallery",
+         "name": {
+          "en": "Pictures",
+          "pl": "Obrazki",
+          "de": "Bilder",
+          "es": "Imágenes",
+          "it": "Immagini"
+         },
+         "main": "name",
+         "more": [
+          "status",
+          "end",
+          "lead"
+         ],
+         "photo": "photo",
+         "fit": "cover",
+         "size": "L",
+         "sort": [
+          "-end"
+         ],
+         "tabs": [
+          {
+           "id": "open",
+           "label": {
+            "en": "Open",
+            "pl": "Otwarte",
+            "de": "Offen",
+            "es": "Abiertos",
+            "it": "Aperti"
+           },
+           "icon": "FolderKanban",
+           "where": [
+            [
+             "open_one",
+             "equal",
+             1
+            ]
+           ]
+          },
+          {
+           "id": "done",
+           "label": {
+            "en": "Finished",
+            "pl": "Zakończone",
+            "de": "Fertig",
+            "es": "Terminado",
+            "it": "Finito"
+           },
+           "icon": "Check",
+           "where": [
+            [
+             "done_one",
+             "equal",
+             1
+            ]
+           ]
+          }
+         ],
+         "opens": "open"
+        },
+        {
+         "as": "table",
+         "name": {
+          "en": "Table",
+          "pl": "Tabela",
+          "de": "Tabelle",
+          "es": "Tabla",
+          "it": "Tabella"
+         },
+         "cols": [
+          "name",
+          "photo",
+          "status",
+          "step",
+          "progress",
+          "used",
+          "lead",
+          "start",
+          "end",
+          "late_days",
+          "client"
+         ],
+         "widths": {
+          "name": 290,
+          "photo": 70,
+          "status": 125,
+          "step": 175,
+          "progress": 100,
+          "used": 130,
+          "lead": 160,
+          "start": 110,
+          "end": 125,
+          "late_days": 110,
+          "client": 180
+         },
+         "sort": [
+          "-end"
+         ],
+         "tabs": [
+          {
+           "id": "open",
+           "label": {
+            "en": "Open",
+            "pl": "Otwarte",
+            "de": "Offen",
+            "es": "Abiertos",
+            "it": "Aperti"
+           },
+           "icon": "FolderKanban",
+           "where": [
+            [
+             "open_one",
+             "equal",
+             1
+            ]
+           ]
+          },
+          {
+           "id": "late",
+           "label": {
+            "en": "Late",
+            "pl": "Spóźnione",
+            "de": "Verspätet",
+            "es": "Con retraso",
+            "it": "In ritardo"
+           },
+           "icon": "TriangleAlert",
+           "where": [
+            [
+             "late_one",
+             "equal",
+             1
+            ]
+           ]
+          },
+          {
+           "id": "done",
+           "label": {
+            "en": "Finished",
+            "pl": "Zakończone",
+            "de": "Fertig",
+            "es": "Terminado",
+            "it": "Finito"
+           },
+           "icon": "Check",
+           "where": [
+            [
+             "done_one",
+             "equal",
+             1
+            ]
+           ]
+          }
+         ],
+         "opens": "open"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "key": "plan",
+   "menu": "work",
+   "icon": "ChartGantt",
+   "label": {
+    "en": "Schedule",
+    "pl": "Harmonogram",
+    "de": "Zeitplan",
+    "es": "Cronograma",
+    "it": "Programma"
+   },
+   "sections": [
+    {
+     "widgets": [
+      {
+       "w": "data",
+       "at": [
+        0,
+        0,
+        24,
+        72
+       ],
+       "table": "tasks",
+       "views": [
+        {
+         "as": "timeline",
+         "name": {
+          "en": "Schedule",
+          "pl": "Harmonogram",
+          "de": "Zeitplan",
+          "es": "Cronograma",
+          "it": "Programma"
+         },
+         "start": "start",
+         "end": "due",
+         "shows": "name",
+         "resource": "project",
+         "color": "kind",
+         "scale": "week",
+         "sort": [
+          "start"
+         ]
+        },
+        {
+         "as": "calendar",
+         "name": {
+          "en": "Calendar",
+          "pl": "Kalendarz",
+          "de": "Kalender",
+          "es": "Calendario",
+          "it": "Calendario"
+         },
+         "start": "start",
+         "end": "due",
+         "shows": "name",
+         "color": "kind",
+         "weekend": "show"
+        }
+       ],
+       "where": [
+        {
+         "any": [
+          [
+           "open_one",
+           "equal",
+           1
+          ],
+          [
+           "due",
+           "date_is_on_or_after",
+           "days_ago::30"
+          ]
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "key": "tasks",
+   "menu": "work",
+   "icon": "SquareCheckBig",
+   "label": {
+    "en": "Tasks",
+    "pl": "Zadania",
+    "de": "Aufgaben",
+    "es": "Tareas",
+    "it": "Attività"
+   },
+   "sections": [
+    {
+     "widgets": [
+      {
+       "w": "data",
+       "at": [
+        0,
+        0,
+        24,
+        68
+       ],
+       "table": "tasks",
+       "views": [
+        {
+         "as": "kanban",
+         "name": {
+          "en": "Board",
+          "pl": "Tablica",
+          "de": "Board",
+          "es": "Tablero",
+          "it": "Bacheca"
+         },
+         "main": "name",
+         "more": [
+          "due",
+          "person"
+         ],
+         "stack": "status",
+         "hide": [
+          "done"
+         ],
+         "sort": [
+          "due"
+         ],
+         "actions": [
+          {
+           "label": {
+            "en": "Start",
+            "pl": "Zacznij",
+            "de": "Beginnen",
+            "es": "Empezar",
+            "it": "Inizia"
+           },
+           "icon": "Play",
+           "set": {
+            "status": "doing"
+           }
+          },
+          {
+           "label": {
+            "en": "Finished",
+            "pl": "Zakończ",
+            "de": "Fertig",
+            "es": "Terminado",
+            "it": "Finito"
+           },
+           "icon": "Check",
+           "set": {
+            "status": "done"
+           }
+          }
+         ],
+         "tabs": [
+          {
+           "id": "mine",
+           "label": {
+            "en": "Mine",
+            "pl": "Moje",
+            "de": "Meine",
+            "es": "Míos",
+            "it": "Miei"
+           },
+           "icon": "User",
+           "where": [
+            [
+             "person",
+             "me"
+            ]
+           ]
+          },
+          {
+           "id": "late",
+           "label": {
+            "en": "Late",
+            "pl": "Spóźnione",
+            "de": "Verspätet",
+            "es": "Con retraso",
+            "it": "In ritardo"
+           },
+           "icon": "TriangleAlert",
+           "where": [
+            [
+             "late_one",
+             "equal",
+             1
+            ]
+           ]
+          },
+          {
+           "id": "urgent",
+           "label": {
+            "en": "Urgent",
+            "pl": "Pilne",
+            "de": "Dringend",
+            "es": "Urgentes",
+            "it": "Urgenti"
+           },
+           "icon": "Flame",
+           "where": [
+            [
+             "urgent",
+             "boolean",
+             true
+            ]
+           ]
+          }
+         ]
+        },
+        {
+         "as": "table",
+         "name": {
+          "en": "Table",
+          "pl": "Tabela",
+          "de": "Tabelle",
+          "es": "Tabla",
+          "it": "Tabella"
+         },
+         "cols": [
+          "name",
+          "status",
+          "when",
+          "person",
+          "start",
+          "due",
+          "estimate",
+          "hours",
+          "over"
+         ],
+         "widths": {
+          "name": 330,
+          "status": 120,
+          "when": 115,
+          "person": 160,
+          "start": 110,
+          "due": 110,
+          "estimate": 130,
+          "hours": 130,
+          "over": 150
+         },
+         "group": "project",
+         "sort": [
+          "start"
+         ],
+         "selected": [
+          {
+           "label": {
+            "en": "Finished",
+            "pl": "Zakończ",
+            "de": "Fertig",
+            "es": "Terminado",
+            "it": "Finito"
+           },
+           "icon": "Check",
+           "color": "green",
+           "set": {
+            "status": "done"
+           }
+          }
+         ],
+         "tabs": [
+          {
+           "id": "open",
+           "label": {
+            "en": "Open",
+            "pl": "Otwarte",
+            "de": "Offen",
+            "es": "Abiertos",
+            "it": "Aperti"
+           },
+           "icon": "SquareCheckBig",
+           "where": [
+            [
+             "open_one",
+             "equal",
+             1
+            ]
+           ]
+          },
+          {
+           "id": "mine",
+           "label": {
+            "en": "Mine",
+            "pl": "Moje",
+            "de": "Meine",
+            "es": "Míos",
+            "it": "Miei"
+           },
+           "icon": "User",
+           "where": [
+            [
+             "person",
+             "me"
+            ]
+           ]
+          }
+         ],
+         "opens": "open"
+        }
+       ],
+       "where": [
+        {
+         "any": [
+          [
+           "open_one",
+           "equal",
+           1
+          ],
+          [
+           "due",
+           "date_is_on_or_after",
+           "days_ago::30"
+          ]
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "key": "drafts",
+   "menu": "work",
+   "icon": "PencilRuler",
+   "label": {
+    "en": "Drafts",
+    "pl": "Szkice",
+    "de": "Entwürfe",
+    "es": "Borradores",
+    "it": "Bozze"
+   },
+   "sections": [
+    {
+     "title": {
+      "en": "The client is looking at these",
+      "pl": "Te ogląda klient",
+      "de": "Diese prüft der Kunde",
+      "es": "El cliente los está viendo",
+      "it": "Il cliente le sta guardando"
+     },
+     "icon": "Eye",
+     "text": {
+      "en": "Every version is kept, so nobody has to ask which one was approved.",
+      "pl": "Każda wersja zostaje, więc nikt nie pyta, którą przyjęto.",
+      "de": "Jede Version bleibt erhalten, niemand muss fragen, welche freigegeben wurde.",
+      "es": "Se guarda cada versión: nadie tiene que preguntar cuál se aprobó.",
+      "it": "Ogni versione resta: nessuno deve chiedere quale è stata approvata."
+     },
+     "widgets": [
+      {
+       "w": "data",
+       "at": [
+        0,
+        0,
+        24,
+        46
+       ],
+       "table": "drafts",
+       "views": [
+        {
+         "as": "gallery",
+         "main": "name",
+         "more": [
+          "project",
+          "person",
+          "due"
+         ],
+         "photo": "photo",
+         "fit": "cover",
+         "size": "L",
+         "sort": [
+          "sent_on"
+         ],
+         "actions": [
+          {
+           "label": {
+            "en": "Approved",
+            "pl": "Przyjęty",
+            "de": "Freigegeben",
+            "es": "Aprobado",
+            "it": "Approvata"
+           },
+           "icon": "Check",
+           "set": {
+            "status": "approved"
+           }
+          },
+          {
+           "label": {
+            "en": "Change it",
+            "pl": "Do poprawy",
+            "de": "Ändern",
+            "es": "Cambiar",
+            "it": "Da modificare"
+           },
+           "icon": "PencilLine",
+           "set": {
+            "status": "changes"
+           }
+          }
+         ]
+        }
+       ],
+       "where": [
+        [
+         "status",
+         "equal",
+         "sent"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "title": {
+      "en": "All drafts",
+      "pl": "Wszystkie szkice",
+      "de": "Alle Entwürfe",
+      "es": "Todos los borradores",
+      "it": "Tutte le bozze"
+     },
+     "icon": "PencilRuler",
+     "widgets": [
+      {
+       "w": "data",
+       "at": [
+        0,
+        0,
+        24,
+        48
+       ],
+       "table": "drafts",
+       "views": [
+        {
+         "as": "table",
+         "cols": [
+          "name",
+          "photo",
+          "version",
+          "status",
+          "sent_on",
+          "due",
+          "answered_on",
+          "person"
+         ],
+         "widths": {
+          "name": 330,
+          "photo": 80,
+          "version": 90,
+          "status": 160,
+          "sent_on": 115,
+          "due": 125,
+          "answered_on": 120,
+          "person": 160
+         },
+         "sort": [
+          "-sent_on"
+         ],
+         "tabs": [
+          {
+           "id": "change",
+           "label": {
+            "en": "To be changed",
+            "pl": "Do poprawy",
+            "de": "Zu ändern",
+            "es": "Por cambiar",
+            "it": "Da modificare"
+           },
+           "icon": "PencilLine",
+           "where": [
+            [
+             "status",
+             "equal",
+             "changes"
+            ]
+           ]
+          },
+          {
+           "id": "mine",
+           "label": {
+            "en": "Mine",
+            "pl": "Moje",
+            "de": "Meine",
+            "es": "Míos",
+            "it": "Miei"
+           },
+           "icon": "User",
+           "where": [
+            [
+             "person",
+             "me"
+            ]
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "key": "extras",
+   "menu": "work",
+   "icon": "CirclePlus",
+   "label": {
+    "en": "Extra wishes",
+    "pl": "Dodatkowe życzenia",
+    "de": "Zusatzwünsche",
+    "es": "Peticiones extra",
+    "it": "Richieste extra"
+   },
+   "sections": [
+    {
+     "title": {
+      "en": "The client decides",
+      "pl": "Klient decyduje",
+      "de": "Der Kunde entscheidet",
+      "es": "Decide el cliente",
+      "it": "Decide il cliente"
+     },
+     "icon": "MessageCircleQuestion",
+     "text": {
+      "en": "What the client agrees to is added to the hours and to the price of the project at once.",
+      "pl": "To, na co klient się zgodzi, od razu dolicza się do godzin i ceny projektu.",
+      "de": "Was der Kunde zusagt, kommt sofort zu den Stunden und zum Preis des Projekts.",
+      "es": "Lo que el cliente acepta se suma al momento a las horas y al precio del proyecto.",
+      "it": "Ciò che il cliente accetta si aggiunge subito alle ore e al prezzo del progetto."
+     },
+     "widgets": [
+      {
+       "w": "data",
+       "at": [
+        0,
+        0,
+        24,
+        29
+       ],
+       "table": "extras",
+       "views": [
+        {
+         "as": "list",
+         "main": "name",
+         "more": [
+          "hours",
+          "price",
+          "asked_on",
+          "waits"
+         ],
+         "sort": [
+          "asked_on"
+         ],
+         "height": 400,
+         "actions": [
+          {
+           "label": {
+            "en": "Client agrees",
+            "pl": "Klient się zgadza",
+            "de": "Kunde stimmt zu",
+            "es": "El cliente acepta",
+            "it": "Il cliente accetta"
+           },
+           "icon": "Check",
+           "set": {
+            "status": "approved"
+           }
+          },
+          {
+           "label": {
+            "en": "Not wanted",
+            "pl": "Rezygnuje",
+            "de": "Nicht gewünscht",
+            "es": "No lo quiere",
+            "it": "Non lo vuole"
+           },
+           "icon": "X",
+           "set": {
+            "status": "refused"
+           }
+          }
+         ]
+        }
+       ],
+       "where": [
+        [
+         "status",
+         "equal",
+         "asked"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "title": {
+      "en": "All extra wishes",
+      "pl": "Wszystkie życzenia",
+      "de": "Alle Zusatzwünsche",
+      "es": "Todas las peticiones",
+      "it": "Tutte le richieste"
+     },
+     "icon": "CirclePlus",
+     "widgets": [
+      {
+       "w": "data",
+       "at": [
+        0,
+        0,
+        24,
+        44
+       ],
+       "table": "extras",
+       "views": [
+        {
+         "as": "table",
+         "cols": [
+          "name",
+          "project",
+          "hours",
+          "price",
+          "status",
+          "asked_on",
+          "answered_on"
+         ],
+         "widths": {
+          "name": 330,
+          "project": 290,
+          "hours": 90,
+          "price": 100,
+          "status": 140,
+          "asked_on": 115,
+          "answered_on": 120
+         },
+         "sort": [
+          "-asked_on"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "key": "hours",
+   "menu": "work",
+   "icon": "Clock",
+   "label": {
+    "en": "Hours",
+    "pl": "Godziny",
+    "de": "Stunden",
+    "es": "Horas",
+    "it": "Ore"
+   },
+   "sections": [
+    {
+     "title": {
+      "en": "Last 14 days",
+      "pl": "Ostatnie 14 dni",
+      "de": "Letzte 14 Tage",
+      "es": "Últimos 14 días",
+      "it": "Ultimi 14 giorni"
+     },
+     "icon": "Clock",
+     "widgets": [
+      {
+       "w": "pivot",
+       "at": [
+        0,
+        0,
+        12,
+        27
+       ],
+       "table": "times",
+       "title": {
+        "en": "Hours by person",
+        "pl": "Godziny według osób",
+        "de": "Stunden nach Person",
+        "es": "Horas por persona",
+        "it": "Ore per persona"
+       },
+       "rows": "person",
+       "where": [
+        [
+         "start",
+         "date_is_on_or_after",
+         "days_ago::14"
+        ]
+       ],
+       "metrics": [
+        {
+         "label": {
+          "en": "Entries",
+          "pl": "Wpisy",
+          "de": "Einträge",
+          "es": "Anotaciones",
+          "it": "Voci"
+         }
+        },
+        {
+         "label": {
+          "en": "Hours",
+          "pl": "Godziny",
+          "de": "Stunden",
+          "es": "Horas",
+          "it": "Ore"
+         },
+         "agg": [
+          "sum",
+          "hours"
+         ]
+        }
+       ]
+      },
+      {
+       "w": "chart",
+       "at": [
+        12,
+        0,
+        12,
+        27
+       ],
+       "table": "times",
+       "kind": "bar",
+       "title": {
+        "en": "Hours by day",
+        "pl": "Godziny według dni",
+        "de": "Stunden nach Tag",
+        "es": "Horas por día",
+        "it": "Ore per giorno"
+       },
+       "x": "start",
+       "bucket": "day",
+       "y": [
+        "sum",
+        "hours"
+       ],
+       "where": [
+        [
+         "start",
+         "date_is_on_or_after",
+         "days_ago::14"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "widgets": [
+      {
+       "w": "data",
+       "at": [
+        0,
+        0,
+        24,
+        62
+       ],
+       "table": "times",
+       "views": [
+        {
+         "as": "table",
+         "name": {
+          "en": "Table",
+          "pl": "Tabela",
+          "de": "Tabelle",
+          "es": "Tabla",
+          "it": "Tabella"
+         },
+         "cols": [
+          "name",
+          "task",
+          "person",
+          "start",
+          "end",
+          "hours"
+         ],
+         "widths": {
+          "name": 270,
+          "task": 360,
+          "person": 170,
+          "start": 150,
+          "end": 150,
+          "hours": 95
+         },
+         "sort": [
+          "-start"
+         ],
+         "print": {
+          "en": "Hours",
+          "pl": "Godziny",
+          "de": "Stunden",
+          "es": "Horas",
+          "it": "Ore"
+         },
+         "paper": "landscape",
+         "tabs": [
+          {
+           "id": "mine",
+           "label": {
+            "en": "Mine",
+            "pl": "Moje",
+            "de": "Meine",
+            "es": "Míos",
+            "it": "Miei"
+           },
+           "icon": "User",
+           "where": [
+            [
+             "person",
+             "me"
+            ]
+           ]
+          }
+         ]
+        },
+        {
+         "as": "calendar",
+         "name": {
+          "en": "Calendar",
+          "pl": "Kalendarz",
+          "de": "Kalender",
+          "es": "Calendario",
+          "it": "Calendario"
+         },
+         "start": "start",
+         "end": "end",
+         "shows": "task",
+         "color": null,
+         "scale": "week",
+         "hours": [
+          7,
+          18
+         ],
+         "weekend": "show"
+        }
+       ],
+       "where": [
+        [
+         "start",
+         "date_is_on_or_after",
+         "days_ago::45"
+        ]
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "key": "budget",
+   "menu": "work",
+   "icon": "Gauge",
+   "label": {
+    "en": "Budget and hours",
+    "pl": "Budżet i godziny",
+    "de": "Budget und Stunden",
+    "es": "Presupuesto y horas",
+    "it": "Budget e ore"
+   },
+   "sections": [
+    {
+     "title": {
+      "en": "Open projects: hours against budget",
+      "pl": "Otwarte projekty: godziny wobec budżetu",
+      "de": "Offene Projekte: Stunden gegen Budget",
+      "es": "Proyectos abiertos: horas frente a presupuesto",
+      "it": "Progetti aperti: ore rispetto al budget"
+     },
+     "icon": "Gauge",
+     "text": {
+      "en": "Compare the budget used with the progress: a project that has used 80% of its hours but is only half done needs a talk with the client.",
+      "pl": "Porównaj wykorzystany budżet z postępem: projekt z 80% budżetu i 50% postępu wymaga rozmowy z klientem.",
+      "de": "Budget und Fortschritt vergleichen: 80% verbraucht und 50% fertig heißt, mit dem Kunden zu sprechen.",
+      "es": "Compara el presupuesto usado con el avance: un 80% gastado y un 50% hecho pide hablar con el cliente.",
+      "it": "Confronta il budget usato con l’avanzamento: 80% usato e 50% fatto significa parlare con il cliente."
+     },
+     "widgets": [
+      {
+       "w": "data",
+       "at": [
+        0,
+        0,
+        24,
+        44
+       ],
+       "table": "projects",
+       "views": [
+        {
+         "as": "table",
+         "cols": [
+          "name",
+          "budget_state",
+          "used",
+          "progress",
+          "budget_all",
+          "hours",
+          "hours_left",
+          "extra_hours",
+          "lead"
+         ],
+         "widths": {
+          "name": 290,
+          "budget_state": 150,
+          "used": 130,
+          "progress": 100,
+          "budget_all": 135,
+          "hours": 130,
+          "hours_left": 115,
+          "extra_hours": 170,
+          "lead": 160
+         },
+         "sort": [
+          "-used"
+         ]
+        }
+       ],
+       "where": [
+        [
+         "open_one",
+         "equal",
+         1
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "title": {
+      "en": "Tasks that took longer",
+      "pl": "Zadania, które trwały dłużej",
+      "de": "Aufgaben, die länger dauerten",
+      "es": "Tareas que llevaron más tiempo",
+      "it": "Attività durate più del previsto"
+     },
+     "icon": "Timer",
+     "widgets": [
+      {
+       "w": "data",
+       "at": [
+        0,
+        0,
+        24,
+        40
+       ],
+       "table": "tasks",
+       "views": [
+        {
+         "as": "table",
+         "cols": [
+          "name",
+          "person",
+          "estimate",
+          "hours",
+          "over",
+          "due"
+         ],
+         "widths": {
+          "name": 330,
+          "person": 170,
+          "estimate": 130,
+          "hours": 130,
+          "over": 155,
+          "due": 110
+         },
+         "sort": [
+          "-over"
+         ]
+        }
+       ],
+       "where": [
+        [
+         "over",
+         "higher_than",
+         2
+        ],
+        [
+         "due",
+         "date_is_on_or_after",
+         "days_ago::60"
+        ]
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "key": "enquiries",
+   "menu": "sales",
+   "icon": "Inbox",
+   "label": {
+    "en": "Enquiries",
+    "pl": "Zapytania",
+    "de": "Anfragen",
+    "es": "Consultas",
+    "it": "Richieste"
+   },
+   "sections": [
+    {
+     "widgets": [
+      {
+       "w": "data",
+       "at": [
+        0,
+        0,
+        24,
+        62
+       ],
+       "table": "enquiries",
+       "views": [
+        {
+         "as": "kanban",
+         "name": {
+          "en": "Board",
+          "pl": "Tablica",
+          "de": "Board",
+          "es": "Tablero",
+          "it": "Bacheca"
+         },
+         "main": "name",
+         "more": [
+          "value",
+          "next_on"
+         ],
+         "stack": "stage",
+         "sort": [
+          "next_on"
+         ],
+         "tabs": [
+          {
+           "id": "mine",
+           "label": {
+            "en": "Mine",
+            "pl": "Moje",
+            "de": "Meine",
+            "es": "Míos",
+            "it": "Miei"
+           },
+           "icon": "User",
+           "where": [
+            [
+             "person",
+             "me"
+            ]
+           ]
+          },
+          {
+           "id": "late",
+           "label": {
+            "en": "Answer now",
+            "pl": "Odpowiedz teraz",
+            "de": "Jetzt antworten",
+            "es": "Responder ya",
+            "it": "Rispondere ora"
+           },
+           "icon": "TriangleAlert",
+           "where": [
+            [
+             "open_one",
+             "equal",
+             1
+            ],
+            [
+             "next_on",
+             "date_is_on_or_before",
+             "today"
+            ]
+           ]
+          }
+         ]
+        },
+        {
+         "as": "table",
+         "name": {
+          "en": "Table",
+          "pl": "Tabela",
+          "de": "Tabelle",
+          "es": "Tabla",
+          "it": "Tabella"
+         },
+         "cols": [
+          "name",
+          "stage",
+          "value",
+          "next_on",
+          "person",
+          "contact",
+          "phone",
+          "source",
+          "asked_on"
+         ],
+         "widths": {
+          "name": 290,
+          "stage": 140,
+          "value": 100,
+          "next_on": 130,
+          "person": 160,
+          "contact": 170,
+          "phone": 150,
+          "source": 140,
+          "asked_on": 115
+         },
+         "sort": [
+          "-asked_on"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "key": "clients",
+   "menu": "sales",
+   "icon": "Building2",
+   "label": {
+    "en": "Clients",
+    "pl": "Klienci",
+    "de": "Kunden",
+    "es": "Clientes",
+    "it": "Clienti"
+   },
+   "sections": [
+    {
+     "widgets": [
+      {
+       "w": "data",
+       "at": [
+        0,
+        0,
+        24,
+        64
+       ],
+       "table": "clients",
+       "views": [
+        {
+         "as": "gallery",
+         "name": {
+          "en": "Pictures",
+          "pl": "Obrazki",
+          "de": "Bilder",
+          "es": "Imágenes",
+          "it": "Immagini"
+         },
+         "main": "name",
+         "more": [
+          "kind",
+          "contact",
+          "phone"
+         ],
+         "photo": "photo",
+         "fit": "cover",
+         "size": "M",
+         "sort": [
+          "name"
+         ]
+        },
+        {
+         "as": "table",
+         "name": {
+          "en": "Table",
+          "pl": "Tabela",
+          "de": "Tabelle",
+          "es": "Tabla",
+          "it": "Tabella"
+         },
+         "cols": [
+          "name",
+          "kind",
+          "contact",
+          "phone",
+          "address",
+          "project_n",
+          "open_projects",
+          "sold",
+          "unpaid"
+         ],
+         "widths": {
+          "name": 230,
+          "kind": 140,
+          "contact": 170,
+          "phone": 150,
+          "address": 190,
+          "project_n": 140,
+          "open_projects": 130,
+          "sold": 130,
+          "unpaid": 150
+         },
+         "sort": [
+          "name"
+         ],
+         "tabs": [
+          {
+           "id": "open",
+           "label": {
+            "en": "With an open project",
+            "pl": "Z otwartym projektem",
+            "de": "Mit offenem Projekt",
+            "es": "Con proyecto abierto",
+            "it": "Con progetto aperto"
+           },
+           "icon": "FolderKanban",
+           "where": [
+            [
+             "open_projects",
+             "higher_than",
+             0
+            ]
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "key": "team",
+   "menu": "manage",
+   "icon": "Users",
+   "label": {
+    "en": "Team",
+    "pl": "Zespół",
+    "de": "Team",
+    "es": "Equipo",
+    "it": "Team"
+   },
+   "sections": [
+    {
+     "widgets": [
+      {
+       "w": "data",
+       "at": [
+        0,
+        0,
+        24,
+        52
+       ],
+       "table": "people",
+       "views": [
+        {
+         "as": "gallery",
+         "name": {
+          "en": "Pictures",
+          "pl": "Obrazki",
+          "de": "Bilder",
+          "es": "Imágenes",
+          "it": "Immagini"
+         },
+         "main": "name",
+         "more": [
+          "job",
+          "phone"
+         ],
+         "photo": "photo",
+         "fit": "cover",
+         "size": "M"
+        },
+        {
+         "as": "table",
+         "name": {
+          "en": "Table",
+          "pl": "Tabela",
+          "de": "Tabelle",
+          "es": "Tabla",
+          "it": "Tabella"
+         },
+         "cols": [
+          "name",
+          "role",
+          "job",
+          "phone",
+          "week",
+          "open_tasks",
+          "late_tasks",
+          "ahead"
+         ],
+         "widths": {
+          "name": 180,
+          "role": 130,
+          "job": 210,
+          "phone": 150,
+          "week": 130,
+          "open_tasks": 120,
+          "late_tasks": 130,
+          "ahead": 150
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "title": {
+      "en": "Days off",
+      "pl": "Nieobecności",
+      "de": "Abwesenheiten",
+      "es": "Ausencias",
+      "it": "Assenze"
+     },
+     "icon": "Palmtree",
+     "widgets": [
+      {
+       "w": "data",
+       "at": [
+        0,
+        0,
+        24,
+        40
+       ],
+       "table": "absences",
+       "views": [
+        {
+         "as": "table",
+         "name": {
+          "en": "Table",
+          "pl": "Tabela",
+          "de": "Tabelle",
+          "es": "Tabla",
+          "it": "Tabella"
+         },
+         "cols": [
+          "name",
+          "start",
+          "end",
+          "kind",
+          "status"
+         ],
+         "widths": {
+          "name": 260,
+          "start": 110,
+          "end": 110,
+          "kind": 120,
+          "status": 120
+         },
+         "sort": [
+          "-start"
+         ],
+         "selected": [
+          {
+           "label": {
+            "en": "Agree",
+            "pl": "Zgoda",
+            "de": "Genehmigen",
+            "es": "Aprobar",
+            "it": "Approva"
+           },
+           "icon": "Check",
+           "color": "green",
+           "set": {
+            "status": "agreed"
+           }
+          }
+         ],
+         "tabs": [
+          {
+           "id": "asked",
+           "label": {
+            "en": "Asked for",
+            "pl": "Wnioski",
+            "de": "Beantragt",
+            "es": "Solicitadas",
+            "it": "Richieste"
+           },
+           "icon": "MessageCircleQuestion",
+           "where": [
+            [
+             "status",
+             "equal",
+             "asked"
+            ]
+           ]
+          }
+         ]
+        },
+        {
+         "as": "timeline",
+         "name": {
+          "en": "Calendar",
+          "pl": "Kalendarz",
+          "de": "Kalender",
+          "es": "Calendario",
+          "it": "Calendario"
+         },
+         "start": "start",
+         "end": "end",
+         "shows": "name",
+         "resource": "person",
+         "color": "kind",
+         "scale": "month",
+         "sort": [
+          "start"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "key": "invoices",
+   "menu": "manage",
+   "icon": "Receipt",
+   "label": {
+    "en": "Invoices",
+    "pl": "Faktury",
+    "de": "Rechnungen",
+    "es": "Facturas",
+    "it": "Fatture"
+   },
+   "sections": [
+    {
+     "widgets": [
+      {
+       "w": "stat",
+       "at": [
+        0,
+        0,
+        8,
+        8
+       ],
+       "title": {
+        "en": "Client still owes",
+        "pl": "Klient ma do zapłaty",
+        "de": "Kunde schuldet noch",
+        "es": "Pendiente de cobro",
+        "it": "Da incassare"
+       },
+       "text": {
+        "en": "Invoices sent and not paid",
+        "pl": "Faktury wysłane i niezapłacone",
+        "de": "Gesendete, unbezahlte Rechnungen",
+        "es": "Facturas enviadas sin pagar",
+        "it": "Fatture inviate e non pagate"
+       },
+       "table": "payments",
+       "where": [
+        [
+         "status",
+         "equal",
+         "sent"
+        ]
+       ],
+       "agg": [
+        "sum",
+        "amount"
+       ]
+      },
+      {
+       "w": "stat",
+       "at": [
+        8,
+        0,
+        8,
+        8
+       ],
+       "title": {
+        "en": "Past due",
+        "pl": "Po terminie",
+        "de": "Überfällig",
+        "es": "Vencido",
+        "it": "Scaduto"
+       },
+       "text": {
+        "en": "The client should have paid",
+        "pl": "Klient powinien był zapłacić",
+        "de": "Der Kunde hätte zahlen sollen",
+        "es": "El cliente debería haber pagado",
+        "it": "Il cliente avrebbe dovuto pagare"
+       },
+       "table": "payments",
+       "where": [
+        [
+         "late_one",
+         "equal",
+         1
+        ]
+       ],
+       "agg": [
+        "sum",
+        "amount"
+       ],
+       "good": "zero"
+      },
+      {
+       "w": "stat",
+       "at": [
+        16,
+        0,
+        8,
+        8
+       ],
+       "title": {
+        "en": "Still to invoice",
+        "pl": "Jeszcze do zafakturowania",
+        "de": "Noch zu berechnen",
+        "es": "Por facturar",
+        "it": "Ancora da fatturare"
+       },
+       "text": {
+        "en": "On projects that are agreed",
+        "pl": "Na uzgodnionych projektach",
+        "de": "Auf vereinbarten Projekten",
+        "es": "En proyectos acordados",
+        "it": "Nei progetti concordati"
+       },
+       "table": "payments",
+       "where": [
+        [
+         "status",
+         "equal",
+         "planned"
+        ]
+       ],
+       "agg": [
+        "sum",
+        "amount"
+       ]
+      }
+     ]
+    },
+    {
+     "widgets": [
+      {
+       "w": "data",
+       "at": [
+        0,
+        0,
+        24,
+        60
+       ],
+       "table": "payments",
+       "views": [
+        {
+         "as": "table",
+         "name": {
+          "en": "Table",
+          "pl": "Tabela",
+          "de": "Tabelle",
+          "es": "Tabla",
+          "it": "Tabella"
+         },
+         "cols": [
+          "name",
+          "amount",
+          "status",
+          "issue_on",
+          "due",
+          "late_days",
+          "paid_on"
+         ],
+         "widths": {
+          "name": 390,
+          "amount": 105,
+          "status": 120,
+          "issue_on": 130,
+          "due": 130,
+          "late_days": 120,
+          "paid_on": 130
+         },
+         "sort": [
+          "-due"
+         ],
+         "selected": [
+          {
+           "label": {
+            "en": "Invoice sent",
+            "pl": "Faktura wysłana",
+            "de": "Rechnung gesendet",
+            "es": "Factura enviada",
+            "it": "Fattura inviata"
+           },
+           "icon": "Send",
+           "color": "blue",
+           "set": {
+            "status": "sent",
+            "issue_on": "@today"
+           }
+          },
+          {
+           "label": {
+            "en": "Paid",
+            "pl": "Zapłacona",
+            "de": "Bezahlt",
+            "es": "Pagada",
+            "it": "Pagata"
+           },
+           "icon": "Check",
+           "color": "green",
+           "set": {
+            "status": "paid",
+            "paid_on": "@today"
+           }
+          }
+         ],
+         "tabs": [
+          {
+           "id": "open",
+           "label": {
+            "en": "Not paid yet",
+            "pl": "Jeszcze niezapłacone",
+            "de": "Noch nicht bezahlt",
+            "es": "Sin pagar",
+            "it": "Non ancora pagate"
+           },
+           "icon": "Receipt",
+           "where": [
+            [
+             "status",
+             "equal",
+             "sent"
+            ]
+           ]
+          },
+          {
+           "id": "late",
+           "label": {
+            "en": "Past due",
+            "pl": "Po terminie",
+            "de": "Überfällig",
+            "es": "Vencidas",
+            "it": "Scadute"
+           },
+           "icon": "TriangleAlert",
+           "where": [
+            [
+             "late_one",
+             "equal",
+             1
+            ]
+           ]
+          }
+         ],
+         "opens": "open"
+        },
+        {
+         "as": "calendar",
+         "name": {
+          "en": "Calendar",
+          "pl": "Kalendarz",
+          "de": "Kalender",
+          "es": "Calendario",
+          "it": "Calendario"
+         },
+         "start": "due",
+         "shows": "name",
+         "color": "status",
+         "weekend": "show"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "key": "money",
+   "menu": "manage",
+   "icon": "Coins",
+   "label": {
+    "en": "Money by project",
+    "pl": "Pieniądze na projektach",
+    "de": "Geld je Projekt",
+    "es": "Dinero por proyecto",
+    "it": "Denaro per progetto"
+   },
+   "sections": [
+    {
+     "title": {
+      "en": "Finished projects, last 90 days",
+      "pl": "Zakończone projekty, ostatnie 90 dni",
+      "de": "Fertige Projekte, letzte 90 Tage",
+      "es": "Proyectos terminados, últimos 90 días",
+      "it": "Progetti finiti, ultimi 90 giorni"
+     },
+     "icon": "Coins",
+     "text": {
+      "en": "Only the manager sees this page. The cost comes from the hours on the tasks.",
+      "pl": "Tę stronę widzi tylko kierownik. Koszt bierze się z godzin przy zadaniach.",
+      "de": "Nur die Leitung sieht diese Seite. Die Kosten kommen aus den Stunden der Aufgaben.",
+      "es": "Solo dirección ve esta página. El coste sale de las horas de las tareas.",
+      "it": "Solo la direzione vede questa pagina. Il costo viene dalle ore delle attività."
+     },
+     "widgets": [
+      {
+       "w": "data",
+       "at": [
+        0,
+        0,
+        24,
+        48
+       ],
+       "table": "projects",
+       "views": [
+        {
+         "as": "table",
+         "cols": [
+          "name",
+          "total",
+          "hours",
+          "cost",
+          "margin",
+          "margin_share",
+          "per_hour",
+          "finished_on"
+         ],
+         "widths": {
+          "name": 290,
+          "total": 140,
+          "hours": 130,
+          "cost": 160,
+          "margin": 130,
+          "margin_share": 145,
+          "per_hour": 145,
+          "finished_on": 115
+         },
+         "sort": [
+          "-finished_on"
+         ]
+        }
+       ],
+       "where": [
+        [
+         "done_one",
+         "equal",
+         1
+        ],
+        [
+         "finished_on",
+         "date_is_on_or_after",
+         "days_ago::90"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "title": {
+      "en": "Open projects",
+      "pl": "Otwarte projekty",
+      "de": "Offene Projekte",
+      "es": "Proyectos abiertos",
+      "it": "Progetti aperti"
+     },
+     "icon": "FolderKanban",
+     "widgets": [
+      {
+       "w": "data",
+       "at": [
+        0,
+        0,
+        24,
+        40
+       ],
+       "table": "projects",
+       "views": [
+        {
+         "as": "table",
+         "cols": [
+          "name",
+          "progress",
+          "used",
+          "total",
+          "cost",
+          "invoiced",
+          "paid",
+          "unpaid"
+         ],
+         "widths": {
+          "name": 290,
+          "progress": 100,
+          "used": 130,
+          "total": 140,
+          "cost": 160,
+          "invoiced": 120,
+          "paid": 110,
+          "unpaid": 150
+         },
+         "sort": [
+          "end"
+         ]
+        }
+       ],
+       "where": [
+        [
+         "open_one",
+         "equal",
+         1
+        ]
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "key": "figures",
+   "menu": "manage",
+   "icon": "ChartColumn",
+   "label": {
+    "en": "Figures",
+    "pl": "Liczby",
+    "de": "Zahlen",
+    "es": "Cifras",
+    "it": "Numeri"
+   },
+   "sections": [
+    {
+     "widgets": [
+      {
+       "w": "chart",
+       "at": [
+        0,
+        0,
+        14,
+        30
+       ],
+       "table": "months",
+       "kind": "bar",
+       "title": {
+        "en": "Invoiced per month",
+        "pl": "Zafakturowano na miesiąc",
+        "de": "Berechnet pro Monat",
+        "es": "Facturado al mes",
+        "it": "Fatturato al mese"
+       },
+       "x": "month",
+       "bucket": "month",
+       "y": [
+        "sum",
+        "invoiced"
+       ]
+      },
+      {
+       "w": "chart",
+       "at": [
+        14,
+        0,
+        10,
+        30
+       ],
+       "table": "months",
+       "kind": "line",
+       "title": {
+        "en": "Hours per month",
+        "pl": "Godziny na miesiąc",
+        "de": "Stunden pro Monat",
+        "es": "Horas al mes",
+        "it": "Ore al mese"
+       },
+       "x": "month",
+       "bucket": "month",
+       "y": [
+        "sum",
+        "hours"
+       ]
+      },
+      {
+       "w": "chart",
+       "at": [
+        0,
+        30,
+        12,
+        30
+       ],
+       "table": "months",
+       "kind": "bar",
+       "title": {
+        "en": "Projects finished per month",
+        "pl": "Zakończone projekty na miesiąc",
+        "de": "Fertige Projekte pro Monat",
+        "es": "Proyectos terminados al mes",
+        "it": "Progetti finiti al mese"
+       },
+       "x": "month",
+       "bucket": "month",
+       "y": [
+        "sum",
+        "finished"
+       ]
+      },
+      {
+       "w": "chart",
+       "at": [
+        12,
+        30,
+        12,
+        30
+       ],
+       "table": "months",
+       "kind": "bar",
+       "title": {
+        "en": "Finished on time, in percent",
+        "pl": "Zakończone w terminie, w procentach",
+        "de": "Pünktlich fertig, in Prozent",
+        "es": "Terminados a tiempo, en %",
+        "it": "Finiti in tempo, in %"
+       },
+       "x": "month",
+       "bucket": "month",
+       "y": [
+        "sum",
+        "on_time_share"
+       ]
+      },
+      {
+       "w": "pivot",
+       "at": [
+        0,
+        60,
+        14,
+        42
+       ],
+       "table": "projects",
+       "title": {
+        "en": "Finished projects by kind",
+        "pl": "Zakończone projekty według rodzaju",
+        "de": "Fertige Projekte nach Art",
+        "es": "Proyectos terminados por tipo",
+        "it": "Progetti finiti per tipo"
+       },
+       "rows": "kind",
+       "where": [
+        [
+         "done_one",
+         "equal",
+         1
+        ]
+       ],
+       "metrics": [
+        {
+         "label": {
+          "en": "Projects",
+          "pl": "Projekty",
+          "de": "Projekte",
+          "es": "Proyectos",
+          "it": "Progetti"
+         }
+        },
+        {
+         "label": {
+          "en": "Hours",
+          "pl": "Godziny",
+          "de": "Stunden",
+          "es": "Horas",
+          "it": "Ore"
+         },
+         "agg": [
+          "sum",
+          "hours"
+         ]
+        },
+        {
+         "label": {
+          "en": "Price",
+          "pl": "Cena",
+          "de": "Preis",
+          "es": "Precio",
+          "it": "Prezzo"
+         },
+         "agg": [
+          "sum",
+          "total"
+         ]
+        },
+        {
+         "label": {
+          "en": "Left for us",
+          "pl": "Zostaje dla nas",
+          "de": "Bleibt uns",
+          "es": "Nos queda",
+          "it": "Ci resta"
+         },
+         "agg": [
+          "sum",
+          "margin"
+         ]
+        }
+       ]
+      },
+      {
+       "w": "chart",
+       "at": [
+        14,
+        60,
+        10,
+        42
+       ],
+       "table": "projects",
+       "kind": "bar",
+       "lie": true,
+       "title": {
+        "en": "Sold by client",
+        "pl": "Sprzedaż według klientów",
+        "de": "Verkauft nach Kunde",
+        "es": "Vendido por cliente",
+        "it": "Venduto per cliente"
+       },
+       "x": "client",
+       "y": [
+        "sum",
+        "total"
+       ],
+       "sort": "y"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "cards": [
+  {
+   "table": "projects",
+   "name": {
+    "en": "Project",
+    "pl": "Projekt",
+    "de": "Projekt",
+    "es": "Proyecto",
+    "it": "Progetto"
+   },
+   "header": [
+    "name",
+    "step",
+    "lead"
+   ],
+   "print": {
+    "title": {
+     "en": "Project report",
+     "pl": "Raport projektu",
+     "de": "Projektbericht",
+     "es": "Informe del proyecto",
+     "it": "Rapporto del progetto"
+    },
+    "filename": {
+     "en": "Project {record}",
+     "pl": "Projekt {record}",
+     "de": "Projekt {record}",
+     "es": "Proyecto {record}",
+     "it": "Progetto {record}"
+    }
+   },
+   "sections": [
+    {
+     "title": {
+      "en": "Project",
+      "pl": "Projekt",
+      "de": "Projekt",
+      "es": "Proyecto",
+      "it": "Progetto"
+     },
+     "icon": "FolderKanban",
+     "color": "blue",
+     "body": [
+      {
+       "stages": "status"
+      },
+      {
+       "buttons": [
+        {
+         "label": {
+          "en": "Add task",
+          "pl": "Dodaj zadanie",
+          "de": "Aufgabe hinzufügen",
+          "es": "Añadir tarea",
+          "it": "Aggiungi attività"
+         },
+         "icon": "SquareCheckBig",
+         "color": "blue",
+         "form": "tasks"
+        },
+        {
+         "label": {
+          "en": "Add draft",
+          "pl": "Dodaj szkic",
+          "de": "Entwurf hinzufügen",
+          "es": "Añadir borrador",
+          "it": "Aggiungi bozza"
+         },
+         "icon": "PencilRuler",
+         "color": "purple",
+         "form": "drafts"
+        },
+        {
+         "label": {
+          "en": "Add extra wish",
+          "pl": "Dodaj życzenie",
+          "de": "Zusatzwunsch hinzufügen",
+          "es": "Añadir petición",
+          "it": "Aggiungi richiesta"
+         },
+         "icon": "CirclePlus",
+         "color": "amber",
+         "form": "extras"
+        },
+        {
+         "label": {
+          "en": "Add meeting",
+          "pl": "Dodaj spotkanie",
+          "de": "Termin hinzufügen",
+          "es": "Añadir reunión",
+          "it": "Aggiungi riunione"
+         },
+         "icon": "Handshake",
+         "color": "slate",
+         "form": "meetings"
+        }
+       ],
+       "h": 5
+      },
+      [
+       "photo",
+       12,
+       22
+      ],
+      [
+       "progress",
+       12
+      ],
+      [
+       "end",
+       12
+      ],
+      [
+       "late_days",
+       12
+      ],
+      [
+       "client",
+       12
+      ],
+      [
+       "client_phone",
+       12
+      ],
+      [
+       "kind",
+       12
+      ],
+      [
+       "note",
+       24,
+       6
+      ],
+      {
+       "buttons": [
+        {
+         "label": {
+          "en": "Work begins",
+          "pl": "Start pracy",
+          "de": "Arbeit beginnt",
+          "es": "Empieza el trabajo",
+          "it": "Inizia il lavoro"
+         },
+         "icon": "Play",
+         "color": "blue",
+         "set": {
+          "status": "running"
+         }
+        },
+        {
+         "label": {
+          "en": "With the client",
+          "pl": "U klienta",
+          "de": "Beim Kunden",
+          "es": "Con el cliente",
+          "it": "Dal cliente"
+         },
+         "icon": "Send",
+         "color": "amber",
+         "set": {
+          "status": "client"
+         }
+        },
+        {
+         "label": {
+          "en": "Finished",
+          "pl": "Zakończone",
+          "de": "Fertig",
+          "es": "Terminado",
+          "it": "Finito"
+         },
+         "icon": "Check",
+         "color": "green",
+         "set": {
+          "status": "done",
+          "finished_on": "@today"
+         }
+        }
+       ],
+       "h": 5
+      }
+     ]
+    },
+    {
+     "title": {
+      "en": "Tasks",
+      "pl": "Zadania",
+      "de": "Aufgaben",
+      "es": "Tareas",
+      "it": "Attività"
+     },
+     "icon": "SquareCheckBig",
+     "color": "green",
+     "body": [
+      {
+       "linked": "tasks",
+       "columns": [
+        "name",
+        "person",
+        "start",
+        "due",
+        "status",
+        "hours"
+       ],
+       "widths": {
+        "name": 230
+       },
+       "sort": {
+        "field": "start",
+        "desc": false
+       },
+       "h": 28
+      }
+     ]
+    },
+    {
+     "title": {
+      "en": "Budget and hours",
+      "pl": "Budżet i godziny",
+      "de": "Budget und Stunden",
+      "es": "Presupuesto y horas",
+      "it": "Budget e ore"
+     },
+     "icon": "Gauge",
+     "color": "amber",
+     "body": [
+      [
+       "budget_state",
+       8
+      ],
+      [
+       "used",
+       8
+      ],
+      [
+       "hours_left",
+       8
+      ],
+      [
+       "budget",
+       8
+      ],
+      [
+       "extra_hours",
+       8
+      ],
+      [
+       "hours",
+       8
+      ],
+      {
+       "linked": "extras",
+       "columns": [
+        "name",
+        "hours",
+        "price",
+        "status",
+        "asked_on"
+       ],
+       "widths": {
+        "name": 230
+       },
+       "sort": {
+        "field": "asked_on",
+        "desc": false
+       },
+       "h": 12
+      }
+     ]
+    },
+    {
+     "title": {
+      "en": "Drafts",
+      "pl": "Szkice",
+      "de": "Entwürfe",
+      "es": "Borradores",
+      "it": "Bozze"
+     },
+     "icon": "PencilRuler",
+     "color": "purple",
+     "body": [
+      {
+       "linked": "drafts",
+       "view": "gallery",
+       "columns": [
+        "name",
+        "version",
+        "status"
+       ],
+       "sort": {
+        "field": "sent_on",
+        "desc": true
+       },
+       "h": 34,
+       "config": {
+        "photoFieldId": "{{field:drafts__photo}}",
+        "photoFit": "cover",
+        "cardSize": "M",
+        "slot1FieldId": "{{field:drafts__name}}",
+        "lines": [
+         {
+          "size": "main",
+          "visibility": "always",
+          "fields": [
+           {
+            "fieldId": "{{field:drafts__name}}"
+           }
+          ]
+         },
+         {
+          "size": "sub",
+          "visibility": "always",
+          "fields": [
+           {
+            "fieldId": "{{field:drafts__status}}"
+           }
+          ]
+         }
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "title": {
+      "en": "Meetings",
+      "pl": "Spotkania",
+      "de": "Termine",
+      "es": "Reuniones",
+      "it": "Riunioni"
+     },
+     "icon": "Handshake",
+     "color": "blue",
+     "body": [
+      {
+       "linked": "meetings",
+       "columns": [
+        "name",
+        "start",
+        "place",
+        "people"
+       ],
+       "widths": {
+        "name": 230
+       },
+       "sort": {
+        "field": "start",
+        "desc": true
+       },
+       "h": 14
+      }
+     ]
+    },
+    {
+     "title": {
+      "en": "Money",
+      "pl": "Pieniądze",
+      "de": "Geld",
+      "es": "Dinero",
+      "it": "Denaro"
+     },
+     "icon": "Coins",
+     "color": "slate",
+     "body": [
+      [
+       "price",
+       8
+      ],
+      [
+       "extras_ok",
+       8
+      ],
+      [
+       "total",
+       8
+      ],
+      [
+       "invoiced",
+       8
+      ],
+      [
+       "paid",
+       8
+      ],
+      [
+       "unpaid",
+       8
+      ],
+      [
+       "rate",
+       8
+      ],
+      [
+       "cost",
+       8
+      ],
+      [
+       "margin",
+       8
+      ],
+      {
+       "linked": "payments",
+       "columns": [
+        "name",
+        "amount",
+        "status",
+        "due",
+        "paid_on"
+       ],
+       "widths": {
+        "name": 230
+       },
+       "sort": {
+        "field": "due",
+        "desc": false
+       },
+       "h": 16
+      }
+     ],
+     "collapsed": true
+    },
+    {
+     "title": {
+      "en": "History and comments",
+      "pl": "Historia i komentarze",
+      "de": "Verlauf und Kommentare",
+      "es": "Historial y comentarios",
+      "it": "Cronologia e commenti"
+     },
+     "icon": "History",
+     "color": "slate",
+     "body": [
+      {
+       "history": true
+      }
+     ],
+     "collapsed": true
+    }
+   ]
+  },
+  {
+   "table": "tasks",
+   "name": {
+    "en": "Task",
+    "pl": "Zadanie",
+    "de": "Aufgabe",
+    "es": "Tarea",
+    "it": "Attività"
+   },
+   "header": [
+    "name",
+    "when",
+    "person"
+   ],
+   "sections": [
+    {
+     "title": {
+      "en": "Task",
+      "pl": "Zadanie",
+      "de": "Aufgabe",
+      "es": "Tarea",
+      "it": "Attività"
+     },
+     "icon": "SquareCheckBig",
+     "color": "blue",
+     "body": [
+      {
+       "stages": "status"
+      },
+      {
+       "buttons": [
+        {
+         "label": {
+          "en": "Start",
+          "pl": "Zacznij",
+          "de": "Beginnen",
+          "es": "Empezar",
+          "it": "Inizia"
+         },
+         "icon": "Play",
+         "color": "blue",
+         "set": {
+          "status": "doing"
+         }
+        },
+        {
+         "label": {
+          "en": "Waiting",
+          "pl": "Czeka",
+          "de": "Wartet",
+          "es": "En espera",
+          "it": "In attesa"
+         },
+         "icon": "Pause",
+         "color": "amber",
+         "set": {
+          "status": "waiting"
+         }
+        },
+        {
+         "label": {
+          "en": "Finished",
+          "pl": "Zakończ",
+          "de": "Fertig",
+          "es": "Terminado",
+          "it": "Finito"
+         },
+         "icon": "Check",
+         "color": "green",
+         "set": {
+          "status": "done"
+         }
+        },
+        {
+         "label": {
+          "en": "Write down hours",
+          "pl": "Zapisz godziny",
+          "de": "Stunden eintragen",
+          "es": "Anotar horas",
+          "it": "Registra ore"
+         },
+         "icon": "Clock",
+         "color": "slate",
+         "form": "times"
+        }
+       ],
+       "h": 5
+      },
+      [
+       "project",
+       12
+      ],
+      [
+       "person",
+       12
+      ],
+      [
+       "start",
+       8
+      ],
+      [
+       "due",
+       8
+      ],
+      [
+       "urgent",
+       8
+      ],
+      [
+       "kind",
+       24
+      ],
+      [
+       "note",
+       24,
+       6
+      ]
+     ]
+    },
+    {
+     "title": {
+      "en": "Hours",
+      "pl": "Godziny",
+      "de": "Stunden",
+      "es": "Horas",
+      "it": "Ore"
+     },
+     "icon": "Clock",
+     "color": "green",
+     "body": [
+      [
+       "estimate",
+       8
+      ],
+      [
+       "hours",
+       8
+      ],
+      [
+       "left",
+       8
+      ],
+      {
+       "linked": "times",
+       "columns": [
+        "name",
+        "person",
+        "start",
+        "hours"
+       ],
+       "widths": {
+        "name": 230
+       },
+       "sort": {
+        "field": "start",
+        "desc": true
+       },
+       "h": 20
+      }
+     ]
+    },
+    {
+     "title": {
+      "en": "History and comments",
+      "pl": "Historia i komentarze",
+      "de": "Verlauf und Kommentare",
+      "es": "Historial y comentarios",
+      "it": "Cronologia e commenti"
+     },
+     "icon": "History",
+     "color": "slate",
+     "body": [
+      {
+       "history": true
+      }
+     ],
+     "collapsed": true
+    }
+   ]
+  },
+  {
+   "table": "times",
+   "name": {
+    "en": "Hours",
+    "pl": "Godziny",
+    "de": "Stunden",
+    "es": "Horas",
+    "it": "Ore"
+   },
+   "header": [
+    "name"
+   ],
+   "sections": [
+    {
+     "title": {
+      "en": "Hours",
+      "pl": "Godziny",
+      "de": "Stunden",
+      "es": "Horas",
+      "it": "Ore"
+     },
+     "icon": "Clock",
+     "color": "blue",
+     "body": [
+      [
+       "task",
+       24
+      ],
+      [
+       "person",
+       24
+      ],
+      [
+       "start",
+       8
+      ],
+      [
+       "end",
+       8
+      ],
+      [
+       "hours",
+       8
+      ]
+     ]
+    },
+    {
+     "title": {
+      "en": "History and comments",
+      "pl": "Historia i komentarze",
+      "de": "Verlauf und Kommentare",
+      "es": "Historial y comentarios",
+      "it": "Cronologia e commenti"
+     },
+     "icon": "History",
+     "color": "slate",
+     "body": [
+      {
+       "history": true
+      }
+     ],
+     "collapsed": true
+    }
+   ]
+  },
+  {
+   "table": "drafts",
+   "name": {
+    "en": "Draft",
+    "pl": "Szkic",
+    "de": "Entwurf",
+    "es": "Borrador",
+    "it": "Bozza"
+   },
+   "header": [
+    "name",
+    "status"
+   ],
+   "sections": [
+    {
+     "title": {
+      "en": "Draft",
+      "pl": "Szkic",
+      "de": "Entwurf",
+      "es": "Borrador",
+      "it": "Bozza"
+     },
+     "icon": "PencilRuler",
+     "color": "purple",
+     "body": [
+      {
+       "stages": "status"
+      },
+      {
+       "buttons": [
+        {
+         "label": {
+          "en": "Approved",
+          "pl": "Przyjęty",
+          "de": "Freigegeben",
+          "es": "Aprobado",
+          "it": "Approvata"
+         },
+         "icon": "Check",
+         "color": "green",
+         "set": {
+          "status": "approved",
+          "answered_on": "@today"
+         }
+        },
+        {
+         "label": {
+          "en": "Change it",
+          "pl": "Do poprawy",
+          "de": "Ändern",
+          "es": "Cambiar",
+          "it": "Da modificare"
+         },
+         "icon": "PencilLine",
+         "color": "amber",
+         "set": {
+          "status": "changes",
+          "answered_on": "@today"
+         }
+        }
+       ],
+       "h": 5
+      },
+      [
+       "photo",
+       24,
+       32
+      ],
+      [
+       "project",
+       12
+      ],
+      [
+       "person",
+       12
+      ],
+      [
+       "version",
+       12
+      ],
+      [
+       "waits",
+       12
+      ],
+      [
+       "sent_on",
+       8
+      ],
+      [
+       "due",
+       8
+      ],
+      [
+       "answered_on",
+       8
+      ],
+      [
+       "note",
+       24,
+       6
+      ]
+     ]
+    },
+    {
+     "title": {
+      "en": "History and comments",
+      "pl": "Historia i komentarze",
+      "de": "Verlauf und Kommentare",
+      "es": "Historial y comentarios",
+      "it": "Cronologia e commenti"
+     },
+     "icon": "History",
+     "color": "slate",
+     "body": [
+      {
+       "history": true
+      }
+     ],
+     "collapsed": true
+    }
+   ]
+  },
+  {
+   "table": "extras",
+   "name": {
+    "en": "Extra wish",
+    "pl": "Dodatkowe życzenie",
+    "de": "Zusatzwunsch",
+    "es": "Petición extra",
+    "it": "Richiesta extra"
+   },
+   "header": [
+    "name",
+    "status"
+   ],
+   "sections": [
+    {
+     "title": {
+      "en": "Extra wish",
+      "pl": "Dodatkowe życzenie",
+      "de": "Zusatzwunsch",
+      "es": "Petición extra",
+      "it": "Richiesta extra"
+     },
+     "icon": "CirclePlus",
+     "color": "blue",
+     "body": [
+      {
+       "stages": "status"
+      },
+      {
+       "buttons": [
+        {
+         "label": {
+          "en": "Client agrees",
+          "pl": "Klient się zgadza",
+          "de": "Kunde stimmt zu",
+          "es": "El cliente acepta",
+          "it": "Il cliente accetta"
+         },
+         "icon": "Check",
+         "color": "green",
+         "set": {
+          "status": "approved",
+          "answered_on": "@today"
+         }
+        },
+        {
+         "label": {
+          "en": "Not wanted",
+          "pl": "Rezygnuje",
+          "de": "Nicht gewünscht",
+          "es": "No lo quiere",
+          "it": "Non lo vuole"
+         },
+         "icon": "X",
+         "color": "slate",
+         "set": {
+          "status": "refused",
+          "answered_on": "@today"
+         }
+        }
+       ],
+       "h": 5
+      },
+      [
+       "project",
+       24
+      ],
+      [
+       "hours",
+       12
+      ],
+      [
+       "price",
+       12
+      ],
+      [
+       "asked_on",
+       12
+      ],
+      [
+       "answered_on",
+       12
+      ],
+      [
+       "note",
+       24,
+       6
+      ]
+     ]
+    },
+    {
+     "title": {
+      "en": "History and comments",
+      "pl": "Historia i komentarze",
+      "de": "Verlauf und Kommentare",
+      "es": "Historial y comentarios",
+      "it": "Cronologia e commenti"
+     },
+     "icon": "History",
+     "color": "slate",
+     "body": [
+      {
+       "history": true
+      }
+     ],
+     "collapsed": true
+    }
+   ]
+  },
+  {
+   "table": "meetings",
+   "name": {
+    "en": "Meeting",
+    "pl": "Spotkanie",
+    "de": "Termin",
+    "es": "Reunión",
+    "it": "Riunione"
+   },
+   "header": [
+    "name",
+    "place"
+   ],
+   "sections": [
+    {
+     "title": {
+      "en": "Meeting",
+      "pl": "Spotkanie",
+      "de": "Termin",
+      "es": "Reunión",
+      "it": "Riunione"
+     },
+     "icon": "Handshake",
+     "color": "blue",
+     "body": [
+      [
+       "start",
+       12
+      ],
+      [
+       "end",
+       12
+      ],
+      [
+       "project",
+       12
+      ],
+      [
+       "place",
+       12
+      ],
+      [
+       "people",
+       24
+      ],
+      [
+       "note",
+       24,
+       10
+      ]
+     ]
+    },
+    {
+     "title": {
+      "en": "History and comments",
+      "pl": "Historia i komentarze",
+      "de": "Verlauf und Kommentare",
+      "es": "Historial y comentarios",
+      "it": "Cronologia e commenti"
+     },
+     "icon": "History",
+     "color": "slate",
+     "body": [
+      {
+       "history": true
+      }
+     ],
+     "collapsed": true
+    }
+   ]
+  },
+  {
+   "table": "enquiries",
+   "name": {
+    "en": "Enquiry",
+    "pl": "Zapytanie",
+    "de": "Anfrage",
+    "es": "Consulta",
+    "it": "Richiesta"
+   },
+   "header": [
+    "name",
+    "stage"
+   ],
+   "sections": [
+    {
+     "title": {
+      "en": "Enquiry",
+      "pl": "Zapytanie",
+      "de": "Anfrage",
+      "es": "Consulta",
+      "it": "Richiesta"
+     },
+     "icon": "Inbox",
+     "color": "blue",
+     "body": [
+      {
+       "stages": "stage"
+      },
+      [
+       "firm",
+       12
+      ],
+      [
+       "client",
+       12
+      ],
+      [
+       "value",
+       12
+      ],
+      [
+       "kind",
+       12
+      ],
+      [
+       "asked_on",
+       12
+      ],
+      [
+       "next_on",
+       12
+      ],
+      [
+       "person",
+       12
+      ],
+      [
+       "source",
+       12
+      ],
+      [
+       "note",
+       24,
+       6
+      ]
+     ]
+    },
+    {
+     "title": {
+      "en": "Contact person",
+      "pl": "Osoba kontaktowa",
+      "de": "Ansprechperson",
+      "es": "Contacto",
+      "it": "Referente"
+     },
+     "icon": "Contact",
+     "color": "green",
+     "body": [
+      [
+       "contact",
+       24
+      ],
+      [
+       "phone",
+       12
+      ],
+      [
+       "email",
+       12
+      ]
+     ]
+    },
+    {
+     "title": {
+      "en": "History and comments",
+      "pl": "Historia i komentarze",
+      "de": "Verlauf und Kommentare",
+      "es": "Historial y comentarios",
+      "it": "Cronologia e commenti"
+     },
+     "icon": "History",
+     "color": "slate",
+     "body": [
+      {
+       "history": true
+      }
+     ],
+     "collapsed": true
+    }
+   ]
+  },
+  {
+   "table": "clients",
+   "name": {
+    "en": "Client",
+    "pl": "Klient",
+    "de": "Kunde",
+    "es": "Cliente",
+    "it": "Cliente"
+   },
+   "header": [
+    "name",
+    "kind"
+   ],
+   "sections": [
+    {
+     "title": {
+      "en": "Contact person",
+      "pl": "Osoba kontaktowa",
+      "de": "Ansprechperson",
+      "es": "Contacto",
+      "it": "Referente"
+     },
+     "icon": "Contact",
+     "color": "blue",
+     "body": [
+      [
+       "contact",
+       12
+      ],
+      [
+       "phone",
+       12
+      ],
+      [
+       "email",
+       12
+      ],
+      [
+       "address",
+       12
+      ],
+      [
+       "open_projects",
+       8
+      ],
+      [
+       "sold",
+       8
+      ],
+      [
+       "unpaid",
+       8
+      ]
+     ]
+    },
+    {
+     "title": {
+      "en": "Projects",
+      "pl": "Projekty",
+      "de": "Projekte",
+      "es": "Proyectos",
+      "it": "Progetti"
+     },
+     "icon": "FolderKanban",
+     "color": "green",
+     "body": [
+      {
+       "linked": "projects",
+       "columns": [
+        "name",
+        "status",
+        "progress",
+        "end"
+       ],
+       "widths": {
+        "name": 230
+       },
+       "sort": {
+        "field": "end",
+        "desc": true
+       },
+       "h": 22
+      }
+     ]
+    },
+    {
+     "title": {
+      "en": "Enquiries",
+      "pl": "Zapytania",
+      "de": "Anfragen",
+      "es": "Consultas",
+      "it": "Richieste"
+     },
+     "icon": "Inbox",
+     "color": "purple",
+     "body": [
+      {
+       "linked": "enquiries",
+       "columns": [
+        "name",
+        "stage",
+        "asked_on"
+       ],
+       "sort": {
+        "field": "asked_on",
+        "desc": true
+       },
+       "h": 10
+      }
+     ]
+    },
+    {
+     "title": {
+      "en": "History and comments",
+      "pl": "Historia i komentarze",
+      "de": "Verlauf und Kommentare",
+      "es": "Historial y comentarios",
+      "it": "Cronologia e commenti"
+     },
+     "icon": "History",
+     "color": "slate",
+     "body": [
+      {
+       "history": true
+      }
+     ],
+     "collapsed": true
+    }
+   ]
+  },
+  {
+   "table": "people",
+   "name": {
+    "en": "Person",
+    "pl": "Osoba",
+    "de": "Person",
+    "es": "Persona",
+    "it": "Persona"
+   },
+   "header": [
+    "name",
+    "role"
+   ],
+   "sections": [
+    {
+     "title": {
+      "en": "Person",
+      "pl": "Osoba",
+      "de": "Person",
+      "es": "Persona",
+      "it": "Persona"
+     },
+     "icon": "User",
+     "color": "blue",
+     "body": [
+      [
+       "photo",
+       12,
+       24
+      ],
+      [
+       "job",
+       12
+      ],
+      [
+       "week",
+       12
+      ],
+      [
+       "phone",
+       12
+      ],
+      [
+       "email",
+       12
+      ],
+      [
+       "open_tasks",
+       12
+      ],
+      [
+       "ahead",
+       12
+      ]
+     ]
+    },
+    {
+     "title": {
+      "en": "Tasks",
+      "pl": "Zadania",
+      "de": "Aufgaben",
+      "es": "Tareas",
+      "it": "Attività"
+     },
+     "icon": "SquareCheckBig",
+     "color": "green",
+     "body": [
+      {
+       "linked": "tasks",
+       "columns": [
+        "name",
+        "status",
+        "start",
+        "due"
+       ],
+       "widths": {
+        "name": 230
+       },
+       "sort": {
+        "field": "start",
+        "desc": true
+       },
+       "h": 24
+      }
+     ]
+    },
+    {
+     "title": {
+      "en": "Days off",
+      "pl": "Nieobecności",
+      "de": "Abwesenheiten",
+      "es": "Ausencias",
+      "it": "Assenze"
+     },
+     "icon": "Palmtree",
+     "color": "amber",
+     "body": [
+      {
+       "linked": "absences",
+       "columns": [
+        "name",
+        "start",
+        "end",
+        "status"
+       ],
+       "sort": {
+        "field": "start",
+        "desc": true
+       },
+       "h": 12
+      }
+     ]
+    },
+    {
+     "title": {
+      "en": "History and comments",
+      "pl": "Historia i komentarze",
+      "de": "Verlauf und Kommentare",
+      "es": "Historial y comentarios",
+      "it": "Cronologia e commenti"
+     },
+     "icon": "History",
+     "color": "slate",
+     "body": [
+      {
+       "history": true
+      }
+     ],
+     "collapsed": true
+    }
+   ]
+  },
+  {
+   "table": "absences",
+   "name": {
+    "en": "Time off",
+    "pl": "Nieobecność",
+    "de": "Abwesenheit",
+    "es": "Ausencia",
+    "it": "Assenza"
+   },
+   "header": [
+    "name",
+    "status"
+   ],
+   "sections": [
+    {
+     "title": {
+      "en": "Time off",
+      "pl": "Nieobecność",
+      "de": "Abwesenheit",
+      "es": "Ausencia",
+      "it": "Assenza"
+     },
+     "icon": "Palmtree",
+     "color": "amber",
+     "body": [
+      {
+       "stages": "status"
+      },
+      [
+       "person",
+       12
+      ],
+      [
+       "kind",
+       12
+      ],
+      [
+       "start",
+       12
+      ],
+      [
+       "end",
+       12
+      ]
+     ]
+    },
+    {
+     "title": {
+      "en": "History and comments",
+      "pl": "Historia i komentarze",
+      "de": "Verlauf und Kommentare",
+      "es": "Historial y comentarios",
+      "it": "Cronologia e commenti"
+     },
+     "icon": "History",
+     "color": "slate",
+     "body": [
+      {
+       "history": true
+      }
+     ],
+     "collapsed": true
+    }
+   ]
+  },
+  {
+   "table": "payments",
+   "name": {
+    "en": "Invoice",
+    "pl": "Faktura",
+    "de": "Rechnung",
+    "es": "Factura",
+    "it": "Fattura"
+   },
+   "header": [
+    "name",
+    "status"
+   ],
+   "sections": [
+    {
+     "title": {
+      "en": "Invoice",
+      "pl": "Faktura",
+      "de": "Rechnung",
+      "es": "Factura",
+      "it": "Fattura"
+     },
+     "icon": "Receipt",
+     "color": "blue",
+     "body": [
+      {
+       "stages": "status"
+      },
+      {
+       "buttons": [
+        {
+         "label": {
+          "en": "Invoice sent",
+          "pl": "Faktura wysłana",
+          "de": "Rechnung gesendet",
+          "es": "Factura enviada",
+          "it": "Fattura inviata"
+         },
+         "icon": "Send",
+         "color": "blue",
+         "set": {
+          "status": "sent",
+          "issue_on": "@today"
+         }
+        },
+        {
+         "label": {
+          "en": "Paid",
+          "pl": "Zapłacona",
+          "de": "Bezahlt",
+          "es": "Pagada",
+          "it": "Pagata"
+         },
+         "icon": "Check",
+         "color": "green",
+         "set": {
+          "status": "paid",
+          "paid_on": "@today"
+         }
+        }
+       ],
+       "h": 5
+      },
+      [
+       "project",
+       12
+      ],
+      [
+       "amount",
+       12
+      ],
+      [
+       "issue_on",
+       8
+      ],
+      [
+       "due",
+       8
+      ],
+      [
+       "paid_on",
+       8
+      ]
+     ]
+    },
+    {
+     "title": {
+      "en": "History and comments",
+      "pl": "Historia i komentarze",
+      "de": "Verlauf und Kommentare",
+      "es": "Historial y comentarios",
+      "it": "Cronologia e commenti"
+     },
+     "icon": "History",
+     "color": "slate",
+     "body": [
+      {
+       "history": true
+      }
+     ],
+     "collapsed": true
+    }
+   ]
+  },
+  {
+   "table": "months",
+   "name": {
+    "en": "Month",
+    "pl": "Miesiąc",
+    "de": "Monat",
+    "es": "Mes",
+    "it": "Mese"
+   },
+   "header": [
+    "name"
+   ],
+   "sections": [
+    {
+     "title": {
+      "en": "Month",
+      "pl": "Miesiąc",
+      "de": "Monat",
+      "es": "Mes",
+      "it": "Mese"
+     },
+     "icon": "ChartColumn",
+     "color": "blue",
+     "body": [
+      [
+       "finished",
+       8
+      ],
+      [
+       "on_time",
+       8
+      ],
+      [
+       "on_time_share",
+       8
+      ],
+      [
+       "invoiced",
+       6
+      ],
+      [
+       "hours",
+       6
+      ],
+      [
+       "cost",
+       6
+      ],
+      [
+       "margin",
+       6
+      ]
+     ]
+    }
+   ]
+  }
+ ],
+ "forms": [
+  {
+   "table": "tasks",
+   "name": {
+    "en": "Add task",
+    "pl": "Dodaj zadanie",
+    "de": "Aufgabe hinzufügen",
+    "es": "Añadir tarea",
+    "it": "Aggiungi attività"
+   },
+   "required": [
+    "name",
+    "project",
+    "start",
+    "due"
+   ],
+   "submit": {
+    "en": "Add task",
+    "pl": "Dodaj zadanie",
+    "de": "Aufgabe hinzufügen",
+    "es": "Añadir tarea",
+    "it": "Aggiungi attività"
+   },
+   "sections": [
+    {
+     "title": {
+      "en": "Details",
+      "pl": "Szczegóły",
+      "de": "Details",
+      "es": "Detalles",
+      "it": "Dettagli"
+     },
+     "icon": "Info",
+     "body": [
+      [
+       "name",
+       24
+      ],
+      [
+       "project",
+       12
+      ],
+      [
+       "person",
+       12,
+       4,
+       {
+        "defaultMode": "dynamic",
+        "dynamicSource": "currentUser"
+       }
+      ],
+      [
+       "start",
+       8,
+       4,
+       {
+        "defaultMode": "dynamic",
+        "dynamicSource": "today"
+       }
+      ],
+      [
+       "due",
+       8,
+       4,
+       {
+        "defaultMode": "dynamic",
+        "dynamicSource": "today"
+       }
+      ],
+      [
+       "estimate",
+       8,
+       4,
+       {
+        "defaultValue": 1
+       }
+      ],
+      [
+       "kind",
+       12
+      ],
+      [
+       "status",
+       12,
+       4,
+       {
+        "defaultValue": "{{option:tasks__status__todo}}"
+       }
+      ],
+      [
+       "urgent",
+       24
+      ],
+      [
+       "note",
+       24,
+       6
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "table": "times",
+   "name": {
+    "en": "Write down hours",
+    "pl": "Zapisz godziny",
+    "de": "Stunden eintragen",
+    "es": "Anotar horas",
+    "it": "Registra ore"
+   },
+   "required": [
+    "name",
+    "task",
+    "hours"
+   ],
+   "submit": {
+    "en": "Write down hours",
+    "pl": "Zapisz godziny",
+    "de": "Stunden eintragen",
+    "es": "Anotar horas",
+    "it": "Registra ore"
+   },
+   "sections": [
+    {
+     "title": {
+      "en": "Details",
+      "pl": "Szczegóły",
+      "de": "Details",
+      "es": "Detalles",
+      "it": "Dettagli"
+     },
+     "icon": "Info",
+     "body": [
+      [
+       "name",
+       24
+      ],
+      [
+       "task",
+       12
+      ],
+      [
+       "person",
+       12,
+       4,
+       {
+        "defaultMode": "dynamic",
+        "dynamicSource": "currentUser"
+       }
+      ],
+      [
+       "start",
+       8
+      ],
+      [
+       "end",
+       8
+      ],
+      [
+       "hours",
+       8
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "table": "projects",
+   "name": {
+    "en": "Add project",
+    "pl": "Dodaj projekt",
+    "de": "Projekt hinzufügen",
+    "es": "Añadir proyecto",
+    "it": "Aggiungi progetto"
+   },
+   "required": [
+    "name",
+    "client",
+    "kind",
+    "start",
+    "end",
+    "budget"
+   ],
+   "submit": {
+    "en": "Add project",
+    "pl": "Dodaj projekt",
+    "de": "Projekt hinzufügen",
+    "es": "Añadir proyecto",
+    "it": "Aggiungi progetto"
+   },
+   "sections": [
+    {
+     "title": {
+      "en": "Details",
+      "pl": "Szczegóły",
+      "de": "Details",
+      "es": "Detalles",
+      "it": "Dettagli"
+     },
+     "icon": "Info",
+     "body": [
+      [
+       "name",
+       24
+      ],
+      [
+       "client",
+       12
+      ],
+      [
+       "kind",
+       12
+      ],
+      [
+       "status",
+       12,
+       4,
+       {
+        "defaultValue": "{{option:projects__status__planned}}"
+       }
+      ],
+      [
+       "lead",
+       12,
+       4,
+       {
+        "defaultMode": "dynamic",
+        "dynamicSource": "currentUser"
+       }
+      ],
+      [
+       "start",
+       12,
+       4,
+       {
+        "defaultMode": "dynamic",
+        "dynamicSource": "today"
+       }
+      ],
+      [
+       "end",
+       12
+      ],
+      [
+       "budget",
+       8
+      ],
+      [
+       "price",
+       8
+      ],
+      [
+       "rate",
+       8,
+       4,
+       {
+        "defaultValue": 46
+       }
+      ],
+      [
+       "photo",
+       24,
+       8
+      ],
+      [
+       "note",
+       24,
+       6
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "table": "drafts",
+   "name": {
+    "en": "Add draft",
+    "pl": "Dodaj szkic",
+    "de": "Entwurf hinzufügen",
+    "es": "Añadir borrador",
+    "it": "Aggiungi bozza"
+   },
+   "required": [
+    "name",
+    "project",
+    "photo"
+   ],
+   "submit": {
+    "en": "Add draft",
+    "pl": "Dodaj szkic",
+    "de": "Entwurf hinzufügen",
+    "es": "Añadir borrador",
+    "it": "Aggiungi bozza"
+   },
+   "sections": [
+    {
+     "title": {
+      "en": "Details",
+      "pl": "Szczegóły",
+      "de": "Details",
+      "es": "Detalles",
+      "it": "Dettagli"
+     },
+     "icon": "Info",
+     "body": [
+      [
+       "photo",
+       24,
+       10
+      ],
+      [
+       "name",
+       24
+      ],
+      [
+       "project",
+       12
+      ],
+      [
+       "person",
+       12,
+       4,
+       {
+        "defaultMode": "dynamic",
+        "dynamicSource": "currentUser"
+       }
+      ],
+      [
+       "version",
+       8,
+       4,
+       {
+        "defaultValue": 1
+       }
+      ],
+      [
+       "sent_on",
+       8,
+       4,
+       {
+        "defaultMode": "dynamic",
+        "dynamicSource": "today"
+       }
+      ],
+      [
+       "due",
+       8
+      ],
+      [
+       "status",
+       24,
+       4,
+       {
+        "defaultValue": "{{option:drafts__status__sent}}"
+       }
+      ],
+      [
+       "note",
+       24,
+       6
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "table": "extras",
+   "name": {
+    "en": "Add extra wish",
+    "pl": "Dodaj życzenie",
+    "de": "Zusatzwunsch hinzufügen",
+    "es": "Añadir petición",
+    "it": "Aggiungi richiesta"
+   },
+   "required": [
+    "name",
+    "project",
+    "hours",
+    "price"
+   ],
+   "submit": {
+    "en": "Add extra wish",
+    "pl": "Dodaj życzenie",
+    "de": "Zusatzwunsch hinzufügen",
+    "es": "Añadir petición",
+    "it": "Aggiungi richiesta"
+   },
+   "sections": [
+    {
+     "title": {
+      "en": "Details",
+      "pl": "Szczegóły",
+      "de": "Details",
+      "es": "Detalles",
+      "it": "Dettagli"
+     },
+     "icon": "Info",
+     "body": [
+      [
+       "name",
+       24
+      ],
+      [
+       "project",
+       24
+      ],
+      [
+       "hours",
+       12
+      ],
+      [
+       "price",
+       12
+      ],
+      [
+       "asked_on",
+       12,
+       4,
+       {
+        "defaultMode": "dynamic",
+        "dynamicSource": "today"
+       }
+      ],
+      [
+       "status",
+       12,
+       4,
+       {
+        "defaultValue": "{{option:extras__status__asked}}"
+       }
+      ],
+      [
+       "note",
+       24,
+       6
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "table": "meetings",
+   "name": {
+    "en": "Add meeting",
+    "pl": "Dodaj spotkanie",
+    "de": "Termin hinzufügen",
+    "es": "Añadir reunión",
+    "it": "Aggiungi riunione"
+   },
+   "required": [
+    "name",
+    "start"
+   ],
+   "submit": {
+    "en": "Add meeting",
+    "pl": "Dodaj spotkanie",
+    "de": "Termin hinzufügen",
+    "es": "Añadir reunión",
+    "it": "Aggiungi riunione"
+   },
+   "sections": [
+    {
+     "title": {
+      "en": "Details",
+      "pl": "Szczegóły",
+      "de": "Details",
+      "es": "Detalles",
+      "it": "Dettagli"
+     },
+     "icon": "Info",
+     "body": [
+      [
+       "name",
+       24
+      ],
+      [
+       "project",
+       12
+      ],
+      [
+       "place",
+       12,
+       4,
+       {
+        "defaultValue": "{{option:meetings__place__studio}}"
+       }
+      ],
+      [
+       "start",
+       12
+      ],
+      [
+       "end",
+       12
+      ],
+      [
+       "people",
+       24,
+       4,
+       {
+        "defaultMode": "dynamic",
+        "dynamicSource": "currentUser"
+       }
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "table": "enquiries",
+   "name": {
+    "en": "Add enquiry",
+    "pl": "Dodaj zapytanie",
+    "de": "Anfrage hinzufügen",
+    "es": "Añadir consulta",
+    "it": "Aggiungi richiesta"
+   },
+   "required": [
+    "name",
+    "firm"
+   ],
+   "submit": {
+    "en": "Add enquiry",
+    "pl": "Dodaj zapytanie",
+    "de": "Anfrage hinzufügen",
+    "es": "Añadir consulta",
+    "it": "Aggiungi richiesta"
+   },
+   "sections": [
+    {
+     "title": {
+      "en": "Details",
+      "pl": "Szczegóły",
+      "de": "Details",
+      "es": "Detalles",
+      "it": "Dettagli"
+     },
+     "icon": "Info",
+     "body": [
+      [
+       "name",
+       24
+      ],
+      [
+       "firm",
+       12
+      ],
+      [
+       "client",
+       12
+      ],
+      [
+       "kind",
+       12
+      ],
+      [
+       "value",
+       12
+      ],
+      [
+       "contact",
+       24
+      ],
+      [
+       "phone",
+       12
+      ],
+      [
+       "email",
+       12
+      ],
+      [
+       "source",
+       12
+      ],
+      [
+       "person",
+       12,
+       4,
+       {
+        "defaultMode": "dynamic",
+        "dynamicSource": "currentUser"
+       }
+      ],
+      [
+       "asked_on",
+       12,
+       4,
+       {
+        "defaultMode": "dynamic",
+        "dynamicSource": "today"
+       }
+      ],
+      [
+       "next_on",
+       12
+      ],
+      [
+       "stage",
+       24,
+       4,
+       {
+        "defaultValue": "{{option:enquiries__stage__new}}"
+       }
+      ],
+      [
+       "note",
+       24,
+       6
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "table": "clients",
+   "name": {
+    "en": "Add client",
+    "pl": "Dodaj klienta",
+    "de": "Kunde hinzufügen",
+    "es": "Añadir cliente",
+    "it": "Aggiungi cliente"
+   },
+   "required": [
+    "name"
+   ],
+   "submit": {
+    "en": "Add client",
+    "pl": "Dodaj klienta",
+    "de": "Kunde hinzufügen",
+    "es": "Añadir cliente",
+    "it": "Aggiungi cliente"
+   },
+   "sections": [
+    {
+     "title": {
+      "en": "Details",
+      "pl": "Szczegóły",
+      "de": "Details",
+      "es": "Detalles",
+      "it": "Dettagli"
+     },
+     "icon": "Info",
+     "body": [
+      [
+       "name",
+       12
+      ],
+      [
+       "kind",
+       12
+      ],
+      [
+       "contact",
+       12
+      ],
+      [
+       "phone",
+       12
+      ],
+      [
+       "email",
+       12
+      ],
+      [
+       "address",
+       12
+      ],
+      [
+       "photo",
+       24,
+       8
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "table": "people",
+   "name": {
+    "en": "Add person",
+    "pl": "Dodaj osobę",
+    "de": "Person hinzufügen",
+    "es": "Añadir persona",
+    "it": "Aggiungi persona"
+   },
+   "required": [
+    "name",
+    "role"
+   ],
+   "submit": {
+    "en": "Add person",
+    "pl": "Dodaj osobę",
+    "de": "Person hinzufügen",
+    "es": "Añadir persona",
+    "it": "Aggiungi persona"
+   },
+   "sections": [
+    {
+     "title": {
+      "en": "Details",
+      "pl": "Szczegóły",
+      "de": "Details",
+      "es": "Detalles",
+      "it": "Dettagli"
+     },
+     "icon": "Info",
+     "body": [
+      [
+       "name",
+       12
+      ],
+      [
+       "role",
+       12
+      ],
+      [
+       "job",
+       12
+      ],
+      [
+       "week",
+       12,
+       4,
+       {
+        "defaultValue": 35
+       }
+      ],
+      [
+       "phone",
+       12
+      ],
+      [
+       "email",
+       12
+      ],
+      [
+       "photo",
+       24,
+       8
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "table": "absences",
+   "name": {
+    "en": "Ask for time off",
+    "pl": "Zgłoś nieobecność",
+    "de": "Abwesenheit beantragen",
+    "es": "Solicitar ausencia",
+    "it": "Chiedi un’assenza"
+   },
+   "required": [
+    "name",
+    "start",
+    "end"
+   ],
+   "submit": {
+    "en": "Ask for time off",
+    "pl": "Zgłoś nieobecność",
+    "de": "Abwesenheit beantragen",
+    "es": "Solicitar ausencia",
+    "it": "Chiedi un’assenza"
+   },
+   "sections": [
+    {
+     "title": {
+      "en": "Details",
+      "pl": "Szczegóły",
+      "de": "Details",
+      "es": "Detalles",
+      "it": "Dettagli"
+     },
+     "icon": "Info",
+     "body": [
+      [
+       "name",
+       24
+      ],
+      [
+       "person",
+       12,
+       4,
+       {
+        "defaultMode": "dynamic",
+        "dynamicSource": "currentUser"
+       }
+      ],
+      [
+       "kind",
+       12,
+       4,
+       {
+        "defaultValue": "{{option:absences__kind__holiday}}"
+       }
+      ],
+      [
+       "start",
+       12,
+       4,
+       {
+        "defaultMode": "dynamic",
+        "dynamicSource": "today"
+       }
+      ],
+      [
+       "end",
+       12
+      ],
+      [
+       "status",
+       24,
+       4,
+       {
+        "defaultValue": "{{option:absences__status__asked}}"
+       }
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "table": "payments",
+   "name": {
+    "en": "Add invoice",
+    "pl": "Dodaj fakturę",
+    "de": "Rechnung hinzufügen",
+    "es": "Añadir factura",
+    "it": "Aggiungi fattura"
+   },
+   "required": [
+    "name",
+    "project",
+    "amount",
+    "due"
+   ],
+   "submit": {
+    "en": "Add invoice",
+    "pl": "Dodaj fakturę",
+    "de": "Rechnung hinzufügen",
+    "es": "Añadir factura",
+    "it": "Aggiungi fattura"
+   },
+   "sections": [
+    {
+     "title": {
+      "en": "Details",
+      "pl": "Szczegóły",
+      "de": "Details",
+      "es": "Detalles",
+      "it": "Dettagli"
+     },
+     "icon": "Info",
+     "body": [
+      [
+       "name",
+       24
+      ],
+      [
+       "project",
+       12
+      ],
+      [
+       "amount",
+       12
+      ],
+      [
+       "issue_on",
+       12,
+       4,
+       {
+        "defaultMode": "dynamic",
+        "dynamicSource": "today"
+       }
+      ],
+      [
+       "due",
+       12
+      ],
+      [
+       "status",
+       24,
+       4,
+       {
+        "defaultValue": "{{option:payments__status__planned}}"
+       }
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "table": "months",
+   "name": {
+    "en": "Add month",
+    "pl": "Dodaj miesiąc",
+    "de": "Monat hinzufügen",
+    "es": "Añadir mes",
+    "it": "Aggiungi mese"
+   },
+   "required": [
+    "name",
+    "month"
+   ],
+   "submit": {
+    "en": "Add month",
+    "pl": "Dodaj miesiąc",
+    "de": "Monat hinzufügen",
+    "es": "Añadir mes",
+    "it": "Aggiungi mese"
+   },
+   "sections": [
+    {
+     "title": {
+      "en": "Details",
+      "pl": "Szczegóły",
+      "de": "Details",
+      "es": "Detalles",
+      "it": "Dettagli"
+     },
+     "icon": "Info",
+     "body": [
+      [
+       "name",
+       12
+      ],
+      [
+       "month",
+       12
+      ],
+      [
+       "finished",
+       12
+      ],
+      [
+       "on_time",
+       12
+      ],
+      [
+       "invoiced",
+       8
+      ],
+      [
+       "hours",
+       8
+      ],
+      [
+       "cost",
+       8
+      ]
+     ]
+    }
+   ]
+  }
+ ],
+ "roles": [
+  {
+   "key": "manager",
+   "label": {
+    "en": "Manager",
+    "pl": "Kierownik",
+    "de": "Leitung",
+    "es": "Dirección",
+    "it": "Direzione"
+   },
+   "pages": [
+    "*"
+   ],
+   "tables": {
+    "people": "edit",
+    "clients": "edit",
+    "enquiries": "edit",
+    "projects": "edit",
+    "tasks": "edit",
+    "times": "edit",
+    "drafts": "edit",
+    "extras": "edit",
+    "meetings": "edit",
+    "absences": "edit",
+    "payments": "edit",
+    "months": "edit"
+   }
+  },
+  {
+   "key": "lead",
+   "label": {
+    "en": "Project lead",
+    "pl": "Prowadzący",
+    "de": "Projektleitung",
+    "es": "Responsable",
+    "it": "Responsabile"
+   },
+   "pages": [
+    "my_day",
+    "today",
+    "week_plan",
+    "meetings",
+    "projects",
+    "plan",
+    "tasks",
+    "drafts",
+    "extras",
+    "hours",
+    "budget",
+    "enquiries",
+    "clients",
+    "team",
+    "invoices"
+   ],
+   "tables": {
+    "people": "edit",
+    "clients": "edit",
+    "enquiries": "edit",
+    "projects": {
+     "edit": true,
+     "add": true,
+     "hide": [
+      "rate",
+      "cost",
+      "margin",
+      "margin_share",
+      "per_hour"
+     ]
+    },
+    "tasks": "edit",
+    "times": "edit",
+    "drafts": "edit",
+    "extras": "edit",
+    "meetings": "edit",
+    "absences": "edit",
+    "payments": "edit"
+   }
+  },
+  {
+   "key": "studio",
+   "label": {
+    "en": "Studio",
+    "pl": "Studio",
+    "de": "Studio",
+    "es": "Estudio",
+    "it": "Studio"
+   },
+   "pages": [
+    "my_day",
+    "week_plan",
+    "meetings",
+    "projects",
+    "plan",
+    "tasks",
+    "drafts",
+    "hours",
+    "team"
+   ],
+   "tables": {
+    "projects": {
+     "edit": [
+      "note",
+      "photo"
+     ],
+     "hide": [
+      "price",
+      "extras_ok",
+      "total",
+      "invoiced",
+      "paid",
+      "unpaid",
+      "rate",
+      "cost",
+      "margin",
+      "margin_share",
+      "per_hour",
+      "payments",
+      "extras"
+     ]
+    },
+    "tasks": "edit",
+    "times": "edit",
+    "drafts": "edit",
+    "meetings": "edit",
+    "absences": {
+     "edit": [
+      "start",
+      "end",
+      "kind"
+     ],
+     "add": true
+    },
+    "clients": {
+     "hide": [
+      "email",
+      "sold",
+      "unpaid",
+      "enquiries"
+     ]
+    },
+    "people": {
+     "hide": [
+      "email",
+      "enquiries"
+     ]
+    }
+   }
+  }
+ ],
+ "automations": [
+  {
+   "name": {
+    "en": "Client answers a draft: write down the day",
+    "pl": "Klient odpowiada na szkic: zapisz dzień",
+    "de": "Kunde antwortet auf Entwurf: Tag eintragen",
+    "es": "El cliente responde a un borrador: anotar el día",
+    "it": "Il cliente risponde a una bozza: scrivi il giorno"
+   },
+   "on": {
+    "table": "drafts",
+    "fields": [
+     "status"
+    ]
+   },
+   "if": [
+    [
+     "status",
+     "is",
+     "approved"
+    ],
+    [
+     "answered_on",
+     "empty"
+    ]
+   ],
+   "steps": [
+    {
+     "update": "row",
+     "set": {
+      "answered_on": "@today"
+     }
+    }
+   ]
+  },
+  {
+   "name": {
+    "en": "Client wants a change: make a task",
+    "pl": "Klient chce poprawki: utwórz zadanie",
+    "de": "Kunde wünscht Änderung: Aufgabe anlegen",
+    "es": "El cliente pide un cambio: crear una tarea",
+    "it": "Il cliente vuole una modifica: crea un’attività"
+   },
+   "on": {
+    "table": "drafts",
+    "fields": [
+     "status"
+    ]
+   },
+   "if": [
+    [
+     "status",
+     "is",
+     "changes"
+    ]
+   ],
+   "steps": [
+    {
+     "create": "tasks",
+     "set": {
+      "name": "@row.name",
+      "project": "@row.project",
+      "person": "@row.person",
+      "kind": "design",
+      "status": "todo",
+      "start": "@today",
+      "due": "@today+2",
+      "estimate": 3
+     }
+    }
+   ]
+  },
+  {
+   "name": {
+    "en": "Extra wish answered: write down the day",
+    "pl": "Odpowiedź na życzenie: zapisz dzień",
+    "de": "Zusatzwunsch beantwortet: Tag eintragen",
+    "es": "Petición respondida: anotar el día",
+    "it": "Richiesta con risposta: scrivi il giorno"
+   },
+   "on": {
+    "table": "extras",
+    "fields": [
+     "status"
+    ]
+   },
+   "if": [
+    [
+     "status",
+     "is",
+     "approved"
+    ],
+    [
+     "answered_on",
+     "empty"
+    ]
+   ],
+   "steps": [
+    {
+     "update": "row",
+     "set": {
+      "answered_on": "@today"
+     }
+    }
+   ]
+  },
+  {
+   "name": {
+    "en": "A project begins: make the first tasks",
+    "pl": "Projekt się zaczyna: utwórz pierwsze zadania",
+    "de": "Ein Projekt beginnt: erste Aufgaben anlegen",
+    "es": "Empieza un proyecto: crear las primeras tareas",
+    "it": "Inizia un progetto: crea le prime attività"
+   },
+   "on": {
+    "table": "projects",
+    "fields": [
+     "status"
+    ]
+   },
+   "if": [
+    [
+     "status",
+     "is",
+     "running"
+    ],
+    [
+     "tasks",
+     "empty"
+    ]
+   ],
+   "steps": [
+    {
+     "create": "tasks",
+     "set": {
+      "name": {
+       "en": "Kick-off",
+       "pl": "Spotkanie na start",
+       "de": "Auftakt",
+       "es": "Reunión inicial",
+       "it": "Riunione di avvio"
+      },
+      "project": "@row",
+      "kind": "plan",
+      "status": "todo",
+      "start": "@today",
+      "due": "@today+2",
+      "estimate": 2
+     }
+    },
+    {
+     "create": "tasks",
+     "set": {
+      "name": {
+       "en": "Plan and timetable",
+       "pl": "Plan i harmonogram",
+       "de": "Plan und Zeitplan",
+       "es": "Plan y calendario",
+       "it": "Piano e calendario"
+      },
+      "project": "@row",
+      "kind": "plan",
+      "status": "todo",
+      "start": "@today",
+      "due": "@today+3",
+      "estimate": 7
+     }
+    },
+    {
+     "create": "tasks",
+     "set": {
+      "name": {
+       "en": "List what we need from the client",
+       "pl": "Spisać, co dostarczy klient",
+       "de": "Auflisten, was der Kunde liefert",
+       "es": "Listar lo que nos da el cliente",
+       "it": "Elencare cosa ci dà il cliente"
+      },
+      "project": "@row",
+      "kind": "plan",
+      "status": "todo",
+      "start": "@today",
+      "due": "@today+4",
+      "estimate": 1
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -52,8 +52,9 @@ DEMOS = (
     {'id': 'production', 'template': 'production', 'ready': True, 'dateShift': 'weeks', 'drawing': 'production'},
     {'id': 'service', 'template': 'service', 'ready': True, 'dateShift': 'weeks', 'drawing': 'service'},
     # open every day
-    {'id': 'warehouse', 'template': 'warehouse', 'ready': False, 'beta': True, 'dateShift': 'days', 'drawing': 'warehouse'},
-    {'id': 'construction', 'template': 'construction', 'ready': False, 'beta': True, 'dateShift': 'days', 'drawing': 'construction'},
+    {'id': 'warehouse', 'template': 'warehouse', 'ready': True, 'dateShift': 'days', 'drawing': 'warehouse'},
+    {'id': 'construction', 'template': 'construction', 'ready': True, 'dateShift': 'days', 'drawing': 'construction'},
+    {'id': 'agency', 'template': 'agency', 'ready': True, 'dateShift': 'days', 'drawing': 'agency'},
 )
 
 # The made-up person the widgets see as "me".

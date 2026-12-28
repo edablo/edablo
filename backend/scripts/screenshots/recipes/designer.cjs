@@ -467,7 +467,7 @@ module.exports = {
   },
   'setup-template-detail.png': async (t) => {
     const win = await openTemplates(t);
-    await win.locator('[data-template-card^="app:"]', { hasText: 'Warehouse stock' }).first().click();
+    await win.locator('[data-template-card^="app:"]', { hasText: 'Warehouse and trade' }).first().click();
     await t.page.waitForTimeout(4000);
     return win;
   },

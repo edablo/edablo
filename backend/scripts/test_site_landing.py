@@ -63,7 +63,9 @@ uses = page[page.index("<!-- uses:start"):page.index("<!-- uses:end")]
 check("each demo that is ready has its tile, and no tile leads to another one",
       sorted(re.findall(r'<a class="tile" href="https://edablo\.com/demo/([^"]*)">', uses)), sorted(build.ready_demos()))
 check("a tile without a demo has no link", uses.count("<article ") + uses.count("<a "), len(build.USE_TILES))
-check("the tiles with a demo come first", uses.rindex("<a ") < uses.index("<article "), True)
+# every tile has its demo since T2665, so the order is asked with only the last one ready
+one = build.uses_section([build.USE_TILES[-1][2]])
+check("the tiles with a demo come first", (one.count("<a "), one.index("<a ") < one.index("<article ")), (1, True))
 check("a demo that is not ready loses its link, not its tile",
       (build.uses_section([]).count("<a "), build.uses_section([]).count("<article ")), (0, len(build.USE_TILES)))
 with open(os.path.join(ROOT, "frontend/src/demo/demoContext.js"), encoding="utf-8") as handle:

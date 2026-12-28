@@ -80,6 +80,40 @@ The template **Service and repairs** is for a firm that looks after devices at i
 - The money of a visit is an overview for you: hours and parts. It is not an invoice.
 - The people, addresses, prices and pictures are made up. Replace them with your own.
 
+The template **Warehouse and trade** is for a firm that buys goods, keeps them on shelves and sells them. Its sample data is a made-up wholesaler of garden goods with eight people, 34 articles and 47 storage places. It brings 16 pages: my day, today, customer orders, picking list, scan, articles, stock by place, stock movements, barcode labels, what to order, deliveries, suppliers, customers, team, stock value, and figures.
+
+- **Nobody types the stock.** Every delivery, issue, move, return and count is a line in **Stock movements**, and the stock of an article and of a place is counted from these lines.
+- **Picking is one press.** **Picked** on a line takes the goods out of the stock. **Sent** on an order does it for all its lines, and **Everything arrived** on a delivery puts its lines into the stock.
+- **Scan** finds an article or a place by its barcode. **Barcode labels** shows all codes, and its print button makes a sheet of labels.
+- **To be ordered** lists the articles that are below their minimum and that nobody has ordered yet. **Order more** on an article puts it on the shopping list.
+- It brings three roles: Manager, Office and Warehouse. Only the manager sees the stock value. The warehouse sees no prices.
+- It brings four automations, switched off. None of them sends an e-mail.
+- The people, firms, addresses, prices, barcodes and pictures are made up. Replace them with your own.
+
+The template **Construction and installation** is for a building firm. Its sample data is a made-up firm of ten people in four crews, with a year of bathrooms, kitchens, roofs, extensions and shops. It brings 17 pages: my sites, today, crew calendar, sites, schedule, site diary, photos, defects, changes, materials to order, materials, suppliers, customers, team, payments, money by site, and figures.
+
+- **One card for a site.** Stages, photos, defects, materials, the diary, the handover list, the signature of the customer and the money are on the card of the site. Its print button makes a handover report.
+- **Crew calendar** shows one line for each crew. Drag a stage to another day or to another crew. A stage without a crew is listed below the calendar.
+- **Materials to order** shows what has to be ordered today, so that it is there when the stage begins. **Ordered** and **It is here** move it on.
+- **Changes** lists extra wishes. When you press **Customer agrees**, the price of the site grows by that amount.
+- **Hours come from the diary.** The cost of a site is its hours and the material that was delivered. It is an overview, not bookkeeping.
+- It brings three roles: Manager, Office and Crew. The office does not see cost and profit. A crew sees no prices.
+- It brings four automations, switched off. None of them sends an e-mail.
+- There is no map. Every site has its address.
+- The people, firms, addresses, prices and pictures are made up. Replace them with your own.
+
+The template **Agency and projects** is for an agency or a studio that sells hours. Its sample data is a made-up design studio of nine people, with a year of websites, brands, packaging, photos and films. It brings 17 pages: my day, today, week plan, meetings, projects, schedule, tasks, drafts, extra wishes, hours, budget and hours, enquiries, clients, team, invoices, money by project, and figures.
+
+- **My day** is the first page. Everybody sees their own tasks and meetings there. The work timer writes the hours on the task.
+- **Budget and hours** compares the hours sold with the hours spent, for each project. A project over its budget turns red.
+- **Drafts** keeps every version of a draft. **Approved** and **Change it** write down what the client said.
+- **Extra wishes** lists what the client asks for on top. When you press **Client agrees**, the hours and the price of the project grow.
+- **Week plan** shows one line for each person, with the planned hours against the working week. Drag a task to another day or to another person.
+- **Invoices** is a list to keep track of what was invoiced and paid. It does not issue invoices.
+- It brings three roles: Manager, Project lead and Studio. A project lead does not see cost and profit. The studio sees no prices.
+- It brings four automations, switched off. None of them sends an e-mail.
+- The people, firms, addresses, prices and pictures are made up. Replace them with your own.
+
 The template **Production workshop** is for a workshop that makes things to order, such as furniture. Its sample data is a made-up firm of 14 people that makes chairs, stools, benches and tables. It brings 14 pages: today, my jobs, production orders, the plan of the week, what can start, products and parts, parts for an order, import of a parts list, materials and purchases, quality, machines, team, customers, and figures.
 
 - **Products have levels.** A product has assemblies, and an assembly has parts. Each part says what it needs: material, pieces and operations.
@@ -92,11 +126,11 @@ The template **Production workshop** is for a workshop that makes things to orde
 - It brings three automations, switched off. A new order gets six standard jobs, which you then change to fit the product. The last finished job moves the order to the quality check. A material below its minimum gets a purchase request. None of them sends an e-mail.
 - The people, firms, prices and pictures are made up. Replace them with your own.
 
-![Details of a template for warehouse stock](../../../screenshots/setup-template-detail.png)
+![Details of the template Warehouse and trade](../../../screenshots/setup-template-detail.png)
 
 ## Use it
 
-1. In the details, find the part "Use this template".
+1. In the details, find the part "Use this template". With a large template, scroll down on the left.
 2. Choose where the data comes from. A template of the kind Pages has no such choice: it always uses your own tables.
 3. Follow the steps below.
 

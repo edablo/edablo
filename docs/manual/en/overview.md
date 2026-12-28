@@ -56,7 +56,7 @@ Publishing changes pages, menus, widgets and record cards. It does not change yo
 
 ## Examples
 
-edablo is not made for one kind of business. If your work has customers, orders, dates and people, you can build it from your own tables. The companies below are made up. For rental, property, clinics, retreats, catering, orders, service and warehouse there is a ready [template](designer/templates.md) to start from.
+edablo is not made for one kind of business. If your work has customers, orders, dates and people, you can build it from your own tables. The companies below are made up. For rental, property, clinics, retreats, catering, production, service, warehouse, construction, agencies and orders there is a ready [template](designer/templates.md) to start from.
 
 ### Equipment rental
 
@@ -83,6 +83,18 @@ Tables: devices, jobs, parts, technicians. A new job starts from a form. **Stage
 ### Production
 
 Tables: orders, products, parts, operations. The parts of a product are a tree, and a **Production tree** shows which operation can start now and which one waits. A **Scheduler** shows the load of each machine. The workshop sees its own work on a tablet, without prices. For a ready example of a workshop with orders, parts lists and a plan of the week, start from the template [Production workshop](designer/templates.md).
+
+### Warehouse and trade
+
+Tables: articles, places, stock movements, orders, deliveries, suppliers, customers. Nobody types the stock: it is counted from the movements. A **Scanner** finds an article by its barcode, and a list shows what has to be ordered. Only the manager sees the stock value. For a ready example, start from the template [Warehouse and trade](designer/templates.md).
+
+### Construction and installation
+
+Tables: sites, stages, crews, materials, site diary, photos, defects, payments. A calendar shows which crew is on which site. The record card of a site holds everything about it, and the customer signs the handover there. For a ready example, start from the template [Construction and installation](designer/templates.md).
+
+### Agency or studio
+
+Tables: clients, projects, tasks, hours, drafts, invoices. Everybody starts the day with their own tasks, and a **work timer** writes the hours. A list compares the hours sold with the hours spent. For a ready example, start from the template [Agency and projects](designer/templates.md).
 
 ### Property management
 

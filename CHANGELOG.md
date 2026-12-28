@@ -9,11 +9,20 @@ something when updating, MINOR adds features, PATCH fixes things.
 
 ### Added
 
+- **The template Warehouse and trade** replaces the simple warehouse template: 16 pages for a firm that buys, stores
+  and sells goods, with stock counted from movements, a picking list, scanning, barcode labels and a list of what to order.
+  It is also a ready example on the public demo page. Workspaces installed from the old template stay as they are.
+- **The template Construction and installation**: 17 pages for a building firm: sites, crews in a calendar, materials, site
+  diary, photos, defects, changes, handover and payments, all on one project card. It is also a ready example on the public
+  demo page.
+- **The template Agency and projects**: 17 pages for an agency or a studio: my day with a work timer, week plan, projects on a
+  board, tasks, drafts for the client, extra wishes, hours, budget against hours, enquiries and invoices. It is also a ready
+  example on the public demo page, which now has ten.
 - **Buttons that always stand on a card.** The quick actions of lists, galleries, boards and trees can now be shown on
   every card all the time, on a phone too (**Show as buttons**: **Always, on a phone too**). The templates use it.
 - **The template Service and repairs** replaces the simple service template: 13 pages for a firm that looks after
   devices at its customers, with the technician's day, visits by the hour, a signature on the phone and a PDF report.
-  It is also the seventh ready example on the public demo page. Workspaces installed from the old template stay as they are.
+  It is also a ready example on the public demo page. Workspaces installed from the old template stay as they are.
 
 ### Changed
 
