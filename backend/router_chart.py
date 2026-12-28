@@ -45,6 +45,7 @@ from .pg import pg_connect
 from .row_access import require_table_read   # T2443
 from .tenant_ids import row_ids   # T2430
 from .query_caps import fetch_capped, refuse_if_capped   # T2430
+from .filter_tree_shape import filter_text, object_part   # T2659
 from .row_scope import scoped_where   # T1744: client filter + row boundary (it calls filters_sql for us)
 from .filter_drops import panel_dropped   # T2301
 from .filter_field_gate import reject_blocked_filter_fields, widget_config_filter_keys   # T1423, T1858
@@ -183,12 +184,12 @@ def _chart_aggregate(table_id: str, body: dict, current, loc):
     # numeric key, and depends on the locale, so it is computed per call.
     _empty_key = _label_key("", loc)
     tid = require_table_read(current, table_id, body.get("pageId"), body.get("widgetId"))
-    filters = body.get("filters", "") or ""
+    filters = filter_text(body.get("filters"))
     _s = body.get("scopeRowIds")
     scope = row_ids(_s, 50000, "scopeRowIds") if isinstance(_s, list) else None   # T2430: ints, and a size cap (T2411)
-    x = body.get("x") or {}
-    grp = body.get("group") or {}
-    y = body.get("y") or {}
+    x = object_part(body.get("x"), "x")
+    grp = object_part(body.get("group"), "group")
+    y = object_part(body.get("y"), "y")
 
     x_fid = _fid(x.get("fieldId"))
     if not x_fid:
@@ -197,8 +198,8 @@ def _chart_aggregate(table_id: str, body: dict, current, loc):
     # T1109: conditions on the LINKED table behind a link dimension. Serialized
     # by the same toWhereString the widget filters use; validated (and rejected
     # for a non-link dimension) inside link_dim_filter_sql.
-    x_filter = str(x.get("filter") or "")
-    g_filter = str(grp.get("filter") or "") if isinstance(grp, dict) else ""
+    x_filter = filter_text(x.get("filter"), "x.filter")
+    g_filter = filter_text(grp.get("filter"), "group.filter")
     y_fid = _fid(y.get("fieldId"))
     agg = str(y.get("agg", "count")).lower()
     if agg not in _ALL_AGGS:
@@ -206,7 +207,7 @@ def _chart_aggregate(table_id: str, body: dict, current, loc):
     if agg != "count" and not y_fid:   # T2087: distinct needs a column too
         raise HTTPException(400, "y.fieldId required for agg " + agg)
 
-    y2 = body.get("y2") or {}
+    y2 = object_part(body.get("y2"), "y2")
     y2_fid = _fid(y2.get("fieldId"))
     y2_agg = str(y2.get("agg", "")).lower()
     y2_on = y2_agg in _ALL_AGGS

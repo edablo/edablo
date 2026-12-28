@@ -80,6 +80,82 @@ for label, raw in BAD.items():
     chk("%s -> 422" % label, got[0] == "422", got)
     chk("%s -> detail names the shape" % label, got[0] == "422" and "filter" in str(got[1]).lower(), got)
 
+# 2b. T2659 (GlitchTip 468-470): the shape of the CONDITION, not only of the tree.
+for label, leaf in {
+        "field is a number": {"field": 5, "operator": "eq", "value": "x"},
+        "field is null (never skipped: that would widen a rule)": {"field": None, "operator": "eq", "value": "x"},
+        "field is a list": {"field": ["a"], "operator": "eq", "value": "x"},
+        "operator is an object": {"field": "Name", "operator": {"a": 1}, "value": "x"},
+        "type is a list": {"field": "Name", "type": ["eq"], "value": "x"}}.items():
+    for where, tree in (("top", {"filters": [leaf]}), ("group", {"filters": [{"type": "group", "conditions": [leaf]}]})):
+        got = run(json.dumps(tree))
+        chk("%s (%s) -> 422" % (label, where), got[0] == "422", got)
+
+# 2c. T2659: the parts of a request body, and the endpoints that read them.
+from backend.filter_tree_shape import filter_text, normalized_filter_tree, object_list, object_part  # noqa: E402
+from backend import router_aggregate, router_chart, router_export, router_pivot, router_stat, stat_filter_gate, stat_formula  # noqa: E402
+
+
+def code(fn, *a, **k):
+    try:
+        fn(*a, **k)
+        return 200
+    except HTTPException as e:
+        return e.status_code
+    except Exception as e:  # noqa: BLE001
+        return repr(e)
+
+
+OK = json.dumps({"filters": [LEAF]})
+BADTREE = json.dumps({"filters": [{"field": 5, "value": "x"}]})
+chk("filter_text: absent and empty are no filter", all(filter_text(v) == "" for v in (None, "", [], {})))
+chk("filter_text: a good tree comes back as sent", filter_text(OK) == OK)
+chk("filter_text: text that is no JSON is left to the compiler (T1300)", filter_text("abc{") == "abc{")
+for v in ([1], {"filters": [LEAF]}, 5, BADTREE):
+    chk("filter_text %r -> 422" % (v,), code(filter_text, v) == 422)
+chk("object_part: absent -> {}", object_part(None, "x") == {} and object_part({"a": 1}, "x") == {"a": 1})
+chk("object_part: list / text -> 422", code(object_part, [1], "x") == 422 and code(object_part, "x", "x") == 422)
+chk("object_list: [1] -> 422, [{}] passes", code(object_list, [1], "m") == 422 and object_list([{}], "m") == [{}])
+chk("stat: the designer's unfinished condition (field null) still passes",
+    normalized_filter_tree({"conditions": [{"field": None}]}, stored=True) == {"conditions": [{"field": None}]})
+chk("stat: a numeric field does not", code(normalized_filter_tree, {"conditions": [{"field": 5}]}, stored=True) == 422)
+for v in ("abc{", [1], 5, {"filters": [[1]]}):
+    chk("stat source filters %r -> 422" % (v,), code(stat_filter_gate.source_filters, {"filters": v}) == 422)
+chk("a formula source that is a list -> 422", code(stat_formula.check_multi_limits, {"A": [1]}, "A") == 422)
+
+for m in (router_pivot, router_chart):
+    m.require_table_read = lambda *a, **k: 860
+CUR = {"tenant_id": "t", "user": {}, "session": {}}
+X = {"fieldId": 101}
+for label, body in {
+        "filters is an object": {"filters": {"filters": [LEAF]}, "rows": X, "metrics": [{}]},
+        "filters with a numeric field": {"filters": BADTREE, "rows": X, "metrics": [{}]},
+        "rows is a list": {"rows": [1], "metrics": [{}]}, "rows is text": {"rows": "x", "metrics": [{}]},
+        "metrics [1]": {"rows": X, "metrics": [1]}, "group is a list": {"rows": {**X, "group": [1]}, "metrics": [{}]},
+        "rows.filter is an object": {"rows": {**X, "filter": {"a": 1}}, "metrics": [{}]}}.items():
+    chk("pivot: %s -> 422" % label, code(router_pivot._pivot_aggregate, "860", body, CUR, "en") == 422)
+for label, body in {
+        "filters is a list": {"filters": [1], "x": X}, "filters with a numeric field": {"filters": BADTREE, "x": X},
+        "x is a list": {"x": [1]}, "y is a list": {"x": X, "y": [1]}, "y2 is a list": {"x": X, "y2": [1]},
+        "group is a list": {"x": X, "group": [1]}}.items():
+    chk("chart: %s -> 422" % label, code(router_chart._chart_aggregate, "860", body, CUR, "en") == 422)
+for m in (router_aggregate,):
+    m.require_table_in_tenant = m.require_table_reachable = lambda *a, **k: None
+    m._perm_is_widget_accessible = lambda *a, **k: True
+chk("aggregate: numeric field -> 422", code(router_aggregate.aggregate_table, "860", {"filters": BADTREE}, CUR) == 422)
+chk("tab-counts: numeric field -> 422", code(router_aggregate.tab_counts, "860", {"filters": {"a": BADTREE}}, CUR) == 422)
+router_export._require_export_context = router_export.require_table_reachable = lambda *a, **k: None
+router_export.require_table_in_tenant = lambda *a, **k: None
+router_export._perm_is_widget_accessible = lambda *a, **k: True
+router_export._field_map = lambda tid: {101: ("Name", "textfield")}
+for label, extra in {"numeric field": {"filters": BADTREE}, "filters is a list": {"filters": [1]}}.items():
+    got = code(router_export._build_export, 860, {"columns": [{"fieldId": 101}], **extra}, CUR)
+    chk("export: %s -> 422" % label, got == 422, got)
+router_stat.require_table_read = lambda *a, **k: None
+STAT = dict(tableId="860", aggregation="count_records", field="", pageId=None, widgetId=None, hostTable=None,
+            hostRow=None, linkField=None, current=CUR)
+chk("stat: where with a numeric field -> 422", code(router_stat.get_stat, filters=OK, where=BADTREE, **STAT) == 422)
+
 # 3. Well-formed trees are untouched by the shape check.
 GOOD = json.dumps({"filter_type": "AND", "filters": [LEAF],
                    "groups": [{"filter_type": "OR", "filters": [LEAF]}]})

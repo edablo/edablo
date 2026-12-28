@@ -20,6 +20,7 @@ from .tenant_ids import MAX_SCOPE_ROWS, request_int, row_ids   # T2404
 # T2404, measured on LIVE 2026-12-17: the biggest table has 34,308 rows and 248 fields.
 # 200,000 row ids is 6x the rows; 1,000 aggregations is 4x the fields.
 MAX_AGGREGATIONS = 1000
+from .filter_tree_shape import filter_text   # T2659
 from .row_scope import scoped_where   # T1744: client filter + row boundary (it calls filters_sql for us)
 from .filter_drops import panel_dropped   # T2301
 from .filter_field_gate import reject_blocked_filter_fields, widget_config_filter_keys   # T1423, T1858
@@ -66,7 +67,7 @@ def aggregate_table(table_id: str, body: dict = Body(...), current=Depends(get_c
     if not _perm_is_widget_accessible(current, body.get("pageId"), body.get("widgetId")):
         raise HTTPException(status_code=403, detail="Your role is not allowed to access this widget")
     require_table_reachable(current, tid)   # T1953: no visible page/card leads here -> 403
-    filters   = body.get("filters", "") or ""
+    filters   = filter_text(body.get("filters"))
     agg_reqs  = body.get("aggregations", []) or []
     if not isinstance(agg_reqs, list) or not all(isinstance(r, dict) for r in agg_reqs):
         raise HTTPException(422, "aggregations must be a list of {fieldId, aggType}")   # T2432: was a 500
@@ -339,7 +340,7 @@ def tab_counts(table_id: str, body: dict = Body(...), current=Depends(get_curren
     counts, todo = {}, []
     drops = []   # T2301: the conditions any tab's count had to skip (WIDER), cached with the count
     for key, where in wanted.items():
-        where = where if isinstance(where, str) else ""
+        where = filter_text(where, "filters.%s" % str(key)[:60])
         ck = (reader, tid, gen, str(page_id), str(widget_id), scope_key, _digest(where))
         hit = _tab_count_cache.get(ck)
         if hit:

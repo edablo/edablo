@@ -77,6 +77,10 @@ def _br_status(code, raw="{}"):
     return None
 
 
+# ── T2659: the second delete of one record ───────────────────────────────────
+check("400 already deleted -> 404", _br_status(400, '{"error":"ERROR_CANNOT_DELETE_ALREADY_DELETED_ITEM"}') == 404)
+check("another 400 without validation stays 502", _br_status(400, '{"error":"ERROR_SOMETHING"}') == 502)
+
 # ── The webhook side: a designer's configuration is not a gateway failure ────
 print("_webhook_failure_status")
 check("upstream 404 (path not served) -> 409", wh(_Resp(404)) == 409)

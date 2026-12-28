@@ -24,6 +24,8 @@ def check_multi_limits(sources, formula):
     """400 past the caps, with a sentence the tile can show."""
     if not isinstance(sources, dict) or len(sources) > MULTI_MAX_SOURCES:
         raise HTTPException(400, f"A formula tile takes at most {MULTI_MAX_SOURCES} sources")
+    if not all(isinstance(s, dict) for s in sources.values()):   # T2659: was a 500
+        raise HTTPException(422, "Every source of a formula tile must be an object")
     if len(formula or "") > MULTI_MAX_FORMULA:
         raise HTTPException(400, f"The formula is longer than {MULTI_MAX_FORMULA} characters")
 
