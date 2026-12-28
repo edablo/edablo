@@ -60,6 +60,7 @@ from .router_recovery         import router as recovery_router, snapshot_structu
 from .router_customers        import router as customers_router
 from .router_help            import router as help_router
 from .body_limit             import BodyLimitMiddleware   # T2443
+from .same_origin            import SameOriginWrites      # T2693
 from .router_docs            import router as docs_router
 from .router_ai              import router as ai_router
 from .router_usage           import router as usage_router     # T723 S8 /api/usage (owner: own plan + used of allotted)
@@ -450,6 +451,7 @@ class _UnknownHostMiddleware:
 
 
 app.add_middleware(BodyLimitMiddleware)   # T2443: before any route parses a body
+app.add_middleware(SameOriginWrites)   # T2693
 app.add_middleware(_UnknownHostMiddleware)
 
 # ── Response compression (2026-07-03, switch-hang root cause) ─────────────
