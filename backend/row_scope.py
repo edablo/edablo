@@ -93,6 +93,9 @@ from .permissions_common import refuse_unreadable
 from .pg import pg_connect
 from .row_scope_store import RowScopeUnreadable, rules_for_table   # noqa: F401  (re-export: routers catch it)
 from .schema_lookup import link_meta as _link_meta   # T1762: what a link points at
+from .filter_ops import canonical_op   # T2659
+from .filter_tree_shape import parse_filters   # T2659
+from .scoped_cache import ScopedTTLCache   # T2659
 from . import people_map as _people   # T1762: account -> the customer's own person row
 from .schema_lookup import field_catalog
 from . import user_tokens as _utok
@@ -226,7 +229,17 @@ def inexact_token_leaves(tree, field_rows):
     return bad
 
 
-def resolve_identity_leaves(cur, tid, tree, current, field_rows, probe=False):
+# T2669: the operators that say "NOT this person", by their canonical names, and what
+# each becomes once the person is a row id. "not exactly" keeps its own meaning; the
+# others -- by record and by name alike -- are "no link to that row", which an empty
+# link satisfies too, as in Baserow.
+_NOT_ME_OPS = {"neq": "link_row_has_not", "nanyof": "link_row_has_not",
+               "link_row_has_not": "link_row_has_not", "link_row_not_contains": "link_row_has_not",
+               "unlike": "link_row_has_not", "unlike_word": "link_row_has_not",
+               "link_row_is_not_exactly": "link_row_is_not_exactly"}
+
+
+def resolve_identity_leaves(cur, tid, tree, current, field_rows, probe=False, keep_not=False):
     """T1762 -- rewrite {{currentUser}} on a LINK to the tenant's people table
     into the ROW ID of the caller, before any text substitution runs.
 
@@ -252,7 +265,14 @@ def resolve_identity_leaves(cur, tid, tree, current, field_rows, probe=False):
     cannot know a field's type or what a link points at. Identity needs both,
     so it runs one level up, where the field catalogue is in hand -- and it
     produces the `[{"id": N}]` shape the compiler already reads, so filters_sql
-    learns nothing."""
+    learns nothing.
+
+    `keep_not` (T2669) is for a filter that only PRESENTS rows (widget_filter_identity):
+    "not me" stays a negation. Without it every resolved leaf becomes link_row_has, so
+    "not me" reads as "me" -- wrong as a sentence, and still what a filter that decides
+    WHO MAY READ WHAT gets (a role rule, the widget boundary). Turning it round there
+    would hand those people everybody else's rows, so that waits for the owner's word:
+    do not pass keep_not from a boundary."""
     tenant_id = current.get("tenant_id") if isinstance(current, dict) else None
     model = {("field_%d" % fid): m for fid, _n, m in (field_rows or [])}
     model.update({n: m for _f, n, m in (field_rows or [])})
@@ -291,7 +311,9 @@ def resolve_identity_leaves(cur, tid, tree, current, field_rows, probe=False):
                                    else "link does not point at the mapped people table"))
                 continue
         leaf["value"] = json.dumps(value)        # the shape _link_ref_ids reads
-        leaf["operator"] = "link_row_has"        # an EQUALITY on a row id
+        said = canonical_op(leaf.get("operator") or leaf.get("type"))
+        # an EQUALITY on a row id, or (T2669) its negation
+        leaf["operator"] = (_NOT_ME_OPS.get(said) if keep_not else None) or "link_row_has"
     return out, unresolved
 
 
@@ -566,26 +588,7 @@ def scoped_where(cur, table_id, filters, field_rows, current, dropped=None):
     denies instead (see _compile)."""
     tid = int(table_id)
     tenant_id = current.get("tenant_id") if isinstance(current, dict) else None
-    # The client's filter may itself carry {{currentUser}} -- a designer writing
-    # "Assigned = me" on a widget is presentation, not a boundary, but it is the
-    # same token and resolves the same way.
-    #
-    # T1762: identity FIRST, text second, and the order is the whole point. On a
-    # link to the mapped people table the token must become a ROW ID; if the
-    # text pass ran first it would already be a NAME, and a name on a link is
-    # either dropped (the filter silently widens) or matched as a substring.
-    # A link leaf that cannot be resolved is left alone deliberately: this is
-    # PRESENTATION, so it degrades to the pre-T1762 behaviour rather than
-    # emptying a widget the designer is looking at -- the boundary, which is
-    # where being wrong matters, denies instead (see _compile).
-    if filters:
-        try:
-            _tree = json.loads(filters)
-        except (ValueError, TypeError):
-            _tree = None   # deny-ok: the widget's own filter; the row boundary is added below either way
-        if _tree is not None:
-            filters = json.dumps(widget_filter_identity(cur, tid, _tree, current, field_rows))
-    filters = _utok.resolve_filters(filters, _utok.identity_of(current))
+    filters = settle_me(cur, tid, filters, current, field_rows)
     where_sql, where_params = _build_where_from_br_filters(
         cur, tid, filters, field_rows, tenant_id, dropped=dropped)
     scope_sql, scope_params = row_scope_where(cur, tid, current, field_rows)
@@ -601,8 +604,8 @@ def widget_filter_identity(cur, tid, tree, current, field_rows):
     T2482. The two reasons resolve_identity_leaves can give are not the same
     kind of thing, and only one of them is a defect:
 
-      * "link does not point at the mapped people table" -- the FILTER is wrong
-        for every caller. Reported, as before.
+      * "link does not point at the mapped people table" -- T2659: a second list
+        of people is no error; any other table is, see blank_unresolved_me.
       * "no people row" -- the filter is fine; THIS caller is simply not a row
         in the staff table (the owner, a designer, the public demo's visitor).
         That is a fact about the account, exactly as the `probe` docstring says
@@ -618,19 +621,82 @@ def widget_filter_identity(cur, tid, tree, current, field_rows):
     way -- so what the widget shows does not change by a single row; the
     compiler still drops the leaf and still lists it in `dropped`, it just
     does not file it (is_unset_operand, T2423)."""
-    tree, unres = resolve_identity_leaves(cur, tid, tree, current, field_rows)
-    if not unres:
-        return tree
-    quiet = {f for f, why in unres if why == NO_PEOPLE_ROW}
-    loud = [(f, why) for f, why in unres if why != NO_PEOPLE_ROW]
-    if quiet:
-        for leaf in leaves(tree):
-            if leaf.get("field") in quiet and _utok.has_token(leaf.get("value")):
-                leaf["value"] = ""
+    tree, unres = resolve_identity_leaves(cur, tid, tree, current, field_rows, keep_not=True)
+    return blank_unresolved_me(cur, tid, tree, unres, current, field_rows)
+
+
+# T2659: (tenant, table, field) already said, so an open page says it once, not per read.
+_ME_SAID = ScopedTTLCache("me on a link to another table", 24 * 3600, maxsize=2000)
+# These compare the linked record's NAME as text; every other link operator needs row ids.
+_LINK_NAME_OPS = frozenset(("link_row_contains", "link_row_not_contains", "like", "unlike", "like_word", "unlike_word"))
+
+
+def blank_unresolved_me(cur, tid, tree, unres, current, field_rows):
+    """The "me" leaves nobody could resolve, made EMPTY in place. -> tree
+
+    T2659 (GlitchTip 451-466, 474, 475). A template installed in a workspace that has
+    its own list of people brings its own staff table, and its pages say "me" on a link
+    to THAT table. This is decided and told to the designer (use.ownPeople, T2593): until
+    the people are linked, everybody's entries are shown. So the leaf ends like the one
+    of a caller with no people row: empty, dropped, listed in `dropped`, an info line.
+    An operator that compares the NAME keeps the name -- it filters by it today, and what
+    a widget shows must not change here.
+
+    A target table with no e-mail field is no list of people at all: that filter is built
+    wrongly for every caller, and it is reported -- once per table and field."""
+    why_of = dict(unres)
+    for leaf in leaves(tree):
+        why = why_of.get(leaf.get("field"))
+        if why is None or not _utok.has_token(leaf.get("value")):
+            continue
+        if why == NO_PEOPLE_ROW or canonical_op(leaf.get("operator") or leaf.get("type")) not in _LINK_NAME_OPS:
+            leaf["value"] = ""
+    no_row = sorted(f for f, why in why_of.items() if why == NO_PEOPLE_ROW)
+    if no_row:
         _log.info("[row_scope] widget filter 'me' has no people row for this caller: table=%s leaves=%s",
-                  tid, ",".join(sorted(quiet)))
-    if loud:
-        swallow("row_scope.widget_filter_identity_unresolved", table_id=str(tid),
-                leaves=";".join("%s/%s" % (f, why) for f, why in loud))
+                  tid, ",".join(no_row))
+    tenant_id = current.get("tenant_id") if isinstance(current, dict) else None
+    fid_of = {k: fid for fid, name, _m in field_rows for k in (name, "field_%d" % fid)}
+    for field, why in why_of.items():
+        key = (tenant_id, int(tid), fid_of.get(field))
+        if why == NO_PEOPLE_ROW or _ME_SAID.get(key):
+            continue
+        _ME_SAID.put(key, True)
+        meta = _link_meta(cur, key[2]) if key[2] is not None else None
+        if meta and meta[0] and any(m == "emailfield" for _f, _n, m in field_catalog(cur, meta[0])):
+            _log.info("[row_scope] widget filter 'me' points at a list of people this workspace does not use: "
+                      "table=%s field=%s", tid, field)
+        else:
+            swallow("row_scope.widget_filter_identity_unresolved", table_id=str(tid), leaves="%s/%s" % (field, why))
     return tree
 
+
+def settle_me(cur, tid, filters, current, field_rows):
+    """A WIDGET filter (JSON text) with "me" resolved for this caller. -> JSON text
+
+    THE one answer to "whose rows does `me` mean" for a filter a widget sends
+    (T2667). scoped_where uses it, and so does every reader that has to call the
+    compiler itself: the stat tile, a pivot's metric filter, the filter of a linked
+    dimension. Until T2667 those resolved "me" as TEXT only, so on a link to the
+    people table the condition was dropped and the tile counted everybody, beside
+    a table that showed only mine. Role RULES do not come here (see _compile)."""
+    # The client's filter may itself carry {{currentUser}} -- a designer writing
+    # "Assigned = me" on a widget is presentation, not a boundary, but it is the
+    # same token and resolves the same way.
+    #
+    # T1762: identity FIRST, text second, and the order is the whole point. On a
+    # link to the mapped people table the token must become a ROW ID; if the
+    # text pass ran first it would already be a NAME, and a name on a link is
+    # either dropped (the filter silently widens) or matched as a substring.
+    # A link leaf that cannot be resolved is left alone deliberately: this is
+    # PRESENTATION, so it degrades to the pre-T1762 behaviour rather than
+    # emptying a widget the designer is looking at -- the boundary, which is
+    # where being wrong matters, denies instead (see _compile).
+    if filters and isinstance(current, dict):
+        try:
+            _tree = parse_filters(filters)   # T2659: a wrong shape is a 422 BEFORE it is walked
+        except (ValueError, TypeError):
+            _tree = None   # deny-ok: the widget's own filter; the row boundary is added below either way
+        if _tree is not None:
+            filters = json.dumps(widget_filter_identity(cur, tid, _tree, current, field_rows))
+    return _utok.resolve_filters(filters, _utok.identity_of(current))

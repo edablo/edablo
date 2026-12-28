@@ -375,14 +375,17 @@ def _compile_as_widget(cur, tid, tree, current, field_rows, dropped=None, bounda
     which NOTHING is left admits no rows. "The designer's only condition broke"
     must not read as "the designer shows the whole table"."""
     from .filters_sql import _build_where_from_br_filters
-    from .row_scope import leaves, resolve_identity_leaves
+    from .row_scope import blank_unresolved_me, leaves, resolve_identity_leaves
     from . import user_tokens as _utok
-    tree, unres = resolve_identity_leaves(cur, tid, tree, current, field_rows)
+    # T2669: a boundary keeps reading "not me" as before; only the widget's own read negates it.
+    tree, unres = resolve_identity_leaves(cur, tid, tree, current, field_rows, keep_not=not boundary)
     if boundary and unres:
         names = {f for f, _why in unres}
         for leaf in leaves(tree):
             if leaf.get("field") in names and _utok.has_token(leaf.get("value")):
                 leaf["operator"] = "always_false"
+    elif unres:
+        blank_unresolved_me(cur, tid, tree, unres, current, field_rows)   # T2659: as the widget's own read
     filters = _utok.resolve_filters(json.dumps(tree), _utok.identity_of(current))
     frag, params = _build_where_from_br_filters(
         cur, tid, filters, field_rows, (current or {}).get("tenant_id"), dropped=dropped)

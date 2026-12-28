@@ -233,6 +233,10 @@ A filter can compare a field with the person who looks at the page. One widget t
 
 The safest choice is an email field in your table and the email of the current user, because two people can have the same name.
 
+On a link to the People table, the current user is the record of that person. A table, a stat tile, a chart and a pivot with the same filter count the same records. For a person who has no record in the People table, this condition is ignored.
+
+The negative conditions (**has none of**, **doesn't contain**) with the current user show the records of everybody else, and the records where the link is empty. The window that picks a linked record follows the same conditions.
+
 A filter with the current user is a convenience. To keep rows secret from people, use [row visibility](../administration/roles.md#row-visibility).
 
 ## Linked records as a value
