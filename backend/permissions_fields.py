@@ -381,9 +381,13 @@ def field_edit_blocked_cols(table_id, roles, tenant_id=None):
 
 
 def edit_blocked_cols_for_request(current, table_id):
-    """field_edit_blocked_cols for the caller's gate role set (gate_roles: View-As narrows, T1857)."""
-    return field_edit_blocked_cols(
+    """field_edit_blocked_cols for the caller's gate role set (gate_roles: View-As narrows, T1857),
+    plus the login column of the People table (T2673: only the owner and a designer write it)."""
+    from .people_map import login_column   # local: people_map reaches back to permissions
+    blocked = field_edit_blocked_cols(
         table_id, gate_roles(current), (current or {}).get('tenant_id'))
+    login = login_column(current, table_id) if table_id else None
+    return blocked | {login} if login else blocked
 
 
 

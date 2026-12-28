@@ -12,7 +12,7 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..",
 from fastapi import HTTPException  # noqa: E402
 
 from backend import ai_common, ai_data_tools as dt, ai_data_write as dw, ai_file_ops, ai_fill_guard as guard  # noqa: E402
-from backend import baserow_rows_common, permissions, row_access, row_exact, router_ai_fill as eng, validate  # noqa: E402
+from backend import baserow_rows_common, link_targets, permissions, row_access, row_exact, router_ai_fill as eng, validate  # noqa: E402
 from backend.proposal import validate_proposal  # noqa: E402
 
 FAILS = []
@@ -74,6 +74,7 @@ row_access.require_row_access = lambda c, t, rows: ACCESS.append(("row", rows))
 ai_common._fetch_schema = lambda t: ("Invoices", FIELDS)
 row_exact.exact = lambda c, t, fields, rows: None
 validate.validate_write = lambda tid, payload, *a, **k: {x: {"code": VERR[x]} for x in payload if x in VERR}
+link_targets.LinkCheck.errors = lambda *a, **k: {}   # T2673: its own test is test_link_check.py
 guard.rate_limit = lambda c: ACCESS.append("rate")
 
 

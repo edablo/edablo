@@ -127,6 +127,7 @@ Row rules stand in **Workspace → Roles → Row visibility**. One rule belongs 
 - No rule: the role sees every row.
 - A rule: the role sees the rows that match. A change of any other row is answered with "Row not found".
 - A rule that cannot be worked out shows **no** rows. This happens when a person has no row in the People table. edablo never opens data by mistake in this case.
+- A person can link a record only to records they see. This holds in a table, on the record card, in a form, in an import, in a bulk edit and in a copy. A link that is already there stays when the record is saved.
 
 The server adds the rule to tables, search, tiles, charts, pivots, exports, PDF, record pickers, the history and AI.
 

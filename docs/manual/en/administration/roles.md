@@ -40,6 +40,8 @@ Rules such as "rows linked to me" must know which row of your data is the signed
 2. Choose its e-mail column at **Pick the e-mail column**.
 3. The address there must be the same as the one the person signs in with.
 
+From then on only the owner and a designer can write in that column, because it says which login belongs to which person. A change by anybody else is not saved, also in a form and in an import. A change counts at once.
+
 While it says **Not set — link rules refused**, rules through a link to a person cannot be saved. Rules on other fields work.
 
 ### Add a rule

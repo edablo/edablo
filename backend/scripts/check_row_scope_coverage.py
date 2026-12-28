@@ -92,7 +92,7 @@ _SCOPE_CALLS = ("scoped_where", "row_scope_where", "row_scope_id_clause",
 # user_tokens -- a gate that cannot fail its own negative control is worse than
 # none, since it reports OK about a property it never tested.
 _COMPILER = "_build_where_from_br_filters"
-_TOKEN_CALLS = ("resolve_filters", "substitute_tree")
+_TOKEN_CALLS = ("resolve_filters", "substitute_tree", "settle_me")
 # The window is the ENCLOSING FUNCTION, not a line count. The real shape is
 # "resolve, then compile", and how far apart those two sit is a property of the
 # function, not a number: scoped_where resolves one line up, _dry_run resolves
@@ -112,6 +112,7 @@ REGISTER = {
     "backend/router_pivot.py": None,          # pivot matrix + subtotals
     "backend/router_stat.py": None,           # StatTile: single, batch and multi-source
     "backend/router_links.py": None,          # both pickers (link options, row options)
+    "backend/link_targets.py": None,          # T2673: which records a write may link
     "backend/router_ai_article.py": None,     # enumerates the same candidates the picker does
     "backend/router_ai_fill.py": None,        # link candidates go into the prompt and come back as a link
     "backend/router_ai_nlfilter.py": None,    # resolves a typed name to a row id -- enumeration one guess at a time
@@ -417,8 +418,8 @@ def main():
                 "    row_scope.scoped_where, which is what resolves the token for\n"
                 "    everyone else -- so a saved \"= {{currentUser}}\" would compare\n"
                 "    the field to that literal text and quietly match nothing.\n"
-                "    Wrap the filter: user_tokens.resolve_filters(<filter>,\n"
-                "    user_tokens.identity_of(current))." % (rel, lineno, _COMPILER))
+                "    Wrap the filter: row_scope.settle_me(cur, tid, <filter>, current,\n"
+                "    field_rows) -- it also knows a LINK to the people table (T2667)." % (rel, lineno, _COMPILER))
 
         reason = REGISTER[rel]
         # `c + "("`, not `c`: a bare mention is satisfied by the IMPORT LINE,

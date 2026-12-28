@@ -86,6 +86,7 @@ W.require_table_in_tenant = lambda tid, tenant: None
 W._require_widget_access = lambda cur, p, w: None
 W._refuse_unknown_keys = lambda *a, **k: None
 W.validate_write = lambda *a, **k: None
+W.LinkCheck.errors = lambda *a, **k: {}   # T2673: its own test is test_link_check.py
 W._pg_rows_raw = lambda tid, ids: {}
 W._bulk_patch_after_hooks = lambda *a, **k: None
 W._strip_blocked_row = lambda cur, tid, r, p, w: r

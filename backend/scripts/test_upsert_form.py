@@ -212,7 +212,7 @@ check("update branch calls the shared core, not its own PATCH",
 check("more than one match is refused", "len(matched) > 1" in body and "422" in body)
 check("a failed lookup refuses instead of inserting", "_UPSERT_REFUSE" in body)
 check("create branch keeps its skip_edit_roles exemption",
-      "create_row_core(tid, data, user, None, None, skip_edit_roles=True)" in body)
+      "create_row_core(tid, data, user, None, None, skip_edit_roles=True, links=links)" in body)
 # ── T1169: lookup and write are ONE critical section ──
 check("the panel form takes the key lock before asking",
       "_ups.key_lock(tid, key_fld)" in body)
@@ -220,7 +220,7 @@ check("the panel form takes the key lock before asking",
 # the lookup alone leaves the race exactly as it was: two submits both find
 # nothing, both release, both insert.
 check("the lock spans the CREATE too, not just the lookup",
-      "create_row_core(tid, data, user, None, None, skip_edit_roles=True)"
+      "create_row_core(tid, data, user, None, None, skip_edit_roles=True, links=links)"
       in _fn_src("_upsert_submit"))
 check("every channel compares against ONE refuse sentinel",
       "from .upsert import REFUSE as _UPSERT_REFUSE" in src)
@@ -353,7 +353,7 @@ check("import: a lookup that did not answer refuses, it does not append",
 check("import: the lookup is ONE query for the run, not one per row",
       "match_ids_bulk" in bw)
 check("import: a match goes through the shared update core, not a raw PATCH",
-      "update_row_core(tid, hit[0], payload, current)" in bw)
+      "update_row_core(tid, hit[0], payload, current, links=links)" in bw)
 check("import: the run reports how many rows it UPDATED",
       '"updated": len(updated)' in bw)
 

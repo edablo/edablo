@@ -15,7 +15,7 @@ from fastapi import HTTPException  # noqa: E402
 from backend import ai_data_tools as dt  # noqa: E402
 from backend import ai_data_write as dw  # noqa: E402
 from backend import ai_row_many as rm  # noqa: E402
-from backend import (import_match, permissions, router_baserow, row_exact, validate)  # noqa: E402
+from backend import (import_match, link_targets, permissions, router_baserow, row_exact, validate)  # noqa: E402
 
 FAILS = []
 
@@ -64,6 +64,7 @@ dt._json = lambda r: r
 dt.record_link = lambda c, t, r: "/r"
 permissions.edit_blocked_cols_for_request = lambda c, t: set()
 validate.validate_write = lambda *a, **k: {}
+link_targets.LinkCheck.errors = lambda *a, **k: {}   # T2673: its own test is test_link_check.py
 rm._place = lambda *a: ("p", "w1")
 rm._unique_reason = lambda *a: None
 ME = {"tenant_id": "t", "role": "role1", "session": {"login": "w@x"}}

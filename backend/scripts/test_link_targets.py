@@ -16,6 +16,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 sys.path.insert(0, ROOT)
 from fastapi import HTTPException                       # noqa: E402
 from backend import router_links as RL                  # noqa: E402
+from backend import link_targets as LT                  # noqa: E402
 
 PASS, FAIL = 0, []
 def check(label, cond, extra=None):
@@ -30,22 +31,21 @@ LAST = {}
 
 class Cur:
     def execute(self, sql, params=None):
-        ids = set(params[0])
-        if 'NOT trashed' in sql:
-            self.rows = [(i,) for i in ids & ALIVE]
-        elif 'RS' in sql:
-            self.rows = [(i,) for i in ids & VISIBLE]
-        else:
-            self.rows = [(i,) for i in ids & PICKABLE]
+        ids = set(params[0]) & ALIVE
+        if 'AND RS' in sql:
+            ids &= VISIBLE
+        if 'AND PICK' in sql:
+            ids &= PICKABLE
+        self.rows = [(i,) for i in ids]
     def fetchall(self): return self.rows
 class Conn:
     def cursor(self): return Cur()
     def close(self): pass
 
-RL._pg = lambda: Conn()
-RL.link_candidate_scope = lambda cur, cu, tid, fid, **kw: (20, 5, ' AND PICK', [])
-RL.row_scope_id_clause = lambda cur, tid, cu: (' AND RS', [])
-RL._ws.picker_current = lambda c: c
+LT.pg_connect = lambda: Conn()
+LT._picker_scope = lambda cur, cu, tid, fid, **kw: (20, 5, ' AND PICK', [])
+LT.row_scope_id_clause = lambda cur, tid, cu: (' AND RS', [])
+LT.picker_current = lambda c: c
 USER = {'tenant_id': 't', 'session': {'login': 'a@x'}, 'user': {'roles': ['role1'], 'role': 'role1'}}
 
 def run(ids):

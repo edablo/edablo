@@ -144,7 +144,8 @@ def entry(current, table_id, page_id, widget_id, body):
     body = {k: v for k, v in body.items() if k != title}
     if value is not None:
         body[title] = value
-    return {"body": body, "write_gate": lambda tid, keys: _reject_hidden_write(
+    from .link_targets import LinkCheck
+    return {"body": body, "links": LinkCheck(current, table_id, page_id, widget_id, own=[title]), "write_gate": lambda tid, keys: _reject_hidden_write(
         current, page_id, widget_id, tid, [k for k in keys if k != title])}
 
 

@@ -109,11 +109,12 @@ def write(targets, user):
     the form exists by now, so a failure is REPORTED: an error would invite a second
     submit, and with it a duplicate."""
     from .observability.swallow import swallow
+    from .link_targets import SERVER
     from .router_baserow_write import update_row_core
     done = True
     for t in targets:
         try:
-            update_row_core(int(t['tableId']), t['rowId'], t['values'], user, None, None)
+            update_row_core(int(t['tableId']), t['rowId'], t['values'], user, None, None, links=SERVER)   # T2673: stored settings, not input
         except Exception:
             swallow('also_set.write', table_id=t['tableId'], row_id=t['rowId'])
             done = False

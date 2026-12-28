@@ -42,12 +42,12 @@ import logging
 
 from . import sql_ident as _sid
 from .observability.swallow import swallow, swallowed
-from .row_scope_store import identity_map
+from .row_scope_store import RowScopeUnreadable, identity_map
 from .scoped_cache import ScopedTTLCache   # T2404
 
 _log = logging.getLogger("edablo.people_map")
 
-# (tenant_id, email) -> (expires_at, (state, row_id|None)), see person_of. A person's row does not move
+# (tenant_id, email, people table) -> (expires_at, (state, row_id|None)), see person_of. A person's row does not move
 # often, and this is consulted on every scoped read of every link-ruled table,
 # so it is cached on the same reasoning (and roughly the same horizon) as
 # router_baserow._user_map_cache. A NEGATIVE answer is cached too, deliberately:
@@ -63,8 +63,7 @@ _log = logging.getLogger("edablo.people_map")
 # person's rows. Sixty seconds, bounded, and the alternative is a lookup per
 # scoped read -- but it is an access window, not a cosmetic one, so: any change
 # to the MAPPING clears it immediately (router_row_scope calls clear_cache), and
-# if row-level changes ever need the same immediacy the honest fix is to drop
-# the TTL, not to shorten it and hope.
+# since T2673 so does any write to the people table itself (table_changed).
 _TTL = 60.0
 _cache = ScopedTTLCache("people rows", _TTL, maxsize=2000)   # T2404
 _UNSET = object()
@@ -95,6 +94,52 @@ def clear_cache(tenant_id=None):
     _cache.pop_where(lambda k: k[0] == tenant_id)
 
 
+def table_changed(table_id):
+    """Records of this table were written: whoever was looked up in it is looked up
+    again (T2673). Called after a write of ours (baserow_client) and on Baserow's own
+    row events (baserow_ws), so a corrected address counts at once."""
+    try:
+        tid = int(table_id)
+    except (TypeError, ValueError):
+        return
+    _cache.pop_where(lambda k: k[2] == tid)
+
+
+def login_column(current, table_id, tenant_id=None):
+    """"field_<id>" of the column that says which login a person has, when `table_id` is
+    the People table and this caller may NOT write that column; else None. T2673: it
+    decides whose records an account gets, so it belongs to those who set the rules:
+    the owner, and a designer as themselves. Nobody signed in counts as may not."""
+    tenant = tenant_id or (current or {}).get("tenant_id")
+    if not tenant:
+        return None
+    try:
+        if not is_people_table(tenant, table_id):
+            return None
+        col = mapping_for(tenant)["emailField"]
+    except RowScopeUnreadable:
+        from .permissions_common import refuse_unreadable
+        refuse_unreadable("people_map.login_column", table=table_id)
+    from .table_reach import unrestricted   # local: it reads permissions, which read this
+    return None if current and unrestricted(current) else col
+
+
+def login_column_changes(cur, table_id, row_id, payload, schema, current, tenant_id=None):
+    """Titles in `payload` that would set or change the login column for a caller who
+    may not. Repeating what the record already holds changes nothing, and a new record
+    may leave it empty."""
+    col = login_column(current, table_id, tenant_id)
+    title = next((t for t in payload if col and "field_%s" % (schema.get(t) or {}).get("id") == col), None)
+    if title is None:
+        return []
+    stored = None
+    if row_id is not None:
+        cur.execute('SELECT "%s"::text FROM "%s" WHERE id = %%s' % (col, _sid.tbl(table_id)), (int(row_id),))
+        row = cur.fetchone()
+        stored = row[0] if row else None
+    return [] if str(payload[title] or "").strip() == str(stored or "").strip() else [title]
+
+
 def person_of(cur, tenant_id, current):
     """(state, row_id) of the caller in the people table. T1931: a create form
     needs to know WHY there is no row, a boundary must not care (row_id_for).
@@ -112,7 +157,7 @@ def person_of(cur, tenant_id, current):
     if not email:
         return "unknown", None
 
-    key = (tenant_id, email)
+    key = (tenant_id, email, int(m["tableId"]))
     hit = _cache.get(key, _UNSET)
     if hit is not _UNSET:
         return hit

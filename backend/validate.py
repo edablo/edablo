@@ -35,6 +35,7 @@ import re
 import datetime
 from .platform_tables import is_machine_rows, locked_value_titles   # T723 S0/S4
 from .pg import pg_connect
+from .people_map import login_column_changes   # T2673
 from .tenant_ids import number_or_none   # T2513
 from .schema_lookup import (field_catalog_with_primary, link_meta_many,   # T1347
                             select_options_many)   # T1486
@@ -115,22 +116,9 @@ def _fmt_num(v):
 def _ids_from(val):
     """Extract int ids from link/collab shapes: [1,2] | [{'id':1}] |
     [{'id':1,'value':..}] | 1 | {'id':1} | '1'."""
-    out = []
-    if val is None:
-        return out
     seq = val if isinstance(val, list) else [val]
-    for it in seq:
-        if isinstance(it, bool):
-            continue
-        if isinstance(it, dict):
-            n = number_or_none(it.get("id"))
-            if n is not None:
-                out.append(n)
-        elif isinstance(it, int):
-            out.append(int(it))
-        elif isinstance(it, str) and number_or_none(it) is not None:
-            out.append(number_or_none(it))
-    return out
+    out = [number_or_none(it.get("id") if isinstance(it, dict) else it) for it in seq]
+    return [n for n in out if n is not None]
 
 
 _ISO_DAY_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
@@ -257,6 +245,13 @@ def _ms_split(s, option_values):
     return out
 
 
+def _not_record_ids(val):
+    """The items of a link value that do not name a record by its number. Baserow reads
+    a text as the NAME of a record there; a write through the panel says which record."""
+    return [it for it in (val if isinstance(val, list) else [val])
+            if isinstance(it, bool) or number_or_none(it.get("id") if isinstance(it, dict) else it) is None]
+
+
 def _normalize_write_value(f, val):
     """T827: ONE normalization spot for multi-value write shapes, shared by the
     single-row PATCH and /rows/bulk-patch (both call validate_write on the SAME
@@ -268,8 +263,9 @@ def _normalize_write_value(f, val):
       display string; Baserow's serializers want a list),
     - multiple_collaborators list  -> [{'id': n}] (strip the name/email extras
       the panel row shape carries; bare ids are wrapped),
-    - link_row list with {id,...} dicts -> [ids] (undo replays send the panel
-      display shape [{id,value}])."""
+    - link_row -> a list of record numbers: undo replays send the panel's
+      [{id,value}], a caller may send "12" or one bare number (T2673). A value with
+      anything else in it stays as it is, and _validate_field refuses it."""
     m = f.get("model")
     if m == "multipleselectfield" and isinstance(val, str):
         parts = _ms_split(val, f.get("option_values"))
@@ -284,16 +280,10 @@ def _normalize_write_value(f, val):
             else:
                 return val  # unrecognised shape -> leave for validation / Baserow
         return out
-    if m == "linkrowfield" and isinstance(val, list) and any(isinstance(it, dict) for it in val):
-        out = []
-        for it in val:
-            if isinstance(it, dict):
-                if it.get("id") is None:
-                    return val
-                out.append(it["id"])
-            else:
-                out.append(it)
-        return out
+    if m == "linkrowfield":
+        if _is_empty(val):
+            return val if val is None or val == [] else []
+        return val if _not_record_ids(val) else _ids_from(val)
     if m == "datefield" and isinstance(val, str):
         # T2063 (the maintainer's call, option 2): a blank date string means CLEAR the
         # field, and stray spaces are trimmed -- Baserow refuses both as "Date
@@ -748,9 +738,8 @@ def _validate_field(cur, f, val, table_id=None, row_id=None):
             return _err("invalid_option_multi")
 
     elif model == "linkrowfield":
-        # T2513: {"id": "abc"} names a record that cannot exist (it was a 500)
-        bad = [str(it["id"])[:40] for it in (val if isinstance(val, list) else [val])
-               if isinstance(it, dict) and it.get("id") is not None and number_or_none(it["id"]) is None]
+        # T2513, T2673: every item is the number of a record
+        bad = [str((it.get("id") or it.get("value") or "?") if isinstance(it, dict) else it)[:40] for it in _not_record_ids(val)]
         if bad:
             return _err("linked_not_found", ids=", ".join(bad))
         ids = _ids_from(val)
@@ -850,6 +839,8 @@ def validate_write(table_id, payload, tenant_id=None, row_id=None, roles=None,
             msg = _validate_field(cur, f, val, tid, row_id)
             if msg:
                 errors[fname] = msg
+        for fname in login_column_changes(cur, tid, row_id, relevant, schema, current, tenant_id):
+            errors[fname] = _err("read_only")   # T2673: the owner or a designer says who a login is
         if not is_automation:   # T2628: nobody writes a time entry in somebody else's name
             from .timer_person import foreign
             errors.update({t: _err("own_person") for t in foreign(cur, tid, relevant, schema, current)})

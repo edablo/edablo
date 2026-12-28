@@ -29,6 +29,7 @@ from .router_baserow import _br_read, _br_as_user, _pg, _strip_blocked_row, _dis
 from .baserow_rows_common import _reject_hidden_write, _require_widget_op, _require_rows_in_scope, _row_scope_ids   # T1100 write gate; T1267 per-op role gate; T2371 row boundary
 from .filter_patterns import contains, search_text   # T2443
 from .row_scope import row_scope_id_clause   # T1744: a picker enumerates ROWS, so the boundary applies here too
+from .link_targets import check_added as _check_link_targets   # T2414 p.2, T2673: shared with the row writes
 from . import widget_scope as _ws            # T2161 pt 3: the picker marker and "names only"
 # T1268: the picker-scope resolver moved to link_scope (it is not a route). Re-
 # exported so router_ai_article / router_recordform keep importing it from here.
@@ -582,44 +583,6 @@ _SEARCH_MAX_ROWS = 500       # a typed query
 _PLAIN_MAX_ROWS = 2000       # no query: the first page of the sorted list
 _INDEX_MAX_ROWS = 20000      # index=1: the whole candidate set for client-side search
 _BATCH_MAX_IDS = 500
-
-
-def _check_link_targets(current, tid, row_id, fid, new_ids, pageId, widgetId):
-    """T2414 p.2: the TARGET rows of a link write are checked like the picker
-    would have offered them. A write that adds id N to a link cell is a read of
-    row N (its label comes back in every echo and every later read), so:
-      * the row must exist and not be trashed in the RELATED table (422);
-      * the caller's row boundary on the related table must show it (404 like a
-        read -- the same picker marker as search_link_options, so a table with no
-        page of the role still works as a picker target);
-      * it must pass the link-limit view and the designer's linkFilter of this
-        canvas column / widget (link_candidate_scope, the picker's own resolver).
-    `new_ids` are only the ids this write ADDS: a row that is already linked stays
-    (the picker's `keep` rule), so an old link that no longer matches never turns
-    a harmless re-save into a refusal."""
-    new_ids = [int(i) for i in dict.fromkeys(new_ids)]
-    if not new_ids:
-        return
-    conn = _pg()
-    try:
-        cur = conn.cursor()
-        related_tid, _lf, scope_sql, scope_params = link_candidate_scope(
-            cur, current, tid, fid, pageId=pageId, widgetId=widgetId, rowId=row_id)
-        tbl = '"database_table_' + str(int(related_tid)) + '"'
-        cur.execute('SELECT id FROM ' + tbl + ' WHERE id = ANY(%s) AND NOT trashed', (new_ids,))
-        alive = {r[0] for r in cur.fetchall()}
-        if len(alive) != len(new_ids):
-            raise HTTPException(status_code=422, detail="Linked record not found")
-        rs_sql, rs_par = row_scope_id_clause(cur, related_tid, _ws.picker_current(current))
-        cur.execute('SELECT id FROM ' + tbl + ' WHERE id = ANY(%s)' + rs_sql, [new_ids, *rs_par])
-        if len({r[0] for r in cur.fetchall()}) != len(new_ids):
-            raise HTTPException(status_code=404, detail="Row not found")
-        if scope_sql:
-            cur.execute('SELECT id FROM ' + tbl + ' WHERE id = ANY(%s)' + scope_sql, [new_ids, *scope_params])
-            if len({r[0] for r in cur.fetchall()}) != len(new_ids):
-                raise HTTPException(status_code=422, detail="This record cannot be linked here")
-    finally:
-        conn.close()
 
 
 def _link_write_gate(current, tid, fid, fname, row_id, ids_after, ids_before):

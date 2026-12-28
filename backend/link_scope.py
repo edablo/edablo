@@ -35,7 +35,7 @@ from .permissions import (blocked_cols_for_request as _perm_field_blocked,
                           _collect_dynamic_filter_refs as _perm_collect_dyn,
                           _source_row_values as _perm_source_row_values)
 from .filters_sql import _build_where_from_br_filters
-from . import user_tokens as _utok   # T1744
+from .row_scope import settle_me   # T1744, T2669
 from .link_dim_filter import link_target_filter_sql
 from .tenant_ids import require_field_in_table   # T2443
 from .router_baserow import _link_display_col
@@ -182,7 +182,7 @@ def _refuse_foreign_ctx(current, table_id, values):
 def link_candidate_scope(cur, current, table_id, fid, *, pageId=None,
                          widgetId=None, layoutId=None, recordWidgetId=None,
                          dropId=None, draft=0, rowId=None, ctx=None,
-                         formId=None, scope_out=None):
+                         formId=None, scope_out=None, writing=False):
     """Resolve one link field's picker candidate scope for the CURRENT user and
     widget context: (related_tid, label_fid, scope_sql, scope_params).
     scope_sql is '' or a chain of ' AND ...' fragments (link-limit view filters
@@ -194,13 +194,16 @@ def link_candidate_scope(cur, current, table_id, fid, *, pageId=None,
     T991: pass a dict as `scope_out` to also learn WHETHER the resolved filter
     references the source row (`row_scoped`) -- i.e. whether rowId/ctx change
     the answer at all. Out-param rather than a wider return so the other caller
-    of this function keeps unpacking the same 4-tuple."""
+    of this function keeps unpacking the same 4-tuple.
+    T2673: `writing=True` is a row write asking which ids it may add (link_targets).
+    Its field gates have run and no label is handed out, so the two 403s below do not
+    apply; `ctx` is then a dict of the values being written, laid over the stored ones."""
     # T2443: the field must be a field OF THIS TABLE. `fid` comes from the URL, and
     # the table whose rows are listed is read from the FIELD, so a link field of
     # another workspace listed that workspace's records to any signed-in user.
     require_field_in_table(fid, table_id, cur)
     # E18-S3: a role blocked from the link FIELD must not browse its options.
-    if f"field_{fid}" in _perm_field_blocked(current, table_id):
+    if not writing and f"field_{fid}" in _perm_field_blocked(current, table_id):
         raise HTTPException(status_code=403, detail="No access to this field")
     # Fetch link field metadata incl. link limit view
     cur.execute(
@@ -229,7 +232,7 @@ def link_candidate_scope(cur, current, table_id, fid, *, pageId=None,
     # role blocked from that field must not enumerate them (same channel as
     # global search). The gated field is the display field when set, else
     # the primary.
-    if f"field_{label_fid}" in _perm_field_blocked(current, related_tid):
+    if not writing and f"field_{label_fid}" in _perm_field_blocked(current, related_tid):
         raise HTTPException(status_code=403, detail="No access to this field")
     tbl = f'"database_table_{related_tid}"'  # quoted table
     # Apply view filters if link limit is set
@@ -273,7 +276,7 @@ def link_candidate_scope(cur, current, table_id, fid, *, pageId=None,
                 _require_rows_in_scope(current, table_id, [rowId])   # T2371: its values shape the answer; T2444: so does "this record itself"
             if _need_fids and rowId:
                 _src_vals = _perm_source_row_values(cur, table_id, rowId, _need_fids)
-            elif _need_fids and ctx:
+            elif _need_fids and ctx and not writing:
                 try:
                     _ctx = json.loads(ctx)
                 except (TypeError, ValueError) as exc:
@@ -287,12 +290,14 @@ def link_candidate_scope(cur, current, table_id, fid, *, pageId=None,
                 if isinstance(_ctx, dict):
                     _src_vals = {k: _ctx.get(k) for k in _need_fids if k in _ctx}
                     _refuse_foreign_ctx(current, table_id, _src_vals)
+            if writing:
+                _src_vals = {**_src_vals, **{k: v for k, v in (ctx or {}).items() if k in _need_fids}}
             _lf = _perm_resolve_dyn(_lf, _src_vals, _self_id)
     if _lf:
         _rel_rows = field_catalog(cur, related_tid)   # T1347
         _frag, _fparams = _build_where_from_br_filters(
-            cur, related_tid, _utok.resolve_filters(json.dumps(_lf), _utok.identity_of(current)),
-            _rel_rows, current["tenant_id"])   # T985: tenant -> selectStyle overlay; T1744: {{currentUser}}
+            cur, related_tid, settle_me(cur, related_tid, json.dumps(_lf), current, _rel_rows),
+            _rel_rows, current["tenant_id"])   # T985: tenant -> selectStyle overlay; T1744, T2669: "me", as in a table
         if _frag:
             lf_sql = f' AND id IN (SELECT t.id FROM {tbl} t WHERE NOT t.trashed{_frag})'
             lf_params = _fparams

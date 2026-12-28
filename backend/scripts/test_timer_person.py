@@ -94,6 +94,7 @@ SL.link_meta_many = V.link_meta_many = lambda cur, ids: {int(f): LINKS[int(f)] f
 C.field_name_map = lambda cur, tid: {n: "field_%d" % i for i, n, _m in FIELDS[int(tid)]}
 V._link_missing = lambda cur, target, ids: []
 V.is_machine_rows = lambda *a: False
+W.LinkCheck.errors = lambda *a, **k: {}   # T2673: its own test is test_link_check.py
 V.locked_value_titles = lambda *a: set()
 V._transition_errors = lambda *a, **k: {}
 

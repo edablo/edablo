@@ -92,6 +92,7 @@ def copy_check(current, tid, row_id, page, widget):
     (names of the fields with a value that stay empty and that this caller sees,
     validate_write's errors). The route decides again when the copy is made."""
     from . import router_baserow_write as W
+    from .link_targets import LinkCheck
     rules = copy_rules(current, tid, page, widget)
     fields = W._br_read("/api/database/fields/table/%s/" % tid) or []
     row = W._br_read("/api/database/rows/table/%s/%s/?user_field_names=true" % (tid, row_id))
@@ -99,8 +100,10 @@ def copy_check(current, tid, row_id, page, widget):
     kept = rules.strip(row, fields)
     payload = W._dup_payload({k: v for k, v in kept.items() if schema.get(k) != "file"}, schema)
     payload.update({k: v for k, v in kept.items() if schema.get(k) == "file" and v})
+    linked = {k for k in payload if schema.get(k) == "link_row" and payload[k]}
+    payload = LinkCheck(current, tid).keep_visible(payload)   # T2673
     empty = [f["name"] for f in fields if f["type"] not in W._READONLY_DUP_TYPES
              and "field_%s" % f["id"] in rules.left_out and "field_%s" % f["id"] not in rules.unseen
-             and not _no_value(row.get(f["name"]))]
+             and not _no_value(row.get(f["name"]))] + sorted(k for k in linked if not payload[k])
     errors = W.validate_write(tid, payload, current["tenant_id"], roles=W._perm_gate_roles(current), current=current)
     return empty, errors or {}

@@ -59,6 +59,9 @@ class _DeadUserToken(Exception):
 # a code that is not on this list keeps its 502, so widening it is a deliberate
 # act with a measurement behind it, not a default.
 _ROW_GONE_ERRORS = frozenset({"ERROR_ROW_DOES_NOT_EXIST"})
+# T2659 (GlitchTip 477): the same answer as a 400, for a DELETE that came second. Two
+# people pressed Delete on one record; the record is in the trash, nothing was written.
+_ALREADY_DELETED = "ERROR_CANNOT_DELETE_ALREADY_DELETED_ITEM"
 
 
 def _not_written(exc):
@@ -119,6 +122,8 @@ def _raise_br_error_body(code: int, raw: str):
             elif isinstance(_det, str):
                 _fmap["_general"] = _det
             raise HTTPException(status_code=422, detail=_fmap or {"_general": "Validation failed."})
+        if isinstance(_j, dict) and _j.get("error") == _ALREADY_DELETED:
+            raise HTTPException(status_code=404, detail="This record is already deleted.")
     if code == 404:
         try:
             _e404 = json.loads(raw)
@@ -320,6 +325,16 @@ def _br_user_write(path: str, method: str, body: dict, token: str,
             raise upstream_error(e, "Baserow error", "baserow_client._br_send")
 
 
+def _write_and_tell(path, method, body, tok, timeout):
+    """T2673: whatever the answer (a timeout may still have written), who is who is
+    looked up again when the People table was the one written to."""
+    from .people_map import table_changed   # local: people_map reaches back here
+    try:
+        return _br_user_write(path, method, body, tok, timeout)
+    finally:
+        table_changed((path.split("/rows/table/", 1) + [""])[1].split("/", 1)[0])
+
+
 def _br_as_user(current: dict, path: str, method: str, body: dict = None,
                 timeout: int = _BR_SINGLE_WRITE_TIMEOUT) -> dict:
     """T53-S3 acting-user REST WRITE. Resolves the actor's own Baserow token
@@ -341,7 +356,7 @@ def _br_as_user(current: dict, path: str, method: str, body: dict = None,
     if not tok:
         tok = _ensure_acting_token(tenant_id, login)
     try:
-        return _br_user_write(path, method, body, tok, timeout)
+        return _write_and_tell(path, method, body, tok, timeout)
     except _DeadUserToken:
         # Stored token decrypts but Baserow no longer recognises it (e.g. tokens
         # wiped by a Baserow migration/consolidation). Rotate the dead token,
@@ -354,7 +369,7 @@ def _br_as_user(current: dict, path: str, method: str, body: dict = None,
             print(f"[T53-S3] revoke during self-heal failed tenant={tenant_id} user={login}: {_re}")
         tok = _ensure_acting_token(tenant_id, login)
         try:
-            return _br_user_write(path, method, body, tok, timeout)
+            return _write_and_tell(path, method, body, tok, timeout)
         except _DeadUserToken:
             raise _not_written(HTTPException(502, "Baserow rejected a freshly provisioned write token."))
 

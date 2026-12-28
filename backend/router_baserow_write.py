@@ -35,6 +35,7 @@ from . import import_match as _imp, row_exact as _exact   # T2433: modes + the k
 from . import bulk_outcome as _bulk   # T2605
 from .channel_ctx import get_data_root_override, set_data_root_override, reset_data_root_override   # T1162
 from .validate import validate_write
+from .link_targets import LinkCheck, SERVER as _SERVER   # T2673: which records a write may link
 from .write_fairshare import heavy_write_slot
 from .observability.swallow import swallow, swallowed   # T1125; swallowed: T1511
 from .manual_order_gate import grants as _orders_rows, require_move as _require_move   # T2517
@@ -72,7 +73,7 @@ def patch_table_record(
     return JSONResponse(update_row_core(tid, row_id, body, current, pageId, widgetId))
 
 
-def update_row_core(tid: int, row_id: int, body: dict, current: dict, pageId=None, widgetId=None, skip_edit_roles=False):
+def update_row_core(tid: int, row_id: int, body: dict, current: dict, pageId=None, widgetId=None, skip_edit_roles=False, links=None):
     """Shared row-update core (T1071 S1) -- the twin of create_row_core, carved
     out of patch_table_record with NO behaviour change. Everything a write to an
     EXISTING row owes the rest of the system lives here in one place: the
@@ -98,7 +99,7 @@ def update_row_core(tid: int, row_id: int, body: dict, current: dict, pageId=Non
     body = body or {}
     _refuse_unknown_keys(tid, body.keys())   # T2439 p.1: a non-title key slips past every title-keyed gate below
     _reject_hidden_write(current, pageId, widgetId, tid, list(body.keys()), skip_edit_roles=skip_edit_roles)
-    _verr = validate_write(tid, body, current["tenant_id"], row_id, roles=_perm_gate_roles(current), current=current)   # T1756: the REAL role decides which stage MOVES this write may make (View-As previews a restriction, never grants one)
+    _verr = validate_write(tid, body, current["tenant_id"], row_id, roles=_perm_gate_roles(current), current=current) or (links or LinkCheck(current, tid, pageId, widgetId)).errors(body, row_id)   # T1756: the REAL role decides the stage MOVES (View-As previews a restriction, never grants one)
     if _verr:
         raise HTTPException(status_code=422, detail=_verr)
     t0 = _time.time()
@@ -250,7 +251,7 @@ def create_table_row(
     return create_row_core(tid, current=current, pageId=pageId, widgetId=widgetId, **_timer.entry(current, tid, pageId, widgetId, body or {}))   # T2628: a timer writes who made the entry
 
 
-def create_row_core(tid: int, body: dict, current: dict, pageId=None, widgetId=None, skip_edit_roles=False, write_gate=None):
+def create_row_core(tid: int, body: dict, current: dict, pageId=None, widgetId=None, skip_edit_roles=False, write_gate=None, links=None):
     """Shared row-create core (T51 S4). The POST /rows endpoint and the
     form-aware submit endpoint (router_recordform) both go through here, so
     link/collaborator normalization, T52 panel defaults, validate_write, audit
@@ -298,7 +299,8 @@ def create_row_core(tid: int, body: dict, current: dict, pageId=None, widgetId=N
     url = f"/api/database/rows/table/{tid}/?user_field_names=true"
     if before_id is not None:
         url += f"&before={int(before_id)}"
-    _verr = validate_write(tid, payload, current["tenant_id"], roles=_perm_gate_roles(current), current=current)   # T1756: no row id -> the stage gate reads a record ENTERING the workflow (__create__), not a move out of nothing
+    links = links or (_SERVER if write_gate else LinkCheck(current, tid, pageId, widgetId))   # T2673: a public link's author answers for its values
+    _verr = validate_write(tid, payload, current["tenant_id"], roles=_perm_gate_roles(current), current=current) or links.errors(payload, only=body)   # T1756: no row id -> a record ENTERING the workflow (__create__)
     if _verr:
         raise HTTPException(status_code=422, detail=_verr)
     _make_room(tid, before_id)   # T2584: after every refusal
@@ -445,7 +447,7 @@ def duplicate_table_row(
     fields_res = _br_read(f"/api/database/fields/table/{tid}/")
     schema = {f["name"]: f["type"] for f in (fields_res or [])}
     row_data = rules.strip(_br_read(f"/api/database/rows/table/{tid}/{row_id}/?user_field_names=true"), fields_res)
-    payload = _dup_payload(row_data, schema)
+    payload = LinkCheck(current, tid).keep_visible(_dup_payload(row_data, schema))   # T2673
     _verr = validate_write(tid, payload, current["tenant_id"], roles=_perm_gate_roles(current), current=current)   # T1756: a duplicate CREATES, so it meets the entry rule -- the copy does not inherit the source row's right to that stage
     if _verr:
         raise HTTPException(status_code=422, detail=_verr)
@@ -746,7 +748,7 @@ def _run_bulk_create(tid, rows, current, on_progress=None, should_stop=None, key
     schema, _id_to_name = _schema_maps(tid)
     _t2c        = _field_title_to_col(tid)
     created, failures, updated = [], [], []
-    stopped = False
+    stopped, links = False, LinkCheck(current, tid)   # T2673
 
     # T1166: resolve the key ONCE and look every value up in a single query.
     # `key_map` stays None when this import has no key column, and every branch
@@ -833,15 +835,13 @@ def _run_bulk_create(tid, rows, current, on_progress=None, should_stop=None, key
                     if fname in ("id", "Id", "order", "__before_id"):
                         continue
                     uidt = schema.get(fname, "")
-                    if uidt in READONLY_UIDT or uidt == "Attachment":
-                        continue
+                    if uidt in READONLY_UIDT or uidt == "Attachment": continue
                     if uidt in ("Links", "LinkToAnotherRecord"):
                         val = _link_ids(val)   # T1846
                     elif uidt == "MultipleCollaborators":
                         val = [{"id": item["id"]} for item in val if isinstance(item, dict) and "id" in item] if isinstance(val, list) else []
-                    if val is None:
-                        continue
-                    payload[fname] = val
+                    if val is not None:
+                        payload[fname] = val
                 # T1166: a row whose key already exists is an UPDATE, and it takes
                 # the branch BEFORE create-defaults are applied. That ordering is
                 # the point, not an accident: _apply_create_defaults exists to
@@ -858,7 +858,7 @@ def _run_bulk_create(tid, rows, current, on_progress=None, should_stop=None, key
                         if fold and len(payload) > 1:
                             payload.pop(key_title, None)   # T2433: the record keeps its own spelling of the key
                         try:
-                            update_row_core(tid, hit[0], payload, current)
+                            update_row_core(tid, hit[0], payload, current, links=links)
                             updated.append(hit[0])
                         except HTTPException as he:
                             failures.append({"index": idx, "msg": he.detail if isinstance(he.detail, str) else str(he.detail)})
@@ -866,7 +866,7 @@ def _run_bulk_create(tid, rows, current, on_progress=None, should_stop=None, key
                             failures.append({"index": idx, "msg": bulk_error_text(e, "router_baserow_write.bulk")})
                         continue
                 _apply_create_defaults(tid, current["tenant_id"], payload, _id_to_name)
-                _verr = validate_write(tid, payload, current["tenant_id"], roles=_perm_gate_roles(current), current=current)   # T1756
+                _verr = validate_write(tid, payload, current["tenant_id"], roles=_perm_gate_roles(current), current=current) or links.errors(payload, only=raw)   # T1756
                 if _verr:
                     msg = "; ".join(f"{k}: {v}" for k, v in _verr.items()) if isinstance(_verr, dict) else str(_verr)
                     failures.append({"index": idx, "msg": msg})
@@ -1126,7 +1126,7 @@ def bulk_patch_table_rows(
     _t2c = _field_title_to_col(tid)
     norm = []   # [(row_id, {title: value})]
     _rejected = []   # T2315: every row validate_write refused, not just the first
-    _seen_ids, _dup_ids = set(), []
+    _seen_ids, _dup_ids, _links = set(), [], LinkCheck(current, tid, pageId, widgetId)   # T2673
     for it in items:
         if not isinstance(it, dict):
             raise HTTPException(status_code=422, detail="Every item must be an object with an integer id")
@@ -1145,7 +1145,7 @@ def bulk_patch_table_rows(
             continue
         _refuse_unknown_keys(tid, fields.keys(), _t2c)   # T2439 p.1
         _reject_hidden_write(current, pageId, widgetId, tid, list(fields.keys()))
-        _verr = validate_write(tid, fields, current["tenant_id"], rid, roles=_perm_gate_roles(current), current=current)   # T1756: a bulk edit is many moves, judged one row at a time
+        _verr = validate_write(tid, fields, current["tenant_id"], rid, roles=_perm_gate_roles(current), current=current) or _links.errors(fields, rid)   # T1756: a bulk edit is many moves, judged one row at a time
         if _verr:
             _rejected.append({"row": rid, "errors": _verr})
             continue
@@ -1214,7 +1214,7 @@ def _run_bulk_duplicate(tid, ids, current, pageId=None, widgetId=None,
     schema = {f["name"]: f["type"] for f in (fields_res or [])}
     _t2c = _field_title_to_col(tid)
     out, errors, created_ids = [], [], []
-    stopped = False
+    stopped, links = False, LinkCheck(current, tid)   # T2673
     with heavy_write_slot(current["tenant_id"], "bulk-duplicate"):
         for start in range(0, len(ids), _BR_BATCH_MAX):
             if should_stop and should_stop():
@@ -1224,7 +1224,7 @@ def _run_bulk_duplicate(tid, ids, current, pageId=None, widgetId=None,
             for rid in ids[start:start + _BR_BATCH_MAX]:
                 try:
                     row = _br_read(f"/api/database/rows/table/{tid}/{rid}/?user_field_names=true")
-                    payload = _dup_payload(rules.strip(row, fields_res), schema)   # T2512
+                    payload = links.keep_visible(_dup_payload(rules.strip(row, fields_res), schema))   # T2512
                     verr = validate_write(tid, payload, current["tenant_id"], roles=_perm_gate_roles(current), current=current)   # T1756
                     if verr:
                         errors.append({"id": rid, "error": _copy_refusal(verr), "status": 422}); continue   # T2516
