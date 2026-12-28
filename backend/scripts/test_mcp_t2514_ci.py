@@ -38,7 +38,7 @@ try:
     srv = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(srv)
 except Exception as e:  # noqa: BLE001
-    skip_import("test_t2514_mcp_ci", e)
+    skip_import("test_mcp_t2514_ci", e)
 
 failed = 0
 
