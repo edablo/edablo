@@ -267,7 +267,7 @@ USE_TILES = [
     ("Retreats and courses", "Registrations, rooms, the programme and the team. Who has paid, who arrives when and who needs a pick-up.", "retreat"),
     ("Construction and installation", "Sites, crews, materials and photos from the site, all on one project card.", "construction"),
     ("Warehouse and trade", "Stock, deliveries and issues with barcodes, and what has to be ordered.", "warehouse"),
-    ("Agencies and projects", "Clients, projects, tasks and hours. Each person starts the day with their own list.", ""),
+    ("Agencies and projects", "Clients, projects, tasks and hours. Each person starts the day with their own list.", "agency"),
 ]
 DEMO = URL + "demo/"                    # the public demo page (T2620)
 FIELD_CHAPTER = f"{MANUAL}/database/beyond-baserow.md"

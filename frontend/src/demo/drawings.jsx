@@ -75,6 +75,13 @@ const DRAWINGS = {
       <path stroke={accent} d="M4 41h40M4 34h9M35 34h9M4 27h6M38 27h6M4 41V21M44 41V21" />
     </>
   ),
+  agency: (accent) => (
+    <>
+      <path d="M6 9h36v24H6zM18 41h12M24 33v8" />
+      <path d="M11 14h12v8H11zM11 27h12" />
+      <path stroke={accent} d="M28 28l2-6 9-9 4 4-9 9zM36 16l4 4" />
+    </>
+  ),
   kitchen: (accent) => (
     <>
       <path d="M9 20h30v15a5 5 0 0 1-5 5H14a5 5 0 0 1-5-5z" />
