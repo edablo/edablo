@@ -17,7 +17,8 @@
 #       a date also takes "+1w", "+2w" or "+4w": that many weeks after the date it holds (T2607)
 #       "also": {"rental": {"status": "returned"}}   next to "set", or on a form: values for the
 #       records linked in that field, written with the same press or submit (T2602)
-#   {"linked": "rentals", "columns": [...], "sort": {"field", "desc"}, "h": 16}   related rows
+#   {"linked": "rentals", "columns": [...], "sort": {"field", "desc"}, "h": 16}   related rows;
+#       "widths": {field: px} for the columns that need another width than the usual one (T2663)
 #   {"history": true}                                                     changes and comments
 #   {"type": "text", "w": 24, "h": 6, "config": {...}}                    any record widget
 #
@@ -179,6 +180,7 @@ def _linked(ids, tk, e, title, cards):
     cols = [ids.field(to, c) for c in e.get('columns') or []]
     config = {'colOrder': cols, 'columns': {c: {'visible': True} for c in cols}, 'allowLink': False,
               'allowUnlink': False, 'titleMode': 'off',      # the section already carries the title
+              **({'colWidths': {ids.field(to, k): px for k, px in e['widths'].items()}} if e.get('widths') else {}),
               **ids.fill(e.get('config') or {})}
     if to in cards:
         config.setdefault('recordLayoutId', CARD_DEFAULT)
