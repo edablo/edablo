@@ -86,6 +86,7 @@ import json
 import logging
 import re
 
+from .row_scope_options import gone_options   # T2692
 from .filters_sql import _build_where_from_br_filters
 from .observability.swallow import swallow
 from .permissions import gate_roles   # T1857
@@ -402,6 +403,11 @@ def _compile(cur, tid, tree, current, field_rows):
     if not ok:
         denial_fallback(current, "row_scope.unresolved_user_token", table_id=str(tid))
         return None                             # rule 4c
+    stale = gone_options(cur, leaves(resolved), field_rows)
+    if stale:
+        denial_fallback(current, "row_scope.rule_names_gone_option", table_id=str(tid),
+                leaves=";".join(stale))
+        return None                             # rule 4b, for an option (T2692)
     frag, params = _build_where_from_br_filters(
         cur, tid, json.dumps(resolved), field_rows,
         current.get("tenant_id") if isinstance(current, dict) else None)

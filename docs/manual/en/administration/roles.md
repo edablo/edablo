@@ -67,6 +67,7 @@ The bin removes the rule. The role then sees every row again.
 - If the panel cannot find the person in the People table, the rule shows no rows.
 - The rule is used everywhere: tables, search, tiles, charts, exports, PDF, record pickers, history and AI. It is also used for [personal tokens](api-access.md#personal-tokens), but **not** for [data tokens](api-access.md#data-tokens), automations and webhooks.
 - If you delete a field that a rule uses, repair the rule. Until then the role sees no rows.
+- The same when a rule says "is none of" (or "is not") an option and that option is renamed or deleted: pick the option again in the rule.
 
 ## What a role sees
 

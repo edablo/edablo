@@ -55,7 +55,9 @@ def _user_exactly(c):
     ph = ",".join(["%s"] * len(ids))
     if _mc(c):
         if not ids:
-            return (_mc_exists(c, negate=True), [])
+            # T2692: "exactly nobody" only when nobody was named. A name that is no
+            # account matches no row, as for "is" above.
+            return ("false", []) if c.csv else (_mc_exists(c, negate=True), [])
         tbl, src, ucol = _mc_tbl(c)
         n = len(ids)
         return ('((SELECT COUNT(*) FROM "%s" mc WHERE mc."%s"=t.id) = %%s'

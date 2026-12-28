@@ -29,6 +29,7 @@ import json
 
 from fastapi import APIRouter, Body, Depends, HTTPException
 
+from .row_scope_options import gone_options   # T2692
 from .deps import get_current_user
 from .filters_sql import _build_where_from_br_filters
 from .permissions_common import require_owner   # T1347: shared owner gate
@@ -160,6 +161,12 @@ def _dry_run(cur, tid, tree, tenant_id, current):
             "role, so it is refused here instead.")
     # Every condition must survive, not just one: an AND of two where one drops
     # compiles fine and is then enforced WIDER than it was written.
+    stale = gone_options(cur, leaves(resolved), field_rows)
+    if stale:
+        raise HTTPException(
+            422,
+            "this rule names an option that does not exist (%s). Pick one of the "
+            "options the field has now." % ", ".join(stale))
     for leaf in leaves(resolved):
         one, _p = _build_where_from_br_filters(
             cur, tid, json.dumps({"logicalOperator": "and", "conditions": [leaf]}),
