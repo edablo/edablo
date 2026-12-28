@@ -187,6 +187,7 @@ def upsert(match):
     with patched((RF, "_upsert_match", lambda *a, **k: match),
                  (RF, "_match_within_link_scope", lambda *a: True),
                  (WR, "update_row_core", upd), (BRW, "create_row_core", cre)):
+        __import__("backend.table_reach").table_reach.reachable_tables = lambda user: None   # T2692: test_t2692_replies.py
         res = RF._upsert_submit(938, "t", "field_1", {}, {"Name": "x", "Created by": ME}, USER,
                                 {}, set(), set(), {"Created by"})
     return sent, json.loads(res.body)

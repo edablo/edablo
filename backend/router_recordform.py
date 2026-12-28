@@ -28,6 +28,7 @@ from .baserow_rows_common import _require_widget_access, _require_write_table   
 from .recordform_gates import require_parent_row, redact_fm_entry as _redact_fm_entry   # T2439 p.2
 from .add_linked_gate import add_linked_allowed       # T1936: the link-field context
 from .form_submitter import fill_submitter   # T1931
+from .public_form_guard import refuse_oversized   # T2691
 from .link_targets import LinkCheck   # T2673
 from .form_visibility import hidden_field_ids as _hidden_field_ids
 from .recordlayout_schema import (
@@ -43,6 +44,7 @@ from .tenant_ids import request_int   # T2513
 from .table_reach import require_table_reachable   # T2426
 from .permissions import effective_role, interface_namespace, can_design
 from .access_audit import write_field_meta   # T2256
+from .recordlayout_perms import strip_record_forms_for_role, matched_row_reply   # T2692
 from .atomic_json import (write_json_atomic, read_json_or_empty,
                           guard_collection_not_emptied, CollectionEmptied)
 from .permissions_common import gate_namespace, refuse_unreadable, read_config_or_refuse   # T1422, T2455
@@ -78,6 +80,7 @@ def get_record_forms(table_id: str, draft: int = 0, user=Depends(require_auth)):
         cfg = json.load(f)
     cfg = normalize_record_forms(cfg, tid)
     cfg = scale_grid_vertical_records(cfg)   # T94: grid res 2 (idempotent via _gridRes)
+    cfg = cfg if can_design(user) else strip_record_forms_for_role(cfg, user, tid)   # T2692: as the record cards
     return JSONResponse(cfg)
 
 
@@ -339,6 +342,7 @@ def _enforce_form(tid, tenant_id, form, data, parent_ctx, user, parent_link_titl
     # controller values match what the client rendered). A hidden field's value
     # is stripped (a stale or tampered draft must not write it) and its
     # `required` is skipped in pass 2 below.
+    refuse_oversized(data, None, 10_000, None)   # T2691: before the rules read the values
     _hidden = _hidden_field_ids(widgets, data, by_id)
     for _hf in _hidden:
         _hfld = by_id.get(_hf)
@@ -434,6 +438,8 @@ def submit_record_form(table_id: str, body: dict, user=Depends(require_auth),
         pctx_tid = request_int(pctx_tid, "parentCtx.tableId")   # T2513
         require_table_in_tenant(pctx_tid, tenant_id)
         require_parent_row(user, pctx_tid, parent_ctx.get('rowId'))   # T2439 p.2
+    elif isinstance(parent_ctx, dict):   # T2692: a parent row is a row of a named table, or it is no parent
+        parent_ctx = {k: v for k, v in parent_ctx.items() if k != 'rowId'}
 
     # Authoritative server-side form config (never the client's).
     # T2455 (R2-04): a form file that will not read is a 503. `cfg = {}` read "this
@@ -560,6 +566,7 @@ def _upsert_submit(tid, tenant_id, key_fid, key_fld, data, user,
         # existing record. A role without write access gets the same 403 it
         # would get from the grid.
         row = update_row_core(tid, matched[0], data, user, None, None, links=links)
+        row = matched_row_reply(row, tid, user)   # T2692
         # T1590: the match branch drops the same values pass 1c dropped -- it
         # simply never sees them -- so it owes the same answer as the insert.
         return JSONResponse(_note_skipped({**row, 'created': False, 'rowId': matched[0]}, skipped))

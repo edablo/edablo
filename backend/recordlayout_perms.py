@@ -328,3 +328,46 @@ def strip_record_layouts_for_role(cfg, current):
         _strip_widget_zone(layout, 'widgets', 'grid', roles)
         _strip_widget_zone(layout, 'headerWidgets', 'headerGrid', roles)
     return out
+
+def strip_record_forms_for_role(cfg, current, table_id):
+    """T2692: the forms of a table as this caller is shown them -- the sections and
+    widgets of their role (strip_record_layouts_for_role), no widget built on a
+    field hidden from them, and no `alsoSet` (the server applies it at submit).
+    Like the cards, not applied to a designer: the caller decides that."""
+    from .permissions_fields import field_role_blocked_cols
+    if not isinstance(cfg, dict) or 'owner' in gate_roles(current):
+        return cfg
+    forms = strip_record_layouts_for_role({'layouts': cfg.get('forms') or []}, current)['layouts']
+    blocked = field_role_blocked_cols(table_id, gate_roles(current), (current or {}).get('tenant_id'))
+    for form in forms:
+        if not isinstance(form, dict):
+            continue
+        form.pop('alsoSet', None)
+        if not blocked:
+            continue
+        zones = [(s['body'], 'widgets', 'grid') for s in form.get('sections') or []
+                 if isinstance(s, dict) and isinstance(s.get('body'), dict)]
+        zones += [(form, 'widgets', 'grid'), (form, 'headerWidgets', 'headerGrid')]
+        for box, widgets_key, grid_key in zones:
+            ws = box.get(widgets_key)
+            if not isinstance(ws, dict):
+                continue
+            gone = {str(wid) for wid, w in ws.items() if isinstance(w, dict)
+                    and str((w.get('config') or {}).get('fieldId') or '') in blocked}
+            if not gone:
+                continue
+            box[widgets_key] = {k: w for k, w in ws.items() if str(k) not in gone}
+            if isinstance(box.get(grid_key), list):
+                box[grid_key] = [g for g in box[grid_key]
+                                 if not (isinstance(g, dict) and str(g.get('i')) in gone)]
+    return dict(cfg, forms=forms)
+
+
+def matched_row_reply(row, table_id, current):
+    """T2692: the answer about a record a form matched and updated: on a table no
+    page of the caller shows, its id, not the record."""
+    from .table_reach import reachable_tables
+    reach = reachable_tables(current)
+    if reach is None or table_id in reach or not isinstance(row, dict):
+        return row
+    return {k: row[k] for k in ('id', 'Id') if k in row}
