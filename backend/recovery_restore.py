@@ -17,6 +17,7 @@ from . import sql_ident as _sid
 # T1771: the junction half of a restore lives in its own module now -- see its
 # header for the seam. These names are unchanged; only their home moved.
 from .recovery_junctions import _sandbox_has_table, _restore_junctions
+from .recovery_values import checked as _checked   # T2693
 from .tenant_context import require_table_in_tenant
 from .tenant_manager import tenant_app_ids
 from . import snapshot_manager as sm
@@ -84,7 +85,7 @@ def edit_sandbox_row(tenant_id, snap_schema, table_id, row_id, values, current):
             with conn, conn.cursor() as cur:
                 _ensure_registry(cur)
                 table = _sandbox_write_target(cur, tenant_id, snap_schema, table_id)
-                cols, vals = _field_cols(cur, snap_schema, table, values)
+                cols, vals = _field_cols(cur, snap_schema, table, _checked(cur, snap_schema, table, table_id, row_id, values, tenant_id, current))
                 sets = sql.SQL(", ").join(
                     sql.SQL("{} = %s").format(sql.Identifier(c)) for c in cols)
                 cur.execute(
@@ -119,7 +120,7 @@ def add_sandbox_row(tenant_id, snap_schema, table_id, values, current):
             with conn, conn.cursor() as cur:
                 _ensure_registry(cur)
                 table = _sandbox_write_target(cur, tenant_id, snap_schema, table_id)
-                cols, vals = _field_cols(cur, snap_schema, table, values)
+                cols, vals = _field_cols(cur, snap_schema, table, _checked(cur, snap_schema, table, table_id, None, values, tenant_id, current))
                 cur.execute(
                     sql.SQL("SELECT GREATEST("
                             "(SELECT COALESCE(MAX(id),0) FROM {snap}.{tbl}),"
