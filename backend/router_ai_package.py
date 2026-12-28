@@ -15,7 +15,7 @@ import copy
 from fastapi import APIRouter, Depends, HTTPException
 
 from .deps import get_current_user
-from . import ai_proposals, proposal_access, proposal_package, proposal_package_store
+from . import ai_proposals, proposal_access, proposal_package, proposal_package_store, proposal_run
 from . import sse as sse_manager
 from .proposal import LiveContext, OpError, validate_proposal_semantic
 from .router_ai_builder import (_login, _preview_url_static, _require, _require_row, _tenant,
@@ -122,6 +122,7 @@ def resolve_proposal(pid: str, body: dict, current=Depends(get_current_user)):
     if sent is not None and not isinstance(sent, dict):
         raise HTTPException(400, "bindings must be an object {name: id}")
     from .proposal_inverse import BaserowProbe
+    made = proposal_run.made_of(tid, pid)
     probe = BaserowProbe(tid, ai_proposals._conn, current=current)
     fresh = {}
     for alias, raw in (sent or {}).items():
@@ -150,6 +151,7 @@ def resolve_proposal(pid: str, body: dict, current=Depends(get_current_user)):
         taken = [v for k, v in have.items() if known.get(k, {}).get("kind") == "table"]
         want = str(((op.get("payload") or {}).get("name")) or "").strip()
         if low is None or oid <= int(low) or oid in taken or not probe.table_in_tenant(oid) \
+                or proposal_run.find(made, "table", oid) is None \
                 or str(_table_name(oid) or "").strip() != want:
             refuse(alias, oid)
         have[alias] = oid

@@ -57,10 +57,8 @@
 # takes the `applying` lock, the server records the highest table, field and
 # (per row.create table) row id that exists (capture_floor -> id_floor column).
 # Baserow ids come from sequences, so an object the apply created has an id
-# ABOVE the floor and an object that existed before cannot. Residual, stated
-# rather than hidden: an object somebody else creates in the same seconds also
-# sits above the floor; the conditional inverses (seed-only, empty) still guard
-# it, and pat_inverse_guard (T2095) still demands the id be named here.
+# ABOVE the floor and an object that existed before cannot. T2676: a table or field
+# must also be in the server's own record of what this apply created (proposal_run).
 #
 # SERVER-SIDE `before` (T2434). page.restore, sidebar.restore, collection.restore
 # and page.restore_menu write a WHOLE document back under the owner's session; a
@@ -86,7 +84,7 @@
 # its kind defines (DOCS_backend.md "AI Builder D") -- kind + tableId/fieldId
 # stay where pat_inverse_guard reads them. Still DATA: nothing here executes.
 
-from . import proposal_comments, proposal_row_many, proposal_row_move
+from . import proposal_comments, proposal_row_many, proposal_row_move, proposal_run
 from .proposal import FIELD_UPDATE_FORBIDDEN_KEYS, _fid
 
 _KEYS = {
@@ -190,7 +188,7 @@ def _same(a, b):
     return (a is None and b is None) or (a is not None and b is not None and str(a) == str(b))
 
 
-def _matches(inv, op, probe, floor):
+def _matches(inv, op, probe, floor, made=()):
     """Why `inv` is NOT the inverse of `op` (a sentence), or None when it is."""
     kind, t = op.get("kind"), op.get("target") or {}
     if INVERSE_OF.get(kind) != inv.get("kind"):
@@ -237,11 +235,16 @@ def _matches(inv, op, probe, floor):
         low = (floor or {}).get("table")
         if tid is None or low is None or tid <= int(low) or not probe.table_in_tenant(tid):
             return "tableId %r is not a table this apply created" % inv.get("tableId")
+        if proposal_run.find(made, "table", tid) is None:   # T2676
+            return "tableId %r is not recorded as created by this proposal" % inv.get("tableId")
     elif kind == "field.create":
         fid = _fid(inv.get("fieldId"))
         low = (floor or {}).get("field")
         if fid is None or low is None or fid <= int(low) or probe.field_table(fid) != _tid(t):
             return "fieldId %r is not a field this apply created in table %s" % (inv.get("fieldId"), _tid(t))
+        rec = proposal_run.find(made, "field", fid)   # T2676
+        if rec is None or _int(rec.get("tableId")) != _tid(t):
+            return "fieldId %r is not recorded as created by this proposal" % inv.get("fieldId")
         rel = inv.get("relatedFieldId")
         if rel is not None and (_fid(rel) is None or probe.link_related(fid) != _fid(rel)):
             return "relatedFieldId %r is not the way back of field %s" % (rel, fid)
@@ -412,7 +415,7 @@ def _server_restore(d, op, values):
     return True
 
 
-def check_against(inverse_ops, proposal, probe, floor, proposal_id=None, backup_field=None):
+def check_against(inverse_ops, proposal, probe, floor, proposal_id=None, backup_field=None, made=()):
     """The inverses as they will be STORED, or ValueError naming the first that
     no op of `proposal` accounts for. Matching is in execution order, each op
     consumed at most once. `probe` answers the few DB questions (BaserowProbe);
@@ -423,7 +426,11 @@ def check_against(inverse_ops, proposal, probe, floor, proposal_id=None, backup_
     T2434: the `before` of a document inverse is the server's (floor["before"]),
     of field.restore_type the backup's field definition (`backup_field`); an
     inverse the server has no `before` for is dropped, never taken as sent.
-    T2468: the same for the `restore` of a partial inverse (floor["values"])."""
+    T2468: the same for the `restore` of a partial inverse (floor["values"]).
+    T2676: `made` = what the server recorded as created for this apply (proposal_run).
+    The Undo of a create names one of these, each once, and carries ITS facts: the
+    rows and fields a table was born with, the way back of a link field."""
+    left = list(made or ())
     befores = (floor or {}).get("before") if isinstance(floor, dict) else None
     ops = list((proposal or {}).get("ops") or [])
     out, j = [], 0
@@ -433,25 +440,23 @@ def check_against(inverse_ops, proposal, probe, floor, proposal_id=None, backup_
             op = ops[j]
             j += 1
             if INVERSE_OF.get(op.get("kind")) == inv.get("kind"):
-                why = _matches(inv, op, probe, floor)
+                why = _matches(inv, op, probe, floor, left)
                 if why is None:
                     break
         if why is not None:
             raise ValueError("inverse_ops[%d] (%s) refused: %s" % (i, inv.get("kind"), why))
         d = {k: inv[k] for k in _KEYS[inv["kind"]] if k in inv}
         if d["kind"] == "table.delete_if_seed":
-            # The seed is what the undo may delete together with the table; a
-            # claim above today's count would let a filled table pass as "seed".
-            claimed = _int(d.get("seeded")) or 0
-            d["seeded"] = max(0, min(claimed, probe.row_count(_tid(d))))
-            # T2102: the fields the table has NOW are its seed -- an op of this
-            # proposal cannot add a field to a table it is creating (no op may
-            # name the result of an earlier op), so anything beyond this list
-            # was added LATER, by a later proposal or by a hand in Raw Data, and
-            # the undo must refuse to delete it with the table. Read here, not
-            # from the client: a claim listing somebody else's field would make
-            # the undo delete it as "seed".
-            d["fields"] = sorted(probe.field_ids(_tid(d)))
+            # T2676: what the undo may delete together with the table is what it was
+            # born with, as the server read it in the request that created it.
+            rec = proposal_run.find(left, "table", _tid(d))
+            left.remove(rec)
+            d.update(name=rec.get("name"), seeded=_int(rec.get("seeded")) or 0,
+                     fields=sorted(int(f) for f in rec.get("fields") or ()))
+        if d["kind"] == "field.delete_if_empty":
+            rec = proposal_run.find(left, "field", _fid(d.get("fieldId")))
+            left.remove(rec)
+            d.update({k: rec[k] for k in ("name", "type", "relatedFieldId") if rec.get(k) is not None})
         if d["kind"] == "row.restore":
             d["record"] = (op.get("target") or {}).get("record")   # T2577: the name on the card
         if d["kind"] == proposal_row_many.INVERSE:

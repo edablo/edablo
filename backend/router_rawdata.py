@@ -654,6 +654,8 @@ def create_raw_table(body: dict, _user=Depends(get_current_user)):
     created = _br_j(f"/api/database/tables/database/{app_id}/", method="POST",
                     body=br_body, raise_400_as_422=True, timeout=120)
     _born_owner_only(_user, created.get("id"))   # T2060: new table = owner only
+    from .proposal_run import note_table
+    note_table(_user, created, lambda: _br_j(f"/api/database/tables/{int(created['id'])}/", method="DELETE"))   # T2676
     if field_names:
         created["fields"] = _br_j(f"/api/database/fields/table/{int(created['id'])}/")
     _schema_audit("create_table", created.get("id"), None,

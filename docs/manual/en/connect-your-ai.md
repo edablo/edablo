@@ -50,11 +50,14 @@ For building pages make a [designer token](designer-token.md) instead.
 
 ## 2A. On your computer (Claude Desktop, Claude Code)
 
-The program starts the MCP server itself, on your computer. You need Python 3.10 or newer and the folder `mcp` from the edablo repository.
+The program starts the MCP server itself, on your computer. You need Python 3.10 or newer and the folder `mcp` from the edablo repository. Install what it needs into a folder of its own; many systems refuse a plain `pip install`. On Ubuntu and Debian run `sudo apt install python3-venv` first.
 
 ```
-pip install -r mcp/requirements.txt
+python3 -m venv ~/edablo-mcp
+~/edablo-mcp/bin/pip install -r mcp/requirements.txt
 ```
+
+The program to start is now `~/edablo-mcp/bin/python`. Where `/path/to/edablo-mcp` stands below, write the full path of that folder. On Windows it is `edablo-mcp\Scripts\python.exe`.
 
 **Claude Desktop.** Open **Settings → Developer → Edit Config** and add:
 
@@ -62,7 +65,7 @@ pip install -r mcp/requirements.txt
 {
   "mcpServers": {
     "edablo": {
-      "command": "python3",
+      "command": "/path/to/edablo-mcp/bin/python",
       "args": ["/path/to/edablo/mcp/server.py"],
       "env": {
         "EDABLO_URL": "https://edablo.example.com",
@@ -81,8 +84,10 @@ Restart Claude Desktop. The tools appear under the name **edablo**.
 claude mcp add edablo \
   --env EDABLO_URL=https://edablo.example.com \
   --env EDABLO_TOKEN=edpat_... \
-  -- python3 /path/to/edablo/mcp/server.py
+  -- ~/edablo-mcp/bin/python /path/to/edablo/mcp/server.py
 ```
+
+To build pages, use a [designer token](designer-token.md) and add one more setting: `"EDABLO_MCP_SCOPE": "designer"` in Claude Desktop, `--env EDABLO_MCP_SCOPE=designer` in Claude Code.
 
 `EDABLO_URL` is the address you open edablo at. With many companies it is the address of your company.
 
@@ -214,7 +219,7 @@ The designer tools work on the **draft** only. They cannot publish. You look at 
 
 You can review a proposal in the conversation or on the screen **AI proposals**, where you see each change before it is applied. See [AI](administration/ai.md).
 
-A whole small app comes as one proposal: tables, their fields, links between them, a page, the menu entry and example records in the new tables. You say yes once, and `edablo_undo` takes the whole back. If a step fails, nothing of the proposal stays. Before the assistant builds new tables, edablo makes a data snapshot if the workspace has none from the last 48 hours, so the first such build can take a little longer. See [A whole small app in one proposal](administration/ai.md#a-whole-small-app-in-one-proposal).
+A whole small app comes as one proposal: tables, their fields, links between them, a page, the menu entry and example records in the new tables. You say yes once, and `edablo_undo` takes the whole back. If a step fails, nothing of the proposal stays. If the assistant stops in the middle and does not come back, edablo closes the proposal as failed after an hour; check then which steps were made. Before the assistant builds new tables, edablo makes a data snapshot if the workspace has none from the last 48 hours, so the first such build can take a little longer. See [A whole small app in one proposal](administration/ai.md#a-whole-small-app-in-one-proposal).
 
 Changing the type of a field and deleting a field or a table are **high-risk** changes. They are off until the owner allows them in **Workspace → AI**. The assistant may apply them only when the owner has also switched on **The owner's designer connector may apply them itself**, only with the owner's own token, and only after a person approved the change in the panel: the assistant gives you a link to the proposal, you check what it removes, type the name and click **Approve for the assistant**. The approval lasts 15 minutes and one apply. The assistant cannot approve for you. edablo makes a copy of the data first.
 

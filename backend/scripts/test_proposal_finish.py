@@ -221,7 +221,8 @@ ops = [f, new, up] + acc[:1]
 floor = {"field": 100, "rows": {"10": 49}}
 got = inv(ops, floor, writes=[("create", 10, 50), ("update", 10, 3)])
 ap.validate_inverse_ops(got)
-stored = pi.check_against(got, {"ops": ops}, Probe(), floor)
+made = [{"kind": "field", "id": got[0]["fieldId"], "tableId": 10, "name": got[0]["name"], "type": got[0]["type"]}]
+stored = pi.check_against(got, {"ops": ops}, Probe(), floor, made=made)
 check("structure and new records are accepted", [i["kind"] for i in stored][:2] == ["field.delete_if_empty", "row.delete"], stored)
 
 print("[7] settle: closes through the compare-and-set, and never raises")

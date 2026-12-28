@@ -49,8 +49,8 @@
 # parent's undo, the page said "Being applied -- nothing to do here". A row that
 # has sat in `applying` longer than APPLYING_STALE_MINUTES is STALE: reads carry
 # `stale: true`, dependents() no longer counts it, and a designer may RELEASE it
-# (-> failed, with an error that says some steps may have run). Not automatic:
-# only a person can tell "the tab is gone" from "the tab is slow".
+# (-> failed, with an error that says some steps may have run). One that nobody uses
+# for an hour ends by itself (T2676, proposal_run.end_idle).
 #
 # T2146 -- ONE STRUCTURE APPLY PER TENANT. The lock above is per proposal; two
 # different proposals applied at once both PATCH fields, and Baserow answers
@@ -198,6 +198,7 @@ def _ensure(cur):
         cur.execute(f"ALTER TABLE {TABLE} ADD COLUMN IF NOT EXISTS description JSONB")
         # T2476 (R2-43): a PERSON's approval for the connector: {by, at, expires_at, name, used_at}.
         cur.execute(f"ALTER TABLE {TABLE} ADD COLUMN IF NOT EXISTS approval JSONB")
+        cur.execute(f"ALTER TABLE {TABLE} ADD COLUMN IF NOT EXISTS made JSONB")   # T2676, proposal_run
         cur.execute(f"CREATE INDEX IF NOT EXISTS ai_proposals_tenant_idx "
                     f"ON {TABLE} (tenant_id, created_at DESC)")
         cur.execute(f"CREATE INDEX IF NOT EXISTS ai_proposals_token_idx "
@@ -610,8 +611,10 @@ def transition(tenant_id, pid, to, *, by, inverse_ops=None, error=None, reason=N
                 floor = proposal_inverse.capture_floor(proposal or row[1], probe)
                 serialize = schema_ops(row[1])
             elif row[0] == "applying":
+                from . import proposal_run
+                made = proposal_run.record_for(tenant_id, pid, row[1], to)   # T2676
                 inverse_ops = proposal_inverse.check_against(
-                    inverse_ops, row[1], probe, row[2], proposal_id=pid,
+                    inverse_ops, row[1], probe, row[2], proposal_id=pid, made=made,
                     backup_field=_backup_field(tenant_id, pid, row[1]))   # T2434
             else:
                 inverse_ops = None   # failed on an `applied` row: its stored inverses stay
@@ -630,7 +633,7 @@ def transition(tenant_id, pid, to, *, by, inverse_ops=None, error=None, reason=N
         error = ("Released by %s after more than %d min in 'applying': whoever was applying it never "
                  "reported back. Some steps may have completed on the server -- check before applying "
                  "again." % (by or "?", APPLYING_STALE_MINUTES))
-    sets = ["status=%s", "status_by=%s", "status_at=now()"]
+    sets = ["status=%s", "status_by=%s", "status_at=now()"] + (["made=NULL"] if to == "applying" else [])
     args = [to, by]
     if floor is not None:
         sets.append("id_floor=%s::jsonb")

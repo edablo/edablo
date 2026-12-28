@@ -25,6 +25,7 @@ from .tenant_paths import conditional_rollups_dir
 from .baserow_admin import _br_j, set_undo_session, br_schema_undo_redo, sanitize_session_id
 from . import conditional_rollup as _cr
 from . import rollup_schema as _crs   # T709: live schema of the sidecar, sort support, role gate of sort keys
+from .proposal_run import note_field
 from .pat_inverse_guard import guard_field_delete, guard_field_update, guard_field_create, guard_field_restore, guard_table_restore   # T2095/T2096; T2147 (S-20); T2227
 
 from .rawdata_common import (   # noqa: F401 -- shared guards/cache/audit (T81-S1)
@@ -147,13 +148,19 @@ def put_conditional_rollups(table_id: int, body: dict, _user=Depends(get_current
     _old_rollups = [o for o in (_old_cfg.get("rollups") or []) if isinstance(o, dict)]
     _old_by_rid = {o.get("rollupId"): o for o in _old_rollups if o.get("rollupId")}
     _old_by_fid = {o.get("fieldId"): o for o in _old_rollups if o.get("fieldId")}
-    for r in cfg["rollups"]:
+    _stored = lambda r: _old_by_rid.get(r.get("rollupId")) or _old_by_fid.get(r.get("fieldId"))
+    _instead = _crs.settle_targets(cfg["rollups"], _stored, host_by_id, _user["tenant_id"])   # T2675
+    for _i, r in enumerate(cfg["rollups"]):
         res = _cr.build_formula(r, names, types, host_by_id)
         entry = {"rollupId": r["rollupId"], "kind": r["kind"], "fieldId": r.get("fieldId"),
                  "formula": res["formula"], "broken": res["broken"],
                  "missingFields": res["missingFields"],
                  "unsupportedOps": res["unsupportedOps"], "error": res["error"]}
-        _old_e = _old_by_rid.get(r.get("rollupId")) or _old_by_fid.get(r.get("fieldId"))
+        _old_e = _stored(r)
+        if _i in _instead:
+            status.append({**entry, "formula": None, "error": _crs.NOT_IN_LINKED})
+            _refused[id(r)] = _instead[_i]
+            continue
         _no_sort = _crs.sort_refusal(r, _old_e, host_by_id, table_id, _user)   # T709
         if _no_sort:
             status.append({**entry, "formula": None, "error": _no_sort})
@@ -251,7 +258,7 @@ def put_conditional_rollups(table_id: int, body: dict, _user=Depends(get_current
             entry["error"] = he.detail if isinstance(he.detail, str) else str(he.detail)
             status.append(entry)
 
-    # A refused order is not stored either: next time it would pass as one already there.
+    # A refused target or order is not stored either: next time it would pass as one already there.
     cfg["rollups"] = [k for k in (_refused.get(id(r), r) for r in cfg["rollups"]) if k]
 
     # T190: orphan cleanup -- delete managed count() helpers that no rollup needs
@@ -682,6 +689,7 @@ def create_raw_field(table_id: int, body: dict, _user=Depends(get_current_user),
     created = _br_j(f"/api/database/fields/table/{table_id}/", method="POST",   # T2269: 120 s, Baserow took 64 s once
                     body=payload, raise_400_as_422=True, timeout=120)
     invalidate_schema_cache(table_id)
+    note_field(_user, table_id, created, lambda: _br_j(f"/api/database/fields/{int(created['id'])}/", method="DELETE"))   # T2676
     # T6: the reverse field lands on the target table -> drop its schema cache
     # too so the next read of that table sees the new field immediately.
     rel_tid = created.get("link_row_table_id")

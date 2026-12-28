@@ -27,7 +27,6 @@
 # permissions.effective_roles ignores View-As, so an owner previewing "as driver"
 # keeps reviewing). Through a PAT only scope `designer` reaches this router at
 # all (personal_tokens._ALLOW_DESIGNER).
-#
 # THE THREE RULES THAT EXIST ONLY FOR A TOKEN (i.e. for the connector):
 #   1. moving to `applying` needs `confirm: true` in the body -- the tool's own
 #      description already says "only after the user explicitly says to apply";
@@ -66,7 +65,7 @@ import time
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
 
-from . import ai_backup, ai_proposals, ai_record_ops, ai_refusals, proposal_describe, proposal_finish, proposal_freshness, proposal_supersede, proposal_package, proposal_access
+from . import ai_backup, ai_proposals, ai_record_ops, ai_refusals, proposal_describe, proposal_finish, proposal_freshness, proposal_supersede, proposal_package, proposal_access, proposal_run
 from . import sse as sse_manager
 from .builder_read import READ_KINDS as _READ_KINDS, BadTarget as _BadTarget, served as _served
 from .deps import get_current_user
@@ -454,15 +453,15 @@ def list_proposals(status: str = "", source: str = "", mine: int = 0, limit: int
         _tenant(current), status, source or None, tok, limit, on_closed=lambda ids: _system_closed(current, ids)))]}
 
 
-def _finish(current, pid=None):
-    """T2574: finished applies nobody reported, closed as `applied` (proposal_finish)."""
+def _finish(current, pid=None, idle=True):
+    """T2574: finished applies nobody reported, closed as `applied`; T2676: then locks nobody uses (`idle`)."""
     closed = proposal_finish.settle(_tenant(current), pid, current)
     for row in closed:   # the line names the person who applied it, not the one whose request found it
-        by = {"tenant_id": _tenant(current), "session": {"login": row.get("status_by")}}
-        _audit(by, row["id"], "applied", dict(row, closed_by_server=True))
-    if closed:
+        _audit({"tenant_id": _tenant(current), "session": {"login": row.get("status_by")}}, row["id"], "applied", dict(row, closed_by_server=True))
+    ended = proposal_run.close_idle(_tenant(current), pid, lambda i, row: _audit(current, i, "failed", row)) if idle else []
+    if closed or ended:
         sse_manager.push_tenant_event(_tenant(current), "proposal")
-    return closed[0] if pid and closed else None
+    return ai_proposals.get(_tenant(current), pid) if pid and ended else closed[0] if pid and closed else None
 
 
 def _system_closed(current, ids):
@@ -641,7 +640,7 @@ def set_status(pid: str, body: dict, current=Depends(get_current_user)):
     if to == "applying":
         _finish(current)   # T2574: a finished one must not hold the lock of the workspace
     elif to == "failed" and (body or {}).get("release") is True:
-        done = _finish(current, pid)
+        done = _finish(current, pid, idle=False)
         if done:
             return done    # nothing to release: every step is in the data
     if to == "applying":   # T2562: before an approval is used up

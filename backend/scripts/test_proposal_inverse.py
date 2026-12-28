@@ -62,6 +62,9 @@ class Probe:
 
 
 P = Probe()
+# T2676: what the server recorded as created for the apply (proposal_run)
+MADE_F = [{"kind": "field", "id": 701, "tableId": 10, "name": "Note", "type": "text"}]
+MADE_T = [{"kind": "table", "id": 101, "name": "Orders", "seeded": 2, "fields": [901, 902]}]
 
 
 def op(kind, target, payload=None):
@@ -86,40 +89,40 @@ check("the legal inverse alongside a smuggled one -> the whole list refused",
 print("[2] field.create -> field.delete_if_empty")
 check("floor records the highest field id at the lock", FLOOR_FC == {"field": 700})
 good = pi.check_against([{"kind": "field.delete_if_empty", "tableId": 10, "fieldId": 701,
-                          "name": "Note", "type": "text", "extra": "x"}], FIELD_CREATE, P, FLOOR_FC)
+                          "name": "Note", "type": "text", "extra": "x"}], FIELD_CREATE, P, FLOOR_FC, made=MADE_F)
 check("the field this apply created passes", len(good) == 1 and good[0]["fieldId"] == 701)
 check("stored shape keeps kind/tableId/fieldId (pat_inverse_guard reads them), drops unknown keys",
       set(good[0]) == {"kind", "tableId", "fieldId", "name", "type"})
 check("an OLD field (below the floor) is refused",
       refused(lambda: pi.check_against([{"kind": "field.delete_if_empty", "tableId": 10, "fieldId": 500}],
-                                       FIELD_CREATE, P, FLOOR_FC)))
+                                       FIELD_CREATE, P, FLOOR_FC, made=MADE_F)))
 check("a new field of ANOTHER table is refused",
       refused(lambda: pi.check_against([{"kind": "field.delete_if_empty", "tableId": 20, "fieldId": 702}],
-                                       FIELD_CREATE, P, FLOOR_FC)))
+                                       FIELD_CREATE, P, FLOOR_FC, made=MADE_F)))
 check("tableId swapped to match the foreign field is refused",
       refused(lambda: pi.check_against([{"kind": "field.delete_if_empty", "tableId": 10, "fieldId": 702}],
-                                       FIELD_CREATE, P, FLOOR_FC)))
+                                       FIELD_CREATE, P, FLOOR_FC, made=MADE_F)))
 check("no floor (lock taken before T2097) -> a new id cannot be proven, refused",
       refused(lambda: pi.check_against([{"kind": "field.delete_if_empty", "tableId": 10, "fieldId": 701}],
-                                       FIELD_CREATE, P, None)))
+                                       FIELD_CREATE, P, None, made=MADE_F)))
 check("empty list stays legal (less undo is never a risk)",
-      pi.check_against([], FIELD_CREATE, P, FLOOR_FC) == [])
+      pi.check_against([], FIELD_CREATE, P, FLOOR_FC, made=MADE_F) == [])
 
 print("[3] table.create -> table.delete_if_seed")
 TC = {"ops": [op("table.create", {"new": True}, {"name": "Orders"})]}
 fl = pi.capture_floor(TC, P)
-r = pi.check_against([{"kind": "table.delete_if_seed", "tableId": 101, "seeded": 2, "name": "Orders"}], TC, P, fl)
+r = pi.check_against([{"kind": "table.delete_if_seed", "tableId": 101, "seeded": 2, "name": "Orders"}], TC, P, fl, made=MADE_T)
 check("the new table passes", r[0]["tableId"] == 101 and r[0]["seeded"] == 2)
-r = pi.check_against([{"kind": "table.delete_if_seed", "tableId": 101, "seeded": 9999}], TC, P, fl)
-check("an inflated `seeded` is clamped to today's row count", r[0]["seeded"] == 2)
-check("T2102: the seed FIELDS are read from the probe, never from the claim",
+r = pi.check_against([{"kind": "table.delete_if_seed", "tableId": 101, "seeded": 9999}], TC, P, fl, made=MADE_T)
+check("`seeded` is the recorded number, not the reported one", r[0]["seeded"] == 2)
+check("T2102: the seed FIELDS are the recorded ones, never the claim",
       r[0]["fields"] == [901, 902])
-r = pi.check_against([{"kind": "table.delete_if_seed", "tableId": 101, "seeded": 2, "fields": [1, 2, 3, 500]}], TC, P, fl)
+r = pi.check_against([{"kind": "table.delete_if_seed", "tableId": 101, "seeded": 2, "fields": [1, 2, 3, 500]}], TC, P, fl, made=MADE_T)
 check("a claimed field list (somebody else's 500) is overwritten", r[0]["fields"] == [901, 902])
 check("an existing table (below the floor) is refused",
-      refused(lambda: pi.check_against([{"kind": "table.delete_if_seed", "tableId": 20, "seeded": 0}], TC, P, fl)))
+      refused(lambda: pi.check_against([{"kind": "table.delete_if_seed", "tableId": 20, "seeded": 0}], TC, P, fl, made=MADE_T)))
 check("a table outside the tenant is refused",
-      refused(lambda: pi.check_against([{"kind": "table.delete_if_seed", "tableId": 999, "seeded": 0}], TC, P, fl)))
+      refused(lambda: pi.check_against([{"kind": "table.delete_if_seed", "tableId": 999, "seeded": 0}], TC, P, fl, made=MADE_T)))
 
 print("[4] row ops")
 RC = {"ops": [op("row.create", {"tableId": 10}, {"Name": "x"})]}
@@ -280,6 +283,7 @@ print("[7] wiring: transition runs the check before any write")
 calls = []
 ap._stored = lambda t, p: ("applying", FIELD_CREATE, FLOOR_FC)
 ap._conn = lambda: (_ for _ in ()).throw(AssertionError("SQL reached"))
+pi.proposal_run.made_of = lambda t, p: MADE_F
 check("a smuggled inverse dies in transition with ValueError, before the UPDATE",
       refused(lambda: ap.transition("t", "prp_0", "applied", by="x", probe=P,
                                     inverse_ops=[{"kind": "row.delete", "tableId": 20, "rowId": 3}])))

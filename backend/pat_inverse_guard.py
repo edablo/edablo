@@ -279,6 +279,11 @@ def _proposal_row(current):
         # the status gate alone would refuse token B only after B had deleted A's
         # table. Same rule, checked where the first destructive write lands.
         raise HTTPException(403, ai_proposals.FOREIGN_TOKEN_MSG + str(pid))
+    from . import proposal_run
+    if proposal_run.ended((current or {}).get("tenant_id"), row):   # T2676
+        raise HTTPException(403, "The apply of this proposal ended: nothing was reported for %d "
+                                 "minutes. Check what was changed and ask for a new proposal."
+                                 % proposal_run.IDLE_MINUTES)
     return row
 
 
