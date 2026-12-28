@@ -9,7 +9,7 @@ costs a failed apply and a rollback in front of the person we are trying to
 convince the panel works.
     python3 backend/scripts/test_app_templates.py
 """
-import datetime, json, os, re, sys
+import datetime, importlib, json, os, re, sys
 _ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 if _ROOT not in sys.path:
     sys.path.insert(0, _ROOT)
@@ -221,6 +221,94 @@ bad = {**memory, 'pages': [{**memory['pages'][0], 'sort': [{'field': 'nope'}]}]}
 ok('a sort by an unknown field is refused', any('sort needs' in p for p in at.validate_template(bad)))
 bad = {**memory, 'pages': [{**memory['pages'][0], 'widths': {'nope': 100}, 'rowHeight': 9}]}
 ok('widths of an unknown field and a wrong row height are refused', len(at.validate_template(bad)) == 2, at.validate_template(bad))
+
+# ---- T2665: what a role adds arrives whole, and a list button does what the card's button does ----
+from backend import template_fields as tf, template_roles as tr_  # noqa: E402
+
+
+def form_entries(form):
+    """(field, its settings) of every field a form shows."""
+    for s in form.get('sections') or []:
+        for b in s.get('body') or []:
+            if isinstance(b, list) and b and isinstance(b[0], str):
+                yield b[0], (b[3] if len(b) > 3 else {})
+
+
+def lost_on_add(tpl):
+    """What a role that may add a record cannot save with the table's form: a required field it may
+    not fill in (the form answers 422), or a default that is dropped without a word. The signed-in
+    person is written by the server; a default the FIELD itself has is filled in by the database."""
+    out, fields = [], {t['key']: {f['key']: f for f in t['fields']} for t in tpl['tables']}
+    for role in tpl.get('roles') or []:
+        for form in tpl.get('forms') or []:
+            tk = form['table']
+            a = tr_.access(role, tk)
+            if not a or not a['add']:
+                continue
+            for fk, conf in form_entries(form):
+                if tr_.may_edit(a, fk) and fk not in a['hide']:
+                    continue
+                where = f'{role["key"]}, {tk}, "{form["name"]["en"]}": {fk}'
+                own = ((fields[tk].get(fk) or {}).get('settings') or {}).get('default')
+                want = conf.get('defaultValue')
+                if fk in (form.get('required') or []):
+                    out.append(where + ' is required')
+                elif conf.get('dynamicSource') not in (None, 'currentUser') or (
+                        want is not None and want not in (own, '{{option:%s__%s__%s}}' % (tk, fk, own))):
+                    out.append(where + ' loses its default')
+    return out
+
+
+def buttons(node):
+    if isinstance(node, dict):
+        if isinstance(node.get('set'), dict) and 'label' in node:
+            yield node
+        for v in node.values():
+            yield from buttons(v)
+    elif isinstance(node, list):
+        for v in node:
+            yield from buttons(v)
+
+
+def table_buttons(node, tk=None):
+    """(table, button) of every button on a page."""
+    if isinstance(node, dict):
+        tk = node['table'] if isinstance(node.get('table'), str) else tk
+        if isinstance(node.get('set'), dict) and 'label' in node:
+            yield tk, node
+        for v in node.values():
+            yield from table_buttons(v, tk)
+    elif isinstance(node, list):
+        for v in node:
+            yield from table_buttons(v, tk)
+
+
+def days_missing(tpl):
+    """List buttons that move a record to a state without the day the card's button writes down."""
+    out = []
+    for tk, b in table_buttons(tpl['pages']):
+        for c in (c for card in tpl.get('cards') or [] if card['table'] == tk for c in buttons(card)):
+            states = {k: v for k, v in c['set'].items() if v != '@today'}
+            miss = [k for k, v in c['set'].items() if v == '@today' and k not in b['set']]
+            if states and miss and all(b['set'].get(k) == v for k, v in states.items()):
+                out.append(f'{tk}, "{b["label"]["en"]}": {miss}')
+    return out
+
+
+for tid, tpl, _err in ALL:
+    if tpl:
+        ok(f'{tid}: a role that may add a record can save the form', not lost_on_add(tpl), lost_on_add(tpl))
+        ok(f'{tid}: a button in a list writes the same day as the one on the card', not days_missing(tpl), days_missing(tpl))
+
+for tid, tk in (('agency', 'projects'), ('construction', 'sites')):
+    spec = next(f for t in at.load_app_template(tid)['tables'] if t['key'] == tk for f in t['fields'] if f['key'] == 'rate')
+    rate = importlib.import_module(f'backend.template_stories.{tid}').RATE
+    ok(f'{tid}: a record added by a role that does not see the rate gets the usual one', tf.body(spec, 'en').get('number_default') == rate, spec)
+number = {'type': 'number', 'settings': {'default': 5}}
+ok('a number may have a default', tf.check_field('t', number, {}) == [] and tf.settings(number, 'en') == {})
+ok('a default that is no number is refused', all(tf.check_field('t', {'type': 'number', 'settings': {'default': v}}, {}) for v in ('5', True, None, [5])))
+ok('a default finer than the field, or below zero where it cannot be, is refused', all(tf.check_field('t', {'type': 'number', 'settings': {'default': v}}, {}) for v in (4.5, -1)))
+ok('a number without a default asks for none', 'number_default' not in tf.body({'type': 'number'}, 'en'))
 
 print(f"\n{passed} passed, {failed} failed")
 sys.exit(1 if failed else 0)

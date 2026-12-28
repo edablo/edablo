@@ -287,7 +287,7 @@ export const HELP = {
     tone: 'info',
     short: 'Swipe a card (phone) or press its button to change one field.',
     long:
-      'Each direction can set a value (a status, a checkbox, a fixed text or number) or postpone a ' +
+      'Each direction can set a value (a status, a checkbox, a fixed text or number; today\'s date can go into a date field with it) or postpone a ' +
       'date field to tomorrow, in 3 days, in a week or a picked date. Every action shows an Undo ' +
       'for a few seconds and is one step of Ctrl+Z. It can also open a form (linked to this card) or this ' +
       'record in a chosen layout. A viewer only gets an action when they may edit ' +

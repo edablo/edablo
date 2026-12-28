@@ -167,6 +167,7 @@ Lists, kanban boards, trees and galleries can have up to two quick actions on ea
 | **Table** and **Form** | For **Open a form**: the table that gets the new record, and its form. If the form has a link to the table of the card, the card is filled in there. | Not set |
 | **Record layout** | For **Open this record**: the layout that opens. The list starts with **(choose layout)**. A short layout works best, with only the fields people fill in at that moment. | Not set |
 | **Value** | Only for setting a value. For a select pick an option, or **(clear)** to empty it. For a checkbox pick **Checked** or **Unchecked**, which sets or removes the tick. | Not set |
+| **Also write today into** | Only for setting a value: a date field that gets today's date in the same step, for example the day of the answer. **Undo** takes both back. People who may not edit that date change only the value. | **(nothing)** |
 | Icon and label | What the button shows. **Remove icon** takes the icon away. Without both, the button shows the value. | No icon |
 | **Show as buttons** | **On hover (computer)**: small buttons when the mouse is over the card. **Always, on a phone too**: a strip with buttons under every card. **Never**: only the swipe. | **On hover (computer)** |
 

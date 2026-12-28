@@ -4006,7 +4006,8 @@
            },
            "icon": "Check",
            "set": {
-            "status": "done"
+            "status": "done",
+            "done_on": "@today"
            }
           }
          ],

@@ -82,6 +82,12 @@ function SlotCfg({ title, slot, fields, tableId, onChange }) {
         </PickerRow>
       )}
       {valueCtl && <PickerRow label="Value">{valueCtl}</PickerRow>}
+      {type === 'set' && field && (
+        <PickerRow label="Also write today into">
+          <MiniSelect value={a.todayFieldId ? String(a.todayFieldId) : ''} onChange={(v) => set({ todayFieldId: v || undefined })}
+            options={[{ value: '', label: '(nothing)' }, ...fields.filter(isPostponeField).map((f) => ({ value: String(f.id), label: f.title }))]} />
+        </PickerRow>
+      )}
       {type && (
         // The badges row (BadgesTab "Appearance"): icon picker + label in one line.
         // No default icon; a label left empty with an icon set = icon only.

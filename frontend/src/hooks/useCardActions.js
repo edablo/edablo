@@ -74,7 +74,10 @@ export default function useCardActions({ config, schemaMap, tableId, pageId = nu
     const field = schemaMap ? schemaMap[a.fieldId] : null;
     if (!actionFieldOk(a, field)) return null;
     if (!canEditByRoles(field.editRoles, user)) return null;
-    return { ...a, field, text: actionLabel(a, field), shown: shownText(a, field) };   // text = aria/toast, shown = on the button
+    // The day is written only by a viewer who may write it; without that right the action still sets its value.
+    const day = a.todayFieldId && schemaMap ? schemaMap[a.todayFieldId] : null;
+    const todayField = day && canEditByRoles(day.editRoles, user) ? day : null;
+    return { ...a, field, todayField, text: actionLabel(a, field), shown: shownText(a, field) };   // text = aria/toast, shown = on the button
   };
   const left = resolve(cfg.left);
   const right = resolve(cfg.right);
@@ -85,7 +88,7 @@ export default function useCardActions({ config, schemaMap, tableId, pageId = nu
     return o ? { ...row, ...o } : row;
   }, [over]);
 
-  const put = useCallback((k, ft, v) => setOver((o) => ({ ...o, [k]: { ...(o[k] || {}), [ft]: v } })), []);
+  const put = useCallback((k, vals) => setOver((o) => ({ ...o, [k]: { ...(o[k] || {}), ...vals } })), []);
   const drop = useCallback((k) => setOver((o) => { if (!o[k]) return o; const n = { ...o }; delete n[k]; return n; }), []);
 
   // `run` resolves to true when the write landed, false otherwise -- the card
@@ -103,28 +106,28 @@ export default function useCardActions({ config, schemaMap, tableId, pageId = nu
       return Promise.resolve(false);
     }
     const shown = rowOf(row);
-    const plan = planCardAction({ action, field: action.field, row: shown, choice });
+    const plan = planCardAction({ action, field: action.field, row: shown, choice, todayField: action.todayField });
     if (!plan) return Promise.resolve(false);
     const rowId = rid(row);
     const k = String(rowId);
-    put(k, plan.ft, plan.newVal);
-    const write = (val) => patchBrRecord(tableId, rowId, { [plan.ft]: val }, pageId, widgetId);
-    return write(plan.newVal).then(() => {
+    put(k, plan.payload);
+    const write = (vals) => patchBrRecord(tableId, rowId, vals, pageId, widgetId);
+    return write(plan.payload).then(() => {
       settledRef.current.add(k);
       let applied = true;
       const undo = () => {
         if (!applied) return undefined;
         applied = false;
-        put(k, plan.ft, plan.oldVal);
-        return write(plan.oldVal).then(() => { settledRef.current.add(k); })
-          .catch((e) => { applied = true; put(k, plan.ft, plan.newVal); throw e; });
+        put(k, plan.before);
+        return write(plan.before).then(() => { settledRef.current.add(k); })
+          .catch((e) => { applied = true; put(k, plan.payload); throw e; });
       };
       const redo = () => {
         if (applied) return undefined;
         applied = true;
-        put(k, plan.ft, plan.newVal);
-        return write(plan.newVal).then(() => { settledRef.current.add(k); })
-          .catch((e) => { applied = false; put(k, plan.ft, plan.oldVal); throw e; });
+        put(k, plan.payload);
+        return write(plan.payload).then(() => { settledRef.current.add(k); })
+          .catch((e) => { applied = false; put(k, plan.before); throw e; });
       };
       undoStore.recordAction({ undo, redo, label: action.text || 'Card action', op: 'cell' });
       window.dispatchEvent(new CustomEvent('edablo:toast', { detail: {

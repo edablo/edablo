@@ -7,7 +7,7 @@
 // draws it.
 //
 // CONFIG (view.typeConfig.cardActions, flattened onto the widget config):
-//   { left:  { type:'set'|'postpone', fieldId:'field_X', value?, label?, icon? }
+//   { left:  { type:'set'|'postpone', fieldId:'field_X', value?, todayFieldId?, label?, icon? }
 //          | { type:'form', tableId, formId, label?, icon? }
 //          | { type:'open', recordLayoutId, label?, icon? } | null,
 //     right: { ... } | null,
@@ -19,7 +19,8 @@
 //
 // `type:'set'` writes `value` into the field. Single select stores the option
 // TEXT (PATCH by text, as the Kanban does); checkbox stores true/false; text
-// and number store the literal. `type:'postpone'` writes a DATE chosen from a
+// and number store the literal; with `todayFieldId` it writes today's date into that
+// field in the same step (T2665: "Not wanted" + the day of the answer). `type:'postpone'` writes a DATE chosen from a
 // quick picker (tomorrow / +3 days / +1 week / pick a date).
 // T2396: two actions that OPEN something instead of writing. `type:'form'` opens
 // a create form (any table) with this card as the parent record, so a link field
@@ -69,7 +70,8 @@ function normalizeOne(a) {
   if (a.type !== 'set' && a.type !== 'postpone') return null;
   if (a.fieldId == null || a.fieldId === '') return null;
   return { type: a.type, fieldId: String(a.fieldId), value: a.value === undefined ? null : a.value, label: typeof a.label === 'string' ? a.label : '',
-           icon: typeof a.icon === 'string' ? a.icon : '' };   // '' = no icon (there is no default glyph)
+           icon: typeof a.icon === 'string' ? a.icon : '',   // '' = no icon (there is no default glyph)
+           ...(a.type === 'set' && a.todayFieldId ? { todayFieldId: String(a.todayFieldId) } : {}) };
 }
 
 export function normalizeCardActions(cfg) {
@@ -83,7 +85,7 @@ export function normalizeCardActions(cfg) {
 // value -- the silent KL-684 shape.
 export function cardActionFieldIds(cfg) {
   const n = normalizeCardActions(cfg);
-  return [n.left, n.right].filter((a) => a && a.fieldId).map((a) => a.fieldId);
+  return [n.left, n.right].filter((a) => a && a.fieldId).flatMap((a) => (a.todayFieldId ? [a.fieldId, a.todayFieldId] : [a.fieldId]));
 }
 
 // ── dates ────────────────────────────────────────────────────────────────────
@@ -140,7 +142,9 @@ function postponeValueOf(field, row, ymd) {
 // What a choice means for this row. Returns null when nothing would change (the
 // card should simply settle back, no request, no undo step).
 //   choice: for postpone either { days } or { date: 'YYYY-MM-DD' }; ignored for set.
-export function planCardAction({ action, field, row, choice = null, today = new Date() }) {
+//   todayField: the date field a `set` also writes, or null (none, or not the viewer's to write).
+// `payload` is the whole write, `before` the same fields as they were (Undo).
+export function planCardAction({ action, field, row, choice = null, today = new Date(), todayField = null }) {
   if (!actionFieldOk(action, field) || !row) return null;
   let newVal;
   if (action.type === 'set') {
@@ -154,7 +158,12 @@ export function planCardAction({ action, field, row, choice = null, today = new 
   }
   const oldVal = currentValue(field, row);
   if (oldVal === newVal) return null;
-  return { ft: field.title, oldVal, newVal, payload: { [field.title]: newVal } };
+  const payload = { [field.title]: newVal }, before = { [field.title]: oldVal };
+  if (action.type === 'set' && isPostponeField(todayField)) {
+    payload[todayField.title] = ymdLocal(today);
+    before[todayField.title] = currentValue(todayField, row);
+  }
+  return { ft: field.title, oldVal, newVal, payload, before };
 }
 
 // The words on a button / under the swipe. The designer's label wins; otherwise

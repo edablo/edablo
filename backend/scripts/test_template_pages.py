@@ -98,6 +98,9 @@ ok('T2607: a table to print carries its title', t['pdf']['enabled'] and t['pdf']
 a = views['gallery']['cardActions']
 ok('buttons on a card set a value or open a form', a['left'] == {'label': 'Wrócił', 'icon': 'Check', 'type': 'set', 'fieldId': fid['Stan'], 'value': 'Wrócił'}
    and a['right']['type'] == 'form' and a['right']['formId'] == 'fm_default', a)
+x = copy.deepcopy(TPL)
+x['pages'][0]['sections'][0]['widgets'][2]['views'][1]['actions'][0]['set'] = {'state': 'back', 'day': '@today'}
+ok('T2665: a button on a card may write the day too', at.validate_template(x) == [] and '"todayFieldId"' in json.dumps(at.preview(x)), at.validate_template(x))
 ok('T2663: buttons on a card are always in view', a['buttons'] == 'always', a)
 ok('no placeholder is left', '{{file' not in json.dumps(page) and '{{field' not in json.dumps(page))
 
@@ -114,6 +117,8 @@ for label, words, change in [
         ('a matrix without a select', 'single select', lambda s: s[6].update(cols='boat')),
         ('a form that does not exist', 'has no form', lambda s: s[10].update(table='boats')),
         ('a button that sets a date', 'cannot write', lambda s: s[2]['views'][1]['actions'][0].update(set={'day': '2026-01-01'})),
+        ('a button that writes two values', 'writes one value', lambda s: s[2]['views'][1]['actions'][0].update(set={'state': 'back', 'price': 1})),
+        ('today in a field that is no date', 'one date field', lambda s: s[2]['views'][1]['actions'][0].update(set={'state': 'back', 'price': '@today'})),
         ('rows of a planner without a link', 'needs a link', lambda s: s[3].update(resource='state')),
         ('a tile without a list', 'name the columns', lambda s: s[0].update(table='boats', where=[]))]:
     x = copy.deepcopy(TPL)

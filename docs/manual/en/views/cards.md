@@ -74,6 +74,7 @@ On the **Interactions** tab you can give a card up to two quick actions, **Swipe
 |---|---|
 | Action | **(none)**, **Set a value** (writes one value to one field), **Postpone (date)** (moves a date), **Open a form** (adds a record in any table) or **Open this record** (shows the record in the layout you choose). |
 | Field and value | The field to change, and for **Set a value** the new value. |
+| **Also write today into** | Only for **Set a value**: a date field that gets today's date in the same step. Example: **Not wanted** sets the status and writes down the day of the answer. |
 | Table and form | For **Open a form**. If the form has a link to the table of the card, the card is filled in there. Example: **Hand over** on a booking opens the hand-over form with that booking in it. |
 | Record layout | For **Open this record**. Make a short layout with only the fields people fill in at that moment, for example **Take back**. |
 | Icon and label | How the action looks. Without both, the button describes the change by itself. |

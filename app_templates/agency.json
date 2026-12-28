@@ -1177,7 +1177,10 @@
      },
      "type": "number",
      "money": true,
-     "decimals": 0
+     "decimals": 0,
+     "settings": {
+      "default": 46
+     }
     },
     {
      "key": "open_one",
@@ -5019,7 +5022,8 @@
            },
            "icon": "Check",
            "set": {
-            "status": "approved"
+            "status": "approved",
+            "answered_on": "@today"
            }
           },
           {
@@ -5032,7 +5036,8 @@
            },
            "icon": "PencilLine",
            "set": {
-            "status": "changes"
+            "status": "changes",
+            "answered_on": "@today"
            }
           }
          ]
@@ -5200,7 +5205,8 @@
            },
            "icon": "Check",
            "set": {
-            "status": "approved"
+            "status": "approved",
+            "answered_on": "@today"
            }
           },
           {
@@ -5213,7 +5219,8 @@
            },
            "icon": "X",
            "set": {
-            "status": "refused"
+            "status": "refused",
+            "answered_on": "@today"
            }
           }
          ]
@@ -9320,6 +9327,8 @@
     "meetings": "edit",
     "absences": {
      "edit": [
+      "name",
+      "person",
       "start",
       "end",
       "kind"

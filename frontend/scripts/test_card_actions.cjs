@@ -65,6 +65,21 @@ ok('set null clears a select', p && p.newVal === null && p.oldVal === 'Open', JS
 
 const post = { type: 'postpone', fieldId: 'field_2' };
 const today = new Date(2026, 9, 9);   // 2026-10-09
+
+// T2665: a set may write today's date in the same step, and Undo takes both back
+const setDay = { ...setDone, todayFieldId: 'field_2' };
+const J = JSON.stringify;
+ok('normalize keeps the date field of a set, and only of a set', M.normalizeCardActions({ left: setDay, right: { type: 'postpone', fieldId: 'field_2', todayFieldId: 'field_2' } }).left.todayFieldId === 'field_2'
+  && !('todayFieldId' in M.normalizeCardActions({ right: { type: 'postpone', fieldId: 'field_2', todayFieldId: 'field_2' } }).right) && !('todayFieldId' in M.normalizeCardActions({ left: setDone }).left));
+ok('the date field is read with the row', M.cardActionFieldIds({ left: setDay }).join() === 'field_1,field_2');
+p = M.planCardAction({ action: setDay, field: status, todayField: due, today, row: { Id: 7, Status: { value: 'Open' }, 'Odlozone do': '2026-01-02' } });
+ok('value and day go in ONE write; Undo has both old values', p && J(p.payload) === J({ Status: 'Done', 'Odlozone do': '2026-10-09' }) && J(p.before) === J({ Status: 'Open', 'Odlozone do': '2026-01-02' }), J(p));
+p = M.planCardAction({ action: setDay, field: status, todayField: due, today, row: { Id: 7, Status: { value: 'Done' }, 'Odlozone do': null } });
+ok('a record already in that state keeps its day', p === null, J(p));
+p = M.planCardAction({ action: setDay, field: status, todayField: null, today, row: { Id: 7, Status: { value: 'Open' } } });
+ok('without a date field to write, the value alone', p && J(p.payload) === J({ Status: 'Done' }), J(p));
+p = M.planCardAction({ action: setDay, field: status, todayField: status, today, row: { Id: 7, Status: { value: 'Open' } } });
+ok('a field that is no date is never given one', p && J(p.payload) === J({ Status: 'Done' }), J(p));
 p = M.planCardAction({ action: post, field: due, row: { Id: 1, 'Odlozone do': null }, choice: { days: 1 }, today });
 ok('postpone tomorrow = today + 1, date-only', p && p.newVal === '2026-10-10' && p.oldVal === null, JSON.stringify(p));
 p = M.planCardAction({ action: post, field: due, row: { Id: 1, 'Odlozone do': '2026-12-01' }, choice: { days: 7 }, today });
@@ -140,6 +155,8 @@ ok('T2663: the strip of buttons does not ask for a mouse', /const strip = always
 ok('Kanban offers buttons only (swipe={false})', /<CardQuickActions[^>]*swipe=\{false\}/.test(read('widgets/Kanban/index.jsx')));
 const hook = read('hooks/useCardActions.js');
 ok('hook gates on the field edit roles', /canEditByRoles\(field\.editRoles, user\)/.test(hook));
+ok('T2665: the day needs its own right to write', /day && canEditByRoles\(day\.editRoles, user\)/.test(hook));
+ok('T2665: write, undo and redo carry the whole plan', (hook.match(/write\(plan\.payload\)/g) || []).length === 2 && /write\(plan\.before\)/.test(hook));
 ok('hook records one undo step', /undoStore\.recordAction\(/.test(hook));
 ok('hook writes with the widget identity', /patchBrRecord\(tableId, rowId, [^)]*pageId, widgetId\)/.test(hook));
 const comp = read('components/CardQuickActions.jsx');

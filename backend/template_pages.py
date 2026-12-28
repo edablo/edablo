@@ -151,12 +151,17 @@ class Page:
             return {**out, 'type': 'form', 'tableId': self.table_id(to), 'formId': tl.item_id('form', key or None)}
         if a.get('card'):
             return {**out, 'type': 'open', 'recordLayoutId': tl.item_id('card', a['card'])}
-        (fk, value), = a['set'].items()
+        days = [k for k, v in a['set'].items() if v == '@today']
+        rest = [(k, v) for k, v in a['set'].items() if v != '@today']
+        if len(rest) != 1 or len(days) > 1 or any(self.spec(tk, k).get('type') != 'date' for k in days):
+            raise TemplateProblem(['a card button writes one value, and today into one date field at most'])
+        (fk, value), = rest
         if self.spec(tk, fk).get('type') not in _SETTABLE:
             raise TemplateProblem([f'a card button cannot write "{fk}"'])
         if self.spec(tk, fk).get('options'):
             value = self.ids.label(tk, fk, value)
-        return {**out, 'type': 'set', 'fieldId': self.f(tk, fk), 'value': value}
+        return {**out, 'type': 'set', 'fieldId': self.f(tk, fk), 'value': value,
+                **({'todayFieldId': self.f(tk, days[0])} if days else {})}
 
     def color(self, tk, fk):
         return {'colorRules': {'backgroundField': self.f(tk, fk), 'backgroundFieldLabel': self.name(tk, fk),

@@ -786,7 +786,10 @@
      },
      "type": "number",
      "money": true,
-     "decimals": 0
+     "decimals": 0,
+     "settings": {
+      "default": 38
+     }
     },
     {
      "key": "open_one",
@@ -3941,7 +3944,8 @@
            },
            "icon": "Check",
            "set": {
-            "status": "fixed"
+            "status": "fixed",
+            "fixed_on": "@today"
            }
           }
          ]
@@ -4004,7 +4008,8 @@
            },
            "icon": "Play",
            "set": {
-            "status": "running"
+            "status": "running",
+            "start": "@today"
            }
           },
           {
@@ -4017,7 +4022,8 @@
            },
            "icon": "Check",
            "set": {
-            "status": "done"
+            "status": "done",
+            "end": "@today"
            }
           }
          ]
@@ -4076,7 +4082,8 @@
            },
            "icon": "PackageCheck",
            "set": {
-            "status": "here"
+            "status": "here",
+            "arrived_on": "@today"
            }
           }
          ]
@@ -5327,7 +5334,8 @@
            },
            "icon": "Check",
            "set": {
-            "status": "fixed"
+            "status": "fixed",
+            "fixed_on": "@today"
            }
           }
          ],
@@ -5512,7 +5520,8 @@
            },
            "icon": "Check",
            "set": {
-            "status": "approved"
+            "status": "approved",
+            "answered_on": "@today"
            }
           },
           {
@@ -5525,7 +5534,8 @@
            },
            "icon": "X",
            "set": {
-            "status": "refused"
+            "status": "refused",
+            "answered_on": "@today"
            }
           }
          ]
@@ -5652,7 +5662,8 @@
            },
            "icon": "ShoppingCart",
            "set": {
-            "status": "ordered"
+            "status": "ordered",
+            "ordered_on": "@today"
            }
           }
          ]
@@ -5807,7 +5818,8 @@
            },
            "icon": "ShoppingCart",
            "set": {
-            "status": "ordered"
+            "status": "ordered",
+            "ordered_on": "@today"
            }
           },
           {
@@ -5820,7 +5832,8 @@
            },
            "icon": "PackageCheck",
            "set": {
-            "status": "here"
+            "status": "here",
+            "arrived_on": "@today"
            }
           }
          ],
@@ -9905,6 +9918,13 @@
     },
     "materials": {
      "edit": [
+      "name",
+      "site",
+      "stage",
+      "quantity",
+      "unit",
+      "needed_on",
+      "order_by",
       "status",
       "ordered_on",
       "arrived_on",

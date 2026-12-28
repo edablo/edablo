@@ -2676,7 +2676,8 @@
            },
            "icon": "Check",
            "set": {
-            "status": "done"
+            "status": "done",
+            "day": "@today"
            }
           }
          ]

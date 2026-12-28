@@ -15,6 +15,7 @@
 #   lookup, count     through, target
 #   file              rows name files of the template (template_files.py)
 #   any               settings: {required, unique, default, transitions}
+#                     (default: an option id of a single select, or a number)
 
 from . import template_compute as tc
 
@@ -92,8 +93,13 @@ def _check_settings(spec):
         out.append('a computed field has no settings')
     out += [f'{k} is true or left out' for k in ('required', 'unique') if st.get(k) not in (None, True)]
     ids = {o.get('id') for o in spec.get('options') or [] if isinstance(o, dict)}
-    if 'default' in st and (spec['type'] != 'single_select' or st['default'] not in ids):
-        out.append('default is an option id of a single select')
+    if 'default' in st and spec['type'] == 'number':
+        v = st['default']
+        if (isinstance(v, bool) or not isinstance(v, (int, float)) or round(v, tc.places(spec)) != v
+                or (v < 0 and not spec.get('negative'))):
+            out.append('default of a number is a number the field can hold')
+    elif 'default' in st and (spec['type'] != 'single_select' or st['default'] not in ids):
+        out.append('default is an option id of a single select, or a number')
     for step in st.get('transitions') or []:
         if (spec['type'] != 'single_select' or not isinstance(step, dict)
                 or step.get('to') not in ids or step.get('from', '*') not in ids | {'*'}):
@@ -147,6 +153,9 @@ def body(spec, lang):
         out.update(number_format(spec, lang))
     if kind == 'number':
         out['number_negative'] = bool(spec.get('negative', False))
+        if (spec.get('settings') or {}).get('default') is not None:
+            # filled in by the database, so also for a role that does not see the field (T2665)
+            out['number_default'] = spec['settings']['default']
     if kind == 'date' or (kind == 'formula' and spec.get('result') == 'date'):
         out['date_format'] = spec.get('format') or 'ISO'
         if spec.get('time'):
