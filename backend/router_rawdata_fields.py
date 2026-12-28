@@ -18,6 +18,7 @@ from .deps import get_current_user
 from .pg import pg_connect
 from . import sql_ident as _sid
 from .tenant_context import require_table_in_tenant, require_table_for_schema_edit
+from .platform_tables import refuse_registry_schema_change
 from .tenant_ids import request_int, require_field_in_tenant, require_definition_refs   # T2430
 from .tenant_manager import tenant_app_ids  # T38: multi-base table listing
 from .permissions import blocked_cols_for_request
@@ -201,6 +202,15 @@ def put_conditional_rollups(table_id: int, body: dict, _user=Depends(get_current
                 entry["error"] = None
                 status.append(entry)
                 continue
+        if r.get("fieldId"):   # T2688: the same two refusals as the field editor's own update
+            try:
+                _fid = int(r["fieldId"].split("_", 1)[1])
+                refuse_registry_schema_change(table_id, _user["tenant_id"], _fid)
+                _refuse_blocked_field(_user, table_id, _fid)
+            except HTTPException as he:
+                status.append({**entry, "error": he.detail})
+                _refused[id(r)] = _old_e
+                continue   # deny-ok: the refusal itself, nothing is written for this entry
         payload = {"type": "formula", "formula": res["formula"]}
         if r.get("name"):
             payload["name"] = r["name"]

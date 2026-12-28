@@ -137,6 +137,7 @@ def baserow(path, method="GET", body=None, **kw):
 rs._br_j = rt._br_j = baserow
 rt._require_schema_edit = lambda u: None
 rt._require_field_in_table = lambda *a: None
+rt.refuse_registry_schema_change = lambda *a: None   # T2688, tested in test_t2688_workspace_bounds
 rt._schema_audit = lambda *a: None
 rt.invalidate_schema_cache = lambda *a, **k: None
 rt._cr.target_outside = lambda *a: False

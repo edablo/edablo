@@ -49,7 +49,7 @@ from .row_access import require_row_access, visible_ids   # T1953 reach + T2371 
 from .deps import get_current_user
 from .pg import pg_connect
 from . import sql_ident as _sid
-from .tenant_context import require_table_in_tenant
+from .tenant_context import require_table_in_tenant, require_table_for_schema_edit
 from .tenant_ids import body_id, limit_view_id   # T2512
 from .permissions import blocked_cols_for_request, is_record_widget_accessible
 from .baserow_admin import _br_j, set_undo_session, br_schema_undo_redo, sanitize_session_id
@@ -481,7 +481,7 @@ def convert_relational_to_select(table_id: int, field_id: int, body: dict,
     names verbatim, multi-value cells joined with ", "), select_options?: [{value,color}], name?,
     description?} (name/description ride the same PATCH / undo group). Schema-edit gated, tenant-guarded, role-blocked 404."""
     _require_schema_edit(_user)
-    require_table_in_tenant(table_id, _user["tenant_id"])
+    require_table_for_schema_edit(table_id, _user["tenant_id"], field_id)   # T2688
     _require_field_in_table(field_id, table_id)
     if f"field_{field_id}" in blocked_cols_for_request(_user, table_id):
         raise HTTPException(404, "Field not found")
@@ -782,7 +782,7 @@ def convert_select_to_link(table_id: int, field_id: int, body: dict,
     link_row_limit_selection_view_id?, name?, description?}.
     Schema-edit gated, tenant-guarded (both tables), role-blocked 404."""
     _require_schema_edit(_user)
-    require_table_in_tenant(table_id, _user["tenant_id"])
+    require_table_for_schema_edit(table_id, _user["tenant_id"], field_id)   # T2688
     _require_field_in_table(field_id, table_id)
     if f"field_{field_id}" in blocked_cols_for_request(_user, table_id):
         raise HTTPException(404, "Field not found")

@@ -118,6 +118,7 @@ def measure(current):
     from .pg import pg_connect
     from .row_scope import DENY_SQL, _compile, _rules_where
     from .schema_lookup import field_catalog
+    from .tenant_context import filter_table_ids_in_tenant
     if ws.role_unrestricted(current):
         return []
     current = dict(current, **{ws.DRY_RUN_KEY: True})
@@ -127,6 +128,11 @@ def measure(current):
     base = tr._base_tables(current)
     tids = set(base) | set(tr._hop_tables(current, base)) | {c["tableId"] for c in catalog}
     cards = card_scope.entries(current)
+    # T2688: a page config may name any table id; only this workspace's own are
+    # named or counted.
+    hosts = {e["host"] for es in cards.values() for e in es}
+    own = {int(t) for t in filter_table_ids_in_tenant([str(t) for t in tids | hosts], tenant)}
+    tids &= own
     out = []
     conn = pg_connect()
     try:
@@ -135,7 +141,7 @@ def measure(current):
         # too, as "No access" (or "hidden" when the table setting shuts them).
         outside = _tenant_tables(cur, tenant) - tids
         shut = tr.hidden_for(current) if outside else set()
-        names = _names(cur, tids | outside | {e["host"] for es in cards.values() for e in es})
+        names = _names(cur, tids | outside | (hosts & own))
         fields_of = {}
 
         def fields(tid):
@@ -199,6 +205,8 @@ def measure(current):
                 if mode in ("trees", "cards"):
                     ws._card_parts(cur, tid, current, frows, True, (), named=named)
                 for e, usable in named:
+                    if e["host"] not in own:
+                        continue
                     hf = {f: n for f, n, _m in fields(e["host"])}
                     row["lists"].append({"where": "card", "host": e["host"], "hostName": names.get(e["host"]),
                                          "layout": e["layout"], "section": e["section"], "widget": e["widget"],
