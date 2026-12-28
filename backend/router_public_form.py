@@ -645,6 +645,7 @@ def submit_public_form(token: str, request: Request, body: dict = Body(...)):
     if any(k not in allowed for k in values.keys()):
         # whitelist breach -> same generic wall as a dead token (no probing)
         raise HTTPException(status_code=404, detail=_GENERIC_404)
+    _guard.refuse_long_text(values)   # T2672
     # T1533 slice 2: conditional visibility, EVALUATED ON THE SERVER against the
     # server's own copy of the rules -- because the client half alone is
     # decoration. A hidden field's value is STRIPPED (a stale or tampered draft
@@ -910,6 +911,7 @@ def submit_public_form_preview(body: dict = Body(...),
         # authed diagnostic channel: name the field instead of the generic wall
         raise HTTPException(status_code=400,
                             detail=f"Not editable on the public form: {unknown[0]}")
+    _guard.refuse_long_text(values)   # T2672: as on the link
     _req = _apply_visibility(proj, values)
     if _req:
         raise HTTPException(status_code=422, detail=_req)

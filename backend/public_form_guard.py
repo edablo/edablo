@@ -148,3 +148,23 @@ def spend(link: dict, body: dict):
 def allow_file(link: dict, request):
     """One upload. The proof comes in a header, so it is judged before the file is read."""
     _take(link, _FILE, *_checked(link, request.headers.get(HEADER)))
+
+
+# T2672: characters in one answer of a public form, about four printed pages.
+MAX_TEXT = 10_000
+
+
+def _longest(value):
+    if isinstance(value, str):
+        return len(value)
+    if isinstance(value, dict):
+        value = list(value.values())
+    return max(map(_longest, value), default=0) if isinstance(value, list) else 0
+
+
+def refuse_long_text(values):
+    """422 in the per-field shape of the form: the person reads which answer is too long."""
+    errors = {name: {"code": "text_too_long", "params": {"max": MAX_TEXT, "length": n}}
+              for name, n in ((name, _longest(v)) for name, v in values.items()) if n > MAX_TEXT}
+    if errors:
+        raise HTTPException(status_code=422, detail=errors)

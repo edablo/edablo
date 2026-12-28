@@ -322,8 +322,11 @@ _MAX_SNAPSHOT_FIELDS = 500
 
 def _key_col(key_fid):
     """'field_7' for a key column named as 7, '7' or 'field_7'; '' when none."""
-    m = re.search(r"(\d+)$", str(key_fid or ""))
-    return "field_%s" % m.group(1) if m else ""
+    text = str(key_fid or "").removesuffix("\n")
+    start = len(text)
+    while start and text[start - 1].isdecimal():
+        start -= 1
+    return "field_%s" % text[start:] if start < len(text) else ""
 
 
 def blocked_key_cols(current, pageId, widgetId, tid):

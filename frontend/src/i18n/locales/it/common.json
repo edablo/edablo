@@ -159,6 +159,7 @@
     "transition_unavailable": "Non disponibile per il tuo ruolo",
     "stamp_field_missing": "«{{label}}» non è stato salvato: il campo non esiste o il tuo ruolo non può vederlo",
     "backend_generic": "{{message}}",
+    "text_too_long": "Questo testo è troppo lungo: {{length}} caratteri. Il limite è {{max}}.",
     "field_name_taken": "Esiste già un campo con questo nome.",
     "table_not_found": "Tabella non trovata.",
     "field_not_found": "Campo non trovato.",

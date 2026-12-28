@@ -28,7 +28,8 @@ from .baserow_formula_reference import AUTOMATION_FORMULA_FUNCTIONS
 
 KNOWN = frozenset(f["name"] for f in AUTOMATION_FORMULA_FUNCTIONS)
 
-_CALL = re.compile(r"([A-Za-z_][A-Za-z0-9_]*)\s*\(")
+# A whole word before a bracket; digits it starts with are not part of the name.
+_CALL = re.compile(r"(?<![A-Za-z0-9_])([A-Za-z0-9_]+)\s*\(")
 
 
 def _strip_strings(formula: str) -> str:
@@ -65,8 +66,8 @@ def unknown_functions(formula: str) -> list:
         return []
     bad = []
     for m in _CALL.finditer(_strip_strings(formula)):
-        name = m.group(1).lower()
-        if name not in KNOWN and name not in bad:
+        name = m.group(1).lstrip("0123456789").lower()
+        if name and name not in KNOWN and name not in bad:
             bad.append(name)
     return bad
 

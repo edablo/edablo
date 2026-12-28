@@ -18,6 +18,7 @@ from .deps import get_current_user
 from .observability.swallow import swallow
 from .xlsx_fit import fit_spreadsheet_width   # T2513
 from .atomic_json import write_bytes_atomic   # T2404
+from .scoped_cache import ScopedTTLCache
 from . import file_tokens as _ft
 from . import cad_derivative as _cad
 from . import compose_profiles, office_convert   # T2531
@@ -367,7 +368,33 @@ def _office_by_service(pdf_input: bytes, ext: str) -> bytes:
         log_answer("router_thumbnail.office", 422, str(e)); raise HTTPException(422, "This document could not be converted")
 
 
+# T2672: (what, file name) -> (status, sentence) of a preview that could not be made. The
+# answer is repeated for ten minutes instead of making the picture again on every view.
+_FAILED = ScopedTTLCache("preview_failed", 600, maxsize=5000)
+
+
+def _refuse_known_failure(what: str, name: str):
+    known = _FAILED.get((what, name))
+    if known:
+        raise HTTPException(*known)
+
+
+def _remember_failure(what: str, name: str, exc: HTTPException):
+    """Not kept: 404 (no source file) and 502/503 (a service that is away for a moment)."""
+    if exc.status_code not in (404, 502, 503):
+        _FAILED.put((what, name), (exc.status_code, exc.detail))
+
+
 def _ensure_office_pdf(name: str, data: bytes, ext: str = "") -> str:
+    """The converted PDF of an Office file (_convert_office), or the failure of a moment ago."""
+    try:
+        return _convert_office(name, data, ext)
+    except HTTPException as e:
+        _remember_failure("office", name, e)
+        raise
+
+
+def _convert_office(name: str, data: bytes, ext: str = "") -> str:
     """Convert office bytes -> PDF via unoserver and cache as {key}.preview.pdf.
     Idempotent; returns the cached path. 503 when unoserver isn't installed (the
     endpoint degrades gracefully, like a missing ezdxf -- never a boot failure).
@@ -382,6 +409,7 @@ def _ensure_office_pdf(name: str, data: bytes, ext: str = "") -> str:
     with _OFFICE_SEM:
         if os.path.exists(dest):            # converted while we waited on the lock
             return dest
+        _refuse_known_failure("office", name)
         pdf_input = _fit_spreadsheet_width(data)
         if office_convert.url():
             write_bytes_atomic(dest, _office_by_service(pdf_input, ext or _office_ext(name)))
@@ -491,7 +519,7 @@ def ensure_thumbnail(name: str, mime_type: str = "", label: str = "", render: bo
     kind = _thumb_kind(mime_type, name) or (_thumb_kind(mime_type, label) if label else None)
     if kind is None:
         return None
-    ext, media, max_bytes = _THUMB_SPEC[kind]
+    ext, media, _max_bytes = _THUMB_SPEC[kind]
     dest = thumbnail_cache_path(name, ext)
     if os.path.exists(dest):
         return (dest, media, None)
@@ -513,14 +541,28 @@ def ensure_thumbnail(name: str, mime_type: str = "", label: str = "", render: bo
         return None
     if kind == "office" and _office_switched_off() and not os.path.exists(_office_pdf_path(name)):
         return None   # T2531: no service, no picture; the cell shows the file's icon
+    _refuse_known_failure("picture", name)
+    try:
+        return _render_thumbnail(name, mime_type, label, kind, dest)
+    except HTTPException as e:
+        _remember_failure("picture", name, e)
+        raise
+
+
+def _render_thumbnail(name, mime_type, label, kind, dest):
+    """The cold half of ensure_thumbnail: fetch the file and draw it. Same answer."""
+    _ext, media, max_bytes = _THUMB_SPEC[kind]
     try:
         with _RENDER_SEM:
             if os.path.exists(dest):
                 # Lost the race to a concurrent request for the SAME cold file:
                 # it rendered while we waited -- serve its result, skip the work.
                 return (dest, media, None)
+            _refuse_known_failure("picture", name)   # it failed while we waited
             data = _fetch_media(name, max_bytes)
             render_kind = _sniff_kind(data, kind)   # trust content over filename [T228]
+            if render_kind == "office" and _office_switched_off() and not os.path.exists(_office_pdf_path(name)):
+                return None   # T2672: the same answer as for a file that is named as Office
             if render_kind == "pdf":
                 _render_pdf(data, dest)
             elif render_kind == "dxf":
@@ -696,6 +738,7 @@ def get_office_preview(
     if not os.path.exists(dest):
         if _office_switched_off():
             raise HTTPException(404, "Previews of Office files are switched off on this installation")
+        _refuse_known_failure("office", name)
         try:
             data = _fetch_media(name, 60 * 1024 * 1024)
             _ensure_office_pdf(name, data, _office_ext(name, mime_type))

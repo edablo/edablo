@@ -73,11 +73,32 @@ def _one_line(value):
     return " ".join(str(value or "").split())
 
 
+_HIDDEN = re.compile(r"(?i)<(style|script)\b")
+_HIDDEN_END = {"style": re.compile(r"(?i)</style>"), "script": re.compile(r"(?i)</script>")}
+
+
+def _without_hidden(html):
+    """The HTML without its style and script parts. A part that never ends stays."""
+    out, pos, start, endless = [], 0, _HIDDEN.search(html), set()
+    while start:
+        tag, end = start.group(1).lower(), None
+        if tag not in endless:
+            end = _HIDDEN_END[tag].search(html, start.end())
+        if end:
+            out.append(html[pos:start.start()])
+            pos = end.end()
+        else:
+            endless.add(tag)
+        start = _HIDDEN.search(html, end.end() if end else start.end())
+    return "".join(out) + html[pos:]
+
+
 def _as_text(html):
     """A plain-text part for a message that only came as HTML."""
-    s = re.sub(r"(?is)<(style|script)\b.*?</\1>", "", html)
+    s = _without_hidden(html)
     s = re.sub(r"(?i)<br\s*/?>|</(p|div|tr|li|h\d)>", "\n", s)
-    s = unescape(re.sub(r"<[^>]+>", "", s))
+    last = s.rfind(">") + 1                       # after it there is no tag to remove
+    s = unescape(re.sub(r"<[^>]+>", "", s[:last]) + s[last:])
     return re.sub(r"\n\s*\n+", "\n\n", s).strip()
 
 

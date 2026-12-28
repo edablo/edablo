@@ -39,6 +39,7 @@ import datetime as _dt
 from fastapi import APIRouter, Depends, HTTPException, Body, Request
 from fastapi.responses import Response
 
+from .filter_tree_shape import filter_text   # T2659
 from .deps import get_current_user
 from .schema_lookup import field_catalog, select_options   # T1347
 from .checklist_value import checklist_text   # T701: Checklist cells export as lines with a box sign
@@ -614,8 +615,8 @@ def _build_export(table_id, body, current, locale=None):
     norm = []
     _cols_in = body.get("columns") or []
     _grp_in = body.get("groupBy") or []
-    if not isinstance(_cols_in, list) or not isinstance(_grp_in, list):
-        raise HTTPException(status_code=400, detail="columns and groupBy must be lists")
+    if not all(isinstance(p, list) and all(isinstance(c, dict) for c in p) for p in (_cols_in, _grp_in)):
+        raise HTTPException(status_code=400, detail="columns and groupBy must be lists of objects")
     if len(_cols_in) > _MAX_EXPORT_COLUMNS or len(_grp_in) > _MAX_EXPORT_GROUPS:   # T2411 p.3 + part 25
         raise HTTPException(status_code=422, detail=f"An export has at most {_MAX_EXPORT_COLUMNS} columns and {_MAX_EXPORT_GROUPS} group levels")
     for c in _cols_in:
@@ -641,7 +642,7 @@ def _build_export(table_id, body, current, locale=None):
                   + ([] if levels else tree_fetch_fids(body, fmap, _fid_int)))   # T2151: the parent may not be a column
     fetch_fids = [f for f in fetch_fids if f is not None]
     fields_param = ",".join("field_" + str(f) for f in dict.fromkeys(fetch_fids))
-    filters = body.get("filters", "") or ""
+    filters = filter_text(body.get("filters"))
     # E1 S7a: when this table is EMBEDDED in a linked-records widget the grid only
     # shows the rows linked to the host record (scopeRowIds). Mirror that here so
     # the export covers exactly those rows -- not the whole table. Semantics match
@@ -857,7 +858,8 @@ _FORMULA_LEAD = ("=", "@", "\t", "\r", "+", "-")
 # "+48 000 100 200", "-5", "(12) 345-67": digits and phone punctuation only. Such a
 # text can never be a formula that does anything (no function name, no `|`, no
 # second operator), and a phone number must stay a phone number in the file.
-_PLAIN_NUMBERISH = re.compile(r"^[+-]?[\d\s().,/-]*\d[\d\s().,/-]*$")
+_PLAIN_NUMBERISH = re.compile(r"[+-]?[\d\s().,/-]+")
+_DIGIT = re.compile(r"\d")
 
 
 def _csv_safe(v):
@@ -865,7 +867,7 @@ def _csv_safe(v):
     leading apostrophe. Real numbers (int/float) never pass through here as text,
     and a numberish string (-5, +48 ...) is left alone."""
     if isinstance(v, str) and v[:1] in _FORMULA_LEAD:
-        if v[:1] in ("+", "-") and _PLAIN_NUMBERISH.match(v):
+        if v[:1] in ("+", "-") and _PLAIN_NUMBERISH.fullmatch(v) and _DIGIT.search(v):
             return v
         return "'" + v
     return v

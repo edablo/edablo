@@ -102,6 +102,7 @@ class TestEndpointStatus(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp, \
                 mock.patch.object(rt, "_CACHE", tmp), \
                 mock.patch.object(rt, "_fetch_media", lambda name, cap: data):
+            rt._FAILED.clear()        # T2672: one name here, another drawing each time
             res = rt.ensure_thumbnail("t2325.dxf", "image/vnd.dxf")
             with open(res[0], "rb") as f:
                 return res[1], f.read()

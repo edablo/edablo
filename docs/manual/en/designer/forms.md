@@ -185,6 +185,7 @@ What visitors can and cannot do:
 - They see the names of the fields and can fill in text, long text, email, URL, phone, number, rating, checkbox, date, duration, select and files.
 - Links to other records and people fields cannot be filled in on a public form. Locked fields with a value are not listed on a public form unless you turn on Show on public form; the value is still saved. Do not lock anything secret in a form that shows it.
 - A default value with the signed-in person is not possible, because nobody is signed in.
+- One answer can have at most 10,000 characters. If a text is longer, the form names the field and nothing typed is lost.
 - They can send up to 5 files for each file field, with at most 10 MB each, and 6 files a minute. The server checks what a file really is, not only its name.
 
 About updating a matching record:

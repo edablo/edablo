@@ -159,6 +159,7 @@
     "transition_unavailable": "Für Ihre Rolle nicht verfügbar",
     "stamp_field_missing": "„{{label}}“ wurde nicht gespeichert: Das Feld fehlt oder Ihre Rolle kann es nicht sehen",
     "backend_generic": "{{message}}",
+    "text_too_long": "Dieser Text ist zu lang: {{length}} Zeichen. Erlaubt sind {{max}}.",
     "field_name_taken": "Ein Feld mit diesem Namen existiert bereits.",
     "table_not_found": "Tabelle nicht gefunden.",
     "field_not_found": "Feld nicht gefunden.",

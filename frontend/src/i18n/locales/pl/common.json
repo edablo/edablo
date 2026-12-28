@@ -167,6 +167,7 @@
     "transition_unavailable": "Niedostępne dla Twojej roli",
     "stamp_field_missing": "Pole „{{label}}” nie zostało zapisane: nie istnieje albo Twoja rola go nie widzi",
     "backend_generic": "{{message}}",
+    "text_too_long": "Ten tekst jest za długi: {{length}} znaków. Limit to {{max}}.",
     "field_name_taken": "Pole o tej nazwie już istnieje.",
     "table_not_found": "Nie znaleziono tabeli.",
     "field_not_found": "Nie znaleziono pola.",

@@ -26,6 +26,8 @@ writes the full form itself (textSuffix in conditionTree.js).
 """
 import re
 
+from fastapi import HTTPException
+
 from .observability.swallow import swallowed
 from .pg import PgError
 
@@ -79,14 +81,42 @@ SUFFIX_BY_MODEL = {"singleselectfield": _ONE, "multipleselectfield": _MANY,
                    "linkrowfield": _MANY, "lookupfield": _MANY}
 SUFFIX_BY_UIDT = {"SingleSelect": _ONE, "MultiSelect": _MANY, "Links": _MANY,
                   "LinkToAnotherRecord": _MANY, "Lookup": _MANY}
-_NODE_FIELD = re.compile(r"previous_node\.[^.]+(?:\.(?:\d+|\*))?\.field_(\d+)$")
-_LOOP_FIELD = re.compile(r"current_iteration\.(\d+)\.item\.([^.]+)$")
+_NODE_FIELD = re.compile(r"previous_node\.[^.]+(?:\.(?:\d+|\*))?\.field_(\d{1,9})$")
+_LOOP_FIELD = re.compile(r"current_iteration\.(\d{1,9})\.item\.([^.]+)$")
 _TOKEN = re.compile(
-    r"""\bget\(\s*(?P<q>['"])(?P<path>[^'"]+)(?P=q)\s*\)|'(?:[^']|'')*'|"[^"]*"|(?P<fn>[A-Za-z_]\w*)?\s*\(|\)""")
+    r"""\bget\(\s*(?P<q>['"])(?P<path>[^'"]+)(?P=q)\s*\)|'(?:[^']|'')*'|"[^"]*"|(?<!\w)(?P<fn>[A-Za-z_]\w*)\s*\(|\(|\)""")
 # Functions that need text. to_json() and a bare value keep the whole object.
 _TEXT_FN = frozenset({"concat", "equal", "not_equal", "is_empty", "lower", "upper", "capitalize"})
 # A formula that already works on the JSON text was made to fit it: hands off.
-_USES_JSON = re.compile(r"""["'](?:id|value|color|order)["']|\bcontains\(.*,\s*'[^']*"[^']*'\)""")
+_JSON_KEY = re.compile(r"""["'](?:id|value|color|order)["']""")
+_CONTAINS = re.compile(r"\bcontains\(")
+_JSON_ARGUMENT = re.compile(r""",\s*'[^'"]*"[^']*'\)""")
+_EQUALS = re.compile(r"\s*!?=")
+
+
+def _uses_json(text) -> bool:
+    """A name of a JSON key in quotes, or contains(..., 'text with a "quote"') on one line."""
+    if _JSON_KEY.search(text):
+        return True
+    pos, found = 0, None
+    while True:
+        call = _CONTAINS.search(text, pos)
+        if not call:
+            return False
+        if found is None or found.start() < call.end():
+            found = _JSON_ARGUMENT.search(text, call.end())
+            if not found:
+                return False
+        pos = text.find("\n", call.end())
+        if pos < 0 or found.start() < pos:
+            return True
+
+
+def _after_equals(text, i) -> bool:
+    """Does `=` (not `<=`, `>=`) stand before position i, spaces aside?"""
+    while i and text[i - 1].isspace():
+        i -= 1
+    return i > 1 and text[i - 1] == "=" and text[i - 2] not in "<>"
 
 
 def option_text(formula, suffix_of, bare=False):
@@ -94,9 +124,9 @@ def option_text(formula, suffix_of, bare=False):
     suffix_of(path) -> '.value' / '.*.value' / ''. `bare`: a value that is nothing but the
     reference is repaired too (a select written into a field: the object is refused there)."""
     text = str(formula or "")
-    if "get(" not in text or _USES_JSON.search(text):
+    if "get(" not in text or _uses_json(text):
         return text
-    stack = []
+    stack, whole = [], text.strip()
 
     def fix(m):
         if m.group("path") is None:
@@ -106,8 +136,8 @@ def option_text(formula, suffix_of, bare=False):
             elif m.group(0).endswith("("):
                 stack.append(m.group("fn") or "")
             return m.group(0)
-        compared = (re.match(r"\s*!?=", text[m.end():]) or re.search(r"[^<>]=\s*$", text[:m.start()]))
-        alone = bare and m.group(0) == text.strip()
+        compared = _EQUALS.match(text, m.end()) or _after_equals(text, m.start())
+        alone = bare and m.group(0) == whole
         if not (compared or alone or (stack and stack[-1] in _TEXT_FN)):
             return m.group(0)
         end = m.end("path") - m.start()
@@ -145,7 +175,7 @@ def _loop_tables(nodes):
     out = {}
     for nid, svc in services.items():
         src = svc.get("source")
-        m = re.search(r"previous_node\.(\d+)'", str((src.get("formula") if isinstance(src, dict) else src) or ""))
+        m = re.search(r"previous_node\.(\d{1,9})'", str((src.get("formula") if isinstance(src, dict) else src) or ""))
         table = (services.get(int(m.group(1))) or {}).get("table_id") if m else None
         if table:
             out[nid] = int(table)
@@ -169,11 +199,26 @@ def _field_models(field_ids, table_ids):
     return {r[0]: r[3] for r in rows}, {(r[1], r[2]): r[3] for r in rows}
 
 
+_QUOTE = re.compile(r"['\"]")
+_LAST_FIELD = re.compile(r"field_(\d{1,9})$")
+
+
+def _field_ids(text):
+    """The fields read by get('previous_node. ... field_<id>'): the text up to each quote."""
+    out = set()
+    for piece in _QUOTE.split(text)[:-1]:
+        node = piece.find("previous_node.")
+        field = _LAST_FIELD.search(piece, node + len("previous_node.")) if node >= 0 else None
+        if field:
+            out.add(int(field.group(1)))
+    return out
+
+
 def with_option_text(service, load_nodes, models=_field_models):
     """`service` (or a list of services) with select / link values read as text. Asks the
     database only when a formula reads a field, and Baserow only when one reads a loop item."""
     text = "\n".join(_paths(service))
-    ids = {int(i) for i in re.findall(r"previous_node\.[^'\"]*?field_(\d+)['\"]", text)}
+    ids = _field_ids(text)
     looped = "current_iteration." in text
     if not ids and not looped:
         return service
@@ -200,6 +245,28 @@ def with_option_text(service, load_nodes, models=_field_models):
     return _walk(service, suffix_of)
 
 
+MAX_FORMULA_TEXT = 200_000      # characters in all formulas of one step together
+
+
+def _formula_length(value):
+    if isinstance(value, str):
+        return len(value)
+    if isinstance(value, dict):
+        if value.get("mode") == "raw":
+            return 0
+        value = [v for k, v in value.items() if k not in _SKIP_KEYS]
+    return sum(map(_formula_length, value)) if isinstance(value, list) else 0
+
+
+def refuse_long_formulas(service):
+    """422 when a step holds more formula text than anybody writes. Runs before every other check."""
+    length = _formula_length(service)
+    if length > MAX_FORMULA_TEXT:
+        raise HTTPException(422, {"code": "backend_generic", "params": {"message": (
+            "The formulas of this step are too long: %d characters. The limit is %d." % (length, MAX_FORMULA_TEXT))}})
+
+
 def repair_service(service, wf, load_nodes):
     """Both repairs, for a service that is about to be saved."""
+    refuse_long_formulas(service)
     return with_option_text(upgrade_service(service, wf, load_nodes), load_nodes)
