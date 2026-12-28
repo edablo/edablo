@@ -154,7 +154,10 @@ for dirpath, _dirs, names in os.walk(SRC):
                         # Two adjacent parameters with no separator (`${f}${qs}`)
                         # are the same thing with a query string glued on.
                         rest = code[m.end():m.end() + 6]
-                        partial = rest.lstrip().startswith("+") or "{}{}" in path
+                        # `route.startsWith('/api/pdf/')` asks about a prefix and calls
+                        # nothing: a fragment too (red CI twice, T2615 and T2662).
+                        prefix = code[:m.start()].rstrip().endswith("startsWith(")
+                        partial = prefix or rest.lstrip().startswith("+") or "{}{}" in path
                         bucket = partials if partial else calls
                         bucket.setdefault(path, []).append(
                             (os.path.relpath(fp, ROOT), i))
