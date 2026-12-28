@@ -23,7 +23,7 @@ body:before{content:"";position:absolute;left:0;top:0;bottom:0;width:18px;backgr
 p{font-size:54px;letter-spacing:-.03em;line-height:1.15}
 .shot{position:absolute;left:606px;top:58px;right:-4px;bottom:-4px;border:3px solid #fff;border-radius:26px 0 0 0;
   background:#fff url(${screen}) -6px -36px / 1160px auto no-repeat;box-shadow:0 18px 60px rgba(80,40,10,.24)}
-</style><div class="text"><div class="brand">${logo}edablo</div><p>Your own business tools, without code</p></div><div class="shot"></div>`;
+</style><div class="text"><div class="brand">${logo}edablo</div><p>Build your company's panel with your own AI</p></div><div class="shot"></div>`;
 
 (async () => {
   const browser = await chromium.launch();

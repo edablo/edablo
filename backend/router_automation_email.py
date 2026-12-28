@@ -26,6 +26,7 @@
 # hourly cap is 429. Every send is audited.
 
 
+import html
 import threading
 
 from fastapi import APIRouter, Body, HTTPException, Request
@@ -33,6 +34,7 @@ from fastapi import APIRouter, Body, HTTPException, Request
 from . import mailer
 from .audit import log_change
 from .limits import RateLimiter, ip_key   # T2443
+from .pdf_sanitize import sanitize_rich_html
 from .router_automation_keys import _verify_automation_key, key_is_known
 
 router = APIRouter()
@@ -109,6 +111,7 @@ def _f(expr: str) -> dict:
 MAX_RECIPIENTS = 20
 MAX_SUBJECT = 300
 MAX_BODY = 100_000
+MAX_PARTS = 1000
 
 # Per-tenant hourly cap. A runaway automation on a 10k-row table would otherwise
 # empty the relay's reputation before anyone noticed; the tenant, not the key, is
@@ -140,6 +143,25 @@ def _recipients(raw) -> list:
     else:
         parts = str(raw or "").replace(";", ",").split(",")
     return [p.strip() for p in parts if p.strip()]
+
+
+def _join_parts(parts) -> str:
+    """T2677: a body in HTML mode as the card saves it (frontend mailParts.js): a list of
+    {"html": the author's own markup}, {"text": a value, shown as it stands in the record},
+    {"rich": a value the author inserts as HTML, cleaned with the allow-list}."""
+    if not isinstance(parts, list) or len(parts) > MAX_PARTS:
+        raise HTTPException(status_code=422, detail=f"The body must be a list of at most {MAX_PARTS} parts.")
+    out, size = [], 0
+    for p in parts:
+        kind, value = next(iter(p.items())) if isinstance(p, dict) and len(p) == 1 else (None, None)
+        if kind not in ("html", "text", "rich"):
+            raise HTTPException(status_code=422, detail="A part of the body is not html, text or rich.")
+        value = "" if value is None else str(value)
+        size += len(value)
+        if size > MAX_BODY:
+            raise HTTPException(status_code=422, detail=f"Body is longer than {MAX_BODY} characters.")
+        out.append(value if kind == "html" else html.escape(value) if kind == "text" else sanitize_rich_html(value))
+    return "".join(out)
 
 
 # Names reserved by RFC 2606 / 6761: no mailbox can exist there.
@@ -176,8 +198,9 @@ def automation_email(request: Request, body: dict = Body(...)):
 
     to = _recipients(body.get("to"))
     subject = str(body.get("subject") or "").strip()
-    text = str(body.get("body") or body.get("text") or "")
-    is_html = bool(body.get("html"))
+    in_parts = body.get("parts") is not None
+    text = _join_parts(body["parts"]) if in_parts else str(body.get("body") or body.get("text") or "")
+    is_html = in_parts or bool(body.get("html"))
 
     if not to:
         raise HTTPException(status_code=422, detail="No recipient - the To field resolved to nothing.")

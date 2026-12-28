@@ -73,7 +73,7 @@ if os.path.exists(PRIVATE):   # private/ is not part of the export
                  "https://docs.edablo.com/views/table.html", "[demo](https://demo.edablo.com)",
                  "curl -fsSL https://edablo.com/install.sh | sh", "https://edablo.com/img/demo.mp4",
                  "https://edablo.com/demo", "https://edablo.com/demo/", "https://edablo.com/demo/clinic",
-                 "https://edablo.com/demo/production"):
+                 "https://edablo.com/demo/production", "https://edablo.com/demo/service"):
         if hit(text):
             fails.append(f"false alarm in patterns.txt: {text!r}")
     for text in ("https://dev.edablo.com/docs", "edablo.com/api", "edablo.dev", "northwind.edablo.com",

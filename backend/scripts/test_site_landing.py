@@ -84,7 +84,8 @@ block = page[page.index("<!-- compare:start"):page.index("<!-- compare:end")]
 under = block[block.index("</table>"):]
 check("comparison: every source stands under the table, once, with the date",
       ([url for _, links in build.compare_sources(data) for _, url, _ in links if under.count(f'href="{url}"') != 1],
-       f'Sources, all read on {data["checked"]}:' in under), ([], True))
+       f'Sources, {build.read_on(data)}:'.replace('"', "&quot;") in under), ([], True))
+check("comparison: a row read on another day says so", [r["checked"] in build.read_on(data) for r in data["rows"] if "checked" in r], [True])
 check("comparison: every key word is on the page", block.count("<strong>"), len(cells))
 check("comparison: Free is said of the self-hosted edablo only, and the server's cost with it",
       [c["text"] for r in data["rows"] for c in r["cells"][:1] if c["big"] == "Free"],
@@ -128,6 +129,39 @@ check("learning: the tile says keeps learning, indexed and weight, and links the
       [w for w in ("keeps learning", "indexed table", "has a weight", 'data-doc="docs/manual/en/administration/ai-learning.md"') if w not in tile], [])
 check("learning: the guide's first lines say the same", [w for w in ("**indexed**", "**weight**", "keeps learning") if w not in guide], [])
 
+# T2661: "Build it by talking". The first screen, the section, and nothing that is not proven.
+HEADLINE = "Build your company's panel with your own AI"
+hero = page[page.index('<section class="hero">'):page.index("</section>")]
+talk = page[page.index('<section id="ai"'):page.index("</section>", page.index('<section id="ai"'))]
+check("first screen: the headline, and the name above it in lowercase",
+      (page.count("<h1>"), f"<h1>{HEADLINE}</h1>" in hero, hero.index(">edablo</span>") < hero.index("<h1>")), (1, True, True))
+check("title, share preview and share picture say the same",
+      [t for t in re.findall(r'<title>(.*?)</title>|<meta property="og:title" content="(.*?)">|<meta property="og:image:alt" content="(.*?)">', page)
+       if HEADLINE.lower() not in "".join(t).lower().replace("&#x27;", "'")], [])
+check("description, share preview and structured data name Claude and the server",
+      [d for d in re.findall(r'<meta (?:name="description"|property="og:description") content="(.*?)">|"description": "(.*?)"', page)
+       if "Tell Claude what you need" not in "".join(d) or "own server" not in "".join(d)], [])
+check("first screen: it asks before it changes, and a person publishes", ("Nothing has changed yet" in hero, "then publish it" in hero), (True, True))
+# the maintainer 2026-12-28: ChatGPT may be named for work with data; building stays Claude only until it is proven (T2661 S1).
+# So every text that names it stands here, word for word; the comparison is about the other makers.
+without_table = page.replace(page[page.index("<!-- compare:start"):page.index("<!-- compare:end")], "")
+check("no other AI is named", [w for w in ("Copilot", "Gemini") if w in without_table], [])
+check("ChatGPT: not in the head of the page, not on the first screen", ("ChatGPT" in build.plain(hero), "ChatGPT" in page[:page.index("<script")]), (False, False))
+sections = re.findall(r'<section id="([a-z-]+)"', page)
+check("order: video, build by talking, what you build", sections[sections.index("video"):][:3], ["video", "ai", "features"])
+check("menu: AI comes first and leads to the section", re.search(r'id="top-links">\s*<a href="([^"]+)">([^<]+)<', page).groups(), ("#ai", "AI"))
+check("AI: how to connect it, and that it is optional",
+      ('data-doc="docs/manual/en/connect-your-ai.md"' in talk, "AI is optional. Everything can also be set up by hand." in talk, 'id="learning"' in talk), (True, True, True))
+said = [build.plain(p) for p in re.findall(r"<(?:p|li|h3)\b[^>]*>(.*?)</(?:p|li|h3)>", without_table, re.S)]
+answers = dict(build.faq_pairs(page))
+check("ChatGPT: named for work with data only, in these four texts", [s for s in said if "ChatGPT" in s], [
+    '"Which deliveries go out on Monday?" Ask in the panel, or ask Claude or ChatGPT. They can also find, add and change records. Nothing is saved before you say yes.',
+    "You build with Claude. For work with your data you can also connect ChatGPT.",
+    answers["Where is my data?"], answers["Do I have to use AI, and what does it cost?"]])
+check("ChatGPT: the FAQ gives building to Claude alone",
+      "Claude builds tables and pages, and Claude or ChatGPT works with your data." in answers["Do I have to use AI, and what does it cost?"], True)
+check("no sentence of the page stands on it twice", sorted({s for s in said if len(s) > 40 and said.count(s) > 1}), [])
+
 # T2387: Server stats is a window of our own developers only -- not a page of the public documentation.
 manual = os.path.join(ROOT, "docs/manual/en")
 found = [os.path.relpath(os.path.join(d, f), ROOT) for d, _, names in os.walk(manual) for f in names
@@ -157,9 +191,10 @@ page = without_form(page)
 
 # The FAQ (T2526): the maintainer accepted this text on 2026-12-23, word for word.
 # 2026-12-25: the sentence about hosting partners added with his consent.
+# T2661: two answers name the two ways to AI (your own Claude, the AI inside the panel).
 FAQ = [
     ('Is edablo really free?',
-     'Yes. The self-hosted version is free, with no limit on users or records. You pay only for your server and, if you use AI, for your own Anthropic key.'),
+     'Yes. The self-hosted version is free, with no limit on users or records. You pay only for your server and, if you use AI, for the AI.'),
     ('May I use it in my business, or host it for my customers?',
      'Yes, both, also for money. If you change edablo and others use your version, offer them its source code under the same licence, and give it your own name. The line "Built on edablo by EDAB Automation" stays. The licence text decides, not this summary.'
      ' Want to become an official hosting partner? Write to contact@edablo.com.'),
@@ -171,9 +206,11 @@ FAQ = [
     ('Do I need Baserow?',
      'You do not install it yourself. It comes in the package as the database engine, and your team works in edablo.'),
     ('Where is my data?',
-     'In the database on your own server. Some features ask outside services: AI sends the request and the data it needs to Anthropic, maps and address search use public map servers. The self-hosting guide lists them all and says which ones you can replace with your own or switch off.'),
+     'In the database on your own server. Some features ask outside services: AI sends the request and the data it needs to Anthropic, or to OpenAI if you connect ChatGPT; maps and address search use public map servers. '
+     'The self-hosting guide lists them all and says which ones you can replace with your own or switch off.'),
     ('Do I have to use AI, and what does it cost?',
-     'No. Without a key the AI features are off and everything else works. With your own key you pay Anthropic directly, and you can set a monthly limit.'),
+     'No, everything can also be set up by hand. If you want AI, there are two ways. Your own AI, through the connector: Claude builds tables and pages, and Claude or ChatGPT works with your data. That runs on your account with them, and edablo needs no key for it. '
+     'The AI inside the panel, such as the assistant and reading documents, needs your own Anthropic key: you pay Anthropic directly, and you can set a monthly limit.'),
     ('Can I bring my data from Excel or Airtable?',
      'Yes, from Excel and CSV files, with a preview before anything is written. From Airtable, export each table to CSV first. Links between tables can be imported too; attached files cannot, you add them by hand.'),
     ('How do updates and backups work?',
@@ -223,7 +260,7 @@ with open(os.path.join(ROOT, "selfhosted/README.md"), encoding="utf-8") as handl
 check("install: the text the button copies is the command of the self-hosting guide", re.findall(r"<span data-copy>(.*?)</span>", page), [command])
 check("install: the button's script is loaded and exists", 'src="copy.js"' in page and os.path.isfile(os.path.join(ROOT, "site/copy.js")), True)
 shots = build.page_shots(page)
-check("pictures: the first screen and seven tiles, each from docs/screenshots, none twice", (len(shots), len(set(shots)), shots[0]), (8, 8, build.HERO))
+check("pictures: the first screen and nine tiles, each from docs/screenshots, none twice", (len(shots), len(set(shots)), shots[0]), (10, 10, build.HERO))
 check("pictures: only the first screen loads at once", len(re.findall(r'<img data-shot=[^>]*fetchpriority="high"', page)), 1)
 
 # A shared link gets a title, a text and a picture (crawlers need absolute addresses).

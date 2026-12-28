@@ -85,7 +85,22 @@ section { padding: 64px 0; }
 .hero { padding: 48px 0 56px; }
 .cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
 .cta .btn { flex: 1 1 180px; }
-.hero-shot, .video {
+.hero-grid { display: grid; grid-template-columns: 1fr; gap: 40px; align-items: center; }
+.hero-text, .hero-talk { min-width: 0; }
+.hero-text h1 { font-size: clamp(2rem, 5.4vw, 3.3rem); max-width: 16ch; }
+.hero-text .eyebrow { margin: 24px 0 0; }
+.hero-name { margin: 0 0 8px; font-size: clamp(1.5rem, 4vw, 2rem); font-weight: 750; letter-spacing: -.03em; line-height: 1.15; }
+.hero-talk { margin: 0; }
+.hero-talk img {
+  width: 100%; margin-top: 16px; aspect-ratio: 11 / 6; object-fit: cover; object-position: top right;
+  border: 1px solid var(--line); border-radius: var(--radius);
+  box-shadow: 0 1px 2px rgba(28, 29, 33, .05), 0 16px 40px rgba(28, 29, 33, .08);
+}
+/* an example conversation: what a person writes stands on the right */
+.talk { display: flex; flex-direction: column; gap: 8px; font-size: .95rem; }
+.talk p { margin: 0; padding: 9px 13px; border-radius: 12px; max-width: 86%; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.video {
   margin: 40px 0 0; border-radius: var(--radius); overflow: hidden;
   border: 1px solid var(--line);
   box-shadow: 0 1px 2px rgba(28, 29, 33, .05), 0 16px 40px rgba(28, 29, 33, .08);
@@ -103,7 +118,7 @@ section { padding: 64px 0; }
   background: var(--paper);
 }
 .tile p { color: var(--ink-2); margin: 6px 0 0; font-size: .97rem; }
-.tile img, .tile-art {
+.tile img {
   border-radius: 8px; border: 1px solid var(--line);
   aspect-ratio: 16 / 10; width: 100%; object-fit: cover; object-position: top left;
 }
@@ -112,11 +127,6 @@ a.tile:hover { border-color: var(--orange); }
 .uses h3 { margin-top: 4px; }
 .uses .link { display: inline-block; margin-top: 10px; color: var(--orange-ink); }
 .more { margin: 28px 0 0; }
-.tile-art {
-  background: var(--band); padding: 16px; display: flex; flex-direction: column; justify-content: center; gap: 10px;
-  font-size: .88rem;
-}
-.tile-art p { margin: 0; padding: 10px 12px; border-radius: 10px; max-width: 88%; color: var(--ink); }
 .chat-you { background: var(--paper); border: 1px solid var(--line); align-self: flex-end; }
 .chat-claude { background: #fdebdc; align-self: flex-start; }
 
@@ -253,12 +263,14 @@ a.widget:hover { border-color: var(--orange); }
   .signup label { grid-column: 1 / -1; }
 }
 @media (min-width: 680px) {   /* every link in the bar, also on an unfolded phone (about 730 px) */
-  .top-nav, .top-links, .top-links.open { display: flex; gap: 18px; }
+  .top-nav, .top-links, .top-links.open { display: flex; gap: 10px; }
+  .top-nav { white-space: nowrap; }
   .top-links { position: static; padding: 0; background: none; border: 0; }
   .top-nav a:not(.btn) { justify-content: center; }
   .top-menu { display: none; }
 }
 @media (min-width: 820px) {
+  .top-nav, .top-links, .top-links.open { gap: 18px; }
   .hero { padding: 80px 0 72px; }
   section { padding: 88px 0; }
   .split { grid-template-columns: 1fr 1fr; gap: 48px; }
@@ -272,12 +284,12 @@ a.widget:hover { border-color: var(--orange); }
   .tiles { gap: 28px; }
   .tiles-3 { grid-template-columns: repeat(3, 1fr); gap: 22px; }
   .uses .tile:last-child:nth-child(3n+1) { grid-column: 2; }   /* alone in its row: centred */
-  h1 { max-width: 30ch; }   /* two lines, so the product picture starts higher */
   .widgets { grid-template-columns: repeat(4, 1fr); gap: 18px; }
   .tile { padding: 16px 16px 24px; }
 }
 
-@media (min-width: 960px) {
+@media (min-width: 960px) {   /* the first screen: words on the left, the conversation and its result on the right */
+  .hero-grid { grid-template-columns: 1fr 1.08fr; gap: 48px; }
   .compare { display: table; table-layout: fixed; width: 100%; border-collapse: collapse; }
   .compare thead { display: table-header-group; }
   .compare tbody { display: table-row-group; }

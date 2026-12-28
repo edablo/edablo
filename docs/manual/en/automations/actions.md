@@ -134,7 +134,10 @@ Everybody who can edit automations can read the keys in the headers.
 | **To** | One or more addresses, with a comma or semicolon between them. Use a formula to take the address from a row. | 20 |
 | **Subject** | The subject line | 300 characters |
 | **Body** | The text. **Plain text** sends it as typed. **HTML** allows formatting with HTML tags. | 100,000 characters |
+| **Insert as HTML** (for HTML) | For each value from a record: inserts its formatting too, for example from a rich text field | Off |
 
+- In **HTML** the tags you write in the body format the mail, and a value from a record is inserted as text, exactly as it stands in the record. With **Insert as HTML** a value keeps its formatting and links; scripts, forms and pictures from the web are left out.
+- An HTML step saved in an earlier version works as before until you save it again. Then its values are inserted as text, unless you choose **Insert as HTML**.
 - The installation must be able to send mail: [E-mail](../administration/integrations.md#e-mail). The sender is the address set there.
 - A workspace can send 60 mail steps per hour.
 - With a wrong or empty address, an empty subject or an empty body the mail is not sent. The [run history](runs.md#run-history) shows the run as failed, with the reason. The steps after the mail still run. Check with a condition that the customer has an e-mail.

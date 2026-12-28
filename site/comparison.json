@@ -51,6 +51,17 @@
         {"big": "From Core", "text": "Security filters choose the rows a person gets.", "url": "https://about.appsheet.com/pricing/", "label": "Pricing"},
         {"big": "Included", "text": "Dataverse security by role, row and column.", "url": "https://learn.microsoft.com/en-us/power-apps/maker/data-platform/data-platform-intro", "label": "What is Dataverse"}
       ]
+    },
+    {
+      "name": "Building with AI",
+      "checked": "2026-12-28",
+      "cells": [
+        {"big": "Your own Claude", "text": "The connector is included. It proposes, you approve, you publish.", "doc": "docs/manual/en/connect-your-ai.md", "label": "Connect your AI"},
+        {"big": "Your own AI", "text": "Claude, ChatGPT and others connect on all plans. Its own AI too.", "url": "https://support.airtable.com/docs/using-the-airtable-mcp-server", "label": "Airtable MCP server"},
+        {"big": "Your own AI", "text": "Claude, ChatGPT and others connect. Its own AI too.", "url": "https://docs.retool.com/org-users/guides/mcp", "label": "Retool MCP server"},
+        {"big": "Its own AI", "text": "With a paid Google Workspace licence.", "url": "https://about.appsheet.com/pricing/", "label": "Pricing"},
+        {"big": "Your own AI", "text": "Claude Code or GitHub Copilot build canvas apps.", "url": "https://learn.microsoft.com/en-us/power-apps/maker/canvas-apps/create-canvas-external-tools", "label": "Canvas apps with AI tools"}
+      ]
     }
   ],
   "fits": [

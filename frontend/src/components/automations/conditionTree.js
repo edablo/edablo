@@ -411,7 +411,7 @@ export function numericFields(tree, uidtById, depth = 0) {
 // ── parse ───────────────────────────────────────────────────────────────────
 
 // Split "a, b" on TOP-LEVEL commas only (parens and quoted literals are opaque).
-function splitArgs(s) {
+export function splitArgs(s) {
   const out = [];
   let depth = 0, quote = null, start = 0;
   for (let i = 0; i < s.length; i++) {
@@ -432,7 +432,7 @@ function splitArgs(s) {
 
 // If `s` is exactly name(...) with the closing paren at the very end, return the
 // inner text; otherwise null (so "and(a,b) = 1" is NOT mistaken for a group).
-function unwrapCall(s, name) {
+export function unwrapCall(s, name) {
   const head = name + '(';
   if (!s.startsWith(head) || !s.endsWith(')')) return null;
   let depth = 0, quote = null;

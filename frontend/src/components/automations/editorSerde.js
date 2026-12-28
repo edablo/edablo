@@ -5,6 +5,7 @@
 // for every editable node kind. No JSX, no React; formula round-trips go
 // through ./formula exactly as before the split.
 import { readFormula, writeFormula, FORMULA_VERSION } from './formula';
+import { PARTS_KEY, composeParts, mailValues, parseParts } from './mailParts';
 
 
 // T1746 — "Send email (EDABLO)". A panel action with no Baserow node behind it:
@@ -46,6 +47,26 @@ export function parseEmailBody(expr) {
   // would put a node we did not write into the mail card and rewrite it on save.
   if (tail !== "true', '}')" && tail !== "false', '}')") return null;
   return { to: toF, subject: subjectF, body: bodyF, html: tail.startsWith('true') };
+}
+
+// T2677: what the card saves. Plain text = composeEmailBody above; HTML = the body in parts
+// (mailParts.js), where every value from the data is text unless it is in `asHtml`.
+export function composeMail(toF, subjectF, bodyF, isHtml, asHtml) {
+  if (!isHtml) return composeEmailBody(toF, subjectF, bodyF, false);
+  return H + (toF || "''") + M1 + (subjectF || "''") + PARTS_KEY + composeParts(bodyF, asHtml);
+}
+
+// Both stored shapes. `older` = HTML saved before the parts and with values in it: the card
+// says what the next save changes.
+export function parseMail(expr) {
+  const old = parseEmailBody(expr);
+  if (old) return { ...old, asHtml: [], older: old.html && mailValues(old.body).length > 0 };
+  const e = String(expr || '');
+  const m = e.indexOf(M1);
+  const p = e.indexOf(PARTS_KEY, m);
+  if (!e.startsWith(H) || m < 0 || p < 0) return null;
+  const parts = parseParts(e.slice(p + PARTS_KEY.length));
+  return parts && { to: e.slice(H.length, m), subject: e.slice(m + M1.length, p), html: true, older: false, ...parts };
 }
 
 // How many rows "List multiple rows" may read: a new step, and at most (as the batch steps).
@@ -234,7 +255,7 @@ function serviceToDraft(node) {
   if (kind === 'http') {
     const rawUrl = (svc.url && typeof svc.url === 'object') ? svc.url.formula : svc.url;
     const parsed = String(rawUrl || '').includes(EMAIL_URL_MARK)
-      ? parseEmailBody((svc.body_content && typeof svc.body_content === 'object')
+      ? parseMail((svc.body_content && typeof svc.body_content === 'object')
           ? svc.body_content.formula : svc.body_content)
       : null;
     if (parsed) {
@@ -248,6 +269,8 @@ function serviceToDraft(node) {
         subject: readFormula(parsed.subject),
         body: readFormula(parsed.body),
         html: !!parsed.html,
+        asHtml: parsed.asHtml,
+        olderHtml: parsed.older,
       };
     }
     return {
@@ -405,7 +428,7 @@ function draftToService(node, draft) {
       headers: draft.headers ?? node?.service?.headers,
       body_type: 'json',
       body_content: writeFormula({
-        text: composeEmailBody(expr(draft.to), expr(draft.subject), expr(draft.body), !!draft.html),
+        text: composeMail(expr(draft.to), expr(draft.subject), expr(draft.body), !!draft.html, draft.asHtml),
         advanced: true,
       }),
     };

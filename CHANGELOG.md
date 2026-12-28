@@ -13,6 +13,38 @@ something when updating, MINOR adds features, PATCH fixes things.
   rollup or count with a condition does the same. Fields you already have do not change, and **Number format** in the field window offers the other ways, also none.
   Columns that an Excel import creates get the space when the numbers have decimals; whole numbers
   stay plain, because they are often years or codes.
+- **Every webhook address is read by the same rules**: the standard port, no user name or password, no spaces or
+  backslashes (write a space as `%20`). It holds for buttons, table webhooks and the HTTP step of an automation,
+  and the message says what to correct. Buttons and table webhooks need https; an HTTP step may also use http.
+- **Workspace > Users: actions on an owner's account ask for your own password**, and for the two-factor code
+  if you use one: a new invite link, a two-factor reset, a change of the e-mail (your own too) and
+  giving somebody the role owner. The API asks for the same when it sets another owner's password. For ordinary users
+  nothing changes. Your own password and two-factor sign-in are changed in **Settings > Account**.
+- **An invite or reset link ends when the account changes**: a new password, a new e-mail or **Sign out everywhere**.
+- **After a switch to many companies you sign in to the operator's panel the way you do at the company**: with the
+  same password and the same two-factor code. If the company requires two-factor sign-in, the operator's panel does too.
+- **The field a lookup or rollup with a condition shows must be a field of the linked table.** If it is not, the field
+  window says so and nothing is saved. An uploaded copy leaves out conditions whose fields are not in the copy and lists them in its report.
+- **One answer in a public form can have at most 10,000 characters.** If a text is longer, the form says so at the field.
+- **Automations, Send email (edablo) in HTML: values from records are inserted as text.** For a value that holds
+  formatting, choose **Insert as HTML** in the step. A step you already have works as before until you save it again.
+- **An AI proposal that was started and never finished is closed after an hour** as failed, with a sentence why. Until
+  then a person can release it after ten minutes, as before.
+- The preview of a very large Excel sheet keeps the page width of the file; smaller ones are still fitted to one page.
+  A file that cannot be drawn is tried again after ten minutes, not on every view.
+- **Links in the table, on the record card, in a form, an import, a bulk edit and a copy work from one list**: the
+  records that the link picker offers. A link that is already there stays.
+- **The e-mail column of the People table is filled in by the owner or a designer.** It says which login belongs to
+  which person. A change counts at once.
+
+### Fixed
+
+- **A stat tile with the filter "current user" on a link to the People table counts only that person's records**,
+  the same as the table beside it. Before, it counted everybody's. The same holds for the filter of one pivot
+  value and for the filter of a linked field in a chart, a pivot and a tree.
+- **"Not the current user" on a link to the People table shows everybody else's records**, with the ones where
+  the link is empty. Before, it showed the person's own. The window that picks a linked record now also follows
+  an option filter with "current user"; before, it offered every record. Row visibility rules did not change.
 
 ## [1.2.0] - 2026-12-28
 

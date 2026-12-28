@@ -17,6 +17,7 @@ import { DENSITY } from '../fieldDensity';
 import { Select } from '../FieldPrimitives';   // T1170: searchable past SEARCH_MIN
 import { compileTree, linkValueVariables, parseTree, parseTreeAny, numericFields, fieldNumId as dslFieldNumId } from './conditionTree';
 import { EMAIL_URL_MARK, MAX_LIST_LIMIT } from './editorSerde';
+import { mailValues } from './mailParts';
 
 const HTTP_METHODS = ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'HEAD', 'OPTIONS'];
 const BODY_TYPES = [
@@ -726,6 +727,33 @@ function EmailCard({ draft, set, vars }) {
 }
 
 
+// T2677: what happens with the values of a mail in HTML mode, and the choice per value.
+function MailValues({ draft, set, vars }) {
+  const values = draft.body?.advanced ? mailValues(draft.body.text) : [];
+  const asHtml = draft.asHtml || [];
+  const nameOf = (v) => (vars?.variables || []).find(x => x.expr === v)?.name || v;
+  return (
+    <div className="space-y-1">
+      <p className="text-2xs text-fg-faint">
+        Values from records are inserted as text; choose HTML for a value that holds formatting, for example a rich text field.
+      </p>
+      {values.map(v => (
+        <label key={v} className="flex items-center gap-1.5 text-xs text-fg-muted">
+          <input type="checkbox" className="accent-accent" checked={asHtml.includes(v)}
+            onChange={e => set({ ...draft, asHtml: e.target.checked ? [...asHtml, v] : asHtml.filter(x => x !== v) })} />
+          <span className="shrink-0">Insert as HTML:</span>
+          <span className="truncate" title={v}>{nameOf(v)}</span>
+        </label>
+      ))}
+      {draft.olderHtml && (
+        <p className="text-2xs text-fg-muted">
+          This step was saved in an earlier version. When you save it, its values are inserted as text unless you choose HTML.
+        </p>
+      )}
+    </div>
+  );
+}
+
 // T1746 — Send email (EDABLO). The node underneath is an http_request pointed at
 // /api/automations/email; this card hides that and offers the three things an
 // author actually writes. url + headers are NOT shown and NOT editable here on
@@ -759,6 +787,7 @@ function EdabloEmailCard({ draft, set, vars }) {
         <FormulaInput textarea field={draft.body} placeholder="Email body" vars={vars}
           onChange={body => set({ ...draft, body })} />
       </div>
+      {draft.html && <MailValues draft={draft} set={set} vars={vars} />}
       <p className="text-2xs text-fg-faint">
         Sent through the edablo mail client. Several addresses: separate them with commas.
       </p>
