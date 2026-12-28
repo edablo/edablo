@@ -40,7 +40,8 @@ from .baserow_client import br_host_headers                       # T1347
 from .router_baserow import BASEROW_TOKEN
 from .limits import RateLimiter   # T2443
 from . import public_form_guard as _guard   # T2638
-from .router_files import (_stored_mime, _read_capped, _br_internal_url, _MULTIPART_SLACK,
+from . import public_form_uses as _uses   # T2691
+from .router_files import (_stored_mime, stored_name, _read_capped, _br_internal_url, _MULTIPART_SLACK,
                            _capped_receive)
 from .router_public_form import (_load_link, _guard_public, _login_gate, _project_form,
                                  _fields_for, _rate_limit)
@@ -144,6 +145,8 @@ async def upload_for_public_form(token: str, request: Request):
         filename = (upload.filename or "upload")[:200]
         mime_type = _stored_mime(file_bytes, upload.content_type or "")   # T1418, by reuse
 
+        await run_in_threadpool(_uses.take_upload, link, len(file_bytes))   # T2691: per day
+
         import requests as _requests
         internal = _br_internal_url()
         try:
@@ -151,7 +154,7 @@ async def upload_for_public_form(token: str, request: Request):
                 lambda: _requests.post(
                     f"{internal}/api/user-files/upload-file/",
                     headers=br_host_headers(Authorization=f"Token {BASEROW_TOKEN}"),
-                    files={"file": (filename, file_bytes, mime_type)},
+                    files={"file": (stored_name(filename), file_bytes, mime_type)},
                     timeout=60,
                 )
             )

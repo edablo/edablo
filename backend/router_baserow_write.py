@@ -360,6 +360,7 @@ def _copy_baserow_file(f):
             print(f"[DUP] file copy skipped ({name}): bad name")
             return None
         import tempfile
+        from .router_files import stored_name   # T2693
         with tempfile.SpooledTemporaryFile(max_size=1024 * 1024) as tmp:
             with _requests.get(
                 f"{internal}/media/user_files/{name}",
@@ -378,7 +379,7 @@ def _copy_baserow_file(f):
             up = _requests.post(
                 f"{internal}/api/user-files/upload-file/",
                 headers=br_host_headers(Authorization=f"Token {BASEROW_TOKEN}"),   # T1486
-                files={"file": (visible, tmp, mime)},
+                files={"file": (stored_name(visible), tmp, mime)},
                 timeout=(10, 600),
             )
         if not up.ok:

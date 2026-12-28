@@ -126,6 +126,17 @@ _EXECUTABLE_CLAIMS = (
 _MIME_RE = re.compile(r"^[a-z0-9][a-z0-9!#$&^_.+-]{0,63}/[a-z0-9][a-z0-9!#$&^_.+-]{0,126}$")
 
 
+# T2693: the storage keeps a file's extension and serves it by it. These are the
+# ones a browser would open as a document of its own.
+_DOCUMENT_EXT = frozenset("html htm shtml xhtml xht svg svgz xml xsl xslt xsd rdf rss atom mht mhtml mathml mml wsdl".split())
+
+
+def stored_name(filename: str) -> str:
+    """The name a file is SENT to the storage under; people keep seeing the name they gave it."""
+    ext = (filename or "").rstrip(". ").rpartition(".")[2].lower()
+    return filename.rstrip(". ") + ".txt" if ext in _DOCUMENT_EXT else filename
+
+
 def _stored_mime(data: bytes, declared: str) -> str:
     """Decide the type an upload is remembered by."""
     head = data[:16]
@@ -240,7 +251,7 @@ class _MultipartStream:
         self._file, self._size = fileobj, size
         self._head = (
             f"--{self.boundary}\r\n"
-            f'Content-Disposition: form-data; name="file"; filename="{_header_quote(filename)}"\r\n'
+            f'Content-Disposition: form-data; name="file"; filename="{_header_quote(stored_name(filename))}"\r\n'
             f"Content-Type: {mime_type}\r\n\r\n"
         ).encode("utf-8")
         self._tail = f"\r\n--{self.boundary}--\r\n".encode("ascii")
@@ -452,6 +463,8 @@ async def store_upload(request, current):
     # editor preview) -- stamp it with the uploader's tenant token so it
     # keeps working once enforcement goes hard.
     _out = resp.json()
+    if stored_name(filename) != filename:
+        _out["original_name"] = filename   # T2693: shown and saved under the name it was sent with
     try:
         _ft.enrich_files(_out, current.get("tenant_id"))
     except Exception:   # the file is stored; only its preview link has no token
