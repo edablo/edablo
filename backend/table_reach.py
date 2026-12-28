@@ -104,25 +104,52 @@ def unrestricted(current):
 _BUTTON_KEYS = ('buttons', 'recordButtons')
 
 
-def _ids_in(obj, out, current=None):
+def _level_chain(chain, parent, out, current):
+    """T2692: the levels of a tree list, top down. A level is reached through a
+    link field of the level above it, so the walk ends at the first one the role
+    may not see -- nothing below it is ever shown."""
+    from .permissions_fields import field_role_blocked_cols
+    for level in chain:
+        if not isinstance(level, dict):
+            continue
+        link = str(level.get('linkFieldId') or '')
+        if link and parent is not None and (link if link.startswith('field_') else 'field_' + link) in \
+                field_role_blocked_cols(parent, gate_roles(current), (current or {}).get('tenant_id')):
+            return
+        _ids_in(level, out, current, parent)
+        parent = level.get('tableId')
+
+
+def _ids_in(obj, out, current=None, host=None):
     """Every table id a widget/layout config names, under the keys the panel
     writes (measured on northwind: tableId, linkRowTableId, filterTableId).
     T2444: with `current`, a button that caller may not press names nothing."""
     if isinstance(obj, dict):
+        shared = obj.get('shared') if isinstance(obj.get('shared'), dict) else {}
+        host = obj.get('tableId') or shared.get('tableId') or host     # whose link fields a tree starts from
         for k, v in obj.items():
-            if current is not None and k in _BUTTON_KEYS and isinstance(v, list):
+            if current is not None and k == 'chain' and isinstance(v, list) and any(
+                    isinstance(x, dict) and x.get('linkFieldId') for x in v):
+                _level_chain(v, host, out, current)
+            elif k == 'userDropdowns' and isinstance(v, list):
+                # T2692: a dropdown offers the values of a link field. The field
+                # itself leads to its table (the one hop, if the role sees it);
+                # the dropdown opens nothing of its own.
+                _ids_in([{n: x for n, x in d.items() if n != 'linkRowTableId'} for d in v
+                         if isinstance(d, dict)], out, current, host)
+            elif current is not None and k in _BUTTON_KEYS and isinstance(v, list):
                 from .permissions import button_pressable   # call time: permissions imports this module
-                _ids_in([b for b in v if button_pressable(b, current)], out, current)
+                _ids_in([b for b in v if button_pressable(b, current)], out, current, host)
             elif k in _TABLE_KEYS:
                 try:
                     out.add(int(v))
                 except (TypeError, ValueError):
                     pass
             elif isinstance(v, (dict, list)):
-                _ids_in(v, out, current)
+                _ids_in(v, out, current, host)
     elif isinstance(obj, list):
         for v in obj:
-            _ids_in(v, out, current)
+            _ids_in(v, out, current, host)
 
 
 def _load(path):
@@ -206,7 +233,13 @@ def _page_id_of(sub):
     u = sub.get('url') or (f"/{sub.get('id')}" if sub.get('id') else '')
     if u.startswith('/panel'):
         u = u[6:] or '/'
-    return u.lstrip('/').replace('/', '-') or 'home'
+    return _clean_page_id(u.lstrip('/').replace('/', '-')) or 'home'
+
+
+def _clean_page_id(page_id):
+    """The characters a page file name keeps (permissions_common._page_path,
+    router_pageconfig._safe_page_id): a gate compares what will be opened."""
+    return ''.join(c for c in str(page_id) if c.isalnum() or c in '-_')
 
 
 def blocked_pages(roles, full):
@@ -282,7 +315,7 @@ def nav_page_blocked(current, page_id, unlinked_blocks=True):
         return False
     full = _sidebar_or_503((current or {}).get('tenant_id'), gate_namespace(current))   # T2147: unreadable -> 503, not "not blocked"; T2232: draft in View-As
     roles = gate_roles(current)
-    pid = str(page_id)
+    pid = _clean_page_id(page_id) or str(page_id)
     if pid in blocked_pages(roles, full):
         return True
     if unlinked_blocks and pid not in set(menu_page_ids(full)):
@@ -325,10 +358,30 @@ def _layout_tables(env, host, current, out):
         if not isinstance(lay, dict):
             continue
         for zone in (lay.get('headerWidgets'), lay.get('widgets')):
-            _ids_in(zone, out, current)
+            _ids_in(_shown_on_card(zone, host, current), out, current, host)
         for s in lay.get('sections') or []:
-            if isinstance(s, dict):
-                _ids_in(s.get('body'), out, current)
+            body = s.get('body') if isinstance(s, dict) else None
+            if isinstance(body, dict) and 'widgets' in body:
+                body = dict(body, widgets=_shown_on_card(body['widgets'], host, current))
+            _ids_in(body, out, current, host)
+
+
+def _shown_on_card(zone, host, current):
+    """T2692: `zone` without the widgets built on a field of `host` that is hidden
+    from the role -- the card does not show them (card_scope asks the same)."""
+    from .permissions_fields import field_role_blocked_cols
+    pairs = list(zone.items()) if isinstance(zone, dict) else list(enumerate(zone or []))
+    fields = {}
+    for key, w in pairs:
+        cfg = w.get('config') if isinstance(w, dict) else None
+        fid = str((cfg or {}).get('fieldId') or '') if isinstance(cfg, dict) else ''
+        if fid:
+            fields[key] = fid if fid.startswith('field_') else 'field_' + fid
+    if not fields:
+        return zone
+    blocked = field_role_blocked_cols(host, gate_roles(current), (current or {}).get('tenant_id'))
+    kept = [(k, w) for k, w in pairs if fields.get(k) not in blocked]
+    return dict(kept) if isinstance(zone, dict) else [w for _k, w in kept]
 
 
 def _link_hop(base, roles, tenant_id):

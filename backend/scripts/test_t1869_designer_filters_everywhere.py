@@ -132,6 +132,7 @@ print('\n[4] link_dim_filter_sql / link_target_filter_sql honour exempt')
 _saved = (ldf._blocked_cols, ldf.field_catalog, ldf._build_where_from_br_filters)
 _saved2 = (ldf.require_table_in_tenant, ldf.row_scope_where)
 ldf.require_table_in_tenant, ldf.row_scope_where = (lambda *a: 1), (lambda *a, **k: ('', []))
+ldf._outside_reach = lambda *a: False   # T2692: test_t2692_reach.py
 ldf._blocked_cols = lambda current, tid: {'field_8617'}
 ldf.field_catalog = lambda cur, tid: [(8617, 'Czy wyswietlac w urlopach', 'booleanfield')]
 ldf._build_where_from_br_filters = lambda cur, tid, frag, rows, tenant: (' AND t."field_8617" = TRUE', [])

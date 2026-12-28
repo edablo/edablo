@@ -38,6 +38,7 @@ from backend import router_links as rl                  # noqa: E402
 rl.require_table_reachable = lambda *a, **k: None
 # T2444: the same for the workspace gate and the row boundary (test_permission_core_closed.py).
 ldf.require_table_in_tenant, ldf.row_scope_where = (lambda *a: 1), (lambda *a, **k: ("", []))
+ldf._outside_reach = lambda *a: False   # T2692: test_t2692_reach.py
 
 FAILED = []
 

@@ -163,7 +163,7 @@ def _build_where_from_view_filters(cur, current, related_tid: int, view_id: int,
     if not tree:
         return ("", [])
     return link_target_filter_sql(cur, current, related_tid, json.dumps(tree),
-                                  "id", tenant_id, what="link limit view")
+                                  "id", tenant_id, what="link limit view", stored=True)
 
 
 def _refuse_foreign_ctx(current, table_id, values):

@@ -120,7 +120,12 @@ def is_picker(current):
 
 def picker_names_only(current, tid):
     """True when a link picker serves this caller the table's rows BY NAME ONLY:
-    the boundary is on and no page list of the role shows the table."""
+    the boundary is on and no page list of the role shows the table, or (T2692,
+    switch on or off) nothing on the role's pages leads to the table at all."""
+    from .table_reach import reachable_tables
+    reach = reachable_tables(current)
+    if reach is not None and int(tid) not in reach:
+        return True
     return panel_boundary(current, tid)[0] in ("cards", "none")
 
 

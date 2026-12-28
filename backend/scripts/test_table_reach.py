@@ -228,7 +228,7 @@ from backend import table_reach as _tr_mod   # noqa: E402
 _hdr = {'filterTableId': 10, 'userDropdowns': [{'id': 'd', 'fieldId': 'field_1', 'linkRowTableId': 20,
         'alsoTables': [{'table': '77', 'fieldId': 'field_9'}]}]}
 _got = set(); _tr_mod._ids_in(_hdr, _got)
-ok('T2168: alsoTables adds no table to the reach (10 and 20 only)', _got == {10, 20}, _got)
+ok('T2168/T2692: neither the dropdown nor alsoTables adds a table to the reach (10 only)', _got == {10}, _got)
 _got = set(); _tr_mod._ids_in({'alsoTables': [{'tableId': '77'}]}, _got)
 ok('T2168 control: the refused spelling `tableId` would have counted', _got == {77}, _got)
 

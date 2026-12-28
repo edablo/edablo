@@ -44,6 +44,7 @@ from .table_reach import require_table_reachable   # T2428 p3
 from .permissions import (ai_suggest_enabled_for_request,
                           blocked_cols_for_request)
 from .router_links import link_candidate_scope, _TEXT_FIELD_MODELS
+from .widget_scope import picker_names_only
 from .row_access import require_row_access   # T2371
 from .row_scope import row_scope_id_clause   # T1744
 from .schema_lookup import field_catalog   # T1486
@@ -263,6 +264,8 @@ def article_suggest(req: ArticleSuggestReq, current=Depends(get_current_user)):
         text_fids = [fid for fid, _n, model in field_catalog(cur, related_tid)
                      if model in _TEXT_FIELD_MODELS and fid != label_fid
                      and "field_%d" % fid not in blocked_rel]
+        if picker_names_only(current, related_tid):   # T2692: as the picker does
+            text_fids = []
         cols = ", ".join(['"field_%d"' % label_fid]
                          + ['"field_%d"' % x for x in text_fids])
         excl_sql, excl_params = "", []

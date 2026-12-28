@@ -136,8 +136,15 @@ def link_dim_filter_sql(cur, current, ltid, filter_str, talias, tenant_id,
                                   tenant_id, what=what, exempt=exempt)
 
 
+def _outside_reach(current, ltid):
+    """True when nothing on the caller's pages leads to table `ltid`."""
+    from .table_reach import reachable_tables
+    reach = reachable_tables(current)
+    return reach is not None and int(ltid) not in reach
+
+
 def link_target_filter_sql(cur, current, ltid, filter_str, id_expr, tenant_id,
-                           what="dimension", exempt=None):
+                           what="dimension", exempt=None, stored=False):
     """The same conditions, applied to ANY expression holding a linked row id.
 
     T1157: a grouping dimension is not the only place a link filter belongs. The
@@ -155,6 +162,10 @@ def link_target_filter_sql(cur, current, ltid, filter_str, id_expr, tenant_id,
     T2444: the linked table's ROW BOUNDARY is part of the answer, with or without
     a filter. A chart grouped by customer used to name customers the role may not
     see, and a level count used to count them.
+
+    T2692: on a table the caller cannot reach, only the conditions the designer
+    stored on the widget (`exempt`) are answered. `stored=True` says the whole
+    tree was read by the server from the workspace's own settings.
     """
     frag = str(filter_str or "")
     if ltid is None:
@@ -165,6 +176,9 @@ def link_target_filter_sql(cur, current, ltid, filter_str, id_expr, tenant_id,
     lfields = field_catalog(cur, ltid)   # T1347
     if blocked_token_hits(frag, _blocked_cols(current, ltid), exempt, lfields):   # T1869
         raise HTTPException(status_code=403, detail="No access to this field")
+    if frag and not stored and _outside_reach(current, ltid) and blocked_token_hits(
+            frag, {"field_%d" % f[0] for f in lfields}, exempt, lfields):
+        raise HTTPException(status_code=403, detail="This table is not available for your role")
     sql, params = _build_where_from_br_filters(
         cur, ltid, settle_me(cur, ltid, frag, current, lfields), lfields, tenant_id) if frag else ("", [])   # T1744, T2667
     rows_sql, rows_params = row_scope_where(cur, ltid, current, lfields)
