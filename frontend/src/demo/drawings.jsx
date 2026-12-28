@@ -60,6 +60,21 @@ const DRAWINGS = {
       <path stroke={accent} d="M32 20h5M32 25h5M32 30h5" />
     </>
   ),
+  warehouse: (accent) => (
+    <>
+      <path d="M7 8v33M41 8v33M7 23h34M7 38h34" />
+      <path d="M12 13h9v10h-9zM26 28h10v10H26z" />
+      <path stroke={accent} d="M27 14v9M30 14v9M34 14v9M37 14v9" />
+      <path d="M12 30h9v8h-9z" />
+    </>
+  ),
+  construction: (accent) => (
+    <>
+      <path d="M8 41V22l16-12 16 12v19z" />
+      <path d="M19 41V29h10v12" />
+      <path stroke={accent} d="M4 41h40M4 34h9M35 34h9M4 27h6M38 27h6M4 41V21M44 41V21" />
+    </>
+  ),
   kitchen: (accent) => (
     <>
       <path d="M9 20h30v15a5 5 0 0 1-5 5H14a5 5 0 0 1-5-5z" />

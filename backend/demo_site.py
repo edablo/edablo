@@ -22,6 +22,7 @@ The person behind "@me" is made up.
 /api/templates/preview is NOT opened to visitors and is not used by the page.
 """
 import datetime
+import base64
 import html
 import json
 import os
@@ -30,6 +31,7 @@ import shutil
 import tempfile
 
 from . import app_templates
+from . import template_compute
 from . import template_files
 from .atomic_json import write_json_atomic
 
@@ -49,6 +51,9 @@ DEMOS = (
     {'id': 'kitchen', 'template': 'kitchen', 'ready': True, 'dateShift': 'weeks', 'drawing': 'kitchen'},
     {'id': 'production', 'template': 'production', 'ready': True, 'dateShift': 'weeks', 'drawing': 'production'},
     {'id': 'service', 'template': 'service', 'ready': True, 'dateShift': 'weeks', 'drawing': 'service'},
+    # open every day
+    {'id': 'warehouse', 'template': 'warehouse', 'ready': False, 'beta': True, 'dateShift': 'days', 'drawing': 'warehouse'},
+    {'id': 'construction', 'template': 'construction', 'ready': False, 'beta': True, 'dateShift': 'days', 'drawing': 'construction'},
 )
 
 # The made-up person the widgets see as "me".
@@ -143,9 +148,60 @@ def look_of(tpl):
     return out if out.get('globalColor') else None
 
 
+_BAR = re.compile(r'<rect x="([\d.]+)mm" y="([\d.]+)mm" width="([\d.]+)mm" height="([\d.]+)mm"')
+_SIZE = re.compile(r'<svg[^>]* width="([\d.]+)mm" height="([\d.]+)mm"')
+
+
+def _small(uri):
+    """The same bars as one path: a tenth of the size. A drawing of another build stays as it is."""
+    svg = base64.b64decode(uri.partition(',')[2]).decode('utf-8', 'replace')
+    size, bars = _SIZE.search(svg), _BAR.findall(svg)
+    if not size or not bars:
+        return uri
+    n = [[f'{float(v):g}' for v in bar] for bar in bars]
+    wide, high = (f'{float(v):g}' for v in size.groups())
+    out = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{wide}mm" height="{high}mm" viewBox="0 0 {wide} {high}"><path fill="#fff" d="M0 0h{wide}v{high}H0z"/>'
+           f'<path d="{"".join(f"M{x} {y}h{w}v{h}h-{w}z" for x, y, w, h in n)}"/></svg>')
+    return 'data:image/svg+xml;base64,' + base64.b64encode(out.encode()).decode()
+
+
+def drawn_codes(data):
+    """{kind: {text: picture}} for every column a page draws as a barcode (T2663). The panel's server
+    draws them on request; the demo page has none, so the same drawings travel with its data."""
+    wanted = {}
+    for _path, node in _walk(data.get('pages')):
+        if not isinstance(node, dict) or not isinstance(node.get('shared'), dict):
+            continue
+        table = next((t for t in data['tables'] if str(t['id']) == str(node['shared'].get('tableId'))), None)
+        for view in node.get('views') or [] if table else []:
+            for fid, col in ((view.get('typeConfig') or {}).get('columns') or {}).items():
+                title = next((f['title'] for f in table['fields'] if f['id'] == fid), None) if col.get('codeAs') else None
+                if title:
+                    wanted.setdefault(col['codeAs'], {}).update({str(r[title]): '' for r in table['rows'] if r.get(title)})
+    out = {}
+    for kind, texts in wanted.items():
+        from .code_render import code_batch          # the drawing libraries, only for a demo with barcodes
+        out[kind] = {c['id']: _small(c['uri']) for c in code_batch([{'id': t, 'text': t} for t in texts], kind=kind) if c.get('uri')}
+    return out
+
+
+def preview_compute(tpl, data, lang='en'):
+    """What works out the computed cells of preview()'s rows again after a change (the public demo)."""
+    ids = app_templates.preview_ids(tpl, lang)
+    titles = {(t['key'], f['id']): f['title'] for t in data['tables'] for f in t['fields']}
+
+    def id_of(tk):
+        return str(ids.tables[tk])
+
+    def title_of(tk, fk):
+        return titles[tk, f'field_{ids.fields[(tk, fk)]}']
+    return {'steps': template_compute.steps(ids.index, id_of, title_of, lambda o: app_templates.tr(o['label'], lang)), 'pairs': template_compute.link_pairs(ids.index, id_of, title_of)}
+
+
 def build_demo(entry, lang, today):
     tpl = app_templates.load_app_template(entry['template'])
     data = _to_example(app_templates.preview(tpl, lang=lang, today=today, me=ME), entry['id'])
+    data['compute'] = preview_compute(tpl, data, lang)      # T2663
     data['id'] = entry['id']
     _open_lists(data.get('pages'))
     data['builtOn'] = today.isoformat()
@@ -155,6 +211,9 @@ def build_demo(entry, lang, today):
     data['dateShift'] = entry.get('dateShift') or 'days'
     data['me'] = dict(ME)
     data['look'] = look_of(tpl)
+    codes = drawn_codes(data)
+    if codes:
+        data['codes'] = codes
     check_public(data)
     return data
 
