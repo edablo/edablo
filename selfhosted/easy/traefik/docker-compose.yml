@@ -6,8 +6,6 @@
 # does not open it: edablo has its own certificate. Other apps next to it (n8n) keep their
 # addresses. It needs Traefik's Docker provider and an entrypoint named websecure on 443.
 #
-# Written by backend/scripts/test_easy_compose.py --write from the file one folder up.
-#
 # It needs no .env and no other file. Give it to anything that runs a compose file (the
 # Docker page of a server provider's control panel, Portainer, or `docker compose up -d`),
 # then open the address of the server in a browser: a page asks for the name of your

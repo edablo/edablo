@@ -69,8 +69,6 @@ TRAEFIK = [
 # does not open it: edablo has its own certificate. Other apps next to it (n8n) keep their
 # addresses. It needs Traefik's Docker provider and an entrypoint named websecure on 443.
 #
-# Written by backend/scripts/test_easy_compose.py --write from the file one folder up.
-#
 """),
     ("""#       EDABLO_TLS         external = another proxy in front ends HTTPS; this one serves
 #                          plain HTTP on EDABLO_HTTP_PORT to it. Needs EDABLO_ADDRESS.
