@@ -22,7 +22,7 @@ from .tenant_manager import tenant_app_ids
 from . import snapshot_manager as sm
 from . import audit, recovery_trash as _rt, undo_progress as _up   # T2634, T2459
 from .observability.swallow import swallow
-from .recovery_common import (_conn, _ensure_registry, _owned_schema, _actor, _ROW_LIMIT,
+from .recovery_common import (_conn, _ensure_registry, _owned_schema, _actor, _ROW_LIMIT, COPY_GONE,
                               _sync_id_sequence, _tables_changed)
 
 # --------------------------------------------------------------------------- #
@@ -43,7 +43,7 @@ def _sandbox_write_target(cur, tenant_id, snap_schema, table_id):
     sandbox owned by this tenant, the table must belong to the tenant on LIVE
     and physically exist in the sandbox. Returns the safe table name."""
     if not _owned_schema(cur, tenant_id, snap_schema):
-        raise ValueError("Recovery sandbox not found")
+        raise ValueError(COPY_GONE)
     require_table_in_tenant(int(table_id), tenant_id)
     table = _sid.tbl(int(table_id))
     if not _sandbox_has_table(cur, snap_schema, table):
@@ -217,7 +217,7 @@ def diff_table(tenant_id, snap_schema, table_id):
         with conn, conn.cursor() as cur:
             _ensure_registry(cur)
             if not _owned_schema(cur, tenant_id, snap_schema):
-                raise ValueError("Recovery sandbox not found")
+                raise ValueError(COPY_GONE)
             require_table_in_tenant(table_id, tenant_id)
             table = _sid.tbl(table_id)
             if not _sandbox_has_table(cur, snap_schema, table):
@@ -303,7 +303,7 @@ def restore_rows(tenant_id, snap_schema, table_id, row_ids, current):
         with cc, cc.cursor() as cur:
             _ensure_registry(cur)
             if not _owned_schema(cur, tenant_id, snap_schema):
-                raise ValueError("Recovery sandbox not found")
+                raise ValueError(COPY_GONE)
     finally:
         cc.close()
     require_table_in_tenant(table_id, tenant_id)  # raises 404 if not the tenant's live table
@@ -397,7 +397,7 @@ def restore_table(tenant_id, snap_schema, table_id, current):
         with cc, cc.cursor() as cur:
             _ensure_registry(cur)
             if not _owned_schema(cur, tenant_id, snap_schema):
-                raise ValueError("Recovery sandbox not found")
+                raise ValueError(COPY_GONE)
             require_table_in_tenant(table_id, tenant_id)
             table = _sid.tbl(table_id)
             if not _sandbox_has_table(cur, snap_schema, table):
@@ -590,7 +590,7 @@ def restore_tenant(tenant_id, snap_schema, confirm, current):
         with cc, cc.cursor() as cur:
             _ensure_registry(cur)
             if not _owned_schema(cur, tenant_id, snap_schema):
-                raise ValueError("Recovery sandbox not found")
+                raise ValueError(COPY_GONE)
             snap_tables = _schema_tenant_tables(cur, snap_schema, tenant_id)
     finally:
         cc.close()

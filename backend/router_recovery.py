@@ -25,11 +25,13 @@
 # These endpoints always run against LIVE (main.py middleware bypasses
 # /api/recovery), and address the sandbox schema explicitly by name.
 import logging
+from contextlib import contextmanager
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
 
 from .deps import get_current_user
+from .pg import PgError
 from .permissions_common import require_owner as _require_owner   # T1347: shared owner gate
 from . import recovery_manager as rm
 from . import recovery_selfhosted as rs
@@ -91,6 +93,24 @@ class RestoreSchemaRequest(BaseModel):
     # with the company name typed; both judged on the server.
     with_data: bool = False
     confirm_name: str = ""
+
+
+# T2659 (GlitchTip 479): a copy can be closed WHILE it is read -- by its owner in another
+# window, or by the clean-up of old copies. The ownership check passes, then the schema is
+# gone under the query: undefined table, missing schema, or a relation dropped mid-read.
+_GONE_CODES = ("42P01", "3F000", "XX000")
+
+
+@contextmanager
+def _open_copy(tenant_id, snap_schema):
+    """404 when the copy vanished under the call. Any other database error stays what it
+    is: a missing table in a copy that is still open is OUR defect and must be reported."""
+    try:
+        yield
+    except PgError as e:
+        if getattr(e, "pgcode", None) in _GONE_CODES and not rm.copy_is_open(tenant_id, snap_schema):
+            raise HTTPException(status_code=404, detail=rm.COPY_GONE) from e
+        raise
 
 
 def _busy(e):
@@ -173,7 +193,7 @@ def discard(req: DiscardRequest, current=Depends(get_current_user)):
     except ValueError as e:
         raise HTTPException(status_code=409, detail=str(e))
     if not ok:
-        raise HTTPException(status_code=404, detail="Recovery sandbox not found")
+        raise HTTPException(status_code=404, detail=rm.COPY_GONE)
     return {"ok": True}
 
 
@@ -181,7 +201,8 @@ def discard(req: DiscardRequest, current=Depends(get_current_user)):
 def tables(schema: str = Query(...), current=Depends(get_current_user)):
     _require_owner(current)
     try:
-        return {"list": rm.recovery_tables(current["tenant_id"], schema)}
+        with _open_copy(current["tenant_id"], schema):
+            return {"list": rm.recovery_tables(current["tenant_id"], schema)}
     except ValueError as e:
         raise HTTPException(status_code=404, detail=str(e))
 
@@ -193,8 +214,9 @@ def rows(schema: str = Query(...), table_id: int = Query(...),
          current=Depends(get_current_user)):
     _require_owner(current)
     try:
-        return rm.recovery_rows(current["tenant_id"], schema, table_id, limit, offset,
-                                only=only or None)
+        with _open_copy(current["tenant_id"], schema):
+            return rm.recovery_rows(current["tenant_id"], schema, table_id, limit, offset,
+                                    only=only or None)
     except ValueError as e:
         raise HTTPException(status_code=404, detail=str(e))
 
@@ -204,7 +226,8 @@ def diff(schema: str = Query(...), table_id: int = Query(...),
          current=Depends(get_current_user)):
     _require_owner(current)
     try:
-        return rm.diff_table(current["tenant_id"], schema, table_id)
+        with _open_copy(current["tenant_id"], schema):
+            return rm.diff_table(current["tenant_id"], schema, table_id)
     except ValueError as e:
         raise HTTPException(status_code=404, detail=str(e))
 
@@ -213,7 +236,7 @@ def diff(schema: str = Query(...), table_id: int = Query(...),
 def restore_rows(req: RestoreRowsRequest, current=Depends(get_current_user)):
     _require_owner(current)
     try:
-        with restore_lock(current["tenant_id"]):
+        with restore_lock(current["tenant_id"]), _open_copy(current["tenant_id"], req.snap_schema):
             return rm.restore_rows(current["tenant_id"], req.snap_schema, req.table_id,
                                    req.row_ids, current)
     except RestoreBusy as e:
@@ -226,7 +249,7 @@ def restore_rows(req: RestoreRowsRequest, current=Depends(get_current_user)):
 def restore_table(req: RestoreTableRequest, current=Depends(get_current_user)):
     _require_owner(current)
     try:
-        with restore_lock(current["tenant_id"]):
+        with restore_lock(current["tenant_id"]), _open_copy(current["tenant_id"], req.snap_schema):
             return rm.restore_table(current["tenant_id"], req.snap_schema, req.table_id, current)
     except RestoreBusy as e:
         raise _busy(e)
@@ -243,7 +266,7 @@ def restore_tenant(req: RestoreTenantRequest, current=Depends(get_current_user))
         raise HTTPException(status_code=403, detail=(
             "Not while viewing as another role" if why == "view_as" else "Owner only"))
     try:
-        with restore_lock(current["tenant_id"]):
+        with restore_lock(current["tenant_id"]), _open_copy(current["tenant_id"], req.snap_schema):
             return rm.restore_tenant(current["tenant_id"], req.snap_schema, req.confirm, current)
     except RestoreBusy as e:
         raise _busy(e)

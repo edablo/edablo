@@ -39,7 +39,7 @@ from .observability.swallow import swallow
 # that never asked for the split. Marked accordingly for the dead-import gate.
 from .recovery_common import (                                    # noqa: F401
     _conn, _safe_tenant, _actor, _ensure_registry, _owned_schema, _safe_val,
-    _ROW_LIMIT, _BACKUP_BASE, _SCRIPT,
+    _ROW_LIMIT, _BACKUP_BASE, _SCRIPT, COPY_GONE,
 )
 from . import recovery_pitr as _pitr
 from . import privileged as _priv, recovery_trash as _rt   # _rt: T2634
@@ -512,6 +512,20 @@ def discard(tenant_id, snap_schema):
 
 
 
+def copy_is_open(tenant_id, snap_schema):
+    """T2659: is the copy still ready AND still there? Asked on a fresh connection, after
+    a read of it failed."""
+    conn = _conn()
+    try:
+        with conn, conn.cursor() as cur:
+            if not _owned_schema(cur, tenant_id, snap_schema):
+                return False
+            cur.execute("SELECT 1 FROM information_schema.schemata WHERE schema_name=%s", (snap_schema,))
+            return cur.fetchone() is not None
+    finally:
+        conn.close()
+
+
 def recovery_tables(tenant_id, snap_schema):
     """Tenant data tables present in the sandbox (id, name, row count)."""
     conn = _conn()
@@ -519,7 +533,7 @@ def recovery_tables(tenant_id, snap_schema):
         with conn, conn.cursor() as cur:
             _ensure_registry(cur)
             if not _owned_schema(cur, tenant_id, snap_schema):
-                raise ValueError("Recovery sandbox not found")
+                raise ValueError(COPY_GONE)
             app_ids = tenant_app_ids(tenant_id)
             if not app_ids:
                 return []
@@ -564,7 +578,7 @@ def recovery_rows(tenant_id, snap_schema, table_id, limit=200, offset=0, only=No
         with conn, conn.cursor() as cur:
             _ensure_registry(cur)
             if not _owned_schema(cur, tenant_id, snap_schema):
-                raise ValueError("Recovery sandbox not found")
+                raise ValueError(COPY_GONE)
             require_table_in_tenant(table_id, tenant_id)
             table = _sid.tbl(table_id)
             cur.execute(

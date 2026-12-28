@@ -24,6 +24,9 @@ _SCRIPT = os.path.join(os.path.dirname(__file__), "scripts", "recovery_open.sh")
 
 _ROW_LIMIT = 500
 
+# T2659: the one sentence for a copy that was closed, is still opening, or never was.
+COPY_GONE = "This copy is closed or not ready. Open the recovery point again."
+
 def _conn():
     """Direct connection that never inherits a snapshot search_path (admin/DDL)."""
     return pg_connect(_apply_snapshot=False, connect_timeout=10)
