@@ -17,7 +17,7 @@ from .baserow_client import br_host_headers   # T1347
 # T83-S5: operator_login + the operator-only registry helpers (list_all_tenants,
 # set_max_databases) left with the /operator/* endpoints. Both helpers still exist
 # in tenant_manager and are used by the Customers tab (router_customers).
-from .attempt_guard import SIGN_IN_ACCOUNT, SIGN_IN_IP, TOO_MANY, client_ip   # T1424
+from .attempt_guard import SIGN_IN_ACCOUNT, SIGN_IN_IP, TOO_MANY, account_key, client_ip   # T1424
 from . import security_alerts   # T2286
 from .tenant_auth import tenant_login
 from .tenant_paths import DEFAULT_TENANT
@@ -27,7 +27,7 @@ from .observability.swallow import swallow
 
 router = APIRouter()
 from .session_cookie import (  # noqa: F401  -- COOKIE re-exported: imported from here by other modules
-    COOKIE, OLD_COOKIE, set_session_cookie, clear_session_cookie, session_max_age,
+    COOKIE, OLD_COOKIE, set_session_cookie, clear_session_cookie, session_max_age, set_device_cookie,
 )
 
 
@@ -251,13 +251,15 @@ def login(request: Request, username: str = Form(""), password: str = Form(""),
     # Keyed on the username as typed, whether or not it exists -- an account that
     # only locks when it is real would answer "does this address have an account
     # here?" for anyone willing to knock five times.
-    acct_key = "%s:%s" % (host_tenant, username.lower())
-    # T2386: the public demo login's password is printed on this very page, so a
-    # per-ACCOUNT brake protects nothing there and lets one visitor lock out all
-    # of them. The per-address brake above still applies.
+    acct_key = account_key(request, host_tenant, username)   # T2691
+    # T2386: the demo login's password is printed on this page, so a per-ACCOUNT brake
+    # protects nothing and lets one visitor lock out all; the address brake applies.
     from . import public_demo
     if public_demo.is_demo_login(host_tenant, username):
         acct_key = "demo:%s:%s" % (host_tenant, client_ip(request))
+        if not public_demo.take_sign_in(ip_key):   # T2691: so many per address,
+            return _too_many(600)
+        remember = False                           # and never a long session
     wait = SIGN_IN_ACCOUNT.retry_after(acct_key)
     if wait:
         security_alerts.sign_in_failed(host_tenant, username, ip_key, refused=True)   # T2286
@@ -289,9 +291,8 @@ def login(request: Request, username: str = Form(""), password: str = Form(""),
         _sign_in_passed(ip_key, acct_key)      # the password WAS right
         return JSONResponse({"requires_password_reset": True, "email": username})
     if error == "totp_required":
-        # T33: password verified, but the account has a second factor. Mint a
-        # short-lived single-use challenge instead of a session; the client
-        # exchanges it (plus a TOTP / recovery code) at POST /api/auth/login/2fa.
+        # T33: password right, second factor due: a short-lived single-use challenge,
+        # exchanged with a TOTP / recovery code at POST /api/auth/login/2fa.
         from . import twofa
         challenge = twofa.new_challenge(username, tenant_id, remember)
         # Neither passed nor failed: the password was right but the sign-in is
@@ -300,18 +301,16 @@ def login(request: Request, username: str = Form(""), password: str = Form(""),
         return JSONResponse({"requires_2fa": True, "challenge": challenge})
     if error or not token:
         _sign_in_failed(ip_key, acct_key)
-        # ⚠ ZAPISUJEMY LOGIN, KTORY PODANO, a nie „uzytkownika" -- przy nieudanej
-        # probie konto moze nie istniec, i to tez jest informacja: seria porazek na
-        # nieistniejacy login wyglada inaczej niz seria na prawdziwy.
+        # ⚠ ZAPISUJEMY LOGIN, KTORY PODANO: konto moze nie istniec, a seria porazek
+        # na nieistniejacy login wyglada inaczej niz na prawdziwy.
         log_auth("auth.login_failed", username, host_tenant, ip=ip_key)
         security_alerts.sign_in_failed(host_tenant, username, ip_key)   # T2286
         return JSONResponse({"error": "Invalid username or password"}, status_code=401)
 
     # best-effort: stamp last login time + client IP (behind nginx → X-Forwarded-For)
     try:
-        # T1424: the same trustworthy hop the guards key on. This used to read
-        # the FIRST X-Forwarded-For entry, i.e. whatever the caller sent, so the
-        # address in the audit trail was the signer-in's to choose.
+        # T1424: the same trustworthy hop the guards key on, never the FIRST
+        # X-Forwarded-For entry, which is whatever the caller sent.
         from .tenant_manager import record_login
         record_login(username, ip_key, tenant_id=tenant_id)
     except Exception:
@@ -321,6 +320,7 @@ def login(request: Request, username: str = Form(""), password: str = Form(""),
     log_auth("auth.login", username, tenant_id, ip=ip_key, remember=bool(remember))
     response = JSONResponse({"ok": True, "tenant_id": tenant_id})
     set_session_cookie(response, token, remember=remember, request=request)
+    set_device_cookie(response, request, tenant_id, username)   # T2691
     return response
 
 
@@ -486,6 +486,7 @@ def invite_accept(token: str, req: InvitePasswordRequest, request: Request):
 
     response = JSONResponse({"ok": True, "tenant_id": tenant_id})
     set_session_cookie(response, sess_token, request=request)
+    set_device_cookie(response, request, tenant_id, email)
     return response
 
 

@@ -38,6 +38,7 @@ import os
 from fastapi import HTTPException
 
 from . import tenant_paths as tp
+from .limits import RateLimiter   # T2691
 
 FILE = "PUBLIC_DEMO.json"
 UPLOAD_MAX_MB = 5
@@ -74,6 +75,14 @@ def _unreadable(tenant_id):
 
 def is_public(tenant_id):
     return config(tenant_id) is not None or _unreadable(tenant_id)
+
+
+# T2691: sign-ins to the shared demo login from one address in ten minutes.
+_SIGN_INS = RateLimiter("demo sign-in", 60, 600)
+
+
+def take_sign_in(address):
+    return _SIGN_INS.take(address) >= 0
 
 
 def is_demo_login(tenant_id, login):

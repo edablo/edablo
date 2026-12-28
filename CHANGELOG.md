@@ -7,6 +7,37 @@ something when updating, MINOR adds features, PATCH fixes things.
 
 ## [Unreleased]
 
+### Added
+
+- **A quick action on a card can write down the day too**: next to **Set a value** choose a date field under **Also write
+  today into**. One press then changes the status and the date, and **Undo** takes both back.
+
+### Fixed
+
+- **Sign-in**: changes are accepted only from your workspace's own pages. A program that sends the session cookie
+  from another address has to use an API token instead.
+- **Recovery**: values edited in a restored copy are checked like other edits.
+- **Uploaded files**: web page, SVG and XML files are stored as plain files; their name and download are unchanged.
+- **Public demo**: sign-ins from one address are paced, and a demo session is always a short one.
+- **Password fields** show only whether a value is set, in lists, on records and in exports.
+- **Route map**: a tooltip shows a record's text exactly as it is written.
+- **Sign-in**: a browser that has signed in to an account before has its own attempt count. The two-factor code step
+  waits after many wrong codes in a row. With `EDABLO_TLS=external` each visitor is counted by their own address.
+- **Settings and AI proposals**: a table or record number that is not a number is refused.
+- **Buttons**: a page and a record card send a person who does not design only what the screen needs about them.
+- **Public forms have size limits for one answer and for the files a link takes in one day**, far above ordinary use.
+  A link that updates matching records answers a refused change with one general sentence.
+- **The ready templates: a person who may add a record can now save the form.** The crew in **Construction and
+  installation**, the technician in **Service and repairs** and the studio in **Agency and projects** could open a form
+  and not fill in a required field. A project or a site added by somebody who does not see the hourly cost gets the usual
+  one, and buttons in lists write down the day, as those on the card do. Workspaces installed earlier stay as they are.
+- **What a role can open follows what its pages show** more closely: filter dropdowns, lists on record cards, levels of
+  a tree list and the link picker. For a linked table no page leads to, the picker searches record names only.
+- **Fields and sections hidden from a role stay hidden** in the settings of a form, in the label of a link and in the
+  answer of a timeline move.
+- **A row rule that names a person or an option that no longer exists shows no rows** to the role, until the owner
+  corrects the rule.
+
 ## [1.3.0] - 2026-12-28
 
 ### Added

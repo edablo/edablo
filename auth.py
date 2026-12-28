@@ -270,6 +270,19 @@ def _load():
     # zostaje, kolejny zapis odbuduje plik.
 
 
+def _noted_at(key, stored, now):
+    """The time written on the note of an ended session (T2691). A note is dropped
+    _REVOKED_KEEP_S after it, so it is dated back until it ends an hour after the session
+    itself would have. A key with no entry keeps the full time."""
+    names = [key] if str(key).startswith(SESSION_KEY_PREFIX) else [key, session_key(key)]
+    sess = next((d[n] for d in (stored or {}, SESSIONS) for n in names if n in d), None)
+    try:
+        ends = float(sess["created"]) + float(sess.get("ttl", SESSION_TTL_DEFAULT))
+    except (TypeError, KeyError, ValueError):
+        return now
+    return min(now, ends + 3600 - _REVOKED_KEEP_S)
+
+
 def _save(removed=None, mutate=None):
     """Zapisuje sesje. Plik moze byc wspoldzielony, wiec zapis SCALA: tokeny tego
     procesu wygrywaja, cudze przezywaja. Kasowanie trzeba NAZWAC (`removed`) —
@@ -298,11 +311,12 @@ def _save(removed=None, mutate=None):
         try:
             with _locked():
                 revoked = _read_revoked()
+                stored = _read_file()
                 if drop:
                     now = time.time()
                     for k in drop:
-                        revoked[k] = now
-                merged = _merge_newer(_read_file(), SESSIONS, revoked)
+                        revoked[k] = _noted_at(k, stored, now)
+                merged = _merge_newer(stored, SESSIONS, revoked)
                 if mutate is not None and not mutate(merged) and not drop:
                     return
                 if _WRITE_HASHED:
