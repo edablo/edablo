@@ -22,6 +22,7 @@ import re
 import zipfile
 
 from .copy_automations import _FILE as AUTOMATION_FILE
+from .conditional_rollup import normalize as normalize_rollups
 from .copy_package import FORMAT, CopyError
 
 MAX_ENTRY = 64 * 1024 * 1024            # one settings or page file
@@ -652,7 +653,10 @@ class Importer:
             if table not in self.ids.tables:
                 continue                          # the table was deleted before the copy was made
             lost = set()
-            doc = self.ids.rewrite(self.pkg.json(n), lost)
+            doc = self.pkg.json(n)
+            if kind == "conditional_rollups":
+                doc = self._known_rollups(doc, lost)
+            doc = self.ids.rewrite(doc, lost)
             if isinstance(doc, dict):
                 doc.pop("_rev", None)
             self._write(self._path(*([ns] if ns else []), kind, "%d%s.json" % (self.ids.tables[table], rest)), doc)
@@ -661,6 +665,29 @@ class Importer:
                 field_roles_changed(getattr(self.ops, "tenant", None), self.ids.tables[table], {},
                                     doc.get("fields"), getattr(self.ops, "login", None))
             self._lost(lost, "%s (%s)" % (names[table], kind.replace("_", " ")))
+
+    def _known_rollups(self, doc, lost):
+        """T2675: the entries of a rollup file whose fields all came with the copy. The
+        others are left out and their fields are in the report."""
+        doc = normalize_rollups(doc)
+        kept = []
+        for r in doc["rollups"]:
+            if r["kind"] == "count":
+                r["targetFieldId"] = None          # a count shows no field
+            keys = [r["fieldId"], r["linkFieldId"], r["targetFieldId"], *(k.get("fieldId") for k in r.get("sort") or [])]
+            todo = [r["filter"]]
+            while todo:
+                for c in todo.pop()["conditions"]:
+                    if c.get("type") == "group":
+                        todo.append(c)
+                    else:
+                        keys.append(c["field"])
+            gone = {int(k[6:]) for k in keys if k} - set(self.ids.fields)
+            if gone:
+                lost.update(("field", f) for f in gone)
+            else:
+                kept.append(r)
+        return {**doc, "rollups": kept}
 
     def _menu(self):
         sections = []

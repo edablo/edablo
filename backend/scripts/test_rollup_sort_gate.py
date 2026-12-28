@@ -84,6 +84,8 @@ rt._require_field_in_table = lambda *a: None
 rt._schema_audit = lambda *a: None
 rt.invalidate_schema_cache = lambda *a, **k: None
 rt._cr.target_outside = lambda *a: False
+rs.pg_connect = lambda *a, **k: type("Conn", (), {"cursor": lambda s: None, "close": lambda s: None})()
+rs._homes = lambda cur, ids: {f["id"]: (f["table_id"], 1) for f in HOST_FIELDS + LINKED_FIELDS if f["id"] in ids}
 rs.blocked_cols_for_request = lambda u, t: {"field_3"} if u["role"] == "designer" and t == LINKED else set()
 OWNER, DESIGNER = {"role": "owner", "tenant_id": "t"}, {"role": "designer", "tenant_id": "t"}
 PATH = os.path.join(tmp, "%d.json" % HOST)

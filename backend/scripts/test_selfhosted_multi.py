@@ -277,7 +277,60 @@ USERS = {"boss@acme.test": {"email": "boss@acme.test", "role": "owner", "name": 
                              "password_hash": "x", "active": True}}
 _real_get_user, _real_list_users, _real_core = TM.get_tenant_user, TM.list_tenant_users, RP._do_provision_tenant
 TM.get_tenant_user = lambda email, tid=None: USERS.get((email or "").lower()) if tid == "main" else None
-TM.list_tenant_users = lambda tid: [dict(u, row_id=i + 1) for i, u in enumerate(USERS.values())]
+
+
+def fake_list_users(tid):
+    if tid == "edablo":           # the operator's panel has one account, on another row
+        return [dict(USERS["boss@acme.test"], row_id=71)] if "edablo" in reg else []
+    return [dict(u, row_id=i + 1) for i, u in enumerate(USERS.values())]
+
+
+TM.list_tenant_users = fake_list_users
+from backend import twofa as TF, twofa_policy as TP   # noqa: E402
+
+TOTP, RULE, PANEL = {}, {}, {"broken": False}      # panel.user_totp and panel.twofa_policy
+
+
+class PanelDb:
+    """The two tables of the two-factor sign-in, for the statements twofa*.py send."""
+    def cursor(self):
+        return self
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        return False
+
+    def commit(self):
+        pass
+
+    def close(self):
+        pass
+
+    def fetchone(self):
+        return self.row
+
+    def execute(self, sql, args=()):
+        if PANEL["broken"]:
+            raise RuntimeError("no database")
+        self.row = None
+        if sql.startswith("SELECT roles FROM panel.twofa_policy"):
+            self.row = (RULE[args[0]],) if args[0] in RULE else None
+        elif sql.startswith("INSERT INTO panel.twofa_policy"):
+            RULE[args[0]] = args[1]
+        elif sql.startswith("SELECT secret, enabled"):
+            self.row = TOTP.get(tuple(args))
+        elif sql.startswith("DELETE FROM panel.user_totp"):
+            TOTP.pop(tuple(args), None)
+        elif sql.startswith("INSERT INTO panel.user_totp"):
+            TOTP[(args[0], args[1])] = (args[2], True, args[3].adapted, args[4])
+        elif not sql.startswith("CREATE"):
+            raise AssertionError(sql)
+
+
+_real_panel_db = TF.pg_connect, TP.pg_connect
+TF.pg_connect = TP.pg_connect = lambda *a, **k: PanelDb()
 _real_set_sub = TM.set_subdomain
 RENAMES = []
 
@@ -376,6 +429,47 @@ out = I.switch_to_multi(Cur(), log=logs.append)
 check("half-done switch is finished: no second panel, mode recorded",
       out["switched"] and not CALLS and STORE["doc"].get("mode") == "multi")
 
+
+# T2675: how the owner signs in at the company is how they sign in at the operator's panel
+def switch_with(totp=None, rule=None, reg_now=None):
+    reg.clear()
+    reg.update(reg_now or SINGLE_REG)
+    install("single", "1", stored="single")
+    CALLS.clear()
+    for d in (TOTP, RULE, TP._POLICY):
+        d.clear()
+    TOTP.update(totp or {})
+    RULE.update(rule or {})
+    return I.switch_to_multi(Cur(), actor_email="boss@acme.test", log=logs.append)
+
+
+BOSS = ("sealed", True, ["h1", "h2"], 77)
+switch_with({("main", 1): BOSS}, {"main": "owner,designer"})
+check("two-factor: same authenticator, codes and replay guard on the operator's account",
+      TOTP == {("main", 1): BOSS, ("edablo", 71): BOSS}, TOTP)
+check("two-factor: the company's rule holds in the operator's panel", TP.stored_kinds("edablo") == {"owner", "designer"}, RULE)
+switch_with({}, {"main": "owner"})
+check("two-factor: a rule without an authenticator asks for the setup at the first sign-in",
+      not TOTP and TP.applies_to(TP.stored_kinds("edablo"), ["owner"], True, False), (TOTP, RULE))
+switch_with({("main", 1): ("half", False, [], 0), ("main", 2): BOSS})
+check("two-factor: an unconfirmed setup and a colleague's authenticator are not carried over",
+      ("edablo", 71) not in TOTP and "edablo" not in RULE, (TOTP, RULE))
+HALF = dict(SINGLE_REG, edablo={"active": True, "_row_id": 9, "subdomain": "edablo", "name": "op", "baserow_app_id": 9})
+switch_with({("main", 1): BOSS, ("edablo", 71): ("older", True, [], 1)}, {"main": "owner"}, HALF)
+check("two-factor: finishing a half-done switch brings it up to date", not CALLS and TOTP[("edablo", 71)] == BOSS
+      and RULE["edablo"] == "owner", (TOTP, RULE))
+PANEL["broken"] = True
+try:
+    switch_with({("main", 1): BOSS})
+    why = ""
+except I.InstallationError as e:
+    why = str(e)
+PANEL["broken"] = False
+check("two-factor: not readable = the switch stops and can be repeated", "two-factor" in why and "repeat" in why
+      and STORE["doc"].get("mode") == "single", why)
+check("two-factor: ...and the repeated switch goes through", switch_with({("main", 1): BOSS}, None, HALF)["switched"]
+      and TOTP[("edablo", 71)] == BOSS)
+check("without two-factor nothing is asked for", switch_with()["switched"] and not TOTP and not RULE)
 
 # a new address label for the company: only the label moves
 reg.clear()
@@ -625,6 +719,7 @@ check("the image carries pg_dump of the bundled Postgres",
       and "postgres:17" in open(os.path.join(ROOT, "selfhosted", "docker-compose.yml"), encoding="utf-8").read())
 check("restore.sh keeps /data/backups", "vol panel /data \"$1\" backups" in open(os.path.join(ROOT, "selfhosted", "restore.sh"), encoding="utf-8").read())
 TM.get_tenant_user, TM.list_tenant_users, TM.set_subdomain = _real_get_user, _real_list_users, _real_set_sub
+TF.pg_connect, TP.pg_connect = _real_panel_db
 
 # ── 7. the package ───────────────────────────────────────────────────────────
 print("[7] installer, compose, image, proxy")

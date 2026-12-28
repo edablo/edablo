@@ -343,6 +343,26 @@ check("the people table", ops.map == [clients, "field_%d" % C["City"]["id"]], op
 check("a comment on the new record", ops.comments[0]["row_id"] == list(ops.t[orders]["rows"])[0])
 text = json.dumps([after[p] for p in j["files"]])
 check("no old field number is left outside the report", not [n for n in range(100, 117) if '"field_%d"' % n in text])
+rollup = {"kind": "lookup", "linkFieldId": "field_105", "targetFieldId": "field_112", "fieldId": "field_102", "name": "Cities",
+          "filter": {"logicalOperator": "and", "conditions": [
+              {"type": "group", "logicalOperator": "or", "conditions": [{"field": "field_111", "operator": "contains", "value": "field_888"}]}]}}
+deep = {"logicalOperator": "and", "conditions": [{"type": "group", "conditions": [{"field": "field_888", "operator": "empty"}]}]}
+entries = [{**rollup, "rollupId": "cr_good"}, {**rollup, "rollupId": "cr_target", "targetFieldId": "field_888"},
+           {**rollup, "rollupId": "cr_link", "linkFieldId": "field_888"}, {**rollup, "rollupId": "cr_own", "fieldId": "field_888"},
+           {**rollup, "rollupId": "cr_filter", "filter": deep},
+           {**rollup, "rollupId": "cr_sort", "kind": "rollup", "agg": "join", "separator": ", ", "sort": [{"fieldId": "field_888", "dir": "asc"}]},
+           {**rollup, "rollupId": "cr_count", "kind": "count", "targetFieldId": "field_888"}, "not an entry"]
+withr, jr = Fake(company()), {}
+rep = go(withr.root, withr, package({"interfaces/conditional_rollups/10.json": {"_v": 1, "tableId": 10, "rollups": entries}}), jr)
+names = {f["name"]: "field_%d" % i for t in jr["tables"] for i, f in withr.t[t]["fields"].items() if (t, f["name"]) != (jr["tables"][0], "City")}
+got = json.loads(tree(withr.root)["conditional_rollups/%d.json" % jr["tables"][0]])
+check("conditional lookups: only the entries whose fields came with the copy",
+      [r.get("rollupId") if isinstance(r, dict) else r for r in got["rollups"]] == ["cr_good", "cr_count"], got)
+good, count = got["rollups"][0], [r for r in got["rollups"] if isinstance(r, dict)][-1]
+check("... with the new numbers everywhere", (good["linkFieldId"], good["targetFieldId"], good["fieldId"]) == (names["Client"], names["City"], names["Total"])
+      and good["filter"]["conditions"][0]["conditions"][0]["field"] == names["Name"] and got["tableId"] == jr["tables"][0], got)
+check("... a count keeps no field to show", count["targetFieldId"] is None and count["linkFieldId"] == names["Client"], count)
+check("... and the rest is in the report", any(n["what"] == "unknown_field" and "Orders" in n["where"] for n in rep["notes"]), rep["notes"])
 other = Fake(company())
 other.roles = "foreign"
 go(other.root, other)

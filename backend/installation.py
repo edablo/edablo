@@ -18,7 +18,8 @@
 #
 # THE SWITCH FROM ONE COMPANY TO MANY changes three things and nothing else:
 #   1. the operator's panel is created, owned by the person who owns the company
-#      (same e-mail, same password -- the stored hash is copied, never the password);
+#      (same e-mail, same password -- the stored hash is copied, never the password --
+#      and the same two-factor sign-in and 2FA rule, T2675);
 #   2. the mode recorded in the installation's database becomes `multi`
 #      (control_plane document, key `mode`), which outranks EDABLO_MODE=single in .env;
 #   3. from then on the company answers only at <its subdomain>.<EDABLO_DOMAIN>.
@@ -121,6 +122,30 @@ def write_restore_point(cur, doc: dict, reason: str) -> str:
     return path
 
 
+def carry_sign_in_rules(company: str, op: str, log=print) -> None:
+    """T2675: the owners of the operator's panel sign in there the way they do at the
+    company: with the same authenticator, under the same 2FA rule. Whoever the rule names
+    and has no authenticator sets one up at the first sign-in (twofa_policy.enforce).
+    Repeatable; anything that cannot be read or written stops the switch."""
+    from . import tenant_manager as tm, twofa, twofa_policy
+    owners = [u for u in tm.list_tenant_users(op) if "owner" in tm._parse_roles(u.get("role"))]
+    at_company = {(u.get("email") or "").strip().lower(): u for u in tm.list_tenant_users(company)}
+    if not owners or not at_company:
+        raise InstallationError("the accounts could not be read, so the operator's panel has no "
+                                "sign-in rules yet; repeat the switch")
+    try:
+        kinds = twofa_policy.stored_kinds(company)
+        if kinds != twofa_policy.stored_kinds(op):
+            twofa_policy.set_required_kinds(op, kinds, "switch to many companies")
+        for u in owners:
+            same = at_company.get((u.get("email") or "").strip().lower())
+            if same and twofa.copy_account(company, same["row_id"], op, u["row_id"]):
+                log("the operator's panel asks for the same two-factor code as the company")
+    except Exception as e:   # noqa: BLE001 -- whatever it was, the switch must not go on
+        raise InstallationError("the two-factor sign-in could not be carried over to the operator's "
+                                "panel; repeat the switch") from e
+
+
 # ── the switch ───────────────────────────────────────────────────────────────
 def company_of_single() -> tuple[str, dict] | tuple[None, None]:
     """(tenant_id, registry record) of THE company of a one-company installation."""
@@ -214,6 +239,8 @@ def switch_to_multi(cur, *, actor_email: str = "", subdomain: str = "", log=prin
             raise InstallationError(f"creating the operator's panel failed: {e.detail}") from e
         op = out["tenant_id"]
         log(f"operator's panel created (tenant {op!r}, owner {owner['email']})")
+    tm.invalidate_tenant_cache()
+    carry_sign_in_rules(company, op, log)
     if new_sub != current_sub:
         if not tm.set_subdomain(company, new_sub):
             raise InstallationError(f"could not give the company the address {new_sub!r}; the "

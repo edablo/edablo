@@ -158,6 +158,32 @@ def purge(tenant_id, row_id) -> bool:
     return done
 
 
+def copy_account(from_tenant, from_row, to_tenant, to_row) -> bool:
+    """T2675: the second account of the same person gets the 2FA of the first one: the same
+    authenticator entry, unused recovery codes and replay guard. The target ends up exactly
+    like the source, so a source without confirmed 2FA leaves the target without.
+    -> does the target have 2FA now. Raises when the store cannot be read or written."""
+    row = _row(from_tenant, from_row)
+    on = bool(row and row[1])
+    if on:
+        _ensure_table()
+    elif _row(to_tenant, to_row) is None:
+        return False
+    with closing(pg_connect(connect_timeout=5)) as conn:
+        with conn.cursor() as cur:
+            cur.execute("DELETE FROM panel.user_totp WHERE tenant_id = %s AND user_row_id = %s",
+                        (_tkey(to_tenant), int(to_row)))
+            if on:
+                cur.execute(
+                    "INSERT INTO panel.user_totp (tenant_id, user_row_id, secret, enabled, recovery, last_counter) "
+                    "VALUES (%s, %s, %s, true, %s, %s)",
+                    (_tkey(to_tenant), int(to_row), row[0], Json(row[2]), row[3]))
+        conn.commit()
+    for fn in _ON_CHANGE:
+        fn(to_tenant)
+    return on
+
+
 # T2365: whoever caches "this account has 2FA" registers here, so a removal in
 # this process is seen at once (the other serving process follows its own TTL).
 _ON_CHANGE: list = []

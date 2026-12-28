@@ -120,7 +120,8 @@ The copy is a file in `/data/backups`, named with the date and time. It holds th
 After the switch:
 
 - The company is at its new address. Tell its users. They sign in as before.
-- The address you used so far is the operator's panel. Sign in with the same e-mail and password.
+- The address you used so far is the operator's panel. Sign in with the same e-mail and password, and with the same two-factor code if you use one.
+- If the company [requires two-factor sign-in](users.md#require-two-factor-sign-in), the operator's panel requires it too. If you have not set it up yet, the panel asks you to at your first sign-in.
 - You are still the owner of the company at its new address.
 
 The **Switch** button is grey until the address name is valid and the box is ticked. The warning about the domain appears when `EDABLO_DOMAIN` is empty: companies would then live under `localhost`, which works on one computer only.

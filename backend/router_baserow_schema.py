@@ -24,6 +24,7 @@ from .tenant_ids import require_field_in_tenant   # T2462
 from .baserow_rows_common import _require_table_reach   # T2512
 from .tenant_manager import tenant_app_ids, is_internal_table_name  # T38: multi-base listing; identity-table picker exclusion; T977: internal fixture tables
 from .tenant_paths import conditional_rollups_dir, field_meta_dir  # T9: cr sidecar -> base_uidt icon; T310: lookup style inheritance
+from .rollup_schema import workspace_targets as _workspace_targets   # T2675
 from .people_choices import without_deleted   # T2517
 from .baserow_admin import _br_j, set_undo_session  # admin-JWT REST helper; T136 S5: schema-undo session tagging
 from .router_rawdata_views import canonical_field_order  # T1290: the table's field order lives in its default Raw Data view
@@ -394,6 +395,7 @@ def list_fields(table_id: str, pageId: str = None, widgetId: str = None, current
                             _tf = str(_r.get("targetFieldId") or "")
                             if _tf.startswith("field_") and _tf[6:].isdigit():
                                 _cr_lookup_target[_r["fieldId"]] = int(_tf[6:])
+                _cr_lookup_target = _workspace_targets(cur, _cr_lookup_target, current["tenant_id"])   # T2675
         except Exception:
             swallow("router_baserow_schema.cr_sidecar", table_id=tid)
             _cr_base = {}

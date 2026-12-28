@@ -5,12 +5,15 @@ schema: names, types and raw fields of every table a sidecar refers to; and for 
 sorted "join text" rollup (T709) whether this Baserow can sort, and whether the user
 may use the sort fields. The formulas themselves are built in conditional_rollup.py."""
 
+from contextlib import closing
+
 from fastapi import HTTPException
 
 from . import conditional_rollup as _cr
 from .baserow_admin import _br_j
 from .observability.swallow import swallow
 from .permissions import blocked_cols_for_request
+from .pg import pg_connect
 from .rollup_join import SORT_PROBE_FORMULA
 from .scoped_cache import ScopedTTLCache
 
@@ -60,6 +63,78 @@ def resolve_schema(cfg, table_id):
             types.update(ty)
             by_id.update(raw)
     return names, types, by_id
+
+
+# ── where a target field lives ──────────────────────────────────────
+
+def _homes(cur, field_ids):
+    """{field id: (table id, database id)} for the ids that exist, fields in the trash too."""
+    ids = sorted({int(f) for f in field_ids})
+    if not ids:
+        return {}
+    cur.execute("SELECT f.id, f.table_id, t.database_id FROM database_field f "
+                "JOIN database_table t ON t.id = f.table_id WHERE f.id = ANY(%s)", (ids,))
+    return {int(r[0]): (int(r[1]), int(r[2])) for r in cur.fetchall()}
+
+
+def _in_workspace(home, tenant_id):
+    from .platform_tables import hidden_table_ids
+    from .tenant_manager import tenant_app_ids
+    return home[1] in tenant_app_ids(tenant_id) and home[0] not in hidden_table_ids(tenant_id)
+
+
+def workspace_targets(cur, targets, tenant_id):
+    """T2675: `targets` = {lookup key: target field id}, with only the targets whose table
+    belongs to this workspace. A field in the trash of the workspace stays: it still
+    describes the lookup that shows it."""
+    homes = _homes(cur, targets.values())
+    return {k: f for k, f in targets.items() if f in homes and _in_workspace(homes[f], tenant_id)}
+
+
+NOT_IN_LINKED = "The field to show is not a field of the linked table. Pick it again."
+
+
+def _number(key):
+    return int(key.split("_", 1)[1]) if key else None
+
+
+def settle_targets(rollups, stored_of, fields, tenant_id):
+    """T2675: {index: what to store instead} for the entries whose target field is not a
+    field of the linked table. The stored entry stays when its own target is sound; an
+    entry whose field or link was deleted keeps being stored as it was (it is shown as
+    broken), as long as nothing in it points outside the workspace.
+    A count has no target, so an unsound one is taken off it."""
+    olds = [stored_of(r) or {} for r in rollups]
+    pairs = [(r, o) for r, o in zip(rollups, olds)]
+    ids = {_number(_cr._norm_field_id(e.get("targetFieldId"))) for pair in pairs for e in pair} - {None}
+    if not ids:
+        return {}
+    with closing(pg_connect()) as conn:
+        homes = _homes(conn.cursor(), ids)
+
+    def linked(entry):
+        return (fields.get(entry.get("linkFieldId")) or {}).get("link_row_table_id")
+
+    def in_linked(entry):
+        home = homes.get(_number(_cr._norm_field_id(entry.get("targetFieldId"))))
+        return bool(home and linked(entry) and home[0] == int(linked(entry)))
+
+    def may_stay(entry):
+        home = homes.get(_number(_cr._norm_field_id(entry.get("targetFieldId"))))
+        return in_linked(entry) or home is None or _in_workspace(home, tenant_id)
+
+    out = {}
+    for i, (r, old) in enumerate(pairs):
+        if not r.get("targetFieldId") or in_linked(r):
+            continue
+        same = all(old.get(k) == r.get(k) for k in ("linkFieldId", "targetFieldId"))
+        if same and may_stay(r):
+            continue
+        if r.get("kind") == "count":
+            r["targetFieldId"] = None
+            continue
+        out[i] = old if old and may_stay(old) else None
+    return out
 
 
 def evaluate(cfg, names, types, fields):
