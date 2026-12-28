@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """T2383 -- the landing page (site/) says what the code says: its widget grid is every
-page-widget type of the registry, each documentation link points at a file that exists,
+page-widget type of the registry and every view a data widget offers, each documentation link points at a file that exists,
 and every documentation link points at its final page on docs.edablo.com (the maintainer 13:42, T2390)."""
 import os
 import subprocess
@@ -28,7 +28,16 @@ if out.returncode:
     print(out.stdout + out.stderr)
 
 items = build.widgets()
-check("every widget of the registry is on the page", len(items), len(build.widget_keys()))
+types, names = [w["type"] for w in items], [w["name"].lower() for w in items]
+check("every widget of the registry is on the page, except the frame of the views",
+      sorted(t for t in types if t.startswith("widget:")), sorted("widget:" + k for k in build.widget_keys() if k != build.FRAME))
+check("every view has a tile, of its own or of the widget of the same name (T2685)",
+      [label for _, label in build.view_types() if label.lower() not in names], [])
+check("no name stands there twice", sorted({n for n in names if names.count(n) > 1}), [])
+check("Calendar and Kanban are tiles of their own", {"view:calendar", "view:kanban"} <= set(types), True)
+check("the views come right after Table",
+      types[0] == "widget:table" and [t.startswith("view:") for t in types[1:]] == sorted((t.startswith("view:") for t in types[1:]), reverse=True), True)
+check("no view without a picture", [w["type"] for w in items if w["type"].startswith("view:") and not w["picture"]], [])
 check("no widget without a manual chapter", [w["type"] for w in items if not w["chapter"]], [])
 with open(build.PAGE, encoding="utf-8") as handle:
     page = handle.read()
