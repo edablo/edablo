@@ -44,6 +44,7 @@ import os
 import shutil
 import sys
 import tempfile
+from types import SimpleNamespace
 
 _ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 if _ROOT not in sys.path:
@@ -91,7 +92,8 @@ class Cur:
     """Answers exactly the two queries this path may make, and raises on the
     rest -- an unexpected query is a behaviour change, not a detail."""
 
-    def __init__(self, people_rows=(3,)):
+    def __init__(self, people_rows=(3,), other_mail="textfield"):
+        self.other_mail = other_mail
         self.people_rows = list(people_rows)
         self.q = ""
         self.seen = []
@@ -99,13 +101,15 @@ class Cur:
     def execute(self, q, params=None):
         self.q = q
         self.seen.append(q.split()[0].upper())
-        if "database_linkrowfield" in q:
+        if "database_linkrowfield" in q or "f.\"primary\"" in q:   # T2659: the target's fields
             return
         if ("database_table_%d" % PEOPLE) in q:
             return
         raise AssertionError("unexpected query: " + q[:90])
 
     def fetchall(self):
+        if "f.\"primary\"" in self.q:
+            return [(701, "Name", "textfield", True), (702, "Mail", self.other_mail, False)]
         if "database_linkrowfield" in self.q:
             # (field_id, target_table_id, relation_id, related_field_id, multiple)
             return [(PERSON_FID, PEOPLE, 777, 900, True),
@@ -306,6 +310,47 @@ try:
                                                         "link_row_has"), user(), FIELD_ROWS)
         check("a link to ANOTHER table is still filed",
               filed == ["row_scope.widget_filter_identity_unresolved"], repr(filed))
+
+        # T2659: a SECOND list of people (a template in a workspace that has its own).
+        filed.clear()
+        RS.widget_filter_identity(Cur([3]), TASKS, rule("field_%d" % OTHER_FID, "{{currentUser}}",
+                                                        "link_row_has"), user(), FIELD_ROWS)
+        check("T2659: and filed ONCE, not on every read", not filed, repr(filed))
+        for op in ("link_row_has", "link_row_has_not", "link_row_is_exactly", "link_row_has_only", "equal"):
+            RS._ME_SAID.clear()
+            filed.clear()
+            src = rule("field_%d" % OTHER_FID, "{{currentUser}}", op)
+            out = RS.widget_filter_identity(Cur([3], other_mail="emailfield"), TASKS, src, user(), FIELD_ROWS)
+            leaf = out["conditions"][0]
+            check("T2659: %s on a second people list -> empty, same operator, nothing filed" % op,
+                  leaf["value"] == "" and leaf["operator"] == op and not filed, repr((leaf, filed)))
+            sqls = []
+            for value in ("Jan Kowalski", ""):
+                c = SimpleNamespace(oper=FO.canonical_op(op), val=value, tid=TASKS, fid=OTHER_FID,
+                                    link_meta=lambda: (OTHER, 778, 901))
+                sqls.append(FS._link_set(c))
+            check("T2659: %s -- the SQL for the name and for nothing is the same" % op, sqls[0] == sqls[1], repr(sqls))
+        filed.clear()
+        out = RS.widget_filter_identity(Cur([3], other_mail="emailfield"), TASKS,
+                                        rule("field_%d" % OTHER_FID, "{{currentUser}}", "link_row_contains"),
+                                        user(), FIELD_ROWS)
+        check("T2659: an operator that compares the NAME keeps it (it filters today)",
+              out["conditions"][0]["value"] == "{{currentUser}}" and not filed, repr(out))
+        # T2667: the one function every reader of a widget filter calls (JSON text in and out).
+        def settled(cur, fid, op="link_row_has", who=None):
+            src = json.dumps(rule("field_%d" % fid, "{{currentUser}}", op))
+            return json.loads(RS.settle_me(cur, TASKS, src, who or user(), FIELD_ROWS))["conditions"][0]
+        PM.clear_cache()
+        check("T2667: settle_me gives a linked person their ROW ID",
+              json.loads(settled(Cur([3]), PERSON_FID)["value"]) == [{"id": 3}] and not filed, repr(filed))
+        PM.clear_cache()
+        check("T2667: a person without a row -> an empty operand, never the name",
+              settled(Cur([]), PERSON_FID)["value"] == "" and not filed, repr(filed))
+        check("T2667: a second people list -> an empty operand too",
+              settled(Cur([3], other_mail="emailfield"), OTHER_FID)["value"] == "" and not filed, repr(filed))
+        check("T2667: no caller -> the condition matches nothing",
+              json.loads(RS.settle_me(Cur([3]), TASKS, json.dumps(rule("field_503", "{{currentUser}}", "equal")), None,
+                                      FIELD_ROWS))["conditions"][0]["operator"] == "always_false")
         filed.clear()
         PM.clear_cache()
         out = RS.widget_filter_identity(Cur([3]), TASKS, rule("field_%d" % PERSON_FID, "{{currentUser}}",

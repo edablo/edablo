@@ -27,9 +27,11 @@ from fastapi import HTTPException
 from .filter_field_gate import (_tree_of, field_col, field_rows_from_cols, filter_leaf_keys, filter_leaves, leaf_key,
                                 reject_blocked_filter_fields, widget_config_filter_keys,
                                 _widget_config_trees)
+from .filter_tree_shape import filter_text, normalized_filter_tree   # T2659
 from .permissions_common import (READ_DRAFT_KEY, _load_page_config, _widget_perms, can_access_widget,
                                  can_design, gate_roles, view_as_preview)
 from .permissions_fields import blocked_cols_for_request
+from .user_tokens import has_token
 from .widget_context import namespaces
 
 
@@ -104,10 +106,26 @@ def require_stored_conditions(current, tree, meta, blocked, host_table, exempt):
             raise HTTPException(status_code=403, detail="No access to one or more fields used in the filter")
 
 
+def stat_filters(filters, where):
+    """The two filters of a one-source tile, both JSON text -> (tree, where text)."""
+    try:
+        tree = json.loads(filters) if filters else {}
+    except ValueError:
+        raise HTTPException(400, "filters is not valid JSON")   # T2429: was a 500
+    except RecursionError:
+        raise HTTPException(400, "This filter is nested too deeply")
+    if not isinstance(tree, dict):
+        raise HTTPException(400, "filters must be a JSON object")
+    return normalized_filter_tree(tree, stored=True), filter_text(where, "where")   # T2659
+
+
 def source_filters(src):
     """The filter tree of one source of a multi-source tile."""
     raw = src.get("filters")
-    return raw if isinstance(raw, dict) else (json.loads(raw) if raw else {})
+    try:
+        return normalized_filter_tree(json.loads(raw) if raw and isinstance(raw, str) else (raw or None), stored=True)
+    except (ValueError, RecursionError):   # T2659: was a 500
+        raise HTTPException(status_code=422, detail="The filter of a source is not valid JSON.")
 
 
 def gate_source(current, body, src, meta, blocked, table_id):
@@ -116,6 +134,25 @@ def gate_source(current, body, src, meta, blocked, table_id):
     -> the designer's conditions, for the gate the SQL engine runs again."""
     host = src.get("hostTable")
     exempt = stored_keys(current, body.get("pageId"), body.get("widgetId"), host, table_id)
-    for tree in (source_filters(src), _tree_of(src.get("where"))):
+    for tree in (source_filters(src), _tree_of(filter_text(src.get("where"), "where"))):
         require_stored_conditions(current, tree, meta, blocked, host, exempt)
     return exempt
+
+
+def me_filter(tree):
+    """A tile's own tree as JSON text for the SQL engine when it says "me", else ''.
+
+    T2667. The tile's Python evaluator compares names and cannot decide a user field
+    at all, so "me" there counted nobody or everybody. It gets no copy of "which
+    record is this person": such a tree goes to the engine the table uses. A
+    condition with no field yet (null, a normal editing state, T2659) becomes an
+    empty name, which the compiler skips."""
+    def named(node):
+        if isinstance(node, list):
+            return [named(n) for n in node]
+        if not isinstance(node, dict):
+            return node
+        return {k: "" if k == "field" and v is None else named(v) for k, v in node.items()}
+
+    text = json.dumps(named(tree)) if tree else ""
+    return text if has_token(text) else ""

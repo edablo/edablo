@@ -53,10 +53,9 @@ from fastapi import HTTPException
 from .permissions import blocked_cols_for_request as _blocked_cols
 from . import sql_ident as _sid   # T1347
 from .schema_lookup import field_catalog, primary_field, link_meta   # T1347
-from .row_scope import row_scope_where   # T2444
+from .row_scope import row_scope_where, settle_me   # T2444, T2667
 from .tenant_context import require_table_in_tenant
 from .filters_sql import _build_where_from_br_filters
-from . import user_tokens as _utok   # T1744: a designer filter may say "me" here too
 from .filter_field_gate import blocked_token_hits   # T1869: one token gate (field_<id> scan + designer exemption)
 
 
@@ -167,7 +166,7 @@ def link_target_filter_sql(cur, current, ltid, filter_str, id_expr, tenant_id,
     if blocked_token_hits(frag, _blocked_cols(current, ltid), exempt, lfields):   # T1869
         raise HTTPException(status_code=403, detail="No access to this field")
     sql, params = _build_where_from_br_filters(
-        cur, ltid, _utok.resolve_filters(frag, _utok.identity_of(current)), lfields, tenant_id) if frag else ("", [])   # T1744
+        cur, ltid, settle_me(cur, ltid, frag, current, lfields), lfields, tenant_id) if frag else ("", [])   # T1744, T2667
     rows_sql, rows_params = row_scope_where(cur, ltid, current, lfields)
     sql, params = sql + rows_sql, [*params, *rows_params]
     if not sql:

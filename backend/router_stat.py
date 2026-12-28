@@ -30,10 +30,9 @@ from .schema_lookup import (field_catalog, primary_field, link_meta_many, link_m
 from . import sql_ident as _sid
 from .stat_link_labels import _populate_link_labels   # T1430
 from .filters_sql import _build_where_from_br_filters, drops_from_seen, with_drops   # T2301: + the drop helpers
-from .row_scope import narrow_ids   # T1744: the row boundary, as an id set (see row_scope.row_scope_ids)
-from . import user_tokens as _utok   # T1744: stat builds no WHERE of its own, so it resolves {{currentUser}} itself
+from .row_scope import narrow_ids, settle_me   # T1744: the row boundary, as an id set (see row_scope.row_scope_ids)
 from .filter_field_gate import reject_blocked_filter_fields   # T1423, T1869
-from .stat_filter_gate import gate_source, require_stored_conditions, source_filters, stored_keys   # T2391
+from .stat_filter_gate import gate_source, me_filter, require_stored_conditions, source_filters, stat_filters, stored_keys   # T2391
 from . import date_tokens as _dt
 from .number_format import fetch_number_formats   # T1188: one reader of a field's number format
 
@@ -622,7 +621,7 @@ def _full_post_filter(rows: list, filters: dict, meta: dict, dropped=None) -> li
     drops_from_seen(seen, dropped)   # T2301
     return result
 
-def _sql_filter_ids(table_id: str, where_str: str, tenant_id=None, *, blocked_cols, ident=None, exempt=None, dropped=None):
+def _sql_filter_ids(table_id: str, where_str: str, tenant_id=None, *, blocked_cols, exempt=None, dropped=None, current=None):
     """Return the set of row ids matching `where_str` using the SAME SQL engine
     the flat table / drill / Baserow use (_build_where_from_br_filters), so a
     StatTile count/aggregation can never diverge from the list it drills into.
@@ -650,11 +649,10 @@ def _sql_filter_ids(table_id: str, where_str: str, tenant_id=None, *, blocked_co
         # The tenant is request state, so callers thread it in explicitly.
         # T1423: a count over `Stawka > 1000` reads a hidden value off the answer.
         reject_blocked_filter_fields(where_str, field_rows, blocked_cols, "filter", exempt=exempt)   # T1869
-        # T1744: stat cannot use scoped_where (it needs an ID SET, not a WHERE
-        # it owns), so it resolves {{currentUser}} itself -- here AND in the
-        # Python twin, because either engine may answer one tile.
+        # T1744: stat cannot use scoped_where (it needs an ID SET, not a WHERE it
+        # owns); T2667: "me" goes through the same function scoped_where calls.
         frag, params = _build_where_from_br_filters(
-            cur, tid, _utok.resolve_filters(where_str, ident), field_rows, tenant_id, dropped=dropped)   # T985: tenant -> selectStyle overlay; T2301
+            cur, tid, settle_me(cur, tid, where_str, current, field_rows), field_rows, tenant_id, dropped=dropped)   # T985: tenant -> selectStyle overlay; T2301
         cur.execute(
             f'SELECT id FROM "{_sid.tbl(tid)}" t WHERE NOT trashed{frag}',
             params,
@@ -662,6 +660,16 @@ def _sql_filter_ids(table_id: str, where_str: str, tenant_id=None, *, blocked_co
         return {r[0] for r in cur.fetchall()}
     finally:
         conn.close()
+
+def _matching_ids(table_id, where_str, tree, had_dyn, tenant_id, *, blocked_cols, exempt=None, dropped=None, current=None):
+    """The row ids the tile's filter admits, or None -> the caller's Python post-filter.
+    The client's `where` first, unless the tree took values from the host record (T1032 S5).
+    T2667: a tree that says "me" is compiled too, never judged in Python (me_filter). No
+    field gate on that call: the tree was judged AS SENT, before host values went in."""
+    ids = None if had_dyn else _sql_filter_ids(table_id, where_str, tenant_id, blocked_cols=blocked_cols, exempt=exempt, dropped=dropped, current=current)
+    if ids is None and (mine := me_filter(tree)):
+        ids = _sql_filter_ids(table_id, mine, tenant_id, blocked_cols=frozenset(), dropped=dropped, current=current)
+    return ids
 
 # ── /api/stat endpoint ────────────────────────────────────────────
 def _resolve_field_to_name(table_id: str, field: str) -> str:
@@ -883,13 +891,7 @@ def get_stat(
 ):
     require_table_read(current, tableId, pageId, widgetId)
     agg = aggregation.lower()
-    _ident = _utok.identity_of(current)   # T1744
-    try:
-        filters_obj = json.loads(filters) if filters else {}
-    except ValueError:
-        raise HTTPException(400, "filters is not valid JSON")   # T2429: was a 500
-    if not isinstance(filters_obj, dict):
-        raise HTTPException(400, "filters must be a JSON object")
+    filters_obj, where = stat_filters(filters, where)   # T2429, T2659: 400 / 422
 
     # T1032: record scope — the master filter is the record being viewed.
     scope_ids = None
@@ -913,7 +915,6 @@ def get_stat(
     _exempt = stored_keys(current, pageId, widgetId, hostTable, tableId) if filters_obj else set()
     if filters_obj:
         require_stored_conditions(current, filters_obj, _get_meta(tableId), _perm_field_blocked(current, tableId), hostTable, _exempt)
-        filters_obj = _utok.substitute_tree(filters_obj, _ident, deny_leaf=True)[0]
     # T1032 S5: dynamic values resolve against the HOST record.
     filters_obj, had_dyn = _resolve_stat_filters(filters_obj, hostTable, hostRow)
 
@@ -927,7 +928,7 @@ def get_stat(
                 # normalized `where` envelope; fall back to the Python post-filter
                 # only when `where` is absent/legacy (or predates a dynamic-value
                 # substitution — S5).
-                idset = None if had_dyn else _sql_filter_ids(tableId, where, current["tenant_id"], blocked_cols=_perm_field_blocked(current, tableId), ident=_ident, exempt=_exempt, dropped=_dropped)
+                idset = _matching_ids(tableId, where, filters_obj, had_dyn, current["tenant_id"], blocked_cols=_perm_field_blocked(current, tableId), exempt=_exempt, dropped=_dropped, current=current)
                 if idset is not None:
                     if scope_ids is not None:
                         idset &= scope_ids
@@ -965,7 +966,7 @@ def get_stat(
             # SQL engine (parity with the table); fall back to the Python
             # post-filter when the normalized `where` envelope is unavailable
             # (or predates a dynamic-value substitution — S5).
-            idset = None if had_dyn else _sql_filter_ids(tableId, where, current["tenant_id"], blocked_cols=_perm_field_blocked(current, tableId), ident=_ident, exempt=_exempt, dropped=_dropped)
+            idset = _matching_ids(tableId, where, filters_obj, had_dyn, current["tenant_id"], blocked_cols=_perm_field_blocked(current, tableId), exempt=_exempt, dropped=_dropped, current=current)
             if idset is not None:
                 rows = [r for r in rows if r.get("Id") in idset]
             else:
@@ -1132,9 +1133,7 @@ def _compute_source(src: dict, tenant_id=None, *, blocked_cols, current=None, ex
             # client `where` predates that substitution, so it is skipped then.
             fobj = source_filters(src)
             fobj, had_dyn = _resolve_stat_filters(fobj, host_table, host_row)
-            _ident = _utok.identity_of(current)   # T1744, both representations
-            fobj = _utok.substitute_tree(fobj, _ident, deny_leaf=True)[0]
-            idset = None if had_dyn else _sql_filter_ids(table_id, where_str, tenant_id, blocked_cols=blocked_cols, ident=_ident, exempt=exempt)
+            idset = _matching_ids(table_id, where_str, fobj, had_dyn, tenant_id, blocked_cols=blocked_cols, exempt=exempt, current=current)
             if idset is not None:
                 rows = [r for r in rows if r.get("Id") in idset]
             elif fobj:

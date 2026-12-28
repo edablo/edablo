@@ -73,7 +73,7 @@ def with_stubs(fn):
 
 # 1. the id EXPRESSION is the caller's, and the conditions stay contained
 sql, params = with_stubs(lambda: ldf.link_target_filter_sql(
-    _Cur(), {"tenant_id": "t"}, 1099, '{"conditions":[1]}', 'j."table1099model_id"', "t"))
+    _Cur(), {"tenant_id": "t"}, 1099, '{"conditions":[{"field":"field_9","operator":"eq","value":"x"}]}', 'j."table1099model_id"', "t"))
 check("counter: the junction COLUMN is what gets tested, not <alias>.id",
       sql.startswith(' AND j."table1099model_id" IN (SELECT t.id FROM "database_table_1099" t'), sql)
 check("counter: the conditions live INSIDE the subquery over the linked table",
@@ -82,7 +82,7 @@ check("counter: parameters are passed through in order", params == ["x"], params
 
 # 2. the grouping dimension is untouched by the extraction
 sql2, params2 = with_stubs(lambda: ldf.link_dim_filter_sql(
-    _Cur(), {"tenant_id": "t"}, 1099, '{"conditions":[1]}', "lt0", "t"))
+    _Cur(), {"tenant_id": "t"}, 1099, '{"conditions":[{"field":"field_9","operator":"eq","value":"x"}]}', "lt0", "t"))
 check("dimension: still emits <alias>.id IN (...) exactly as before",
       sql2 == ' AND lt0.id IN (SELECT t.id FROM "database_table_1099" t WHERE NOT t.trashed AND "field_9" = %s)', sql2)
 check("dimension: parameters unchanged", params2 == ["x"], params2)
@@ -95,7 +95,7 @@ check("empty filter -> no fragment (dimension)",
 
 # 4. a filter on something that is not a link is refused, not ignored
 try:
-    ldf.link_target_filter_sql(_Cur(), {}, None, '{"conditions":[1]}', 'j."c"', "t")
+    ldf.link_target_filter_sql(_Cur(), {}, None, '{"conditions":[{"field":"field_9","operator":"eq","value":"x"}]}', 'j."c"', "t")
     check("non-link target -> 400", False, "no exception")
 except HTTPException as e:
     check("non-link target -> 400 with a readable reason",

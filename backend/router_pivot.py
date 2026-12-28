@@ -79,8 +79,8 @@ from .filters_sql import _build_where_from_br_filters
 from .filter_drops import panel_dropped   # T2301
 from .tenant_ids import row_ids   # T2430
 from .query_caps import fetch_capped, refuse_if_capped   # T2430
-from .row_scope import scoped_where   # T1744
-from . import user_tokens as _utok   # T1744: a METRIC filter is a client filter too
+from .row_scope import scoped_where, settle_me   # T1744, T2667
+from .filter_tree_shape import filter_text, object_part, object_list   # T2659
 from .filter_field_gate import reject_blocked_filter_fields, widget_config_filter_keys, blocked_token_hits   # T1423, T1858, T1869
 from .link_dim_filter import link_dim_filter_sql as _link_dim_filter_sql
 from .collation import sort_key as _label_key, locale_from_headers   # T1101: reader locale
@@ -171,11 +171,11 @@ def _pivot_aggregate(table_id: str, body: dict, current, loc):
     # for using the READER's alphabet, not a fixed one: Polish puts Z-with-dot
     # after every Z, German folds it into Z, Swedish puts A-ring after Z.
     tid = require_table_read(current, table_id, body.get("pageId"), body.get("widgetId"))
-    filters = body.get("filters", "") or ""
+    filters = filter_text(body.get("filters"))
     _s = body.get("scopeRowIds")
     scope = row_ids(_s, 50000, "scopeRowIds") if isinstance(_s, list) else None   # T2430: ints, and a size cap
-    rows_cfg = body.get("rows") or {}
-    metrics_cfg = body.get("metrics")
+    rows_cfg = object_part(body.get("rows"), "rows")
+    metrics_cfg = object_list(body.get("metrics"), "metrics")
 
     x_fid = _fid(rows_cfg.get("fieldId"))
     if not x_fid:
@@ -187,13 +187,13 @@ def _pivot_aggregate(table_id: str, body: dict, current, loc):
 
     # T1095: rows.filter -- the ROWS twin of rows.group.filter. Same serialized
     # tree, compiled against the LINKED table's fields, link rows dimension only.
-    x_filter = str(rows_cfg.get("filter") or "")
+    x_filter = filter_text(rows_cfg.get("filter"), "rows.filter")
 
-    grp_cfg = rows_cfg.get("group") or {}
+    grp_cfg = object_part(rows_cfg.get("group"), "rows.group")
     g_fid = _fid(grp_cfg.get("fieldId")) if isinstance(grp_cfg, dict) else None
     g_order = str(grp_cfg.get("order", "label")).lower() if isinstance(grp_cfg, dict) else "label"
     g_dir = str(grp_cfg.get("dir", "")).lower() if isinstance(grp_cfg, dict) else ""
-    g_filter = str(grp_cfg.get("filter") or "") if isinstance(grp_cfg, dict) else ""
+    g_filter = filter_text(grp_cfg.get("filter"), "rows.group.filter")
     if g_dir not in ("asc", "desc"):
         g_dir = "desc" if g_order == "value" else "asc"   # S6/S7 defaults
 
@@ -259,12 +259,12 @@ def _pivot_aggregate(table_id: str, body: dict, current, loc):
             if mfid and mfid not in fmodel:
                 raise HTTPException(400, "metric %d: fieldId not on this table" % i)
             q = 't."field_' + str(mfid) + '"' if mfid else None
-            mfilter = m.get("filter") or ""
+            mfilter = filter_text(m.get("filter"), "metric filter")
             fclause = ""
             if mfilter:
                 # T1423: a per-metric filter is client input like any other.
                 reject_blocked_filter_fields(mfilter, field_rows, _blocked, "metric filter", exempt=_exempt)   # T1869
-                fsql, fparams = _build_where_from_br_filters(cur, tid, _utok.resolve_filters(mfilter, _utok.identity_of(current)), field_rows, current["tenant_id"], dropped=_dropped)   # T1744: a metric filter is a client filter; T2301
+                fsql, fparams = _build_where_from_br_filters(cur, tid, settle_me(cur, tid, mfilter, current, field_rows), field_rows, current["tenant_id"], dropped=_dropped)   # T1744, T2667: a metric filter is a client filter; T2301
                 if fsql:
                     fclause = " FILTER (WHERE TRUE " + fsql + ")"
                     metric_params.extend(fparams)
