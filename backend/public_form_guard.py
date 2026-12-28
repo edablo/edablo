@@ -154,17 +154,38 @@ def allow_file(link: dict, request):
 MAX_TEXT = 10_000
 
 
-def _longest(value):
-    if isinstance(value, str):
-        return len(value)
-    if isinstance(value, dict):
-        value = list(value.values())
-    return max(map(_longest, value), default=0) if isinstance(value, list) else 0
+# T2691: and the size of one answer as a whole: entries of a list, and their text together.
+MAX_ITEMS = 1_000
+MAX_TOTAL = 100_000
+
+
+def _measure(value):
+    """(entries, characters together, longest single text) of one answer."""
+    items = total = longest = 0
+    todo = [value]
+    while todo:
+        v = todo.pop()
+        if isinstance(v, str):
+            total += len(v)
+            longest = max(longest, len(v))
+        elif isinstance(v, (dict, list)):
+            items += len(v)
+            todo.extend(v.values() if isinstance(v, dict) else v)
+    return items, total, longest
+
+
+def refuse_oversized(values, max_text, max_items, max_total):
+    """422 in the per-field shape of the form: the person reads which answer is too long."""
+    errors = {}
+    for name, value in values.items():
+        items, total, longest = _measure(value)
+        for limit, n in ((max_text, longest), (max_items, items), (max_total, total)):
+            if limit is not None and n > limit:
+                errors[name] = {"code": "text_too_long", "params": {"max": limit, "length": n}}
+                break
+    if errors:
+        raise HTTPException(status_code=422, detail=errors)
 
 
 def refuse_long_text(values):
-    """422 in the per-field shape of the form: the person reads which answer is too long."""
-    errors = {name: {"code": "text_too_long", "params": {"max": MAX_TEXT, "length": n}}
-              for name, n in ((name, _longest(v)) for name, v in values.items()) if n > MAX_TEXT}
-    if errors:
-        raise HTTPException(status_code=422, detail=errors)
+    refuse_oversized(values, MAX_TEXT, MAX_ITEMS, MAX_TOTAL)

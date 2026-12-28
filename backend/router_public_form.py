@@ -731,6 +731,19 @@ def _save_submission(link: dict, proj, values: dict, viewer) -> dict:
     return {"ok": True, "canRepeat": False}
 
 
+# Refusals whose text depends on what the matched row holds.
+_ROW_CODES = {"transition_not_allowed", "not_unique", "read_only"}
+
+
+def _upsert_refusal(errors):
+    """T1165: a link that may update rows answers a stranger the same way whether a row was
+    matched or not, so these refusals carry no field and no value of a row."""
+    if isinstance(errors, dict) and any(isinstance(e, dict) and e.get("code") in _ROW_CODES
+                                        for e in errors.values()):
+        return _GENERIC_SAVE_FAIL
+    return errors
+
+
 def _public_create_or_update(tid: int, link: dict, proj, payload: dict,
                              values: dict, synthetic: dict):
     """Write a create-mode public submission: INSERT, or UPDATE the row whose key
@@ -804,10 +817,15 @@ def _public_create_or_update(tid: int, link: dict, proj, payload: dict,
                 # submitter is a stranger: roles=None (no owner bypass inherited).
                 verr = validate_write(tid, writable, link["tenant_id"], matched[0], roles=None)
                 if verr:
-                    raise HTTPException(status_code=422, detail=verr)
+                    raise HTTPException(status_code=422, detail=_upsert_refusal(verr))
                 _public_patch_row(tid, matched[0], writable, synthetic, link["id"])
             return
-        result = create_row_core(tid, payload, synthetic, skip_edit_roles=True, write_gate=gate)
+        try:
+            result = create_row_core(tid, payload, synthetic, skip_edit_roles=True, write_gate=gate)
+        except HTTPException as exc:
+            if exc.status_code != 422:
+                raise
+            raise HTTPException(status_code=422, detail=_upsert_refusal(exc.detail))
         _log_public_create(tid, result, link, synthetic)
 
 

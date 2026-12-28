@@ -238,7 +238,7 @@ def _obj_label(x):
 
 
 def _as_number(v):
-    if isinstance(v, bool):
+    if isinstance(v, (bool, list, tuple, dict)):   # never a number; do not print them to find out
         return None
     if isinstance(v, (int, float)):
         return float(v)
@@ -271,7 +271,10 @@ def eval_leaf(leaf, raw, unknown_op="drop"):
     value = leaf.get("value")
 
     is_list = isinstance(raw, (list, tuple))
-    if raw is None:
+    # T2691: these read a list entry by entry, so it is not turned into one text for them.
+    by_entry = operator in ("empty", "not_empty", "boolean", "multiple_select_has",
+                            "multiple_select_has_not", "link_row_contains", "link_row_not_contains")
+    if raw is None or (is_list and by_entry):
         raw_str = ""
     elif isinstance(raw, dict):
         raw_str = _obj_label(raw)

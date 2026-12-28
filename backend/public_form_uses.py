@@ -30,6 +30,13 @@ CREATE TABLE IF NOT EXISTS panel.form_link_days (
     told_at timestamptz,
     PRIMARY KEY (link_id, day)
 );
+CREATE TABLE IF NOT EXISTS panel.form_upload_days (
+    link_id bigint NOT NULL,
+    day     date   NOT NULL,
+    files   bigint NOT NULL DEFAULT 0,
+    bytes   bigint NOT NULL DEFAULT 0,
+    PRIMARY KEY (link_id, day)
+);
 """
 _ready = False
 
@@ -191,6 +198,29 @@ def one_today(link: dict):
         raise
     if used >= cap:
         _tell_once(link, cap)
+
+
+# T2691: files a link takes in one day, sent with the form or not. Far above what the
+# submissions of a day attach; it grows with "Max per day".
+UPLOAD_FILES_MIN = 1_000
+UPLOAD_BYTES_PER_FILE = 2 * 1024 * 1024
+
+
+def take_upload(link: dict, size: int):
+    """Count one file of `size` bytes against today, or 429. Not counted means not stored."""
+    files = max(UPLOAD_FILES_MIN, 5 * per_day(link))
+    try:
+        row = _run("INSERT INTO panel.form_upload_days AS d (link_id, day, files, bytes) "
+                   "VALUES (%s, (now() AT TIME ZONE 'UTC')::date, 1, %s) "
+                   "ON CONFLICT (link_id, day) DO UPDATE SET files = d.files + 1, "
+                   "bytes = d.bytes + EXCLUDED.bytes "
+                   "WHERE d.files < %s AND d.bytes + EXCLUDED.bytes <= %s "
+                   "RETURNING files", (link["id"], size, files, files * UPLOAD_BYTES_PER_FILE))
+    except Exception:
+        swallow("public_form_uses.take_upload", link_id=link.get("id"))
+        raise HTTPException(status_code=502, detail=_NOT_SAVED)
+    if row is None:
+        raise HTTPException(status_code=429, detail=FULL)
 
 
 def _tell_once(link: dict, cap: int):
