@@ -20,7 +20,8 @@
     "forbidden": "Non sei autorizzato a eseguire questa azione",
     "unavailable": "Questo tipo di azione non è ancora disponibile",
     "notFound": "Azione non trovata",
-    "pdfWorking": "Generazione PDF…"
+    "pdfWorking": "Generazione PDF…",
+    "partly": "È stata salvata solo una parte. Controlla i record prima di premere di nuovo."
   },
   "globalSearch": {
     "title": "Cerca (Ctrl+K)",
@@ -553,7 +554,8 @@
     "optionRestored": "opzione ripristinata nelle impostazioni del campo",
     "viaAi": "IA ({{instance}})",
     "viaBaserow": "tramite Baserow",
-    "automation": "automazione"
+    "automation": "automazione",
+    "viaButton": "con il pulsante «{{name}}»"
   },
   "linked": {
     "orderFailed": "Impossibile salvare l'ordine manuale",

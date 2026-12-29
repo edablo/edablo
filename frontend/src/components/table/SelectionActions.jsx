@@ -14,6 +14,7 @@ import { PageIdContext } from '../../context/PageIdContext';
 import { apiPost } from '../../api/client';
 import { getBrRecord, patchBrRecord } from '../../api/baserow';
 import { undoStore } from '../../state/undoStore';
+import { pressWritten, PRESS_TIMEOUT_MS } from '../../utils/buttonPress';   // T2700
 import { showToast } from '../../utils/toast';
 import { isReadDraft } from '../../state/interfaceView';
 import { isSelectionAction } from '../../utils/actionKinds';
@@ -37,7 +38,14 @@ export default function SelectionActions({ buttons, tableId, widgetId, rowIds, o
     setBusy(buttonKey(b));
     try {
       const res = await apiPost('/api/actions/run', { pageId, widgetId, buttonId: buttonKey(b), draft: isReadDraft(),
-        context: { tableId: String(tableId), rowIds } });
+        context: { tableId: String(tableId), rowIds } }, { timeoutMs: PRESS_TIMEOUT_MS });
+      if (res?.written) {
+        pressWritten(res, b.label || t('actions.defaultName'));
+        if (res.failed) showToast(t('actions.partly'), 'error');
+        else showToast(b.label ? t('actions.done', { name: b.label }) : t('actions.doneGeneric'), 'success');
+        if (onDone) onDone();
+        return;
+      }
       const ids = { pageId: pageId ?? null, widgetId: widgetId ?? null, recordTableId: null };
       const items = [];
       for (const r of (res?.rows || [])) {

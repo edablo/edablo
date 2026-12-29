@@ -36,6 +36,7 @@ const PRUNED_KEY = '__pruned__';
 // request). Mirrors PROVENANCE_KEY in backend/provenance.py. Not a field: skip
 // it in the diff list, show it as a line.
 const PROVENANCE_KEY = '__origin__';
+const BUTTON_KEY = '__button__';   // T2700: the button this change was made with (VIA_KEY in backend/button_press.py)
 
 // ── helpers ────────────────────────────────────────────────────
 function _initials(name = '') {
@@ -228,7 +229,7 @@ function EntryRow({ entry, userMap = {}, fieldTitles = {} }) {
 
   let detail = null;
   if (entry.action === 'update') {
-    const fields = Object.entries(changes).filter(([k]) => k !== 'row' && k !== PRUNED_KEY && k !== PROVENANCE_KEY);
+    const fields = Object.entries(changes).filter(([k]) => k !== 'row' && k !== PRUNED_KEY && k !== PROVENANCE_KEY && k !== BUTTON_KEY);
     if (fields.length > 0) {
       detail = (
         <div className="mt-1 space-y-0.5">
@@ -282,6 +283,9 @@ function EntryRow({ entry, userMap = {}, fieldTitles = {} }) {
             <span className="text-2xs text-fg-faint">
               {t('history.viaAi', { instance: changes[PROVENANCE_KEY].instance || changes[PROVENANCE_KEY].feature || 'AI' })}
             </span>
+          )}
+          {typeof changes[BUTTON_KEY] === 'string' && (
+            <span className="text-2xs text-fg-faint">{t('history.viaButton', { name: changes[BUTTON_KEY] })}</span>
           )}
           {/* Timestamp: relative + absolute stacked */}
           <div className="ml-auto text-right leading-tight shrink-0">
@@ -421,7 +425,7 @@ export default function HistoryWidget({ tableId, rowId, pageId = null, config = 
       if ((ACT[e.action] || e.action || '').toLowerCase().includes(q)) return true;
       const changes = e.changes || {};
       for (const [fkey, diff] of Object.entries(changes)) {
-        if (fkey === 'row' || fkey === PRUNED_KEY || fkey === PROVENANCE_KEY) continue;
+        if (fkey === 'row' || fkey === PRUNED_KEY || fkey === PROVENANCE_KEY || fkey === BUTTON_KEY) continue;
         if ((fieldTitles[fkey] || fkey).toLowerCase().includes(q)) return true;
         if (diff && typeof diff === 'object' && !diff.redacted) {
           if ((_fmtVal(diff.old) || '').toLowerCase().includes(q)) return true;

@@ -32,10 +32,11 @@ export function submittableData(draft, hiddenFields, schemaMap) {
 // failed write.
 export const RECORD_FORM_SUBMIT_TIMEOUT_MS = 90_000;
 
-export function postRecordForm({ tableId, ctx, formId, data, parentCtx, viaLink }) {
+export function postRecordForm({ tableId, ctx, formId, data, parentCtx, viaLink, button = null }) {
   return apiPost(recordFormSubmitUrl(tableId, ctx), {   // T1639: widget context in the query
     formId: formId ?? null,
     data,
     parentCtx: parentCtx ?? null, viaLink: viaLink ?? null,   // T1936: the link field a "+ new" came from
+    ...(button ? { button } : {}),   // T2700: only NAMES the button; what it allows is read on the server
   }, { timeoutMs: RECORD_FORM_SUBMIT_TIMEOUT_MS, noOfflineReport: true });
 }

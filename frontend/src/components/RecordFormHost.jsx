@@ -33,6 +33,7 @@ export default function RecordFormHost() {
         // than creating a row nobody was allowed to create.
         pageId: d.pageId ?? null,
         widgetId: d.widgetId ?? null,
+        button: d.button ?? null,   // T2700: the button that opened it; the server reads its right from there
         recordTableId: d.recordTableId ?? null,   // T1958: a record-card button's host table
         // T273b/T863: optional {fieldTitle: value} seed INFERRED from context
         // (the filter prefill). Explicit per-field defaults win over it (T915).
@@ -61,6 +62,7 @@ export default function RecordFormHost() {
       pageId={req.pageId}
       widgetId={req.widgetId}
       recordTableId={req.recordTableId}
+      button={req.button}
       initialValues={req.initialValues}
       forcedValues={req.forcedValues}
       primarySeed={req.primarySeed}

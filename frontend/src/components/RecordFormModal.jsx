@@ -69,7 +69,7 @@ const SYNTH_SKIP_UIDT = new Set(['Rollup', 'Lookup', 'Formula', 'AutoNumber', 'C
 // stranger for whom it is simply a broken screen. Until T1533 answers it, TWO
 // places behave this way and neither is a convention to copy.
 export default function RecordFormModal({ tableId, form: formProp = null, formId = null, tableName = null, parentCtx = null, viaLink = null, initialValues = null, forcedValues = null, onClose = null, onCreated = null, inline = false, wizard = false, printWidgetId = null, hideTitleBar = false,
-  pageId = null, widgetId = null, recordTableId = null, primarySeed = null }) {   // T1639: the widget this create came from; T2077 picker text -> primary
+  pageId = null, widgetId = null, recordTableId = null, primarySeed = null, button = null }) {   // T1639: the widget this create came from; T2077 picker text -> primary
   const [storedForm, setForm] = useState(formProp);   // what the designer edits
   const [schemaMap, setSchemaMap] = useState({});
   const [form, person] = usePersonForm(storedForm, schemaMap);   // T1931: what this account fills in
@@ -114,11 +114,11 @@ export default function RecordFormModal({ tableId, form: formProp = null, formId
     ]).then(([r, fmData]) => {
       if (!alive) return;
       const _fm = fmData?.fields ?? {};
-      const sm = {}; (r?.fields ?? []).forEach(f => { sm[f.id] = applyFieldMeta(f, _fm[f.id] ?? {}); });
+      const sm = {}; (r?.fields ?? []).forEach(f => { sm[f.id] = applyFieldMeta(f, button ? { ..._fm[f.id], editRoles: null } : _fm[f.id] ?? {}); });   // T2700: through a button every field of the form may be filled
       setSchemaMap(sm);
     }).catch(() => {});
     return () => { alive = false; };
-  }, [tableId]);
+  }, [tableId, button]);
 
   // Resolve the form: explicit prop wins; else load by formId or the table's default.
   // T286: formResolved marks that the collection was actually fetched -- the
@@ -602,7 +602,7 @@ export default function RecordFormModal({ tableId, form: formProp = null, formId
       // T152 hidden-field strip + T51 S4 form-aware endpoint + T2064 90 s ceiling:
       // the request lives in utils/recordFormSubmit.js (T2065), the answers stay here.
       const data = submittableData(draft, hiddenFields, schemaMap);
-      const res = await postRecordForm({ tableId, ctx: { pageId, widgetId, recordTableId }, formId: form?.formId, data, parentCtx, viaLink });
+      const res = await postRecordForm({ tableId, ctx: { pageId, widgetId, recordTableId }, formId: form?.formId, data, parentCtx, viaLink, button });
       const pf = Object.values(schemaMap).find(f => f.primary);
       const label = pf ? (res?.[pf.title] ?? '') : '';
       // T1168: say which of the two things happened. The server has answered

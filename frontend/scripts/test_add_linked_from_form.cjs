@@ -32,7 +32,7 @@ ok('host forwards viaLink', /viaLink: d\.viaLink \?\? null/.test(host) && /viaLi
 // chain cannot break at the hand-over unnoticed.
 const submitMod = fs.readFileSync(path.join(SRC, '..', 'utils', 'recordFormSubmit.js'), 'utf8');
 ok('modal accepts viaLink and hands it to the submit request',
-   /viaLink = null,/.test(modal) && /await postRecordForm\(\{.*\bviaLink \}\)/.test(modal));
+   /viaLink = null,/.test(modal) && /await postRecordForm\(\{.*\bviaLink\b.*\}\)/.test(modal));
 ok('...and the submit request sends it in the body', /viaLink: viaLink \?\? null,/.test(submitMod));
 
 console.log(`\n${pass} passed, ${fail} failed`);

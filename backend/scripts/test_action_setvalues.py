@@ -99,7 +99,10 @@ ok("the reason is written down where someone would change it",
 
 print("\n== the client executes it through the ordinary per-row PATCH ==")
 cl = open(CLIENT, encoding="utf-8").read()
-mc = re.search(r"res\.kind === 'setValues'(.*?)\} else if", cl, re.S)
+mw = re.search(r"res\.kind === 'setValues' && res\.written(.*?)\} else if", cl, re.S)
+ok("T2700: a press the server carried out writes nothing from the page",
+   bool(mw) and "pressWritten(" in mw.group(1) and "patchBrRecord" not in mw.group(1) and "writeLinked" not in mw.group(1))
+mc = re.search(r"res\.kind === 'setValues' && res\.tableId(.*?)\} else if", cl, re.S)
 ok("the client has a setValues branch", bool(mc))
 if mc:
     cb = mc.group(1)

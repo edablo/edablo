@@ -20,7 +20,8 @@
     "forbidden": "Nie masz uprawnień do uruchomienia tej akcji",
     "unavailable": "Ten typ akcji nie jest jeszcze dostępny",
     "notFound": "Nie znaleziono akcji",
-    "pdfWorking": "Generowanie PDF…"
+    "pdfWorking": "Generowanie PDF…",
+    "partly": "Zapisano tylko część zmian. Sprawdź rekordy, zanim naciśniesz ponownie."
   },
   "globalSearch": {
     "title": "Szukaj (Ctrl+K)",
@@ -581,7 +582,8 @@
     "optionRestored": "opcja przywrócona w ustawieniach pola",
     "viaAi": "AI ({{instance}})",
     "viaBaserow": "przez Baserow",
-    "automation": "automatyzacja"
+    "automation": "automatyzacja",
+    "viaButton": "przyciskiem „{{name}}”"
   },
   "linked": {
     "orderFailed": "Nie udało się zapisać ręcznej kolejności",

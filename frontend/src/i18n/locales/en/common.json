@@ -20,7 +20,8 @@
     "forbidden": "You are not allowed to run this action",
     "unavailable": "This action type is not available yet",
     "notFound": "Action not found",
-    "pdfWorking": "Generating PDF…"
+    "pdfWorking": "Generating PDF…",
+    "partly": "Only a part was saved. Look at the records before you press again."
   },
   "globalSearch": {
     "title": "Search (Ctrl+K)",
@@ -553,7 +554,8 @@
     "optionRestored": "option restored in field settings",
     "viaAi": "AI ({{instance}})",
     "viaBaserow": "via Baserow",
-    "automation": "automation"
+    "automation": "automation",
+    "viaButton": "via the button \"{{name}}\""
   },
   "linked": {
     "orderFailed": "Could not save manual order",

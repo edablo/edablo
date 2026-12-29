@@ -20,7 +20,8 @@
     "forbidden": "Du darfst diese Aktion nicht ausführen",
     "unavailable": "Dieser Aktionstyp ist noch nicht verfügbar",
     "notFound": "Aktion nicht gefunden",
-    "pdfWorking": "PDF wird erstellt…"
+    "pdfWorking": "PDF wird erstellt…",
+    "partly": "Nur ein Teil wurde gespeichert. Sehen Sie sich die Datensätze an, bevor Sie erneut drücken."
   },
   "globalSearch": {
     "title": "Suchen (Strg+K)",
@@ -553,7 +554,8 @@
     "optionRestored": "Option in den Feldeinstellungen wiederhergestellt",
     "viaAi": "KI ({{instance}})",
     "viaBaserow": "über Baserow",
-    "automation": "Automatisierung"
+    "automation": "Automatisierung",
+    "viaButton": "über die Schaltfläche „{{name}}“"
   },
   "linked": {
     "orderFailed": "Manuelle Reihenfolge konnte nicht gespeichert werden",

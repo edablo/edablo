@@ -20,7 +20,8 @@
     "forbidden": "No tienes permiso para ejecutar esta acción",
     "unavailable": "Este tipo de acción todavía no está disponible",
     "notFound": "Acción no encontrada",
-    "pdfWorking": "Generando PDF…"
+    "pdfWorking": "Generando PDF…",
+    "partly": "Solo se guardó una parte. Revise los registros antes de volver a pulsar."
   },
   "globalSearch": {
     "title": "Buscar (Ctrl+K)",
@@ -553,7 +554,8 @@
     "optionRestored": "opción restaurada en los ajustes del campo",
     "viaAi": "IA ({{instance}})",
     "viaBaserow": "vía Baserow",
-    "automation": "automatización"
+    "automation": "automatización",
+    "viaButton": "con el botón «{{name}}»"
   },
   "linked": {
     "orderFailed": "No se ha podido guardar el orden manual",
