@@ -110,6 +110,9 @@ section { padding: 64px 0; }
 /* demo video (T2390): the poster shows until play; preload="none" loads nothing before that */
 .video { margin-top: 32px; }
 .video video { display: block; width: 100%; height: auto; background: var(--paper); }
+/* the film on top of "Build it by talking": the player of the documentation (films.css), larger */
+.ai-film { max-width: 860px; margin-top: 32px; }
+.ai-film .film { border-color: var(--line); border-radius: var(--radius); box-shadow: 0 1px 2px rgba(28, 29, 33, .05), 0 16px 40px rgba(28, 29, 33, .08); }
 
 /* feature tiles */
 .tiles { display: grid; grid-template-columns: 1fr; gap: 20px; margin-top: 36px; }

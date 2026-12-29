@@ -110,9 +110,10 @@ sys.path.insert(0, os.path.join(ROOT, "site"))
 import build as site  # noqa: E402  site/build.py
 page = read("site", "index.html")
 # A film is a player or an embed address; a plain link to the channel is not one (T2563's footer).
-check("landing page: no film from YouTube yet",
-      (site.FILM, bool(re.search(r"youtube-nocookie|youtube\.com/embed|youtu\.be/|data-film", page)), "films.js" in page),
-      ("", False, False))
+check("landing page: its own video on top, one film from YouTube (building with AI), no player before a click",
+      (site.FILM, page.count("data-film="), f'data-film="{data[site.AI_FILM]["youtube"]}"' in page,
+       bool(re.search(r"youtube-nocookie|youtube\.com/embed|<iframe", page)), page.count("films.js")),
+      ("", 1, True, False, 1))
 switched = site.with_film(page, "overview", {**data["overview"], "youtube": "abcDEF_-123"})
 check("landing page, switched: the film in place of the video, with its script and style",
       (switched.count('data-film="abcDEF_-123"'), "<video" in switched, switched.count("films.js"), switched.count("films.css"), "<iframe" in switched),

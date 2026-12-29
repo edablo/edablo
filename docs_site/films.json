@@ -1,5 +1,6 @@
 {
   "overview": {"title": "edablo: an open-source Airtable alternative you can self-host", "chapter": "overview.md", "length": "1:29", "youtube": "OqC5h0YpHVU", "playlist": "Start here", "first": 1},
+  "tour": {"title": "edablo in two and a half minutes: tables, boards, automations, roles", "chapter": "overview.md", "length": "2:27", "youtube": "FsY2D57zxZI", "playlist": "Start here"},
   "demo-bookings": {"title": "Three businesses, one tool: bookings and appointments", "chapter": "designer/templates.md", "length": "1:51", "youtube": "AfYhzqF3I6Q", "playlist": "Start here"},
   "demo-field": {"title": "Three more ready examples: property, kitchen, production", "chapter": "designer/templates.md", "length": "2:00", "youtube": "edwvDYcXO6Y", "playlist": "Start here"},
   "templates": {"title": "Start with a template: a stock list in one minute", "chapter": "designer/templates.md", "length": "1:43", "youtube": "j_Uf_ScGOGw", "playlist": "Start here", "first": 2},

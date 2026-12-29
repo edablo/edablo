@@ -79,9 +79,17 @@ with open(os.path.join(ROOT, "site/style.css"), encoding="utf-8") as handle:
 check("light only, also in a browser set to dark",
       "color-scheme: only light;" in css and '<meta name="color-scheme" content="only light">' in page and "prefers-color-scheme" not in css, True)
 check("React's attribute names do not reach the plain HTML", "fillRule" in page or "clipRule" in page, False)
-check("the demo video is on the page, muted, no autoplay, poster first",
+check("the demo video is on the page, no autoplay, poster first",
       bool(re.search(r'<video[^>]*src="img/demo\.mp4"', page)) and "autoplay" not in page and 'poster="img/demo-poster.png"' in page
       and 'preload="none"' in page and all(os.path.isfile(os.path.join(ROOT, "site/img", f)) for f in ("demo.mp4", "demo-poster.png")), True)
+
+ai_part = page[page.index('<section id="ai"'):page.index('<section id="features"')]
+check("the film about building with AI opens its section: a picture first, the player after a click",
+      (ai_part.count("data-film="), ai_part.index("data-film=") < ai_part.index('class="tiles"'), "<iframe" in page), (1, True, False))
+check("... its script, its look and its picture are there, the first two as in the documentation",
+      ('src="films.js"' in page, 'href="films.css"' in page, os.path.isfile(os.path.join(ROOT, "site/img/ai-build-page.webp")),
+       all(open(os.path.join(ROOT, "site", f), "rb").read() == open(os.path.join(ROOT, "docs_site", f), "rb").read()
+           for f in ("films.js", "films.css"))), (True, True, True, True))
 
 # The comparison: no fact without its source and the date it was read (the maintainer 2026-12-21).
 data = build.comparison()
