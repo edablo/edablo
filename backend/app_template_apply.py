@@ -532,7 +532,7 @@ def apply(tenant_id, app_id, template, ops, *, lang='en', sample_rows=True, me=N
                 journal[kind].append(table_ids[tk])
                 checkpoint()
                 write_json_atomic(os.path.join(folder(tenant_id, NS_DRAFT), f'{table_ids[tk]}.json'),
-                                  env, ensure_ascii=False, indent=2)
+                                  roles.card(env, tk, table_ids, field_ids), ensure_ascii=False, indent=2)
         hook('cards')
 
         # 8. pages (draft). New ids only -- an existing page is never written over.
@@ -540,7 +540,7 @@ def apply(tenant_id, app_id, template, ops, *, lang='en', sample_rows=True, me=N
         subs = {m['key']: [] for m in plan['menus']}
         for i, pg in enumerate(plan['pages']):
             page_id = page_ids[i]
-            cfg = roles.page(at.build_page_config(template, template['pages'][i], ids, f'{journal["id"]}_{i}'), table_ids)
+            cfg = roles.page(at.build_page_config(template, template['pages'][i], ids, f'{journal["id"]}_{i}'), table_ids, field_ids)
             cfg['pageId'] = page_id
             cfg['_gridRes'] = GRID_RES
             errs = validate_page_config(cfg)
@@ -592,7 +592,7 @@ def apply(tenant_id, app_id, template, ops, *, lang='en', sample_rows=True, me=N
         hook('roles')
 
         record = {'id': journal['id'], 'templateId': template['id'], 'label': plan['label'],
-                  'at': int(time.time()), 'by': actor,
+                  'at': int(time.time()), 'by': actor, 'reverseRules': True,   # T2697: nothing to repair
                   'tables': journal['tableKeys'], 'tableNames': {t['key']: t['name'] for t in plan['tables']},
                   'pages': journal['pages'], 'sectionId': journal['sectionId'],
                   'sectionIds': journal['sectionIds'], 'cards': journal['cards'], 'forms': journal['forms'],
