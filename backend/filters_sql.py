@@ -48,6 +48,7 @@ from . import date_tokens as _dtok
 from .filter_drops import GroupDrops, panel_dropped, drops_from_seen, with_drops  # noqa: F401 -- T2301; re-exported
 from .filter_ops import split_named_operand, warn_dropped, parse_number_operand, is_blank_operand, number_text_answer
 from .filters_user import _OPS_USER, user_ids as _user_ids_for   # T1565: moved out; filters_sql was at its size cap
+from .option_names import option_ids_of_names   # T2697
 from .filters_lookup import (   # T1999: moved out for the same cap; names re-exported
     array_result as _array_result, _OPS_LOOKUP, _OPS_LOOKUP_SELECT, _OPS_LOOKUP_DATE)
 from .schema_lookup import primary_field as _primary_field, link_meta as _link_meta_row, SECRET_MODELS   # T1347
@@ -889,19 +890,17 @@ def _build_where_from_br_filters(cur, tid: int, filters: str, field_rows: list, 
         return _pf_cache[rtid]
 
     def _resolve_select(fid, value, multi=False):
-        """Option IDs for the given text value(s). The operand is the option
-        LABEL in every vocabulary that reaches this compiler -- SelectPill stores
-        titles and _eval_cond compares the row's label -- so this is a lookup by
-        `value`, never by id."""
+        """Option IDs for the given text value(s). The operand is the option LABEL in
+        every vocabulary that reaches this compiler (SelectPill stores titles,
+        _eval_cond compares the row's label): a lookup by `value`, never by id."""
         values = list(dict.fromkeys(v.strip() for v in str(value).split(",") if v.strip())) if multi else [value]
-        if not values:
-            return []
+        if not values: return []
         ph = ",".join(["%s"] * len(values))
-        cur.execute(
-            "SELECT id FROM database_selectoption WHERE field_id=%%s AND value IN (%s)" % ph,
-            [fid] + values
-        )
-        return [r[0] for r in cur.fetchall()]
+        cur.execute("SELECT id FROM database_selectoption WHERE field_id=%%s AND value IN (%s)" % ph,
+                    [fid] + values)
+        ids = [r[0] for r in cur.fetchall()]
+        joined = option_ids_of_names(cur, fid, value) if multi and len(ids) < len(values) else None   # T2697
+        return ids if joined is None else joined
 
     _user_ids = lambda value: _user_ids_for(cur, tid, tenant_id, value)   # T2430: filters_user.user_ids
 

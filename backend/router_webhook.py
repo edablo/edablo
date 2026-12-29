@@ -29,7 +29,7 @@ from .tenant_context import filter_table_ids_in_tenant
 from .table_reach import reachable_tables, hidden_for   # T2147 (S-17)
 from .permissions_common import refuse_unreadable        # T1422
 from .sse_row_scope import RowCut                         # T2391
-from .limits import LIVE_STREAMS, caller_key   # T2443
+from .live_limit import open_stream   # T2697
 from . import baserow_ws, sse as sse_manager
 from . import presence
 
@@ -46,7 +46,7 @@ async def sse_global(current=Depends(get_current_user)):
     # T1974's presence signal rode the shadowed route; it moves here with the
     # stream, so the Users list keeps seeing every open tab.
     tenant_id = current.get("tenant_id")
-    slot = LIVE_STREAMS.open(caller_key(current))   # T2443: bounded per account
+    slot = open_stream(current)   # T2443: bounded per account
     q = sse_manager.register_global(tenant_id)
     login = (current.get("session") or {}).get("login")
 
@@ -135,7 +135,7 @@ async def sse_stream(
     # the stream (503) rather than subscribe unfiltered.
     table_ids = await asyncio.to_thread(_visible_table_ids, current, table_ids)
     # T2391: ...and of those tables only the ROWS this person may see.
-    slot = LIVE_STREAMS.open(caller_key(current))   # T2443; T2696: before the id scans, not after
+    slot = open_stream(current)   # T2443; T2696: before the id scans, not after
     cut = await asyncio.to_thread(_row_cut, current, table_ids)
     tenant_id = current.get("tenant_id")
     q = sse_manager.register(page_id, table_ids, tenant_id)

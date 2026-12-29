@@ -15,6 +15,8 @@ from .schema_lookup import field_catalog, select_options
 
 NO_FILE = "This cell names a file that this workspace has no access to"
 NO_OPTION = "This is not an option of the field"
+NO_COLUMN = "This field no longer exists; its value can only be emptied"
+_UNKNOWN = "?"
 
 
 def _file_list(value):
@@ -38,13 +40,31 @@ def _now(cur, snap_schema, table, fid, row_id):
     return row[0] if row else None
 
 
+def _gone_model(cur, snap_schema, table, table_id, fid):
+    """The kind of a column of the copy whose field the live table no longer has (T2697).
+    Its field may still be in the trash. When nothing says what a file (jsonb) or select
+    (integer) column held, it is _UNKNOWN: only what the cell holds, or nothing, goes in."""
+    cur.execute("SELECT ct.model FROM database_field f JOIN django_content_type ct ON ct.id = f.content_type_id "
+                "WHERE f.id = %s AND f.table_id = %s", (fid, int(table_id)))
+    row = cur.fetchone()
+    if row:
+        return row[0]
+    cur.execute("SELECT data_type FROM information_schema.columns "
+                "WHERE table_schema=%s AND table_name=%s AND column_name=%s",
+                (snap_schema, table, _sid.col(fid)))
+    row = cur.fetchone()
+    return _UNKNOWN if row and row[0] in ("jsonb", "integer") else None
+
+
 def checked(cur, snap_schema, table, table_id, row_id, values, tenant_id, current):
     """`values` ({field id: value}) as they may be written; raises ValueError."""
     models = {fid: model for fid, _name, model in field_catalog(cur, table_id)}
     out = {}
     for key, value in (values or {}).items():
         fid = int(key)   # int-ok: _field_cols refuses the same key the same way
-        model = models.get(fid)
+        model = models.get(fid) or _gone_model(cur, snap_schema, table, table_id, fid)
+        if model == _UNKNOWN and value not in (None, "") and str(value) != str(_now(cur, snap_schema, table, fid, row_id)):
+            raise ValueError(NO_COLUMN)
         if model == "filefield" and value is not None:
             items = _file_list(value) or []
             old = _fcg.names_in(_fcg._as_list(_now(cur, snap_schema, table, fid, row_id)))

@@ -8,7 +8,7 @@
 # user's / another tenant's rows. Front polls GET until the dedicated per-user
 # SSE channel lands (S3).
 
-from .limits import LIVE_STREAMS, caller_key   # T2443
+from .live_limit import open_stream   # T2697
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
@@ -114,7 +114,7 @@ async def stream(current: dict = Depends(get_current_user)):
     login, tid = _me(current)
     if not login:
         raise HTTPException(status_code=401, detail="Unauthorized")
-    slot = LIVE_STREAMS.open(caller_key(current))   # T2411 p.7 / T2414 p.7: bounded per account
+    slot = open_stream(current)   # T2411 p.7 / T2414 p.7: bounded per account
     q = notif_stream.register(tid, login)
 
     async def gen():

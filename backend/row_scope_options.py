@@ -8,6 +8,7 @@ field, rule 4b) and the save refuses to store it.
 """
 from .filter_field_gate import field_col
 from .filter_ops import canonical_op
+from .option_names import split_names
 
 _LIST_OPS = frozenset({"nanyof", "multiselect_has_none_of", "multiselect_is_not_exactly"})
 _SELECT_MODELS = ("singleselectfield", "multipleselectfield")
@@ -42,11 +43,11 @@ def gone_options(cur, leaf_list, field_rows):
         source = _option_source(cur, fid, models.get(fid))
         if source is None:
             continue
-        # The same split as the compiler: a list operator reads "a, b", "not equal" one name.
-        wanted = [v.strip() for v in str(value).split(",") if v.strip()] if op in _LIST_OPS else [str(value)]
         cur.execute("SELECT value FROM database_selectoption WHERE field_id=%s", (source,))
         live = {r[0] for r in cur.fetchall()}
         if not live and models.get(fid) == "lookupfield":
             continue        # a lookup of something that is not a select
+        # The same split as the compiler: a list operator reads "a, b", "not equal" one name.
+        wanted = split_names(value, live) if op in _LIST_OPS else [str(value)]
         out += ["%s=%s" % (col, v) for v in wanted if v not in live]
     return out

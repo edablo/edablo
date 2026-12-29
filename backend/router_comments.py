@@ -23,7 +23,7 @@
 # frames are nudges, the client refetches the list, so the tenant guard on GET
 # stays the single isolation boundary.
 
-from .limits import LIVE_STREAMS, caller_key   # T2443
+from .live_limit import open_stream   # T2697
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
@@ -344,7 +344,7 @@ async def stream(table_id: int = Query(...), row_id: int = Query(...),
     require_table_in_tenant(table_id, current["tenant_id"])
     from fastapi.concurrency import run_in_threadpool   # T1953: file + DB I/O off the event loop
     await run_in_threadpool(_require_comment_row, current, table_id, row_id)   # T2371: reach + the row boundary
-    slot = LIVE_STREAMS.open(caller_key(current))   # T2411 p.7 / T2414 p.7: bounded per account
+    slot = open_stream(current)   # T2411 p.7 / T2414 p.7: bounded per account
     q = comments_stream.register(tid, table_id, row_id)
 
     async def gen():

@@ -363,6 +363,21 @@ def strip_record_forms_for_role(cfg, current, table_id):
     return dict(cfg, forms=forms)
 
 
+def unshown_form_fields(form, current, table_id):
+    """T2697: the field ids of `form` that this caller is not shown anywhere on it.
+    Their "required" cannot be asked of the person; the write gates are not this."""
+    from .permissions_common import can_design
+    if can_design(current):
+        return set()
+
+    def ids(f):
+        boxes = [s.get('body') or {} for s in f.get('sections') or [] if isinstance(s, dict)] or [f]
+        return {str((w.get('config') or {}).get('fieldId') or '')
+                for box in boxes for w in (box.get('widgets') or {}).values() if isinstance(w, dict)}
+    shown = strip_record_forms_for_role({'forms': [form]}, current, table_id)['forms']
+    return ids(form) - (ids(shown[0]) if shown else set())
+
+
 def matched_row_reply(row, table_id, current):
     """T2692: the answer about a record a form matched and updated: on a table no
     page of the caller shows, its id, not the record."""

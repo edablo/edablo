@@ -23,6 +23,7 @@ from decimal import Decimal as _Dec
 from . import date_tokens as _dtok
 from .observability.swallow import swallow
 from .filter_ops import parse_number_operand, is_blank_operand, number_text_answer   # T2298
+from .option_names import lookup_option_names   # T2697
 
 _JSB = "jsonb"
 
@@ -50,7 +51,7 @@ def array_result(c):
 
 # ── Lookup of a select: match the option value inside the array ──
 def _lookup_select(c):
-    vals = c.csv
+    vals = lookup_option_names(c.cur, c.fid, c.val) if c.val else []
     if not vals:
         return ("false" if c.oper == "anyof" else "true", [])
     ph = ",".join(["%s"] * len(vals))

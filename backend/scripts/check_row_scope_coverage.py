@@ -120,6 +120,7 @@ REGISTER = {
     "backend/router_audit.py": None,          # T2147: a record's history and the activity stream -- the row's content over time
     "backend/history_links.py": None,         # T2472: names the linked rows of a history, inside the caller's boundary
     "backend/sse_row_scope.py": None,         # T2391: which changed row ids a live stream may name
+    "backend/row_link_mask.py": None,         # T2697: a link cell names only rows inside the caller's boundary
     "backend/file_cell_guard.py": None,       # T2604: a file is taken from another record only inside the caller's row boundary (row_scope_ids)
     "backend/widget_scope.py":
         "T2144 / T2147 / T2161: the WIDGET boundary, joined INTO row_scope_where "

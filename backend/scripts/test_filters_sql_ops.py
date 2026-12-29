@@ -211,6 +211,9 @@ class SelectCursor(NoDbCursor):
 
     def execute(self, *a, **k):
         q = a[0] if a else ""
+        if "SELECT id, value, color FROM database_selectoption" in q:   # T2697: names that hold a comma
+            self._rows = []
+            return
         if "database_selectoption" in q and "SELECT id FROM" in q:
             self._rows = [(9001,)]
             return

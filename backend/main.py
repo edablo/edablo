@@ -655,6 +655,12 @@ def flush_telemetry_dump():
     telemetry_dump.flush_on_shutdown()
 
 
+@app.on_event("startup")
+async def start_template_reverse_repair():   # T2697: once per installed role template
+    from . import template_reverse_repair
+    template_reverse_repair.start()
+
+
 # ── T31.2: auto-snapshot scheduler (LIVE process only) ─────────
 @app.on_event("startup")
 async def start_auto_snapshots():
