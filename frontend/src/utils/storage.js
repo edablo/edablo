@@ -55,6 +55,17 @@ export function removeKey(key) {
   try { localStorage.removeItem(key); } catch {}
 }
 
+// T2719: remembered search texts belong to the person who typed them. The same person finds
+// them again after signing out and in; somebody else signing in here does not get them.
+export function claimSearchTexts(person) {
+  if (!person) return;
+  try {
+    const before = localStorage.getItem('edablo_searcher');
+    if (before && before !== String(person)) listKeys('edablo_search_').forEach(removeKey);
+    localStorage.setItem('edablo_searcher', String(person));
+  } catch {}
+}
+
 /** Every localStorage key starting with `prefix` (T2056: form-draft sweep). [] on error. */
 export function listKeys(prefix) {
   const out = [];

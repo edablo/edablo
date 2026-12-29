@@ -5,7 +5,7 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import { getMe, logoutUser } from "../api/auth";
 import { syncInterfaceMode, clearInterfaceMode } from "../state/interfaceView";
-import { clearClipboardWidgets } from "../utils/storage";
+import { clearClipboardWidgets, claimSearchTexts } from "../utils/storage";
 import { clearAllDrafts } from "../utils/formDraftStore";   // T2150
 import { _reset as resetAiFillJobs } from "../state/aiFillJobs";   // T2150: _loaded must not outlive the session
 import { exitBeta } from "../state/releaseChannel";   // T84-S2: logout returns to LIVE
@@ -38,7 +38,7 @@ export function AuthProvider({ children }) {
     // for why neither a 200-with-nobody nor the T1651 route list is the fix.
     if (isLoginRoute(window.location.pathname) && !hadSession()) { setUser(null); return; }
     getMe()
-      .then(u  => { setRolesConfig(u?.roles_config); setPreviewsOff(u?.previews_off); syncInterfaceMode(u); setUser(u); })   // T58/T67: reconcile interface mode + read namespace before pages mount
+      .then(u  => { setRolesConfig(u?.roles_config); setPreviewsOff(u?.previews_off); syncInterfaceMode(u); claimSearchTexts(u?.email); setUser(u); })   // T58/T67: reconcile interface mode + read namespace before pages mount
       .catch(() => setUser(null));
   }, []);
 
@@ -57,7 +57,7 @@ export function AuthProvider({ children }) {
     window.location.href = "/panel/login";
   };
 
-  const applyUser = (u) => { setRolesConfig(u?.roles_config); setPreviewsOff(u?.previews_off); syncInterfaceMode(u); setUser(u); };
+  const applyUser = (u) => { setRolesConfig(u?.roles_config); setPreviewsOff(u?.previews_off); syncInterfaceMode(u); claimSearchTexts(u?.email); setUser(u); };
 
   /** Po zalogowaniu: odśwież dane użytkownika z API. */
   const refreshUser = () =>

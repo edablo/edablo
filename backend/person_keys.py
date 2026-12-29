@@ -137,6 +137,8 @@ class People:
         w = _low(who)
         if _REF_RE.match(w):
             return [x for x in self.names() if ref_for(self.tenant, x) == w]
+        if not self.open and "@" in w and w != self.me:   # T2719: a key or a name, or one's own
+            return []
         return [w, *(x for x, n in self.names().items() if x != w and _low(n) == w)] if w else []
 
     def proposal(self, row):

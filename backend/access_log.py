@@ -37,6 +37,40 @@ def safe_address(address):
     return path + "?" + "&".join(kept)
 
 
+def safe_url(url):
+    """safe_address for a whole URL: the host stays as it is (T2719)."""
+    parts = str(url).split("/", 3)
+    if "://" not in str(url) or len(parts) < 4:
+        return safe_address(url) if "://" not in str(url) else str(url)
+    return "/".join(parts[:3]) + safe_address("/" + parts[3])
+
+
+def mask_event(event):
+    """An error-tracking event with its addresses written like the access log's (T2719)."""
+    req = event.get("request")
+    if isinstance(req, dict):
+        if req.get("url"):
+            req["url"] = safe_url(req["url"])
+        query = req.get("query_string")
+        if query:
+            query = query.decode("latin-1") if isinstance(query, bytes) else str(query)
+            req["query_string"] = safe_address("?" + query)[1:]
+        headers = req.get("headers")
+        if isinstance(headers, dict):
+            for name in headers:
+                if str(name).lower() == "referer" and isinstance(headers[name], str):
+                    headers[name] = safe_url(headers[name])
+    crumbs = event.get("breadcrumbs")
+    for crumb in (crumbs.get("values") if isinstance(crumbs, dict) else crumbs) or []:
+        data = crumb.get("data") if isinstance(crumb, dict) else None
+        if isinstance(data, dict):
+            if isinstance(data.get("url"), str):
+                data["url"] = safe_url(data["url"])
+            if isinstance(data.get("http.query"), str):
+                data["http.query"] = safe_address("?" + data["http.query"])[1:]
+    return event
+
+
 class AddressFilter(logging.Filter):
     """uvicorn.access: (client, method, address, http version, status).
     uvicorn.error, WebSocket lines: (client, address[, status])."""

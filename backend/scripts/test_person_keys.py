@@ -70,8 +70,10 @@ got = [TECH.entry({"id": 1, "actor": a}) for a in ("jan@example.org", "gone@exam
 check("history: names, also of a deactivated person", [g["actor_name"] for g in got] == ["Jan Kos", "Ewa Dawna", "old", "bare", "n8n"], got)
 check("history: no address", "@" not in json.dumps(got), got)
 check("history and users-map use one key", got[0]["actor"] == k)
-check("the person filter takes a key, a name and a login",
-      TECH.logins_for(k) == ["jan@example.org"] and "jan@example.org" in TECH.logins_for("jan kos") and TECH.logins_for("jan@example.org") == ["jan@example.org"])
+check("the person filter takes a key, a name and one's own login",
+      TECH.logins_for(k) == ["jan@example.org"] and "jan@example.org" in TECH.logins_for("jan kos") and TECH.logins_for("Ala@example.org") == ["ala@example.org"])
+check("T2719: without the right to see addresses, another login matches nobody",
+      TECH.logins_for("jan@example.org") == [] and OWNER.logins_for("jan@example.org") == ["jan@example.org"])
 
 RAW = '<span class="edablo-mention" data-mention="jan@example.org">@Jan Kos</span> and ' \
       '<span class="edablo-mention" data-mention="gone@example.org">@gone@example.org</span> look'

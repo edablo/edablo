@@ -203,6 +203,8 @@ def get_record_history(
                 )
                 field_titles = {f"field_{fid}": nm for fid, nm in cur.fetchall()}
 
+                secret = _audit.secret_cols_of(cur, table_id)   # T2719
+
                 # T1980: LAST, because a refused SELECT aborts the transaction
                 # and every query after it would fail with it. The panel's own
                 # history must not go dark because the second source did.
@@ -243,7 +245,7 @@ def get_record_history(
     people = People(_user)
     entries = [
         people.entry(dict(e, ts=e['ts'].isoformat() if e['ts'] else None,
-                          changes=_redact_changes(e['changes'], blocked, blocked_titles)))
+                          changes=_redact_changes(_audit.mask_secrets(e['changes'], secret), blocked, blocked_titles)))
         for e in page
     ]
 
@@ -499,6 +501,7 @@ def get_tables_activity(
                 )
                 for t_id, fid, nm in cur.fetchall():
                     titles_by_table.setdefault(t_id, {})[f'field_{fid}'] = nm
+                secret_by_table = {t: _audit.secret_cols_of(cur, t) for t in table_ids}   # T2719
         finally:
             conn.close()
     except HTTPException:
@@ -511,6 +514,7 @@ def get_tables_activity(
         for tid, titles in titles_by_table.items():
             blocked_by_table.setdefault(tid, set()).update(
                 _gone_cols([r[4] for r in rows if r[6] == tid], titles))
+    rows = [(*r[:4], _audit.mask_secrets(r[4], secret_by_table.get(r[6])), *r[5:]) for r in rows]
     entries = [people.entry(e) for e in _stream_entries(rows, blocked_by_table, titles_by_table)]
     by_table = {}
     for e in entries:

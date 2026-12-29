@@ -26,6 +26,7 @@ import asyncio
 import threading
 import collections
 
+from .access_log import safe_address   # T2719
 from .observability.swallow import swallow, swallow_counts   # T1026: a fallback may be broad, not silent
 
 _LOCK = threading.Lock()
@@ -139,7 +140,7 @@ def _norm_path(path: str) -> str:
     path = _RE_UUID.sub("/:id", path)
     path = _RE_HEX.sub("/:id", path)
     path = _RE_NUM.sub("/:n", path)
-    return path[:120]
+    return safe_address(path)[:120]
 
 
 def is_stream(path: str) -> bool:
@@ -292,7 +293,7 @@ def req_end(tenant: str, method: str, path: str, status: int, t0, note: str = No
             # from 5xx in the UI.
             _ERRORS.append({
                 "ts": now, "tenant": tenant, "method": method,
-                "path": (path or "")[:160], "status": status,
+                "path": safe_address(path or "")[:160], "status": status,
                 "ms": round(ms, 1), "note": (note or "")[:300],
             })
 

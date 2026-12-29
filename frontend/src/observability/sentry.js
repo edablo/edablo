@@ -4,6 +4,7 @@
 import * as Sentry from "@sentry/react";
 import { isDevHost } from "../utils/env";
 import { connectReporting } from "./report";   // T2647
+import { maskEvent, maskBreadcrumb } from "./maskAddress";   // T2719
 import { withoutSessionTracking } from "./sentryIntegrations";
 import { isAnonymousRoute } from "../state/anonymousRoutes";   // T2194: a public form visitor is a person
 import { createAudienceGate } from "./longtaskAudience";   // T2194
@@ -78,6 +79,7 @@ export function initSentry() {
     // 502 and 504 stay reported ON PURPOSE, even though the overlay covers them too:
     // they are also what a backend that is CRASHING rather than restarting looks like,
     // and in that case the browser is the only thing left able to report it.
+    beforeBreadcrumb: maskBreadcrumb,   // T2719
     beforeSend: (event, hint) => {
       const err = hint?.originalException;
       if (err?.isAuthRedirect) return null;
@@ -97,7 +99,7 @@ export function initSentry() {
           if (trace) event.extra = { ...(event.extra || {}), commit_trace: trace.lines, commit_trace_src: trace.src };
         } catch { /* a diagnostic must never cost the report it decorates */ }
       }
-      return event;
+      return maskEvent(event);
     },
   });
   // Dev-only deterministic trigger to verify capture + sourcemap resolution from console.

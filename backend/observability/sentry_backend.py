@@ -240,7 +240,8 @@ def _before_send(event: dict, hint: dict) -> dict | None:
     # risk sending it unscrubbed.
     try:
         from ..ai_key import redact_deep
-        event = redact_deep(event)
+        from ..access_log import mask_event
+        event = redact_deep(mask_event(event))
     # silent-ok: dropping an unscrubbable event IS the safe answer (no swallow: it reports via Sentry itself)
     except Exception:
         return None

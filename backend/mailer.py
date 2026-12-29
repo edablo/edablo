@@ -68,7 +68,9 @@ def classify_response(status_code: int, body: str):
     if data.get("permanent"):
         return PERMANENT, reason or "recipient permanently rejected"
     if int(status_code or 0) >= 400:
-        return TRANSIENT, f"webhook returned {status_code}: {(body or '')[:200]}"
+        # T2719: the answer's text is for the operator's log, not for whoever asked to send.
+        logging.getLogger("edablo.mailer").warning("mail webhook returned %s: %s", status_code, (body or "")[:200])
+        return TRANSIENT, f"webhook returned {status_code}"
     if data.get("delivered") is False:
         return TRANSIENT, reason or "webhook reported no delivery"
     return DELIVERED, ""
