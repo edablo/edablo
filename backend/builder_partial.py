@@ -178,13 +178,21 @@ def project(kind, stored):
     return out
 
 
-def _index(stored):
-    """{hash: node} for every dict in the stored config (a marker may name any)."""
+# a marker may repeat the element it names this often beyond the times the config holds it
+_SPARE_COPIES = 2
+
+
+def _index(stored, times=None):
+    """{hash: node} for every dict in the stored config (a marker may name any);
+    `times` (a dict) receives how often each one occurs."""
     idx = {}
 
     def walk(v):
         if isinstance(v, dict):
-            idx.setdefault(_hash(v), v)
+            h = _hash(v)
+            idx.setdefault(h, v)
+            if times is not None:
+                times[h] = times.get(h, 0) + 1
             for c in v.values():
                 walk(c)
         elif isinstance(v, list):
@@ -196,19 +204,23 @@ def _index(stored):
 
 def restore(payload, stored):
     """Replace every $preserved marker in `payload` with the stored element it names.
-    Returns (new payload, [hash, ...] not found). Neither argument is modified."""
-    idx, missing = None, []
+    Returns (new payload, [hash, ...] not found). Neither argument is modified.
+    A marker repeated far more often than its element occurs counts as not found."""
+    idx, missing, times = None, [], {}
 
     def walk(v):
         nonlocal idx
         if isinstance(v, dict):
             if MARK in v:
                 if idx is None:
-                    idx = _index(stored if isinstance(stored, (dict, list)) else {})
+                    idx = _index(stored if isinstance(stored, (dict, list)) else {}, times)
+                    for k in times:
+                        times[k] += _SPARE_COPIES
                 h = str(v.get(MARK))
-                if h not in idx:
+                if times.get(h, 0) <= 0:
                     missing.append(h)
                     return v
+                times[h] -= 1
                 return copy.deepcopy(idx[h])
             return {k: walk(c) for k, c in v.items()}
         if isinstance(v, list):

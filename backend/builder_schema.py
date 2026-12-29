@@ -735,9 +735,6 @@ def table_ids_in(kind, value):
     return list(dict.fromkeys(found))
 
 
-_stripped_legacy = []
-
-
 def _strip(kind, value, closed, drops, path="$"):
     """The one walk behind strip_internal() and project().
 
@@ -769,8 +766,6 @@ def _strip(kind, value, closed, drops, path="$"):
                     # A node known to carry leftovers of an older shape: what is
                     # not in the contract is a leftover, not something to hold
                     # the stored config to. On the AI path it is refused.
-                    if schema.get("x-legacyBag"):
-                        _stripped_legacy.append(key)
                     drops.append((v, "%s.%s" % (p, key), key))
                     continue
                 out[key] = walk(child, sub, "%s.%s" % (p, key)) if isinstance(sub, dict) else child
@@ -865,6 +860,16 @@ def graft_internal(kind, payload, stored):
     for key in dup:
         by_id.pop(key, None)
 
+    idents = {}   # id(a stored list) -> {ident: [elements]}, built once per list
+    def named(s, ident):
+        if id(s) not in idents:
+            table = idents[id(s)] = {}
+            for x in s:
+                key = _ident(x)
+                if key is not None:
+                    table.setdefault(key, []).append(x)
+        return idents[id(s)].get(ident, [])
+
     def graft(p, s, pat):
         if isinstance(p, dict):
             if isinstance(s, dict) and "type" in p and "type" in s and p["type"] != s["type"]:
@@ -881,7 +886,7 @@ def graft_internal(kind, payload, stored):
             for i, el in enumerate(p):
                 ident = _ident(el)
                 if ident is not None:
-                    local = [x for x in s if _ident(x) == ident] if isinstance(s, list) else []
+                    local = named(s, ident) if isinstance(s, list) else []
                     twin = local[0] if len(local) == 1 else by_id.get((pat + "[]", ident))
                 elif isinstance(s, list) and i < len(s) and (
                         _ident(s[i]) is None or _ident(s[i])[0] in (cut.get(id(s[i])) or {})):

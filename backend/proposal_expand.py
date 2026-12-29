@@ -4,6 +4,7 @@
 # whole-config op it abbreviates, and all the ops of one page / card become one write.
 # Called once, by router_ai_builder.propose_core, BEFORE validation; writes nothing.
 from fastapi import HTTPException
+from fastapi.concurrency import run_in_threadpool
 
 from . import builder_partial
 from .builder_read import BadTarget, served
@@ -20,6 +21,9 @@ def _config_key(kind, target):
     else:
         return None
     return (kind, str(oid).strip()) if oid not in (None, "") else None
+
+
+MAX_STEPS = 200
 
 
 async def expand_partial(body, current):
@@ -41,6 +45,9 @@ async def expand_partial(body, current):
     ops = body.get("ops") if isinstance(body, dict) else None
     if not isinstance(ops, list):
         return body
+    if len(ops) > MAX_STEPS:   # before any step copies a page; the merged count has its own ceiling
+        raise HTTPException(422, {"error": "proposal_rejected", "applied": 0, "reasons": [
+            "proposal: %d ops exceeds the %d-step ceiling" % (len(ops), MAX_STEPS)]})
     groups = {}                         # config key -> [op index]
     for i, op in enumerate(ops):
         if isinstance(op, dict):
@@ -104,8 +111,8 @@ async def _one_write(ops, idx, current):
             return None, ["%s: payload must be an object" % where[0]]
         steps, where = steps[1:], where[1:]
     else:
-        cfg = builder_partial.project(skind, stored)["config"]
-    cfg, parts, reasons = builder_partial.splice_all(cfg, [
+        cfg = (await run_in_threadpool(builder_partial.project, skind, stored))["config"]
+    cfg, parts, reasons = await run_in_threadpool(builder_partial.splice_all, cfg, [
         (op["kind"], op.get("target") if isinstance(op.get("target"), dict) else {}, op.get("payload"), w)
         for op, w in zip(steps, where)])
     if reasons:

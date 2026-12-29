@@ -223,12 +223,12 @@ async def _graft_reads(norm, current):
         befores[i] = stored
         # T2224: a $preserved marker becomes the stored element it names, before the
         # graft pairs nodes -- an element edited since the read is refused, not guessed.
-        payload, missing = builder_partial.restore(op["payload"], stored)
+        payload, missing = await run_in_threadpool(builder_partial.restore, op["payload"], stored)
         if missing:
             raise HTTPException(422, {"error": "proposal_rejected", "applied": 0, "reasons": [
                 "%s: preserved element(s) %s are no longer in the stored config (changed in the "
                 "designer since it was read) -- read the config again" % (op["kind"], ", ".join(missing))]})
-        op["payload"] = builder_schema.graft_internal(skind, payload, stored)
+        op["payload"] = await run_in_threadpool(builder_schema.graft_internal, skind, payload, stored)
         if "baseRev" not in op["target"] and stored.get("_rev") is not None:
             op["target"]["baseRev"] = stored["_rev"]
     return befores

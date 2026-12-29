@@ -14,6 +14,24 @@ something when updating, MINOR adds features, PATCH fixes things.
 
 ### Fixed
 
+- **AI proposals** take at most 200 steps, and preparing a large one no longer pauses other requests.
+- **Totals** (footer, tabs, pivot) stop after 30 seconds with a message.
+- **A busy server**: large reads, bulk changes, AI buttons and new thumbnails take turns, so other requests keep
+  being answered.
+- **Pictures**: only the usual picture formats are opened for thumbnails, avatars and print.
+- **Very large results have a limit**, far above ordinary use: the text a Text widget builds, a chart with more than a
+  million categories by series, and the size of one rollup's filter and aggregation formula. A printed matrix or
+  scheduler paints each lane once and shortens a very long card text.
+- **Long texts** in a Text widget, an automation step or a page configuration are read in the time their length
+  suggests.
+- **Restoring a copy**: filters and row rules that picked linked records pick the same records after the restore.
+- **Copies and recovered structures**: a slow table copy, a recovered field and a role template on the other side of a
+  link keep the access settings you would expect.
+- **Restore** (`./restore.sh`): the images and Compose settings of the installation stay as they are, as the version
+  already did. On a new server every image the backup names is shown before it runs.
+- **A server with several companies**: a recovery leaves the company list and the usage history as they are, and an
+  API key reads them but does not change them.
+- **Large requests**: very long name lists, filters and file lists are limited, and a repeated sort column counts once.
 - **Sign-in**: changes are accepted only from your workspace's own pages. A program that sends the session cookie
   from another address has to use an API token instead.
 - **Recovery**: values edited in a restored copy are checked like other edits.
