@@ -189,10 +189,14 @@ def missing_translations(template):
     return out
 
 
-def localized(template, lang):
+def localized(template, lang, words=None):
+    """`words` = {english string: replacement} on top of the template's own `texts` (T2701: an app
+    template that reuses the page says "Deals" where the page says "Orders")."""
     block = (template or {}).get(lang) if lang and lang != 'en' else None
     if not isinstance(block, dict):
-        return template
+        if not words:
+            return template
+        block = {}
     out = json.loads(json.dumps(template))
     if block.get('label'):
         out['label'] = block['label']
@@ -202,7 +206,7 @@ def localized(template, lang):
     for req in out.get('requires') or []:
         if labels.get(req.get('key')):
             req['label'] = labels[req['key']]
-    texts = block.get('texts') or {}
+    texts = {**(block.get('texts') or {}), **(words or {})}
 
     def walk(node):
         if isinstance(node, dict):

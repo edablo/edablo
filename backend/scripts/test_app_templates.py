@@ -186,6 +186,43 @@ ok('tr falls back to English', at.tr({'en': 'A'}, 'pl') == 'A' and at.tr({'en': 
 ok('a template id cannot leave the directory',
    at.load_app_template('../templates/zlecenia') is None and at.load_app_template('nope') is None)
 
+# T2701: a reused page template takes this template's own words and columns
+def _page(tid, lang, i=0):
+    t = at.load_app_template(tid)
+    ids = at.preview_ids(t, lang)
+    cfg = at.build_page_config(t, t['pages'][i], ids, 't2701')
+    widgets = {w['type']: w for w in cfg['views'][0]['sections'][0]['body']['layout']}
+    return ids, cfg['views'][0]['label'], widgets
+
+
+for tid, tk, cols in (('crm', 'deals', ['name', 'company', 'stage', 'value', 'close']),
+                      ('orders', 'orders', ['name', 'customer', 'status', 'amount', 'due'])):
+    ids, _, widgets = _page(tid, 'en')
+    conf = widgets['data']['views'][0]['typeConfig']
+    want = [f'field_{ids.fields[(tk, c)]}' for c in cols]
+    ok(f'{tid}: the list shows {", ".join(cols)}', conf['colOrder'] == want and list(conf['columns']) == want, conf['colOrder'])
+
+for lang, word, stage in (('en', 'Deals', 'Stage'), ('pl', 'Szanse sprzedaży', 'Etap'), ('de', 'Verkaufschancen', 'Phase'),
+                          ('es', 'Oportunidades', 'Fase'), ('it', 'Trattative', 'Fase')):
+    _, tab, widgets = _page('crm', lang)
+    got = (tab, widgets['stat']['config']['title'], widgets['chart']['config']['x']['fieldLabel'])
+    ok(f'crm {lang}: the tab, the tile and the chart speak of deals', got == (word, word, stage), got)
+
+alone = pt.load_template('zlecenia')
+ok('the page template alone still needs a table, a status and a name, nothing more',
+   [r['key'] for r in alone['requires']] == ['main', 'status', 'title']
+   and pt.render(alone, {'tables': {'main': 1}, 'fields': {'status': 2, 'title': 3}})['views'][0]['label'] == 'Orders')
+crm = at.load_app_template('crm')
+bad = json.loads(json.dumps(crm))
+bad['pages'][0]['columns'] = ['name', 'zz']
+bad['pages'][0]['words'] = {'Ordres': {'en': 'Deals'}}
+found = at.validate_template(bad)
+ok('an unknown column and a word the page does not say are refused',
+   any('"zz"' in p for p in found) and any('"Ordres"' in p for p in found), found)
+half = json.loads(json.dumps(crm))
+del half['pages'][0]['words']['Orders']['de']
+ok('own words are required in every language', 'page 0.words["Orders"]' in at.missing_translations(half))
+
 # T2571: a list page may name the order of its rows
 ok('a sample date can carry a time of day',
    at.resolve_scalar('@today+1T09:30', 'en', DAY, None) == '2026-03-11T09:30:00Z')

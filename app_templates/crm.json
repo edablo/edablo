@@ -760,6 +760,29 @@
     "main": "deals",
     "status": "deals.stage",
     "title": "deals.name"
+   },
+   "columns": [
+    "name",
+    "company",
+    "stage",
+    "value",
+    "close"
+   ],
+   "words": {
+    "Orders": {
+     "en": "Deals",
+     "pl": "Szanse sprzedaży",
+     "de": "Verkaufschancen",
+     "es": "Oportunidades",
+     "it": "Trattative"
+    },
+    "Status": {
+     "en": "Stage",
+     "pl": "Etap",
+     "de": "Phase",
+     "es": "Fase",
+     "it": "Fase"
+    }
    }
   },
   {

@@ -27,7 +27,9 @@
 #   tables: [{key, name, primary: {key, name},
 #             fields: [{key, name, type, ...}],        # see FIELD_TYPES
 #             rows:   [{<fieldKey>: value}]}]          # sample rows, optional
-#   pages:  [{label, icon, template, map}              # a page template, mapped
+#   pages:  [{label, icon, template, map,              # a page template, mapped;
+#              columns?: [fieldKey...],                #   the columns of its list of "main" (T2701)
+#              words?: {<english text>: {en, ...}}}    #   its own words for the page's texts
 #            | {label, icon, list: <tableKey>, columns: [fieldKey...]}
 #            | {label, icon, pageConfig}]               # inline layout with
 #              {{table:<tableKey>}} / {{field:<tableKey>__<fieldKey>}} (export)
@@ -50,7 +52,7 @@ from . import template_compute as tc
 from . import template_fields as tf
 from . import template_files as files
 from . import template_layouts as tl
-from . import template_automations, template_look, template_pages, template_roles
+from . import template_automations, template_look, template_pages, template_reuse, template_roles
 from . import template_stories as stories
 from .pageconfig_schema import GRID_RES, validate_page_config
 from .template_fields import FIELD_TYPES, tr
@@ -205,6 +207,8 @@ def missing_translations(tpl):
                     out.append(f'{tk} row {i} {fk}')
     for i, p in enumerate(tpl.get('pages') or []):
         need(p.get('label'), f'page {i}.label')
+        for text, v in (p.get('words') or {}).items():
+            need(v, f'page {i}.words["{text}"]')
         out.extend(tl.untranslated(p.get('pageConfig'), f'page {i}'))
         out.extend(tl.untranslated(p.get('sections'), f'page {i}.sections'))
     return out
@@ -415,7 +419,7 @@ def validate_template(tpl):
         if p.get('menu', mkeys[0] if mkeys else None) not in mkeys:
             problems.append(f'{where}: "{p["menu"]}" is not a menu section of this template')
         if p.get('template'):
-            problems.extend(_check_template_page(tpl, p, where, index))
+            problems.extend(template_reuse.problems(tpl, p, where, index, _ids(tpl), _is_text))
         elif p.get('list'):
             cols = index.get(p['list'])
             if cols is None:
@@ -494,29 +498,6 @@ def preview_ids(tpl, lang):
                   {n: files.preview_name(tpl['id'], n) for n in files.used(tpl, index, with_rows=False)})
 
 
-def _split_ref(ref):
-    parts = str(ref or '').split('.')
-    return (parts[0], parts[1]) if len(parts) == 2 else (None, None)
-
-
-def _check_template_page(tpl, page, where, index):
-    """A page that reuses a page template must satisfy what THAT template
-    declares -- checked with the real validate_mapping against synthetic ids,
-    so the rule is the one apply will meet and not a second copy of it."""
-    problems = []
-    pt = page_templates.load_template(page.get('template'))
-    if not pt:
-        return [f'{where}: page template "{page.get("template")}" does not exist']
-    mapping, catalog, link_targets, people_tid = _synthetic_mapping(tpl, page, index)
-    if mapping is None:
-        return [f'{where}: map must give a table key for every table requirement and '
-                f'"table.field" for every field requirement']
-    for p in page_templates.validate_mapping(pt, mapping, catalog, link_targets=link_targets,
-                                             people_table_id=people_tid):
-        problems.append(f'{where} ({page["template"]}): {p}')
-    return problems
-
-
 def _ids(tpl):
     """Deterministic fake ids: {tableKey: tid}, {(tableKey, fieldKey): fid}."""
     tids, fids = {}, {}
@@ -532,43 +513,6 @@ def _ids(tpl):
             n += 1
             fids[(tk, r['key'])] = PREVIEW_BASE + 1000 + n
     return tids, fids
-
-
-def page_mapping(tpl, page, tids, fids):
-    """The {tables, fields} mapping a page-template page needs, from this
-    template's `map` and a set of ids (fake for preview, real for apply).
-    Returns None when the map does not resolve."""
-    pt = page_templates.load_template(page.get('template')) or {}
-    pmap = page.get('map') or {}
-    tables, fields = {}, {}
-    for req in pt.get('requires') or []:
-        key = req.get('key')
-        ref = pmap.get(key)
-        if req.get('kind') == 'table':
-            if ref not in tids:
-                return None
-            tables[key] = tids[ref]
-        else:
-            tk, fk = _split_ref(ref)
-            if (tk, fk) not in fids:
-                return None
-            fields[key] = fids[(tk, fk)]
-    return {'tables': tables, 'fields': fields}
-
-
-def _synthetic_mapping(tpl, page, index):
-    tids, fids = _ids(tpl)
-    mapping = page_mapping(tpl, page, tids, fids)
-    if mapping is None:
-        return None, None, None, None
-    catalog, link_targets = {}, {}
-    for tk, cols in index.items():
-        catalog[tids[tk]] = {fids[(tk, fk)]: FIELD_TYPES[s['type']][1]
-                             for fk, s in cols.items() if s.get('type') in FIELD_TYPES}
-        link_targets[tids[tk]] = {fids[(tk, fk)]: tids.get(s.get('to'))
-                                  for fk, s in cols.items() if s.get('type') == 'link_row'}
-    people = tpl.get('people') or {}
-    return mapping, catalog, link_targets, tids.get(people.get('table'))
 
 
 # -------------------------------------------------------------- projections --
@@ -763,16 +707,7 @@ def build_page_config(tpl, page, ids, tag):
 def _page_config(tpl, page, ids, tag):
     tids, fids, lang = ids.tables, ids.fields, ids.lang
     if page.get('template'):
-        pt = page_templates.localized(page_templates.load_template(page['template']), lang)
-        mapping = page_mapping(tpl, page, tids, fids)
-        if not pt or mapping is None:
-            raise page_templates.TemplateProblem(
-                [f'page template "{page.get("template")}" cannot be mapped'])
-        index = _field_index(tpl)
-        models = {str(fids[(tk, fk)]): FIELD_TYPES[s['type']][1]
-                  for tk, cols in index.items() for fk, s in cols.items()
-                  if s.get('type') in FIELD_TYPES and (tk, fk) in fids}
-        return page_templates.render(pt, mapping, field_models=models)
+        return template_reuse.build(tpl, page, ids, _field_index(tpl))
     if isinstance(page.get('pageConfig'), dict):
         cfg = ids.fill(page['pageConfig'])
         ids.check()

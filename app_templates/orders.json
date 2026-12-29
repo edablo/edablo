@@ -519,7 +519,14 @@
     "main": "orders",
     "status": "orders.status",
     "title": "orders.name"
-   }
+   },
+   "columns": [
+    "name",
+    "customer",
+    "status",
+    "amount",
+    "due"
+   ]
   },
   {
    "label": {
