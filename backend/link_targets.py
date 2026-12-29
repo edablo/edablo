@@ -37,6 +37,22 @@ def _picker_scope(*args, **kw):
     return link_candidate_scope(*args, **kw)
 
 
+def _on_card(table_id, widget_id, record_table_id):
+    """The widget id to read a record card's own picker filter by, or None."""
+    if record_table_id is None or str(record_table_id) != str(table_id):
+        return None
+    return widget_id
+
+
+def _card_too(scope, cur, current, tid, fid, card, **kw):
+    """`scope` narrowed by the filter the record card's widget has for this field."""
+    if not card:
+        return scope
+    related, lf, sql, params = scope
+    _t, _l, c_sql, c_params = _picker_scope(cur, current, tid, fid, recordWidgetId=card, **kw)
+    return related, lf, (sql or "") + (c_sql or ""), [*params, *c_params]
+
+
 def _rows(cur, related_tid, ids, clause="", params=()):
     """The ids of the related table that are alive and pass `clause`."""
     cur.execute(f'SELECT id FROM {_sid.tbl(related_tid)} WHERE id = ANY(%s) AND NOT trashed' + clause,
@@ -44,10 +60,10 @@ def _rows(cur, related_tid, ids, clause="", params=()):
     return {r[0] for r in cur.fetchall()}
 
 
-def check_added(current, tid, row_id, fid, new_ids, pageId, widgetId):
-    """T2414 p.2: the link routes. 422 for a record that is not there, 404 for one the
-    caller's row rule hides (the same answer as a read), 422 for one the picker of
-    this column would not offer. `new_ids`: only the ids this write adds."""
+def check_added(current, tid, row_id, fid, new_ids, pageId, widgetId, recordTableId=None):
+    """T2414 p.2: the link routes. 422, one answer, for a record that is not there and
+    for one the caller's row rule hides; 422 for one the picker of this column or of
+    this record card would not offer. `new_ids`: only the ids this write adds."""
     new_ids = [int(i) for i in dict.fromkeys(new_ids)]
     if not new_ids:
         return
@@ -55,10 +71,13 @@ def check_added(current, tid, row_id, fid, new_ids, pageId, widgetId):
         cur = conn.cursor()
         related_tid, _lf, scope_sql, scope_params = _picker_scope(
             cur, current, tid, fid, pageId=pageId, widgetId=widgetId, rowId=row_id)
+        related_tid, _lf, scope_sql, scope_params = _card_too(
+            (related_tid, _lf, scope_sql, scope_params), cur, current, tid, fid, _on_card(tid, widgetId, recordTableId),
+            pageId=pageId, widgetId=widgetId, rowId=row_id)
         if len(_rows(cur, related_tid, new_ids)) != len(new_ids):
             raise HTTPException(status_code=422, detail="Linked record not found")
         if len(_rows(cur, related_tid, new_ids, *row_scope_id_clause(cur, related_tid, picker_current(current)))) != len(new_ids):
-            raise HTTPException(status_code=404, detail="Row not found")
+            raise HTTPException(status_code=422, detail="Linked record not found")
         if scope_sql and len(_rows(cur, related_tid, new_ids, scope_sql, scope_params)) != len(new_ids):
             raise HTTPException(status_code=422, detail="This record cannot be linked here")
 
@@ -82,10 +101,11 @@ class LinkCheck:
     rule names them. The limits of a picker's list do not bind them here: they set
     those lists up, and their imports and corrections must reach older records too."""
 
-    def __init__(self, current, table_id, page_id=None, widget_id=None, own=(), form=None):
+    def __init__(self, current, table_id, page_id=None, widget_id=None, own=(), form=None, record_table_id=None):
         self.current, self.tid = current, int(table_id)
         self.page_id, self.widget_id = page_id, widget_id
         self.own, self.form = set(own or ()), form or {}
+        self.card = _on_card(table_id, widget_id, record_table_id)
         self.free = unrestricted(current)
         self._catalog = None
         self._links = {}      # title -> (field id, related table, relation, twin field)
@@ -152,10 +172,14 @@ class LinkCheck:
         if fid in self._pick:
             return (*self._pick[fid], True)
         told = {}
-        _t, _l, sql, params = _picker_scope(
-            cur, self.current, self.tid, fid, pageId=self.page_id, widgetId=self.widget_id, rowId=row_id,
-            ctx=self._values(cur, payload), formId=self.form.get("formId"), draft=self.form.get("draft") or 0,
-            recordWidgetId=(self.form.get("widgets") or {}).get(fid), scope_out=told, writing=True)
+        kw = dict(pageId=self.page_id, widgetId=self.widget_id, rowId=row_id,
+                  ctx=self._values(cur, payload), scope_out=told, writing=True)
+        scope = _picker_scope(
+            cur, self.current, self.tid, fid, formId=self.form.get("formId"), draft=self.form.get("draft") or 0,
+            recordWidgetId=(self.form.get("widgets") or {}).get(fid), **kw)
+        row_scoped = told.get("row_scoped")
+        _t, _l, sql, params = _card_too(scope, cur, self.current, self.tid, fid, self.card, **kw)
+        told["row_scoped"] = row_scoped or told.get("row_scoped")
         if told.get("row_scoped"):
             return sql, params, False
         self._pick[fid] = (sql, params)

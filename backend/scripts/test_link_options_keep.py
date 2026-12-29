@@ -68,4 +68,23 @@ ok("keep: the answer is no longer than before, and still sorted",
    len(kept) == R._PLAIN_MAX_ROWS and kept[-1]["id"] == 24999, len(kept))
 ok("keep in the index answer too", any(o["id"] == 24999 for o in ask(keep="24999", index="1")))
 ok("a typed search keeps it as well", any(o["id"] == 24999 for o in ask(keep="24999", q="BK")))
+
+# T2717: a related table the role does not read by itself -- `keep` steps past the filter
+# only for what the record really links.
+from backend import timer_person  # noqa: E402
+timer_person._me = lambda *a: (None, None)
+R.link_meta = lambda cur, fid: (5, 9, None, True)
+R._require_rows_in_scope = lambda *a: None
+
+
+class Stored:
+    def execute(self, *a): pass
+    def fetchall(self): return [(3,)]
+
+
+R.reachable_tables = lambda c: {1}
+ok("closed table: only the linked id is kept", R._kept(Stored(), {}, 1, 2, 5, "7", [3, 4]) == [3])
+ok("closed table, no record: nothing is kept", R._kept(Stored(), {}, 1, 2, 5, None, [3, 4]) == [])
+R.reachable_tables = lambda c: {1, 5}
+ok("a table the role reads: as before", R._kept(Stored(), {}, 1, 2, 5, None, [3, 4]) == [3, 4])
 sys.exit(1 if FAIL else 0)

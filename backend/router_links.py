@@ -181,6 +181,8 @@ def search_link_options(
         tbl = f'"database_table_{related_tid}"'  # quoted table
         # Already-linked ids stay visible even if they no longer match the filter.
         keep_ids = _csv_ids(keep, "keep")   # T2512
+        if keep_ids and scope_sql:
+            keep_ids = _kept(cur, current, request_int(table_id, "table id"), fid, related_tid, rowId, keep_ids)
         q_sql = f' AND {col}::text ILIKE %s' if q else ''
         q_par = [contains(q)] if q else []
         inner = f'1=1{q_sql}{scope_sql}'
@@ -367,6 +369,26 @@ def _csv(text, what):
     if len(parts) > _MAX_IDS:
         raise HTTPException(422, "Too many %s in one request (at most %d, got %d)" % (what, _MAX_IDS, len(parts)))
     return parts
+
+
+def _kept(cur, current, table_id, fid, related_tid, row_id, ids):
+    """T2717: the `keep` ids that may step past the picker's filter. A role that reads the
+    related table anyway: all of them. Otherwise the ones the record really links, and the
+    signed-in person's own row."""
+    reach = reachable_tables(current)
+    if reach is None or int(related_tid) in reach:
+        return ids
+    allowed = set()
+    if row_id:
+        row_id = request_int(row_id, "rowId")
+        _require_rows_in_scope(current, table_id, [row_id])
+        _target, relation, twin, _many = link_meta(cur, fid)
+        src, dst = _sid.link_relation_cols(table_id, related_tid, fid, twin)
+        cur.execute(f'SELECT "{dst}" FROM "{_sid.rel(relation)}" WHERE "{src}" = %s', (row_id,))
+        allowed = {r[0] for r in cur.fetchall()}
+    from .timer_person import _me
+    allowed |= set(_me(current, "linkrowfield", related_tid)[0] or ())
+    return [i for i in ids if i in allowed]
 
 
 def _csv_ids(text, what):
@@ -642,7 +664,7 @@ def add_link(
         before     = list(ids)
         if target_id not in ids:
             ids.append(target_id)
-            _check_link_targets(current, tid, row_id, fid, [target_id], pageId, widgetId)   # T2414 p.2
+            _check_link_targets(current, tid, row_id, fid, [target_id], pageId, widgetId, recordTableId)   # T2414 p.2
         _link_write_gate(current, tid, fid, fname, row_id, ids, before)                      # T2414 p.2
         _res = _br_as_user(current, f"/api/database/rows/table/{tid}/{row_id}/?user_field_names=true",
                            "PATCH", {fname: ids})
@@ -745,7 +767,7 @@ def batch_links(
                 if t not in before:
                     _added.append(t)
         if _added:
-            _check_link_targets(current, tid, row_id, fid, _added, pageId, widgetId)   # T2414 p.2
+            _check_link_targets(current, tid, row_id, fid, _added, pageId, widgetId, recordTableId)   # T2414 p.2
         _link_write_gate(current, tid, fid, fname, row_id, ids, before)               # T2414 p.2
         _br_as_user(current, f"/api/database/rows/table/{tid}/{row_id}/?user_field_names=true",
                     "PATCH", {fname: ids})

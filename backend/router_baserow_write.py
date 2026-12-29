@@ -73,7 +73,8 @@ def patch_table_record(
     # carries the HOST widget id, while that key is authored on the FIELD widget
     # (its id reaches only the link routes, T948) -- a gate would miss it every
     # time and answer "allowed" (the T861 failure). Boundary = global editRoles.
-    return JSONResponse(update_row_core(tid, row_id, body, current, pageId, widgetId))
+    links = LinkCheck(current, tid, pageId, widgetId, record_table_id=recordTableId)   # T2717: the card's picker too
+    return JSONResponse(update_row_core(tid, row_id, body, current, pageId, widgetId, links=links))
 
 
 def update_row_core(tid: int, row_id: int, body: dict, current: dict, pageId=None, widgetId=None, skip_edit_roles=False, links=None, press=None):
@@ -706,7 +707,7 @@ def bulk_delete_table_rows(
 
 
 def _run_bulk_create(tid, rows, current, on_progress=None, should_stop=None, key_fid=None, created_index=None,
-                     import_mode="upsert", skipped=None, fold=False):
+                     import_mode="upsert", skipped=None, fold=False, page_id=None, widget_id=None):
     """The prepare-and-insert loop behind bulk-create, shared verbatim by the
     synchronous path and the T1116 worker so the two cannot drift.
 
@@ -747,7 +748,7 @@ def _run_bulk_create(tid, rows, current, on_progress=None, should_stop=None, key
     schema, _id_to_name = _schema_maps(tid)
     _t2c        = _field_title_to_col(tid)
     created, failures, updated = [], [], []
-    stopped, links = False, LinkCheck(current, tid)   # T2673
+    stopped, links = False, LinkCheck(current, tid, page_id, widget_id)   # T2673; T2717: the importing widget's picker
 
     # T1166: resolve the key ONCE and look every value up in a single query.
     # `key_map` stays None when this import has no key column, and every branch
@@ -968,7 +969,7 @@ def bulk_create_table_rows(
             created_index, skipped = [], []
             created, failures, stopped, updated = _run_bulk_create(
                 tid, rows, current, created_index=created_index, on_progress=on_progress, should_stop=should_stop,
-                key_fid=key_fid, import_mode=import_mode, skipped=skipped, fold=fold)
+                key_fid=key_fid, import_mode=import_mode, skipped=skipped, fold=fold, page_id=pageId, widget_id=widgetId)
             return ({
                 "created": len(created),
                 # T1166: the run has to say how many rows it UPDATED, not only how
@@ -995,7 +996,7 @@ def bulk_create_table_rows(
 
     created_index, skipped = [], []   # T2315: created_index[k] = position in `rows` of created[k]
     created, failures, _stopped, updated = _run_bulk_create(tid, rows, current, key_fid=key_fid, created_index=created_index,
-                                                            import_mode=import_mode, skipped=skipped, fold=fold)
+                                                            import_mode=import_mode, skipped=skipped, fold=fold, page_id=pageId, widget_id=widgetId)
     return JSONResponse({"created": created, "created_index": created_index, "failures": failures, "updated": updated, "skipped": skipped,
                          **_bulk.outcome_counts(failures)})   # T2605
 
