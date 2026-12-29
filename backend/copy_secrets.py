@@ -37,11 +37,15 @@ _UUID = re.compile(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}", re.I)
 _KNOWN = re.compile(
     r"-----BEGIN [A-Z ]*PRIVATE KEY-----.*?(?:-----END [A-Z ]*PRIVATE KEY-----|\Z)"
     r"|edablok_[A-Za-z0-9_-]+"
-    r"|\beyJ[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]*"
     r"|(?<![A-Za-z0-9])(?:(?:sk|pk|rk)_(?:live|test)_[A-Za-z0-9_-]{6,}|(?:sk|pk|rk)-[A-Za-z0-9_-]{16,}"
     r"|(?:whsec|sbp|npm|hf|ntn|glpat|github_pat|lin_api|dop_v1|xapp|shp(?:at|ss|ca|pa))[_-][A-Za-z0-9_+/=-]{16,}"
     r"|xox[a-z]-[A-Za-z0-9-]{10,}|gh[pousr]_[A-Za-z0-9]{20,}|A[KS]IA[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{30,}"
     r"|SG\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}|ya29\.[A-Za-z0-9_-]{10,}|\d{6,12}:[A-Za-z0-9_-]{30,})", re.S)
+# A signed web token. Looked for once per run of its characters, not once per "eyJ" inside
+# a run: that costs the square of the run (T2695).
+_RUN = re.compile(r"(?<![A-Za-z0-9_-])[A-Za-z0-9_-]+(?=\.[A-Za-z0-9_-]{5})")
+_EYJ = re.compile(r"\beyJ(?=[A-Za-z0-9_-]{5})")
+_JWT_TAIL = re.compile(r"\.[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]*")
 # "Bearer abc...": only when what follows is no ordinary word ("Basic information" stays)
 _SCHEME = re.compile(r"\b(Bearer|Basic|Token)(\s+)([A-Za-z0-9._~+/=-]{8,})", re.I)
 # At most 80 signs on each side: a longer run is no name, and the search stays quick.
@@ -52,7 +56,9 @@ _QUOTED = re.compile(r"(" + _NAME + r"\\*[\"']?\s*[:=]\s*)(\\+\"[^\"\\]+|\"(?:[^
 _LIST = re.compile(r'(' + _NAME + r'\\*"\s*:\s*)\[[^\[\]{}]*\]', re.I)
 _NUMBER = re.compile(r'(' + _NAME + r')(\\*")(\s*:\s*)(-?\d[\w.+-]*)', re.I)
 _BARE = re.compile(r"(" + _NAME + r")(=|\s*:\s*|\s+=\s*)([^\s\"'\\,;&<>{}\[\]()]+)", re.I)
-_XML = re.compile(r"(<(?:[\w-]{1,80}:)?[\w.-]{0,80}?" + _N + r"[\w.-]{0,80}(?:\s[^<>]*)?>)(<!\[CDATA\[.*?\]\]>|[^<>]+)(?=</)", re.I | re.S)
+_XML_OPEN = r"(<(?:[\w-]{1,80}:)?[\w.-]{0,80}?" + _N + r"[\w.-]{0,80}(?:\s[^<>]*)?>)"
+_XML = re.compile(_XML_OPEN + r"(<!\[CDATA\[.*?\]\]>|[^<>]+)(?=</)", re.I | re.S)
+_XML_PLAIN = re.compile(_XML_OPEN + r"([^<>]+)(?=</)", re.I | re.S)
 _URL = re.compile(r"[a-z][a-z0-9+.-]{1,20}:(?:\\?/){2}(?:\\/|[^\s\"'<>\\])+", re.I)
 _USERINFO = re.compile(r"^[A-Za-z][A-Za-z0-9+.-]*://[^/?#]*@")
 # Addresses that work like a password as a whole: a host or a folder called hook / webhook,
@@ -185,10 +191,32 @@ def _random(m):
     return t if t.startswith("data:") or _UUID.fullmatch(t) or _iban(t) or not is_random(t) else ""
 
 
+def _no_tokens(text):
+    out, done = [], 0
+    for run in _RUN.finditer(text):
+        if run.start() < done:
+            continue
+        start = _EYJ.search(text, run.start(), run.end())
+        tail = start and _JWT_TAIL.match(text, run.end())
+        if tail:
+            out.append(text[done:start.start()])
+            done = tail.end()
+    out.append(text[done:])
+    return "".join(out)
+
+
+def _no_xml(text):
+    """A CDATA block is searched for only where one can still end; a block that never ends
+    would otherwise be read to the end of the text once per opening tag (T2695)."""
+    end = text.rfind("]]></")
+    cut = end + 5 if end >= 0 else 0
+    return _XML.sub(r"\1", text[:cut]) + _XML_PLAIN.sub(r"\1", text[cut:])
+
+
 def clean_text(text):
     """A plain text without what looks like a secret."""
     text = _URL.sub(_url_in_text, text)
-    text = _KNOWN.sub("", text)
+    text = _no_tokens(_KNOWN.sub("", text))
     text = _SCHEME.sub(lambda m: m.group(1) + m.group(2) if re.search(r"\d|=$", m.group(3)) or len(m.group(3)) >= 20
                        else m.group(0), text)
     text = _PAIR.sub(_opened, text)
@@ -196,7 +224,7 @@ def clean_text(text):
     text = _LIST.sub(r"\1[]", text)
     text = _NUMBER.sub(_number, text)
     text = _BARE.sub(_bare, text)
-    text = _XML.sub(r"\1", text)
+    text = _no_xml(text)
     return _RANDOM.sub(_random, text)
 
 

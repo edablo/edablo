@@ -480,6 +480,11 @@
       "label": "T1989 keywords are lowercase: {{If ...}} is a field token (unknown -> empty)",
       "in": "[{{If Imię}}]",
       "out": "[]"
+    },
+    {
+      "label": "T2695 else / end with spaces inside, a comparison with spaces",
+      "in": "{{if field_5 !=   Nope   }}a{{ else  }}b{{ end }}|{{if field_5   =W toku}}c{{end}}",
+      "out": "a|c"
     }
   ],
   "refs": [

@@ -195,5 +195,39 @@ def send(text):
 ok("the form saves an ordinary answer", send("Hello") == {"ok": True} and saved == [{"Text": "Hello"}], saved)
 ok("the form refuses a long one before saving", send("a" * (G.MAX_TEXT + 1)) == 422 and len(saved) == 1, len(saved))
 
+# -- T2695: patterns over long saved text ---------------------------------------
+from backend import builder_stored_errors as BE, compose_text as CT, copy_secrets as CS   # noqa: E402
+
+
+def quick(name, fn, limit=1.0):
+    started = time.perf_counter()
+    fn()
+    spent = time.perf_counter() - started
+    ok("quick: " + name, spent < limit, "%.2f s" % spent)
+
+
+LONG = " " * 200_000
+look = CT.make_lookup({"A": "x"}, {})
+quick("a condition", lambda: CT.resolve_tokens("{{if a" + LONG + "b}}y{{end}}", look))
+quick("an open tag", lambda: CT.resolve_tokens("{{end}}\n{{if " + LONG + "x", look))
+quick("many unknown names", lambda: AF.unknown_functions("".join("zz%d(" % i for i in range(100_000))))
+quick("one long name", lambda: AF.describe_problems({"v": {"formula": "a" * 1_000_000 + "("}}))
+quick("dashes around a token start", lambda: CS.clean_text("eyJaaaaa-" * 100_000), 3.0)
+quick("open CDATA blocks", lambda: CS.clean_text("<key><![CDATA[" * 20_000), 3.0)
+quick("a long stored message", lambda: BE._is_kind_error("p: field " + " needs a a field, " * 50_000))
+ok("a stored field-kind message is still read", BE._is_kind_error("a.b: value needs a number field, 'X' is text"))
+ok("else and end with spaces", CT.resolve_tokens("{{if Nope }}a{{ else  }}b{{ end }}", look) == "b")
+ok("an unknown name is still named once", AF.unknown_functions("nope(nope(1), upper(2))") == ["nope"])
+ok("glued names are still recognised", AF._split_glued("equalget") == ("equal", "get"))
+nested = {"x": {"mode": "raw", "y": {"formula": "a" * (AR.MAX_FORMULA_TEXT + 1)}}}
+ok("text inside a raw value counts", AR._formula_length(nested) > AR.MAX_FORMULA_TEXT)
+ok("a raw text itself does not", AR._formula_length({"body": {"mode": "raw", "formula": "a" * 999}}) == 0)
+JWT = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.sig-part_1"
+for before in ("", "a ", "id-", "x.", "key=", "eyJab-"):
+    cleaned = CS.clean_text(before + JWT + " end")
+    ok("a signed token goes after %r" % before, "eyJhbGci" not in cleaned and cleaned.endswith(" end"), cleaned)
+ok("a secret in CDATA goes", "hunter2" not in CS.clean_text("<password><![CDATA[hunter2]]></password>"))
+ok("and in plain XML after it", "hunter3" not in CS.clean_text("<a><![CDATA[x]]></a><password>hunter3</password>"))
+
 print("FAILED: %d" % len(FAILS) if FAILS else "all ok")
 sys.exit(1 if FAILS else 0)

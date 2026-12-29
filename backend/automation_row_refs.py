@@ -252,9 +252,8 @@ def _formula_length(value):
     if isinstance(value, str):
         return len(value)
     if isinstance(value, dict):
-        if value.get("mode") == "raw":
-            return 0
-        value = [v for k, v in value.items() if k not in _SKIP_KEYS]
+        raw = value.get("mode") == "raw"         # its own text is not counted; what it holds is
+        value = [v for k, v in value.items() if k not in _SKIP_KEYS and not (raw and k in ("formula", "mode"))]
     return sum(map(_formula_length, value)) if isinstance(value, list) else 0
 
 

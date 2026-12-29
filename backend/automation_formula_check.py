@@ -60,20 +60,27 @@ def _strip_strings(formula: str) -> str:
     return "".join(out)
 
 
+_MAX_NAMED = 20   # unknown names read from one formula; a sentence that names more helps nobody
+
+
 def unknown_functions(formula: str) -> list:
     """Names called in `formula` that the automation runtime does not know."""
     if not isinstance(formula, str) or "(" not in formula:
         return []
-    bad = []
+    bad = {}                                   # a dict: asked once per call in the formula (T2695)
     for m in _CALL.finditer(_strip_strings(formula)):
         name = m.group(1).lstrip("0123456789").lower()
-        if name and name not in KNOWN and name not in bad:
-            bad.append(name)
-    return bad
+        if name and name not in KNOWN:
+            bad[name] = None
+            if len(bad) >= _MAX_NAMED:
+                break
+    return list(bad)
 
 
 def _split_glued(name: str):
     """'equalget' -> ('equal', 'get') when the name is two known ones glued."""
+    if len(name) > 2 * max(map(len, KNOWN)):   # longer than any two glued; splitting costs its square
+        return None
     for i in range(2, len(name) - 1):
         a, b = name[:i], name[i:]
         if a in KNOWN and b in KNOWN:

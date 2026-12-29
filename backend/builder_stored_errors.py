@@ -18,6 +18,11 @@ __all__ = ["drop_preexisting_kind_errors"]
 _LIST_INDEX = re.compile(r"\[\d+\]")
 # "<path>: <role> needs a <kinds> field, <title> is <kind>" -- builder_schema._field_errors' wording
 _KIND_ERR = re.compile(r"^\S+: .+ needs a [a-zA-Z/]+ field, .+ is \S+")
+_KIND_ERR_MAX = 2000   # far above a path and two names; a longer text is no such message (T2695)
+
+
+def _is_kind_error(text):
+    return len(text) <= _KIND_ERR_MAX and bool(_KIND_ERR.match(text))
 
 
 def drop_preexisting_kind_errors(kind, errors, catalog, stored):
@@ -32,8 +37,8 @@ def drop_preexisting_kind_errors(kind, errors, catalog, stored):
         before = builder_schema.validate_strict(kind, stored, catalog).get("errors") or []
     except (KeyError, TypeError, ValueError):
         return errors   # a stored config the walker cannot read excuses nothing
-    known = {_LIST_INDEX.sub("[]", e) for e in before if _KIND_ERR.match(e)}
+    known = {_LIST_INDEX.sub("[]", e) for e in before if _is_kind_error(e)}
     if not known:
         return errors
     return [e for e in errors
-            if not (_KIND_ERR.match(e) and _LIST_INDEX.sub("[]", e) in known)]
+            if not (_is_kind_error(e) and _LIST_INDEX.sub("[]", e) in known)]
