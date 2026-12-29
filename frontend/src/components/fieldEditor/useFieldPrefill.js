@@ -23,7 +23,7 @@ export default function useFieldPrefill(ctx) {
     setDurationFormat, setOptions, setLinkTableId, setLinkViewId, setLinkMulti, setFormula, setThroughFieldId, setTargetFieldId, setRollupFn, setNotifyOnAdd,
     setTextDefault, setNumDefault, setBoolDefault, setSsDefault, setMsDefault,
     setDisplayLabel, setLinkText, setDisplayAsUrl, setDisplayFieldId, setLinkFilter, setAllowAddNew, setAddNewFormId, setAllowAddOpts, setAddRoles, setRoleAccess, setEditRoles, setWebhookSilent, setRangeMin, setRangeMax, setUniqueCstr, setRequiredCstr, setCbStyle, setRatStyle, setSelOptions, setSelFallback, // T981
-    setSortAlpha, setDateAllowance, setLocFlag, setChecklistFlag, setRenderMode, setMaxFilesCfg, setProgressMax, setProgressStart, setProgressEnd, setAiEnabled, setAiSourceKind, setAiSourceFieldId, setAiPrompt, setAiRecompute, setAiModel,
+    setSortAlpha, setDateAllowance, setLocFlag, setChecklistFlag, setRenderMode, setMaxFilesCfg, setMaxFileMbCfg, setMaxTotalMbCfg, setProgressMax, setProgressStart, setProgressEnd, setAiEnabled, setAiSourceKind, setAiSourceFieldId, setAiPrompt, setAiRecompute, setAiModel,
     setDvRating, setDvDuration, setDvLongText, setDvLink, setDvDate, setDateDefaultMode,
     setIsCondRollup, setCrRollupId, setCrFilter, setCrBroken, setAggFormula, setJoinCfg,
   } = ctx;
@@ -171,6 +171,9 @@ export default function useFieldPrefill(ctx) {
         // T26: seed global max-files cap ('' = unlimited)
         const _mfSeed = (typeof _fm.maxFiles === 'number' && _fm.maxFiles >= 1) ? String(Math.floor(_fm.maxFiles)) : '';
         setMaxFilesCfg(_mfSeed); _orig.maxFiles = _mfSeed;
+        const _mbSeed = v => (typeof v === 'number' && v >= 1 ? String(Math.floor(v)) : '');   // T2705
+        setMaxFileMbCfg(_mbSeed(_fm.maxFileMb)); _orig.maxFileMb = _mbSeed(_fm.maxFileMb);
+        setMaxTotalMbCfg(_mbSeed(_fm.maxTotalMb)); _orig.maxTotalMb = _mbSeed(_fm.maxTotalMb);
         // Progress bar appearance: max + start/end colours (default red->green / 100)
         const _pmSeed = (typeof _fm.progressMax === 'number' && _fm.progressMax > 0) ? String(_fm.progressMax) : '';
         setProgressMax(_pmSeed); _orig.progressMax = _pmSeed;

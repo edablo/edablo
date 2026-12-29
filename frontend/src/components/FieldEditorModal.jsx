@@ -56,6 +56,7 @@ import useRawAccess from '../hooks/useRawAccess';
 import useFieldPrefill from './fieldEditor/useFieldPrefill';
 import useFieldEditorLoaders from './fieldEditor/useFieldEditorLoaders';
 import useFieldSave from './fieldEditor/useFieldSave';
+import useFileSizeCfg from './fieldEditor/useFileSizeCfg';
 import startPointerDrag from '../utils/pointerDrag';
 
 // ── Main modal ──────────────────────────────────────────────────
@@ -255,6 +256,7 @@ export default function FieldEditorModal({ tableId, fieldId = null, onClose, onS
   const [renderMode,     setRenderMode]     = useState('markdown');
   // T26: global per-field attachment cap (field_meta.maxFiles; '' = unlimited).
   const [maxFilesCfg,   setMaxFilesCfg]   = useState('');
+  const { maxFileMbCfg, setMaxFileMbCfg, maxTotalMbCfg, setMaxTotalMbCfg, maxUploadMb } = useFileSizeCfg(type);   // T2705
   // Progress bar (numeric fields): GLOBAL per-field appearance (field_meta).
   // '' max = default 100; colours default to the red->green ramp.
   const [progressMax,     setProgressMax]     = useState('');
@@ -331,7 +333,7 @@ export default function FieldEditorModal({ tableId, fieldId = null, onClose, onS
     setDateFormat, setDateIncludeTime, setDateTimeFormat, setDateForceTimezone, setDateShowTzinfo,
     setDurationFormat, setOptions, setLinkTableId, setLinkViewId, setLinkMulti, setFormula, setThroughFieldId, setTargetFieldId, setRollupFn, setNotifyOnAdd,
     setTextDefault, setNumDefault, setBoolDefault, setSsDefault, setMsDefault,
-    setDisplayLabel, setLinkText, setDisplayAsUrl, setDisplayFieldId, setLinkFilter, setAllowAddNew, setAddNewFormId, setAllowAddOpts, setAddRoles, setRoleAccess, setEditRoles, setWebhookSilent, setRangeMin, setRangeMax, setUniqueCstr, setRequiredCstr, setCbStyle, setRatStyle, setSelOptions, setSelFallback, setSortAlpha, setDateAllowance, setLocFlag, setChecklistFlag, setRenderMode, setMaxFilesCfg, setProgressMax, setProgressStart, setProgressEnd, setAiEnabled, setAiSourceKind, setAiSourceFieldId, setAiPrompt, setAiRecompute, setAiModel,
+    setDisplayLabel, setLinkText, setDisplayAsUrl, setDisplayFieldId, setLinkFilter, setAllowAddNew, setAddNewFormId, setAllowAddOpts, setAddRoles, setRoleAccess, setEditRoles, setWebhookSilent, setRangeMin, setRangeMax, setUniqueCstr, setRequiredCstr, setCbStyle, setRatStyle, setSelOptions, setSelFallback, setSortAlpha, setDateAllowance, setLocFlag, setChecklistFlag, setRenderMode, setMaxFilesCfg, setMaxFileMbCfg, setMaxTotalMbCfg, setProgressMax, setProgressStart, setProgressEnd, setAiEnabled, setAiSourceKind, setAiSourceFieldId, setAiPrompt, setAiRecompute, setAiModel,
     setDvRating, setDvDuration, setDvLongText, setDvLink, setDvDate, setDateDefaultMode,
     setIsCondRollup, setCrRollupId, setCrFilter, setCrBroken, setAggFormula, setJoinCfg,
   });
@@ -423,7 +425,7 @@ export default function FieldEditorModal({ tableId, fieldId = null, onClose, onS
     dateIncludeTime, dateShowTzinfo, dateTimeFormat, description, displayAsUrl, displayFieldId,
     displayLabel, durationFormat, dvDate, dvDuration, dvLink, dvLongText, dvRating, editRoles,
     field, fieldId, formula, formulaDate, formulaNumeric, isCondRollup, isEdit, linkFilter,
-    linkMulti, linkTableId, linkText, linkViewId, maxFilesCfg, msDefault, name, notifyOnAdd,
+    linkMulti, linkTableId, linkText, linkViewId, maxFilesCfg, maxFileMbCfg, maxTotalMbCfg, maxUploadMb, msDefault, name, notifyOnAdd,
     numDecimals, numDefault, numNegative, numPrefix, numSeparator, numSuffix, onClose, onSaved,
     options, orig, progressEnd, progressMax,
     progressStart, rangeMax, rangeMin, ratStyle, ratingMax, recomputeTouched, relConv, renderMode,
@@ -672,7 +674,9 @@ export default function FieldEditorModal({ tableId, fieldId = null, onClose, onS
               <SortAlphaOption type={type} sortAlpha={sortAlpha} setSortAlpha={setSortAlpha} />
               <VirtualTypeOptions type={type} locFlag={locFlag} checklistFlag={checklistFlag} setMetaFlags={setMetaFlags} richText={richText} setRichText={setRichText} />
 
-              <FileOptions type={type} maxFilesCfg={maxFilesCfg} setMaxFilesCfg={setMaxFilesCfg} />
+              <FileOptions type={type} maxFilesCfg={maxFilesCfg} setMaxFilesCfg={setMaxFilesCfg}
+                maxFileMbCfg={maxFileMbCfg} setMaxFileMbCfg={setMaxFileMbCfg}
+                maxTotalMbCfg={maxTotalMbCfg} setMaxTotalMbCfg={setMaxTotalMbCfg} maxUploadMb={maxUploadMb} />
 
               <ComputedPanel type={type} isEdit={isEdit}
                 recomputeTouched={recomputeTouched} setRecomputeTouched={setRecomputeTouched}
