@@ -4,6 +4,16 @@ The bigger news about edablo. Every change, small fixes too, is in the [Changelo
 
 **Want updates?** On [GitHub](https://github.com/edablo/edablo) choose **Watch > Custom > Releases**, and GitHub sends you an e-mail about every new version. Or follow us on [YouTube](https://www.youtube.com/@edablo-app).
 
+## edablo 1.4
+
+**Version 1.4.0 · 2026-12-29**
+
+If you run edablo on your own server, updating is one command now: `./update.sh`. It backs up, checks the new version, starts it and tells you when it runs. Coming from 1.3.0 or older, paste the one line from [the self-hosted guide](https://github.com/edablo/edablo/blob/main/selfhosted/README.md#6-update) once.
+
+File fields can have their own size limits: one for each file and one for all files of a record together.
+
+The rest of this version is security and stability. We checked edablo with a second, independent tool and went through everything it rated as important or medium. Roles see even more exactly what they should, public forms and sign-in have firmer limits, and one heavy request no longer slows down everybody else. Please update: [Changelog](../CHANGELOG.md).
+
 ## edablo 1.3
 
 **Version 1.3.0 · 2026-12-28**
