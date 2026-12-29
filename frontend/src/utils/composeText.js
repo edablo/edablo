@@ -134,9 +134,15 @@ export function parseFn(spec) {
   return { name: m[1].toLowerCase(), arg, args };
 }
 
+// T2695: what one widget's copy may grow to (mirror of compose_text.py).
+const MAX_FNS = 50;
+const MAX_TOKEN_TEXT = 200000;
+const MAX_RESOLVED = 1000000;
+const _textLength = (list) => list.reduce((n, it) => n + it.text.length, 0);
+
 export function parseToken(inner) {
   const [ref, ...specs] = _splitPipes(inner);
-  return { ref, fns: specs.map(parseFn).filter(Boolean) };
+  return { ref, fns: specs.slice(0, MAX_FNS).map(parseFn).filter(Boolean) };
 }
 
 function _isNum(s) { return _NUM.test(s); }
@@ -220,7 +226,12 @@ export function applyFns(items, fns) {
     switch (name) {
       case 'unique': { const seen = new Set(); cur = cur.filter(it => (seen.has(it.text) ? false : (seen.add(it.text), true))); break; }
       case 'sort':    cur = sortItems(cur, (arg || '').toLowerCase() === 'desc'); break;
-      case 'join':    cur = cur.length ? [_lit(cur.map(it => it.text).join(arg === null ? ', ' : arg))] : []; break;
+      case 'join': {
+        let sep = arg === null ? ', ' : arg;
+        if (sep.length > 2 && _textLength(cur) + sep.length * (cur.length - 1) > MAX_TOKEN_TEXT) sep = ', ';
+        cur = cur.length ? [_lit(cur.map(it => it.text).join(sep))] : [];
+        break;
+      }
       case 'lines':   cur = cur.length ? [_lit(cur.map(it => it.text).join('\n'))] : []; break;
       case 'count':   cur = [_lit(String(cur.length))]; break;
       case 'first':   cur = cur.slice(0, 1); break;
@@ -230,7 +241,9 @@ export function applyFns(items, fns) {
       case 'default': if (!cur.length) cur = [_lit(arg === null ? '' : arg)]; break;
       case 'replace': {                   // T1961: literal, every occurrence, text only (raw keeps sort)
         const frm = args[0] || '', to = args.length > 1 ? args[1] : '';
-        if (frm) cur = cur.map(it => ({ raw: it.raw, text: it.text.split(frm).join(to) }));
+        if (!frm) break;
+        const grows = (to.length - frm.length) * cur.reduce((n, it) => n + it.text.split(frm).length - 1, 0);
+        if (grows <= 0 || _textLength(cur) + grows <= MAX_TOKEN_TEXT) cur = cur.map(it => ({ raw: it.raw, text: it.text.split(frm).join(to) }));
         break;
       }
       default: break;                     // unknown function: skipped, not an error
@@ -246,11 +259,11 @@ export function applyFns(items, fns) {
 // alone on its line takes its line break with it, so a false branch leaves no
 // blank line. Fail-soft like tokens: unknown field = empty, an unclosed `if`
 // closes at the end, a stray else / end is dropped. Mirror: compose_text.py.
-const _BLOCK_SRC   = '\\{\\{\\s*(if\\s[^{}]*|else|end)\\s*\\}\\}';
+const _BLOCK_SRC   = '\\{\\{\\s*(if\\s[^{}]*|(?:else|end)\\s*)\\}\\}';
 const _BLOCK_INNER = /^\s*(if\s[^{}]*|else|end)\s*$/;
-const _BLOCK_LINE  = /^[ \t]*\{\{\s*(?:if\s[^{}]*|else|end)\s*\}\}[ \t]*$/;
+const _BLOCK_LINE  = /^[ \t]*\{\{\s*(?:if\s[^{}]*|(?:else|end)\s*)\}\}[ \t]*$/;
 const _NOT = /^not\s+([\s\S]+)$/;
-const _CMP = /^([\s\S]+?)\s*(!=|=)\s*([\s\S]+)$/;
+const _CMP = /^([\s\S]+?)(!=|=)\s*([\s\S]+)$/;
 
 function _unquote(v) {
   let s = v.trim();
@@ -298,7 +311,7 @@ function applyBlocks(text, lookup, scalarText) {
   for (const m of s.matchAll(new RegExp(_BLOCK_SRC, 'g'))) {
     if (on) out.push(s.slice(pos, m.index));
     pos = m.index + m[0].length;
-    const tag = m[1];
+    const tag = m[1].trimEnd();
     if (tag.startsWith('if')) {
       const cond = on ? _condTrue(tag.slice(2), lookup, scalarText) : false;
       stack.push([cond, false, on]);
@@ -345,12 +358,16 @@ export function resolveTokens(text, lookup, opts) {
   if (s.indexOf('{{') < 0) return s;
   const esc = (opts && opts.escape) || (x => x);
   const st  = opts && opts.scalarText;
+  let used = 0;
   return applyBlocks(s, lookup, st).replace(_TOKEN, (_, inner) => {   // T1989: blocks first
+    if (used >= MAX_RESOLVED) return '';
     const { ref, fns } = parseToken(inner);
     const [found, value, fmt] = lookup(ref);
     if (!found) return '';
-    const out = applyFns(tokenItems(value, st, fmt || null), fns);
-    return esc(out.map(it => it.text).join(', '));
+    const items = tokenItems(value, st, fmt || null);
+    const text = applyFns(items, fns).map(it => it.text).join(', ');
+    used += items.length + text.length;
+    return esc(text);
   });
 }
 

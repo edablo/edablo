@@ -175,6 +175,17 @@ def chart_aggregate(table_id: str, request: Request, body: dict = Body(...), cur
                                                 request.headers.get("accept-language")))
 
 
+_MAX_CHART_CELLS = 1_000_000   # categories x series of one chart
+
+
+def _refuse_huge_chart(cats, series):
+    """T2695: the matrix is built whole, so its size is asked first."""
+    if len(cats) * len(series) > _MAX_CHART_CELLS:
+        raise HTTPException(400, "Too many categories and series for one chart (%d x %d). "
+                                 "Group by a field with fewer values or filter the records."
+                                 % (len(cats), len(series)))
+
+
 def _chart_aggregate(table_id: str, body: dict, current, loc):
     # T1101: the axis is ordered here, so it has to be ordered in the READER's
     # alphabet -- Polish puts Z-with-dot after every Z, German folds it into Z,
@@ -434,7 +445,7 @@ def _chart_aggregate(table_id: str, body: dict, current, loc):
                 cat_key[xl] = _ser(xk)
             if isinstance(val, (int, float)):
                 cat_total[xl] += val
-            if sl not in ser_seen:
+            if sl not in ser_key:          # T2695: a dict, not a walk of the list
                 ser_seen.append(sl)
                 ser_key[sl] = _ser(gk) if g_expr else None
             matrix[(xl, sl)] = val
@@ -457,7 +468,7 @@ def _chart_aggregate(table_id: str, body: dict, current, loc):
             series_order = sorted(ser_seen, key=lambda s: (s == _EMPTY, g_opt_order.get(s, _after), _label_key(s, loc)))
         else:
             series_order = sorted(ser_seen, key=lambda s: (s == _EMPTY, _label_key(s, loc)))
-
+        _refuse_huge_chart(cats, series_order)
         def _series_color(s):
             if not (g_expr and g_kind == "select"):
                 return None

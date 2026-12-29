@@ -169,7 +169,8 @@ class _Cond:
     @property
     def csv(self):
         """Comma-separated operand -> list of non-empty items."""
-        return [v.strip() for v in self.sval.split(",") if v.strip()] if self.val else []
+        # each item once (T2695): a repeated one adds SQL and parameters and changes no answer
+        return list(dict.fromkeys(v.strip() for v in self.sval.split(",") if v.strip())) if self.val else []
 
     def num(self, cast=float):   # T2298: a float operand reads "1,5" as 1.5, "1 000" as text (filter_ops)
         if cast is float: return parse_number_operand(self.val)   # noqa: E701
@@ -892,7 +893,7 @@ def _build_where_from_br_filters(cur, tid: int, filters: str, field_rows: list, 
         LABEL in every vocabulary that reaches this compiler -- SelectPill stores
         titles and _eval_cond compares the row's label -- so this is a lookup by
         `value`, never by id."""
-        values = [v.strip() for v in str(value).split(",") if v.strip()] if multi else [value]
+        values = list(dict.fromkeys(v.strip() for v in str(value).split(",") if v.strip())) if multi else [value]
         if not values:
             return []
         ph = ",".join(["%s"] * len(values))

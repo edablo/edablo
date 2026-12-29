@@ -46,7 +46,7 @@ import json
 import re
 import secrets
 
-from . import rollup_join
+from . import rollup_join, rollup_limits
 
 SCHEMA_VERSION = 1
 
@@ -211,10 +211,8 @@ def _nest_binary(op, exprs):
     exprs = [e for e in exprs if e]
     if not exprs:
         return None
-    acc = exprs[-1]
-    for e in reversed(exprs[:-1]):
-        acc = op + "(" + e + ", " + acc + ")"
-    return acc
+    # Joined once (T2695): growing the string per item copies it whole each time.
+    return "".join([op + "(" + e + ", " for e in exprs[:-1]] + [exprs[-1], ")" * (len(exprs) - 1)])
 
 
 def _date_point(token):
@@ -490,6 +488,8 @@ def _substitute_values(text, replacement):
     formula with the (filtered) array expression. Respects single/double quoted
     string literals and word boundaries, so a literal 'values' inside a string or
     a longer identifier is left untouched (Airtable-style `…(values)` convention)."""
+    if len(replacement) * text.count("values") > rollup_limits.MAX_FORMULA_CHARS:   # T2695: repeated per word
+        return None
     out = []
     i, n, quote = 0, len(text), None
     while i < n:
@@ -672,6 +672,10 @@ def build_formula(rollup, id_to_name, id_to_type, fields=None):
             if isinstance(agg_formula, str) and agg_formula.strip():
                 # Free-form aggregation (Airtable-style): `values` -> the filtered array.
                 formula = _substitute_values(agg_formula.strip(), filtered)
+                if formula is None:
+                    return {"formula": None, "broken": False, "missingFields": [],
+                            "unsupportedOps": [], "requiredHelpers": [],
+                            "error": "The aggregation formula becomes too long"}
             else:
                 agg = rollup.get("agg")
                 if agg == "join":
@@ -850,6 +854,7 @@ def validate(cfg):
             errs.append("rollups[%d] duplicate rollupId '%s'" % (i, rid))
         else:
             ids.add(rid)
+        errs += rollup_limits.too_large(i, it)
         if not _norm_field_id(it.get("linkFieldId")):
             errs.append("rollups[%d] needs a link field (linkFieldId 'field_XXXX')" % i)
         kind = it.get("kind")

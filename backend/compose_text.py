@@ -157,9 +157,16 @@ def parse_fn(spec):
     return {"name": m.group(1).lower(), "arg": arg, "args": args}
 
 
+# T2695: what one widget's copy may grow to. Far above anything a record card holds; a step that
+# would pass MAX_TOKEN_TEXT is skipped, and after MAX_RESOLVED the further tokens stay empty.
+MAX_FNS = 50
+MAX_TOKEN_TEXT = 200_000
+MAX_RESOLVED = 1_000_000
+
+
 def parse_token(inner):
     ref, *specs = _split_pipes(inner)
-    return {"ref": ref, "fns": [f for f in (parse_fn(s) for s in specs) if f]}
+    return {"ref": ref, "fns": [f for f in (parse_fn(s) for s in specs[:MAX_FNS]) if f]}
 
 
 def _is_num(s):
@@ -219,7 +226,10 @@ def apply_fns(items, fns):
         elif name == "sort":
             cur = sort_items(cur, (arg or "").lower() == "desc")
         elif name == "join":
-            cur = [_lit((", " if arg is None else arg).join(it["text"] for it in cur))] if cur else []
+            sep = ", " if arg is None else arg
+            if len(sep) > 2 and sum(len(it["text"]) for it in cur) + len(sep) * (len(cur) - 1) > MAX_TOKEN_TEXT:
+                sep = ", "
+            cur = [_lit(sep.join(it["text"] for it in cur))] if cur else []
         elif name == "lines":
             cur = [_lit("\n".join(it["text"] for it in cur))] if cur else []
         elif name == "count":
@@ -239,7 +249,8 @@ def apply_fns(items, fns):
             a = f.get("args") or []
             frm = a[0] if a else ""
             to = a[1] if len(a) > 1 else ""
-            if frm:
+            grows = (len(to) - len(frm)) * sum(it["text"].count(frm) for it in cur) if frm else 0
+            if frm and (grows <= 0 or sum(len(it["text"]) for it in cur) + grows <= MAX_TOKEN_TEXT):
                 cur = [{"raw": it["raw"], "text": it["text"].replace(frm, to)} for it in cur]
         # unknown function: skipped, not an error
     return cur
@@ -252,11 +263,12 @@ def apply_fns(items, fns):
 # alone on its line takes its line break with it, so a false branch leaves no
 # blank line. Fail-soft like tokens: unknown field = empty, an unclosed `if`
 # closes at the end, a stray else / end is dropped. Mirror: composeText.js.
-_BLOCK = re.compile(r"\{\{\s*(if\s[^{}]*|else|end)\s*\}\}")
+# T2695: only ONE part of each pattern may take a run of spaces, or a long run costs its square.
+_BLOCK = re.compile(r"\{\{\s*(if\s[^{}]*|(?:else|end)\s*)\}\}")
 _BLOCK_INNER = re.compile(r"^\s*(if\s[^{}]*|else|end)\s*$")
-_BLOCK_LINE = re.compile(r"^[ \t]*\{\{\s*(?:if\s[^{}]*|else|end)\s*\}\}[ \t]*$")
+_BLOCK_LINE = re.compile(r"^[ \t]*\{\{\s*(?:if\s[^{}]*|(?:else|end)\s*)\}\}[ \t]*$")
 _NOT = re.compile(r"^not\s+(.+)$", re.S)
-_CMP = re.compile(r"^(.+?)\s*(!=|=)\s*(.+)$", re.S)
+_CMP = re.compile(r"^(.+?)(!=|=)\s*(.+)$", re.S)
 
 
 def _unquote(v):
@@ -312,7 +324,7 @@ def apply_blocks(s, lookup, scalar_text=None):
         if on:
             out.append(s[pos:m.start()])
         pos = m.end()
-        tag = m.group(1)
+        tag = m.group(1).rstrip()
         if tag.startswith("if"):
             cond = _cond_true(tag[2:], lookup, scalar_text) if on else False
             stack.append([cond, False, on])
@@ -364,13 +376,20 @@ def resolve_tokens(text, lookup, escape=None, scalar_text=None):
     esc = escape or (lambda x: x)
     s = apply_blocks(s, lookup, scalar_text)   # T1989
 
+    used = 0
+
     def sub(m):
+        nonlocal used
+        if used >= MAX_RESOLVED:
+            return ""
         tok = parse_token(m.group(1))
         found, value, fmt = lookup(tok["ref"])
         if not found:
             return ""
-        out = apply_fns(token_items(value, scalar_text, fmt), tok["fns"])
-        return esc(", ".join(it["text"] for it in out))
+        items = token_items(value, scalar_text, fmt)
+        text = ", ".join(it["text"] for it in apply_fns(items, tok["fns"]))
+        used += len(items) + len(text)
+        return esc(text)
 
     return _TOKEN.sub(sub, s)
 

@@ -390,6 +390,22 @@ def _sched_rows(state, w, current, page_id):
     return {str(r.get('rowid')): r for r in (rows or []) if r.get('kind') == 'data'}
 
 
+_CARD_CHARS = 1000   # T2695: one cell's text on a card or a block, repeated once per card
+
+
+def _card_text(value):
+    s = _disp(value)
+    return s if len(s) <= _CARD_CHARS else s[:_CARD_CHARS] + '\u2026'
+
+
+def _one_per_key(lanes):
+    """T2695: a lane is painted once; a second lane with its key would repeat every card in it."""
+    out = {}
+    for l in lanes:
+        out.setdefault(str(l.get('key')), l)
+    return list(out.values())
+
+
 def _render_scheduler(w, state, current, page_id):
     """T1401: the board as the window shows it -- lanes down, time across.
 
@@ -408,7 +424,7 @@ def _render_scheduler(w, state, current, page_id):
     unconfigured or unloaded widget publishes nothing at all.
     """
     sc = (state or {}).get('scheduler') or {}
-    lanes = [l for l in (sc.get('lanes') or []) if isinstance(l, dict)]
+    lanes = _one_per_key([l for l in (sc.get('lanes') or []) if isinstance(l, dict)])
     blocks = [b for b in (sc.get('blocks') or []) if isinstance(b, dict)]
     if not lanes:
         return _placeholder('Not printed — the board was not on screen')
@@ -442,7 +458,7 @@ def _render_scheduler(w, state, current, page_id):
             out.append('<div class="sd-blk"%s><span class="sd-tm">%s</span><span class="sd-lb">%s</span></div>'
                        % ((' style="%s"' % css) if css else '',
                           _esc(_sched_span(b.get('start'), b.get('end'))),
-                          _esc(_disp(label) if label else '#' + str(b.get('rowid')))))
+                          _esc(_card_text(label) if label else '#' + str(b.get('rowid'))[:40])))
         out.append('</div>')
     out.append('</div>')
     return ''.join(out)
@@ -487,8 +503,8 @@ def _render_matrix(w, state, current, page_id):
     that was never open. Only a matrix without axes has nothing to say.
     """
     mx = (state or {}).get('matrix') or {}
-    rlanes = [l for l in (mx.get('rows') or []) if isinstance(l, dict)]
-    clanes = [l for l in (mx.get('cols') or []) if isinstance(l, dict)]
+    rlanes = _one_per_key([l for l in (mx.get('rows') or []) if isinstance(l, dict)])
+    clanes = _one_per_key([l for l in (mx.get('cols') or []) if isinstance(l, dict)])
     cells = [c for c in (mx.get('cells') or []) if isinstance(c, dict)]
     if not rlanes or not clanes:
         return _placeholder('Not printed — the grid was not on screen')
@@ -521,8 +537,8 @@ def _render_matrix(w, state, current, page_id):
                 css = _paint_css(paint(row.get('rowid'), row.get('chips')) if paint else None, border_px=2)
                 out.append('<div class="mx-card"%s>%s%s</div>'
                            % ((' style="%s"' % css) if css else '',
-                              _esc(_disp(label) if label else '#' + str(c.get('rowid'))),
-                              ('<span class="mx-ex">' + _esc(_disp(extra)) + '</span>') if extra else ''))
+                              _esc(_card_text(label) if label else '#' + str(c.get('rowid'))[:40]),
+                              ('<span class="mx-ex">' + _esc(_card_text(extra)) + '</span>') if extra else ''))
             out.append('</td>')
         out.append('</tr>')
     out.append('</tbody></table>')
