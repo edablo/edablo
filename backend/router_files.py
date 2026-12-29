@@ -13,6 +13,7 @@ import os
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import JSONResponse, StreamingResponse
 from fastapi.concurrency import run_in_threadpool
+from .limits import require_store_room
 from .observability.swallow import swallow
 from .public_errors import log_answer, upstream_error   # T2513
 from .public_demo import refuse_outbound   # T2513
@@ -392,6 +393,12 @@ def _register_upload(out, current):
 
 
 # ── POST /api/upload-file ────────────────────────────────────────
+@router.get("/api/upload-limits")
+def upload_limits(current=Depends(get_current_user)):
+    """T2705: the server's ceiling per file, which the field editor names."""
+    return {"maxUploadMb": _MAX_UPLOAD_BYTES // (1024 * 1024)}
+
+
 @router.post("/api/upload-file")
 async def upload_user_file(
     request: Request,
@@ -442,6 +449,7 @@ async def store_upload(request, current):
             size = upload.file.tell()
         if size > limit:
             raise _too_large(limit)
+        require_store_room(current, size)   # T2704
         upload.file.seek(0)
         head = upload.file.read(16)
         filename  = upload.filename or "upload"
@@ -546,6 +554,7 @@ async def upload_user_file_from_url(
 
     if link_kind_refused(url):
         raise HTTPException(422, _LINK_KIND_REFUSED)
+    require_store_room(current, 1)   # T2704: the size is known only afterwards
 
     internal = _br_internal_url()
     try:
@@ -570,6 +579,7 @@ async def upload_user_file_from_url(
     _out = resp.json()
     if link_kind_refused(url, _out):   # the address alone did not say; the answer does
         raise HTTPException(422, _LINK_KIND_REFUSED)
+    require_store_room(current, _out.get("size"))   # T2704
     try:
         _ft.enrich_files(_out, current.get("tenant_id"))   # T137 S1
     except Exception:

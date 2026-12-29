@@ -17,6 +17,7 @@ You can add files in four ways:
 |---|---|
 | Size of one file | 600 MB, unless the person who runs your server set another limit |
 | Number of files in a cell | As set in the [field](../database/field-types.md#file). The window shows, for example, "3 / 5 files". If you add more, only the first ones are taken, and a message says so. |
+| Size per file, and of all files in a cell | As set in the field, if at all. A file that does not fit is named and not uploaded. |
 
 A record takes only files of your own company: a file you have just added, a file that is already in the cell, or a file from a record you can open. If you see "This file cannot be attached here", add the file again.
 

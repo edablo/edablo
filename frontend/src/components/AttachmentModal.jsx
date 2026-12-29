@@ -11,6 +11,7 @@
 //   onClose        {fn}
 //   onFilesChange  {fn(newFiles)}  called after upload/delete; parent handles PATCH
 
+import { splitBySize, sizeNote } from '../utils/fileSizeLimits.js';   // T2705
 import { Image as ImageIcon, FileText, FileSpreadsheet, FileType, File, Download, Trash2, List, LayoutGrid, X, Loader2, Upload, ArrowUpDown, Type, HardDrive, Calendar, Tag, ChevronUp, ChevronDown } from 'lucide-react';
 import FilePreviewModal from './FilePreviewModal';
 import { useAttachmentThumb, fileTokenQS } from '../utils/attachmentThumb.js';
@@ -258,7 +259,7 @@ const SORT_OPTIONS = [
 ];
 
 export default function AttachmentModal({ files: initialFiles = [], readOnly = false,
-  title = 'Attachments', onClose, onFilesChange, initialSortKey = null, maxFiles = null, uploadCtx = null }) {
+  title = 'Attachments', onClose, onFilesChange, initialSortKey = null, maxFiles = null, uploadCtx = null, limits = null }) {
 
   const [files,     setFiles]     = useState(initialFiles);
   const [viewMode,  setViewMode]  = useState('thumbs');   // 'list' | 'thumbs'
@@ -331,9 +332,8 @@ export default function AttachmentModal({ files: initialFiles = [], readOnly = f
       if (remaining <= 0) { setUploadErr(`Limit reached: ${files.length}/${maxFiles} files`); return { ok: false }; }
       if (selected.length > remaining) { _picked = selected.length; selected = selected.slice(0, remaining); }
     }
-    setUploading(true);
-    setUploadErr(null);
-    const failed = [], uploaded = [];
+    const sized = splitBySize(selected, limits, files); selected = sized.keep;   // T2705
+    setUploading(true); setUploadErr(null); const failed = [], uploaded = [];
     for (const file of selected) {
       try {
         const fd = new FormData();
@@ -352,6 +352,7 @@ export default function AttachmentModal({ files: initialFiles = [], readOnly = f
     }
     if (failed.length) setUploadErr(failedUploadNote(failed));
     else if (_picked) setUploadErr(capNote(uploaded.length, _picked, maxFiles));   // T1910
+    if (sized.refused.length) setUploadErr(e => [sizeNote(sized.refused), e].filter(Boolean).join('\n'));
     if (uploaded.length) {
       const next = [...files, ...uploaded];
       setFiles(next);
@@ -361,7 +362,7 @@ export default function AttachmentModal({ files: initialFiles = [], readOnly = f
     setUploading(false); setUploadProgress(null);
     // reset input so same file can be re-selected
     if (fileInputRef.current) fileInputRef.current.value = '';
-    return { ok: !failed.length && !_picked };
+    return { ok: !failed.length && !_picked && !sized.refused.length };
   }
   function handleUpload(e) { doUpload(e.target.files); }
 
@@ -371,9 +372,7 @@ export default function AttachmentModal({ files: initialFiles = [], readOnly = f
       setUploadErr(`Limit reached: ${files.length}/${maxFiles} files`);
       return { ok: false };
     }
-    setUploading(true);
-    setUploadErr(null);
-    let ok = false;
+    setUploading(true); setUploadErr(null); let ok = false;
     try {
       const res = await apiFetch(uploadFromUrlUrl(uploadCtx), {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url }),
@@ -382,6 +381,8 @@ export default function AttachmentModal({ files: initialFiles = [], readOnly = f
       if (!res.ok) throw await uploadError(res);   // T1556
       const bf = await res.json();
       bf.visible_name = bf.visible_name || bf.original_name || url.split('/').pop() || bf.name;
+      const { refused } = splitBySize([bf], limits, files);   // T2705: the size is known only now
+      if (refused.length) { setUploadErr(sizeNote(refused)); setUploading(false); return { ok: false }; }
       const next = [...files, bf];
       setFiles(next);
       onFilesChange?.(next);

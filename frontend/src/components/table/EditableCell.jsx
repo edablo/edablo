@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import { splitBySize, sizeNote } from '../../utils/fileSizeLimits.js';   // T2705
 import { useRef } from 'react';
 import { useTableT } from './tableI18n';   // T1207: the grid asks for `t` once, not once per cell
 import { collatorCompare } from '../../utils/sortingFns';   // T1090 S4: one collation for every label the user reads
@@ -139,7 +140,7 @@ function AttachmentEditCell({
   }
   const maxFiles = schema?.maxFiles ?? null;
   const openModal = () => setAttachmentModal({ rowId, colId, fieldTitle, files, readOnly: !canEdit,
-    sortAlpha: !!schema?.sortAlphabetically, maxFiles });
+    sortAlpha: !!schema?.sortAlphabetically, maxFiles, limits: schema });
 
   const onDrop = async (droppedFiles) => {
     let drop = Array.from(droppedFiles);
@@ -151,6 +152,9 @@ function AttachmentEditCell({
         showToast(t('toast.fileOnlyMore', { remaining, max: maxFiles }));
       }
     }
+    const sized = splitBySize(drop, schema, files);   // T2705
+    if (sized.refused.length) showToast(sizeNote(sized.refused));
+    drop = sized.keep;
     const uploaded = [];
     for (const file of drop) {
       try {
@@ -415,7 +419,8 @@ export default function EditableCell({
                           let _ffiles = Array.isArray(row.original[_fdk]) ? row.original[_fdk] : [];
                           if (schemaMapRef.current[colId]?.sortAlphabetically) _ffiles = [..._ffiles].sort((a,b)=>collatorCompare(a.visible_name??a.name, b.visible_name??b.name));
                           const _fft = fieldTitlesRef.current[colId] ?? _fdk;
-                          setAttachmentModal({ rowId: row.original.Id ?? row.original.id, colId, fieldTitle: _fft, files: _ffiles, readOnly: !canEdit, sortAlpha: !!(schemaMapRef.current[colId]?.sortAlphabetically), maxFiles: schemaMapRef.current[colId]?.maxFiles ?? null });
+                          setAttachmentModal({ rowId: row.original.Id ?? row.original.id, colId, fieldTitle: _fft, files: _ffiles, readOnly: !canEdit, 
+                            sortAlpha: !!(schemaMapRef.current[colId]?.sortAlphabetically), maxFiles: schemaMapRef.current[colId]?.maxFiles ?? null, limits: schemaMapRef.current[colId] });
                           return;
                         }
                         if (!canEdit && allowEnlarge && !bulkActive && editorType !== 'file' && !e.target.closest('[data-expand-row-btn]')) { onExpandRow?.(rowId); return; }

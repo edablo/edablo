@@ -10,6 +10,7 @@
 // caller -- the page posts with its token, the preview posts to the authed
 // preview endpoint -- both through the onSubmit prop.
 
+import { splitBySize, sizeNote } from '../utils/fileSizeLimits.js';   // T2705
 import { useState, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { evalVisibleWhen } from "../utils/formVisibility";   // T1533 slice 2: ONE evaluator, shared with the panel
@@ -94,7 +95,9 @@ function FileInput({ f, value, onChange, onUpload }) {
     if (!chosen.length || !onUpload) return;
     setBusy(true); setErr(null);
     const done = [];
-    for (const file of chosen) {
+    const sized = splitBySize(chosen, f, files);   // T2705
+    if (sized.refused.length) setErr(sizeNote(sized.refused));
+    for (const file of sized.keep) {
       if (files.length + done.length >= maxFiles) break;
       try {
         done.push(await onUpload(file, f.name));
@@ -131,7 +134,7 @@ function FileInput({ f, value, onChange, onUpload }) {
                  onChange={e => { pick(e.target.files); e.target.value = ''; }} />
         </label>
       )}
-      {err && <div className="text-xs text-danger">{err}</div>}
+      {err && <div className="text-xs text-danger whitespace-pre-line">{err}</div>}
     </div>
   );
 }

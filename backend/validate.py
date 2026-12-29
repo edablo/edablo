@@ -33,6 +33,7 @@ functions; the only side effect is read-only PG SELECTs through pg.py.
 import math
 import re
 import datetime
+from .file_size_limits import check as size_limits_check, limits_of
 from .platform_tables import is_machine_rows, locked_value_titles   # T723 S0/S4
 from .pg import pg_connect
 from .people_map import login_column_changes   # T2673
@@ -326,6 +327,7 @@ def _load_schema(cur, table_id, tenant_id=None):
             "range": None, "unique": False, "required": False,   # E18-S4
             "unique_loose": False,   # T2077: unique ignoring case + whitespace
             "transitions": None,   # T1756: the stage workflow, absent == no workflow
+            "size_limits": {},     # T2705: maxFileMb / maxTotalMb of a file field
         }
         schema[fname] = meta
         by_id[fid] = meta
@@ -391,6 +393,7 @@ def _load_schema(cur, table_id, tenant_id=None):
         # not re-read the overlay per field.
         _tr = entry.get("transitions")
         meta["transitions"] = _tr if isinstance(_tr, list) and _tr else None
+        meta["size_limits"] = limits_of(entry)   # T2705
     return schema
 
 
@@ -827,6 +830,10 @@ def validate_write(table_id, payload, tenant_id=None, row_id=None, roles=None,
         if _files:
             from .file_cell_guard import check as _file_cells_check
             errors.update(_file_cells_check(cur, tid, row_id, tenant_id, current, _files, payload))
+            # T2705: then the size limits, on the values in their list form.
+            errors.update(size_limits_check(cur, tid, row_id, {
+                t: (fid, schema[t].get("size_limits"), payload.get(t))
+                for t, (fid, _v) in _files.items() if t not in errors}))
         for fname, val in relevant.items():
             f = schema.get(fname)
             if not f or f["model"] in SKIP_MODELS:

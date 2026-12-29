@@ -4,6 +4,7 @@
 // Entire container = drop zone. No separate upload bar.
 // Upload trigger exposed via ref.triggerUpload() so parent header can call it.
 // Hover strip (thumbnails) and row actions (list): Download + Trash (w/ confirm) + Rename.
+import { splitBySize, sizeNote } from '../utils/fileSizeLimits.js';   // T2705
 import { useState, useRef, forwardRef, useImperativeHandle } from 'react';
 import { ACCENT } from '../constants';
 import portal from '../utils/portal';
@@ -171,7 +172,7 @@ const AttachmentEditorInline = forwardRef(function AttachmentEditorInline(
   // shared FIELD_CONTROL_MIN_H so an empty attachment is exactly as tall as a
   // one-line text control at the same value size. Fixed height mode is unaffected
   // (flex-1 fills the designer-set cell there, which is already taller than this).
-  {files=[],onFilesChange,displayMode='list',thumbPx=64,showFileName=false,valueAlign='left',grow=false,emptyMinH=0,uploadCtx=null},   // T1556: uploadCtx = the field this upload is for
+  {files=[],onFilesChange,displayMode='list',thumbPx=64,showFileName=false,valueAlign='left',grow=false,emptyMinH=0,uploadCtx=null,limits=null},   // T1556: uploadCtx = the field this upload is for
   ref
 ) {
   const [dragOver, setDragOver]   = useState(false);
@@ -204,7 +205,8 @@ const AttachmentEditorInline = forwardRef(function AttachmentEditorInline(
     const sel=Array.from(fileList||[]);if(!sel.length)return {ok:false};
     setUploading(true);setUploadErr(null);
     const done=[],failed=[];
-    for(const f of sel){
+    const sized=splitBySize(sel,limits,files);   // T2705
+    for(const f of sized.keep){
       try{
         const fd=new FormData();fd.append('file',f);
         const res=await apiFetch(uploadFileUrl(uploadCtx),{method:'POST',body:fd,timeoutMs:0,
@@ -215,11 +217,11 @@ const AttachmentEditorInline = forwardRef(function AttachmentEditorInline(
       }catch(err){failed.push({name:f.name,message:err.message});}
       setUploadProgress(null);
     }
-    if(failed.length)setUploadErr(failedUploadNote(failed));
+    if(failed.length||sized.refused.length)setUploadErr([sizeNote(sized.refused),failedUploadNote(failed)].filter(Boolean).join('\n'));
     if(done.length){onFilesChange([...files,...done]);markFresh(done.map(b=>b.name));}
     setUploading(false);
     if(fileRef.current)fileRef.current.value='';
-    return {ok:!failed.length};
+    return {ok:!failed.length&&!sized.refused.length};
   }
 
   // Add from URL: Baserow fetches the remote file server-side via our proxy route.
@@ -232,6 +234,8 @@ const AttachmentEditorInline = forwardRef(function AttachmentEditorInline(
       if(!res.ok)throw await uploadError(res);   // T1556
       const bf=await res.json();
       bf.visible_name=bf.visible_name||bf.original_name||url.split('/').pop()||bf.name;
+      const {refused}=splitBySize([bf],limits,files);   // T2705: the size is known only now
+      if(refused.length){setUploadErr(sizeNote(refused));setUploading(false);return {ok:false};}
       onFilesChange([...files,bf]);markFresh([bf.name]);ok=true;
     }catch(err){setUploadErr(failedUploadNote([{name:url,message:err.message}]));}
     setUploading(false);

@@ -68,6 +68,9 @@ export function applyFieldMeta(field, fm = {}) {
   // alphabetical order and the attachment upload cap are GLOBAL field properties.
   if (fm.sortAlphabetically)  out = { ...out, sortAlphabetically: true };
   if (typeof fm.maxFiles === 'number' && fm.maxFiles >= 1) out = { ...out, maxFiles: Math.floor(fm.maxFiles) };
+  for (const k of ['maxFileMb', 'maxTotalMb']) {   // T2705: size limits of a file field, MB
+    if (typeof fm[k] === 'number' && fm[k] >= 1) out = { ...out, [k]: Math.floor(fm[k]) };
+  }
   if (fm.checklist === true)  out = { ...out, checklist: true };  // T701: virtual Checklist type on long_text
   if (fm.location === true)   out = { ...out, location: true };   // T829: virtual Location type on text/long_text
   // T2266: GLOBAL "Date allowance" rule for the panel date picker (date fields) -- one

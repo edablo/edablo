@@ -187,7 +187,7 @@ export default function TableGridModals() {
           readOnly={attachmentModal.readOnly}
           title={attachmentModal.fieldTitle}
           initialSortKey={attachmentModal.sortAlpha ? 'name' : null}
-          maxFiles={attachmentModal.maxFiles ?? null}
+          maxFiles={attachmentModal.maxFiles ?? null} limits={attachmentModal.limits}
           uploadCtx={{ /* T1556 */ tableId: brSourceId ?? tableId, field: attachmentModal.fieldTitle }}
           onClose={() => setAttachmentModal(null)}
           onFilesChange={async (newFiles) => {

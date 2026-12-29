@@ -94,6 +94,9 @@ for bad in ("true", 1, "yes", False, None):
     got = norm(checklist=bad)
     check(f"checklist: {bad!r} is dropped", got is None, got)
 check("checklist: location wins", norm(checklist=True, location=True) == {"location": True})
+
+check("maxFileMb / maxTotalMb: whole positive MB survive", norm(maxFileMb=5.0, maxTotalMb=20) == {"maxFileMb": 5, "maxTotalMb": 20})
+check("maxFileMb / maxTotalMb: zero, text and booleans are dropped", norm(maxFileMb=0, maxTotalMb="5") is None and norm(maxFileMb=True) is None)
 check("checklist: only a long text can carry it", FMS.KEY_FIELD_TYPES["checklist"] == ("long_text",))
 
 # ── progress bar look (T2264): #rrggbb stops, a max > 0 ──

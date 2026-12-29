@@ -341,7 +341,11 @@ Holds files: photos, PDF files, drawings, tables. See [Files](../daily/files.md)
 | Setting | What it does | Default |
 |---|---|---|
 | **Max files** | The largest number of files in one cell, 1 to 99. | Empty, no limit |
+| **Max size per file (MB)** | The largest size of one file, in whole MB. It cannot be above the limit of the server, which the window names. | Empty, the server limit |
+| **Max total size (MB)** | The largest size of all files of one cell together. It cannot be smaller than the size per file. | Empty, no limit |
 | **Sort values alphabetically** | Shows the files in the order of their names. | Off |
+
+The size limits apply when a file is added. The panel names a file that is too large before it uploads it; other files chosen with it are still added. A record that already holds more keeps its files, and you can open and remove them.
 
 ## Collaborators
 

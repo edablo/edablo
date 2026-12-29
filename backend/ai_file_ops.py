@@ -28,6 +28,7 @@ import re
 
 from fastapi import HTTPException
 
+from .file_size_limits import judge, limits_of, stored_sizes
 from . import ai_chat_files
 from . import ai_data_tools as dt
 from .ai_data_tools import ToolError
@@ -86,6 +87,29 @@ def _limit_reason(current, tid, field, count, was):
     if top and count > top and count > was:
         return "field '%s' takes at most %d file(s), this would make %d" % (field["title"], top, count)
     return None
+
+
+def _size_reason(current, tid, field, will, now):
+    """T2705: the size limits for the card; validate_write judges again at Apply."""
+    from . import ai_proposals
+    from .proposal_inverse import BaserowProbe
+    from .pg import pg_connect
+    fid = int(str(field.get("id")).replace("field_", ""))
+    limits = limits_of(BaserowProbe(current.get("tenant_id"), ai_proposals._conn).field_meta(tid, fid))
+    added = {f["name"] for f in will} - {f["name"] for f in now}
+    if not limits or not added:
+        return None
+    conn = pg_connect()
+    try:
+        err = judge(limits, will, added, stored_sizes(conn.cursor(), [f["name"] for f in will]))
+    finally:
+        conn.close()
+    if not err:
+        return None
+    p = err["params"]
+    if err["code"] == "file_too_large":
+        return "file '%s' is %s MB; field '%s' takes up to %d MB per file" % (p["name"], p["size"], field["title"], p["limit"])
+    return "field '%s' takes up to %d MB in total, this would make %s MB" % (field["title"], p["limit"], p["size"])
 
 
 def _file_field(fields, name, title, where, reasons):
@@ -245,7 +269,8 @@ def add_to(ops, lines, current, got, where, reasons, endpoint):
             where, "every one of these files is already in" if got["step"].get("add") else "that is already so in",
             ftitle, got["record"]))
         return
-    why = _limit_reason(current, tid, got["field"], len(will), len(now))
+    why = (_limit_reason(current, tid, got["field"], len(will), len(now))
+           or _size_reason(current, tid, got["field"], will, now))
     if why:
         reasons.append("%s: %s" % (where, why))
         return

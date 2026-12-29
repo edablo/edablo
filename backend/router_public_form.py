@@ -48,6 +48,7 @@ from . import public_form_guard as _guard, public_form_uses as _uses   # T2638
 from .public_form_uses import (_bump_use_count, _claim_create_use, _claim_single_use,
                                _release_create_use, _release_single_use)
 from .public_form_visibility import (hidden_public_fields, _required_errors, _rules_payload)   # T1533 slice 2: server half of visibleWhen
+from .file_size_limits import limits_of   # T2705
 from .public_form_defaults import _lock_value, _show_locked, _create_default, _field_default, _field_meta_for   # T2176
 from .public_link_author import author_write_gate, log_refused_save, update_author_wall   # T2393, T2460
 from .field_meta_schema import _norm_field_meta_entry   # T2266: legacy pastDates -> dateAllowance
@@ -309,6 +310,8 @@ def _public_field(f: dict, value, editable: bool, fm: dict = None) -> dict:
                 out["dateAllowance"] = _da
         if f.get("type") == "rating":
             out["maxValue"] = f.get("max_value") or 5
+        if f.get("type") == "file":   # T2705: the browser says the size limit before the upload
+            out.update(limits_of((fm or {}).get(f"field_{f.get('id')}")))
     else:
         out["display"] = _display_value(value)
     return out

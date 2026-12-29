@@ -666,7 +666,7 @@ export default function FieldWidget({ config = {}, record, schemaMap, editing = 
               displayMode={attDisplayMode}
               thumbPx={thumbH}
               showFileName={!!config.attachShowFileName}
-              valueAlign={valueAlign} uploadCtx={{ /* T1556 */ tableId, field: field.title, pageId, widgetId: recordWidgetId }}
+              valueAlign={valueAlign} uploadCtx={{ /* T1556 */ tableId, field: field.title, pageId, widgetId: recordWidgetId }} limits={displayField ?? field}
             />
           ) : (
             <AttachmentCell
@@ -875,7 +875,7 @@ export default function FieldWidget({ config = {}, record, schemaMap, editing = 
         <AttachmentModal
           files={Array.isArray(displayVal) ? displayVal : []}
           title={labelTxt}
-          readOnly={!canEdit}
+          readOnly={!canEdit} limits={displayField ?? field}
           onClose={() => setShowModal(false)}
           onFilesChange={canEdit ? v => { pendingRef.current = v; onActivate?.(); onCommitField?.(field.title, v); } : undefined}
         />,

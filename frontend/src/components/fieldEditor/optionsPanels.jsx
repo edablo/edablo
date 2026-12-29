@@ -747,7 +747,7 @@ export function VirtualTypeOptions({ type, locFlag, checklistFlag, setMetaFlags,
   );
 }
 
-export function FileOptions({ type, maxFilesCfg, setMaxFilesCfg }) {
+export function FileOptions({ type, maxFilesCfg, setMaxFilesCfg, maxFileMbCfg, setMaxFileMbCfg, maxTotalMbCfg, setMaxTotalMbCfg, maxUploadMb }) {
   if (type !== 'file') return null;
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
@@ -761,6 +761,16 @@ export function FileOptions({ type, maxFilesCfg, setMaxFilesCfg }) {
         style={{ width: 120 }}
       />
       <span className="text-2xs" style={{ color: 'var(--fg-faint)' }}>Blocks adding more than this many attachments. Existing files over the limit stay (read-only). Empty = unlimited.</span>
+      {[['Max size per file (MB)', maxFileMbCfg, setMaxFileMbCfg], ['Max total size (MB)', maxTotalMbCfg, setMaxTotalMbCfg]].map(([label, value, set]) => (
+        <label key={label} style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+          <span className={lblCls}>{label} <span style={{ fontWeight: 400, textTransform: 'none' }}>(optional)</span></span>
+          <input type="number" min={1} value={value} onChange={e => set(e.target.value.replace(/[^0-9]/g, ''))}
+            placeholder="No limit" className={selectCls} style={{ width: 120 }} />
+        </label>
+      ))}
+      <span className="text-2xs" style={{ color: 'var(--fg-faint)' }}>
+        Per file and for all files of one cell together.{maxUploadMb ? ` The server takes at most ${maxUploadMb} MB per file.` : ''} Files already there stay.
+      </span>
     </div>
   );
 }

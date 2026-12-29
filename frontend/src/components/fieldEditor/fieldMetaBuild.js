@@ -89,7 +89,7 @@ export function buildSelectStyleObj({ formulaText, selOptions, selFallback }) {
 // can be dropped by the caller (Object.keys(existing).length check).
 export function applyFieldMetaEntry(existing, snap) {
   const { type, displayLabel, linkText, displayAsUrl, displayFieldId, roleAccess, editRoles,
-    rangeObj, uniqueCstr, requiredCstr, cbStyle, ratStyle, sortAlpha, renderMode, maxFilesCfg, locationVal, checklistVal,
+    rangeObj, uniqueCstr, requiredCstr, cbStyle, ratStyle, sortAlpha, renderMode, maxFilesCfg, maxFileMbCfg, maxTotalMbCfg, locationVal, checklistVal,
     dvObj, aiFillObj, plfObj, aanVal, anfVal, aaoVal, addRolesVal, webhookSilentVal,
     progressStart, progressEnd, progressMax, selectStyleObj, dateAllowanceVal, transitionsVal } = snap;
   if (displayLabel.trim()) existing.displayLabel = displayLabel.trim();
@@ -123,6 +123,11 @@ export function applyFieldMetaEntry(existing, snap) {
   const _mfNum = parseInt(maxFilesCfg, 10);   // T26
   if (type === 'file' && Number.isInteger(_mfNum) && _mfNum >= 1) existing.maxFiles = _mfNum;
   else delete existing.maxFiles;
+  for (const [_k, _raw] of [['maxFileMb', maxFileMbCfg], ['maxTotalMb', maxTotalMbCfg]]) {   // T2705
+    const _n = parseInt(_raw, 10);
+    if (type === 'file' && Number.isInteger(_n) && _n >= 1) existing[_k] = _n;
+    else delete existing[_k];
+  }
   if (dvObj) existing.defaultValue = dvObj;   // T52
   else delete existing.defaultValue;
   if (aiFillObj) existing.ai_fill = aiFillObj;   // T24

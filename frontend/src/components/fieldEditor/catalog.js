@@ -326,6 +326,8 @@ export const ORIG_DEFAULTS = {
     checklistFlag:   false,   // T701
     renderMode:      'auto',
     maxFiles:        '',
+    maxFileMb:       '',
+    maxTotalMb:      '',
     progressMax:     '',
     progressStart:   '#ef4444',
     progressEnd:     '#22c55e',

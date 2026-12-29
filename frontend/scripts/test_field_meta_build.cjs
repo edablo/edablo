@@ -142,6 +142,8 @@ eq('rating style only for rating', applyFieldMetaEntry({}, { ...snapBase, type: 
 eq('maxFiles int >=1 for file', applyFieldMetaEntry({}, { ...snapBase, type: 'file', maxFilesCfg: '4' }), { maxFiles: 4 });
 eq('maxFiles empty dropped', applyFieldMetaEntry({ maxFiles: 4 }, { ...snapBase, type: 'file', maxFilesCfg: '' }), {});
 eq('maxFiles 0 dropped (>=1 gate)', applyFieldMetaEntry({}, { ...snapBase, type: 'file', maxFilesCfg: '0' }), {});
+eq('T2705 size limits for a file field', applyFieldMetaEntry({}, { ...snapBase, type: 'file', maxFileMbCfg: '5', maxTotalMbCfg: '20' }), { maxFileMb: 5, maxTotalMb: 20 });
+eq('T2705 empty size limits dropped', applyFieldMetaEntry({ maxFileMb: 5, maxTotalMb: 20 }, { ...snapBase, type: 'file', maxFileMbCfg: '', maxTotalMbCfg: '' }), {});
 eq('addLinkedFormId gated by aanVal', applyFieldMetaEntry({}, { ...snapBase, aanVal: true, anfVal: 'f1' }), { allowAddLinked: true, addLinkedFormId: 'f1' });
 eq('form id dropped when +New off', applyFieldMetaEntry({ addLinkedFormId: 'f1' }, { ...snapBase, anfVal: 'f1' }), {});
 eq('addRoles dropped when empty', applyFieldMetaEntry({ addRoles: ['editor'] }, { ...snapBase }), {});

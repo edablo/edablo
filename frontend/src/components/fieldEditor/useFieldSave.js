@@ -7,6 +7,7 @@
 // The orchestrator keeps every piece of state; values, setters, derived
 // flags and props arrive via the shared ctx bag — bodies are byte-for-byte
 // from the monolith, zero behavior change.
+import { fileSizeSettingError } from '../../utils/fileSizeLimits.js';   // T2705
 import { getFieldMeta, putFieldMeta, getConditionalRollups, putConditionalRollups } from '../../api/builder';
 import { apiPost, apiPatch, schemaMutationHeaders } from '../../api/client';
 import { beginSchemaSave, endSchemaSave, enqueueSchemaSave } from '../../state/schemaSaveStatus';
@@ -25,7 +26,7 @@ export default function useFieldSave(ctx) {
     dateIncludeTime, dateShowTzinfo, dateTimeFormat, description, displayAsUrl, displayFieldId,
     displayLabel, durationFormat, dvDate, dvDuration, dvLink, dvLongText, dvRating, editRoles,
     field, fieldId, formula, formulaDate, formulaNumeric, isCondRollup, isEdit, linkFilter,
-    linkMulti, linkTableId, linkText, linkViewId, maxFilesCfg, msDefault, name, notifyOnAdd,
+    linkMulti, linkTableId, linkText, linkViewId, maxFilesCfg, maxFileMbCfg, maxTotalMbCfg, maxUploadMb, msDefault, name, notifyOnAdd,
     numDecimals, numDefault, numNegative, numPrefix, numSeparator, numSuffix, onClose, onSaved,
     options, orig, progressEnd, progressMax,
     progressStart, rangeMax, rangeMin, ratStyle, ratingMax, recomputeTouched, relConv, renderMode,
@@ -279,13 +280,13 @@ export default function useFieldSave(ctx) {
 
   const save = async (force) => {
     force = force === true;   // onClick={save} passes the click event -- only an explicit true forces
-    setError(null);
-    setImpactWarn(null);
+    setError(null); setImpactWarn(null);
     const p = buildPayload();    if (!p.name) { setError('Field name is required'); return; }
     if (!typeLocked && type === 'link_row' && !linkTableId) { setError('Pick a table to link to'); return; }
     if (!typeLocked && type === 'formula' && !formula.trim()) { setError('Enter a formula, or use AI assist'); return; }
     if (COMPUTED_TYPES.has(type) && !throughFieldId) { setError('Pick the link field to go through'); return; }
     if ((type === 'rollup' || type === 'lookup') && !targetFieldId) { setError('Pick the field to look up in the linked table'); return; }
+    const _sizeErr = type === 'file' && fileSizeSettingError(maxFileMbCfg, maxTotalMbCfg, maxUploadMb); if (_sizeErr) { setError(_sizeErr); return; }   // T2705
     // E18-S4: a backwards range would 422 on the field_meta PUT (which fails open
     // and silently drops it) -- catch it here with a visible message instead.
     if (!typeLocked && type === 'number' && rangeMin.trim() !== '' && rangeMax.trim() !== ''
@@ -434,7 +435,7 @@ export default function useFieldSave(ctx) {
         const _clVal = type === 'long_text' && checklistFlag === true && !richText;   // T701
         const _clChanged = _clVal !== (orig.checklistFlag === true);
         const _rmChanged  = (type === 'long_text') && (renderMode !== orig.renderMode);   // T159
-        const _mfChanged  = maxFilesCfg !== orig.maxFiles;  // T26
+        const _mfChanged  = maxFilesCfg !== orig.maxFiles || maxFileMbCfg !== orig.maxFileMb || maxTotalMbCfg !== orig.maxTotalMb;  // T26, T2705
         const _progressChanged = progressMax !== orig.progressMax
           || progressStart !== orig.progressStart || progressEnd !== orig.progressEnd;
         // Only persist colours when the field carries a meaningful (non-default)
@@ -488,7 +489,7 @@ export default function useFieldSave(ctx) {
             // T81-S0: the set-or-delete ladder lives in fieldMetaBuild.applyFieldMetaEntry.
             const existing = applyFieldMetaEntry({ ...(fmNow?.fields?.[_fKey] ?? {}) }, {
               type, displayLabel, linkText, displayAsUrl, displayFieldId, roleAccess, editRoles,
-              rangeObj: _rangeObj, uniqueCstr, requiredCstr, cbStyle, ratStyle, sortAlpha, renderMode, maxFilesCfg, locationVal: _locVal, checklistVal: _clVal,
+              rangeObj: _rangeObj, uniqueCstr, requiredCstr, cbStyle, ratStyle, sortAlpha, renderMode, maxFilesCfg, maxFileMbCfg, maxTotalMbCfg, locationVal: _locVal, checklistVal: _clVal,
               dvObj: _dvObj, aiFillObj: _aiFillObj, plfObj: _plfObj,
               aanVal: _aanVal, anfVal: _anfVal, aaoVal: _aaoVal, addRolesVal: _addRolesVal,
               webhookSilentVal: _wsVal, selectStyleObj: _ssObj, dateAllowanceVal: dateAllowance, transitionsVal: _trVal,

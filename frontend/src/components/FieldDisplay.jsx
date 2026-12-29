@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // components/FieldDisplay.jsx
+import { splitBySize, sizeNote } from '../utils/fileSizeLimits.js';   // T2705
 import { useState, useRef, useEffect } from 'react';
 import { hasNoInlineEditor } from '../utils/readOnlyFields';   // T1364
 import { fieldLabel } from '../utils/fieldMeta';   // T1347
@@ -536,7 +537,7 @@ export function FieldValue({ field, value, checkboxStyle, ratingStyle, textCls =
 }
 
 
-function AttachmentFieldEditor({ value, onChange, uploadCtx = null }) {   // T1556
+function AttachmentFieldEditor({ value, onChange, uploadCtx = null, limits = null }) {   // T1556
   const files = Array.isArray(value) ? value : [];
   const [dragOver,  setDragOver]  = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -549,7 +550,9 @@ function AttachmentFieldEditor({ value, onChange, uploadCtx = null }) {   // T15
     if (!sel.length) return;
     setUploading(true); setUploadErr(null);
     const done = [];
-    for (const f of sel) {
+    const sized = splitBySize(sel, limits, files);   // T2705
+    if (sized.refused.length) setUploadErr(sizeNote(sized.refused));
+    for (const f of sized.keep) {
       try {
         const fd = new FormData();
         fd.append('file', f);
@@ -593,7 +596,7 @@ function AttachmentFieldEditor({ value, onChange, uploadCtx = null }) {   // T15
         </span>
       </div>
       {uploadErr && (
-        <p className="text-2xs" style={{ color:'#b91c1c', marginTop:4 }}>{uploadErr}</p>
+        <p className="text-2xs whitespace-pre-line" style={{ color:'#b91c1c', marginTop:4 }}>{uploadErr}</p>
       )}
       {/* Files list */}
       {files.length > 0 && (
@@ -611,6 +614,7 @@ function AttachmentFieldEditor({ value, onChange, uploadCtx = null }) {   // T15
           readOnly={false}
           title="Attachments"
           uploadCtx={uploadCtx}
+          limits={limits}
           onClose={() => setModalOpen(false)}
           onFilesChange={next => onChange(next)}
         />
@@ -752,7 +756,7 @@ export function FieldEditor({ field, value, onChange, onCommit, checkboxStyle, t
   if (isChecklistField(field)) return (
     <ChecklistEditor value={value} textCls={textCls} immediate={!onCommit} onCommit={v => { onChange?.(v); onCommit?.(v); }} />
   );
-  if (uidt === 'Attachment') return <AttachmentFieldEditor value={value} onChange={onChange} uploadCtx={uploadCtx} />;
+  if (uidt === 'Attachment') return <AttachmentFieldEditor value={value} onChange={onChange} uploadCtx={uploadCtx} limits={field} />;
   if (hasNoInlineEditor(uidt)) return <FieldValue field={field} value={value} />;
 
   if (uidt === 'Checkbox') {

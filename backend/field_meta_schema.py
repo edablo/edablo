@@ -177,6 +177,16 @@ def _rule_max_files(out):
         out["maxFiles"] = int(_mf)
 
 
+def _rule_file_sizes(out):
+    # T2705: maxFileMb (one file) / maxTotalMb (one cell), whole MB; absent == no limit.
+    for key in ("maxFileMb", "maxTotalMb"):
+        v = out.get(key)
+        if isinstance(v, bool) or not isinstance(v, (int, float)) or int(v) < 1:
+            out.pop(key, None)
+        else:
+            out[key] = int(v)
+
+
 _HEX6 = re.compile(r"^#[0-9a-fA-F]{6}$")
 
 
@@ -560,6 +570,7 @@ _ENTRY_RULES = (
     _rule_checklist,
     _rule_render_mode,
     _rule_max_files,
+    _rule_file_sizes,
     _rule_icon_styles,
     _rule_progress,
     _rule_default_value,
@@ -590,7 +601,7 @@ HUMAN_ONLY_KEYS = frozenset(("roleAccess", "editRoles", "addRoles", "ai_fill", "
 KNOWN_ENTRY_KEYS = frozenset((
     "displayLabel", "linkReplacementText", "displayAsUrl", "displayFieldId",
     "roleAccess", "range", "unique", "required", "uniqueLoose",
-    "sortAlphabetically", "location", "checklist", "render_mode", "maxFiles",
+    "sortAlphabetically", "location", "checklist", "render_mode", "maxFiles", "maxFileMb", "maxTotalMb",
     "checkboxStyle", "ratingStyle", "defaultValue", "ai_fill", "linkFilter",
     "allowAddLinked", "addLinkedFormId", "allowAddOptions", "addRoles",
     "editRoles", "transitions", "selectStyle", "webhookSilent",
@@ -619,6 +630,8 @@ KEY_FIELD_TYPES = {
     "ratingStyle": ("rating",),
     "render_mode": ("long_text",),
     "maxFiles": ("file",),
+    "maxFileMb": ("file",),
+    "maxTotalMb": ("file",),
     "selectStyle": ("formula",),
     "dateAllowance": ("date",),
     "pastDates": ("date",),
@@ -739,6 +752,14 @@ def validate_field_meta(cfg):
             mf = entry["maxFiles"]
             if isinstance(mf, bool) or not isinstance(mf, int) or mf < 1:
                 errs.append(f"{label}.maxFiles must be a positive integer")
+        for mk in ("maxFileMb", "maxTotalMb"):   # T2705
+            if mk in entry:
+                mv = entry[mk]
+                if isinstance(mv, bool) or not isinstance(mv, int) or mv < 1:
+                    errs.append(f"{label}.{mk} must be a positive integer")
+        _one, _all = entry.get("maxFileMb"), entry.get("maxTotalMb")
+        if isinstance(_one, int) and isinstance(_all, int) and 1 <= _all < _one:
+            errs.append(f"{label}.maxTotalMb must not be smaller than maxFileMb")
         for sk in ("checkboxStyle", "ratingStyle"):    # E18-S9
             if sk in entry:
                 sv = entry[sk]

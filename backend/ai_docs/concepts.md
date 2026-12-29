@@ -152,7 +152,7 @@ Rules the server checks, so learn them once:
   field shown as an address with a map pin - what a map widget reads; a map on a plain text column
   is refused, so turn `location` on first; a map's `start` / `end` need coordinates - get them with
   the `edablo_location` tool), `checklist` (a long-text field shown as items to tick; the cell is the JSON text `[{"id":"c1","text":"...","done":false}]`, an empty list is an empty text), `unique`, `required`,
-  `displayLabel`, `sortAlphabetically`, `render_mode` (long text: `markdown`/`html`), `maxFiles`
+  `displayLabel`, `sortAlphabetically`, `render_mode` (long text: `markdown`/`html`), `maxFiles`, `maxFileMb` / `maxTotalMb` (file: whole MB per file / per cell)
   (file), `allowAddOptions` (select), `displayFieldId` / `linkFilter` / `allowAddLinked`
   (link_row), the progress bar's look `progressStart` / `progressEnd` (#rrggbb, one colour = both the
   same) and `progressMax` (> 0, default 100) - it is the DEFAULT for every bar of that field; a placement's own `barColor` /
@@ -386,7 +386,7 @@ Reguły, które sprawdza serwer - naucz się ich raz:
   tekst pokazywane jako adres z pinezką - to czyta widget mapy; mapa na zwykłej kolumnie tekstowej
   jest odrzucana, więc najpierw włącz `location`; `start` / `end` mapy potrzebują współrzędnych - weź je
   narzędziem `edablo_location`), `checklist` (długi tekst pokazywany jako punkty do odhaczania; komórka to tekst JSON `[{"id":"c1","text":"...","done":false}]`, pusta lista to pusty tekst), `unique`, `required`,
-  `displayLabel`, `sortAlphabetically`, `render_mode` (długi tekst: `markdown`/`html`), `maxFiles`
+  `displayLabel`, `sortAlphabetically`, `render_mode` (długi tekst: `markdown`/`html`), `maxFiles`, `maxFileMb` / `maxTotalMb` (plik: całe MB na plik / na komórkę)
   (plik), `allowAddOptions` (wybór), `displayFieldId` / `linkFilter` / `allowAddLinked`
   (link_row), wygląd paska postępu `progressStart` / `progressEnd` (#rrggbb, jeden kolor = oba
   takie same) i `progressMax` (> 0, domyślnie 100) - to DOMYŚLNY wygląd każdego paska tego pola; własne `barColor` /
