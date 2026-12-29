@@ -28,6 +28,7 @@ from .filter_patterns import contains, ilike_escape, search_text   # T2443
 from .ai_common import _fetch_schema, _canon_option, visible_fields   # noqa: F401 -- shared schema cache + option canon (T81-S5); T1100 role strip
 
 
+from .turn_gates import AI_CALL, turn
 router = APIRouter()
 
 
@@ -376,7 +377,7 @@ class NLFilterReq(BaseModel):
     query: str
 
 
-@router.post("/nl-filter")
+@router.post("/nl-filter", dependencies=[turn(AI_CALL)])
 def nl_filter(req: NLFilterReq, request: Request = None, current=Depends(get_current_user)):
     require_table_in_tenant(req.tableId, current["tenant_id"])
     require_table_reachable(current, req.tableId)   # T2428 p3: names of a table the role has no list of

@@ -33,6 +33,7 @@ from .router_baserow import _link_display_col
 from .ai_common import _fetch_schema, _canon_option   # noqa: F401 -- shared schema cache + option canon (T81-S5)
 
 
+from .turn_gates import AI_CALL, turn
 router = APIRouter()
 
 # ════════════════════════════════════════════════════════════════
@@ -360,7 +361,7 @@ class FillFieldsReq(BaseModel):
     pageId: Optional[str] = None; widgetId: Optional[str] = None; recordTableId: Optional[str] = None   # T2439 p.3: the view an inline extraction comes from
 
 
-@router.post("/fill-fields")
+@router.post("/fill-fields", dependencies=[turn(AI_CALL)])
 def fill_fields(req: FillFieldsReq, current=Depends(get_current_user)):
     require_table_in_tenant(req.tableId, current["tenant_id"])
     require_fill_access(current, req, _FILL_PLACEHOLDER_RE)   # T2371: row rule + hidden fields

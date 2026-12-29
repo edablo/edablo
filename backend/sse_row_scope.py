@@ -20,6 +20,7 @@ Edge, accepted: a row that came into view through a change in ANOTHER table,
 and then leaves the rule, is not named; it goes away at the next reload.
 """
 import asyncio
+import weakref
 
 from .observability.swallow import swallow
 from .permissions_common import gate_roles
@@ -30,6 +31,40 @@ from . import sql_ident as _sid
 # One event wakes every open stream of the table, and each cut takes a pooled
 # connection: without a cap one change could take the whole pool (T218).
 _gate = asyncio.Semaphore(4)
+
+# T2696: streams that start with the same rows share one copy of them.
+_bases = weakref.WeakValueDictionary()      # hash of a row set -> the set
+
+
+def _shared(ids):
+    ids = frozenset(ids)
+    held = _bases.get(hash(ids))
+    if held == ids:
+        return held
+    _bases[hash(ids)] = ids
+    return ids
+
+
+class _Known:
+    """The rows one stream may hear about: a shared start, and its own changes."""
+
+    def __init__(self, ids=()):
+        self.base, self.added, self.gone = _shared(ids), set(), set()
+
+    def __contains__(self, i):
+        return i in self.added or (i in self.base and i not in self.gone)
+
+    def forget(self, ids):
+        for i in ids:
+            self.added.discard(i)
+            if i in self.base:
+                self.gone.add(i)
+
+    def add(self, ids):
+        for i in ids:
+            self.gone.discard(i)
+            if i not in self.base:
+                self.added.add(i)
 
 
 def _visible(current, tid, ids):
@@ -72,7 +107,7 @@ class RowCut:
         self.current = current
         self.owner = "owner" in gate_roles(current)      # no rule applies to an owner
         self.known = {} if self.owner else {
-            int(t): set(row_scope_ids(int(t), current) or ()) for t in table_ids}
+            t: _Known(row_scope_ids(t, current) or ()) for t in {int(t) for t in table_ids}}
 
     def cut(self, event):
         """The event this subscriber gets, or None for no event. Blocking."""
@@ -92,13 +127,15 @@ class RowCut:
             return None if named else {k: v for k, v in event.items() if k not in ("changed", "deleted")}
         if now is None:
             return _cut_fields(self.current, tid, event) if named else event
-        known = self.known.setdefault(tid, set())
-        mine = now | known
+        known = self.known.get(tid)
+        if known is None:
+            known = self.known[tid] = _Known()
+        mine = now | {i for i in (*changed, *deleted) if i in known}
         if named:
             return _cut_fields(self.current, tid, event) if event["row"] in mine else None
         out = {**event, "changed": [i for i in changed if i in mine], "deleted": [i for i in deleted if i in mine]}
-        known.difference_update(changed, deleted)
-        known.update(i for i in changed if i in now)
+        known.forget((*changed, *deleted))
+        known.add(i for i in changed if i in now)
         return out if out["changed"] or out["deleted"] else None
 
     async def __call__(self, event):

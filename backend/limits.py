@@ -13,6 +13,8 @@ cleared, so whoever could invent 5000 keys reset everybody's window).
 In-process on purpose, like the copies it replaces: one uvicorn process serves the
 panel. Sign-in keeps attempt_guard.AttemptGuard (lockouts that grow).
 """
+import asyncio
+import contextlib
 import threading
 import time
 
@@ -138,3 +140,68 @@ LIVE_STREAMS = StreamSlots("live updates", 200)
 # renders them, and every export holds a database connection while it reads rows).
 PDF_USER_SLOTS = StreamSlots("pdf exports", 2)
 PDF_GLOBAL = threading.BoundedSemaphore(3)
+
+
+class Turns:
+    """T2696: at most `per_key` requests of one key and `total` of all run at once; the
+    rest wait their turn ON THE EVENT LOOP, so a waiting request holds no worker
+    thread. After `wait_s` seconds of waiting: 503. Attach with turn_gates."""
+
+    def __init__(self, name, per_key, total, wait_s=60):
+        self.name, self.per_key, self.total, self.wait_s = name, per_key, total, wait_s
+        self._loops = {}                # event loop -> (Condition, {key: running})
+
+    def running(self, key=None):
+        return sum(n for _c, open_ in self._loops.values() for k, n in open_.items() if key in (None, k))
+
+    @contextlib.asynccontextmanager
+    async def hold(self, key):
+        loop = asyncio.get_running_loop()
+        if loop not in self._loops:
+            self._loops = {k: v for k, v in self._loops.items() if not k.is_closed()}
+            self._loops[loop] = (asyncio.Condition(), {})
+        cond, open_ = self._loops[loop]
+
+        def free():
+            return open_.get(key, 0) < self.per_key and sum(open_.values()) < self.total
+
+        async with cond:
+            try:
+                await asyncio.wait_for(cond.wait_for(free), self.wait_s)
+            except asyncio.TimeoutError:
+                raise HTTPException(status_code=503, detail="The server is busy. Try again in a moment.",
+                                    headers={"Retry-After": "10"})
+            open_[key] = open_.get(key, 0) + 1
+        try:
+            yield
+        finally:
+            open_[key] -= 1             # before any await: a cancelled request must free its turn
+            if not open_[key]:
+                del open_[key]
+            async with cond:
+                cond.notify_all()
+
+
+class OpenJobs:
+    """T2696: background jobs that run at once, per person and per company. take()
+    raises 429 when full, else returns the decorator that frees the place when the
+    job's function ends (or, if it never starts, with the object)."""
+
+    def __init__(self, per_person, per_company):
+        self.people = StreamSlots("jobs per person", per_person)
+        self.companies = StreamSlots("jobs per company", per_company)
+
+    def take(self, current):
+        msg = "Too many bulk jobs are waiting. Try again when some have finished."
+        mine = self.people.open(caller_key(current), msg)
+        theirs = self.companies.open((current or {}).get("tenant_id"), msg)
+
+        def run_then_free(fn):
+            def run():
+                try:
+                    fn()
+                finally:
+                    mine.release()
+                    theirs.release()
+            return run
+        return run_then_free

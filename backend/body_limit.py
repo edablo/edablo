@@ -17,11 +17,14 @@ ordinary request costs nothing extra. The Admin API token stays on the small one
 
 Sizes: the largest JSON body in the LIVE log (7482 writes, 16-17.12.2026) was 119 KB.
 """
+import hashlib
 import json
 import re
 
 from fastapi import HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
+
+from .limits import Turns
 
 KB, MB = 1024, 1024 * 1024
 SIGNED_IN = 64 * MB        # room for a large import or page config
@@ -31,6 +34,16 @@ CREDENTIALS = 64 * KB      # sign-in, reset, invite: a few short fields
 # These count their own body: router_files._capped_receive / capped_body.
 OWN_LIMIT = re.compile(r"^(/api/upload-file|/api/ai-builder/assistant/upload|/api/public-form/[^/]+/upload|/panel/github-hook)/?$")
 _AUTH = re.compile(r"^/api/auth/(?!avatar/?$)")
+
+
+# T2696: bodies over the anonymous limit cost many times their size once parsed, so
+# only a few are taken in at once; the rest wait before they are read.
+LARGE_BODIES = Turns("large bodies", per_key=2, total=3, wait_s=120)
+
+
+def _sender(headers):
+    """Whose turn it is: the credentials sent, hashed (never kept as sent)."""
+    return hashlib.sha256(headers.get(b"cookie", b"") + headers.get(b"authorization", b"")).hexdigest()
 
 
 def limit_for(path):
@@ -70,6 +83,15 @@ class BodyLimitMiddleware:
         if limit is None:
             return await self.app(scope, receive, send)
 
+        held = None
+
+        async def take_turn(size):
+            nonlocal held
+            if held is None and size > ANONYMOUS and limit == SIGNED_IN:
+                turn = LARGE_BODIES.hold(_sender(headers))
+                await turn.__aenter__()
+                held = turn
+
         async def too_large(size):
             """Past the limit -- after asking, once, whether the larger one applies."""
             nonlocal limit
@@ -93,6 +115,11 @@ class BodyLimitMiddleware:
                 seen += len(message.get("body", b""))
                 if await too_large(seen):
                     raise HTTPException(status_code=413, detail="Request too large (limit %s)" % _size(limit))
+                await take_turn(seen)
             return message
 
-        return await self.app(scope, counted, send)
+        try:
+            return await self.app(scope, counted, send)
+        finally:
+            if held is not None:
+                await held.__aexit__(None, None, None)

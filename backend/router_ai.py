@@ -44,6 +44,7 @@ from .baserow_formula_reference import (FORMULA_SYNTAX, FORMULA_FUNCTIONS,
                                         AUTOMATION_FORMULA_SYNTAX,
                                         AUTOMATION_FORMULA_FUNCTIONS)
 
+from .turn_gates import AI_CALL, turn
 router = APIRouter(prefix="/api/ai", tags=["ai"])
 
 import re   # noqa: E402 -- provenance _prov_fid (kept in core after T81-S5)
@@ -164,7 +165,7 @@ class FormulaAssistReq(BaseModel):
     aggValues: str = ""   # T9: rollup aggregation mode — name of the rolled-up field (`values` array)
 
 
-@router.post("/formula-assist")
+@router.post("/formula-assist", dependencies=[turn(AI_CALL)])
 def formula_assist(req: FormulaAssistReq, request: Request = None, current=Depends(get_current_user)):
     # Schema-edit gate (REAL role, View-As ignored) — owner or the `designer`
     # capability (T1151; the per-tenant schema_edit_roles list it used to also
@@ -261,7 +262,7 @@ class AutomationFormulaReq(BaseModel):
     target: str = "value"          # 'value' | 'condition'
 
 
-@router.post("/automation-formula-assist")
+@router.post("/automation-formula-assist", dependencies=[turn(AI_CALL)])
 def automation_formula_assist(req: AutomationFormulaReq, request: Request = None, current=Depends(get_current_user)):
     # T1746 pt. 2 / T1753 S4: owner-only here was a mismatch with the surface it
     # belongs to -- editing the automation itself is can_admin_workspace (owner
@@ -326,7 +327,7 @@ def _no_bold(text):
     return re.sub(r"\*\*(\S(?:.*?\S)?)\*\*", r"\1", text, flags=re.S)
 
 
-@router.post("/formula-explain")
+@router.post("/formula-explain", dependencies=[turn(AI_CALL)])
 def formula_explain(body: dict, current=Depends(get_current_user)):
     """POST {tableId, formula} → {explanation}
     Translates a Baserow formula into a plain-language description in the
@@ -390,7 +391,7 @@ def _record_text_table(current, table_id):
     return table_name, visible_fields(fields, current, table_id)
 
 
-@router.post("/record-text-assist")
+@router.post("/record-text-assist", dependencies=[turn(AI_CALL)])
 def record_text_assist(req: RecordTextAssistReq, request: Request = None, current=Depends(get_current_user)):
     require_ai(current, "record-text-assist")
     table_name, fields = _record_text_table(current, req.tableId)
@@ -413,7 +414,7 @@ def record_text_assist(req: RecordTextAssistReq, request: Request = None, curren
     return record_text_ai.read_answer(parsed, fields, keep_refs=token_refs(current_text))
 
 
-@router.post("/record-text-explain")
+@router.post("/record-text-explain", dependencies=[turn(AI_CALL)])
 def record_text_explain(body: dict, current=Depends(get_current_user)):
     """POST {tableId, text} -> {explanation}. Changes nothing."""
     require_ai(current, "record-text-explain")
@@ -482,7 +483,7 @@ class TextAssistReq(BaseModel):
     content: str = ""
 
 
-@router.post("/text-assist")
+@router.post("/text-assist", dependencies=[turn(AI_CALL)])
 def text_assist(req: TextAssistReq, request: Request = None, current=Depends(get_current_user)):
     require_ai(current, "text-assist")    # T1753 S4/S5: any signed-in user, but budgeted
     if not is_configured():

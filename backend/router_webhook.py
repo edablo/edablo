@@ -135,9 +135,9 @@ async def sse_stream(
     # the stream (503) rather than subscribe unfiltered.
     table_ids = await asyncio.to_thread(_visible_table_ids, current, table_ids)
     # T2391: ...and of those tables only the ROWS this person may see.
+    slot = LIVE_STREAMS.open(caller_key(current))   # T2443; T2696: before the id scans, not after
     cut = await asyncio.to_thread(_row_cut, current, table_ids)
     tenant_id = current.get("tenant_id")
-    slot = LIVE_STREAMS.open(caller_key(current))   # T2443
     q = sse_manager.register(page_id, table_ids, tenant_id)
     baserow_ws.want_tables(table_ids)   # T2494: a table made just now is followed from here on
     # T1974: every open stream is a presence signal for the Users list. Each

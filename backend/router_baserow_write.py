@@ -46,6 +46,7 @@ from .row_body_keys import ROW_META_KEYS as _ROW_META_KEYS, refuse_unknown_keys 
 from .row_order import make_room as _make_room   # T2584
 from .ai_cell_provenance import clear as _ai_prov_clear, fids_of as _ai_prov_fids   # T24 S2 override-wins bookkeeping
 
+from .turn_gates import BULK_JOBS, BULK_WRITE, company_turn
 router = APIRouter()
 
 # ── PATCH /api/baserow/tables/{table_id}/data/{row_id} ──────────────
@@ -549,25 +550,24 @@ def _spawn_write_job(kind, tid, current, total, payload, runner, pageId=None, wi
     result_dict must carry "ok_count" (how many items actually succeeded), which
     is what decides error vs done: something got through, or nothing did.
     """
+    done = BULK_JOBS.take(current)   # T2696: each job is a thread of its own, so they are counted
     job_id = write_jobs.create_job(
         current["tenant_id"], kind, tid, total,
         {**(payload or {}), "pageId": pageId, "widgetId": widgetId},
         _audit_actor(current))
 
-    # T1162: a bare thread starts with EMPTY contextvars, so the beta build's
-    # data-root override (T84-S5) does not travel with it -- and the worker DOES
-    # read per-tenant config: _apply_create_defaults -> _field_meta_fields ->
-    # tenant_paths. Measured on the sandbox before the fix: the same table, the
+    # T1162: a bare thread starts with EMPTY contextvars, so the beta data-root
+    # override (T84-S5) does not travel with it -- and the worker DOES read
+    # per-tenant config (_apply_create_defaults -> tenant_paths). Measured on the sandbox before the fix: the same table, the
     # same second, a long-text field with a T52 default, created synchronously ->
     # the default lands; created through the async path -> the column comes back
     # empty, silently, because field_meta was read from the serving tree instead
     # of the tenant's data root.
-    #
-    # The OVERRIDE is captured, not the whole context: copy_context() would drag
-    # the snapshot override along too, and a background write must never run
-    # against a frozen read-only schema.
+    # The OVERRIDE is captured, not the whole context (that would bring the
+    # snapshot override: a background write never runs on a read-only schema).
     _data_root = get_data_root_override()
 
+    @done
     def _worker():
         tenant_id = current["tenant_id"]
         _ctx_token = set_data_root_override(_data_root) if _data_root else None
@@ -655,7 +655,7 @@ def _run_bulk_delete(tid, ids, current, on_progress=None, should_stop=None):
     return len(deleted_ids), errors, deleted_ids, stopped
 
 
-@router.post("/api/baserow/tables/{table_id}/rows/bulk-delete")
+@router.post("/api/baserow/tables/{table_id}/rows/bulk-delete", dependencies=[company_turn(BULK_WRITE)])
 # T299b: sync `def` -- the PG audit snapshot, per-row log_change and the perm
 # reads all ran ON the loop (only the Baserow batch call was in the executor).
 def bulk_delete_table_rows(
@@ -887,7 +887,7 @@ def _run_bulk_create(tid, rows, current, on_progress=None, should_stop=None, key
     return created, failures, stopped, updated
 
 
-@router.post("/api/baserow/tables/{table_id}/rows/bulk-create")
+@router.post("/api/baserow/tables/{table_id}/rows/bulk-create", dependencies=[company_turn(BULK_WRITE)])
 # T299b: sync `def` -- the field-schema _br_read, per-row default apply /
 # validate_write and per-row audit all ran ON the loop between executor hops.
 def bulk_create_table_rows(
@@ -1092,7 +1092,7 @@ def _bulk_patch_after_hooks(tid, norm, _t2c, current):
                 table_id=tid, rows=len(norm))
 
 
-@router.post("/api/baserow/tables/{table_id}/rows/bulk-patch")
+@router.post("/api/baserow/tables/{table_id}/rows/bulk-patch", dependencies=[company_turn(BULK_WRITE)])
 # T299b: sync `def` -- per-item hidden-write gate + validate_write, the PG
 # audit snapshot and per-row log_change all ran ON the loop between the
 # executor hops. Fire-and-forget side jobs move to daemon threads.
@@ -1258,7 +1258,7 @@ def _run_bulk_duplicate(tid, ids, current, pageId=None, widgetId=None,
     return out, errors, created_ids, stopped
 
 
-@router.post("/api/baserow/tables/{table_id}/rows/bulk-duplicate")
+@router.post("/api/baserow/tables/{table_id}/rows/bulk-duplicate", dependencies=[company_turn(BULK_WRITE)])
 # T299b: sync `def` -- the batch create, per-row log_change and role strip ran
 # ON the loop (only _build_all was in the executor). _build_all stays a plain
 # inner function, now simply called in this same threadpool thread.

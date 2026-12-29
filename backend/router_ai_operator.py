@@ -58,6 +58,7 @@ from .tenant_context import require_table_in_tenant
 from .table_reach import require_table_reachable   # T2428 p3
 from .user_tokens import TOKENS
 
+from .turn_gates import AI_CALL, turn
 router = APIRouter(prefix="/api/ai", tags=["ai"])
 
 _DEFAULT_MODEL = MODEL_SONNET
@@ -119,7 +120,7 @@ class OperatorReq(BaseModel):
     currentSort: Optional[List[Any]] = None
 
 
-@router.post("/operator")
+@router.post("/operator", dependencies=[turn(AI_CALL)])
 def operator(req: OperatorReq, request: Request = None, current=Depends(get_current_user)):
     """Sentence -> a view the caller may actually be shown.
 

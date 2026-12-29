@@ -36,6 +36,7 @@ from .stat_filter_gate import gate_source, me_filter, require_stored_conditions,
 from . import date_tokens as _dt
 from .number_format import fetch_number_formats   # T1188: one reader of a field's number format
 
+from .turn_gates import HEAVY_READ, turn
 router = APIRouter()
 
 _log = logging.getLogger("edablo.router_stat")
@@ -46,7 +47,6 @@ BASEROW_TOKEN = os.environ.get("BASEROW_TOKEN", "")
 from .baserow_client import BASEROW_URL  # noqa: E402  (kept next to its old site)
 MAX_ROWS      = 25_000
 
-# ── Table data cache (TTL 30s) ────────────────────────────────
 import time as _time
 import contextvars as _contextvars
 from .stat_formula import safe_formula_eval as _safe_formula_eval, check_multi_limits
@@ -196,6 +196,7 @@ def _fetch_all_pg(table_id: str) -> list:
 
 
 def _fetch_all(table_id: str, field: str = "", where: str = "", extra_fields: list = None) -> list:
+    table_id = str(int(table_id))   # one cache entry per table, however the id is spelled
     if _snapshot_mode():
         # T2429: no cache, no in-flight join, no (live) Baserow REST fallback.
         return _fetch_all_pg(table_id)
@@ -876,7 +877,7 @@ def _resolve_stat_filters(filters_obj, host_table, host_row):
     return _dyn_resolve(filters_obj, src_vals, row_id), True
 
 
-@router.get("/api/widget-aggregate")
+@router.get("/api/widget-aggregate", dependencies=[turn(HEAVY_READ)])
 @router.get("/api/stat")
 def get_stat(
     tableId:     str = Query(...),
@@ -1062,7 +1063,7 @@ def get_stat(
 _BATCH_MAX_QUERIES = 40
 
 
-@router.post("/api/widget-aggregate/batch")
+@router.post("/api/widget-aggregate/batch", dependencies=[turn(HEAVY_READ)])
 def get_stat_batch(body: dict = _Body(...), current=Depends(get_current_user)):
     queries = body.get("queries") or []
     if not isinstance(queries, list) or not queries:
@@ -1164,8 +1165,7 @@ def _compute_source(src: dict, tenant_id=None, *, blocked_cols, current=None, ex
     return sum(nums) if nums else 0.0
 
 
-
-@router.post("/api/widget-aggregate/multi")
+@router.post("/api/widget-aggregate/multi", dependencies=[turn(HEAVY_READ)])
 def get_stat_multi(body: dict = _Body(...), current=Depends(get_current_user)):
     if not _perm_is_widget_accessible(current, body.get("pageId"), body.get("widgetId")):
         raise HTTPException(status_code=403, detail="Your role is not allowed to access this widget")

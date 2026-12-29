@@ -53,6 +53,7 @@ from .anthropic_client import call_messages
 from . import ai_output                      # T1753 S2: the one output parser
 from .ai_gate import require_ai              # T1753 S4: the one permission gate
 
+from .turn_gates import AI_CALL, turn
 router = APIRouter()
 
 _SUGGEST_DEFAULT_MODEL = MODEL_SONNET  # override via AI_ARTICLE_MODEL
@@ -218,7 +219,7 @@ class ArticleSuggestReq(BaseModel):
     excludeIds: Optional[List[int]] = None   # already-linked rows
 
 
-@router.post("/article-suggest")
+@router.post("/article-suggest", dependencies=[turn(AI_CALL)])
 def article_suggest(req: ArticleSuggestReq, current=Depends(get_current_user)):
     require_table_in_tenant(req.tableId, current["tenant_id"])
     require_table_reachable(current, req.tableId)   # T2428 p3

@@ -67,6 +67,7 @@ from . import automation_step_guard as _asg, automation_test_run as _atr, automa
 from .automation_table_guard import guard_service_table as _guard_service_table
 from .scoped_cache import ScopedTTLCache   # T2407
 
+from .turn_gates import AI_CALL, turn
 router = APIRouter(prefix="/api/automations", tags=["automations"])
 
 AUTOMATION_APP_NAME = "Panel Automations"
@@ -938,7 +939,7 @@ class GenerateReq(BaseModel):
     prompt: str
 
 
-@router.post("/generate")
+@router.post("/generate", dependencies=[turn(AI_CALL)])
 def generate_automation(req: GenerateReq, request: Request = None, current=Depends(get_current_user)):
     """T21 S3 -- NL -> normalized automation spec. Read-only (no Baserow writes,
     no audit -- same class as /api/ai/nl-filter); the frontend materializes an

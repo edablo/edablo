@@ -31,6 +31,7 @@ from .baserow_rows_common import _reject_hidden_write
 from .validate import validate_write
 from .observability.swallow import swallow
 
+from .turn_gates import FULL_LOAD, turn
 router = APIRouter()
 MAX_CHAIN = 500          # records one gesture may move; a loop or a runaway graph stops here
 MAX_DAYS = 3650          # T2427: ten years either way; a bigger number is a typo or an attack, never a gesture
@@ -173,7 +174,7 @@ def _all_rows(tid, pageId, widgetId, current):
     return json.loads(b).get('list', [])
 
 
-@router.post("/api/baserow/tables/{table_id}/timeline-shift")
+@router.post("/api/baserow/tables/{table_id}/timeline-shift", dependencies=[turn(FULL_LOAD)])
 def timeline_shift(table_id: str, body: dict, current=Depends(get_current_user)):
     """Body: {rowId, days, mode: 'push'|'rigid', startField, endField, dependsField,
     rootPatch: {title: value}, pageId, widgetId, dryRun}. Field names are live

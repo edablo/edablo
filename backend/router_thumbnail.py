@@ -24,6 +24,7 @@ from . import cad_derivative as _cad
 from . import compose_profiles, office_convert   # T2531
 from .scripts.dxf_thumb_render import VERDICTS as _DXF_VERDICTS
 
+from .turn_gates import preview_turn, thumbnail_turn
 router = APIRouter()
 
 
@@ -233,7 +234,7 @@ def _render_dxf(data: bytes, dest: str):
 # T1340: the number moved to image_limits.py so the PRINT path shares it -- until
 # then pdf_images had no ceiling at all and fell back on Pillow's bomb guard at
 # ~178 Mpx. Alias keeps this file's readers unchanged.
-from .image_limits import MAX_DECODE_PIXELS as _MAX_DECODE_PIXELS  # noqa: E402
+from .image_limits import MAX_DECODE_PIXELS as _MAX_DECODE_PIXELS, decode_formats  # noqa: E402
 # Restored 2026-09-01: 44df1ef4 replaced the in-process ezdxf block that sat just
 # above this and took the constant with it, leaving line 190 a NameError. [T1297]
 
@@ -246,7 +247,7 @@ def _render_image(data: bytes, dest: str):
     # untouched. Alpha is flattened onto white to match the light thumbnail box.
     import io
     from PIL import Image, ImageOps
-    with Image.open(io.BytesIO(data)) as im:
+    with Image.open(io.BytesIO(data), formats=decode_formats(data)) as im:
         if (im.format or "").upper() == "JPEG":
             # T984: DCT pre-scale -- decode at 1/2..1/8 of full size, never below
             # 2x the (1024, 160) target box, so LANCZOS keeps quality headroom
@@ -615,7 +616,7 @@ def _render_thumbnail(name, mime_type, label, kind, dest):
     return (dest, media, None)
 
 
-@router.get("/thumbnail")
+@router.get("/thumbnail", dependencies=[thumbnail_turn])
 def get_thumbnail(
     name: str = Query(...),        # Baserow internal file name
     mime_type: str = Query(""),    # hint; may be empty -> fall back to extension
@@ -716,7 +717,7 @@ def capture_thumbnail(payload: _ThumbCapture, current=Depends(get_current_user))
     return {"ok": True, "ext": ext}
 
 
-@router.get("/preview")
+@router.get("/preview", dependencies=[preview_turn])
 def get_office_preview(
     name: str = Query(...),
     mime_type: str = Query(""),
