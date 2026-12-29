@@ -77,7 +77,13 @@
     "logoutEverywhere": "Sign out everywhere",
     "logoutEverywhereDesc": "Ends every other session of your account — on other devices and browsers. This session stays open.",
     "logoutEverywhereOk": "Signed out of {{count}} other session(s).",
-    "logoutEverywhereNone": "No other sessions were open."
+    "logoutEverywhereNone": "No other sessions were open.",
+    "twofaPasswordPrompt": "Enter your current password to continue.",
+    "twofaContinue": "Continue",
+    "tokensStay": "Access tokens of your account stay active ({{count}}). The owner can revoke them in Workspace → API access.",
+    "revokeTokens": "Also revoke my access tokens",
+    "tokensRevoked": "Access tokens revoked: {{count}}.",
+    "tokensRevokeFailed": "The access tokens could not be revoked. The owner can revoke them in Workspace → API access."
   },
   "installation": {
     "title": "Installation",

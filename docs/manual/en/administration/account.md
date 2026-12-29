@@ -23,7 +23,7 @@ Click your name at the bottom of the menu and choose **Account & settings**. The
 2. Fill in **Current password**, **New password** and **Confirm new password**. The new one needs at least 8 characters.
 3. Click **Update password** to save it.
 
-Your other devices are signed out. This one stays signed in. **Cancel** keeps the old password.
+Your other devices are signed out. This one stays signed in. **Cancel** keeps the old password. API tokens of your account keep working unless you tick **Also revoke my access tokens**; the message says how many stay or how many were revoked.
 
 ![Changing your own password](../../../screenshots/admin-account-password.png)
 
@@ -32,7 +32,7 @@ Your other devices are signed out. This one stays signed in. **Cancel** keeps th
 With two-factor sign-in you enter a code from your phone after the password. A stolen password alone is then useless. Turn it on if you are an owner or a designer. The owner can also [require it](users.md#require-two-factor-sign-in).
 
 1. Install an authenticator app, for example Google Authenticator, 1Password or Aegis.
-2. Click **Set up 2FA** in the tab Account.
+2. Click **Set up 2FA** in the tab Account, type your current password and click **Continue**.
 3. Scan the QR code with the app. If you cannot scan, type the key shown below it.
 4. Type the 6 digits from the app into **Code** and click **Verify & enable**.
 5. You get 8 recovery codes. Click **Copy codes** and keep them in a safe place, not on the same phone.
@@ -50,7 +50,7 @@ If you lose the phone, sign in with a recovery code. If you have none, ask the o
 
 **Sign out everywhere** ends all your other sessions, on other computers and browsers. This session stays open. Use it when you left a shared computer signed in or lost a device. A link for a new password that was sent to you before stops working too.
 
-It does not stop API tokens. The owner revokes them in [API access](api-access.md).
+It does not stop API tokens unless you tick **Also revoke my access tokens** (off by default), here or when you change your password. The owner can also revoke them in [API access](api-access.md).
 
 ## Language
 
@@ -95,7 +95,7 @@ After 5 wrong passwords within a minute the account is locked for 60 seconds. Th
 
 A browser that has signed in to your account before is counted on its own, so wrong passwords typed elsewhere do not lock it.
 
-With two-factor sign-in, after 10 wrong codes in a row the code step also waits: 15 minutes, then longer each time, at most a day. It does not hold a browser that has signed in before. A new password (**Forgot password**) starts the count again.
+With two-factor sign-in, after 10 wrong codes in a row the code step also waits: 15 minutes, then longer each time, at most a day. It does not hold a browser that has signed in before. A new password (**Forgot password**) starts the count again. When the wait starts, you get one mail about it: somebody typed your password, so change it if that was not you.
 
 ## Notifications
 

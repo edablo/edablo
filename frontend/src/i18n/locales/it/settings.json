@@ -77,7 +77,13 @@
     "logoutEverywhere": "Disconnetti ovunque",
     "logoutEverywhereDesc": "Termina tutte le altre sessioni del tuo account — su altri dispositivi e browser. Questa sessione resta aperta.",
     "logoutEverywhereOk": "Disconnesso da {{count}} altre sessioni.",
-    "logoutEverywhereNone": "Non c'erano altre sessioni aperte."
+    "logoutEverywhereNone": "Non c'erano altre sessioni aperte.",
+    "twofaPasswordPrompt": "Inserisci la password attuale per continuare.",
+    "twofaContinue": "Continua",
+    "tokensStay": "I token di accesso del tuo account restano attivi ({{count}}). Il proprietario può revocarli in Workspace → API access.",
+    "revokeTokens": "Revoca anche i miei token di accesso",
+    "tokensRevoked": "Token di accesso revocati: {{count}}.",
+    "tokensRevokeFailed": "Non è stato possibile revocare i token di accesso. Il proprietario può revocarli in Workspace → API access."
   },
   "installation": {
     "title": "Installazione",

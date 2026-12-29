@@ -77,7 +77,13 @@
     "logoutEverywhere": "Cerrar sesión en todas partes",
     "logoutEverywhereDesc": "Finaliza todas las demás sesiones de tu cuenta — en otros dispositivos y navegadores. Esta sesión permanece abierta.",
     "logoutEverywhereOk": "Sesión cerrada en {{count}} sesiones más.",
-    "logoutEverywhereNone": "No había otras sesiones abiertas."
+    "logoutEverywhereNone": "No había otras sesiones abiertas.",
+    "twofaPasswordPrompt": "Escribe tu contraseña actual para continuar.",
+    "twofaContinue": "Continuar",
+    "tokensStay": "Los tokens de acceso de tu cuenta siguen activos ({{count}}). El propietario puede revocarlos en Workspace → API access.",
+    "revokeTokens": "Revocar también mis tokens de acceso",
+    "tokensRevoked": "Tokens de acceso revocados: {{count}}.",
+    "tokensRevokeFailed": "No se pudieron revocar los tokens de acceso. El propietario puede revocarlos en Workspace → API access."
   },
   "installation": {
     "title": "Instalación",

@@ -77,7 +77,13 @@
     "logoutEverywhere": "Überall abmelden",
     "logoutEverywhereDesc": "Beendet alle anderen Sitzungen Ihres Kontos — auf anderen Geräten und in anderen Browsern. Diese Sitzung bleibt offen.",
     "logoutEverywhereOk": "Von {{count}} weiteren Sitzungen abgemeldet.",
-    "logoutEverywhereNone": "Es waren keine weiteren Sitzungen offen."
+    "logoutEverywhereNone": "Es waren keine weiteren Sitzungen offen.",
+    "twofaPasswordPrompt": "Geben Sie Ihr aktuelles Passwort ein, um fortzufahren.",
+    "twofaContinue": "Weiter",
+    "tokensStay": "Zugriffstoken Ihres Kontos bleiben aktiv ({{count}}). Der Inhaber kann sie unter Workspace → API access widerrufen.",
+    "revokeTokens": "Auch meine Zugriffstoken widerrufen",
+    "tokensRevoked": "Widerrufene Zugriffstoken: {{count}}.",
+    "tokensRevokeFailed": "Die Zugriffstoken konnten nicht widerrufen werden. Der Inhaber kann sie unter Workspace → API access widerrufen."
   },
   "installation": {
     "title": "Installation",

@@ -24,13 +24,14 @@ from pydantic import BaseModel
 
 from .public_errors import upstream_error   # T2513
 from .deps import get_current_user
+from . import base_slots   # T2680
 from .attempt_guard import client_ip
 from .tenant_auth import revoke_other_sessions, refresh_session_capabilities, refresh_session_roles   # T1787, T63, T1865
 from .twofa import purge as _totp_purge   # T2412 p2
 from .audit import log_auth, annotate_activity   # T1788; T1966: Users-list activity
 from .baserow_client import br_host_headers   # T1347
 from .observability.swallow import swallow   # T2159
-from . import security_alerts   # T2286
+from . import account_links, security_alerts   # T2286, T2679
 from .permissions import validate_role_list
 # T1486: the owner gate is ONE function. Eight copies of its two-line body lived
 # in this file; T1347 merged the "four routers each kept a private _require_owner"
@@ -464,8 +465,8 @@ def add_database(req: AddDatabaseRequest, current=Depends(get_current_user)):
             raise HTTPException(404, "No such Baserow database in this workspace")
         if app_assigned_tenant(app_id) is not None:
             raise HTTPException(409, "That base is already attached to a tenant")
-        if not add_extra_app_id(tid, app_id):
-            raise HTTPException(502, "Failed to attach the base")
+        if not base_slots.attach(tid, app_id, tenant_app_ids, tenant_max_databases, add_extra_app_id):
+            raise HTTPException(403, "Database limit reached for this tenant")
         return {"ok": True, "mode": "connect", "app_id": app_id}
 
     # create new: a fresh empty app in the TENANT'S OWN workspace, then register it;
@@ -478,8 +479,8 @@ def add_database(req: AddDatabaseRequest, current=Depends(get_current_user)):
         raise HTTPException(400, "This tenant has no Baserow workspace configured.")
     app_id = _create_baserow_app_in(int(ws_id), name)
     try:
-        if not add_extra_app_id(tid, app_id):
-            raise HTTPException(502, "Failed to register the new base")
+        if not base_slots.attach(tid, app_id, tenant_app_ids, tenant_max_databases, add_extra_app_id):
+            raise HTTPException(403, "Database limit reached for this tenant")
     except Exception:
         _delete_baserow_app(app_id)
         raise
@@ -547,11 +548,9 @@ def clone_status(job_id: int, current=Depends(get_current_user)):
                 "name": dup_obj.get("name") or ""}
     if app_assigned_tenant(dup) is not None:
         raise HTTPException(409, "That base is already attached to a tenant")
-    if len(tenant_app_ids(tid)) >= tenant_max_databases(tid):
+    if not base_slots.attach(tid, dup, tenant_app_ids, tenant_max_databases, add_extra_app_id):
         _delete_baserow_app(dup)                         # slot filled meanwhile
         raise HTTPException(403, "Database limit reached — clone discarded")
-    if not add_extra_app_id(tid, dup):
-        raise HTTPException(502, "Failed to attach the cloned base")
     return {"state": "finished", "app_id": dup, "attached": True,
             "name": dup_obj.get("name") or ""}
 
@@ -589,7 +588,7 @@ def detach_database(req: DetachDatabaseRequest, current=Depends(get_current_user
         raise HTTPException(404, "No such base in this tenant")
     if owned and app_id == owned[0]:
         raise HTTPException(400, "The primary base cannot be detached")
-    if not remove_extra_app_id(tid, app_id):
+    if not base_slots.in_turn(remove_extra_app_id, tid, app_id):
         raise HTTPException(502, "Failed to detach the base")
     return {"ok": True, "app_id": app_id, "bases": len(tenant_app_ids(tid)),
             "max_databases": tenant_max_databases(tid)}
@@ -651,7 +650,7 @@ def provision_user(req: ProvisionUserRequest, current=Depends(get_current_user))
         body[fmap["designer"]] = bool(req.designer) or (bool(req.developer) and _dev_ok)
     if fmap.get("developer"):
         body[fmap["developer"]] = bool(req.developer) and _dev_ok
-    new_row_id = _add_row(tid, body)
+    account_links.started(current, target_tenant, email); new_row_id = _add_row(tid, body)  # noqa: E702 -- T2679
     if not _legacy:                            # migrated -> hash to the secret store
         set_user_secret(target_tenant, new_row_id, password_hash=_pwhash)
     invalidate_tenant_cache()
@@ -728,7 +727,7 @@ def change_password(req: PasswordChangeRequest, request: Request, current=Depend
     # T1787 konczy pozostale sesje (tenant_auth.revoke_other_sessions), T1788 zapisuje zdarzenie; `by` tylko przy resecie przez wlasciciela.
     _revoked = revoke_other_sessions(target_email, actor_tenant, cookies=request.cookies if is_self else None)
     log_auth("auth.password_change", target_email, actor_tenant, sessions_revoked=_revoked, by=None if is_self else (current.get("session") or {}).get("login"))
-    return {"ok": True, "email": target_email, "sessions_revoked": _revoked}
+    return {"ok": True, "email": target_email, "sessions_revoked": _revoked, **account_links.after_sign_out(current, actor_tenant, target_email, req.revoke_tokens)}
 
 
 # -- per-user management endpoints (T13) ---------------------------------
@@ -858,7 +857,7 @@ def update_user_email(req: UserEmailRequest, current=Depends(get_current_user)):
     _br_j(f"/api/database/rows/table/{tid}/{rec['row_id']}/",
           method="PATCH", body={fmap["email"]: new_email})
     invalidate_tenant_cache()   # T2412 p2: the old login's sessions are revoked, not just said to be
-    revoked = revoke_other_sessions(rec["email"], rec["tenant_id"])
+    revoked = revoke_other_sessions(rec["email"], rec["tenant_id"]); account_links.renamed(current, rec["tenant_id"], rec["email"], new_email)  # noqa: E702
     clear_user_invite(rec["tenant_id"], tid, fmap, rec["row_id"])
     return {"ok": True, "email": new_email, "requires_relogin": True, "sessions_revoked": revoked}
 
@@ -915,7 +914,7 @@ def set_user_avatar(email: str = Form(""), file: UploadFile = File(None),
     if file is None:
         raise HTTPException(400, "No file provided")
     from .router_auth import read_avatar_upload   # T2412: the T2399 cap + byte sniff
-    data, ct, ext = read_avatar_upload(file)
+    data, ct, ext = read_avatar_upload(file, current)
     import requests as _requests
     from .router_baserow import _br_internal_url, BASEROW_TOKEN
     try:
@@ -994,5 +993,5 @@ def delete_user(req: UserDeleteRequest, current=Depends(get_current_user)):
         raise HTTPException(409, "Cannot delete the last active owner of a tenant")
     _br_j(f"/api/database/rows/table/{tid}/{rec['row_id']}/", method="DELETE")
     delete_user_secret(rec["tenant_id"], rec["row_id"]); _totp_purge(rec["tenant_id"], rec["row_id"])  # noqa: E702 -- credentials + 2FA (T2412 p2)
-    invalidate_tenant_cache()   # T2412 p2/T2441: sessions of a deleted account die with it
+    invalidate_tenant_cache(); account_links.ended(current, rec["tenant_id"], rec["email"])  # noqa: E702 -- sessions (T2412 p2/T2441), tokens + chats (T2679)
     return {"ok": True, "email": rec["email"], "sessions_revoked": revoke_other_sessions(rec["email"], rec["tenant_id"])}

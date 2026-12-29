@@ -30,6 +30,7 @@ class PasswordChangeRequest(OwnerProof):
     new_password: str
     old_password: str = ""   # required for self-change
     email: str = ""          # target for owner-reset; empty => change own
+    revoke_tokens: bool = False   # T2703: the account's access tokens end too
 
 
 # -- per-user management (T13): owner edits role / email / active state --

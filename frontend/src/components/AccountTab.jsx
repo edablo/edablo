@@ -27,6 +27,13 @@ const OK_TEXT  = '#16a34a'; // edablo-lint-allow-literal (zielen potwierdzenia, 
 const ERR_TEXT = '#dc2626'; // edablo-lint-allow-literal (czerwien bledu, ta sama w calym pliku)
 const ERR_DIM  = '#dc262655'; // edablo-lint-allow-literal (ERR_TEXT z alfa 55 -- przycisk nieaktywny)
 
+// T2679: tokens are not sessions; say so when the account has some.
+function withTokensNote(t, message, answer) {
+  if (answer?.api_tokens_revoke_failed) return `${message} ${t('account.tokensRevokeFailed')}`;
+  if (answer?.api_tokens_revoked !== undefined) return `${message} ${t('account.tokensRevoked', { count: answer.api_tokens_revoked })}`;
+  return answer?.api_tokens ? `${message} ${t('account.tokensStay', { count: answer.api_tokens })}` : message;
+}
+
 function Title({ P, children }) {
   return (
     <p className="text-2xs uppercase tracking-wide font-semibold mb-3 opacity-50" style={{ color: P.text }}>
@@ -103,9 +110,10 @@ const AVATAR_MAX = 2 * 1024 * 1024;
 export function TwoFactorSection({ P, t, onChanged }) {
   const [tfa, setTfa]           = useState(null);   // {enabled, recovery_left} | null (loading)
   const [tfaAvail, setTfaAvail] = useState(true);   // false => section hidden (503 for this account)
-  const [tfaView, setTfaView]   = useState('idle'); // idle | setup | recovery | disable
+  const [tfaView, setTfaView]   = useState('idle'); // idle | password | setup | recovery | disable
   const [tfaSetupData, setTfaSetupData] = useState(null); // {secret, otpauth_uri, qr_svg}
   const [tfaCode, setTfaCode]   = useState('');
+  const [tfaPw, setTfaPw]       = useState('');     // T2679: asked before a secret is issued
   const [tfaCodes, setTfaCodes] = useState(null);   // recovery plaintexts, shown once after enable
   const [tfaBusy, setTfaBusy]   = useState(false);
   const [tfaErr, setTfaErr]     = useState('');
@@ -121,15 +129,16 @@ export function TwoFactorSection({ P, t, onChanged }) {
   }, []);
 
   const startTfaSetup = async () => {
-    if (tfaBusy) return;
+    if (tfaBusy || !tfaPw) return;
     setTfaErr(''); setTfaOk(''); setTfaBusy(true);
     try {
-      const d = await twofaSetup();
+      const d = await twofaSetup(tfaPw);
+      setTfaPw('');
       setTfaSetupData(d);
       setTfaCode('');
       setTfaView('setup');
     } catch (e) {
-      setTfaErr(e?.message || t('account.twofaErrServer'));
+      setTfaErr(e?.status === 403 ? t('account.errWrongPassword') : (e?.message || t('account.twofaErrServer')));
     } finally {
       setTfaBusy(false);
     }
@@ -221,8 +230,8 @@ export function TwoFactorSection({ P, t, onChanged }) {
                     <p className="text-xs opacity-60" style={{ color: P.text, maxWidth: 320 }}>
                       {t('account.twofaDesc')}
                     </p>
-                    <button onClick={startTfaSetup} disabled={tfaBusy} {...ghostBtn}>
-                      {tfaBusy ? <Loader2 size={14} className="animate-spin" /> : <ShieldCheck size={14} />}
+                    <button onClick={() => { setTfaErr(''); setTfaOk(''); setTfaPw(''); setTfaView('password'); }} {...ghostBtn}>
+                      <ShieldCheck size={14} />
                       {t('account.twofaEnable')}
                     </button>
                   </>
@@ -233,6 +242,33 @@ export function TwoFactorSection({ P, t, onChanged }) {
                   </p>
                 )}
                 {tfaErr && <p className="text-xs" style={{ color: ERR_TEXT }}>{tfaErr}</p>}
+              </div>
+            )}
+
+            {tfaView === 'password' && (
+              <div className="flex flex-col gap-3" style={{ maxWidth: 320 }}>
+                <p className="text-xs opacity-60" style={{ color: P.text }}>
+                  {t('account.twofaPasswordPrompt')}
+                </p>
+                <Field P={P} label={t('account.currentPassword')} value={tfaPw}
+                  onChange={v => { setTfaPw(v); setTfaErr(''); }} onEnter={startTfaSetup} />
+
+                {tfaErr && <p className="text-xs" style={{ color: ERR_TEXT }}>{tfaErr}</p>}
+
+                <div className="flex items-center gap-2">
+                  <button onClick={startTfaSetup} disabled={!tfaPw || tfaBusy} {...ghostBtn}>
+                    {tfaBusy ? <Loader2 size={14} className="animate-spin" /> : <ShieldCheck size={14} />}
+                    {t('account.twofaContinue')}
+                  </button>
+                  <button
+                    onClick={() => { setTfaView('idle'); setTfaPw(''); setTfaErr(''); }}
+                    disabled={tfaBusy}
+                    className="px-3 py-1.5 text-xs rounded-lg transition-colors"
+                    style={{ color: P.text, background: 'transparent', border: 'none', cursor: tfaBusy ? 'not-allowed' : 'pointer' }}
+                  >
+                    {t('account.cancel')}
+                  </button>
+                </div>
               </div>
             )}
 
@@ -354,7 +390,17 @@ export function TwoFactorSection({ P, t, onChanged }) {
 // rola. Do 2026-09-20 nie bylo jej wcale -- `logout` konczyl jedna sesje, zmiana hasla zadnej,
 // wiec jedyna droga byla prosba do wlasciciela o dezaktywacje i ponowne wlaczenie konta.
 // Pomiar z tego dnia: 1761 waznych sesji na 10 loginow, max 829 na jeden, ttl 30 dni.
+function RevokeTokensTick({ P, t, checked, onChange }) {
+  return (
+    <label className="flex items-center gap-2 text-xs cursor-pointer" style={{ color: P.text }}>
+      <input type="checkbox" className="accent-[var(--accent)]" checked={checked} onChange={e => onChange(e.target.checked)} />
+      {t('account.revokeTokens')}
+    </label>
+  );
+}
+
 function SignOutEverywhereRow({ P, t }) {
+  const [revokeTokens, setRevokeTokens] = useState(false);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
@@ -362,10 +408,12 @@ function SignOutEverywhereRow({ P, t }) {
   const run = async () => {
     setBusy(true); setMsg(''); setErr('');
     try {
-      const r = await apiPost('/api/auth/logout-everywhere', {});
+      const r = await apiPost('/api/auth/logout-everywhere', { revoke_tokens: revokeTokens });
       const n = Number(r?.sessions_revoked || 0);
-      setMsg(n > 0 ? t('account.logoutEverywhereOk', { count: n })
-                   : t('account.logoutEverywhereNone'));
+      const done = n > 0 ? t('account.logoutEverywhereOk', { count: n })
+                         : t('account.logoutEverywhereNone');
+      setMsg(withTokensNote(t, done, r));
+      setRevokeTokens(false);
     } catch (e) {
       setErr(e?.message || String(e));
     } finally {
@@ -379,6 +427,7 @@ function SignOutEverywhereRow({ P, t }) {
       <p className="text-xs opacity-60" style={{ color: P.text }}>
         {t('account.logoutEverywhereDesc')}
       </p>
+      <RevokeTokensTick P={P} t={t} checked={revokeTokens} onChange={setRevokeTokens} />
       <button
         onClick={run}
         disabled={busy}
@@ -455,6 +504,7 @@ export default function AccountTab({ user, P }) {
   const [err,  setErr]  = useState('');
   const [okMsg, setOk]  = useState('');
   const [editing, setEditing] = useState(false);
+  const [revokeTokens, setRevokeTokens] = useState(false);
 
   // T33: two-factor authentication state
 
@@ -471,7 +521,7 @@ export default function AccountTab({ user, P }) {
   const openForm = () => { setErr(''); setOk(''); setEditing(true); };
   const closeForm = () => {
     setEditing(false);
-    setCur(''); setNw(''); setConf(''); setErr('');
+    setCur(''); setNw(''); setConf(''); setErr(''); setRevokeTokens(false);
   };
 
   const submit = async () => {
@@ -481,9 +531,9 @@ export default function AccountTab({ user, P }) {
     if (nw !== conf)   { setErr(t('account.errMismatch')); return; }
     setBusy(true);
     try {
-      await apiPatch('/api/provision/password', { old_password: cur, new_password: nw });
-      setOk(t('account.passwordUpdated'));
-      setCur(''); setNw(''); setConf('');
+      const r = await apiPatch('/api/provision/password', { old_password: cur, new_password: nw, revoke_tokens: revokeTokens });
+      setOk(withTokensNote(t, t('account.passwordUpdated'), r));
+      setCur(''); setNw(''); setConf(''); setRevokeTokens(false);
       setEditing(false);   // collapse back to the trigger; success line stays visible
     } catch (e) {
       const msg = e?.message || t('account.errUpdate');
@@ -541,6 +591,7 @@ export default function AccountTab({ user, P }) {
             <Field P={P} label={t('account.currentPassword')} value={cur}  onChange={v => { setCur(v); setErr(''); setOk(''); }} onEnter={submit} />
             <Field P={P} label={t('account.newPassword')}     value={nw}   onChange={v => { setNw(v);  setErr(''); setOk(''); }} onEnter={submit} />
             <Field P={P} label={t('account.confirmPassword')} value={conf} onChange={v => { setConf(v); setErr(''); setOk(''); }} onEnter={submit} />
+            <RevokeTokensTick P={P} t={t} checked={revokeTokens} onChange={setRevokeTokens} />
 
             {err && <p className="text-xs" style={{ color: ERR_TEXT }}>{err}</p>}
 

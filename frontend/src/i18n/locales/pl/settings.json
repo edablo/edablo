@@ -77,7 +77,13 @@
     "logoutEverywhere": "Wyloguj wszędzie",
     "logoutEverywhereDesc": "Kończy wszystkie pozostałe sesje Twojego konta — na innych urządzeniach i w innych przeglądarkach. Ta sesja zostaje otwarta.",
     "logoutEverywhereOk": "Wylogowano z {{count}} innych sesji.",
-    "logoutEverywhereNone": "Nie było innych otwartych sesji."
+    "logoutEverywhereNone": "Nie było innych otwartych sesji.",
+    "twofaPasswordPrompt": "Aby przejść dalej, wpisz obecne hasło.",
+    "twofaContinue": "Dalej",
+    "tokensStay": "Tokeny dostępu Twojego konta nadal działają ({{count}}). Właściciel może je unieważnić w Workspace → API access.",
+    "revokeTokens": "Unieważnij też moje tokeny dostępu",
+    "tokensRevoked": "Unieważnione tokeny dostępu: {{count}}.",
+    "tokensRevokeFailed": "Nie udało się unieważnić tokenów dostępu. Właściciel może je unieważnić w Workspace → API access."
   },
   "installation": {
     "title": "Instalacja",

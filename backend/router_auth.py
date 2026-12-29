@@ -6,7 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 import contextvars
 import os, re
-from fastapi import APIRouter, Depends, Request, HTTPException, UploadFile, File, Form
+from fastapi import APIRouter, Body, Depends, Request, HTTPException, UploadFile, File, Form
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 import auth as _auth
@@ -17,11 +17,12 @@ from .baserow_client import br_host_headers   # T1347
 # T83-S5: operator_login + the operator-only registry helpers (list_all_tenants,
 # set_max_databases) left with the /operator/* endpoints. Both helpers still exist
 # in tenant_manager and are used by the Customers tab (router_customers).
-from .attempt_guard import SIGN_IN_ACCOUNT, SIGN_IN_IP, TOO_MANY, account_key, client_ip   # T1424
+from .attempt_guard import SIGN_IN_ACCOUNT, SIGN_IN_IP, TOO_MANY, account_key, address_group, client_ip   # T1424
 from . import security_alerts   # T2286
 from .tenant_auth import tenant_login
 from .tenant_paths import DEFAULT_TENANT
 from .limits import RateLimiter   # T2443
+from .turn_gates import avatar_turn
 from .tenant_manager import get_tenant
 from .observability.swallow import swallow
 
@@ -193,8 +194,7 @@ def _sign_in_failed(ip_key, acct_key):
     SIGN_IN_ACCOUNT.fail(acct_key)
 
 
-def _sign_in_passed(ip_key, acct_key):
-    SIGN_IN_IP.passed(ip_key)
+def _sign_in_passed(acct_key):   # not the address: it counts failures against EVERY account
     SIGN_IN_ACCOUNT.passed(acct_key)
 
 
@@ -256,7 +256,7 @@ def login(request: Request, username: str = Form(""), password: str = Form(""),
     # protects nothing and lets one visitor lock out all; the address brake applies.
     from . import public_demo
     if public_demo.is_demo_login(host_tenant, username):
-        acct_key = "demo:%s:%s" % (host_tenant, client_ip(request))
+        acct_key = "demo:%s:%s" % (host_tenant, address_group(ip_key))
         if not public_demo.take_sign_in(ip_key):   # T2691: so many per address,
             return _too_many(600)
         remember = False                           # and never a long session
@@ -288,7 +288,7 @@ def login(request: Request, username: str = Form(""), password: str = Form(""),
             status_code=503,
         )
     if must_reset:
-        _sign_in_passed(ip_key, acct_key)      # the password WAS right
+        _sign_in_passed(acct_key)              # the password WAS right
         return JSONResponse({"requires_password_reset": True, "email": username})
     if error == "totp_required":
         # T33: password right, second factor due: a short-lived single-use challenge,
@@ -316,7 +316,7 @@ def login(request: Request, username: str = Form(""), password: str = Form(""),
     except Exception:
         pass
 
-    _sign_in_passed(ip_key, acct_key)
+    _sign_in_passed(acct_key)
     log_auth("auth.login", username, tenant_id, ip=ip_key, remember=bool(remember))
     response = JSONResponse({"ok": True, "tenant_id": tenant_id})
     set_session_cookie(response, token, remember=remember, request=request)
@@ -527,7 +527,7 @@ def forgot_password(req: ForgotPasswordRequest, request: Request):
     # T1424: same correction as the sign-in guards -- the first X-Forwarded-For
     # entry is client input, so this throttle was one forged header away from
     # being no throttle at all.
-    if _forgot_throttled(f"ip:{client_ip(request)}") or _forgot_throttled(f"u:{host_tenant}:{email}"):
+    if _forgot_throttled(f"ip:{address_group(client_ip(request))}") or _forgot_throttled(f"u:{host_tenant}:{email}"):
         return {"ok": True}                            # silent: same shape as success
 
     from .edablo_mode import is_self_hosted
@@ -611,7 +611,7 @@ def logout(request: Request):
 
 
 @router.post("/logout-everywhere")
-def logout_everywhere(request: Request, current=Depends(get_current_user)):
+def logout_everywhere(request: Request, current=Depends(get_current_user), revoke_tokens: bool = Body(False, embed=True)):
     """T1787 (audyt P-03): konczy WSZYSTKIE sesje wolajacego poza biezaca.
 
     Mieszka TU, obok `logout`, a nie w provisioningu -- to jest ta sama czynnosc
@@ -640,7 +640,8 @@ def logout_everywhere(request: Request, current=Depends(get_current_user)):
                                       ip=client_ip(request), revoked=n)   # T2286
     from .invite_tokens import end_link_of
     end_link_of(login, current.get("tenant_id"))   # T2674
-    return {"ok": True, "sessions_revoked": n}
+    from .account_links import after_sign_out   # T2679
+    return {"ok": True, "sessions_revoked": n, **after_sign_out(current, current.get("tenant_id"), login, revoke_tokens)}
 
 
 def _public_demo_flag(tenant_id):
@@ -788,12 +789,11 @@ def _avatar_type(data: bytes) -> str:
     return _AVATAR_FORMATS.get(fmt or "", "")
 
 
-def read_avatar_upload(file):
-    """(bytes, mime, ext) of an uploaded avatar, or 400. Own avatar and the
-    owner's per-user upload (router_provision) both come through here.
-    T2399: never more than one byte past the limit in memory (the body ceiling
-    of body_limit.py is 64 MB for a signed-in caller, far above this one), and
-    the type is what the BYTES are, not what the browser claimed."""
+def read_avatar_upload(file, current=None):
+    """(bytes, mime, ext) of an avatar upload, or 400: own and owner's (router_provision).
+    T2399: never more than one byte past the limit in memory (body_limit.py allows
+    a signed-in caller 64 MB); the type is what the BYTES are, not the claim."""
+    avatar_turn(current)
     data = file.file.read(_AVATAR_MAX + 1)
     if len(data) > _AVATAR_MAX:
         raise HTTPException(400, "File too large (max 2 MB)")
@@ -816,7 +816,7 @@ def upload_avatar(request: Request, file: UploadFile = File(...)):
     public_demo.refuse_for_demo_account(ctx, "change its picture")
     login = ctx["session"].get("login", "")
     tenant_id = ctx["tenant_id"]
-    data, ct, ext = read_avatar_upload(file)
+    data, ct, ext = read_avatar_upload(file, ctx)
     import requests as _requests
     from .router_baserow import _br_internal_url, BASEROW_TOKEN
     stem = _SAFE_LOGIN.sub("_", login.lower())[:48] or "user"
