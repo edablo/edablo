@@ -380,6 +380,7 @@ def apply(tenant_id, app_id, template, ops, *, lang='en', sample_rows=True, me=N
     try:
         checkpoint()
         table_ids, field_ids, option_ids = {}, {}, {}
+        backs = []                      # the reverse side of every link between two tables
 
         # 1. tables (each with its primary field renamed, seed columns/rows gone)
         for t in plan['tables']:
@@ -431,6 +432,8 @@ def apply(tenant_id, app_id, template, ops, *, lang='en', sample_rows=True, me=N
                     if links and f['to'] != t['key'] and made.get('link_row_related_field_id'):
                         back = next((r for x in plan['tables'] if x['key'] == f['to']
                                      for r in x['reverse'] if r['of'] == [t['key'], f['key']]), None)
+                        backs.append((f['to'], int(made['link_row_related_field_id']),
+                                      back and back['key'], t['key'], f['key']))
                         if back:
                             field_ids[(f['to'], back['key'])] = int(made['link_row_related_field_id'])
                         ops.rename_field(made['link_row_related_field_id'],
@@ -499,6 +502,8 @@ def apply(tenant_id, app_id, template, ops, *, lang='en', sample_rows=True, me=N
         for t in plan['tables']:
             tid = table_ids[t['key']]
             entries = {f'field_{field_ids[(t["key"], fk)]}': s for fk, s in roles.settings(t).items()}
+            for bid, rules in roles.back_settings(t['key'], backs).items():
+                entries[f'field_{bid}'] = {**entries.get(f'field_{bid}', {}), **rules}
             if entries:
                 doc = normalize_field_meta({'fields': entries}, tid)
                 errs = validate_field_meta(doc)

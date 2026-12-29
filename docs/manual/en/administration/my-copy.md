@@ -114,6 +114,7 @@ Then read the remarks in the report. They name what came in differently or not a
 - notification rules come in switched off, webhook addresses in buttons have to be set again
 - when this company has other roles than the copy, only owners see the new tables until you choose roles
 - settings that point to a table or field that is not in the copy
+- filters and row rules that picked a record which is not in the copy. Such a row rule is not set, and only owners see its table until you set the rule again
 
 **Remove what was restored** takes away everything the restore added, automations too, also what was written into it since. The rest of the company is not touched. You can do it as long as the report is on the page, that is until the next restore.
 

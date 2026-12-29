@@ -12,6 +12,7 @@
 import json
 
 from fastapi import HTTPException
+from .permissions_fields import forget_dependency_graph
 from .pg import pg_connect
 from .tenant_settings import can_browse_raw, can_edit_schema
 from .audit import _actor, _tenant
@@ -104,6 +105,7 @@ def invalidate_schema_cache(table_id: int, field_id: int = None):
     except Exception:
         swallow('rawdata_common.invalidate_schema_cache.ai', table_id=tid)
     scoped_cache.clear_all()   # T2443: search tables, labels, access fields, tab counts
+    forget_dependency_graph()  # T2694: a new formula or lookup inherits its source's roles at once
     # T1149: the tenant health memo too. Dropped WHOLESALE rather than per
     # tenant, because this function is handed a table id and resolving it back
     # to a tenant would be a query in the mutation path to save a 0.7 ms

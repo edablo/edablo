@@ -20,6 +20,7 @@ import asyncio
 import json
 import logging
 import os
+import threading
 from datetime import datetime, timezone, timedelta
 import time
 
@@ -41,6 +42,7 @@ from .permissions import blocked_cols_for_request
 from .tenant_paths import sidebar_config_dir
 from .baserow_admin import _br_j
 from .formula_eval import eval_formula
+from .observability.swallow import swallow   # T2694
 
 from .rawdata_common import (   # noqa: F401 -- shared guards/cache/audit (T81-S1)
     _num, _require_raw_browse, _require_schema_edit,
@@ -753,6 +755,31 @@ def delete_raw_table(table_id: int, force: bool = False, _user=Depends(get_curre
     return JSONResponse({"ok": True, "deleted": table_id})
 
 
+def close_copy_when_done(user, job_id, original_id, step_s=2.0, for_s=6 * 3600):
+    """T2694: a copy that ends after the request gets its owner-only entry then."""
+    def follow():
+        until = time.monotonic() + for_s
+        while time.monotonic() < until:
+            time.sleep(step_s)
+            try:
+                status = _br_j(f"/api/jobs/{job_id}/")
+                state = status.get("state") or status.get("status", "")
+                if state in ("failed", "error", "cancelled"):
+                    return
+                if state != "finished":
+                    continue
+                dup = status.get("duplicated_table") or status.get("duplicate_table") or {}
+                _born_owner_only(user, dup.get("id"))
+                _schema_audit("duplicate_table", dup.get("id"), None,
+                              {"original_id": original_id, "name": dup.get("name", "")}, user)
+                return
+            except Exception:   # noqa: BLE001 -- one bad answer must not leave the copy open
+                swallow("router_rawdata.close_copy_when_done", job_id=job_id)
+    thread = threading.Thread(target=follow, name=f"table-copy-{job_id}", daemon=True)
+    thread.start()
+    return thread
+
+
 @router.post("/api/raw/tables/{table_id}/duplicate")
 async def duplicate_raw_table(table_id: int, _user=Depends(get_current_user)):
     """Duplicate a table (schema + all data) via Baserow REST. Baserow runs
@@ -770,7 +797,11 @@ async def duplicate_raw_table(table_id: int, _user=Depends(get_current_user)):
         raise HTTPException(502, "Baserow did not return a job id")
     for _ in range(60):
         await asyncio.sleep(1)
-        status_data = await run_in_threadpool(_br_j, f"/api/jobs/{job_id}/")
+        try:
+            status_data = await run_in_threadpool(_br_j, f"/api/jobs/{job_id}/")
+        except Exception:
+            close_copy_when_done(_user, job_id, table_id)   # T2694: the job goes on
+            raise
         state = status_data.get("state") or status_data.get("status", "")
         if state == "finished":
             dup   = status_data.get("duplicated_table") or status_data.get("duplicate_table") or {}
@@ -784,7 +815,9 @@ async def duplicate_raw_table(table_id: int, _user=Depends(get_current_user)):
         if state in ("failed", "error"):
             err = status_data.get("human_readable_error") or "Duplicate job failed"
             raise HTTPException(502, f"Duplicate failed: {err}")
-    raise HTTPException(504, "Duplicate timed out (> 60 s)")
+    close_copy_when_done(_user, job_id, table_id)
+    raise HTTPException(504, "Duplicate timed out (> 60 s). A copy that is still being made "
+                             "is visible to the owner only.")
 
 
 # -- T81-S1: mount the split sub-routers ------------------------------------

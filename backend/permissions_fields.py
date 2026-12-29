@@ -246,6 +246,7 @@ def mask_link_values(row, masked):
 # graph can over-block for a minute; an empty one would un-block. T2444: and
 # with NO last good graph (a cold start) it RAISES, for the same reason.
 _DEP_CACHE = {'at': 0.0, 'edges': None, 'table_of': None, 'by_table': None}
+_DEP_GEN = 0   # goes up with every schema change: a read that started before it is not kept
 _DEP_TTL = 60.0
 # T1215: two bounds on the WAIT, never on the ANSWER: no caller may sit on an
 # unreachable database for the graph. Before T1215 a dead PG cost 20 s PER CALL -- pg_connect budgets
@@ -268,6 +269,15 @@ _DEP_TTL = 60.0
 _DEP_PROBE_TIMEOUT = float(os.environ.get('PG_DEP_PROBE_TIMEOUT', '1.0'))
 _DEP_FAIL_TTL = 5.0
 _DEP_FAIL_AT = 0.0
+
+
+def forget_dependency_graph():
+    """A field was made or changed: the graph read before it does not know what the field
+    reads, so it is not used again, not even when the database does not answer (T2694)."""
+    global _DEP_FAIL_AT, _DEP_GEN
+    _DEP_GEN += 1
+    _DEP_FAIL_AT = 0.0
+    _DEP_CACHE.update(at=0.0, edges=None, table_of=None, by_table=None)
 
 
 def _pg_reachable():
@@ -305,6 +315,7 @@ def _dependency_graph():
         # branch below, which is the point: only the waiting is skipped.
         return _last_good_graph()
     edges, table_of, by_table = {}, {}, {}
+    gen = _DEP_GEN
     try:
         if not _pg_reachable():
             raise OSError('postgres_baserow unreachable within the probe budget')
@@ -339,7 +350,8 @@ def _dependency_graph():
         swallow('permissions_fields._dependency_graph', cached=_DEP_CACHE['edges'] is not None)
         return _last_good_graph()
     _DEP_FAIL_AT = 0.0
-    _DEP_CACHE.update(at=now, edges=edges, table_of=table_of, by_table=by_table)
+    if gen == _DEP_GEN:
+        _DEP_CACHE.update(at=now, edges=edges, table_of=table_of, by_table=by_table)
     return edges, table_of, by_table
 
 

@@ -34,7 +34,8 @@ from . import audit
 from .baserow_admin import _br_j
 from .tenant_manager import (tenant_app_ids, invalidate_tenant_cache,
                              tenant_identity_table_id)
-from .tenant_context import require_table_in_tenant
+from .tenant_context import require_table_in_tenant, require_table_for_restore
+from .access_audit import keep_field_settings
 from .rawdata_common import invalidate_schema_cache
 from .recovery_common import _tables_changed
 # T2417: the value helpers live in schema_restore_values (size cap); re-exported
@@ -707,6 +708,8 @@ def restore_schema(tenant_id, snap_schema, ack_deletes, current, with_data=False
     for row in sorted(todo, key=lambda r: order.get(r["status"], 4)):
         try:
             _apply_row(row, actions, keep_live_options=not with_data)
+            if actions and actions[-1].get("old_field_id") == row["field_id"]:
+                keep_field_settings(tenant_id, actions, actor, _br_j)
         except Exception as e:
             # Structure cannot roll back as one transaction — Baserow applies
             # each field on its own. Recording the failure and carrying on beats
@@ -752,7 +755,7 @@ def restore_schema(tenant_id, snap_schema, ack_deletes, current, with_data=False
                 record_changed_cells(cur, restore_id, undo_schema, actions)
             for tid in point_tables:
                 try:
-                    require_table_in_tenant(int(tid), tenant_id)
+                    require_table_for_restore(int(tid), tenant_id)
                 # silent-ok: a table in the point that is no longer the tenant's live table is out of scope, not an error (same skip as restore_tenant)
                 except Exception:
                     continue

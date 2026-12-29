@@ -191,6 +191,9 @@ async def _read_frames(ws):
                 # silent-ok: no cached entry (or no stat router) means there is nothing to invalidate
                 except Exception:
                     pass
+                if mtype.startswith('field_'):   # T2694: also a field made in Baserow itself
+                    from .permissions_fields import forget_dependency_graph
+                    forget_dependency_graph()
                 from .people_map import table_changed
                 table_changed(tid)   # T2673: a write made in Baserow itself counts at once too
                 if mtype in _ROW_KINDS:   # T1984: row ids ride along -> clients re-read only these rows

@@ -343,6 +343,31 @@ check("the people table", ops.map == [clients, "field_%d" % C["City"]["id"]], op
 check("a comment on the new record", ops.comments[0]["row_id"] == list(ops.t[orders]["rows"])[0])
 text = json.dumps([after[p] for p in j["files"]])
 check("no old field number is left outside the report", not [n for n in range(100, 117) if '"field_%d"' % n in text])
+ids = ci.Ids()
+ids.fields, ids.links, ids.rows = {105: 205}, {105: 11}, {11: {34: 31}}
+gone = set()
+out = ids.rewrite({"conditions": [{"field": "field_105", "operator": "link_row_has", "value": '[{"id": 34, "label": "Acme"}]'},
+                                  {"field": "field_105", "operator": "link_row_contains", "value": "34"},
+                                  {"field": "field_105", "operator": "link_row_has", "value": "{{currentUser}}"},
+                                  {"field": "Client", "operator": "link_row_has_not", "value": [34, 99]}]}, gone, {"Client": 11})
+check("picked records of a link condition get their new numbers",
+      [c["value"] for c in out["conditions"]] == ['[{"id": 31, "label": "Acme"}]', "34", "{{currentUser}}", [31, 0]]
+      and gone == {("record", 99)}, (out, gone))
+first = ROWS[11][0]["id"]
+for picked, set_ in ((first, True), (999999, False)):
+    rule = {"field": "field_105", "operator": "link_row_has", "value": json.dumps([{"id": picked}])}
+    there, jj = Fake(company()), {}
+    rr = go(company(), there, journal=jj, pkg=package(extra={"settings/row_scope.json": {
+        "version": 1, "tables": {"10": {"role1": rule}}}}))
+    o, c = jj["tables"]
+    if set_:
+        check("a row rule follows the record it picked", json.loads(there.scope[o]["role1"]["value"])
+              == [{"id": list(there.t[c]["rows"])[0]}] and there.access[o] == ["role1"], (there.scope, there.access))
+    else:
+        check("a row rule with a record that did not come is not set, the table stays for owners",
+              o not in there.scope and there.access[o] == ["owner"]
+              and ("rule_record_missing", "%s / role1" % TABLES[0]["name"]) in {(n["what"], n["where"]) for n in rr["notes"]},
+              (there.scope, there.access, rr["notes"]))
 rollup = {"kind": "lookup", "linkFieldId": "field_105", "targetFieldId": "field_112", "fieldId": "field_102", "name": "Cities",
           "filter": {"logicalOperator": "and", "conditions": [
               {"type": "group", "logicalOperator": "or", "conditions": [{"field": "field_111", "operator": "contains", "value": "field_888"}]}]}}

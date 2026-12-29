@@ -21,6 +21,7 @@ import os
 import re
 import zipfile
 
+from .filter_ops import canonical_op
 from .copy_automations import _FILE as AUTOMATION_FILE
 from .conditional_rollup import normalize as normalize_rollups
 from .copy_package import FORMAT, CopyError
@@ -29,6 +30,8 @@ MAX_ENTRY = 64 * 1024 * 1024            # one settings or page file
 MAX_LISTED = 200                        # problems shown one by one
 _FIELD = re.compile(r"\bfield_(\d+)\b")
 _TABLE_KEY = re.compile(r"(?:^t|T)able_?Ids?$", re.A)
+_LINK_NAME_OPS = frozenset(("link_row_contains", "link_row_not_contains",
+                            "like", "unlike", "like_word", "unlike_word"))
 _FIELD_KEY = re.compile(r"(?:^f|F)ield_?Ids?$", re.A)
 _PAGE_KEY = re.compile(r"(?:^p|P)age_?Ids?$", re.A)
 _PAGE_FILE = re.compile(r"interfaces/(live|draft)/page_configs/([A-Za-z0-9_-]{1,120})\.json")
@@ -162,9 +165,13 @@ class Ids:
         self.tables, self.fields, self.options, self.rows = {}, {}, {}, {}
         self.files, self.people, self.pages = {}, {}, {}
         self.selects = {}           # old field id -> {old option id: new}
+        self.links = {}             # old link field id -> old id of the linked table
+        self._named = {}
 
-    def rewrite(self, doc, lost):
-        """The same document with new numbers; `lost` collects ("table"|"field", old id)."""
+    def rewrite(self, doc, lost, named=None):
+        """The same document with new numbers; `lost` collects ("table"|"field"|"record", old
+        id). `named`: {name: linked table} of the link fields a condition may call by name."""
+        self._named = named or {}
         return self._walk(doc, "", lost, {})
 
     def _text(self, s, lost):
@@ -214,8 +221,11 @@ class Ids:
                 if m and int(m.group(1)) in self.selects:
                     options = self.selects[int(m.group(1))]
                     break
-            out = {}
+            linked, out = self._linked(o), {}
             for k, v in o.items():
+                if k == "value" and linked is not None:
+                    out[k] = self._records(v, self.rows.get(linked, {}), lost)
+                    continue
                 if k.isdigit() and key == "tables":
                     new = self.tables.get(int(k))
                     if new is None:
@@ -245,6 +255,33 @@ class Ids:
             if isinstance(o, str):
                 return self.pages[o] if _PAGE_KEY.search(key) and o in self.pages else self._text(o, lost)
         return o
+
+    def _linked(self, o):
+        """T2694: the table whose records a condition on a link field picks, else None.
+        An operator that compares the name of the record keeps its text."""
+        name = o.get("field")
+        if not isinstance(name, str) or canonical_op(str(o.get("operator") or o.get("type"))) in _LINK_NAME_OPS:
+            return None
+        m = _FIELD.fullmatch(name)
+        return self.links.get(int(m.group(1))) if m else self._named.get(name)
+
+    def _records(self, v, known, lost):
+        """Picked records under their new numbers, in the shape they came in: [{"id": 34}],
+        the same as JSON text, or bare numbers. An unknown one becomes 0 and is collected.
+        Anything else ("{{...}}", a name, a reference) stays."""
+        if isinstance(v, str) and v.lstrip().startswith(("[", "{")) and "{{" not in v:
+            try:
+                parsed = json.loads(v)
+            except ValueError:
+                return self._text(v, lost)
+            return json.dumps(self._records(parsed, known, lost), ensure_ascii=False)
+        if isinstance(v, list):
+            return [self._records(x, known, lost) for x in v]
+        if isinstance(v, dict) and "id" in v:
+            return {**v, "id": self._number(v["id"], known, "record", lost)}
+        if isinstance(v, (int, str)) and re.fullmatch(r"[0-9]+", str(v)):
+            return self._number(v, known, "record", lost)
+        return self._walk(v, "", lost, {})
 
 
 # ── the upload ───────────────────────────────────────────────────────────────
@@ -283,6 +320,8 @@ class Importer:
     def run(self):
         for k in ("tables", "files", "sections", "look", "automations"):
             self.j.setdefault(k, [])
+        self.ids.links = {f["id"]: f["params"].get("link_row_table_id")
+                          for t in self.pkg.tables for f in t["fields"] if f["kind"] == "linkrow"}
         self._tables()
         self._links()
         self._formulas()
@@ -723,13 +762,26 @@ class Importer:
         if people.get("tableId") in self.ids.tables.values() and people.get("emailField"):
             self.ops.adopt_people_table(people["tableId"], people["emailField"], self.j, self._save)
         lost = set()
-        scope = self.ids.rewrite({"tables": scope}, lost)["tables"]
-        self._lost(lost, "row rules")
-        for old, new in self.ids.tables.items():
+        for t in self.pkg.tables:
+            old, new = t["id"], self.ids.tables.get(t["id"])
+            if new is None:
+                continue
+            named = {f["name"]: self.ids.links[f["id"]] for f in t["fields"] if f["id"] in self.ids.links}
+            complete = True
             # the row rules first: a table must not open before its rules are in place
-            for role, tree in (scope.get(str(new)) or {}).items():
+            for role, tree in (scope.get(str(old)) or {}).items():
+                gone = set()
+                tree = self.ids.rewrite(tree, gone, named)
+                if any(what == "record" for what, _ in gone):
+                    # T2694: not the rule somebody set. The table stays for owners.
+                    self.note("rule_record_missing", "%s / %s" % (t["name"], role))
+                    complete = False
+                    continue
+                lost |= gone
                 self.ops.set_row_rule(new, role, tree)
-            self.ops.set_table_roles(new, access.get(str(old)) or [])
+            if complete:
+                self.ops.set_table_roles(new, access.get(str(old)) or [])
+        self._lost(lost, "row rules")
 
     def _comments(self):
         rows = []

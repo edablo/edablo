@@ -192,5 +192,46 @@ ok('an unknown right is refused', 'access is' in broken(lambda r: r['tables'].up
 ok('a rule that cannot be written is refused', 'roles:' in broken(lambda r: r['tables'].update(appointments={'rows': [['status', 'equal', 'nope']]})))
 
 shutil.rmtree(_TMP, ignore_errors=True)
+
+# ---- T2694: the other side of a link follows the link ------------------------------------
+# Every shipped template with roles, installed: a role that may not edit a link field may not
+# write its reverse field either, named by the template or not.
+for tid_, tpl, err in at.load_all():
+    if err or not tpl or not tpl.get('roles'):
+        continue
+    ops_ = fresh()
+    rec_ = ap.apply(TENANT, APP, tpl, ops_, lang='en', me=ME, actor='t', with_roles=True)
+    T_ = rec_['tables']
+    cols = {}
+    for tk_, table_id in T_.items():
+        cols.update({(tk_, x['name']): f'field_{i}' for i, x in ops_.tables[table_id]['fields'].items()})
+    index = at._field_index(tpl)
+    wrong, seen = [], 0
+    for table in tpl['tables']:
+        sk = table['key']
+        for spec in table.get('fields') or []:
+            if spec.get('type') != 'link_row' or spec.get('to') == sk or spec.get('reverse_of'):
+                continue
+            to = spec['to']
+            back = next((c for c in index[to].values() if c.get('reverse_of') == spec['key'] and c.get('to') == sk), None)
+            name = at.tr(back['name'], 'en') if back else f"{at.tr(table['name'], 'en')} - {at.tr(spec['name'], 'en')}"
+            fwd, rev = cols[(sk, at.tr(spec['name'], 'en'))], cols.get((to, name))
+            if rev is None:
+                wrong.append(f'no reverse field {to}.{name}')
+                continue
+            seen += 1
+            for role, slot_ in zip(tpl['roles'], rec_['roles']):
+                hidden = table_access.hidden_tables({slot_}, TENANT)
+                if T_[to] in hidden:
+                    continue
+                may = T_[sk] not in hidden and fwd not in field_edit_blocked_cols(T_[sk], {slot_}, TENANT)
+                writes = rev not in field_edit_blocked_cols(T_[to], {slot_}, TENANT)
+                hid = role['tables'].get(to)
+                if writes and not may:
+                    wrong.append(f"{role['key']} writes {to}.{name}")
+                if may and not writes and not (isinstance(hid, dict) and hid.get('hide')):
+                    wrong.append(f"{role['key']} is refused {to}.{name}")
+    ok(f'{tid_}: reverse links follow their link ({seen})', seen and not wrong, wrong[:6])
+
 print(f'\n{passed} passed, {failed} failed')
 sys.exit(1 if failed else 0)

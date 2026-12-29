@@ -11,6 +11,7 @@ writes nothing.
 `actor` is the login: several writers (templates, copy import) hold a login, not
 the request's user dict.
 """
+import json
 import os
 
 from .atomic_json import read_json_or_empty, write_json_atomic
@@ -58,6 +59,22 @@ def field_roles_changed(tenant_id, table_id, old_fields, new_fields, actor=None,
                current=_current(tenant_id, actor))
 
 
+def carry_field_meta(tenant_id, table_id, old_field_id, new_field_id, actor=None):
+    """A field that was made again under a new id keeps its settings, the role keys among
+    them (T2694). Raises when they cannot be read or written; nothing kept = nothing done."""
+    from .field_meta_schema import normalize_field_meta
+    from .tenant_paths import field_meta_dir
+    path = os.path.join(field_meta_dir(tenant_id), "%d.json" % int(table_id))
+    if not os.path.exists(path):
+        return
+    with open(path, encoding="utf-8") as f:
+        cfg = normalize_field_meta(json.load(f), int(table_id))
+    entry = (cfg.get("fields") or {}).get("field_%d" % int(old_field_id))
+    if entry:
+        cfg["fields"]["field_%d" % int(new_field_id)] = dict(entry)
+        write_field_meta(path, cfg, tenant_id, int(table_id), actor)
+
+
 def write_field_meta(path, cfg, tenant_id, table_id, actor=None):
     """The field-meta save: write `cfg`, then record what happened to the role keys."""
     from .field_meta_schema import normalize_field_meta
@@ -66,3 +83,16 @@ def write_field_meta(path, cfg, tenant_id, table_id, actor=None):
     write_json_atomic(path, cfg, ensure_ascii=False, indent=2)
     field_roles_changed(tenant_id, table_id, normalize_field_meta(old, table_id).get("fields"),
                         cfg.get("fields"), actor, **unread)
+
+
+def keep_field_settings(tenant_id, actions, actor, api):
+    """A structure restore made a field again (actions[-1]): it gets the old one's settings
+    BEFORE any value goes in. When that fails the field is removed: without them it would be
+    open to every role (T2694). `api`: the caller's Baserow call."""
+    a = actions[-1]
+    try:
+        carry_field_meta(tenant_id, a["table_id"], a["old_field_id"], a["field_id"], actor)
+    except Exception:
+        api("/api/database/fields/%d/" % a["field_id"], method="DELETE", raise_400_as_422=True)
+        actions.pop()
+        raise

@@ -180,6 +180,8 @@
       "page_invalid": "Pages that were not accepted:",
       "unknown_table": "Settings that point to a table which is not in the copy:",
       "unknown_field": "Settings that point to a field which is not in the copy:",
+      "unknown_record": "Filters that picked a record which is not in the copy:",
+      "rule_record_missing": "Row rules that picked a record which is not in the copy were not set. Only owners see these tables:",
       "roles_differ": "This company has other roles than the copy. Only owners see the new tables until you choose roles in Workspace > Roles.",
       "settings_kept": "General settings of this company stayed as they are: name, AI profile, limits for widgets.",
       "people_unknown": "People in records who have no account here, number of places:",

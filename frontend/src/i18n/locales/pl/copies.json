@@ -192,6 +192,8 @@
       "page_invalid": "Strony, które nie zostały przyjęte:",
       "unknown_table": "Ustawienia wskazujące tabelę, której nie ma w kopii:",
       "unknown_field": "Ustawienia wskazujące pole, którego nie ma w kopii:",
+      "unknown_record": "Filtry z wybranym rekordem, którego nie ma w kopii:",
+      "rule_record_missing": "Reguły wierszy z wybranym rekordem, którego nie ma w kopii, nie zostały ustawione. Te tabele widzą tylko właściciele:",
       "roles_differ": "Ta firma ma inne role niż kopia. Nowe tabele widzą tylko właściciele, dopóki nie wybierzesz ról w Workspace > Roles.",
       "settings_kept": "Ustawienia ogólne tej firmy zostały bez zmian: nazwa, profil AI, ograniczenia widżetów.",
       "people_unknown": "Osoby w rekordach, które nie mają tu konta, liczba miejsc:",

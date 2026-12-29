@@ -191,6 +191,30 @@ def field_rules(roles, slots, tk, fk):
     return out
 
 
+def reverse_rules(roles, slots, tk, rk, of_table, of_field):
+    """The rules of the link field `rk` of table `tk` that is the other side of `of_field` of
+    `of_table` (rk None = the template does not name it). Writing it writes that link, so
+    only a role that may edit that link may write it."""
+    with_table = [r for r in roles if access(r, tk)]
+    if not with_table:
+        return {}
+
+    def shown(r):
+        return rk not in access(r, tk)['hide']
+
+    def writes(r):
+        other = access(r, of_table)
+        return bool(shown(r) and other and may_edit(other, of_field) and of_field not in other['hide'])
+
+    seen, edit = _who(with_table, slots, shown), _who(with_table, slots, writes)
+    out = {}
+    if not all(shown(r) for r in with_table):
+        out['roleAccess'] = seen
+    if len(edit) != len(with_table) or edit == ['owner']:
+        out['editRoles'] = edit
+    return out
+
+
 def table_roles(roles, slots, tk):
     return _who(roles, slots, lambda r: access(r, tk))
 
@@ -254,6 +278,17 @@ class Install:
             if rules:
                 out[fk] = {**out.get(fk, {}), **rules}
         return {k: v for k, v in out.items() if v}
+
+    def back_settings(self, tk, backs):
+        """{field id: settings} of the reverse links of table `tk`.
+        `backs` = [(table, field id, its key or None, table of the link, key of the link)]."""
+        out = {}
+        for on, field_id, rk, of_table, of_field in backs:
+            if on == tk and self.roles:
+                rules = reverse_rules(self.roles, self.slots, tk, rk, of_table, of_field)
+                if rules:
+                    out[field_id] = rules
+        return out
 
     def page(self, cfg, table_ids):
         return gate_page(cfg, self.roles, self.slots, table_ids) if self.roles else cfg
