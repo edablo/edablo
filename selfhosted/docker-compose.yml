@@ -4,7 +4,7 @@
 #   docker compose up -d
 #   docker compose logs -f panel  until "installation ready" (the first start takes minutes)
 #
-# Update: back up first (./backup.sh), then   docker compose pull && docker compose up -d
+# Update:   ./update.sh   (backup first, then the new version; README, section 6)
 #
 # The panel connects to Postgres as its own role edablo_panel, which is not a superuser;
 # the service db-setup creates it (db-setup.sh).

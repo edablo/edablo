@@ -97,7 +97,7 @@ To update later, put the new version and its digest there, both together.
 
 ## 5. Check an update
 
-In the folder of the installation:
+`./update.sh` in the folder of the installation makes this check by itself, before anything out of the new image runs. By hand:
 
 ```
 sudo docker compose pull && ./verify.sh && sudo docker compose up -d
