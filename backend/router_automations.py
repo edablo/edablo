@@ -62,7 +62,7 @@ from . import baserow_identity as _bid
 from .router_incoming_webhook import trigger_address
 from .tenant_context import tenant_app_id, hidden_table_ids   # T723 S0
 from . import audit, automation_formula_check as _afc, automation_integration_guard as _aig   # _afc: T2205; _aig: T2438
-from . import automation_publish_race as _apr, automation_url_guard as _aug, automation_table_guard as _atg   # T2407; T2459
+from . import automation_publish_race as _apr, automation_url_guard as _aug, automation_table_guard as _atg, automation_key_rotation as _rot   # T2407; T2459; T2703
 from . import automation_step_guard as _asg, automation_test_run as _atr, automation_row_refs as _arr, automation_history as _ahi, automation_ai_models as _aim   # T1057; _arr: T2489; _ahi: T2497
 from .automation_table_guard import guard_service_table as _guard_service_table
 from .scoped_cache import ScopedTTLCache   # T2407
@@ -410,6 +410,7 @@ def drop_workflow(tenant_id, wf_id):
     keys = _collect_email_keys(wf_id)     # read first: after the delete the config is gone
     _apr.delete_workflow(_br_j, wf_id)   # T2659: a publish may still be running
     revoked, key_failed = _revoke_collected(keys, tenant_id)   # T2448: only after the delete worked
+    _rot.forget(tenant_id, wf_id)   # T2703: and the keys it still held
     try:
         # T206: kill-switch -- the bot account is kept (created_by keeps
         # rendering on historical rows) but can no longer act.
@@ -589,7 +590,7 @@ def publish_automation(wf_id: int, current=Depends(get_current_user)):
     res = _resolve(current["tenant_id"])
     _assert_wf_in_tenant(wf_id, res["app_id"])
     _atg.refuse_machine_workflow(current["tenant_id"], wf_id)   # T2459
-    out = _apr.publish(_br_j, wf_id)   # T2659: 409 while other publishes are still running
+    out = _rot.publish(_br_j, current["tenant_id"], wf_id, (current.get("session") or {}).get("login") or "panel")   # T2659: 409 while busy; T2703: old keys end
     audit.log_change("automation.publish", None, None, {"workflowId": wf_id},
                      current=current, source="automation-config")
     return out if isinstance(out, dict) else {"ok": True}

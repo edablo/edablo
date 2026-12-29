@@ -13,6 +13,8 @@ import {
 } from 'lucide-react';
 import useEscapeKey from '../hooks/useEscapeKey';
 import { showToast } from '../utils/toast';
+import useKeyNotice from './useKeyNotice';
+import { KEYS_WAIT } from '../utils/automationKeyNotice';
 import { uiLang } from '../i18n';
 import { apiGet, apiPost, apiPatch, apiFetch } from '../api/client';
 import { roleLabel, sortRoles } from '../utils/roles';   // T1107: roles have no colour; T1847: chips in Edit user; T1868: one display order
@@ -226,7 +228,7 @@ function DeleteConfirm({ busy, onCancel, onDelete }) {
 
 // ── Edit modal ───────────────────────────────────────────────────────────────
 function UserModal({ type, user, tenantId, onClose, onDone, onInvite, currentAvatarUrl, selfEmail, selfTwofa, refreshUser, isDevTenant }) {
-  const [busy, setBusy]         = useState(false);
+  const [busy, setBusy]         = useState(false); const { finish, noticeDialog } = useKeyNotice(onDone, setBusy);
   const [name, setName]         = useState(user?.name  || '');
   const [email, setEmail]       = useState('');
   const [newEmail, setNewEmail] = useState(user?.email || '');
@@ -281,7 +283,7 @@ function UserModal({ type, user, tenantId, onClose, onDone, onInvite, currentAva
 
   // ── save ──────────────────────────────────────────────────────────────────
   const submit = async () => {
-    try {
+    try { const answers = [];   // T2703
       if (isAdd) {
         const em = email.trim();
         if (!EMAIL_RE.test(em)) return showToast('Enter a valid email');
@@ -307,12 +309,12 @@ function UserModal({ type, user, tenantId, onClose, onDone, onInvite, currentAva
         }
         if (!sameRoleSet(roles, user.roles || (user.role ? [user.role] : []))) {
           if (!roles.length) throw new Error('Pick at least one role');
-          await prove(roles.includes('owner') && !isOwner, 'Give the role owner', (p) => apiPatch('/api/provision/user/role', { email: user.email, roles, ...p }));
+          answers.push(await prove(roles.includes('owner') && !isOwner, 'Give the role owner', (p) => apiPatch('/api/provision/user/role', { email: user.email, roles, ...p }, KEYS_WAIT)));
           changed = true;
         }
         const capDesigner = designer || developer;
         if (capDesigner !== !!user.designer || developer !== !!user.developer) {
-          await apiPatch('/api/provision/user/capabilities', { email: user.email, designer: capDesigner, developer });
+          answers.push(await apiPatch('/api/provision/user/capabilities', { email: user.email, designer: capDesigner, developer }, KEYS_WAIT));
           changed = true;
         }
         if (avatarFile) {
@@ -336,7 +338,7 @@ function UserModal({ type, user, tenantId, onClose, onDone, onInvite, currentAva
           if (selfEmail && user.email === selfEmail) { try { await refreshUser?.(); } catch (_) {} }
         }
       }
-      onDone();
+      finish(answers);
     } catch (e) {
       setBusy(false);
       showToast(e?.message || 'Action failed');
@@ -355,9 +357,9 @@ function UserModal({ type, user, tenantId, onClose, onDone, onInvite, currentAva
   const handleToggleActive = async () => {
     try {
       setBusy(true);
-      await apiPatch('/api/provision/user/active', { email: user.email, active: !user.active });
+      const r = await apiPatch('/api/provision/user/active', { email: user.email, active: !user.active }, KEYS_WAIT);
       showToast(user.active ? 'User deactivated' : 'User reactivated', 'success');
-      onDone();
+      finish([r]);
     } catch (e) { setBusy(false); showToast(e?.message || 'Action failed'); }
   };
 
@@ -378,11 +380,11 @@ function UserModal({ type, user, tenantId, onClose, onDone, onInvite, currentAva
       const res = await apiFetch('/api/provision/user', {
         method: 'DELETE',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: user.email }),
+        body: JSON.stringify({ email: user.email }), ...KEYS_WAIT,
       });
       if (!res.ok) throw new Error(await res.text().catch(() => 'Delete failed'));
       showToast('User deleted', 'success');
-      onDone();
+      finish([await res.json().catch(() => null)]);
     } catch (e) { setBusy(false); setDeleteConfirm(false); showToast(e?.message || 'Delete failed'); }
   };
 
@@ -568,7 +570,7 @@ function UserModal({ type, user, tenantId, onClose, onDone, onInvite, currentAva
           </button>
         </div>
       </div>
-      {proofDialog}
+      {proofDialog}{noticeDialog}
     </div>,
     document.body
   );

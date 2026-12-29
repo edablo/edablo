@@ -80,7 +80,9 @@ Changes are written with **Save**. The actions in the **Danger zone** work at on
 
 ![Danger zone of an account](../../../screenshots/admin-users-danger.png)
 
-**Somebody leaves the company?** Choose **Deactivate user**, not **Delete account**. The name then stays readable in the history. Then do two more things: check [API access](api-access.md) for tokens of this person, and change the shared secrets the person knew. Data tokens and automation keys do not belong to a person, so they keep working after the account is closed.
+**Somebody leaves the company?** Choose **Deactivate user**, not **Delete account**. The name then stays readable in the history. Then do two more things: check [API access](api-access.md) for tokens of this person, and change the shared secrets the person knew. Data tokens do not belong to a person, so they keep working after the account is closed.
+
+When you deactivate or delete somebody, or switch off their **Designer**, the **Send email (edablo)** steps they added get a new key. A live automation with no unpublished changes is published again by itself. Every other one that was published is named in a message: its old key keeps working until you publish it. Publish only when the changes in it are ready. An automation published before this was added is named too, because edablo cannot tell whether it has changes. Other automation keys keep working.
 
 ## Require two-factor sign-in
 

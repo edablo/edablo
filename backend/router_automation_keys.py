@@ -36,6 +36,7 @@ from fastapi import APIRouter, Body, Depends, HTTPException, Request
 from .audit import log_change
 from .deps import get_current_user
 from .pg import pg_connect
+from .automation_key_rotation import DDL as _ROTATION_DDL   # T2703
 from .tenant_context import request_host, tenant_id_from_host
 from .public_form_mint import mint_link
 from .limits import RateLimiter, ip_key   # T2426: per-tenant, not per-IP
@@ -112,7 +113,7 @@ def _ensure_table():
             conn = pg_connect(connect_timeout=5)
             try:
                 with conn, conn.cursor() as cur:
-                    cur.execute(_KEYS_DDL)
+                    cur.execute(_KEYS_DDL + _ROTATION_DDL)
                 _KEYS_ENSURED = True
             finally:
                 conn.close()

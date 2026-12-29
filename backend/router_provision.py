@@ -798,7 +798,7 @@ def update_user_role(req: UserRoleRequest, current=Depends(get_current_user)):
         current.get("tenant_id"), rec["email"],
         security_alerts.privileged(roles) - security_alerts.privileged(old_roles),
         by=(current.get("session") or {}).get("login"))
-    return {"ok": True, "email": rec["email"], "role": roles[-1], "roles": roles}
+    return {"ok": True, "email": rec["email"], "role": roles[-1], "roles": roles, **(account_links.lost_building(current, rec["email"]) if "owner" in old_roles and "owner" not in roles and not (get_tenant_user(rec["email"], rec["tenant_id"]) or {}).get("designer") else {})}
 
 
 @router.patch("/user/capabilities")
@@ -835,7 +835,7 @@ def update_user_capabilities(req: UserCapabilitiesRequest, current=Depends(get_c
         security_alerts.privileged((), designer, developer)
         - security_alerts.privileged((), _before.get("designer"), _before.get("developer")),
         by=(current.get("session") or {}).get("login"))
-    return {"ok": True, "email": rec["email"], "designer": designer, "developer": developer}
+    return {"ok": True, "email": rec["email"], "designer": designer, "developer": developer, **({} if designer or has_owner_role(rec) else account_links.lost_building(current, rec["email"]))}
 
 
 @router.patch("/user/email")
@@ -884,7 +884,7 @@ def update_user_active(req: UserActiveRequest, current=Depends(get_current_user)
     if not new_active:
         _revoked = revoke_other_sessions(rec["email"], rec["tenant_id"])
     return {"ok": True, "email": rec["email"], "active": new_active,
-            "sessions_revoked": _revoked}
+            "sessions_revoked": _revoked, **({} if new_active else account_links.lost_building(current, rec["email"]))}
 
 
 @router.patch("/user/name")
@@ -994,4 +994,4 @@ def delete_user(req: UserDeleteRequest, current=Depends(get_current_user)):
     _br_j(f"/api/database/rows/table/{tid}/{rec['row_id']}/", method="DELETE")
     delete_user_secret(rec["tenant_id"], rec["row_id"]); _totp_purge(rec["tenant_id"], rec["row_id"])  # noqa: E702 -- credentials + 2FA (T2412 p2)
     invalidate_tenant_cache(); account_links.ended(current, rec["tenant_id"], rec["email"])  # noqa: E702 -- sessions (T2412 p2/T2441), tokens + chats (T2679)
-    return {"ok": True, "email": rec["email"], "sessions_revoked": revoke_other_sessions(rec["email"], rec["tenant_id"])}
+    return {"ok": True, "email": rec["email"], "sessions_revoked": revoke_other_sessions(rec["email"], rec["tenant_id"]), **account_links.lost_building(current, rec["email"])}

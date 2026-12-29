@@ -6,7 +6,7 @@ follow the account, not the address.
 Each call is best effort and says so in the log: the change to the account itself is
 already decided. `started` runs again before every new account, for leftovers.
 """
-from . import ai_chat, personal_tokens
+from . import ai_chat, automation_key_rotation, personal_tokens
 from .observability.swallow import swallow
 
 
@@ -58,3 +58,22 @@ def renamed(current, tenant_id, old, new):
     for email in (old, new):
         _try("account_links.tokens", tenant_id, personal_tokens.revoke_all, _login(email), _by(current))
     _try("account_links.chats", tenant_id, ai_chat.move_actor, _login(old), _login(new))
+    _try("account_links.keys", tenant_id, automation_key_rotation.move_keys, _login(old), _login(new))
+
+
+def lost_building(current, email):
+    """T2703: `email` may no longer build -- new keys for their "Send email" steps.
+    For the answer: the automations the owner still has to publish."""
+    tenant_id = current.get("tenant_id")
+    try:
+        if not automation_key_rotation.keys_of(tenant_id, _login(email)):
+            return {}
+        from .baserow_admin import _br_j
+        from .router_automations import _resolve
+        from .automation_table_guard import refuse_machine_workflow
+        names = automation_key_rotation.rotate(_br_j, tenant_id, _resolve(tenant_id)["app_id"], _login(email),
+                                               _by(current), refuse_machine_workflow)
+        return {"automationsToPublish": names} if names else {}
+    except Exception:
+        swallow("account_links.keys", tenant=tenant_id)
+        return {"automationKeysNotRenewed": True}
