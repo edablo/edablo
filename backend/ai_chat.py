@@ -204,6 +204,31 @@ def delete(tenant_id, actor, thread_id):
         conn.close()
 
 
+def forget_actor(tenant_id, actor):
+    """Every thread of one login, for an account that no longer exists."""
+    conn = _conn()
+    try:
+        with conn, conn.cursor() as cur:
+            _ensure(cur)
+            cur.execute(f"DELETE FROM {THREADS} WHERE tenant_id = %s AND lower(actor) = lower(%s)",
+                        (str(tenant_id), str(actor)))
+    finally:
+        conn.close()
+
+
+def move_actor(tenant_id, old, new):
+    """A changed address: the person keeps their threads. Whatever an earlier holder of
+    the new address left behind goes first."""
+    forget_actor(tenant_id, new)
+    conn = _conn()
+    try:
+        with conn, conn.cursor() as cur:
+            cur.execute(f"UPDATE {THREADS} SET actor = %s WHERE tenant_id = %s AND lower(actor) = lower(%s)",
+                        (str(new), str(tenant_id), str(old)))
+    finally:
+        conn.close()
+
+
 def purge_old():
     """Retention like audit_log (T1146). Returns threads dropped; never raises."""
     try:

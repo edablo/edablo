@@ -58,6 +58,7 @@ from fastapi import HTTPException
 
 from .pg import pg_connect
 from .limits import RateLimiter   # T2443
+from .observability.swallow import swallow   # T2679
 
 PREFIX = "edpat_"
 TABLE = "panel.personal_tokens"
@@ -243,11 +244,13 @@ _fails = RateLimiter("wrong tokens", _FAIL_LIMIT, _FAIL_WINDOW_S)   # T2443: lim
 
 
 def _throttled(ip: str) -> bool:
-    return _fails.count(ip) >= _FAIL_LIMIT
+    from .attempt_guard import address_group
+    return _fails.count(address_group(ip)) >= _FAIL_LIMIT
 
 
 def _note_failure(ip: str) -> None:
-    _fails.add(ip)
+    from .attempt_guard import address_group
+    _fails.add(address_group(ip))
 
 
 # ── storage ────────────────────────────────────────────────────────────────────
@@ -439,17 +442,17 @@ def _prove(token: str, ip: str):
     return None
 
 
-def presents_live_token(request) -> bool:
-    """T2462: does the request carry a real, unexpired token? For the body limit, which
-    runs before any route: nothing is granted here, pat_principal_or_none still decides.
+def live_token_company(request):
+    """T2462: the company of the real, unexpired token the request carries, else None. For
+    the body limit, which runs before any route: nothing is granted here, pat_principal_or_none still decides.
     A wrong one counts as a failed attempt (the route that would count it is not reached)."""
     header = (request.headers.get("authorization") or "").strip()
     token = header[7:].strip() if header[:7].lower() == "bearer " else ""
     proven = _prove(token, _client_ip(request)) if token.startswith(PREFIX) else None
     if not proven:
-        return False
+        return None
     row = proven[1]
-    return not row[4] and (row[3] is None or row[3] >= time.time())
+    return row[0] if not row[4] and (row[3] is None or row[3] >= time.time()) else None
 
 
 def pat_principal_or_none(request) -> dict | None:
@@ -599,3 +602,24 @@ def revoke(tenant_id: str, token_id: str, revoked_by: str, source: str = "cli") 
                                   "tenant_id": tenant_id},
                          source=source)
     return bool(hit)
+
+
+def _live_ids(tenant_id: str, login: str) -> list:
+    """Ids of the tokens of `login` that would still sign in (not revoked, not expired)."""
+    now = time.time()
+    return [r["id"] for r in list_tokens(tenant_id, login)
+            if not r["revoked_at"] and (not r["expires_at"] or r["expires_at"].timestamp() >= now)]
+
+
+def active_count(tenant_id: str, login: str) -> int:
+    """For the screens that end sessions: how many tokens stay. 0 when not readable."""
+    try:
+        return len(_live_ids(tenant_id, login))
+    except Exception:
+        swallow("personal_tokens.active_count", tenant=tenant_id)
+        return 0
+
+
+def revoke_all(tenant_id: str, login: str, revoked_by: str) -> int:
+    """The account behind `login` ends or changes its address: its tokens end with it."""
+    return sum(revoke(tenant_id, tid, revoked_by, source="panel") for tid in _live_ids(tenant_id, login))
