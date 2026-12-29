@@ -151,6 +151,8 @@
     "linked_not_found": "Linked record(s) not found: {{ids}}.",
     "not_unique": "Value must be unique; this value is already in use.",
     "file_not_allowed": "This file cannot be attached here. Upload it again, or attach it from a record you can open.",
+    "file_too_large": "{{name}} is {{size}} MB; this field takes up to {{limit}} MB per file.",
+    "files_total_too_large": "{{name}} does not fit: the files would take {{size}} MB; this field takes up to {{limit}} MB in total.",
     "read_only": "Managed by edablo — this field cannot be edited here.",
     "own_person": "Only your own name can be entered here.",
     "transition_not_allowed": "Moving from “{{from}}” is not allowed for your role. Allowed from here: {{allowed}}.",
@@ -671,7 +673,8 @@
   },
   "update": {
     "available": "edablo {{version}} is available.",
-    "how": "Read the CHANGELOG, back up, then run: sudo docker compose pull && sudo docker compose up -d",
+    "how": "In the installation folder run ./update.sh (backup included). Not there yet: README, section 6.",
+    "howOneFile": "Paste this line in a terminal of the server (backup included):",
     "dismiss": "Hide until the next version"
   },
   "connection": {

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// hooks/useLatestRelease.js (T2343, shared since T2517) -- the version of a newer
+// hooks/useLatestRelease.js (T2343, shared since T2517) -- {latest, one_file} for a newer
 // release this installation could move to, or null. One answer for the bar at the top
 // and for Settings > About, which said "Up to date" under that very bar.
 //
@@ -22,7 +22,7 @@ export default function useLatestRelease(user) {
     if (!audience) return undefined;
     let alive = true;
     const ask = () => apiGet('/api/version', { noOfflineReport: true })
-      .then((r) => { if (alive) setLatest(r?.update?.latest || null); })
+      .then((r) => { if (alive) setLatest(r?.update?.latest ? r.update : null); })
       .catch(() => {});
     ask();
     const timer = setInterval(ask, EVERY_MS);

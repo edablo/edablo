@@ -137,9 +137,13 @@ def refresh_in_background() -> None:
 
 
 def status() -> dict | None:
-    """{"latest": "1.2.0"} when a newer release is known, else None."""
+    """{"latest": "1.2.0"} when a newer release is known, else None. A one-file installation
+    (selfhosted/easy) says so too: it is updated by another command than the folder one."""
     if not enabled():
         return None
     refresh_in_background()
     latest = _state["latest"]
-    return {"latest": latest} if is_newer(latest, APP_VERSION) else None
+    if not is_newer(latest, APP_VERSION):
+        return None
+    one_file = os.environ.get("EDABLO_SETUP") == "browser" or bool(os.environ.get("EDABLO_SECRETS_DIR"))
+    return {"latest": latest, "one_file": True} if one_file else {"latest": latest}

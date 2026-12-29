@@ -151,6 +151,8 @@
     "linked_not_found": "Record collegato/i non trovato/i: {{ids}}.",
     "not_unique": "Il valore deve essere unico; è già in uso.",
     "file_not_allowed": "Questo file non può essere allegato qui. Caricalo di nuovo o allegalo da un record che puoi aprire.",
+    "file_too_large": "{{name}} è di {{size}} MB; questo campo accetta fino a {{limit}} MB per file.",
+    "files_total_too_large": "{{name}} non ci sta: i file occuperebbero {{size}} MB; questo campo accetta fino a {{limit}} MB in totale.",
     "read_only": "Gestito da edablo: questo campo non può essere modificato qui.",
     "own_person": "Qui può inserire solo sé stesso.",
     "transition_not_allowed": "Il tuo ruolo non può passare da «{{from}}». Da qui è consentito: {{allowed}}.",
@@ -671,7 +673,8 @@
   },
   "update": {
     "available": "È disponibile edablo {{version}}.",
-    "how": "Leggete il CHANGELOG, fate un backup, poi eseguite: sudo docker compose pull && sudo docker compose up -d",
+    "how": "Nella cartella dell'installazione eseguite ./update.sh (backup incluso). Se manca: README, sezione 6.",
+    "howOneFile": "Incollate questa riga in un terminale del server (backup incluso):",
     "dismiss": "Nascondi fino alla prossima versione"
   },
   "connection": {

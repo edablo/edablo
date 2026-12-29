@@ -151,6 +151,8 @@
     "linked_not_found": "Verknüpfte(r) Datensatz/Datensätze nicht gefunden: {{ids}}.",
     "not_unique": "Der Wert muss eindeutig sein; dieser Wert wird bereits verwendet.",
     "file_not_allowed": "Diese Datei kann hier nicht angehängt werden. Laden Sie sie erneut hoch oder hängen Sie sie aus einem Datensatz an, den Sie öffnen können.",
+    "file_too_large": "{{name}} ist {{size}} MB groß; dieses Feld nimmt bis zu {{limit}} MB pro Datei an.",
+    "files_total_too_large": "{{name}} passt nicht: Die Dateien wären {{size}} MB groß; dieses Feld nimmt insgesamt bis zu {{limit}} MB an.",
     "read_only": "Von edablo verwaltet — dieses Feld kann hier nicht bearbeitet werden.",
     "own_person": "Hier können Sie nur sich selbst eintragen.",
     "transition_not_allowed": "Der Wechsel von „{{from}}“ ist für Ihre Rolle nicht erlaubt. Von hier aus möglich: {{allowed}}.",
@@ -671,7 +673,8 @@
   },
   "update": {
     "available": "edablo {{version}} ist verfügbar.",
-    "how": "Lesen Sie das CHANGELOG, erstellen Sie eine Sicherung und führen Sie dann aus: sudo docker compose pull && sudo docker compose up -d",
+    "how": "Im Installationsordner ./update.sh ausführen (mit Sicherung). Noch nicht vorhanden: README, Abschnitt 6.",
+    "howOneFile": "Diese Zeile in einem Terminal des Servers einfügen (mit Sicherung):",
     "dismiss": "Bis zur nächsten Version ausblenden"
   },
   "connection": {

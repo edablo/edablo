@@ -24,6 +24,7 @@ import { useTheme } from '../context/ThemeContext';
 import { useDbHealth } from '../context/DbHealthContext';
 import { useVersionStatus, versionStatus } from '../state/versionStatus';
 import useLatestRelease from '../hooks/useLatestRelease';
+import UpdateHow from './UpdateHow';
 import { SUPPORTED_LANGS, setLanguage, resolveLang } from '../i18n';
 import { onPageSurface } from './sidebarColors';
 
@@ -67,7 +68,8 @@ export default function SettingsModal({ onClose, C, user, menu, initialTab }) {
   const { theme } = useTheme();
   const { buildVersion, commit, appVersion } = useDbHealth();
   const { available } = useVersionStatus();
-  const latest = useLatestRelease(user);   // T2517: a newer release, not only a newer tab
+  const release = useLatestRelease(user);   // T2517: a newer release, not only a newer tab
+  const latest = release?.latest;
   const [copied, setCopied] = useState(false);
   // T960: the ink here must match the SURFACE this modal sits on, not the
   // sidebar -- see onPageSurface(). The dark-theme branch below predates the
@@ -202,7 +204,7 @@ export default function SettingsModal({ onClose, C, user, menu, initialTab }) {
                   {!available && latest ? (
                     <div className="flex flex-col gap-1.5" data-testid="about-newer-release">
                       <span className="text-xs font-medium" style={{ color: ACCENT }}>{tr('common:update.available', { version: latest })}</span>
-                      <p className="text-2xs opacity-60" style={{ color: P.text }}>{tr('common:update.how')}</p>
+                      <p className="text-2xs opacity-60" style={{ color: P.text }}><UpdateHow oneFile={release.one_file} /></p>
                     </div>
                   ) : !available ? (
                     <div className="flex items-center gap-2">

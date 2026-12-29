@@ -151,6 +151,8 @@
     "linked_not_found": "Registro(s) vinculado(s) no encontrado(s): {{ids}}.",
     "not_unique": "El valor debe ser único; ya está en uso.",
     "file_not_allowed": "Este archivo no se puede adjuntar aquí. Súbalo de nuevo o adjúntelo desde un registro que pueda abrir.",
+    "file_too_large": "{{name}} ocupa {{size}} MB; este campo admite hasta {{limit}} MB por archivo.",
+    "files_total_too_large": "{{name}} no cabe: los archivos ocuparían {{size}} MB; este campo admite hasta {{limit}} MB en total.",
     "read_only": "Gestionado por edablo: este campo no se puede editar aquí.",
     "own_person": "Aquí solo puede indicarse a sí mismo.",
     "transition_not_allowed": "Tu rol no puede pasar desde «{{from}}». Desde aquí se permite: {{allowed}}.",
@@ -671,7 +673,8 @@
   },
   "update": {
     "available": "edablo {{version}} ya está disponible.",
-    "how": "Lea el CHANGELOG, haga una copia de seguridad y ejecute: sudo docker compose pull && sudo docker compose up -d",
+    "how": "En la carpeta de la instalación ejecute ./update.sh (incluye la copia de seguridad). Si no está: README, sección 6.",
+    "howOneFile": "Pegue esta línea en un terminal del servidor (incluye la copia de seguridad):",
     "dismiss": "Ocultar hasta la próxima versión"
   },
   "connection": {

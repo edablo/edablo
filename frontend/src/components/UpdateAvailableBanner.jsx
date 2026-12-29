@@ -13,13 +13,15 @@ import { CircleArrowUp, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { readRaw, writeRaw } from '../utils/storage';
 import useLatestRelease from '../hooks/useLatestRelease';
+import UpdateHow from './UpdateHow';
 
 const DISMISSED_KEY = 'edablo_update_dismissed';
 
 export default function UpdateAvailableBanner() {
   const { user } = useAuth();
   const { t } = useTranslation('common');
-  const latest = useLatestRelease(user);
+  const release = useLatestRelease(user);
+  const latest = release?.latest;
   const [dismissed, setDismissed] = useState(() => readRaw(DISMISSED_KEY));
 
   if (!latest || latest === dismissed) return null;
@@ -35,7 +37,7 @@ export default function UpdateAvailableBanner() {
       <CircleArrowUp size={16} className="shrink-0 text-accent" />
       <span className="min-w-0 flex-1">
         <span className="font-semibold">{t('update.available', { version: latest })}</span>{' '}
-        {t('update.how')}
+        <UpdateHow oneFile={release.one_file} />
       </span>
       <button type="button" onClick={dismiss} aria-label={t('update.dismiss')} title={t('update.dismiss')}
               className="shrink-0 p-1 rounded-lg text-fg-muted hover:text-fg-2">

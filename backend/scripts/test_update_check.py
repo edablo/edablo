@@ -81,6 +81,10 @@ fresh(registry([["stable", "1.0.0"], ["1.2.0"]]))
 U.check_now()
 check("all pages are read, the newest wins", U._state["latest"] == "1.2.0", U._state)
 check("status offers it", U.status() == {"latest": "1.2.0"}, U.status())
+for name, value in (("EDABLO_SETUP", "browser"), ("EDABLO_SECRETS_DIR", "/run/secret-panel")):
+    os.environ[name] = value
+    check(f"a one-file installation says so ({name})", U.status() == {"latest": "1.2.0", "one_file": True}, U.status())
+    del os.environ[name]
 check("and asks again only after a day", not U._state["running"] and len(calls) == 3, calls)
 
 fresh(registry([["9.0.0"]], need_auth=True))
