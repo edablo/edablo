@@ -496,6 +496,8 @@ def create_snapshot(tenant_id, label, actor, auto=False, kind="snapshot", data_r
         conn.autocommit = False
         with conn.cursor() as cur:
             _ensure_registry(cur)
+            if not auto and kind == "snapshot":
+                _require_kept_room(cur, tenant_id)
             copied, size = _copy_tenant_into_schema(cur, tenant_id, app_ids, schema, data_root,
                                                     whole=kind == "copy", flows=flows)
             cur.execute(
@@ -527,6 +529,24 @@ def create_snapshot(tenant_id, label, actor, auto=False, kind="snapshot", data_r
 
 MAX_PARALLEL_COPIES = 2
 MAX_MANUAL_SNAPSHOTS = 50
+# T2704: the copies made before a restore, an Undo or a field conversion are kept like
+# manual ones, so all of them together have a ceiling too (in one shared database)
+MAX_KEPT_SNAPSHOTS = 100
+MAX_KEPT_BYTES = 20 * 1024 ** 3
+
+
+class SnapshotsFull(HTTPException):
+    def __init__(self):
+        super().__init__(409, "This workspace keeps too many snapshots, counting those made before "
+                              "restores. Delete old ones in Settings > Snapshots and try again.")
+
+
+def _require_kept_room(cur, tenant_id):
+    cur.execute("SELECT count(*), coalesce(sum(size_bytes), 0) FROM panel.snapshots WHERE tenant_id = %s "
+                "AND kind = 'snapshot' AND NOT auto AND status <> 'failed'", (tenant_id,))
+    count, size = cur.fetchone()
+    if count >= MAX_KEPT_SNAPSHOTS or size >= MAX_KEPT_BYTES:
+        raise SnapshotsFull()
 
 
 def start_snapshot(tenant_id, label, actor):

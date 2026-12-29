@@ -22,6 +22,9 @@ from .tenant_manager import tenant_app_ids
 _LOOK = ("font", "radius", "hideLogo", "accentColor", "globalColor", "sidebarTone")
 
 
+# a stored comment: 20,000 typed characters (router_comments) plus what cleaning adds
+_COMMENT_MAX = 40000
+
 class Refused(Exception):
     """Baserow does not accept this value or setting; nothing was written."""
 
@@ -322,7 +325,7 @@ class ImportOps:
 
     # the panel's own rows ---------------------------------------------------
     def add_comments(self, rows):
-        from .comments import ensure_comments_table
+        from .comments import ensure_comments_table, sanitize_body
         ensure_comments_table()
         conn = pg_connect()
         try:
@@ -331,7 +334,7 @@ class ImportOps:
                 for c in sorted(rows, key=lambda c: c["id"]):      # a reply is younger than what it answers
                     cur.execute("INSERT INTO panel.comments (tenant_id, table_id, row_id, author, body, parent_comment_id, "
                                 "created_at, edited_at, resolved) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s) RETURNING id",
-                                (self.tenant, c["table_id"], c["row_id"], c["author"], c["body"],
+                                (self.tenant, c["table_id"], c["row_id"], c["author"], sanitize_body(str(c["body"] or "")[:_COMMENT_MAX]),   # T2704
                                  new.get(c.get("parent_comment_id")), c["created_at"], c.get("edited_at"), bool(c.get("resolved"))))
                     new[c["id"]] = cur.fetchone()[0]
         finally:

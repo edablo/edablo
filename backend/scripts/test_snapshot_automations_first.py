@@ -68,6 +68,7 @@ def broken(tenant):
 
 sm._conn = Conn
 sm._ensure_registry = lambda cur: None
+sm._require_kept_room = lambda cur, tenant: None   # T2704: test_t2704_room
 sm._copy_tenant_metadata = lambda *a: None
 sm._schema_size_bytes = lambda *a: 1
 sm._row_to_dict = lambda row: {"id": 1}

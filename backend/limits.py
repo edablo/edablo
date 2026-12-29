@@ -6,6 +6,7 @@ their numbers and in what happened when the dict filled up (mostly: it was
 cleared, so whoever could invent 5000 keys reset everybody's window).
 
   RateLimiter   N calls per window per key. `take` answers, `require` raises 429.
+  ByteBudget    N bytes per window per key (T2704: the shared file store).
                 `count` / `add` are for "only failures count" (wrong tokens).
   StreamSlots   N open streams per key.
   caller_key / ip_key   the two keys worth using.
@@ -206,3 +207,37 @@ class OpenJobs:
                     theirs.release()
             return run
         return run_then_free
+
+
+class ByteBudget:
+    """N bytes per window per key, per process."""
+
+    def __init__(self, limit, window_s):
+        self.limit, self.window_s = limit, float(window_s)
+        self._used = {}                 # key -> [(monotonic, bytes)], oldest first
+        self._lock = threading.Lock()
+
+    def take(self, key, n):
+        """Count n bytes; False when they do not fit (nothing is counted then)."""
+        now = time.monotonic()
+        with self._lock:
+            used = [(t, b) for t, b in self._used.get(key, ()) if now - t < self.window_s]
+            fits = sum(b for _t, b in used) + n <= self.limit
+            if fits:
+                used.append((now, n))
+            self._used[key] = used
+            return fits
+
+
+# What one day may add to the file store all companies share. Far above ordinary work.
+_STORE_PERSON = ByteBudget(20 * 1024 ** 3, 86400)
+_STORE_COMPANY = ByteBudget(50 * 1024 ** 3, 86400)
+
+
+def require_store_room(current, size):
+    """429 when this person or company has added more files today than the day allows."""
+    size = max(int(size or 0), 0)
+    if not (_STORE_PERSON.take(caller_key(current), size)
+            and _STORE_COMPANY.take((current or {}).get("tenant_id"), size)):
+        raise HTTPException(429, "Very many files were added today. Try again tomorrow.",
+                            headers={"Retry-After": "3600"})

@@ -32,6 +32,7 @@ MAX_LISTED = 200                        # problems shown one by one
 # packs some 10-40 times, so a real copy stays far below; a small one may always reach the floor.
 UNPACKED_FLOOR = 2 * 1024 * 1024 * 1024
 UNPACKED_TIMES = 100
+FILES_TIMES = 10        # T2704: attachments lie uncompressed; zipped again they gain little
 _FIELD = re.compile(r"\bfield_(\d+)\b")
 _TABLE_KEY = re.compile(r"(?:^t|T)able_?Ids?$", re.A)
 _LINK_NAME_OPS = frozenset(("link_row_contains", "link_row_not_contains",
@@ -82,7 +83,9 @@ class Package:
             self.entries = {i.filename: i for i in self.z.infolist()}
             # zipfile never reads past the size an entry states, so the stated ones are enough
             packed = self.z.fp.seek(0, 2)
-            if sum(i.file_size for i in self.entries.values()) > max(UNPACKED_FLOOR, UNPACKED_TIMES * packed):
+            files = sum(i.file_size for n, i in self.entries.items() if n.startswith("files/"))
+            if (sum(i.file_size for i in self.entries.values()) > max(UNPACKED_FLOOR, UNPACKED_TIMES * packed)
+                    or files > max(UNPACKED_FLOOR, FILES_TIMES * packed)):
                 raise CopyError("The copy unpacks to far more than a copy of edablo can hold.")
             self.manifest = self.json("manifest.json")
             self.tables = self.json("schema.json")["tables"]

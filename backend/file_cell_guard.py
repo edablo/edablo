@@ -33,6 +33,7 @@ import threading
 from fastapi import HTTPException
 
 from . import file_tokens as _ft
+from .limits import require_store_room   # T2704
 from .observability.swallow import swallow
 from .permissions_common import refuse_unreadable
 
@@ -335,3 +336,19 @@ def _keep_removed(tenant_id, wanted, have, fids):
         _ft.register(tenant_id, gone, "cell")
     except Exception:   # noqa: BLE001 -- psycopg2/OS errors
         swallow("file_cell_guard.keep_removed", tenant=tenant_id)
+
+
+def copy_cell_files(val, current, copy):
+    """The attachments of one cell for a duplicate, `copy(file)` -> the new file or None.
+    A file the cell lists more than once is copied once (T2704), and what is copied
+    counts against the day's room."""
+    made, out = {}, []
+    for f in val:
+        if not isinstance(f, dict) or not f.get("name"):
+            continue
+        if f["name"] not in made:
+            require_store_room(current, f.get("size"))
+            made[f["name"]] = copy(f)
+        if made[f["name"]]:
+            out.append({**made[f["name"]], "visible_name": f.get("visible_name") or f["name"]})
+    return out
