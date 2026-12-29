@@ -65,7 +65,7 @@ import time
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
 
-from . import ai_backup, ai_proposals, ai_record_ops, ai_refusals, proposal_describe, proposal_finish, proposal_freshness, proposal_supersede, proposal_package, proposal_access, proposal_run
+from . import ai_backup, ai_proposals, button_notes, ai_record_ops, ai_refusals, proposal_describe, proposal_finish, proposal_freshness, proposal_supersede, proposal_package, proposal_access, proposal_run
 from . import sse as sse_manager
 from .builder_read import READ_KINDS as _READ_KINDS, BadTarget as _BadTarget, served as _served
 from .deps import get_current_user
@@ -411,6 +411,7 @@ async def _propose(body, current, preview_url, data_only, row_labels):
             tenant_id=_tenant(current), proposal=norm, source=src, description=facts, created_by=_login(current),
             token_id=_token_id(current), instance=(norm.get("origin") or {}).get("instance"), supersedes=supersedes)
     impact, facts, row = await run_in_threadpool(_store)
+    gives = await run_in_threadpool(button_notes.of_proposal, norm.get("ops"), befores, _tenant(current))   # T2700
     sse_manager.push_tenant_event(_tenant(current), "proposal")   # T2149: AiProposalNotifier
     out_impact = {"impact": impact} if impact else {}
     described = proposal_describe.described(dict(row, description=facts), current, impact)
@@ -420,7 +421,7 @@ async def _propose(body, current, preview_url, data_only, row_labels):
             # T2248: `description` = one item per op (text + details), `will` = the same
             # as plain lines for a chat. Built from the ops and live names, no AI call.
             "summary": row["summary"], "description": proposal_describe.public(described),
-            "will": proposal_describe.lines(described),
+            "will": proposal_describe.lines(described) + gives,   # T2700: who can now change what through a button
             **out_impact,
             # The contract rejects a proposal WHOLE (T2071 item 9) -- nothing is
             # ever silently trimmed, so this list is empty by construction. It is
