@@ -74,7 +74,8 @@ export const SECTION_HELP = {
       'The rule reads the fields of the record the button sits in — including fields the layout ' +
       'does not show — so one layout can offer different buttons for different records. It works ' +
       'together with Roles: Roles decide who may see the button, this decides whether this record ' +
-      'calls for it. It hides the control, it does not protect the action. The Designer always ' +
+      'calls for it. The server checks the rule again when the button sets values, opens a form or ' +
+      'deletes; for a URL or a webhook it only hides the button. The Designer always ' +
       'shows every button so it stays editable; View-As and Live apply the rule.',
   },
   'section.statScope': {

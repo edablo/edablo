@@ -343,7 +343,7 @@ def save_page_config(request: Request, page_id: str, body: dict, user=Depends(re
             # has.
             'current': stored,
         })
-    gives = button_notes.told_or_none(button_notes.news(body, stored), user.get('tenant_id'))   # T2700
+    gives = button_notes.of_save(body, stored, user.get('tenant_id'))   # T2700
     if unchanged(stored, body, REV_KEY):
         skip_audit(request)       # T2448 p4: an autosave of the same page is not an act
     body = stamp_page_rev(body, stored)

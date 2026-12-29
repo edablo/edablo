@@ -126,7 +126,9 @@ def hidden_by_rule(button, section, row, catalog):
 
 
 def require_shown(ctx, rl, button, row, catalog):
-    section, _b = _place(ctx, rl.get("tableId"), rl.get("layoutId"), rl.get("widgetId"), button.get("buttonId") or button.get("id"))
+    section, placed = _place(ctx, rl.get("tableId"), rl.get("layoutId"), rl.get("widgetId"), button.get("buttonId") or button.get("id"))
+    if placed is None:      # T2715: without its place the rule of its section is not known
+        raise HTTPException(status_code=404, detail="Button not found")
     if hidden_by_rule(button, section, row, catalog):
         raise HTTPException(status_code=403, detail="This button is not available for this record")
 

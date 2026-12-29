@@ -25,7 +25,9 @@ writes a field that is locked for their role. Until now such a press was refused
   with chosen roles works for these roles, a button for all roles for everybody who sees it, old and new buttons alike.
   By hand, through the API and with a token the field stays locked. This holds for buttons that set field values or open a
   form. The button editor says under **Roles** which locked fields a button opens.
-- **Show when** of a button that sets values, opens a form or deletes is checked by the server too.
+- **Show when** on a record card is checked by the server too, for a button that sets values, opens a form or deletes: the
+  condition of the button and the one of its section. A condition based on a number of records, and a section on a page,
+  still only decide what the screen shows; use **Roles** to say who may press.
 
 ### Fixed
 

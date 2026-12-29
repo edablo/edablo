@@ -16,11 +16,12 @@ const refresh = (touched) => {
   if (touched?.length) notifyRowsStale(touched);
 };
 
-async function takeBack(pressId) {
+async function takeBack(pressId, touched) {
   try {
     const res = await apiPost('/api/actions/undo', { pressId }, { timeoutMs: PRESS_TIMEOUT_MS });
     refresh(res?.touched);
   } catch (e) {
+    refresh(touched);      // T2715: some of the records may have been put back before it stopped
     // A refusal is final and says why; no answer or a server error may pass.
     const final = e?.status >= 400 && e?.status < 500;
     if (final && e.message) e.undoMessage = e.message;
@@ -32,5 +33,5 @@ async function takeBack(pressId) {
 /** Shows a press in the open views and puts its one undo step on the stack. */
 export function pressWritten(res, label) {
   refresh(res.touched);
-  if (res.pressId) undoStore.recordAction({ label, op: 'cell', final: true, undo: () => takeBack(res.pressId) });
+  if (res.pressId) undoStore.recordAction({ label, op: 'cell', final: true, undo: () => takeBack(res.pressId, res.touched) });
 }

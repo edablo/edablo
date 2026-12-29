@@ -38,7 +38,7 @@ In the list, drag the handle to change the order and click a row to open it. The
 | **Ask for confirmation** | Opens a question before the action runs. | Off; on for Delete record |
 | **Confirmation message** | The text of the question. | "Are you sure?" |
 
-About **Show when**: for **Set field values**, **Create record (form)** and **Delete record** the server checks the condition again when the button is pressed. For **Open URL** and a webhook it only tidies the screen. In Designer every button is visible, so that you can edit it. If the condition cannot be checked because its field is gone, the button is shown.
+About **Show when**: for **Set field values**, **Create record (form)** and **Delete record** on a record card the server checks the condition again when the button is pressed, and the condition of the section the button stands in. Three things only tidy the screen: a condition based on a number of records, the condition of a section on a page, and any condition of an **Open URL** or webhook button. To say who may press a button, use **Roles**. In Designer every button is visible, so that you can edit it. If the condition cannot be checked because its field is gone, the button is shown.
 
 About the message: an empty line starts a new paragraph. Put `**` around words to make them bold. A bold first line becomes the title of the question.
 

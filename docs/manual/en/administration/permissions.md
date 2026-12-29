@@ -168,7 +168,7 @@ A filter on a widget is **not** a lock by itself. A driver who sees the table wi
 | Page, section, page tab, widget for chosen roles | Yes | |
 | Add, edit, duplicate, delete, bulk edit, import, export, link and unlink in a widget | Yes | |
 | Buttons and their roles | Yes | |
-| **Show when** of a button that sets values, opens a form or deletes | Yes | |
+| **Show when** on a record card, by a field of the record, for a button that sets values, opens a form or deletes | Yes | |
 | Columns of a widget hidden from a role | Yes, in this widget | |
 | Filter of a widget | | Yes, unless **What a role sees** is switched on |
 | Field set to read-only in one place of a record card | | Yes. Use **Editable by roles** on the field for a real lock |

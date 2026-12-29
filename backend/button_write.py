@@ -8,9 +8,13 @@
 # The caller has judged every row by the rules of an ordinary edit just before. One rule
 # cannot be judged ahead for many rows, because the rows of the press collide with each
 # other: "unique". Such a field is written row by row.
+import time
+
 from fastapi import HTTPException
 
 from .observability.swallow import swallow
+
+LOOKS, PAUSE_S = 3, 1.0      # a write that gave no answer may still be on its way
 
 
 def write_many(ctx, targets, right):
@@ -56,12 +60,45 @@ def _batch(W, ctx, tid, mine, right, done):
     olds = W._exact.with_junctions(tid, norm, W._pg_rows_raw(tid, [r for r, _v in norm]) or {}, cols, ctx)
     results, errors, _ok, _stopped = W._run_bulk_patch(tid, norm, olds, cols, ctx, via=right.via)
     lost = {rid for e in errors for rid in e["ids"]}
+    if errors and all(_unknown(e.get("status")) for e in errors):
+        lost -= _landed(W, tid, [(r, v) for r, v in norm if r in lost], olds, cols, ctx, right)
+        errors = errors if lost else []
     done += [t for t in mine if int(t["rowId"]) not in lost]
     if len(lost) < len(norm):
         W._bulk_patch_after_hooks(tid, [(r, v) for r, v in norm if r not in lost], cols, ctx)
         _tell(tid, norm, olds, cols, results, ctx)
     if errors:
         raise HTTPException(status_code=W._bulk_failure_status(errors), detail=errors[0]["error"])
+
+
+def _unknown(status):
+    """No answer, or an error of a server on the way: the rows may be written all the same."""
+    return status is None or status == 408 or status >= 500
+
+
+def _landed(W, tid, norm, olds, cols, ctx, right):
+    """T2715: the ids of the rows that did change although the call failed, read back from the
+    database, with the history entry the call did not get to make. A row that already held the
+    value cannot be told from one that was not written, and counts as not written."""
+    from .button_press import _server
+    ids = [r for r, _v in norm]
+    for look in range(LOOKS):
+        if look:
+            time.sleep(PAUSE_S)
+        now = W._exact.with_junctions(tid, norm, W._pg_rows_raw(tid, ids) or {}, cols, _server(ctx))
+        hit = {}
+        for rid, values in norm:
+            was, has = olds.get(rid) or {}, now.get(rid) or {}
+            if any(cols[k] in was and cols[k] in has and was[cols[k]] != has[cols[k]] for k in values if k in cols):
+                hit[rid] = {**{cols[k]: {"old": was.get(cols[k]), "new": v} for k, v in values.items()}, **right.via}
+        if hit:
+            break
+    for rid, changes in hit.items():
+        try:
+            W.log_change("update", tid, rid, changes, ctx)
+        except Exception:   # the change stands, as in the batch writer
+            swallow("button_write.landed", table_id=tid, row_id=rid)
+    return set(hit)
 
 
 def _tell(tid, norm, olds, cols, results, ctx):

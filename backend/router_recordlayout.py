@@ -141,7 +141,7 @@ def put_record_layouts(request: Request, table_id: str, body: dict, allowEmpty: 
             'hint': 'Resend with ?allowEmpty=1 if deleting them all is intended.',
         })
     from . import button_notes               # T2700, as in router_pageconfig
-    gives = button_notes.told_or_none(button_notes.news(cfg, stored, tid), tenant_id)
+    gives = button_notes.of_save(cfg, stored, tenant_id, tid)
     if unchanged(stored, cfg, '_rev'):
         skip_audit(request)       # T2448 p4: the same layouts saved again are not an act
     # T1025 S1: stamp LAST -- see router_recordform.

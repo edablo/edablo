@@ -318,7 +318,7 @@ def _load_record_layout_button(table_id, layout_id, widget_id, button_id, tenant
     # belongs to exactly one layout, so a single match is the answer, while 2+
     # (pre-T936 twins, which drift apart once edited) is a refusal rather than a
     # coin flip over which webhook fires.
-    if layout_id:
+    if layout_id not in (None, ''):      # T2715: 0 or false is a wrong id, not "none given"
         layout = next((l for l in layouts if l.get('layoutId') == layout_id), None)
         return _in_layout(layout) if layout else None
     hits = [b for b in (_in_layout(l) for l in layouts) if b is not None]
