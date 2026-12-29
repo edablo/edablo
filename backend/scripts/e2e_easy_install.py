@@ -30,11 +30,14 @@ public IP address on its loopback interface and closes the containers' way out t
 (so no certificate authority is asked about an address that is not ours): GitHub Actions only.
 The test's own Traefik runs in the host's network, where that rule does not reach: its
 certificate resolver points at a closed port on the machine instead of Let's Encrypt (T2668).
+It takes 80 and 443 on the server's test address only: a GitHub runner may hold 443 on another
+address of the same machine (T2666), which the test does itself to have that case every time.
 """
 import json
 import os
 import re
 import shutil
+import socket
 import ssl
 import subprocess
 import sys
@@ -156,8 +159,8 @@ services:
       - --global.checknewversion=false
       - --providers.docker=true
       - --providers.docker.exposedbydefault=false
-      - --entrypoints.web.address=:80
-      - --entrypoints.websecure.address=:443
+      - --entrypoints.web.address={IP}:80
+      - --entrypoints.websecure.address={IP}:443
       - --entrypoints.web.http.redirections.entrypoint.to=websecure
       - --entrypoints.web.http.redirections.entrypoint.scheme=https
       - --certificatesresolvers.letsencrypt.acme.caserver={NO_CA}
@@ -184,6 +187,31 @@ services:
 def app_answers():
     r = sh("curl", "-sk", "-m", "10", "--resolve", f"{APP}:443:{IP}", f"https://{APP}/", ok=False)
     return f"Host: {APP}" in r.stdout
+
+
+# What some GitHub runners have: a program of their own on one address's port 443 (seen
+# 2026-12-29, "outbound-proxy" on 127.0.0.2:443). It ends when this test closes its input.
+HOLDER = """import socket, sys
+s = socket.socket()
+try:
+    s.bind(("127.0.0.2", 443))
+    s.listen()
+except OSError:
+    pass  # held already: the case is there without us
+sys.stdin.read()
+"""
+
+
+def hold_another_443():
+    p = subprocess.Popen(["sudo", "python3", "-c", HOLDER], stdin=subprocess.PIPE)
+    for _ in range(50):
+        if sh("sudo", "ss", "-ltnH", "( src = 127.0.0.2 and sport = :443 )", ok=False).stdout.strip():
+            break
+        time.sleep(0.2)
+    else:
+        raise SystemExit("could not hold 127.0.0.2:443 for the test")
+    print("      127.0.0.2:443 is held by another program, as on some GitHub runners", flush=True)
+    return p
 
 
 def traefik_report():
@@ -216,6 +244,7 @@ def app(when):
 
 
 if TRAEFIK:
+    holder = hold_another_443()      # kept in a name: its input stays open while the test runs
     for name, text in (("traefik", TRAEFIK_YML), ("app", APP_YML)):
         d = tempfile.mkdtemp(prefix=name + "-")
         with open(os.path.join(d, "docker-compose.yml"), "w") as f:
@@ -445,6 +474,11 @@ check("the logs are not empty (the check above looked at something)", len(text) 
 
 # ── 7: moved to another address ──────────────────────────────────────────────
 ENV["EDABLO_ADDRESS"], BASE = "localhost", "https://localhost"
+if TRAEFIK:
+    # The test's Traefik listens on the server's test address only: this process's requests for
+    # "localhost" go there (what `curl --resolve` does), with the same name in TLS and Host.
+    resolve = socket.getaddrinfo
+    socket.getaddrinfo = lambda host, *a, **k: resolve(IP if host == "localhost" else host, *a, **k)
 sh("docker", "compose", "up", "-d", cwd=box)
 wait_for("the panel at its new address", lambda: http("GET", BASE + "/api/health")[0] == 200, 15)
 after("after EDABLO_ADDRESS was set")

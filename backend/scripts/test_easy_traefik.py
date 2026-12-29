@@ -39,13 +39,18 @@ def main():
     keep = [n for n in tree.body
             if (isinstance(n, ast.FunctionDef) and n.name in ('sh', 'traefik_report', 'traefik_started'))
             or (isinstance(n, ast.Assign) and getattr(n.targets[0], 'id', '') in ('TRAEFIK_IMAGE', 'TRAEFIK_YML', 'NO_CA'))]
-    ns = {'subprocess': subprocess, 'time': time, 'ENV': None, 'app_answers': lambda: False}
+    ip = '93.184.216.5'
+    ns = {'subprocess': subprocess, 'time': time, 'ENV': None, 'app_answers': lambda: False, 'IP': ip}
     exec(compile(ast.Module(body=keep, type_ignores=[]), SOURCE, 'exec'), ns)
 
     need(re.fullmatch(r'traefik:v\d+\.\d+\.\d+@sha256:[0-9a-f]{64}', ns['TRAEFIK_IMAGE']),
          'the image is an exact release with its digest', ns['TRAEFIK_IMAGE'])
     need('image: %s\n' % ns['TRAEFIK_IMAGE'] in ns['TRAEFIK_YML'], 'the compose file uses it', ns['TRAEFIK_YML'])
     need('volumes: {traefik-letsencrypt: {}}' in ns['TRAEFIK_YML'], 'the volume line is intact', ns['TRAEFIK_YML'])
+    # T2666: one address, so that somebody else's 443 on the machine does not stop it.
+    for point, port in (('web', 80), ('websecure', 443)):
+        need('--entrypoints.%s.address=%s:%d\n' % (point, ip, port) in ns['TRAEFIK_YML'],
+             'the entrypoint %s names one address' % point, ns['TRAEFIK_YML'])
     # T2668: certificates are asked for at a closed port on the machine, never at Let's Encrypt.
     need(ns['NO_CA'].startswith('https://127.0.0.1:') and 'acme.caserver=%s\n' % ns['NO_CA'] in ns['TRAEFIK_YML'],
          'no certificate authority outside is asked', ns['TRAEFIK_YML'])
