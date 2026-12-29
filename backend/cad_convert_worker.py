@@ -118,6 +118,20 @@ def _download_when_up(name: str, dest: str) -> int:
             time.sleep(10)
 
 
+def _oom_first():
+    """In the child, before exec: when memory runs out, the kernel is to end this program
+    and not the worker that records why (T2712; without OOMPolicy=continue, a container,
+    the worker's death takes the whole service down). Raising the score needs no right."""
+    try:
+        fd = os.open("/proc/self/oom_score_adj", os.O_WRONLY)
+        try:
+            os.write(fd, b"1000")
+        finally:
+            os.close(fd)
+    except OSError:  # silent-ok: no /proc to write to; the conversion matters more than the hint
+        pass
+
+
 def _run_converter(src: str, raw: str, lin: float, ang: float, on_stage):
     """OpenCascade in its own process. -> (seconds, peak RSS in MB)."""
     env = dict(os.environ)
@@ -126,6 +140,7 @@ def _run_converter(src: str, raw: str, lin: float, ang: float, on_stage):
     proc = subprocess.Popen(
         [PYTHON_BIN, CONVERTER, src, raw, str(lin), str(ang)],
         stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=env,
+        preexec_fn=_oom_first,
     )
     # SIGALRM rather than a watcher thread: the read loop below blocks on the pipe, and
     # killing the child is what unblocks it.
@@ -175,7 +190,7 @@ def _run_gltfpack(raw: str, out: str) -> float:
     t0 = time.time()
     try:
         p = subprocess.run([NODE_BIN, GLTFPACK, "-i", raw, "-o", out, "-cc", "-kn", "-noq"],
-                           capture_output=True, text=True, timeout=TIMEOUT_S)
+                           capture_output=True, text=True, timeout=TIMEOUT_S, preexec_fn=_oom_first)
     except subprocess.TimeoutExpired:
         raise JobError("mesh compression timed out")
     if p.returncode == -signal.SIGKILL:
@@ -207,7 +222,7 @@ def _render_thumb(glb: str, dest: str):
         return False                # the self-hosted converter has no browser to draw with (T2531)
     try:
         p = subprocess.run([NODE_BIN, THUMB_RENDERER, glb, dest],
-                           capture_output=True, text=True, timeout=300)
+                           capture_output=True, text=True, timeout=300, preexec_fn=_oom_first)
         if p.returncode != 0:
             log(f"thumbnail not rendered: {(p.stderr or p.stdout).strip()[:160]}")
             return False

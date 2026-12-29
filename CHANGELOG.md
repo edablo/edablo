@@ -7,6 +7,31 @@ something when updating, MINOR adds features, PATCH fixes things.
 
 ## [Unreleased]
 
+**Look at your buttons before you update.** After the update every button works for everybody who sees it, also when it
+writes a field that is locked for their role. Until now such a press was refused.
+
+- Before the update: open the buttons that **set field values** or **open a form** in Designer. Where **Roles** says
+  **All roles** and the button writes a locked field, choose the roles that may do this, and publish.
+- To find them, ask the new version. It only reads, and your panel keeps running. In the installation folder:
+  `sudo env EDABLO_VERSION=stable docker compose pull panel`, then
+  `sudo env EDABLO_VERSION=stable docker compose run --rm --no-deps -T panel button-rights`.
+- After the update, at any time: `sudo docker compose exec panel edablo button-rights`. With the one-file installation:
+  `edablo button-rights` in a terminal of the container `panel`.
+
+### Changed
+
+- **One rule for every button: whoever may press it may do all that it does**, also when a field is locked for their role.
+  You lock Status for Stores, give them the button **Picked**, and they can set that one value and nothing else. A button
+  with chosen roles works for these roles, a button for all roles for everybody who sees it, old and new buttons alike.
+  By hand, through the API and with a token the field stays locked. This holds for buttons that set field values or open a
+  form. The button editor says under **Roles** which locked fields a button opens.
+- **Show when** of a button that sets values, opens a form or deletes is checked by the server too.
+
+### Fixed
+
+- Large 3D models: when the server runs out of memory, the programs that convert the model are now the first to be
+  stopped, not the converter service that reports the failure.
+
 ## [1.4.0] - 2026-12-29
 
 The files of the installation folder changed: `update.sh` is new.

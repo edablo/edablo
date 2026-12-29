@@ -245,5 +245,39 @@ class WorkerVerdictTest(unittest.TestCase):
         self.assertEqual(cd.queued_keys(), [])
 
 
+@unittest.skipUnless(os.path.exists("/proc/self/oom_score_adj"), "Linux only")
+class OomOrderTest(unittest.TestCase):
+    """T2712: the programs that need the memory go first, the worker keeps its own score."""
+
+    def test_children_start_with_the_raised_score(self):
+        def own():
+            with open("/proc/self/oom_score_adj") as f:
+                return f.read().strip()
+
+        fake = os.path.join(_TMP, "fake_tool.py")
+        with open(fake, "w") as f:                    # writes its score into its output file
+            f.write("import sys\n"
+                    "a = sys.argv\n"
+                    "out = a[a.index('-o') + 1] if '-o' in a else a[2]\n"
+                    "open(out, 'w').write(open('/proc/self/oom_score_adj').read().strip())\n")
+        names = ("PYTHON_BIN", "NODE_BIN", "CONVERTER", "GLTFPACK", "THUMB_RENDERER")
+        real = {n: getattr(worker, n) for n in names}
+        before = own()
+        try:
+            worker.PYTHON_BIN = worker.NODE_BIN = sys.executable
+            worker.CONVERTER = worker.GLTFPACK = worker.THUMB_RENDERER = fake
+            out = {s: os.path.join(_TMP, "score_" + s) for s in ("converter", "gltfpack", "thumbnail")}
+            worker._run_converter("in.step", out["converter"], 0.1, 0.5, lambda s: None)
+            worker._run_gltfpack("raw.glb", out["gltfpack"])
+            self.assertTrue(worker._render_thumb("out.glb", out["thumbnail"]))
+            for step, path in out.items():
+                with open(path) as f:
+                    self.assertEqual(f.read(), "1000", step)
+            self.assertEqual(own(), before, "the worker itself must not become the first to go")
+        finally:
+            for n, v in real.items():
+                setattr(worker, n, v)
+
+
 if __name__ == "__main__":
     unittest.main()
