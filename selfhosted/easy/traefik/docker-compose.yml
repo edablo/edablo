@@ -219,6 +219,8 @@ services:
       # inside it; the default 1000 stops a run halfway through 1000 rows).
       BASEROW_INTEGRATION_LOCAL_BASEROW_PAGE_SIZE_LIMIT: "1000"
       BASEROW_AUTOMATION_MAX_NODE_DISPATCHES_PER_RUN: "10000"
+      # The largest file Baserow takes, also one it copies from a link (its own default: 1 TB).
+      BASEROW_FILE_UPLOAD_SIZE_LIMIT_MB: ${BASEROW_FILE_UPLOAD_SIZE_LIMIT_MB:-1024}
       TMPDIR: /tmp
     volumes:
       - baserow_data:/baserow/data

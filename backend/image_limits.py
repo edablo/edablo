@@ -20,6 +20,8 @@
 # the default on exactly the machine that had a reason to change it.
 
 import os
+import re
+import subprocess
 
 MAX_DECODE_PIXELS = int(os.environ.get("THUMB_MAX_DECODE_PIXELS", str(40_000_000)))
 
@@ -35,3 +37,23 @@ def decode_formats(data):
     Image.init()
     wanted = _FORMATS + (("ICO",) if len(data) <= _ICON_BYTES else ())
     return tuple(f for f in wanted if f in Image.OPEN)
+
+
+# T2680: a PDF page is drawn at 72 dpi, so its bitmap grows with the page size the file states.
+# Up to this long side (A0 is 3370 points) that stays; a larger page is scaled down to it.
+_PDF_LONG_SIDE = 3400
+_MEDIA_BOX = re.compile(rb"MediaBox:\s+(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)")
+
+
+def pdf_page_args(path):
+    """The size arguments of pdftoppm for page 1 of this file. A size that cannot be read
+    counts as large: then the picture has the fixed long side."""
+    try:
+        said = subprocess.run(["pdfinfo", "-box", "-f", "1", "-l", "1", path],
+                              capture_output=True, timeout=30).stdout
+        x0, y0, x1, y1 = (float(v) for v in _MEDIA_BOX.search(said).groups())
+        if max(abs(x1 - x0), abs(y1 - y0)) <= _PDF_LONG_SIDE:
+            return ["-r", "72"]
+    except (OSError, subprocess.TimeoutExpired, AttributeError, ValueError):
+        pass   # silent-ok: the fixed size below is safe for any page
+    return ["-scale-to", str(_PDF_LONG_SIDE)]

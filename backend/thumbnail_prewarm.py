@@ -94,6 +94,11 @@ try:
     from .xlsx_fit import fit_spreadsheet_width
 except ImportError:
     from xlsx_fit import fit_spreadsheet_width
+# T2680: the size arguments of pdftoppm, shared with the endpoint (pure stdlib).
+try:
+    from .image_limits import pdf_page_args
+except ImportError:
+    from image_limits import pdf_page_args
 # T1010: the record of the last run that Server stats shows; pure stdlib, same rule.
 try:
     from . import prewarm_status as _status
@@ -313,7 +318,7 @@ def render_pdf(data: bytes, dest: str):
         with open(pdf_in, "wb") as f:
             f.write(data)
         subprocess.run(
-            ["pdftoppm", "-jpeg", "-r", "72", "-f", "1", "-l", "1", pdf_in, prefix],
+            ["pdftoppm", "-jpeg", *pdf_page_args(pdf_in), "-f", "1", "-l", "1", pdf_in, prefix],
             check=True, capture_output=True, timeout=30,
         )
         cand = sorted(f for f in os.listdir(tmp) if f.startswith("pg") and f.endswith(".jpg"))

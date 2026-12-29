@@ -173,7 +173,7 @@ def _render_pdf(data: bytes, dest: str):
         with open(pdf_in, "wb") as f:
             f.write(data)
         subprocess.run(
-            ["pdftoppm", "-jpeg", "-r", "72", "-f", "1", "-l", "1", pdf_in, out_prefix],
+            ["pdftoppm", "-jpeg", *pdf_page_args(pdf_in), "-f", "1", "-l", "1", pdf_in, out_prefix],
             check=True, capture_output=True, timeout=30,
         )
         candidates = sorted(
@@ -234,7 +234,7 @@ def _render_dxf(data: bytes, dest: str):
 # T1340: the number moved to image_limits.py so the PRINT path shares it -- until
 # then pdf_images had no ceiling at all and fell back on Pillow's bomb guard at
 # ~178 Mpx. Alias keeps this file's readers unchanged.
-from .image_limits import MAX_DECODE_PIXELS as _MAX_DECODE_PIXELS, decode_formats  # noqa: E402
+from .image_limits import MAX_DECODE_PIXELS as _MAX_DECODE_PIXELS, decode_formats, pdf_page_args  # noqa: E402
 # Restored 2026-09-01: 44df1ef4 replaced the in-process ezdxf block that sat just
 # above this and took the constant with it, leaving line 190 a NameError. [T1297]
 
