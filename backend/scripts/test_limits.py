@@ -142,6 +142,23 @@ for chunked in (False, True):
           post("/api/public-form/x", 3 * M, chunked, cookie="edablo_session=nope"), 413)
     check("an invented Authorization keeps 2 MB" + how,
           post("/api/public-form/x", 3 * M, chunked, authorization="Bearer x"), 413)
+# large bodies take turns per company, not per session
+turns, real = [], BL.LARGE_BODIES
+
+
+class Seen:
+    def hold(self, key):
+        turns.append(key)
+        return real.hold(key)
+
+
+BL.LARGE_BODIES = Seen()
+for sid, company in (("live1", "t"), ("live2", "t"), ("live3", "u")):
+    _auth.SESSIONS[_auth.session_key(sid)] = {"login": sid + "@example.com", "tenant_id": company, "created": time.time()}
+    post("/api/public-form/x", 3 * M, cookie="edablo_session=" + sid)
+BL.LARGE_BODIES = real
+check("two sessions of one company share its turns", turns, ["t", "t", "u"])
+check("one company cannot hold every place", real.per_key < real.total)
 check("a small body still meets the login", post("/api/private", 100), 401)
 check("no route ran behind the limit", reached, [])
 

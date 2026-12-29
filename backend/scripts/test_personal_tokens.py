@@ -168,8 +168,8 @@ def main():
     p = pt.pat_principal_or_none(Req(TOKEN))
     check("NEG another principal's VALID token from the same address still works",
           (p or {}).get("tenant_id") == "northwind" and p["session"]["login"] == "ewa@example.com")
-    check("...also for the body limit", pt.presents_live_token(Req(TOKEN)) is True)
-    check("...which still refuses the wrong one", pt.presents_live_token(Req(wrong)) is False)
+    check("...also for the body limit", pt.live_token_company(Req(TOKEN)) == "northwind")
+    check("...which still refuses the wrong one", pt.live_token_company(Req(wrong)) is None)
     check("a wrong secret on a real token id stays blocked",
           status_of(lambda: pt.pat_principal_or_none(Req(f"{pt.PREFIX}{TID}_{'X' * 43}"))) == 429)
     check("a malformed token stays blocked",

@@ -17,7 +17,6 @@ ordinary request costs nothing extra. The Admin API token stays on the small one
 
 Sizes: the largest JSON body in the LIVE log (7482 writes, 16-17.12.2026) was 119 KB.
 """
-import hashlib
 import json
 import re
 
@@ -37,13 +36,9 @@ _AUTH = re.compile(r"^/api/auth/(?!avatar/?$)")
 
 
 # T2696: bodies over the anonymous limit cost many times their size once parsed, so
-# only a few are taken in at once; the rest wait before they are read.
+# only a few are taken in at once; the rest wait before they are read. The turns are
+# counted per company, and one company never holds all the places.
 LARGE_BODIES = Turns("large bodies", per_key=2, total=3, wait_s=120)
-
-
-def _sender(headers):
-    """Whose turn it is: the credentials sent, hashed (never kept as sent)."""
-    return hashlib.sha256(headers.get(b"cookie", b"") + headers.get(b"authorization", b"")).hexdigest()
 
 
 def limit_for(path):
@@ -55,16 +50,19 @@ def limit_for(path):
     return ANONYMOUS
 
 
-def _is_signed_in(request):
-    """A live session cookie or personal token. What cannot be checked is "no"."""
+def _signed_in_company(request):
+    """The company of a live session cookie or personal token. What cannot be checked
+    has none."""
     import auth as _auth
     from .deps import _cookies_str
-    from .personal_tokens import presents_live_token
+    from .personal_tokens import live_token_company
     try:
-        return presents_live_token(request) or bool(
-            _auth.get_session(_auth.session_token(_cookies_str(request))))
+        company = live_token_company(request)
+        if company:
+            return company
+        return (_auth.get_session(_auth.session_token(_cookies_str(request))) or {}).get("tenant_id")
     except HTTPException:
-        return False             # deny-ok: the small limit stays
+        return None              # deny-ok: the small limit stays
 
 
 def _size(n):
@@ -83,20 +81,22 @@ class BodyLimitMiddleware:
         if limit is None:
             return await self.app(scope, receive, send)
 
-        held = None
+        held = company = None
 
         async def take_turn(size):
             nonlocal held
             if held is None and size > ANONYMOUS and limit == SIGNED_IN:
-                turn = LARGE_BODIES.hold(_sender(headers))
+                turn = LARGE_BODIES.hold(company)
                 await turn.__aenter__()
                 held = turn
 
         async def too_large(size):
             """Past the limit -- after asking, once, whether the larger one applies."""
-            nonlocal limit
-            if size > limit and limit == ANONYMOUS and await run_in_threadpool(_is_signed_in, Request(scope)):
-                limit = SIGNED_IN
+            nonlocal limit, company
+            if size > limit and limit == ANONYMOUS:
+                company = await run_in_threadpool(_signed_in_company, Request(scope))
+                if company:
+                    limit = SIGNED_IN
             return size > limit
 
         declared = headers.get(b"content-length", b"")
