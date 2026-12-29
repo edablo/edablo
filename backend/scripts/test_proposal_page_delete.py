@@ -113,8 +113,22 @@ def status(fn):
 STORE["prp_000000000aaa"] = {"id": "prp_000000000aaa", "status": "applying", "token_id": "tok1",
                              "risk": "high", "proposal": {"ops": [op()]}}
 PID["v"] = "prp_000000000aaa"
-check("menu save under a page.delete lock passes, queueing that page",
-      status(lambda: g.guard_sidebar_save(PAT, ["x_orders"])) == 200)
+DRAFT = {"_rev": 4, "globalColor": "#111111", "sections": [
+    {"id": "s1", "label": "Work", "subs": [{"id": "x_orders"}, {"id": "x_pay"}]}]}
+AFTER = dict(DRAFT, sections=[{"id": "s1", "label": "Work", "subs": [{"id": "x_pay"}]}],
+             deletePagesOnPublish=["x_orders"])
+
+
+def menu_save(body, queue=("x_orders",)):
+    return status(lambda: g.guard_sidebar_save(PAT, list(queue), body, stored=lambda: DRAFT))
+
+
+for what, body in (("another section", dict(AFTER, sections=AFTER["sections"] + [{"id": "new"}])),
+                   ("another page gone", dict(AFTER, sections=[dict(AFTER["sections"][0], subs=[])])),
+                   ("another colour", dict(AFTER, globalColor="#222222")),
+                   ("a setting dropped", {k: v for k, v in AFTER.items() if k != "globalColor"})):
+    check("NEG page.delete: a menu with %s -> 403" % what, menu_save(body) == 403)
+check("menu save under a page.delete lock passes, queueing that page", menu_save(AFTER) == 200)
 check("NEG queueing ANOTHER page -> 403", status(lambda: g.guard_sidebar_save(PAT, ["x_orders", "x_pay"])) == 403)
 STORE["prp_000000000bbb"] = {"id": "prp_000000000bbb", "status": "applying", "token_id": "tok1",
                              "proposal": {"ops": [{"kind": "sidebar.save", "target": {"menu": "s"}, "payload": {}}]}}

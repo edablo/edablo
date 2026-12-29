@@ -200,6 +200,23 @@ check("T2438 NEG page only EDITED (in page_ids, no delete_orphan) -> 403",
       status_of(lambda: g.guard_unlinked_page_delete(PAT, "x_t2095b")) == 403)
 check("page NOT in page_ids refused", status_of(lambda: g.guard_unlinked_page_delete(PAT, "x_other")) == 403)
 
+import json  # noqa: E402
+import tempfile  # noqa: E402
+from backend import tenant_paths as _tp  # noqa: E402
+
+_PAGES = tempfile.mkdtemp()
+_real_dir, _tp.page_configs_dir = _tp.page_configs_dir, lambda *a: _PAGES
+for _pid, _rev in (("x_t2681a", 5), ("x_t2681b", 3)):
+    with open(os.path.join(_PAGES, _pid + ".json"), "w") as _fh:
+        json.dump({"_rev": _rev}, _fh)
+put_proposal("northwind", "prp_page02", status="applied", page_ids=["x_t2681a", "x_t2681b"],
+             inverse_ops=[{"kind": "page.delete_orphan", "pageId": p, "rev": 3} for p in ("x_t2681a", "x_t2681b")])
+set_prov("prp_page02")
+check("T2681 NEG a created page edited since (rev 5, applied at 3) -> 403",
+      status_of(lambda: g.guard_unlinked_page_delete(PAT, "x_t2681a")) == 403)
+check("T2681 the unchanged page is deleted", status_of(lambda: g.guard_unlinked_page_delete(PAT, "x_t2681b")) == 200)
+_tp.page_configs_dir = _real_dir
+
 put_proposal("northwind", "prp_page_applying", status="applying", page_ids=["x_t2095c", "x_t2095e"],
              ops=[{"kind": "page.create", "target": {"pageId": "x_t2095c"}, "payload": {}},
                   {"kind": "page.save", "target": {"pageId": "x_t2095e"}, "payload": {}}])

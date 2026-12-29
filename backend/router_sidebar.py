@@ -13,7 +13,7 @@ from fastapi.responses import FileResponse
 from .deps import get_current_user
 from .tenant_paths import sidebar_config_dir, NS_DRAFT, NS_LIVE
 from .tenant_context import request_host, tenant_id_from_host
-from .permissions import interface_namespace, can_design
+from .permissions import interface_namespace, can_design, gate_roles, can_access_widget
 from .atomic_json import write_json_atomic
 from .admin_audit import admin_act, audited_routes, skip_audit, unchanged   # T2448 p4
 from .unlinked_pages import (unlinked_pages, delete_unlinked_page,  # T1084 S2a/S2d
@@ -164,7 +164,7 @@ def get_sidebar_config(draft: int = 0, current=Depends(get_current_user)):
     ns = interface_namespace(current, draft)
     lp, _ = _logo_file(_sdir(current, ns))
     lpd, _ = _logo_file(_sdir(current, ns), "dark")
-    return {
+    out = {
         "labels":      _read(_sf(current, _LABELS, ns),      {}),
         "panel_roles": _read(_sf(current, _PANEL_ROLES, ns), {}),
         "color":       _read(_sf(current, _COLOR, ns),        None),
@@ -176,6 +176,23 @@ def get_sidebar_config(draft: int = 0, current=Depends(get_current_user)):
         "logoDarkUrl": _logo_url("dark") if lpd else None,
         "hideLogo":    bool((_read(_sf(current, _FULL, ns), None) or {}).get("hideLogo")),
     }
+    return out if can_design(current) else _own_menu_only(out, current)
+
+
+def _own_menu_only(out, current):
+    """For a caller who cannot design: the look, and the entries of their own menu
+    (the rule of GET /api/config/menu). The editor's other lists stay empty."""
+    roles = gate_roles(current)
+
+    def _mine(it):
+        return isinstance(it, dict) and not it.get("hidden") and can_access_widget(
+            roles, {"visibleTo": it.get("visibleTo"), "ownerOnly": bool(it.get("ownerOnly"))})
+    full = out.get("full")
+    if isinstance(full, dict):
+        full = {k: v for k, v in full.items() if k != "panel_roles"}
+        full["sections"] = [dict(sec, subs=[s for s in sec.get("subs") or [] if _mine(s)])
+                            for sec in full.get("sections") or [] if _mine(sec)]
+    return dict(out, labels={}, panel_roles={}, order=None, hidden=[], extra=[], full=full)
 
 
 @router.get("/api/sidebar/unlinked-pages")
@@ -276,7 +293,8 @@ def save_full_config(request: Request, body: dict = Body(...), current=Depends(g
     queue = [p for p in queue if isinstance(p, str)] if isinstance(queue, list) else []
     # T2147 (S-20): a PAT saves the menu only through a proposal that changes it;
     # T2228: and queues only the pages that proposal's page.delete names.
-    guard_sidebar_save(current, queue, body)   # T2438: + the approved menu, once
+    guard_sidebar_save(current, queue, body,   # T2438: + the approved menu, once
+                       stored=lambda: _read(_sf(current, _FULL, NS_DRAFT), None))
     # System sections (product chrome: the Workspace group) are shipped in code and
     # merged onto the menu client-side — they must NEVER be persisted into a tenant's
     # full_config.json. Strip them so the client file stays client-only, regardless

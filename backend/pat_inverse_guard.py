@@ -54,6 +54,7 @@
 
 from fastapi import HTTPException
 
+from .pat_inverse_menu import menu_of, page_unchanged
 from .proposal import FIELD_UPDATE_FORBIDDEN_KEYS
 
 # The proposal states during which an inverse legitimately runs. `applied` is the
@@ -427,6 +428,8 @@ def guard_unlinked_page_delete(current, page_id):
         ok = bool(_inverses(row, "page.delete_orphan", pageId=pid))
     if not ok:
         raise HTTPException(403, "A connector token deletes only a page its proposal created.")
+    if row.get("status") != "applying":
+        page_unchanged(current, pid, _inverses(row, "page.delete_orphan", pageId=pid))
     _consume(current, row, "pagedel:%s" % pid, 1)
 
 
@@ -729,12 +732,13 @@ def guard_page_save(current, page_id, body=None):
           before_key="page:%s" % pid, rb_body=_as_stored_page(body))
 
 
-def guard_sidebar_save(current, queue=None, body=None):
+def guard_sidebar_save(current, queue=None, body=None, stored=None):
     """POST /api/sidebar/config/full. For a PAT: the driven proposal must carry
     a sidebar.save op -- or a page.delete (T2228), whose executor saves the menu
     without the page. `queue` = the body's deletePagesOnPublish: from a token only
     the pages that proposal's page.delete ops name (a sidebar.save cannot queue
-    any), so no token can schedule another page for the owner's next Publish."""
+    any), so no token can schedule another page for the owner's next Publish.
+    `stored()` = the draft menu as it is now."""
     if not _pat(current):
         return
     row = _driven(current, "saves the menu")
@@ -750,8 +754,13 @@ def guard_sidebar_save(current, queue=None, body=None):
     # T2438 (2a): the menu itself -- the sidebar.save payload (applying) or a
     # stored menu restore (undo). A page.delete's menu is the live draft minus
     # that page, so it cannot be known in advance: bound by its queue above and
-    # taken once per page.delete op.
+    # taken once per page.delete op. T2681: that menu is computed here.
     if row.get("status") == "applying" and queue and set(map(str, queue)) <= allowed:
+        was = stored() if stored else None
+        if not isinstance(was, dict) or not isinstance(body, dict) or \
+                _canon(menu_of(body)) != _canon(menu_of(was, set(map(str, queue)))):
+            raise HTTPException(403, "A connector token that deletes a page saves the menu as it is, "
+                                     "without that page and with no other change.")
         _consume(current, row, "fwd:sidebar:del:%s" % ",".join(sorted(map(str, queue))),
                  sum(1 for p in allowed if p in set(map(str, queue))))
         return
