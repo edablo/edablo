@@ -279,7 +279,7 @@ export default function AutomationEditor({ workflowId, onClose, onSaved }) {
       // T2494: a refused save used to be swallowed here: the OLD steps went live and the bar said "Published"
       if (!(await save())) return;
       setBusy(true);
-      await apiPost(`/api/automations/${workflowId}/publish`, {});
+      await apiPost(`/api/automations/${workflowId}/publish`, {}, { timeoutMs: 60_000 });   // T2703: may wait for Baserow
       setMsg({ kind: 'ok', text: 'Published — running in Baserow' });
       onSaved?.();
     } catch (e) { setMsg({ kind: 'err', text: e?.message || 'Publish failed' }); }
