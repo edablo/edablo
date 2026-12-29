@@ -7,16 +7,18 @@ HERE, before it takes a thread. Use: `dependencies=[turn(HEAVY_READ)]` on the ro
 The numbers are per process and far above what one person at a screen starts."""
 import os
 
-from fastapi import Depends, Query
+from fastapi import Depends, HTTPException, Query
 
 from .deps import get_current_user
-from .limits import OpenJobs, Turns, caller_key
+from .limits import OpenJobs, RateLimiter, Turns, caller_key
 
 
 def _tenant(current):
     return (current or {}).get("tenant_id")
 
 
+# the whole candidate set of a link picker: a long wait rather than a refusal
+PICKER_INDEX = Turns("picker indexes", per_key=4, total=8, wait_s=120)
 # totals over a whole table (footer, tabs, pivot, tiles): each holds a database connection
 HEAVY_READ = Turns("heavy reads", per_key=6, total=12)
 # whole-table loads, the same three as router_baserow's slots
@@ -31,6 +33,15 @@ PREVIEW = Turns("office previews", per_key=1, total=2, wait_s=120)
 
 # bulk requests sent to the background (mode=async) that are queued or running
 BULK_JOBS = OpenJobs(per_person=20, per_company=40)
+
+
+_AVATAR = RateLimiter("avatar upload", 30, 600)   # far above setting up a whole team by hand
+
+
+def avatar_turn(current):
+    if current and _AVATAR.take(caller_key(current)) < 0:
+        raise HTTPException(429, "Too many pictures in a short time. Try again in a few minutes.",
+                            headers={"Retry-After": "600"})
 
 
 def turn(gate, key=caller_key):
@@ -55,6 +66,17 @@ async def _full_load_turn(limit: int = Query(200), row_id: int = Query(None), ro
 
 
 full_load_turn = Depends(_full_load_turn, scope="function")
+
+
+async def _picker_index_turn(index: str = Query(None), current=Depends(get_current_user)):
+    if (index or "").lower() not in ("1", "true", "yes"):
+        yield
+        return
+    async with PICKER_INDEX.hold(caller_key(current)):
+        yield
+
+
+picker_index_turn = Depends(_picker_index_turn, scope="function")
 
 
 async def _thumbnail_turn(name: str = Query(...), mime_type: str = Query(""), current=Depends(get_current_user)):

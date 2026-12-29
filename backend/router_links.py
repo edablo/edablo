@@ -15,6 +15,7 @@ import threading
 from fastapi import APIRouter, Body, Depends, HTTPException, Query, Request
 from fastapi.responses import JSONResponse
 from .deps import get_current_user
+from .turn_gates import picker_index_turn
 from .collation import sort_key as _label_key, locale_from_headers   # T1994: picker order = reader's alphabet
 from .table_reach import require_table_reachable, reachable_tables   # T1953
 from . import sql_ident as _sid   # T1347
@@ -147,7 +148,7 @@ def _link_related_table(fid: int) -> tuple:
     finally:
         conn.close()
 
-@router.get("/api/baserow/tables/{table_id}/links/{field_id}/options")
+@router.get("/api/baserow/tables/{table_id}/links/{field_id}/options", dependencies=[picker_index_turn])
 def search_link_options(
     table_id: str, field_id: str, request: Request, q: str = "",   # T1994: request -> reader's collation locale
     pageId: str = Query(None), widgetId: str = Query(None),

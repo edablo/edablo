@@ -28,7 +28,7 @@
 import re
 import datetime as _dt
 
-from .pdf_common import (
+from .pdf_common import (card_clip, 
     _esc, _placeholder, _unsupported_placeholder, widget_config, widget_id_of, _PRINT_TZ,
 )
 from .observability.swallow import swallow
@@ -390,12 +390,8 @@ def _sched_rows(state, w, current, page_id):
     return {str(r.get('rowid')): r for r in (rows or []) if r.get('kind') == 'data'}
 
 
-_CARD_CHARS = 1000   # T2695: one cell's text on a card or a block, repeated once per card
-
-
 def _card_text(value):
-    s = _disp(value)
-    return s if len(s) <= _CARD_CHARS else s[:_CARD_CHARS] + '\u2026'
+    return card_clip(_disp(value))
 
 
 def _one_per_key(lanes):

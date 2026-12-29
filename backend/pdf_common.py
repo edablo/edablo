@@ -293,13 +293,21 @@ def _backend_filter(node, fmap):
 
 _IMG_CACHE = _cv.ContextVar('pdf_img_cache', default=None)
 
+CARD_CHARS = 1000   # T2695: one value's text on a card, block or calendar entry, repeated per item
+
+
+def card_clip(s):
+    s = str(s)
+    return s if len(s) <= CARD_CHARS else s[:CARD_CHARS] + '\u2026'
+
+
 def _cell_html(row, fid):
     """One field of one card: coloured chips when the grid shows chips, else text."""
     ch = (row['chips'] or {}).get(fid)
     if ch:
         return ''.join('<span class="chip" style="background:%s;color:%s">%s</span>'
-                       % (hex_color(bg, '#edf0f4'), hex_color(fg, '#374151'), _esc(txt)) for (txt, bg, fg) in ch)
-    return _esc((row['val'] or {}).get(fid) or '')
+                       % (hex_color(bg, '#edf0f4'), hex_color(fg, '#374151'), _esc(card_clip(txt))) for (txt, bg, fg) in ch)
+    return _esc(card_clip((row['val'] or {}).get(fid) or ''))
 
 def _record_header_html(layout, ctx):
     """T315: the modal's header canvas (headerGrid/headerWidgets) -- where the
