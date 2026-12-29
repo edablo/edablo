@@ -18,7 +18,7 @@ from . import sql_ident as _sid
 # header for the seam. These names are unchanged; only their home moved.
 from .recovery_junctions import _sandbox_has_table, _restore_junctions
 from .recovery_values import checked as _checked   # T2693
-from .tenant_context import require_table_in_tenant
+from .tenant_context import require_table_in_tenant, require_table_for_restore
 from .tenant_manager import tenant_app_ids
 from . import snapshot_manager as sm
 from . import audit, recovery_trash as _rt, undo_progress as _up   # T2634, T2459
@@ -307,7 +307,7 @@ def restore_rows(tenant_id, snap_schema, table_id, row_ids, current):
                 raise ValueError(COPY_GONE)
     finally:
         cc.close()
-    require_table_in_tenant(table_id, tenant_id)  # raises 404 if not the tenant's live table
+    require_table_for_restore(table_id, tenant_id)  # raises 404 if not the tenant's live table
 
     # 2. auto-snapshot live = the "undo last restore" anchor
     undo = sm.create_snapshot(tenant_id, "Before restore · table {}".format(table_id), actor)
@@ -399,7 +399,7 @@ def restore_table(tenant_id, snap_schema, table_id, current):
             _ensure_registry(cur)
             if not _owned_schema(cur, tenant_id, snap_schema):
                 raise ValueError(COPY_GONE)
-            require_table_in_tenant(table_id, tenant_id)
+            require_table_for_restore(table_id, tenant_id)
             table = _sid.tbl(table_id)
             if not _sandbox_has_table(cur, snap_schema, table):
                 raise ValueError("Table not present in this recovery point")
@@ -600,7 +600,7 @@ def restore_tenant(tenant_id, snap_schema, confirm, current):
     tables, skipped = [], []
     for tid in snap_tables:
         try:
-            require_table_in_tenant(tid, tenant_id)
+            require_table_for_restore(tid, tenant_id)
             tables.append(tid)
         except Exception:
             skipped.append(tid)   # gone from live since the point
@@ -823,7 +823,7 @@ def _undo_claimed(tenant_id, restore_id, r0, current, pre=None):
                 t_ins = t_chg = t_del = 0
                 for tid in _schema_tenant_tables(cur, undo_schema, tenant_id):
                     try:
-                        require_table_in_tenant(int(tid), tenant_id)
+                        require_table_for_restore(int(tid), tenant_id)
                     except Exception:
                         continue
                     # T1748: an undo that puts the rows back but not their
@@ -837,7 +837,7 @@ def _undo_claimed(tenant_id, restore_id, r0, current, pre=None):
                 inserted, updated, deleted = [0] * t_del, [0] * t_chg, [0] * t_ins
                 # (only the counts matter for the audit line below)
             else:
-                require_table_in_tenant(int(table_id), tenant_id)
+                require_table_for_restore(int(table_id), tenant_id)
                 table = _sid.tbl(table_id)
                 # T2417 follow-up: a row somebody edited (or deleted) after the
                 # restore no longer holds what the restore wrote; the Undo leaves

@@ -164,6 +164,7 @@ def patched():
         {"select_options": (body or {}).get("select_options", [])})[1])
     put(sr, "_record_undo_entry", lambda *a, **k: (calls.append(("undo_entry", k.get("mode"))), 99)[1])
     put(sr, "require_table_in_tenant", lambda tid, t: None)
+    put(sr, "require_table_for_restore", lambda tid, t: None)
     put(sr, "invalidate_schema_cache", lambda tid: None)
     put(sr, "invalidate_tenant_cache", lambda: None)
     put(sr, "_conn", lambda: FakeConn())

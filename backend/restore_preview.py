@@ -238,14 +238,14 @@ def preview(tenant_id, snap_schema, with_data, current):
 
             if with_data:
                 from .recovery_restore import _schema_tenant_tables
-                from .tenant_context import require_table_in_tenant
+                from .tenant_context import require_table_for_restore
                 live_ids = {t["id"]: t["name"] for t in diff["tables"]}
                 tables = []
                 for t in _schema_tenant_tables(cur, snap_schema, tenant_id):
                     if t not in live_ids:
                         continue
                     try:
-                        require_table_in_tenant(int(t), tenant_id)
+                        require_table_for_restore(int(t), tenant_id)
                     # silent-ok: a table that left the tenant since the point is not rewound; the restore skips it the same way
                     except Exception:
                         continue

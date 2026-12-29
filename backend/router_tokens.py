@@ -49,7 +49,7 @@ from . import baserow_admin, audit
 from . import baserow_identity
 from .baserow_identity import tenant_workspace_id
 from .tenant_manager import tenant_app_ids   # T1085: allow-list for table narrowing
-from .platform_tables import hidden_table_ids   # T2438: identity + control-plane tables
+from .platform_tables import hidden_table_ids, machine_row_table_ids   # T2438: identity + control-plane tables
 from .observability.swallow import swallow   # T1125: a fallback may be broad, never silent
 
 router = APIRouter()
@@ -294,21 +294,26 @@ def _safe_scopes(tenant_id: str, perms: dict | None, scopes: dict | None) -> dic
     table too. So "All tables" now means "every table the tenant can see, as of
     this save", written as one row per table. An op whose requested scope is
     None, or names a hidden/foreign table, is cut back to the allowed set; an op
-    left with nothing is refused rather than silently written as a dead key."""
+    left with nothing is refused rather than silently written as a dead key.
+    T2694: the machine tables (customer registry, usage history) are read-only for
+    a key: Baserow asks nobody what the panel locks."""
     allowed = _tenant_table_ids(tenant_id)
+    read_only = machine_row_table_ids(tenant_id)
     out = {}
     for op in _PERM_OPS:
         if not (perms or {}).get(op):
             continue
         want = (scopes or {}).get(op)
         tables = allowed if want is None else ({int(t) for t in want} & allowed)
+        if op != "read":
+            tables = tables - read_only
         if not tables:
             raise HTTPException(422, "This token has no table it may reach.")
         out[op] = sorted(tables)
     return out
 
 
-def _shared_scope(perms: dict | None, scope: dict | None):
+def _shared_scope(perms: dict | None, scope: dict | None, read_only: set = frozenset()):
     """(tables, mixed) -- the panel's ONE-scope-per-token view of a per-operation
     storage model.
 
@@ -328,7 +333,13 @@ def _shared_scope(perms: dict | None, scope: dict | None):
     for op in _PERM_OPS:
         if perms.get(op):
             v = (scope or {}).get(op)
-            vals.append(None if v is None else tuple(sorted(int(x) for x in v)))
+            if v is not None:
+                v = {int(x) for x in v}
+                if op != "read" and perms.get("read"):
+                    # a write scope lacks the read-only tables by construction; not "mixed"
+                    v |= read_only & {int(x) for x in (scope or {}).get("read") or ()}
+                v = tuple(sorted(v))
+            vals.append(v)
     if not vals:
         return None, False
     first = vals[0]
@@ -339,7 +350,7 @@ def _shared_scope(perms: dict | None, scope: dict | None):
 
 
 def _serialize(row: dict, perms: dict | None = None, scopes: dict | None = None,
-               allowed: set | None = None) -> dict:
+               allowed: set | None = None, read_only: set = frozenset()) -> dict:
     """Registry row -> client list shape. NEVER includes a key. Merges live
     permission toggles (T249) and the table scope (T1085) when the maps are
     supplied; `permissions` is None (toggles hidden) when the live read failed.
@@ -350,13 +361,15 @@ def _serialize(row: dict, perms: dict | None = None, scopes: dict | None = None,
     btid = row.get("baserow_token_id")
     p = (perms or {}).get(int(btid)) if btid is not None else None
     sc = (scopes or {}).get(int(btid)) if btid is not None else None
-    tables, mixed = _shared_scope(p, sc)
+    tables, mixed = _shared_scope(p, sc, read_only)
     # T2438: "All tables" is stored as the explicit allowed list; draw it as
     # All tables again while it still covers every table the tenant can see.
     # A token still on the old whole-workspace row (tables None) is flagged:
     # it can reach the users table until its scope is saved again.
     legacy_wide = bool(p) and any(p.get(op) for op in _PERM_OPS) and tables is None
-    if allowed and tables is not None and not mixed and set(tables) == set(allowed):
+    # (a key that cannot read covers all of them without the read-only ones, T2694)
+    whole = set(allowed or ()) - (set() if (p or {}).get("read") else read_only)
+    if allowed and tables is not None and not mixed and set(tables) == whole:
         tables = None
     return {
         "id": row["id"],
@@ -462,9 +475,10 @@ def list_tokens(current=Depends(get_current_user)):
     perms = _live_perms_map(wid)
     scopes = _live_scopes_map(wid)
     allowed = _tenant_table_ids(tid) if rows else set()
+    read_only = machine_row_table_ids(tid) if rows else set()
     return {
         "host": _public_baserow_url(),
-        "tokens": [_serialize(r, perms, scopes, allowed) for r in rows],
+        "tokens": [_serialize(r, perms, scopes, allowed, read_only) for r in rows],
     }
 
 

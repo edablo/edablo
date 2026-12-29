@@ -236,6 +236,12 @@ def require_table_for_row_delete(table_id, tenant_id: str):
     refuse_registry_row_change(table_id, tenant_id)
 
 
+def require_table_for_restore(table_id, tenant_id: str):
+    """A recovery writes live rows directly: the same two answers as a row delete
+    (the registry and the usage history are not put back from a copy). T2694."""
+    require_table_for_row_delete(table_id, tenant_id)
+
+
 def require_table_for_schema_edit(table_id, tenant_id: str, field_id=None, body=None, before=None):
     """require_table_in_tenant + T723 S0: no rename/delete of the customer
     registry, no type change/delete of a registry field the code reads (T2660:

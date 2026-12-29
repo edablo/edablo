@@ -163,6 +163,12 @@ def is_machine_rows(table_id, tenant_id) -> bool:
     return is_registry(table_id, tenant_id) or is_history(table_id, tenant_id)
 
 
+def machine_row_table_ids(tenant_id) -> set:
+    """The ids of the tables is_machine_rows names."""
+    t = _management_tables(tenant_id)
+    return {t[n] for n in (REGISTRY_TABLE_NAME, HISTORY_TABLE_NAME) if n in t}
+
+
 _HISTORY_MSG = ("Usage history is recorded by edablo's hourly measurement and is "
                 "read-only here.")
 _ROWS_MSG = ("Customer registry rows are created, suspended and removed on the "

@@ -353,6 +353,12 @@ def _clean_field_body(body, current) -> dict:
     if not isinstance(body, dict):
         raise HTTPException(422, {"code": 'body_must_be_object', "params": {"message": 'Body must be a JSON object'}})
     out = {k: v for k, v in body.items() if k not in _FIELD_BODY_DROP}
+    # T2694: Baserow still accepts its older names for these two. The link target
+    # goes through the check below under the current name; the reverse field is output only.
+    out.pop("link_row_related_field", None)
+    old_target = out.pop("link_row_table", None)
+    if old_target is not None and out.get("link_row_table_id") is None:
+        out["link_row_table_id"] = old_target
     if "name" in out:
         if not isinstance(out["name"], str) or not out["name"].strip():
             raise HTTPException(422, {"code": 'field_name_empty', "params": {"message": 'Field name cannot be empty'}})
