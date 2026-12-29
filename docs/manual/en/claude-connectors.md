@@ -116,6 +116,8 @@ A change takes two steps when the connector asks for confirmation:
 1. Claude calls the tool. The connector changes nothing and returns a preview: the value now and the value after.
 2. You say yes to that preview. Only then does Claude call the tool again, and the change is saved.
 
+With edablo's own MCP server the second call saves only the change that was shown, once and within 30 minutes. See [How a change is made](connect-your-ai.md#how-a-change-is-made).
+
 Changing many records always takes these two steps, whatever the setting. Every call that changes something also carries one sentence that says what will happen and where. Claude shows it in its own approval window.
 
 A connector can be narrowed further than the role: some tables read-only, some tables, fields or rows hidden. It can only take away. It can never show more than the role allows.

@@ -269,6 +269,18 @@ async def live():
     check("update without confirm: a preview, nothing saved", not err and '"saved": false' in t and not sent("PATCH", "/data/1"), t)
     err, t = await call(u, TOK["owner"], "edablo_update", {"table": "7", "id": 1, "values": {"Name": "B"}, "confirm": True})
     check("CONTROL update with confirm=true is sent as the owner", not err and sent("PATCH", "/data/1") == [("PATCH", "/api/baserow/tables/7/data/1", "owner")], t)
+    calls.clear()
+    err, t = await call(u, TOK["owner"], "edablo_update", {"table": "7", "id": 1, "values": {"Name": "B"}, "confirm": True})
+    check("a preview is used up by its write", not err and '"saved": false' in t and not sent("PATCH", "/data/1"), t)
+    err, t = await call(u, TOK["owner"], "edablo_update", {"table": "7", "id": 1, "values": {"Name": "C"}, "confirm": True})
+    check("confirm=true for another change than the preview saves nothing", not err and '"saved": false' in t and not sent("PATCH", "/data/1"), t)
+    err, t = await call(u, TOK["anna"], "edablo_update", {"table": "7", "id": 1, "values": {"Name": "B"}, "confirm": True})
+    check("another person's preview does not count", not err and '"saved": false' in t and not sent("PATCH", "/data/1"), t)
+    for tool, args, method in (("edablo_delete", {"table": "7", "id": 1}, "DELETE"),
+                               ("edablo_create", {"table": "7", "values": {"Name": "N"}}, "POST")):
+        err, t = await call(u, TOK["owner"], tool, dict(args, confirm=True))
+        check(f"{tool}: confirm=true without a preview writes nothing",
+              not err and '"saved": false' in t and not [c for c in calls if c[0] == method], t)
     err, t = await call(u, TOK["anna"], "edablo_update", {"table": "7", "id": 1, "values": {"Name": "B"}, "confirm": True})
     check("edablo's 403 on a write reaches the assistant", err and "Not allowed in edablo" in t, t)
     names = await tools(u, TOK["owner"])
@@ -302,6 +314,8 @@ async def live():
     check("one step: the first call saves, and its answer is no preview",
           not err and len(sent("PATCH", "/data/1")) == 1 and "preview" not in t and "Nothing was saved" not in t, t)
     calls.clear()
+    err, t = await call(one, TOK["owner"], "edablo_update_many", {"table": "7", "rows": [{"id": 1, "values": {"Name": "Y"}}], "confirm": True})
+    check("one step: edablo_update_many with confirm=true and no preview sends nothing", not sent("PATCH", "/data/1"), t)
     err, t = await call(one, TOK["owner"], "edablo_update_many", {"table": "7", "rows": [{"id": 1, "values": {"Name": "Z"}}]})
     check("one step: edablo_update_many without confirm sends nothing", not sent("PATCH", "/data/1"), t)
 

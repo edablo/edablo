@@ -99,6 +99,12 @@ def tools(token):
     return asyncio.run(_session(token, go))
 
 
+def write(tok, name, **args):
+    """The two steps of a change: the preview, then the same call with confirm=true."""
+    err, p = tool(tok, name, **args)
+    return (err, p) if err else tool(tok, name, **args, confirm=True)
+
+
 def apply(tok, summary, ops):
     err, p = tool(tok, "edablo_propose", proposal={"summary": summary, "risk": "low", "ops": ops})
     if err:
@@ -197,7 +203,7 @@ def main():
     err, c = tool(D, "edablo_create", table=str(orders), values={primary: "ORD-1", "Status": "new", "Margin": "42"}, confirm=True)
     rid = (c.get("created") or {}).get("id") if not err else None
     check("create with confirm saves the record", rid is not None, c)
-    err, c = tool(D, "edablo_create", table=str(salaries), values={"Name": "Top secret"}, confirm=True)
+    err, c = write(D, "edablo_create", table=str(salaries), values={"Name": "Top secret"})
     err, s = tool(D, "edablo_search", table=str(salaries))
     check("the owner reads the second table", not err and s.get("total", 0) >= 1, s)
 
@@ -254,11 +260,11 @@ def main():
     check("CONTROL owner: the same record has it", not err and rec["record"].get("Margin") == "42", rec)
     err, t = tool(A, "edablo_search", table=str(orders), filters=[{"field": "Margin", "op": "=", "value": "42"}])
     check("Anna: a filter on the hidden field is refused, not answered", err, t)
-    err, t = tool(A, "edablo_update", table=str(orders), id=rid, values={"Margin": "1"}, confirm=True)
+    err, t = write(A, "edablo_update", table=str(orders), id=rid, values={"Margin": "1"})
     check("Anna: writing the hidden field is refused", err, t)
-    err, t = tool(A, "edablo_update", table=str(orders), id=rid, values={"Status": "hacked"}, confirm=True)
+    err, t = write(A, "edablo_update", table=str(orders), id=rid, values={"Status": "hacked"})
     check("Anna: changing the read-only field is refused by edablo", err, t)
-    err, t = tool(A, "edablo_update", table=str(orders), id=rid, values={primary: "ORD-1a"}, confirm=True)
+    err, t = write(A, "edablo_update", table=str(orders), id=rid, values={primary: "ORD-1a"})
     check("CONTROL Anna: a field she may edit is saved", not err and t.get("changed"), t)
     err, rec = tool(D, "edablo_record", table=str(orders), id=rid)
     check("...and the refused values never arrived",

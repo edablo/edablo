@@ -232,6 +232,10 @@ A change takes two steps:
 1. The assistant calls the tool. Nothing is saved, and it gets a preview: the value now and the value after.
 2. You say yes to that preview. Only then does the assistant call the tool again, and the change is saved.
 
+The second call saves only the change that was shown: the same person, the same values, and a record that did not change in between. A preview counts once, for 30 minutes. In every other case nothing is saved and a new preview comes back.
+
+The server does not see your answer. You decide in your program's own approval window: let it ask you every time before a tool that changes something, and read what it shows.
+
 Changing many records always takes these two steps, whatever the setting.
 
 ## Switch it off

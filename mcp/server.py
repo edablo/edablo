@@ -387,15 +387,55 @@ def _log(op, **kw):
     print("[edablo-mcp] " + json.dumps(rec, ensure_ascii=False, default=str), file=sys.stderr, flush=True)
 
 
-def _held(confirm):
-    return CONFIRM and not confirm
+# T2681: confirm=true belongs to ONE preview: the same token, the same change, the same values
+# before. Kept in this process only, as hashes, so no client has to carry anything new.
+PREVIEW_TTL = 1800
+_PREVIEW_MAX = 5000
+_PREVIEWS = {}
+_preview_lock = threading.Lock()
+_NO_PREVIEW = ("Nothing was saved, although confirm=true was given: there is no fresh preview of exactly "
+               "this change (none was shown yet, the change or the record differs from the preview, it was "
+               "used already, or it is older than 30 minutes). Show THIS preview to the user; after a clear "
+               "yes repeat the same call with confirm=true.")
 
 
-def _preview(title, op, **what):
+def _stable(v):
+    """A value as it is compared between preview and write (a file by its names, not its link)."""
+    if isinstance(v, dict):
+        if v.get("name") and ("mime_type" in v or "visible_name" in v):
+            return [v["name"], v.get("visible_name")]
+        return {str(k): _stable(x) for k, x in v.items()}
+    if isinstance(v, (list, tuple)):
+        return [_stable(x) for x in v]
+    return v
+
+
+def _unseen(confirm, *what):
+    """True = answer with a preview (and remember it). False = this exact preview was shown and is
+    confirmed now; it is used up."""
+    raw = json.dumps([_token(), _stable(what)], sort_keys=True, default=str)
+    key = hashlib.sha256(raw.encode()).hexdigest()
+    now = time.monotonic()
+    with _preview_lock:
+        if confirm and _PREVIEWS.pop(key, 0) > now:
+            return False
+        _PREVIEWS.pop(key, None)
+        while len(_PREVIEWS) >= _PREVIEW_MAX:
+            _PREVIEWS.pop(next(iter(_PREVIEWS)))
+        _PREVIEWS[key] = now + PREVIEW_TTL
+    return True
+
+
+def _held(confirm, *what):
+    return CONFIRM and _unseen(confirm, *what)
+
+
+def _preview(title, op, confirm, **what):
     return {"table": title, "saved": False, "preview": {"op": op, **what},
-            "next": ("Nothing was saved. Show this preview to the user and ask whether to save it. "
-                     "Repeat the same call with confirm=true only after a clear yes. Never add "
-                     "confirm=true without that answer.")}
+            "next": _NO_PREVIEW if confirm else (
+                "Nothing was saved. Show this preview to the user and ask whether to save it. "
+                "Repeat the same call with confirm=true only after a clear yes. Never add "
+                "confirm=true without that answer.")}
 
 
 # ---------------------------------------------------------------- schema cache (per token)
@@ -1322,8 +1362,8 @@ def edablo_create(table: str, values: dict, confirm: bool = False) -> dict:
             if ids:
                 links.append((f, ids))
     body = _resolve_values(tid, vals) if vals or not links else {}
-    if _held(confirm):
-        return _preview(title, "create", values={**body, **{f["title"]: ids for f, ids in links}})
+    if _held(confirm, "create", tid, body, [[f["title"], ids] for f, ids in links]):
+        return _preview(title, "create", confirm, values={**body, **{f["title"]: ids for f, ids in links}})
     r = _api("POST", f"/api/baserow/tables/{tid}/rows", body=body)
     rid = r.get("id")
     _log("create", table=tid, row=rid, fields=list(body))
@@ -1359,8 +1399,8 @@ def edablo_update(table: str, id: int, values: dict, confirm: bool = False) -> d
     tid, title = _table(table)
     body = _resolve_values(tid, values)
     before = _get_row(tid, id)
-    if _held(confirm):
-        return _preview(title, "update", id=int(id),
+    if _held(confirm, "update", tid, int(id), body, {k: before.get(k) for k in body}):
+        return _preview(title, "update", confirm, id=int(id),
                         change={k: {"before": before.get(k), "after": v} for k, v in body.items()})
     _api("PATCH", f"/api/baserow/tables/{tid}/data/{int(id)}", body=body)
     after = _get_row(tid, id)
@@ -1445,14 +1485,16 @@ def edablo_update_many(table: str, rows: list[dict], confirm: bool = False) -> d
             same += 1
             continue
         changes.append({"id": rid, "record": row.get(prim), "change": diff, "_body": {k: body[k] for k in diff}})
-    if not confirm:
-        return {"table": title, "saved": False, "total": len(changes), "unchanged": same, "errors": errors,
-                "preview": [{k: v for k, v in c.items() if k != "_body"} for c in changes],
-                "next": ("Nothing was saved. Show the user the preview and the total. To save, repeat the "
-                         "same call with confirm=true, only after a clear yes to THIS preview.")}
-    if not changes:
+    if confirm and not changes:
         return {"table": title, "saved": False, "saved_rows": 0, "unchanged": same, "errors": errors,
                 "info": "Nothing to save: every row already holds these values."}
+    if _unseen(confirm, "update_many", tid, [[c["id"], c["_body"], {k: d["before"] for k, d in c["change"].items()}]
+                                             for c in changes]):   # ALWAYS two steps
+        return {"table": title, "saved": False, "total": len(changes), "unchanged": same, "errors": errors,
+                "preview": [{k: v for k, v in c.items() if k != "_body"} for c in changes],
+                "next": _NO_PREVIEW if confirm else (
+                    "Nothing was saved. Show the user the preview and the total. To save, repeat the "
+                    "same call with confirm=true, only after a clear yes to THIS preview.")}
     ok, fails, unknown = [], list(errors), []
     for c in changes:
         if unknown:
@@ -1478,9 +1520,10 @@ def edablo_delete(table: str, id: int, confirm: bool = False) -> dict:
     """Deletes a record (it goes to the trash of edablo and can be restored there). ONLY when
     the user said to delete it. Without confirm=true the first call returns the record."""
     tid, title = _table(table)
-    rec = _clean(_get_row(tid, id), tid, full=False)
-    if _held(confirm):
-        return _preview(title, "delete", id=int(id), record=rec)
+    row = _get_row(tid, id)
+    rec = _clean(row, tid, full=False)
+    if _held(confirm, "delete", tid, int(id), _clean(row, tid)):
+        return _preview(title, "delete", confirm, id=int(id), record=rec)
     _api("DELETE", f"/api/baserow/tables/{tid}/rows/{int(id)}")
     _log("delete", table=tid, row=int(id))
     return {"table": title, "deleted": rec, "info": "The record is in the trash; it can be restored in the panel."}
@@ -1500,9 +1543,11 @@ def edablo_link(table: str, id: int, field: str, add: list[int] | None = None,
     remove = [int(x) for x in remove or []]
     if not (add or remove):
         raise EbError("Give add or remove.")
-    if _held(confirm):
-        _get_row(tid, id)
-        return _preview(title, "link", id=int(id), field=f["title"], add=add, remove=remove)
+    if CONFIRM:
+        linked = _get_row(tid, id).get(f["title"]) or []
+        before = sorted(str(x.get("id") if isinstance(x, dict) else x) for x in linked)
+        if _held(confirm, "link", tid, int(id), f["title"], add, remove, before):
+            return _preview(title, "link", confirm, id=int(id), field=f["title"], add=add, remove=remove)
     done = []
     for t in add:
         _api("POST", f"/api/baserow/tables/{tid}/links/{_link_field_id(f)}/{int(id)}", body={"targetId": t})
@@ -1554,8 +1599,8 @@ def edablo_file_put(table: str, id: int, field: str, filename: str, content_base
     if len(data) > MAX_FILE:
         raise EbError(f"The file has {len(data) // 1048576} MB; the limit here is 50 MB.")
     sha = hashlib.sha256(data).hexdigest()
-    if _held(confirm):
-        return _preview(title, "file_put", id=int(id), field=f["title"], name=name, size=len(data),
+    if _held(confirm, "file_put", tid, int(id), f["title"], name, sha, files):
+        return _preview(title, "file_put", confirm, id=int(id), field=f["title"], name=name, size=len(data),
                         sha256=sha, files_now=len(files))
     # edablo accepts an upload only for a target (table + field title) the account may edit
     up = _api("POST", "/api/upload-file", files={"file": (name, data)},
@@ -1577,8 +1622,8 @@ def edablo_file_remove(table: str, id: int, field: str, file: str, confirm: bool
     f, files = _files_of(tid, id, field, write=True)
     fl = _pick(files, file)
     shown = fl.get("visible_name") or fl["name"]
-    if _held(confirm):
-        return _preview(title, "file_remove", id=int(id), field=f["title"], file=shown)
+    if _held(confirm, "file_remove", tid, int(id), f["title"], fl["name"], files):
+        return _preview(title, "file_remove", confirm, id=int(id), field=f["title"], file=shown)
     keep = [{"name": x["name"], "visible_name": x.get("visible_name")} for x in files if x["name"] != fl["name"]]
     _api("PATCH", f"/api/baserow/tables/{tid}/data/{int(id)}", body={f["title"]: keep})
     _log("file_remove", table=tid, row=int(id), field=f["title"])
@@ -1896,11 +1941,14 @@ if SCOPE == "designer":
         if row.get("status") not in ("applied", "failed"):
             raise EbError(f"The proposal {row.get('id')} has the status {row.get('status')}; only 'applied' "
                           "or a 'failed' one with stored steps can be undone.")
-        if not confirm:
+        if _unseen(confirm, "undo", row["id"], row.get("status"), inv):
             deps = _B.dependents(_bapi, row["id"])
             out = {"undone": False, "proposal_id": row["id"], "summary": row.get("summary"),
                    "will_revert": [i.get("kind") for i in reversed(inv)],
                    "next": "Nothing was undone. Ask the user; after a yes call again with confirm=true."}
+            if confirm:
+                out["next"] = ("Nothing was undone: confirm=true needs a fresh preview of this undo first. Show "
+                               "this one to the user; after a yes call again with confirm=true.")
             if deps:
                 out["blocked_by"] = [d.get("id") for d in deps]
                 out["next"] = ("Nothing was undone and confirm=true will refuse too: later proposals build on "
