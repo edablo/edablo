@@ -779,7 +779,7 @@ def _avatar_type(data: bytes) -> str:
     import io
     from PIL import Image
     try:
-        with Image.open(io.BytesIO(data)) as im:
+        with Image.open(io.BytesIO(data), formats=tuple(_AVATAR_FORMATS)) as im:   # T2695: no other decoder
             fmt = im.format
             im.verify()
     # silent-ok: anything Pillow cannot read is "not a picture" -- the caller answers 400

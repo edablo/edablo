@@ -84,12 +84,13 @@ def _picture_ok(uri):
     """A data: picture Chromium can decode without unpacking gigabytes."""
     import base64
     import io
-    from .image_limits import MAX_DECODE_PIXELS
+    from .image_limits import MAX_DECODE_PIXELS, decode_formats
     if len(uri) > MAX_IMG_CHARS:
         return False
     try:
         from PIL import Image
-        with Image.open(io.BytesIO(base64.b64decode(uri.split(',', 1)[1]))) as im:      # reads the header only
+        data = base64.b64decode(uri.split(',', 1)[1])
+        with Image.open(io.BytesIO(data), formats=decode_formats(data)) as im:      # reads the header only
             return im.width * im.height <= MAX_DECODE_PIXELS
     except (ValueError, OSError, SyntaxError, Image.DecompressionBombError):
         return False

@@ -31,7 +31,7 @@ from . import ai_chat_files, ai_file_ops
 from . import ai_data_tools as dt
 from .ai_tool_base import ToolError
 from .anthropic_client import ToolBlocks
-from .image_limits import MAX_DECODE_PIXELS
+from .image_limits import MAX_DECODE_PIXELS, decode_formats
 
 TOOL_NAME = "edablo_file"
 MAX_FILES = 3
@@ -194,7 +194,7 @@ def _picture(data):
     """(blocks, about), or None when it is no picture we read."""
     from PIL import Image, ImageOps
     try:
-        im = Image.open(io.BytesIO(data))
+        im = Image.open(io.BytesIO(data), formats=decode_formats(data))
         if im.format not in _PICTURES:
             return None
         w, h = im.size

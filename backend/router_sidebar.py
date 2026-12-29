@@ -330,8 +330,9 @@ def _require_real_image(data: bytes, ext: str):
         return
     import io
     from PIL import Image
+    from .image_limits import decode_formats
     try:
-        with Image.open(io.BytesIO(data)) as im:
+        with Image.open(io.BytesIO(data), formats=decode_formats(data)) as im:
             im.verify()
     except Exception:
         raise HTTPException(400, "Logo is not a valid image")

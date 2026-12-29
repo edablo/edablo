@@ -22,3 +22,16 @@
 import os
 
 MAX_DECODE_PIXELS = int(os.environ.get("THUMB_MAX_DECODE_PIXELS", str(40_000_000)))
+
+# T2695: the decoders a stored or uploaded file may reach. Without a list Pillow tries all of
+# them, and some unpack the picture already while opening it, before any size is asked.
+_FORMATS = ("PNG", "JPEG", "GIF", "WEBP", "BMP", "TIFF", "AVIF")
+_ICON_BYTES = 64 * 1024      # an icon this small cannot unpack to much
+
+
+def decode_formats(data):
+    """The `formats=` argument of Image.open for these bytes."""
+    from PIL import Image
+    Image.init()
+    wanted = _FORMATS + (("ICO",) if len(data) <= _ICON_BYTES else ())
+    return tuple(f for f in wanted if f in Image.OPEN)

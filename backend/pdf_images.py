@@ -13,7 +13,7 @@ import os
 import re
 import contextvars as _cv
 
-from .image_limits import MAX_DECODE_PIXELS
+from .image_limits import MAX_DECODE_PIXELS, decode_formats
 from .pdf_limits import doc_note, reset_doc_notes   # T2493
 from .baserow_client import br_host_headers   # T1347
 from .observability.swallow import swallowed
@@ -118,7 +118,7 @@ def _shrink_image(data, mime, box=128):
     import io
     from PIL import Image
     try:
-        im = Image.open(io.BytesIO(data))
+        im = Image.open(io.BytesIO(data), formats=decode_formats(data))
         # T1340: Image.open is lazy -- thumbnail() is what decodes, and the only
         # ceiling here used to be Pillow's own bomb guard at 2x MAX_IMAGE_PIXELS
         # (~178 Mpx), so a 150-Mpx PNG in an attachment field decoded to roughly
@@ -152,6 +152,9 @@ def _shrink_image(data, mime, box=128):
         # (an OSError), a ValueError, or the bomb guard. A NameError/TypeError in
         # THIS code must not be laundered into "original bytes" -- that shape hid
         # T1297 for three weeks.
+        if data[:4] == b'\x00\x00\x01\x00':     # T2695: a big icon is not handed on either
+            doc_note('A picture is not printed — it has too many pixels')
+            return b'', mime
         return data, _image_mime(mime)
 
 def _inline_image(val, box=128):
