@@ -79,6 +79,8 @@ The menu shows the group **Workspace** like this:
 | Add, edit, duplicate, delete, import, export, link | Widget setup | Publishing | No button, and the action is refused |
 | A button | [Button editor](../designer/buttons.md) | Publishing | No button, and pressing it is refused |
 
+Adding, duplicating, importing and deleting work through a widget only where the action is switched on in that widget, and only for the roles chosen there. When it is switched off, nobody can do it there, except the owner and a designer. The server checks this at every request, not only the page. People can always undo what they have just added, unless the widget lists roles for **Delete** and theirs is not one of them.
+
 Rules that work at once need no publishing. Rules that belong to pages are part of the draft. They work for users after you publish: see [Publishing](../designer/publishing.md).
 
 ### Close a whole table

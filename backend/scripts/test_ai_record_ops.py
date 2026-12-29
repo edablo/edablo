@@ -57,7 +57,7 @@ def table(current, t):
     return 10, "Parts"
 
 
-def gate(current, pid, wid, ops, recordTableId=None, table_id=None):
+def gate(current, pid, wid, ops, recordTableId=None, table_id=None, own_new=None):
     ASKED.append((pid, wid, tuple(ops), table_id))
     if pid == "__raw":
         if wid != "__raw" or current.get("role") != "owner":
@@ -172,7 +172,7 @@ real_menu, dt.menu_pages_for_table = dt.menu_pages_for_table, lambda current, ti
 real_gate = baserow_rows_common._require_widget_op
 
 
-def only_w2_deletes(current, pid, wid, ops, recordTableId=None, table_id=None):
+def only_w2_deletes(current, pid, wid, ops, recordTableId=None, table_id=None, own_new=None):
     if ops == ro.DELETE_OPS and wid == "w1":
         raise HTTPException(403, "no")
 

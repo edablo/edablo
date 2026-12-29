@@ -37,7 +37,7 @@ def undo_allowed(current, tid, place):
     from .tenant_context import require_table_for_row_delete
     try:
         require_table_for_row_delete(tid, current["tenant_id"])
-        _require_widget_op(current, place[0], place[1], ops=DELETE_OPS, table_id=tid)
+        _require_widget_op(current, place[0], place[1], ops=DELETE_OPS, table_id=tid, own_new=True)   # T2706: a record just added may be taken back
     except HTTPException as e:
         if e.status_code >= 500:
             raise

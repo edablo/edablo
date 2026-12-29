@@ -14,6 +14,7 @@ import threading
 
 from fastapi import APIRouter, Body, Depends, HTTPException, Query
 from fastapi.responses import JSONResponse
+from .file_cell_guard import copy_cell_files
 
 from .public_errors import bulk_error_text, public_text   # T2513
 from .deps import get_current_user
@@ -23,7 +24,7 @@ from .permissions import (resolve_op_context as _perm_resolve_op_context,      #
 # T1367: is_widget_accessible is no longer imported here -- the nine copies of the
 # gate became _require_widget_access in baserow_rows_common, which imports it.
 from .baserow_client import BASEROW_TOKEN, _br_internal_url, _br_read, _br_as_user, _pg, br_host_headers   # T1486
-from .baserow_rows_common import (_reject_hidden_write, _strip_blocked_row, _field_title_to_col, _require_widget_op,   # T1102: op gates on writes
+from .baserow_rows_common import (_reject_hidden_write, _strip_blocked_row, _field_title_to_col, _require_widget_op, _require_offered,   # T2706; T1102: op gates on writes
                                   READONLY_UIDT, _require_widget_access, _schema_maps, _require_rows_in_scope, _link_ids,   # T1367 + T1757; T1846
                                   _require_write_table, _require_table_reach,   # T2371: the TABLE boundary on the write side
                                   _bulk_failure_status)   # T1292; moved there in T2315 (file-size cap)
@@ -397,7 +398,7 @@ def _copy_baserow_file(f):
         return None
 
 
-def _dup_payload(row_data, schema):
+def _dup_payload(row_data, schema, current=None):
     """Build a create payload from a source row (REST user_field_names shape):
     copy every writable field, converting relation/select values to their create
     representation; skip read-only fields. File fields are PHYSICALLY copied
@@ -416,10 +417,8 @@ def _dup_payload(row_data, schema):
             # files (new storage names) -- a shared reference would let editing
             # one row's file mutate the source. Best-effort per file; files that
             # fail to copy are omitted rather than aborting the duplication.
-            if isinstance(val, list):
-                copied = [c for c in (_copy_baserow_file(x) for x in val if isinstance(x, dict)) if c]
-                if copied:
-                    payload[fname] = copied
+            if isinstance(val, list) and (copied := copy_cell_files(val, current, _copy_baserow_file)):   # T2704
+                payload[fname] = copied
             continue
         if uidt == "link_row":
             val = _link_ids(val)   # T1846
@@ -449,7 +448,7 @@ def duplicate_table_row(
     fields_res = _br_read(f"/api/database/fields/table/{tid}/")
     schema = {f["name"]: f["type"] for f in (fields_res or [])}
     row_data = rules.strip(_br_read(f"/api/database/rows/table/{tid}/{row_id}/?user_field_names=true"), fields_res)
-    payload = LinkCheck(current, tid).keep_visible(_dup_payload(row_data, schema))   # T2673
+    payload = LinkCheck(current, tid).keep_visible(_dup_payload(row_data, schema, current))   # T2673
     _verr = validate_write(tid, payload, current["tenant_id"], roles=_perm_gate_roles(current), current=current)   # T1756: a duplicate CREATES, so it meets the entry rule -- the copy does not inherit the source row's right to that stage
     if _verr:
         raise HTTPException(status_code=422, detail=_verr)
@@ -521,7 +520,7 @@ def delete_table_row(
     require_table_for_row_delete(tid, current["tenant_id"])   # T723 S0
     _require_table_reach(current, tid)   # T2371: no way to this table for the role -> 403, before the row is addressed
     _require_widget_access(current, pageId, widgetId)
-    _require_widget_op(current, pageId, widgetId, recordTableId=recordTableId, table_id=tid, ops=[('allowDelete', None)])   # T1102; T2147: a section header grants only what its own button does, on this table
+    _require_widget_op(current, pageId, widgetId, recordTableId=recordTableId, table_id=tid, ops=[('allowDelete', None)], own_new=[row_id])   # T1102; T2147: a section header grants only what its own button does, on this table
     _require_rows_in_scope(current, tid, [row_id])   # T1757: DELETE has no payload, so validate_write never saw it
     # Perf (step 1, 2026-07-09): the pre-delete audit snapshot used to be a
     # Baserow REST read (_br_read, ~3s full-row recompute on a heavy row).
@@ -678,11 +677,11 @@ def bulk_delete_table_rows(
     require_table_for_row_delete(tid, current["tenant_id"])   # T723 S0
     _require_table_reach(current, tid)   # T2371: no way to this table for the role -> 403, before the row is addressed
     _require_widget_access(current, pageId, widgetId)
-    _require_widget_op(current, pageId, widgetId, recordTableId=recordTableId, table_id=tid, ops=[('allowDelete', None)])   # T1102; T2147: a section header grants only what its own button does, on this table
     try:
         ids = [int(i) for i in (body.get("ids") or [])]
     except (TypeError, ValueError):
         raise HTTPException(status_code=422, detail="ids must be integers")
+    _require_widget_op(current, pageId, widgetId, recordTableId=recordTableId, table_id=tid, ops=[('allowDelete', None)], own_new=ids)   # T1102; T2147: a section header grants only what its own button does, on this table
     _bulk_guard(current, body, len(ids))   # T2315, T2402
     if not ids:
         return JSONResponse({"deleted": 0, "errors": []})
@@ -931,6 +930,7 @@ def bulk_create_table_rows(
     if (_kind == 'widget' and not _perm_widget_op_allowed(current, _w, 'allowImport')) \
             or (_kind == 'record' and not _perm_record_op_allowed(current, _w, 'allowImport')):   # T1243: 'record' = one widget per layout, ANY denial denies; T2455: a section header never grants Import
         raise HTTPException(status_code=403, detail="Your role is not allowed to import into this view")
+    _require_offered(current, pageId, widgetId, _w, tid, [('allowImport', None)], recordTableId)   # T2706; no widget named = asked below
     if (_kind is None or _is_token(current)) and not _bulk_create_open(current, tid, upsert=bool(body.get("keyFieldId"))):
         # T2402 p3: no widget named means no allowImport switch to read. Fail
         # closed: only a caller no widget switch binds (owner, designer), or a
@@ -1225,7 +1225,7 @@ def _run_bulk_duplicate(tid, ids, current, pageId=None, widgetId=None,
             for rid in ids[start:start + _BR_BATCH_MAX]:
                 try:
                     row = _br_read(f"/api/database/rows/table/{tid}/{rid}/?user_field_names=true")
-                    payload = links.keep_visible(_dup_payload(rules.strip(row, fields_res), schema))   # T2512
+                    payload = links.keep_visible(_dup_payload(rules.strip(row, fields_res), schema, current))   # T2512
                     verr = validate_write(tid, payload, current["tenant_id"], roles=_perm_gate_roles(current), current=current)   # T1756
                     if verr:
                         errors.append({"id": rid, "error": _copy_refusal(verr), "status": 422}); continue   # T2516

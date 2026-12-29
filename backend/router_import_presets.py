@@ -41,7 +41,7 @@ from .permissions import (can_design, blocked_cols_for_request, edit_blocked_col
                           hidden_cols_for_request, record_op_allowed, refuse_unreadable,
                           resolve_op_context, widget_op_allowed)
 from .bulk_guard import bulk_guard as _bulk_guard, bulk_create_open as _bulk_create_open   # T2455
-from .baserow_rows_common import _reject_hidden_write, _require_widget_access, _require_write_table   # T2433
+from .baserow_rows_common import _reject_hidden_write, _require_offered, _require_widget_access, _require_write_table   # T2433
 from . import import_match as _imp
 from .tenant_paths import import_presets_dir
 from .pg import pg_connect
@@ -363,6 +363,7 @@ def match_rows(table_id: int, body: dict, pageId: str = None, widgetId: str = No
     if (kind == "widget" and not widget_op_allowed(_user, w, "allowImport")) \
             or (kind == "record" and not record_op_allowed(_user, w, "allowImport")):   # T2455: a section header never grants Import
         raise HTTPException(403, "Your role is not allowed to import into this view")
+    _require_offered(_user, pageId, widgetId, w, tid, [("allowImport", None)], recordTableId)   # T2706; no widget named = asked below
     if kind is None and not _bulk_create_open(_user, tid, upsert=True):
         # T2455 (R2-35): bulk-create's own rule (T2402 p3) was missing here -- with no
         # widget named there is no Import switch to read, and this route answered

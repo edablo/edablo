@@ -109,7 +109,26 @@ def _op_allowed(current, w, ops, table_id=None, recordTableId=None):
                                    table_id=table_id, record_table_id=recordTableId)
 
 
-def _require_widget_op(current, pageId, widgetId, ops, recordTableId=None, table_id=None):
+def _require_offered(current, pageId, widgetId, widgets, table_id, ops, recordTableId=None, own_new=None):
+    """T2706: 403 when the action is not switched on in the widget (op_reach.offered).
+    `own_new` = the records to delete; those the person has just added may be taken back.
+    A designer who previews a role is judged by the draft, too: that is what they see."""
+    from . import op_reach
+    if widgets is None:      # no widget named: the caller has its own rule for that
+        return
+    if op_reach.offered(current, widgets if isinstance(widgets, list) else [widgets], table_id, ops, recordTableId):
+        return
+    from .permissions import can_design
+    if can_design(current):
+        _kind, ws = _perm_resolve_op_context(current, pageId, widgetId, draft=True, record_table_id=recordTableId)
+        if op_reach.offered(current, ws if isinstance(ws, list) else [ws], table_id, ops, recordTableId):
+            return
+    if own_new is True or (own_new and op_reach.own_new_rows(current, table_id, own_new)):
+        return
+    raise HTTPException(status_code=403, detail="This action is not switched on here")
+
+
+def _require_widget_op(current, pageId, widgetId, ops, recordTableId=None, table_id=None, own_new=None):
     """`table_id` = the table this request WRITES, and every caller passes it.
     T2444: the widget named must be ABOUT that table (widget_context.bound) --
     "may delete in the Tasks list" is not "may delete an invoice". An owner, or a
@@ -142,6 +161,8 @@ def _require_widget_op(current, pageId, widgetId, ops, recordTableId=None, table
                                     detail="Your role may not do this on this widget")
             _require_bound(current, rw, table_id, ops, recordTableId, widgetId)
             _require_token_op(current, table_id, ops, rw, recordTableId)
+        if not any(isinstance(rw, dict) and rw.get('_section_header') for rw in (w or [])):   # a header was judged by its buttons
+            _require_offered(current, pageId, widgetId, w or [], table_id, ops, recordTableId, own_new)
         return
     # T1269 (decyzja opiekuna projektu 2026-08-30): an anonymous request used to be waved
     # through here, which made every per-widget operation gate optional -- the
@@ -209,6 +230,7 @@ def _require_widget_op(current, pageId, widgetId, ops, recordTableId=None, table
         raise HTTPException(status_code=403, detail="Your role may not do this on this widget")
     _require_bound(current, w, table_id, ops, recordTableId)
     _require_token_op(current, table_id, ops, w, recordTableId)
+    _require_offered(current, pageId, widgetId, [w], table_id, ops, recordTableId, own_new)
 
 
 def _require_bound(current, w, table_id, ops, recordTableId=None, recordWidgetId=None):

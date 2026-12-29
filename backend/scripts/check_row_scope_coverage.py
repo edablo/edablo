@@ -223,6 +223,10 @@ REGISTER = {
     "backend/router_trash_api.py":
         "checks that a row is not alive before the owner's re-insert (T2577); the "
         "list and the restore run through deleted_rows.py, which is SCOPED.",
+    "backend/op_reach.py":
+        "T2706: own_new_rows COUNTS the caller's own 'create' entries for the row ids "
+        "of a delete and answers yes or no, never a value. Both delete routes put the "
+        "same ids through _require_rows_in_scope before they delete.",
     "backend/deleted_rows.py": None,   # T2629: rule() asks row_scope_where of the trashed row
     "backend/router_rawdata_convert.py":
         "Raw Data field conversion -- the builder surface (owner or the "

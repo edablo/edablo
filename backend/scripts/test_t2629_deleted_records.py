@@ -92,7 +92,7 @@ class Cur:
 print("1. the rule")
 STATE = {"may": True, "frag": (' AND ("field_1" = %s)', ["x"])}
 row_access._require_table_reach = lambda *a, **k: None
-op_reach.may_delete_rows = lambda current, tid: STATE["may"]
+op_reach.may_delete_rows = lambda current, tid, offered=True: STATE["may"] if offered else STATE.get("roles", STATE["may"])
 row_scope.row_scope_where = lambda cur, tid, current, field_rows=None: STATE["frag"]
 check("owner: every deleted record", D.rule(Cur(), OWNER, 7), ("true", [], "true", []))
 check("designer: the same", D.rule(Cur(), DESIGNER, 7), ("true", [], "true", []))
@@ -106,6 +106,11 @@ STATE["frag"] = ("", [])
 check("no row rule: their own deletes", D.rule(Cur(), WORKER, 7)[2], "true")
 STATE["may"] = False
 check("no Delete there any more -> 403", code(D.rule, Cur(), WORKER, 7)[0], 403)
+STATE["roles"] = True   # T2706: Delete is not switched on, but the roles do not close it
+own, own_p, *_ = D.rule(Cur(), WORKER, 7)
+check("T2706: only a record they added themselves (Redo of an add)", "c.action = 'create'" in own and "24 hours" in own
+      and own.count("%s") == len(own_p) == 6)
+del STATE["roles"]
 STATE["may"] = True
 
 

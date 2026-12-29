@@ -79,11 +79,11 @@ FORM = {"buttonId": "b", "label": "Add task", "action": {"kind": "form", "tableI
 put(os.path.join(TP.page_configs_dir(T, TP.NS_LIVE), "pg.json"), {"_v": 3, "views": [{"id": "tab1", "label": "V", "sections": [
     {"id": "s1", "header": {"title": "S"}, "body": {"layout": [
         grid("W_shut", TASKS, {"allowImportPerms": ONLY_OFFICE, "allowExportPerms": ONLY_OFFICE}),
-        grid("W_open", TASKS)]}}]}]})
+        grid("W_open", TASKS, {"allowExcelImport": True})]}}]}]})
 put(os.path.join(TP.record_layouts_dir(T, TP.NS_LIVE), "%d.json" % ORDERS),
     {"_v": 2, "tableId": ORDERS, "defaultLayoutId": "l", "layouts": [{"layoutId": "l", "name": "Card", "sections": [
         {"id": "sec_a", "header": {"title": "a", "buttons": [FORM]}, "body": {"grid": [], "widgets": {
-            "rw_tasks": linked(TASKS),
+            "rw_tasks": linked(TASKS, allowExcelImport=True),
             "rw_shut": linked(TASKS, allowImportPerms=ONLY_OFFICE, allowExportPerms=ONLY_OFFICE)}}}]}]})
 
 TR.nav_page_blocked = lambda cur, pid, unlinked_blocks=False: False

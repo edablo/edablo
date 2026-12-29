@@ -60,7 +60,8 @@ def rule(cur, current, table_id):
     from .row_access import _require_table_reach
     _require_table_reach(current, table_id)
     try:
-        may = op_reach.may_delete_rows(current, table_id)
+        offered = op_reach.may_delete_rows(current, table_id)
+        may = offered or op_reach.may_delete_rows(current, table_id, offered=False)
         frag, params = row_scope.row_scope_where(cur, table_id, current)
     except HTTPException:
         raise
@@ -75,6 +76,9 @@ def rule(cur, current, table_id):
            "FROM panel.audit_log d WHERE d.tenant_id = %s AND d.action = 'delete' "
            "AND d.table_id = %s AND d.row_id = t.id ORDER BY d.id DESC LIMIT 1), false)")
     own_params = [me, str(current["tenant_id"]), int(table_id)]
+    if not offered:   # T2706: no list offers Delete, so only what they added themselves (Redo of an add)
+        own = f"({own} AND {op_reach.OWN_NEW.format(row='t.id')})"
+        own_params += [str(current["tenant_id"]), int(table_id), me]
     if not frag:
         return own, own_params, "true", []
     # its own SELECT: the fragment is written for a query that knows only the table `t`

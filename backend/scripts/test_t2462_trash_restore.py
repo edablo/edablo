@@ -104,7 +104,7 @@ RA._require_rows_in_scope = scope_after
 RS.row_scope_where = lambda cur, tid, current, field_rows=None: (STATE["frag"], ["x"])
 try:
     from backend import op_reach as OR
-    OR.may_delete_rows = lambda current, tid: STATE["may_delete"]
+    OR.may_delete_rows = lambda current, tid, offered=True: STATE["may_delete"]
 except ImportError:
     pass
 BODY = {"table_id": 77, "row_id": 5}

@@ -115,7 +115,7 @@ def fake_access(current, pid, wid):
     GATES.append(("access", pid, wid))
 
 
-def fake_op(current, pid, wid, ops, recordTableId=None, table_id=None):
+def fake_op(current, pid, wid, ops, recordTableId=None, table_id=None, own_new=None):
     assert table_id, 'T2444: the assistant must say which table it writes'
     GATES.append(("op", pid, wid, tuple(ops)))
     if (pid, wid) not in ADD_OK:

@@ -25,6 +25,7 @@ from .permissions_common import gate_roles
 _OPS = [("allowDelete", None)]
 _ADD = frozenset(("allowAddRow", "allowCreateRecord", "allowAdd"))
 _TOKEN_OPS = _ADD | {"allowDelete", "allowBulkEdit", "allowImport"}   # linking has no such switch
+_SWITCHED = _ADD | {"allowDelete", "allowCopy", "allowImport"}        # T2706: also for a signed-in person
 
 
 def _page_widgets(current, ns):
@@ -73,7 +74,9 @@ def _card_widgets(current, ns):
                     yield host, {"_header": True, **sec["header"]}
 
 
-def may_delete_rows(current, table_id):
+def may_delete_rows(current, table_id, offered=True):
+    """Is Delete on table T open to this person anywhere? `offered=False` asks only the
+    roles: enough for a record they have just added themselves (T2706, own_new_rows)."""
     from .permissions import header_op_granted
     from .table_reach import unrestricted
     from .widget_context import bound
@@ -83,7 +86,8 @@ def may_delete_rows(current, table_id):
         if w.get("_header"):
             if header_op_granted(current, w, _OPS, table_id=table_id, record_table_id=host):
                 return True
-        elif widget_op_allowed(current, w, "allowDelete") and bound(current, w, table_id, _OPS, host):
+        elif widget_op_allowed(current, w, "allowDelete") and bound(current, w, table_id, _OPS, host) \
+                and (not offered or widget_offers(current, w, table_id, _OPS, host)):
             return True
     return False
 
@@ -96,21 +100,24 @@ def _places(current):
 
 
 def _view_configs(w):
-    """(settings, view id) of every view of a widget: a switch that is on in any view
+    """(settings, view id, kind) of every view of a widget: a switch that is on in any view
     is something the person can reach on screen."""
     cfg = w.get("config") if isinstance(w.get("config"), dict) else {}
     src = w if w.get("views") else (cfg.get("envelope") if isinstance(cfg.get("envelope"), dict) else {})
     views = [v for v in src.get("views") or [] if isinstance(v, dict)]
-    return [(v.get("typeConfig") if isinstance(v.get("typeConfig"), dict) else {}, v.get("viewId"))
-            for v in views] or [(cfg, None)]
+    return [(v.get("typeConfig") if isinstance(v.get("typeConfig"), dict) else {}, v.get("viewId"), v.get("type"))
+            for v in views] or [(cfg, None, w.get("type"))]
 
 
-def _switched_on(w, cfg, op):
+def _switched_on(kind, cfg, op):
     """Is `op` ON in these settings? The defaults are the renderers' own."""
     from .add_targets import resolve_add_actions
-    kind = w.get("type")
     if kind == "timer" and (op == "allowDelete" or op in _ADD):
         return True                      # a timer adds and removes entries; it has no switch for it
+    if kind == "wizard" and op in _ADD:
+        return True                      # a wizard IS a form that adds a record
+    if kind == "scheduler" and op == "allowImport":
+        return cfg.get("allowDragEdit") is not False    # "Copy week" adds the blocks in one request
     if kind == "scanner" and op in _ADD:
         return cfg.get("allowAppend") is not False
     if op in _ADD:
@@ -139,9 +146,11 @@ def widget_offers(current, w, table_id, ops, host=None):
         return True
     if not shows:
         return False
-    for cfg, view_id in _view_configs(w):
+    for cfg, view_id, kind in _view_configs(w):
         for op, fallback in ops:
-            on = _switched_on(w, cfg, op)
+            on = _switched_on(kind, cfg, op)
+            if kind == "scheduler" and op == "allowImport":            # its roles are those of dragging
+                op = "allowDragEdit"
             # fill and paste in a table are bulk edits too, behind the same roles
             if op == "allowBulkEdit" and not on:
                 on = cfg.get("allowFillHandle") is True and widget_op_allowed(
@@ -149,6 +158,42 @@ def widget_offers(current, w, table_id, ops, host=None):
             if on and widget_op_allowed(current, w, op, fallback, view_id):
                 return True
     return False
+
+
+def offered(current, widgets, table_id, ops, host=None):
+    """T2706: is one of `ops` switched ON for this person in one of `widgets`? The page
+    shows the button by the same switch, so a request can do what the page offers and no
+    more. Asked AFTER the roles (_require_widget_op), it only narrows. Owner, and a designer
+    as themselves, are not bound; an operation without a switch is not asked about.
+    A list of widgets = one block in several card layouts: the person sees one of them."""
+    from .table_reach import unrestricted
+    if not any(op in _SWITCHED for op, _fb in ops) or unrestricted(current):
+        return True
+    return any(widget_offers(current, w, table_id, ops, host) for w in widgets if isinstance(w, dict))
+
+
+OWN_NEW = ("EXISTS (SELECT 1 FROM panel.audit_log c WHERE c.tenant_id = %s AND c.action = 'create' "
+           "AND c.table_id = %s AND c.row_id = {row} AND lower(c.actor) = %s "
+           "AND c.ts > now() - interval '24 hours')")
+
+
+def own_new_rows(current, table_id, row_ids):
+    """Did this person add ALL these records in the last 24 hours? Then they may take them
+    back (Undo of an add, a copy, an import) through a list that offers no Delete, while
+    the roles do not close Delete to them. The history says who; no history = no."""
+    from .audit import _actor
+    from .pg import pg_connect
+    me, ids = (_actor(current) or "").strip().lower(), sorted({int(i) for i in row_ids or []})   # int-ok: checked by the routes
+    if not me or not ids:
+        return False
+    conn = pg_connect()
+    try:
+        with conn.cursor() as cur:
+            cur.execute("SELECT count(*) FROM unnest(%s::bigint[]) AS r(id) WHERE " + OWN_NEW.format(row="r.id"),
+                        (ids, str(current["tenant_id"]), int(table_id), me))   # int-ok: the route's own table id
+            return cur.fetchone()[0] == len(ids)
+    finally:
+        conn.close()
 
 
 def token_bound(current, ops):

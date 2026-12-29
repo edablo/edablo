@@ -866,7 +866,7 @@ NO_DEL = {"allowDeletePerms": {"visibleTo": ["role9"]}}
 
 def del_widget(wid, tid, closed):
     w = widget(wid, tid)
-    w["views"][0]["typeConfig"] = dict(NO_DEL) if closed else {}
+    w["views"][0]["typeConfig"] = {"allowDelete": True, **(NO_DEL if closed else {})}
     return w
 
 
@@ -881,7 +881,12 @@ check("every list of the table refuses Delete to the role -> no", OR.may_delete_
 check("...a list on a page shut to the role does not count (same table)", OR.may_delete_rows(ROLE5, 700) is False)
 check("one list still offers it -> yes", OR.may_delete_rows(ROLE5, 701) is True)
 check("a table on no list and no card -> no", OR.may_delete_rows(ROLE5, 703) is False)
-card(703, [({}, [linked("cl_702", 301, 702)])])
+off = linked("cl_702", 301, 702)
+card(703, [({}, [off])])
+check("T2706: the linked list has no Delete switched on -> no", OR.may_delete_rows(ROLE5, 702) is False)
+check("T2706: ...but the roles do not close it (Redo of an own add asks that)", OR.may_delete_rows(ROLE5, 702, offered=False) is True)
+off["config"]["envelope"]["views"][0]["typeConfig"] = {"allowDelete": True}
+card(703, [({}, [off])])
 check("the linked list of a record card offers it -> yes", OR.may_delete_rows(ROLE5, 702) is True)
 check("owner -> yes; a personal token names no widget -> yes",
       OR.may_delete_rows(OWNER, 700) and OR.may_delete_rows(dict(ROLE5, session={"login": "a", "pat": "x"}), 700))

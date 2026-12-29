@@ -75,7 +75,7 @@ def put_page(pid, cfg, ns=TP.NS_LIVE):
 
 def linked(tid, **perms):
     return {"type": "linked", "config": {"fieldId": "field_7", **perms, "envelope": {
-        "_v": 2, "shared": {"tableId": str(tid)}, "views": [{"viewId": "v", "type": "table", "typeConfig": {}}],
+        "_v": 2, "shared": {"tableId": str(tid)}, "views": [{"viewId": "v", "type": "table", "typeConfig": {"allowDelete": True}}],
         "viewAccess": {"defaultViewId": "v"}}}}
 
 

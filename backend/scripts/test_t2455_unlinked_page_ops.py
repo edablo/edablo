@@ -78,12 +78,12 @@ def put_page(pid, cfg):
 put(os.path.join(TP.sidebar_config_dir(T, TP.NS_LIVE), "full_config.json"),
     {"sections": [{"id": "a", "label": "A", "subs": [{"id": "pg_menu", "label": "Tasks", "url": "/panel/pg_menu"}]}]})
 # the page the role really has: Delete and Export shut, one column hidden
-put_page("pg_menu", page(grid("W_menu", {"allowDeletePerms": NOBODY, "allowExportPerms": NOBODY},
+put_page("pg_menu", page(grid("W_menu", {"allowDelete": True, "allowDeletePerms": NOBODY, "allowExportPerms": NOBODY},
                               columnPerms={"field_5": {"visibleTo": ["role9"]}})))
 # left behind in live/page_configs, linked from nowhere, nothing narrowed
-put_page("pg_off", page(grid("W_off")))
+put_page("pg_off", page(grid("W_off", {"allowDelete": True})))
 # an unlinked page that names its own readers (T2426 p.1): it speaks for them
-put_page("pg_own", page(grid("W_own"), view={"visibleTo": ["role1"]}))
+put_page("pg_own", page(grid("W_own", {"allowDelete": True}), view={"visibleTo": ["role1"]}))
 
 TR.hidden_for = lambda cur: set()
 TR.reachable_tables = lambda cur: None if TR.unrestricted(cur) else {TASKS}
