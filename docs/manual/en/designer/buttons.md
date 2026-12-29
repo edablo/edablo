@@ -38,9 +38,26 @@ In the list, drag the handle to change the order and click a row to open it. The
 | **Ask for confirmation** | Opens a question before the action runs. | Off; on for Delete record |
 | **Confirmation message** | The text of the question. | "Are you sure?" |
 
-About **Show when**: the condition tidies the screen. It does not protect the action. In Designer every button is visible, so that you can edit it. If the condition cannot be checked because its field is gone, the button is shown.
+About **Show when**: for **Set field values**, **Create record (form)** and **Delete record** the server checks the condition again when the button is pressed. For **Open URL** and a webhook it only tidies the screen. In Designer every button is visible, so that you can edit it. If the condition cannot be checked because its field is gone, the button is shown.
 
 About the message: an empty line starts a new paragraph. Put `**` around words to make them bold. A bold first line becomes the title of the question.
+
+## Who may press may do all that the button does
+
+A button is a permission for one small action. Whoever sees it and may press it can do everything it does, also when a field is locked for their role. A button with chosen **Roles** works for these roles. A button for **All roles** works for everybody who sees it.
+
+Example: only Office may edit the field Status. You add the button **Picked** for the role Stores, which sets Status to Picked. Stores can now set Picked with the button, and nothing else: typing in Status is still refused.
+
+- This holds for **Set field values**, with its linked records, and for **Create record (form)**, for the fields on that form.
+- As soon as a button gives a role more than it has by hand, you read it under **Roles**, for example: *Everybody who sees the button "Picked" can change Status with it, although the field is locked for Stores.* It is only information: nothing has to be confirmed. If you build with Claude or another AI, its answer says the same sentence.
+- The person must see the record, and every linked record that the button changes.
+- Required fields, unique values and the allowed steps between stages still count. Only the question "may this role do it" is answered by the button.
+- The history of the record names the person and the button.
+- By hand, through the API and with a token the field stays locked.
+
+**One rule for every button.** It does not matter when the button was made. So look at **Roles** when a button writes a locked field: with **All roles**, everybody who sees the button can change the field with it. To narrow it, choose the roles and publish.
+
+On your own server, a command lists every published button that lets a role change a locked field: see [Buttons that open a locked field](../own-server.md#buttons-that-open-a-locked-field).
 
 ## Arrange the bar: dropdowns and groups
 
@@ -147,8 +164,8 @@ Writes prepared values into fields. One press can do what would take several cli
 | **The person who pressed it** | The login of the person. | Text |
 
 - Dates use the clock of the server. Weekends and holidays are not skipped.
-- People need the right to edit the fields. A button does not give them more rights.
-- One press is one step for **Ctrl+Z**.
+- People do not need the right to edit the fields: see [Who may press may do all that the button does](#who-may-press-may-do-all-that-the-button-does).
+- One press is one step for **Ctrl+Z**, for the person who pressed, within 24 hours. If somebody changed one of the records since, nothing is taken back and you read why.
 
 ### For selected rows of a table
 
@@ -166,7 +183,7 @@ On a record card the same press can change the records that this record links to
 2. Click **Add field** and choose the field and value for the linked record.
 3. Repeat for other links. The bin **Remove this link** takes one out.
 
-The person who presses needs the right to edit those records. The server checks every linked record first. If one is not allowed, nothing changes. **Ctrl+Z** takes back the whole press. At most 50 linked records per link. A [form](forms.md) has the same setting.
+The person who presses must see those records. The server checks every linked record first. If one is not allowed, nothing changes. **Ctrl+Z** takes back the whole press. At most 50 linked records per link. A [form](forms.md) has the same setting.
 
 ## Action: Delete record
 
@@ -178,6 +195,7 @@ A button is more than a picture on the screen. At every press the server reads t
 
 - The button still exists and is not hidden.
 - The person has one of its roles.
+- The person sees the record, and the condition of the button is true for it.
 - For **Set field values**: the fields still exist, and there are at most 200 rows.
 - For webhooks: the address is allowed.
 

@@ -40,6 +40,7 @@ import RowPickerPopover from '../RowPickerPopover';
 import UrlActionFields from './UrlActionFields';   // T1956
 import SetValuesFields from './SetValuesFields';   // T1528: the 'set field values' screen
 import AlsoSetFields from './AlsoSetFields';   // T2602
+import ButtonRightNote from './ButtonRightNote';   // T2700
 import { baseGroupLabels } from '../../utils/tableGroups';  // T38-S4: tag table options by base
 import { BUTTON_FILLS } from '../../utils/buttonColors';   // T1935: the same fills ActionButton draws
 
@@ -363,6 +364,7 @@ function ButtonEditor({ btn, onChange, meta }) {
           slot; the badge carries the count, the tooltip and the tri-state, so the
           block needs no strip under it and no caption restating the model. */}
       <F label="Roles" aux={<RolePicker title="Roles that see this button" value={{ visibleTo: btn.roles, ownerOnly: btn.ownerOnly }} onChange={setPerms} />} />
+      <ButtonRightNote btn={btn} tableId={meta?.tableId ?? null} />
 
       {/* T2001: the record condition sits next to the role gate -- the two are
           perpendicular (WHO may see it vs WHETHER this record calls for it) and

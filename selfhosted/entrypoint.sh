@@ -7,6 +7,7 @@
 #   edablo unused-files  how many stored files nothing uses, and their size; deletes nothing.
 #                        --clean-up removes those unused for a whole history period, after a
 #                        question; only in the service `clean-up` (docker-compose.yml)
+#   edablo button-rights  which buttons let a role change a field that is locked for it; reads only
 #   edablo admin-link    a fresh one-time set-password link for the owner
 #   edablo api-token <name> [e-mail]   a token for another program (n8n), shown once
 #   edablo reset-2fa <e-mail> [company]   remove one person's lost second step
@@ -140,6 +141,7 @@ case "${1:-serve}" in
   jobs)        jobs_loop ;;
   check)       exec python3 -m backend.bootstrap --check ;;
   unused-files) shift; exec python3 -m backend.unused_files "$@" ;;
+  button-rights) exec python3 -m backend.button_list --all ;;
   admin-link)  exec python3 -m backend.bootstrap --admin-link ;;
   api-token)   shift; exec python3 -m backend.bootstrap --api-token "$@" ;;
   reset-2fa)   shift; exec python3 -m backend.bootstrap --reset-2fa "$@" ;;

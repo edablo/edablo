@@ -140,6 +140,8 @@ def put_record_layouts(request: Request, table_id: str, body: dict, allowEmpty: 
             'storedCount': exc.stored_count,
             'hint': 'Resend with ?allowEmpty=1 if deleting them all is intended.',
         })
+    from . import button_notes               # T2700, as in router_pageconfig
+    gives = button_notes.told_or_none(button_notes.news(cfg, stored, tid), tenant_id)
     if unchanged(stored, cfg, '_rev'):
         skip_audit(request)       # T2448 p4: the same layouts saved again are not an act
     # T1025 S1: stamp LAST -- see router_recordform.
@@ -154,5 +156,5 @@ def put_record_layouts(request: Request, table_id: str, body: dict, allowEmpty: 
     # "removed 1 item" is the message nobody can act on.
     dropped = dropped_widgets(before, cfg)
     return JSONResponse({'ok': True, 'rev': cfg.get('_rev'), 'layouts': cfg.get('layouts', []),
-                         **({'dropped': dropped} if dropped else {}),
+                         **({'dropped': dropped} if dropped else {}), **({'rights': gives} if gives else {}),
                          CLICK_LAYOUT_KEY: cfg.get(CLICK_LAYOUT_KEY)})

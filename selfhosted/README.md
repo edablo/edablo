@@ -1056,6 +1056,7 @@ with one company). The switch is recorded in the database: setting
     sudo docker compose ps
     sudo docker compose logs --tail 100 panel baserow
     sudo docker compose exec panel edablo check     # state of the installation; changes nothing
+    sudo docker compose exec panel edablo button-rights   # buttons that let a role change a field locked for it; reads only
 
 - The panel restarts every minute: the last lines of `sudo docker compose logs panel` name the
   setting to fix.

@@ -15,10 +15,8 @@
 # the rest of the panel uses for page configs.
 
 import os
-import re
 import json
 import time
-import logging
 import threading
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import JSONResponse
@@ -39,6 +37,10 @@ from .tenant_paths import page_configs_dir, record_layouts_dir, NS_LIVE
 from .permissions import interface_namespace, can_design
 from .recordlayout_schema import normalize_record_layouts
 from .tenant_context import require_table_in_tenant
+from . import button_press   # T2700
+from .webhook_errors import (   # noqa: F401  moved there for the size cap (T2700); tests import them from here
+    _N8N_METHOD_MISMATCH, _N8N_TIMEOUT, _log_fire_and_forget, _upstream_message, _webhook_error_detail,
+    _webhook_failure_status, _webhook_transport_detail)
 
 
 def _page_path(page_id: str, tenant_id=None, namespace=NS_LIVE) -> str:
@@ -142,8 +144,6 @@ def _role_allowed(button: dict, current) -> bool:
     return button_role_allowed(button, current)
 
 
-# ── n8n webhook dispatch (slice 2) ────────────────────────
-_N8N_TIMEOUT = 25  # seconds
 
 
 def _allowed_hosts() -> set:
@@ -258,130 +258,6 @@ def _post_webhook(url, method, payload, headers, timeout):
     return _requests.post(url, json=payload, headers=headers, timeout=timeout, allow_redirects=False)
 
 
-log = logging.getLogger(__name__)
-
-# n8n's answer when the PATH exists but not under the method we used. Measured
-# against live n8n 2026-08-27 (T1193):
-#   {"code":404,"message":"This webhook is not registered for POST requests.
-#                          Did you mean to make a GET request?"}
-# It names the method that WOULD work, which is the whole answer to the bug --
-# so we parse it out and say it in our own words too, rather than hoping the
-# designer reads to the end of a quoted sentence.
-# The suggestion clause is OPTIONAL on purpose: the first half ("not registered
-# for POST requests") is what identifies the case, the second ("Did you mean to
-# make a GET request?") is what lets us name the cure. n8n corroborates the
-# split structurally -- it omits the `hint` key for this 404 and sets one for
-# every other 404 -- but only the prose carries the method NAME, so the prose is
-# what we read, and we still recognise the case if the suggestion ever goes away.
-_N8N_METHOD_MISMATCH = re.compile(
-    r'not registered for\s+(?P<got>[A-Za-z]+)\s+requests?'
-    r'(?:.*?make\s+an?\s+(?P<want>[A-Za-z]+)\s+request)?',
-    re.IGNORECASE | re.DOTALL)
-
-_UPSTREAM_MAX = 400
-
-
-def _upstream_message(resp):
-    """What the upstream service ACTUALLY said, bounded. '' when it said nothing
-    quotable.
-
-    n8n replies to a failed webhook call with {"code","message","hint"}; the
-    hint is where "the workflow must be active" and "click Execute workflow"
-    live, so both fields are worth carrying.
-    """
-    try:
-        data = resp.json()
-    except ValueError:   # T1300: requests' JSONDecodeError is a ValueError; a non-JSON body is the only expected failure
-        return (getattr(resp, 'text', '') or '').strip()[:_UPSTREAM_MAX]
-    if isinstance(data, dict):
-        parts = [str(data[k]).strip() for k in ('message', 'hint') if data.get(k)]
-        if parts:
-            return ' '.join(parts)[:_UPSTREAM_MAX]
-    return (getattr(resp, 'text', '') or '').strip()[:_UPSTREAM_MAX]
-
-
-def _webhook_error_detail(resp, what='Webhook'):
-    """One line the designer can ACT on: our frame plus the service's own words.
-
-    T1193: three surfaces reported "returned 404" while n8n was answering, every
-    single time, with the sentence that solved it -- including which method to
-    use. A status code is not a diagnosis; never collapse an upstream error to
-    one. The method mismatch gets promoted to the front because it is both the
-    commonest cause and the one whose fix lives in OUR UI (the button's Method
-    field), not in n8n.
-    """
-    said = _upstream_message(resp)
-    m = _N8N_METHOD_MISMATCH.search(said)
-    if m:
-        got = m.group('got').upper()
-        want = (m.group('want') or '').upper()
-        cure = (f'Set the button\'s Method to {want}, or change the method on the n8n Webhook node.'
-                if want else
-                "Change the button's Method, or the method on the n8n Webhook node, so the two agree.")
-        registered = f' but n8n has this path registered for {want}' if want else ' but n8n has it registered for another method'
-        return f'{what} was sent as {got},{registered}. {cure} n8n said: {said}'
-    if said:
-        return f'{what} returned {resp.status_code}: {said}'
-    return f'{what} returned {resp.status_code}'
-
-
-def _webhook_transport_detail(exc, what='Webhook'):
-    """A call that never got an answer: say WHICH way it failed.
-
-    The three call sites used to carry byte-identical `f'...: {exc}'` lines, and
-    a bare requests exception often str()s to something like '' or a bare URL --
-    so a connect timeout, a TLS failure and a refused connection all reached the
-    designer looking the same. The class name is the one word that separates
-    them, and it costs nothing to keep.
-
-    T2494: a READ timeout is not a failed delivery. The workflow has the call and may
-    still finish, so "could not be delivered" invited a second press (and a second mail).
-    """
-    from requests.exceptions import ReadTimeout
-    if isinstance(exc, ReadTimeout):
-        return (f'{what} was sent, but no answer came within {_N8N_TIMEOUT} seconds. The workflow may still '
-                'finish: check the result before you press again.')
-    name = type(exc).__name__
-    text = str(exc).strip()
-    return f'{what} could not be delivered ({name}){": " + text if text else ""}'
-
-
-def _webhook_failure_status(resp) -> int:
-    """T1353: the status the PANEL answers when the user's webhook answered badly.
-
-    Same rule as T1292's _bulk_failure_status, one layer out: a proven upstream 4xx
-    is a refusal with a definite outcome, so it must not wear 502 -- which says "we
-    do not know whether it landed" and, for a webhook, reads to the designer as
-    "the panel broke" instead of "your n8n is not listening on that path". Upstream
-    5xx and every transport failure stay 502, because there the uncertainty is real.
-
-    409 rather than the upstream code, deliberately: this router's own 403 already
-    means "your role may not run this action" and its 404 means "button not found"
-    (useActions.js branches on both), so mirroring upstream would answer a question
-    the client did not ask. 409 is already this file's idiom for "your n8n setup is
-    wrong, and here is the cure" -- T1193 carved out exactly one such case (the test
-    listener that is not armed); this finishes the carve-out for the rest.
-
-    Measured: five GlitchTip issues on 2026-08-27 (webhook 404, method mismatch,
-    ConnectionError), every one of them a designer's configuration, all filed as
-    panel faults."""
-    try:
-        code = int(getattr(resp, 'status_code', 0) or 0)
-    except (TypeError, ValueError):
-        return 502
-    return 409 if 400 <= code < 500 else 502
-
-
-def _log_fire_and_forget(url, resp=None, exc=None):
-    """awaitResult=false means the USER is not told -- it never meant nobody is.
-    A 404 that reaches no one is how a button reports success while doing
-    nothing (T1193)."""
-    if exc is not None:
-        log.warning('fire-and-forget webhook %s failed: %s', url, exc)
-    elif resp is not None and resp.status_code >= 400:
-        log.warning('fire-and-forget webhook %s -> %s', url, _webhook_error_detail(resp))
-
-
 def _load_record_layout_button(table_id, layout_id, widget_id, button_id, tenant_id=None, namespace=None):
     """Resolve a button defined in a record-detail layout's `buttons` widget.
     Read from record_layouts/{tableId}.json ON THE SERVER (never trusted from the
@@ -449,12 +325,40 @@ def _load_record_layout_button(table_id, layout_id, widget_id, button_id, tenant
     return hits[0] if len(hits) == 1 else None
 
 
+@router.post('/api/actions/undo')
+def undo_press(body: dict, ctx=Depends(require_auth)):
+    """T2700: take back one press of a set-values button that the server wrote."""
+    from .button_press import undo
+    return JSONResponse(undo(ctx, body.get('pressId')))
+
+
+@router.post('/api/actions/rights')
+def button_gives(body: dict, ctx=Depends(require_auth)):
+    """T2700: for the editor, what the button being edited lets people do that they may
+    not do by hand. Reads settings only."""
+    if not can_design(ctx):
+        raise HTTPException(status_code=403, detail='Interface design requires the designer capability')
+    from .button_notes import told
+    from .tenant_ids import request_int
+    button, table = body.get('button'), body.get('tableId')
+    if not isinstance(button, dict) or not isinstance(button.get('action'), dict):
+        raise HTTPException(status_code=400, detail='button is required')
+    return JSONResponse({'rights': told([(request_int(table, 'tableId') if table else None, button)], ctx.get('tenant_id'))})
+
+
 @router.post('/api/actions/run')
 # T299b: all four handlers below flipped from `async def` to sync `def`
 # (threadpool). None of them awaited anything, so every blocking call --
 # _post_webhook / requests with _N8N_TIMEOUT, config reads, PG -- ran ON the
 # event loop; one slow webhook froze the whole server (the T299 bug class).
 def run_action(body: dict, ctx=Depends(require_auth)):
+    button, ns, page_id, widget_id = pressable_button(body, ctx)
+    return _dispatch(body, ctx, button, ns, page_id, widget_id)
+
+
+def pressable_button(body, ctx):
+    """(button, namespace, page id, block id): the SAVED button a request names, when this
+    person may press it where it stands. T2700: a form submit asks the same question."""
     button_id = body.get('buttonId')
     rl        = body.get('recordLayout')
     if not button_id:
@@ -507,7 +411,11 @@ def run_action(body: dict, ctx=Depends(require_auth)):
         require_record_block_open(ctx, rl.get('tableId'), widget_id, ns, 'Your role is not allowed to run this action')
     if not _role_allowed(button, ctx):
         raise HTTPException(status_code=403, detail='Your role is not allowed to run this action')
+    return button, ns, page_id, widget_id
 
+
+def _dispatch(body, ctx, button, ns, page_id, widget_id):
+    rl     = body.get('recordLayout')
     action = button.get('action') or {}
     kind   = action.get('kind')
 
@@ -544,7 +452,8 @@ def run_action(body: dict, ctx=Depends(require_auth)):
         table_id = action.get('tableId')
         if not table_id:
             raise HTTPException(status_code=400, detail='Form action has no tableId')
-        return JSONResponse({'ok': True, 'kind': 'form', 'tableId': str(table_id), 'formId': action.get('formId') or None})
+        return JSONResponse({'ok': True, 'kind': 'form', 'tableId': str(table_id), 'formId': action.get('formId') or None,
+                             'byButton': button_press.has_right(ctx, ns)})
 
     if kind == 'delete':
         # T775: a record-only kind. The target is THE record the button renders
@@ -603,8 +512,13 @@ def run_action(body: dict, ctx=Depends(require_auth)):
         values = action.get('values')
         if not isinstance(values, dict) or not values:
             raise HTTPException(status_code=400, detail='Set-values action has no values')
+        # T2700: "who may press it may do all it does": a published button is written by
+        # the server (button_press.py). A draft or a token is resolved here, as before.
+        by_button = button_press.has_right(ctx, ns)
         if not isinstance(rl, dict) and action.get('scope') == 'selected':
             # T2035: a table-widget button acting on the SELECTED rows.
+            if by_button:
+                return JSONResponse(button_press.press_selected(ctx, button, body.get('context')))
             from .action_selected import resolve_selected
             return JSONResponse(resolve_selected(values, body.get('context') or {}, ctx, page_id, widget_id))
         if not isinstance(rl, dict):
@@ -619,6 +533,8 @@ def run_action(body: dict, ctx=Depends(require_auth)):
             raise HTTPException(status_code=400, detail='Set-values action needs a rowId')
         if not table_id or row_id <= 0:
             raise HTTPException(status_code=400, detail='Set-values action needs a rowId')
+        if by_button:
+            return JSONResponse(button_press.press_record(ctx, button, rl, row_id))
         # The stored config keys values by FIELD ID, and the row PATCH wants field
         # TITLES (user_field_names). Resolving here, server-side, is the whole
         # reason the config does not simply store titles: a renamed field would

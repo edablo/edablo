@@ -151,6 +151,18 @@ It finds your installation, shows what changes and asks once. It makes a backup 
 
 **The button of your provider's page.** In the Docker page of your provider, or in Portainer, press **Redeploy** or **Update** with "pull the newest image" switched on. This way makes no backup and keeps your compose file as it is, so make a copy first: **Workspace → My copy**.
 
+## Buttons that open a locked field
+
+A button may do what the person cannot do by hand: see [Who may press may do all that the button does](designer/buttons.md#who-may-press-may-do-all-that-the-button-does). This command lists every published button that lets a role change a field that is locked for it. It only reads, and it shows no records.
+
+In the Docker page of your provider, open a terminal of the container **panel** and run:
+
+```
+edablo button-rights
+```
+
+Each line names the company, the page or card, the button, the roles with their locked fields, and what the button writes. *For all roles* means that nobody chose roles for the button. To narrow one: open the button in Designer, choose **Roles**, publish.
+
 ## Good to know
 
 - **Nothing goes through us.** Your data, your traffic and your certificate stay between you, your server and your visitors. edablo sends nothing to its makers.

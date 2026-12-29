@@ -19,6 +19,7 @@ from .pageconfig_schema import (          # T1767: envelope revision guard
 from .permissions import strip_hidden_columns_for_role as _perm_strip_cols, gate_roles as _perm_gate_roles, interface_namespace, can_design
 from .tenant_paths import page_configs_dir, NS_DRAFT, NS_LIVE, BUILTIN_PAGE_LABELS
 from .atomic_json import write_json_atomic, read_json_or_empty   # T1767: the stale-write guard reads the stored config
+from . import button_notes
 from .observability.swallow import swallow
 from .pg import PgError
 
@@ -342,12 +343,13 @@ def save_page_config(request: Request, page_id: str, body: dict, user=Depends(re
             # has.
             'current': stored,
         })
+    gives = button_notes.told_or_none(button_notes.news(body, stored), user.get('tenant_id'))   # T2700
     if unchanged(stored, body, REV_KEY):
         skip_audit(request)       # T2448 p4: an autosave of the same page is not an act
     body = stamp_page_rev(body, stored)
     _backup_prev(path, page_id, actor=(user.get('session') or {}).get('login'))  # rotational pre-write snapshot -> reversible saves
     write_json_atomic(path, body, ensure_ascii=False, indent=2)
-    return JSONResponse({'ok': True, '_rev': body.get(REV_KEY)})
+    return JSONResponse({'ok': True, '_rev': body.get(REV_KEY), **({'rights': gives} if gives else {})})
 
 
 @router.post('/api/page-config/{page_id}/duplicate')

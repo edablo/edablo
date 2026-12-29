@@ -26,6 +26,7 @@ _HOST = "only read by a job of our own servers that is not part of the package"
 _BUILD = "read while the interface is built, not by a running installation"
 _MULTI = "only read with EDABLO_MODE=multi"
 EXEMPT = {
+    "PGOPTIONS": "set by backend/button_list.py for itself: a read-only session",
     "EDABLO_TLS": "set by the one-file package (selfhosted/easy), where no .env is used",
     **dict.fromkeys(("EDABLO_SELF_HOSTED", "EDABLO_COMMIT", "PANEL_ENV", "PANEL_DIR", "PANEL_EDIT_DIR",
                      "PANEL_DATA_DIR", "SESSION_FILE", "THUMB_CACHE_DIR", "EDABLO_STATE_DIR", "EDABLO_COPIES_DIR",
