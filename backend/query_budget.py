@@ -6,12 +6,31 @@ table. TimeBudget(cur) gives all of them together SECONDS: arm() before a statem
 sets what is left as its statement_timeout (for this transaction only, so the pooled
 connection comes back as it was) and answers 503 when nothing is left."""
 import contextlib
+import sys
 import time
 
 from fastapi import HTTPException
+from psycopg2.errors import QueryCanceled
 
 SECONDS = 30.0      # ordinary totals take milliseconds
 TOO_SLOW = "This calculation takes too long. Narrow the filter and try again."
+
+
+@contextlib.contextmanager
+def answers_when_stopped():
+    """A statement the database stopped is the 503 above, not a 500. Also a decorator. An
+    `except Exception` inside must not keep it: see rollback_unless_stopped."""
+    try:
+        yield
+    except QueryCanceled:
+        raise HTTPException(status_code=503, detail=TOO_SLOW)
+
+
+def rollback_unless_stopped(conn):
+    """For an `except Exception` that goes on without the statement's result."""
+    if isinstance(sys.exc_info()[1], QueryCanceled):
+        raise HTTPException(status_code=503, detail=TOO_SLOW)
+    conn.rollback()
 
 
 class TimeBudget:
@@ -28,12 +47,9 @@ class TimeBudget:
     @contextlib.contextmanager
     def limit(self):
         """arm(), and a statement the database stopped answers the same 503."""
-        from psycopg2.errors import QueryCanceled
         self.arm()
-        try:
+        with answers_when_stopped():
             yield
-        except QueryCanceled:
-            raise HTTPException(status_code=503, detail=TOO_SLOW)
 
 
 def limited_cursor(conn, seconds=None):

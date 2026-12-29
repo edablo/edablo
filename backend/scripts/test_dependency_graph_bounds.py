@@ -151,7 +151,25 @@ def test_recovery_is_not_blocked_by_the_negative_cache():
     print("ok recovers once the negative window passes")
 
 
+def test_a_clear_between_two_reads_does_not_fail_the_request():
+    class Cleared(dict):   # forget_dependency_graph() runs right after the first key is read
+        def __getitem__(self, key):
+            value = dict.__getitem__(self, key)
+            self.update(at=0.0, edges=None, table_of=None, by_table=None)
+            return value
+
+    keep = P._DEP_CACHE
+    try:
+        for read in (P._dependency_graph, P._last_good_graph):
+            P._DEP_CACHE = Cleared(at=time.time(), edges={1: {2}}, table_of={1: 9}, by_table={9: [1]})
+            assert read() == ({1: {2}}, {1: 9}, {9: [1]}), "half of a cleared graph was handed out"
+    finally:
+        P._DEP_CACHE = keep
+    print("ok a clear between two reads hands out one whole graph")
+
+
 def main():
+    test_a_clear_between_two_reads_does_not_fail_the_request()
     test_cold_failure_refuses()
     test_the_field_gate_refuses_only_where_something_is_hidden()
     test_negative_cache_stops_the_retry()

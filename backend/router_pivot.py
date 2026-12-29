@@ -78,7 +78,7 @@ from .pg import pg_connect
 from .filters_sql import _build_where_from_br_filters
 from .filter_drops import panel_dropped   # T2301
 from .tenant_ids import row_ids   # T2430
-from .query_budget import limited_cursor
+from .query_budget import answers_when_stopped, limited_cursor, rollback_unless_stopped
 from .query_caps import fetch_capped, refuse_if_capped   # T2430
 from .row_scope import scoped_where, settle_me   # T1744, T2667
 from .filter_tree_shape import filter_text, object_part, object_list   # T2659
@@ -169,6 +169,7 @@ def pivot_aggregate(table_id: str, request: Request, body: dict = Body(...), cur
 _METRIC_TEXT = 200   # a metric's name, prefix or suffix
 
 
+@answers_when_stopped()
 def _pivot_aggregate(table_id: str, body: dict, current, loc):
     # T1101: the pivot MUST sort here -- it truncates the matrix right after
     # (_MAX_CELLS), so the browser never receives the rows that were cut and
@@ -352,7 +353,7 @@ def _pivot_aggregate(table_id: str, body: dict, current, loc):
         try:
             data_rows = fetch_capped(cur, sql, params, _MAX_GROUP_ROWS)   # T2430
         except Exception:
-            conn.rollback()
+            rollback_unless_stopped(conn)
             raise HTTPException(400, "pivot aggregation failed (check field types / agg / filters)")
         refuse_if_capped(data_rows, _MAX_GROUP_ROWS)   # T2430: after the handler, so its message is not replaced
         # grand totals: same aggregates, no GROUP BY -- correct avg/median.
@@ -363,7 +364,7 @@ def _pivot_aggregate(table_id: str, body: dict, current, loc):
             cur.execute(tsql, params)
             trow = cur.fetchone() or []
         except Exception:
-            conn.rollback()
+            rollback_unless_stopped(conn)
             trow = []
         totals = [_ser(v) for v in trow]
 
@@ -377,7 +378,7 @@ def _pivot_aggregate(table_id: str, body: dict, current, loc):
                 cur.execute(ssql, params)
                 sub_rows = cur.fetchall()
             except Exception:
-                conn.rollback()
+                rollback_unless_stopped(conn)
                 sub_rows = []
 
         # -- select-option labels for either dimension ------------------------

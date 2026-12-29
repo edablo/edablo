@@ -14,7 +14,7 @@ from .schema_lookup import field_catalog, link_meta, option_labels, SECRET_MODEL
 from . import sql_ident as _sid   # T1347
 from .permissions import is_widget_accessible as _perm_is_widget_accessible, blocked_cols_for_request as _perm_field_blocked, hidden_cols_for_request as _perm_hidden_cols
 from .pg import pg_connect
-from .query_budget import TimeBudget
+from .query_budget import QueryCanceled, TimeBudget, answers_when_stopped
 from .scoped_cache import ScopedTTLCache   # T2443
 from .tenant_context import require_table_in_tenant
 from .tenant_ids import MAX_SCOPE_ROWS, request_int, row_ids   # T2404
@@ -61,6 +61,7 @@ def _agg_ser(v):
     return v
 
 @router.post("/api/baserow/tables/{table_id}/aggregate", dependencies=[turn(HEAVY_READ)])
+@answers_when_stopped()
 def aggregate_table(table_id: str, body: dict = Body(...), current=Depends(get_current_user)):
     """Footer aggregations. Same WHERE as the grid (reuses _build_where_from_br_filters),
     keyed by fieldId (rename-safe). Body: {filters, aggregations:[{fieldId,aggType}], includeRowCount}."""
@@ -263,6 +264,8 @@ def aggregate_table(table_id: str, body: dict = Body(...), current=Depends(get_c
                     continue
                 cur.execute('SELECT ' + expr + ' FROM ' + base_from + ' ' + base_where, where_params)
                 results[raw_key] = {"type": at, "value": _agg_ser(cur.fetchone()[0])}
+            except QueryCanceled:
+                raise   # a stopped calculation is not an empty total
             except Exception:
                 try: conn.rollback()
                 except Exception: pass
