@@ -8,6 +8,7 @@
 #   with_docker CMD...      starts CMD (the script itself) again with sudo when this user may
 #                           not use Docker; does nothing when they may
 #   own FILE...             gives files made as root to the owner of this folder
+#   newer, image_id, from_image, free_kb, disk_of   small helpers of the two update scripts
 #   $D                      docker, as this person types it: "docker" or "sudo docker"
 #
 # What compose does and this does too:
@@ -115,3 +116,18 @@ own() {
   [ "$(id -u)" = 0 ] || return 0
   chown -hR "$(stat -c %u:%g .)" "$@" 2>/dev/null || true
 }
+
+# For update.sh and easy/update.sh.
+# newer A B: is version A newer than B? A suffix (-beta.1, @sha256:...) does not count.
+newer() {
+  _a=${1%%[-+@]*} _b=${2%%[-+@]*}
+  [ "$_a" != "$_b" ] && [ "$(printf '%s\n%s\n' "$_a" "$_b" | sort -V | tail -n 1)" = "$_a" ]
+}
+image_id() { docker image inspect --format '{{.Id}}' "$1" 2>/dev/null; }
+# from_image IMAGE PROGRAM ARGS...: one program out of an image, without a network.
+from_image() {
+  _i=$1 _p=$2; shift 2
+  docker run --rm --no-healthcheck --network none --entrypoint "$_p" "$_i" "$@"
+}
+free_kb() { df -Pk "$1" 2>/dev/null | awk 'NR==2 {print $4}'; }
+disk_of() { df -Pk "$1" 2>/dev/null | awk 'NR==2 {print $1}'; }

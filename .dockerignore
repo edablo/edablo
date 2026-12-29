@@ -42,8 +42,10 @@ docs/manual/en/images
 !selfhosted/cad/requirements.lock
 !selfhosted/db-setup.sh
 !selfhosted/docker-compose.yml
+!selfhosted/easy/carry.py
 !selfhosted/easy/docker-compose.yml
 !selfhosted/easy/traefik/docker-compose.yml
+!selfhosted/easy/update.sh
 !selfhosted/entrypoint.sh
 !selfhosted/env-read.sh
 !selfhosted/init-env.sh
@@ -52,6 +54,7 @@ docs/manual/en/images
 !selfhosted/requirements-pyicu.lock
 !selfhosted/restore.sh
 !selfhosted/routes.sh
+!selfhosted/update.sh
 !selfhosted/verify.sh
 
 # backend/scripts is developer tooling (gates, tests, deploy, demo seeds). The application

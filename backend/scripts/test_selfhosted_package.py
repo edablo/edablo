@@ -217,7 +217,8 @@ def main():
     ok("no default admin password", re.search(r"^EDABLO_ADMIN_PASSWORD=$", example, re.M) is not None)
 
     for p in ("selfhosted/docker-compose.yml", "selfhosted/.env.example", "selfhosted/Caddyfile",
-              "selfhosted/entrypoint.sh", "selfhosted/init-env.sh", "selfhosted/backup.sh", "selfhosted/restore.sh", "selfhosted/verify.sh", "selfhosted/env-read.sh",
+              "selfhosted/entrypoint.sh", "selfhosted/init-env.sh", "selfhosted/backup.sh", "selfhosted/restore.sh", "selfhosted/verify.sh", "selfhosted/env-read.sh", "selfhosted/update.sh",
+              "selfhosted/easy/update.sh", "selfhosted/easy/carry.py",
               "selfhosted/routes.sh",
               "selfhosted/README.md", "CHANGELOG.md"):
         ok(f"{p} names none of our machines", not OURS.search(read(p)))
@@ -281,7 +282,9 @@ def main():
     if image:
         again = [p for p in ("selfhosted/docker-compose.yml", "selfhosted/README.md", "backend/update_check.py",
                              "Dockerfile", "CHANGELOG.md", ".github/workflows/release-image.yml")
-                 if image.group(1).lower() in read(p).lower()]
+                 # T2711: the line that updates the one-file installation is pasted as it is, on a server
+                 # without any .env, so it names the image itself (test_selfhosted_easy_update.py).
+                 if image.group(1).lower() in re.sub(r"(?m)^ +\$\(command -v sudo\) sh -c .*$", "", read(p)).lower()]
         ok("...and only there, so a new name is one edit", not again, ", ".join(again))
     ok("compose refuses to start without FILE_TOKEN_KEY", "${FILE_TOKEN_KEY:?" in compose)
     # T2451: the panel is not a Postgres superuser.
