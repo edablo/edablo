@@ -17,6 +17,7 @@ import { apiPost } from '../api/client';
 import { getBrRecord, patchBrRecord } from '../api/baserow';   // T1528: setValues writes the ORDINARY way
 import { undoStore } from '../state/undoStore';
 import { writeLinked } from '../utils/alsoSet';   // T2602
+import { pressWritten, PRESS_TIMEOUT_MS } from '../utils/buttonPress';   // T2700
 import { showToast } from '../utils/toast';
 import { showActionResult } from '../utils/actionResult';   // T2328: result window
 import { isReadDraft } from '../state/interfaceView';
@@ -44,9 +45,8 @@ export default function useActions({ pageId, widgetId, recordLayout = null, pref
     pendingRef.current = buttonId;
     setPendingId(buttonId);
     try {
-      const res = await apiPost('/api/actions/run', recordLayout
-        ? { recordLayout, buttonId, context }
-        : { pageId, widgetId, buttonId, context, draft: isReadDraft() });
+      const named = recordLayout ? { recordLayout, buttonId, context } : { pageId, widgetId, buttonId, context };
+      const res = await apiPost('/api/actions/run', recordLayout ? named : { ...named, draft: isReadDraft() }, { timeoutMs: PRESS_TIMEOUT_MS });
       // Typed dispatch on the server response.
       // T2413: the address comes from the server (button config / a record) -- a
       // protocol check here is the first line, whatever the server validated.
@@ -92,7 +92,10 @@ export default function useActions({ pageId, widgetId, recordLayout = null, pref
             if (seed && Object.keys(seed).length) initialValues = seed;
           } catch { initialValues = null; }
         }
-        window.dispatchEvent(new CustomEvent('edablo:open-record-form', { detail: { tableId: res.tableId, formId: res.formId || null, parentCtx, pageId, widgetId: writeWidgetId, recordTableId, ...(initialValues ? { initialValues } : {}) } }));   // T1639: widget context; T1958: record context
+        window.dispatchEvent(new CustomEvent('edablo:open-record-form', { detail: {
+          tableId: res.tableId, formId: res.formId || null, parentCtx, pageId, widgetId: writeWidgetId, recordTableId,   // T1639: widget context; T1958: record context
+          button: res.byButton ? named : null,   // T2700
+          ...(initialValues ? { initialValues } : {}) } }));
       } else if (res && res.kind === 'delete' && res.tableId && res.rowId) {
         // T775: the server only RESOLVED the target (role gate + tableId read
         // from the record layout, never from the client). The write itself runs
@@ -106,7 +109,13 @@ export default function useActions({ pageId, widgetId, recordLayout = null, pref
         window.dispatchEvent(new CustomEvent('edablo:delete-record', { detail: {
           tableId: res.tableId, rowId: res.rowId, pageId, widgetId: writeWidgetId, recordTableId,   // T1958
         } }));
+      } else if (res && res.kind === 'setValues' && res.written) {
+        // T2700: who may press may do all the button does, so the server did it.
+        pressWritten(res, button.label || t('actions.defaultName'));
+        if (res.failed) { showToast(t('actions.partly')); return res; }
+        showToast(button.label ? t('actions.done', { name: button.label }) : t('actions.doneGeneric'), 'success');
       } else if (res && res.kind === 'setValues' && res.tableId && res.rowId && res.values) {
+        // The old way: a designer trying a draft.
         // T1528: the server RESOLVED the target and the values (both read from
         // the record layout on disk, never from this client) and gated the role
         // on the button. The write itself runs here through patchBrRecord -- the
