@@ -422,7 +422,7 @@ def get_table_data(
         if row_id is not None and rows:
             try:
                 from .section_rules import section_verdicts
-                _sec_rules = section_verdicts(tid, rows[0], field_rows, current.get("tenant_id"))
+                _sec_rules = section_verdicts(tid, rows[0], field_rows, current.get("tenant_id"), current)
             except Exception:
                 _sec_rules = None
         # E4 1b + E18-S3 + T2139: field-level strip and the "No access" link mask.

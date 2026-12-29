@@ -57,7 +57,8 @@ def _find_page_widget(page_cfg, widget_id):
 
 def _own_pdf_switch(w):
     """Did the designer switch on the PDF button of THIS widget, in any of its views?"""
-    sources = [v.get('typeConfig') for v in ((w or {}).get('views') or []) if isinstance(v, dict)] + [widget_config(w)]
+    sources = [v.get('typeConfig') for v in ((w or {}).get('views') or (((w or {}).get('config') or {}).get('envelope') or {}).get('views') or [])
+               if isinstance(v, dict)] + [widget_config(w)]
     pdfs = [s.get('pdf') for s in sources if isinstance(s, dict)]
     return any(isinstance(p, dict) and p.get('enabled') is True for p in pdfs)
 

@@ -107,6 +107,9 @@ def _pdf_export_allowed(current, w, w_state=None):
     from .permissions import can_access_widget, gate_roles
     from .pdf_render import _active_view, widget_config
 
+    env = ((w or {}).get('config') or {}).get('envelope')   # T2717: a linked widget on a record card
+    if isinstance(env, dict) and env.get('views') and not w.get('views'):
+        w = {**w, 'views': env['views'], 'activeViewId': env.get('activeViewId')}
     for src in ((_active_view(w, w_state if isinstance(w_state, dict) else None) or {}).get('typeConfig'), widget_config(w)):
         pdf = (src or {}).get('pdf') if isinstance(src, dict) else None
         if isinstance(pdf, dict):

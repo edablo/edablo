@@ -45,7 +45,21 @@ def _iter_sections(cfg):
                 yield sec
 
 
-def section_verdicts(table_id, row, field_rows, tenant_id):
+def _served_to(current):
+    """(layout namespaces, receives(item)) for the caller; a designer is served all."""
+    from .permissions import can_access_widget, can_design, gate_roles
+    if current is None or can_design(current):
+        return (NS_LIVE, NS_DRAFT), lambda item, button=False: True
+
+    def receives(item, button=False):
+        if not button:
+            return can_access_widget(gate_roles(current), item)
+        from .router_actions import _role_allowed
+        return _role_allowed(item, current)
+    return (NS_LIVE,), receives
+
+
+def section_verdicts(table_id, row, field_rows, tenant_id, current=None):
     """{sectionId: bool} for every RECORD-arm rule on this table's layouts.
 
     `row` must be the WHOLE row -- call before the field strip, which is the
@@ -85,7 +99,8 @@ def section_verdicts(table_id, row, field_rows, tenant_id):
         return acc
 
     from .form_visibility import eval_node, upgrade_visible_when
-    for ns in (NS_LIVE, NS_DRAFT):
+    namespaces, receives = _served_to(current)
+    for ns in namespaces:
         path = _layout_path(table_id, tenant_id, ns)
         if not os.path.exists(path):
             continue
@@ -103,6 +118,8 @@ def section_verdicts(table_id, row, field_rows, tenant_id):
             continue
         for sec in _iter_sections(cfg):
             hdr = sec.get("header") or {}
+            if not receives(hdr):
+                continue   # T2717: a section the role does not receive says nothing about the row
             hit = _verdict(hdr.get("visibleWhen"), by_col, value_of, _field_ids,
                            eval_node, upgrade_visible_when,
                            where=dict(table_id=table_id, section_id=sec.get("id"), namespace=ns))
@@ -117,6 +134,8 @@ def section_verdicts(table_id, row, field_rows, tenant_id):
             # the verdicts ride the existing `_sectionRules` envelope and a client
             # that does not know buttons simply ignores the extra keys.
             for btn in _iter_buttons(sec):
+                if not receives(btn, button=True):
+                    continue
                 hit = _verdict(btn.get("visibleWhen"), by_col, value_of, _field_ids,
                                eval_node, upgrade_visible_when,
                                where=dict(table_id=table_id, button_id=btn.get("buttonId"), namespace=ns))

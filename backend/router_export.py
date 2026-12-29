@@ -44,6 +44,7 @@ from .deps import get_current_user
 from .schema_lookup import field_catalog, select_options   # T1347
 from .checklist_value import checklist_text   # T701: Checklist cells export as lines with a box sign
 from .location_value import location_text   # T829 S4: Location cells export as their address
+from .turn_gates import EXPORT, turn   # T2718
 from .collation import sort_key as _label_key, locale_from_headers   # T1090/T1101: group keys order like the grid, in the reader's alphabet
 from .pg import pg_connect, PgError
 # T1485: chip saturation + the white mix live in ONE place; the local copy here
@@ -512,6 +513,21 @@ def _host_export_gate(current, body, page_id, table_id):
     return True
 
 
+def _export_off(w):
+    """Every view of the widget has Export switched off."""
+    cfg = (w or {}).get("config") or {}
+    env = cfg.get("envelope") or {}
+    base = (env.get("shared") or {}).get("allowExport", cfg.get("allowExport"))
+    views = [v for v in ((w or {}).get("views") or env.get("views") or []) if isinstance(v, dict)]
+    return all((v.get("typeConfig") or {}).get("allowExport", base) is False for v in views) if views else base is False
+
+
+def _require_export_on(current, widgets):
+    """T2717: the plain Export switch, for everybody but the owner and a designer."""
+    from .table_reach import unrestricted
+    if not unrestricted(current) and any(_export_off(w) for w in widgets or [] if isinstance(w, dict)):
+        raise HTTPException(status_code=403, detail="Export is switched off for this view")
+
 def _require_export_context(current, body, table_id):
     """Which widget does this export speak for, and does that widget let this role
     export THIS table? One gate for the table export and the pivot export (T2455:
@@ -538,6 +554,7 @@ def _require_export_context(current, body, table_id):
     if kind == 'widget':
         if not _perm_widget_op_allowed(current, _w, 'allowExport'):
             raise HTTPException(status_code=403, detail="Your role is not allowed to export this view")
+        _require_export_on(current, [_w])
         _require_export_table(current, _w, tid)   # T2444: the export switch of THIS table's widget, not a borrowed one
     elif kind == 'record':
         # T2411 p.2: 'record' was never asked. T2455 (R2-11): and when it was, a
@@ -545,6 +562,7 @@ def _require_export_context(current, body, table_id):
         # widget to the table exported or asked whether the role can open that card.
         if not _perm_record_op_allowed(current, _w, 'allowExport'):
             raise HTTPException(status_code=403, detail="Your role is not allowed to export this view")
+        _require_export_on(current, _w)
         _require_record_export_table(current, _w, tid, body.get("recordTableId"), widget_id)
     elif kind == 'scoped' and not widget_id:
         # T2411 p.2: scopeRowIds with no widget named reads no allowExport switch at
@@ -865,13 +883,20 @@ _FORMULA_LEAD = ("=", "@", "\t", "\r", "+", "-")
 # second operator), and a phone number must stay a phone number in the file.
 _PLAIN_NUMBERISH = re.compile(r"[+-]?[\d\s().,/-]+")
 _DIGIT = re.compile(r"\d")
+# T2718: a spreadsheet whose list separator is ";" starts a new cell inside our value,
+# so the same rule holds after ";", a tab or a line break. There only what reads as a
+# formula counts ("- buy milk" on a second line stays as typed).
+_INNER_FORMULA = re.compile(r"([;\t\r\n][ ]*)(?=[=@]|[+-](?:[^;\t\r\n|(]|(?<![\w.])\()*(?:\||(?<=[\w.])\())")
 
 
 def _csv_safe(v):
     """T2411 p.1: a TEXT cell that Excel/LibreOffice would run as a formula gets a
     leading apostrophe. Real numbers (int/float) never pass through here as text,
     and a numberish string (-5, +48 ...) is left alone."""
-    if isinstance(v, str) and v[:1] in _FORMULA_LEAD:
+    if not isinstance(v, str):
+        return v
+    v = _INNER_FORMULA.sub(lambda m: m.group(1) + "'", v)
+    if v[:1] in _FORMULA_LEAD:
         if v[:1] in ("+", "-") and _PLAIN_NUMBERISH.fullmatch(v) and _DIGIT.search(v):
             return v
         return "'" + v
@@ -888,7 +913,7 @@ def _write_csv(headers, export_rows) -> bytes:
 
 
 # ── endpoint ─────────────────────────────────────────────────────────────────
-@router.post("/api/export/table")
+@router.post("/api/export/table", dependencies=[turn(EXPORT)])
 def export_table(request: Request, body: dict = Body(...), current=Depends(get_current_user)):
     """Export the current table view. Body: {tableId, format:'csv'|'xlsx',
     columns:[{fieldId, header, width?}], filters, groupBy?:[{fieldId,desc}],
