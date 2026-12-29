@@ -174,6 +174,8 @@ export function buildUrl(op) {
     const key = name.replace(/_([a-z])/g, (_s, c) => c.toUpperCase());   // table_id -> tableId
     const v = target[key] ?? target[name];
     if (v === undefined || v === null || v === '') { missing.push(name); return ''; }
+    // T2719: a slash would reach the server as %2F, which it reads as a new path segment.
+    if (/[/\\]|^\.\.?$/.test(String(v))) throw new Error(`proposal op ${op?.kind}: target.${key} is not an id`);
     return encodeURIComponent(String(v));
   });
   if (missing.length) {

@@ -151,6 +151,36 @@ def _primary_name(table_id):
     return _PRIMARY_CACHE.put(table_id, val) if val is not None else val
 
 
+def _may_read(login, tenant_id, table_id, row_id, key):
+    """(may see the record's name, may see the field `key`) for the person assigned:
+    the same gate as a mention, then the field rules. Unknown = no (T2719)."""
+    try:
+        from .permissions import blocked_cols_for_request
+        from .router_comments import _mention_principal, _require_comment_row
+        from .tenant_users import get_tenant_user
+        pu = get_tenant_user(login, tenant_id)
+        if not pu:
+            return False, False
+        who = _mention_principal(pu, tenant_id, login)
+        _require_comment_row(who, int(table_id), int(row_id))
+        blocked = set(blocked_cols_for_request(who, int(table_id)))
+        if not blocked:
+            return True, True
+        conn = pg_connect(connect_timeout=3)
+        try:
+            with conn, conn.cursor() as cur:
+                pid, _name = _primary_field(cur, int(table_id))
+                cur.execute("SELECT id FROM database_field WHERE table_id=%s AND name=%s AND trashed=false",
+                            (int(table_id), key))
+                hit = cur.fetchone()
+        finally:
+            conn.close()
+        return f"field_{pid}" not in blocked, bool(hit) and f"field_{hit[0]}" not in blocked
+    except Exception as exc:                  # noqa: BLE001 -- unknown = say nothing of the record
+        print(f"[NOTIFY] access check failed {tenant_id}/{table_id}/{row_id}: {type(exc).__name__}")
+        return False, False
+
+
 def _link_entries(value):
     """List of (id, display_value) for a Baserow user_field_names link value
     ([{'id':N,'value':...}, ...]); [] for anything that is not a link array."""
@@ -214,8 +244,9 @@ def notify_assignment_changes(table_id, row_id, old_row, new_row, current):
                     lab = new_row.get(pn) if pn else None
                     label = lab if isinstance(lab, str) else None
                     label_done = True
-                title = f"You were assigned: {label}" if label else "You were assigned to a record"
-                notify(login, "assigned", title, body=f'Field "{key}"',
+                named, shown = _may_read(login, tenant_id, table_id, row_id, key)
+                title = f"You were assigned: {label}" if label and named else "You were assigned to a record"
+                notify(login, "assigned", title, body=f'Field "{key}"' if shown else "",
                        link_table_id=int(table_id), link_row_id=int(row_id),
                        tenant_id=tenant_id, actor=actor)
     except Exception as e:

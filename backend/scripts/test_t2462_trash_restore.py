@@ -97,7 +97,7 @@ def scope_after(current, tid, ids):
 T._pg = lambda: Conn()
 D.pg_connect = lambda *a, **k: Conn()
 D._br_j = lambda path, method="GET", body=None, **k: BR.append((method, path)) or {}
-T.require_table_in_tenant = lambda *a, **k: None
+T.require_table_in_tenant = T.require_table_for_restore = lambda *a, **k: None
 T.log_changes_bulk = lambda *a, **k: None
 RA._require_table_reach = lambda *a, **k: None
 RA._require_rows_in_scope = scope_after

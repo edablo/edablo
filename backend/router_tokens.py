@@ -407,7 +407,11 @@ def _mint(tenant_id: str, name: str, workspace_id: int, current,
         # workspace (Baserow's create default), users table included. Fail
         # closed: delete it and tell the owner, never hand out that key.
         print(f"[TOKENS][T249] initial permissions write failed for token {btid}: {e}")
-        _revoke_baserow(btid)
+        try:
+            _revoke_baserow(btid)
+        # silent-ok: _revoke_baserow printed why; the answer below is the one that counts
+        except HTTPException:
+            pass
         raise HTTPException(502, "Could not set the new token's permissions; "
                                  "no token was created. Try again.")
     try:
@@ -434,14 +438,16 @@ def _revoke_baserow(token_id):
     """Delete the Baserow token PG-direct (baserow_identity.delete_token) --
     the admin-JWT REST delete is user-scoped and silently 404s on bot-owned
     tokens, which used to leave the LIVE KEY behind as an orphan while the
-    panel registry got cleaned (T249 debug 2026-07-28). Still best-effort:
-    an already-gone token just logs and lets the registry cleanup proceed."""
+    panel registry got cleaned (T249 debug 2026-07-28). An already-gone token
+    just logs and lets the registry cleanup proceed; a delete that FAILED stops
+    with 503, so the key stays listed and can be revoked again (T2719)."""
     try:
         gone = baserow_identity.delete_token(token_id)
         if not gone:
             print(f"[TOKENS] Baserow token {token_id} was already gone (registry cleanup proceeds)")
     except Exception as e:
-        print(f"[TOKENS] Baserow revoke of {token_id} failed (cleaning registry anyway): {e}")
+        print(f"[TOKENS] Baserow revoke of {token_id} failed: {e}")
+        raise HTTPException(503, "The key could not be revoked. Nothing was changed, try again.")
 
 
 def _token_key(baserow_token_id) -> str | None:

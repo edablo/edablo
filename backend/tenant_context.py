@@ -8,7 +8,7 @@
 
 import re
 import os
-from .platform_tables import (private_table_ids, hidden_table_ids,   # noqa: F401 -- T723 S0: hidden_table_ids re-exported for routers
+from .platform_tables import (private_table_ids, identity_named_ids, hidden_table_ids,   # noqa: F401 -- T723 S0: hidden_table_ids re-exported for routers
                               refuse_registry_row_change, refuse_registry_schema_change)
 from fastapi import HTTPException
 from .pg import pg_connect
@@ -230,7 +230,7 @@ def require_table_in_tenant(table_id, tenant_id: str):
     # T723 S0: on the management tenant the control-plane app also holds the
     # operator identity, every tenant's token ciphertexts and the backlog --
     # hidden the same way as the identity table. See platform_tables.
-    if tid in private_table_ids(tenant_id):
+    if tid in private_table_ids(tenant_id) or tid in identity_named_ids(tenant_id):   # T2719: copies
         raise HTTPException(status_code=404, detail="Table not found")
 
 

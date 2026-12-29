@@ -255,7 +255,7 @@ t = Trash()
 D._br_j = locked
 check("maintenance: refused, nothing written by hand", (code(D.restore, 7, [1])[0], t.live), (423, set()))
 
-T.require_table_in_tenant = lambda *a, **k: None
+T.require_table_in_tenant = T.require_table_for_restore = lambda *a, **k: None
 RESTORED = []
 D.restore = lambda tid, ids: RESTORED.extend(ids) or {i: "baserow_trash" for i in ids}
 D.dead_links = lambda current, tid, ids: []
@@ -277,7 +277,7 @@ def foreign(tid, tenant):
     raise HTTPException(404, "Table not found")
 
 
-T.require_table_in_tenant = foreign
+T.require_table_in_tenant = T.require_table_for_restore = foreign
 RESTORED.clear()
 check("a table of another company -> 404 on all three", [code(T.list_trashed_rows, 7, 50, 0, current=OWNER)[0],
       code(T.restore_trash_rows, {"table_id": 7, "row_ids": [1]}, current=OWNER)[0],

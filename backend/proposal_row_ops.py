@@ -23,10 +23,14 @@ _KEYS = {"row.duplicate": {"tableId", "rowId", "pageId", "widgetId"},
 
 
 def check_ids(kind, target, where):
-    """T2693: a row.update's table and record id become part of the request path."""
+    """T2693: a row.update's table and record id become part of the request path.
+    T2719: so does every other id of a target; none may hold a path separator."""
+    from .proposal import OpError
+    for key, value in target.items():
+        if str(key).endswith("Id") and isinstance(value, str) and ("/" in value or "\\" in value or value in (".", "..")):
+            raise OpError("%s: target.%s is not an id" % (where, key))
     if kind != "row.update":
         return
-    from .proposal import OpError
     from .proposal_files import number
     for key in ("tableId", "rowId"):
         value = target.get(key)

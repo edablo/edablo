@@ -42,6 +42,8 @@ import time
 
 from fastapi import HTTPException
 
+from .scoped_cache import ScopedTTLCache
+
 PRIVATE_TABLE_NAMES = ("platform_users", "baserow_user_tokens", "Tickets", "Slices")
 REGISTRY_TABLE_NAME = "tenants"
 PLANS_TABLE_NAME = "Plans"                 # T723 S4: rows editable, code-read fields' type locked
@@ -78,6 +80,37 @@ def _management_tables(tenant_id: str) -> dict:
     return found
 
 
+_COPIES = ScopedTTLCache("identity_copies", _TTL, maxsize=500)   # (tenant, apps) -> ids
+
+
+def identity_named_ids(tenant_id: str) -> set:
+    """Every table named like the identity table in any of the tenant's apps. A
+    duplicated base carries one under a new id, which the registry does not name
+    (T2719). The apps are part of the key: a newly attached base is seen at once."""
+    from .tenant_context import tenant_app_ids
+    from .tenant_users import IDENTITY_TABLE_NAME
+    apps = tuple(sorted(int(a) for a in tenant_app_ids(tenant_id)))
+    if not apps:
+        return set()
+    hit = _COPIES.get((tenant_id, apps))
+    if hit is not None:
+        return hit
+    from .pg import PgError, pg_connect
+    try:
+        conn = pg_connect(connect_timeout=4)
+        try:
+            cur = conn.cursor()
+            cur.execute("SELECT id FROM database_table WHERE database_id = ANY(%s) AND name = %s "
+                        "AND trashed=false", (list(apps), IDENTITY_TABLE_NAME))
+            found = {int(r[0]) for r in cur.fetchall()}
+        finally:
+            conn.close()
+    except PgError as exc:   # the same answer as the table lookup beside it: not "no copies"
+        raise HTTPException(503, "Database temporarily unavailable, please retry") from exc
+    _COPIES.put((tenant_id, apps), found)
+    return found
+
+
 def private_table_ids(tenant_id: str) -> set:
     t = _management_tables(tenant_id)
     return {t[n] for n in PRIVATE_TABLE_NAMES if n in t}
@@ -89,7 +122,7 @@ def hidden_table_ids(tenant_id: str) -> set:
     The SINGLE source for listing exclusions (Raw Data, widget pickers, search,
     automations, snapshots, schema restore) and for the guard."""
     from .tenant_users import tenant_identity_table_id
-    out = set(private_table_ids(tenant_id))
+    out = set(private_table_ids(tenant_id)) | identity_named_ids(tenant_id)
     ident = tenant_identity_table_id(tenant_id)
     if ident:
         out.add(int(ident))

@@ -18,7 +18,7 @@ from fastapi import APIRouter, Body, Depends, HTTPException, Query
 from fastapi.concurrency import run_in_threadpool   # T1102
 from fastapi.responses import JSONResponse
 from .deps import get_current_user
-from .tenant_context import require_table_in_tenant
+from .tenant_context import require_table_in_tenant, require_table_for_restore
 from . import deleted_rows as _dr   # T2629
 from . import sql_ident as _sid
 from .audit import log_changes_bulk
@@ -156,7 +156,7 @@ async def restore_trash_rows(body: dict = Body(...), current=Depends(get_current
     ids = list(dict.fromkeys(_int_or_400(i, "row_ids") for i in raw))
     if len(ids) > MAX_ROWS:
         raise HTTPException(400, "At most %d records in one step" % MAX_ROWS)
-    await run_in_threadpool(require_table_in_tenant, table_id, current["tenant_id"])
+    await run_in_threadpool(require_table_for_restore, table_id, current["tenant_id"])
     done, failed, dead = await run_in_threadpool(_restore_many, current, table_id, ids)
     await _after(current, table_id, done)
     return JSONResponse({"restored": sorted(done), "failed": failed, "dead_links": dead})
@@ -168,7 +168,7 @@ async def restore_trash_row(body: dict = Body(...), current=Depends(get_current_
     body = body if isinstance(body, dict) else {}
     table_id = _int_or_400(body.get("table_id"), "table_id")
     row_id = _int_or_400(body.get("row_id"), "row_id")
-    await run_in_threadpool(require_table_in_tenant, table_id, current["tenant_id"])
+    await run_in_threadpool(require_table_for_restore, table_id, current["tenant_id"])
     method, restored_id = await run_in_threadpool(_restore_one, current, table_id, row_id)
     await _after(current, table_id, {restored_id: method})
     return JSONResponse({"restored": True, "method": method})

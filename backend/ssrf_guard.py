@@ -47,6 +47,8 @@ def _resolve(host: str):
 def check_public_url(url: str):
     """None if the URL looks like a safe public target, otherwise a short
     human-readable rejection reason (safe to echo back in a 400)."""
+    if "\\" in (url or ""):   # T2719: urlsplit and the HTTP library read a backslash differently
+        return "A URL may not contain a backslash"
     try:
         parts = urlsplit(url or "")
     except ValueError:

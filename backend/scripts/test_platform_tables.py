@@ -55,6 +55,7 @@ try:
                                "acme": {"baserow_app_id": 300, "users_table_id": 5000}}.get(t)
     tu.tenant_identity_table_id = lambda t: {"edablo": 947, "acme": 5000}.get(t)
     tc.tenant_identity_table_id = tu.tenant_identity_table_id
+    pt.identity_named_ids = tc.identity_named_ids = lambda t: set()   # T2719: no database here
     # The registry lookup is the one thing that needs Postgres; seed the cache.
     pt._CACHE["edablo"] = (time.monotonic() + 3600, dict(MGMT_TABLES))
     tc.tenant_app_ids = lambda t: {"edablo": [271], "acme": [300]}.get(t, [])
