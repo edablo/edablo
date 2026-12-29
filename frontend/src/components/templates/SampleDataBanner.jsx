@@ -54,7 +54,7 @@ export default function SampleDataBanner({ items, onChanged }) {
     <div className="space-y-2" data-sample-banner="1">
       {items.map(it => (
         <div key={it.applyId} className="flex flex-wrap items-center gap-3 rounded-xl border border-line bg-surface-2 px-3 py-2">
-          <span className="text-xs text-fg-2 flex-1 min-w-0">
+          <span className="text-xs text-fg-2 flex-1 min-w-0 max-sm:basis-full">
             {confirming === it.applyId ? t('sample.confirm') : t('sample.banner', { count: it.rows, name: it.label || it.templateId })}
           </span>
           {!!it.weeksBehind && confirming !== it.applyId && (
