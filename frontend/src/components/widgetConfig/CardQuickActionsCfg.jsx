@@ -73,7 +73,7 @@ function SlotCfg({ title, slot, fields, tableId, onChange }) {
         <MiniSelect value={type} options={TYPE_OPTS}
           onChange={(v) => onChange(v ? { type: v, ...(isOpenAction({ type: v }) ? {} : { fieldId: '', value: null }), label: a?.label || '', icon: a?.icon || '' } : null)} />
       </PickerRow>
-      {type === 'form' && <div className="space-y-2 pb-1.5"><FormActionFields a={a} setAction={set} /></div>}
+      {type === 'form' && <div className="space-y-2 pb-1.5"><FormActionFields a={a} setAction={(p) => set({ ...p, roles: undefined })} />{/* T2699: the roles belonged to the form before */}</div>}
       {type === 'open' && <LayoutRow tableId={tableId} value={a?.recordLayoutId} onChange={(v) => set({ recordLayoutId: v })} />}
       {type && !isOpenAction(a) && (
         <PickerRow label="Field">

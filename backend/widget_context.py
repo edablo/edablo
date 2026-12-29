@@ -253,7 +253,8 @@ _CARD_KEY = "cardActions"     # T1836 quick actions of a card; T2396: one may op
 
 def _card_form_buttons(slots):
     """The form actions of a card's two slots, as the buttons they behave like."""
-    return [{"action": {"kind": "form", "tableId": a.get("tableId"), "formId": a.get("formId")}}
+    return [{"action": {"kind": "form", "tableId": a.get("tableId"), "formId": a.get("formId")},
+             "roles": a.get("roles")}   # T2699
             for a in (slots.values() if isinstance(slots, dict) else ())
             if isinstance(a, dict) and a.get("type") == "form" and a.get("formId")]
 

@@ -64,7 +64,8 @@ function normalizeOne(a) {
   if (!a || typeof a !== 'object') return null;
   if (isOpenAction(a)) {
     const look = { label: typeof a.label === 'string' ? a.label : '', icon: typeof a.icon === 'string' ? a.icon : '' };
-    if (a.type === 'form') return a.tableId && a.formId ? { type: 'form', tableId: String(a.tableId), formId: String(a.formId), ...look } : null;
+    if (a.type === 'form') return a.tableId && a.formId ? { type: 'form', tableId: String(a.tableId), formId: String(a.formId), ...look,
+      ...(Array.isArray(a.roles) && a.roles.length ? { roles: a.roles } : {}) } : null;   // T2699: who may add there
     return a.recordLayoutId ? { type: 'open', recordLayoutId: String(a.recordLayoutId), ...look } : null;
   }
   if (a.type !== 'set' && a.type !== 'postpone') return null;

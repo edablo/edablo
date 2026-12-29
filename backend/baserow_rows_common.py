@@ -93,6 +93,22 @@ def _require_token_op(current, table_id, ops, w=None, host=None):
         raise HTTPException(status_code=403, detail="Your role may not do this on this table")
 
 
+def _op_allowed(current, w, ops, table_id=None, recordTableId=None):
+    """May the caller do one of `ops` on `table_id` through widget `w`?
+
+    The widget's own switches (`<op>Perms`) are about the widget's own table. T2699: a button
+    of the widget that works on ANOTHER table ("Add a photo" on a list of sites) is judged by
+    the button and its roles, or a list closed for adding would refuse the button it offers."""
+    if any(_perm_widget_op_allowed(current, w, op, fb) for op, fb in ops):
+        return True
+    from .permissions import _widget_table_id
+    from .widget_context import widget_buttons
+    if table_id is None or str(_widget_table_id(w)) == str(table_id):
+        return False
+    return _perm_header_op_granted(current, {'buttons': widget_buttons(w)}, ops,
+                                   table_id=table_id, record_table_id=recordTableId)
+
+
 def _require_widget_op(current, pageId, widgetId, ops, recordTableId=None, table_id=None):
     """`table_id` = the table this request WRITES, and every caller passes it.
     T2444: the widget named must be ABOUT that table (widget_context.bound) --
@@ -121,7 +137,7 @@ def _require_widget_op(current, pageId, widgetId, ops, recordTableId=None, table
                     raise HTTPException(status_code=403,
                                         detail="Your role may not do this on this widget")
                 continue
-            if not any(_perm_widget_op_allowed(current, rw, op, fb) for op, fb in ops):
+            if not _op_allowed(current, rw, ops, table_id, recordTableId):
                 raise HTTPException(status_code=403,
                                     detail="Your role may not do this on this widget")
             _require_bound(current, rw, table_id, ops, recordTableId, widgetId)
@@ -189,7 +205,7 @@ def _require_widget_op(current, pageId, widgetId, ops, recordTableId=None, table
                             detail="No access to this widget")
     if kind != 'widget':
         return
-    if not any(_perm_widget_op_allowed(current, w, op, fb) for op, fb in ops):
+    if not _op_allowed(current, w, ops, table_id, recordTableId):
         raise HTTPException(status_code=403, detail="Your role may not do this on this widget")
     _require_bound(current, w, table_id, ops, recordTableId)
     _require_token_op(current, table_id, ops, w, recordTableId)
@@ -404,6 +420,8 @@ def _strip_blocked_row(current, tid, data, pageId=None, widgetId=None):
                     data.pop(_t, None)
             # T2139: a link into a hidden table echoes "No access", never a name.
             mask_link_values(data, {_tmap[c] for c in masked if c in _tmap})
+        from .row_link_mask import mask_hidden_echo   # T2697
+        mask_hidden_echo(data, tid, current)
     except Exception:
         # T1422: refusing is not available here -- this runs AFTER a successful
         # write, so a 503 would report failure for something that happened.

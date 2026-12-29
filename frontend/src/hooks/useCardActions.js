@@ -29,7 +29,7 @@
 import { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { patchBrRecord } from '../api/baserow';
 import { undoStore } from '../state/undoStore';
-import { canEditByRoles } from '../utils/roles';
+import { canEditByRoles, canPressButton } from '../utils/roles';
 import { useAuth } from '../context/AuthContext';
 import { normalizeCardActions, actionFieldOk, isOpenAction, planCardAction, actionLabel, shownText } from '../utils/cardActions';
 import useOpenRecord from './useOpenRecord';
@@ -70,6 +70,8 @@ export default function useCardActions({ config, schemaMap, tableId, pageId = nu
     if (!enabled || !a || !tableId) return null;
     // T2396: opens a form / this record. Nothing to check here: the server judges
     // the submit (widget_context.bound) and every field edit on the record.
+    // T2699: a form action may name the roles that may add there, like a button.
+    if (isOpenAction(a) && !canPressButton(a, user)) return null;
     if (isOpenAction(a)) return { ...a, field: null, text: actionLabel(a, null), shown: shownText(a, null) };
     const field = schemaMap ? schemaMap[a.fieldId] : null;
     if (!actionFieldOk(a, field)) return null;

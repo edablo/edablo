@@ -17,12 +17,15 @@ os.environ["PANEL_DATA_DIR"] = _TMP
 from backend.scripts.skip_policy import skip_import  # noqa: E402
 try:
     from backend import app_template_apply as ap, app_template_ops as real, app_templates as at
-    from backend import table_access, tenant_settings as ts
-    from backend.permissions_common import can_access_widget
+    from backend import table_access, template_roles, tenant_settings as ts
+    from backend.baserow_rows_common import _op_allowed
+    from backend.widget_context import widget_buttons
+    from backend.permissions import _widget_table_id, widget_op_allowed
+    from backend.permissions_common import _iter_widgets_any, can_access_widget
     from backend.permissions_fields import field_edit_blocked_cols
     from backend.permissions_common import _field_meta_fields
     from backend.row_scope_store import identity_map, load as load_rules
-    from backend.tenant_paths import NS_DRAFT, page_configs_dir, sidebar_config_dir, tenant_data_root
+    from backend.tenant_paths import NS_DRAFT, page_configs_dir, record_layouts_dir as real_layouts, sidebar_config_dir, tenant_data_root
 except Exception as e:   # noqa: BLE001
     skip_import("test_template_roles", e)
 from backend.scripts.app_template_fake import FakeBaserow  # noqa: E402
@@ -232,6 +235,89 @@ for tid_, tpl, err in at.load_all():
                 if may and not writes and not (isinstance(hid, dict) and hid.get('hide')):
                     wrong.append(f"{role['key']} is refused {to}.{name}")
     ok(f'{tid_}: reverse links follow their link ({seen})', seen and not wrong, wrong[:6])
+
+# ---- T2699: a button is offered to the roles that may press it, and to all of them --------
+def _placed(node, home, tables):
+    """(button, table id) of every button that writes or adds."""
+    if isinstance(node, dict):
+        homes = [node] + [node[k] for k in ('shared', 'config') if isinstance(node.get(k), dict)]
+        home = next((int(h['tableId']) for h in homes if str(h.get('tableId')) in tables), home)
+        if isinstance(node.get('action'), dict) and 'roles' in node:
+            yield node, home
+        for v in node.values():
+            yield from _placed(v, home, tables)
+    elif isinstance(node, list):
+        for v in node:
+            yield from _placed(v, home, tables)
+
+
+for tid_, tpl, err in at.load_all():
+    if err or not tpl or not tpl.get('roles'):
+        continue
+    ops_ = fresh()
+    rec_ = ap.apply(TENANT, APP, tpl, ops_, lang='en', me=ME, actor='t', with_roles=True)
+    where = {f'field_{i}': t for t in rec_['tables'].values() for i in ops_.tables[t]['fields']}
+    known, found = {str(t) for t in rec_['tables'].values()}, []
+    for t in rec_['cards']:
+        with open(os.path.join(real_layouts(TENANT, NS_DRAFT), f'{t}.json')) as fh:
+            found += _placed(json.load(fh), t, known)
+    for p in rec_['pages']:
+        with open(os.path.join(page_configs_dir(TENANT, NS_DRAFT), f'{p}.json')) as fh:
+            found += _placed(json.load(fh), None, known)
+    wrong = []
+    for role, slot_ in zip(tpl['roles'], rec_['roles']):
+        closed_ = table_access.hidden_tables({slot_}, TENANT)
+        adds = {rec_['tables'][tk] for tk in role['tables'] if template_roles.access(role, tk)['add']}
+        for b, home in found:
+            if home in closed_:
+                continue
+            act = b['action']
+            sets = [*(act.get('values') or {}), *(i for v in (act.get('alsoSet') or {}).values() for i in v)]
+            may = int(act['tableId']) in adds if act['kind'] == 'form' else all(
+                where[i] not in closed_ and i not in field_edit_blocked_cols(where[i], {slot_}, TENANT) for i in sets)
+            if can_access_widget({slot_}, {'visibleTo': b['roles'], 'ownerOnly': False}) != may:
+                wrong.append(f"{role['key']}: {b['label']} is {'refused' if not may else 'missing'}")
+    ok(f'{tid_}: every button is offered to exactly the roles that may press it ({len(found)})', not wrong, sorted(set(wrong)))
+
+    # A list answers a direct request with its id, too: adding (also by copy and import) and
+    # deleting are refused there to a role that may not, whatever the page shows.
+    lists, wrong = [], []
+    for p in rec_['pages']:
+        with open(os.path.join(page_configs_dir(TENANT, NS_DRAFT), f'{p}.json')) as fh:
+            lists += _iter_widgets_any(json.load(fh))
+    for t in rec_['cards']:
+        with open(os.path.join(real_layouts(TENANT, NS_DRAFT), f'{t}.json')) as fh:
+            lists += [w for lay in json.load(fh)['layouts'] for sec in lay['sections']
+                      for w in ((sec.get('body') or {}).get('widgets') or {}).values()]
+    keys_ = {str(t): tk for tk, t in rec_['tables'].items()}
+    lists = [(w, keys_[str(_widget_table_id(w))]) for w in lists if str(_widget_table_id(w)) in keys_]
+    for role, slot_ in zip(tpl['roles'], rec_['roles']):
+        me_ = {'user': {'roles': [slot_]}, 'role': slot_, 'tenant_id': TENANT}
+        for w, tk in lists:
+            a = template_roles.access(role, tk)
+            if not a:
+                continue
+            for op, may in (('allowAddRow', a['add']), ('allowCreateRecord', a['add']), ('allowCopy', a['add']),
+                            ('allowImport', a['add']), ('allowDelete', a['edit'] is True)):
+                views = [v.get('viewId') for v in w.get('views') or []] or [None]
+                if any(widget_op_allowed(me_, w, op, view_id=v) != bool(may) for v in views):
+                    wrong.append(f"{role['key']}: {op} on {tk} is {'refused' if may else 'open'}")
+    ok(f'{tid_}: no list adds or deletes for a role that may not ({len(lists)})', lists and not wrong, sorted(set(wrong)))
+    # A form button of a list adds to ANOTHER table: the button decides, not the Add of the list.
+    adds, tried, wrong = [('allowAddRow', 'allowAdd'), ('allowCreateRecord', 'allowAdd')], 0, []
+    for role, slot_ in zip(tpl['roles'], rec_['roles']):
+        me_ = {'user': {'roles': [slot_]}, 'role': slot_, 'tenant_id': TENANT}
+        for w, tk in lists:
+            if not template_roles.access(role, tk):
+                continue
+            into = {keys_[str(b['action']['tableId'])] for b in widget_buttons(w)
+                    if b['action'].get('kind') == 'form' and str(b['action'].get('tableId')) in keys_}
+            for to in into | {tk}:
+                a = template_roles.access(role, to)
+                tried += 1
+                if a and _op_allowed(me_, w, adds, int(rec_['tables'][to])) != bool(a['add']):
+                    wrong.append(f"{role['key']}: a form of a list on {tk} into {to} is {'refused' if a['add'] else 'open'}")
+    ok(f'{tid_}: a form button works for the roles that may add there ({tried})', tried and not wrong, sorted(set(wrong)))
 
 print(f'\n{passed} passed, {failed} failed')
 sys.exit(1 if failed else 0)

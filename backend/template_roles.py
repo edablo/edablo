@@ -109,7 +109,7 @@ def _access_problems(where, fields, a):
 
 def _by_table(path, name, text):
     """{table id: text} of a settings file that is kept per table, else None."""
-    if os.path.basename(path) == 'field_meta' and name[:-5].isdigit():
+    if os.path.basename(path) in ('field_meta', 'record_layouts', 'record_forms') and name[:-5].isdigit():
         return {int(name[:-5]): text}
     if name in ('table_access.json', 'row_scope.json'):
         return {int(k): json.dumps(v) for k, v in (json.loads(text).get('tables') or {}).items()}
@@ -257,6 +257,86 @@ def gate_page(cfg, roles, slots, table_ids):
     return cfg
 
 
+_NEW_ROWS = ('allowAddRow', 'allowCreateRecord', 'allowCopy', 'allowImport')
+
+
+def gate_rows(cfg, roles, slots, table_ids):
+    """Who adds and who deletes records through a list. The server takes a missing list of roles
+    as "everybody", also when the page offers nothing, so a request with the id of the list
+    would pass. Deleting needs the whole table, not some of its fields. In place."""
+    by_id = {str(i): tk for tk, i in table_ids.items()}
+
+    def walk(node):
+        if isinstance(node, list):
+            for v in node:
+                walk(v)
+        if not isinstance(node, dict):
+            return
+        conf = node['config'] if isinstance(node.get('config'), dict) else {}
+        inner = conf['envelope'] if isinstance(conf.get('envelope'), dict) else node
+        shared = inner['shared'] if isinstance(inner.get('shared'), dict) else {}
+        tk = by_id.get(str(shared.get('tableId') or conf.get('tableId') or conf.get('sourceTableId')))
+        if tk:
+            here = [r for r in roles if access(r, tk)]
+            views = [v.setdefault('typeConfig', {}) for v in inner.get('views') or [] if isinstance(v, dict)]
+            for keys, test in ((_NEW_ROWS, lambda a: a['add']), (('allowDelete',), lambda a: a['edit'] is True)):
+                if not all(test(access(r, tk)) for r in here):
+                    for place in views or [conf]:
+                        for k in keys:
+                            place[f'{k}Perms'] = {'visibleTo': _who(here, slots, lambda r, t=test: t(access(r, tk)))}
+        for v in node.values():
+            walk(v)
+    walk(cfg)
+    return cfg
+
+
+def gate_buttons(cfg, roles, slots, table_ids, field_ids, tk=None):
+    """A button is offered to the roles that may do ALL it does: write every field it sets, in
+    the record and in the linked ones, or add a record with its form. `field_ids` =
+    {(table key, field key): id}; `tk` = the table of a record card, None on a page. In place."""
+    tables = {str(i): k for k, i in table_ids.items()}
+    fields = {f'field_{i}': key for key, i in field_ids.items()}
+
+    def writes(r, ids):
+        for i in ids:
+            table, fk = fields.get(i, (None, None))
+            a = access(r, table)
+            if not a or not may_edit(a, fk) or fk in a['hide']:
+                return False
+        return True
+
+    def may(r, action):
+        if action.get('kind') == 'form':
+            a = access(r, tables.get(str(action.get('tableId'))))
+            return bool(a and a['add'])
+        linked = [i for values in (action.get('alsoSet') or {}).values() for i in values]
+        return writes(r, [*(action.get('values') or {}), *linked])
+
+    def offered(button, action, home):
+        here = [r for r in roles if home is None or access(r, home)]
+        if not all(may(r, action) for r in here):
+            button['roles'] = _who(here, slots, lambda r: may(r, action))
+
+    def walk(node, home):
+        if isinstance(node, dict):
+            for quick in (node.get('cardActions') or {}).values() if isinstance(node.get('cardActions'), dict) else ():
+                if isinstance(quick, dict) and quick.get('type') == 'form':
+                    offered(quick, {'kind': 'form', 'tableId': quick.get('tableId')}, home)
+            homes = [node] + [node[k] for k in ('shared', 'config') if isinstance(node.get(k), dict)]
+            home = next((tables[str(h['tableId'])] for h in homes if str(h.get('tableId')) in tables), home)
+            action = node.get('action')
+            if isinstance(action, dict) and action.get('kind') in ('setValues', 'form') and 'roles' in node:
+                offered(node, action, home)
+                return
+            for v in node.values():
+                walk(v, home)
+        elif isinstance(node, list):
+            for v in node:
+                walk(v, home)
+    walk(cfg, tk)
+    return cfg
+
+
 class Install:
     """The roles of one apply. Without roles every method leaves things as they were."""
 
@@ -290,8 +370,18 @@ class Install:
                     out[field_id] = rules
         return out
 
-    def page(self, cfg, table_ids):
-        return gate_page(cfg, self.roles, self.slots, table_ids) if self.roles else cfg
+    def page(self, cfg, table_ids, field_ids):
+        if self.roles:
+            gate_page(cfg, self.roles, self.slots, table_ids)
+            gate_rows(cfg, self.roles, self.slots, table_ids)
+            gate_buttons(cfg, self.roles, self.slots, table_ids, field_ids)
+        return cfg
+
+    def card(self, env, tk, table_ids, field_ids):
+        if self.roles:
+            gate_rows(env, self.roles, self.slots, table_ids)
+            gate_buttons(env, self.roles, self.slots, table_ids, field_ids, tk)
+        return env
 
     def sees(self, pages):
         """visibleTo of a page, or of a menu section with these pages."""

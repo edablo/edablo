@@ -159,6 +159,7 @@ ok('T2665: the day needs its own right to write', /day && canEditByRoles\(day\.e
 ok('T2665: write, undo and redo carry the whole plan', (hook.match(/write\(plan\.payload\)/g) || []).length === 2 && /write\(plan\.before\)/.test(hook));
 ok('hook records one undo step', /undoStore\.recordAction\(/.test(hook));
 ok('hook writes with the widget identity', /patchBrRecord\(tableId, rowId, [^)]*pageId, widgetId\)/.test(hook));
+ok('T2699: a form action with roles is offered to those roles only', /isOpenAction\(a\) && !canPressButton\(a, user\)\) return null/.test(hook));
 const comp = read('components/CardQuickActions.jsx');
 ok('gesture handles pointercancel (KL-655)', /onPointerCancel=\{onPointerCancel\}/.test(comp));
 ok('gesture is touch-only', /e\.pointerType !== 'touch'/.test(comp));
