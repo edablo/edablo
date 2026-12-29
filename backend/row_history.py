@@ -158,7 +158,7 @@ def _audit_keys(changes, title_to_key):
     if not isinstance(changes, dict):
         return keys
     for k in changes:
-        if k in ('row', '__pruned__', '__origin__', 'duplicated_from'):   # __origin__: T2071 provenance, not a field
+        if k in ('row', '__pruned__', '__origin__', '__button__', 'duplicated_from'):   # __origin__: T2071 provenance, not a field
             continue
         keys.add(k if k.startswith('field_') else title_to_key.get(k, k))
     return keys

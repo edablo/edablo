@@ -22,8 +22,8 @@ from .tenant_context import require_table_in_tenant
 SELECTED_CAP = 200   # one confirm, one undo step; more than this is a bulk job, not a button
 
 
-def resolve_selected(values, context, ctx, page_id, widget_id):
-    import json
+def selected_rows(context):
+    """(table id, row ids) the request names, bounded."""
     try:
         table_id = int((context or {}).get('tableId'))
         row_ids = [int(r) for r in ((context or {}).get('rowIds') or [])]
@@ -35,6 +35,12 @@ def resolve_selected(values, context, ctx, page_id, widget_id):
     if len(row_ids) > SELECTED_CAP:
         raise HTTPException(status_code=422, detail={
             'error': 'Too many rows selected for this button', 'selected': len(row_ids), 'max': SELECTED_CAP})
+    return table_id, row_ids
+
+
+def resolve_selected(values, context, ctx, page_id, widget_id):
+    import json
+    table_id, row_ids = selected_rows(context)
     require_table_in_tenant(table_id, ctx.get('tenant_id'))
     conn = pg_connect()
     try:

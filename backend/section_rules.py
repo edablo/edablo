@@ -125,6 +125,23 @@ def section_verdicts(table_id, row, field_rows, tenant_id):
     return out
 
 
+def record_rule(vw, row, field_rows):
+    """T2700: one record rule asked of the whole `row`: True, False, or None = cannot be
+    answered (no rule, a rule on a number of records, a field that is gone)."""
+    from .form_visibility import eval_node, upgrade_visible_when
+    by_col = {f"field_{fid}": name for fid, name, _m in (field_rows or [])}
+
+    def fields(node, acc, depth=0):
+        for c in (node.get("conditions") or []) if isinstance(node, dict) and depth <= 6 else ():
+            if isinstance(c, dict) and c.get("type") == "group":
+                fields(c, acc, depth + 1)
+            elif isinstance(c, dict) and c.get("field"):
+                acc.add(c["field"])
+        return acc
+    return _verdict(vw, by_col, lambda fid: row.get(by_col.get(fid)), fields, eval_node, upgrade_visible_when,
+                    where={"rule": "button"})
+
+
 # T2001: verdict keys for buttons share the section map; the prefix keeps them
 # from ever colliding with a section id (sec_*) and tells the client which is which.
 BUTTON_KEY_PREFIX = "btn:"

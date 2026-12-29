@@ -362,6 +362,12 @@ def _reject_hidden_write(current, pageId, widgetId, tid, body_keys, skip_edit_ro
         raise HTTPException(status_code=403, detail="No access to one or more fields")
 
 
+def _write_roles(current, press=None):
+    """The roles that judge the MOVES of a write; a button press (T2700) answers "who" itself."""
+    roles = _gate_roles(current)
+    return press.roles(roles) if press else roles
+
+
 def _require_rows_in_scope(current, tid, row_ids):
     """T1757: refuse a write that ADDRESSES a row the caller may not see.
 

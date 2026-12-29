@@ -96,7 +96,8 @@ EXEMPT = {
         _VIA_READ + '; only rows of that read are written, each through update_row_core',
     ('backend/router_pdf.py', 'POST /api/pdf/record'): _VIA_READ,
     ('backend/router_actions.py', 'POST /api/actions/run'):
-        _VIA_READ + '; delete and set-values write nothing here -- the client runs the ordinary row routes',
+        _VIA_READ + '; what the server writes itself for a button (T2700) asks reach and row rule for every record '
+        'first, in button_press.seen; delete and the older set-values are run by the client over the row routes',
     ('backend/router_trash_api.py', 'POST /api/trash/restore'):
         'owner or designer, or the person whose OWN delete is undone within 24 h; the table reach, the delete '
         'right and the row rule are asked of the trashed row BEFORE the restore (deleted_rows.judge, T2412, T2462, T2629)',
@@ -236,7 +237,10 @@ def scan_rest(root):
                     continue
                 group[cur.name] = cur
                 todo += [funcs[x] for x in _names(cur) if x in funcs]
-            why = _row_evidence(fn, models)
+            # T2700: a handler that hands its whole body to a function of this file takes what that one reads
+            split = [funcs[n.func.id] for n in ast.walk(fn) if isinstance(n, ast.Call) and isinstance(n.func, ast.Name)
+                     and n.func.id in funcs and any(isinstance(a, ast.Name) and a.id == 'body' for a in n.args)]
+            why = next(filter(None, (_row_evidence(g, models) for g in [fn, *split])), None)
             if not why:
                 continue
             if (rel, ep) in EXEMPT:

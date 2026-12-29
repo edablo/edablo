@@ -457,6 +457,9 @@ def _stage_value(cur, table_id, field_id, row_id):
     return row[0] if row[0] is not None else ''
 
 
+BY_BUTTON = '@button'   # T2700: this ONE write is made by a button (button_press.py): the button answers "who"
+
+
 def _transition_allowed(rules, roles, frm, to, is_automation=False):
     """Mirror of stepperModel.allowedTargets, for ONE move.
 
@@ -489,7 +492,7 @@ def _transition_allowed(rules, roles, frm, to, is_automation=False):
                 continue
         elif rr == TRANSITION_AUTOMATION:
             continue                      # the bot's row is never a human's permission
-        elif rr != '*' and rr not in mine:
+        elif rr != '*' and rr not in mine and BY_BUTTON not in mine:
             continue
         rf = r.get('from') or '*'
         if rf != '*' and rf != frm:

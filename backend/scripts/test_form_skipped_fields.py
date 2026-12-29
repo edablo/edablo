@@ -69,12 +69,12 @@ def _form(*widget_cfgs):
 PLAIN = _form({"fieldId": "field_1"}, {"fieldId": "field_2"}, {"fieldId": "field_3"})
 
 
-def run(form, data, blocked):
+def run(form, data, blocked, press=None):
     """_enforce_form with both of its reads forced. Returns (errs, data, dropped)."""
     dropped = set()
     with _patched(_brw, "_br_read", lambda path: list(FIELDS)), \
          _patched(_perms, "edit_blocked_cols_for_request", lambda user, tid: set(blocked)):
-        errs = _enforce_form(938, "t", form, data, {}, USER, None, dropped_titles=dropped)
+        errs = _enforce_form(938, "t", form, data, {}, USER, None, dropped_titles=dropped, press=press)
     return errs, data, dropped
 
 
@@ -95,6 +95,16 @@ check("role that MAY edit: NOTHING is reported (the message is not glued on)",
 check("the two roles answer differently on the same form and field",
       drop_no != drop_yes and ("Budget" in data_yes) != ("Budget" in data_no),
       f"{drop_no} vs {drop_yes}")
+
+# ── T2700: the form was opened by a button -- its fields may be filled, no other ──
+class _Press:
+    columns = {"field_1", "field_2"}
+
+
+_, data_btn, drop_btn = run(PLAIN, {"Name": "x", "Budget": 98765, "Notes": "n"}, blocked={"field_2", "field_3"}, press=_Press)
+check("opened by a button: its locked field is kept", data_btn.get("Budget") == 98765, data_btn)
+check("...and a locked field the button does not cover is still dropped and named",
+      "Notes" not in data_btn and drop_btn == {"Notes"}, (data_btn, drop_btn))
 
 # ── count and identity, over three blocked fields, one of them not submitted ──
 _, data3, drop3 = run(PLAIN, {"Name": "x", "Budget": 1, "Notes": "n"},

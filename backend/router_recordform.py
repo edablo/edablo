@@ -29,6 +29,7 @@ from .recordform_gates import require_parent_row, redact_fm_entry as _redact_fm_
 from .add_linked_gate import add_linked_allowed       # T1936: the link-field context
 from .form_submitter import fill_submitter   # T1931
 from .public_form_guard import refuse_oversized   # T2691
+from .button_press import form_right   # T2700
 from .link_targets import LinkCheck   # T2673
 from .form_visibility import hidden_field_ids as _hidden_field_ids
 from .recordlayout_schema import (
@@ -169,7 +170,7 @@ def _is_blank(v):
 
 
 def _enforce_form(tid, tenant_id, form, data, parent_ctx, user, parent_link_titles=None,
-                  dropped_titles=None, person_link_titles=None):
+                  dropped_titles=None, person_link_titles=None, press=None):
     """T51 S4: re-apply LOCKED field values and re-check form-level REQUIRED on
     the server -- the client draft cannot be trusted to honour either. Mutates
     `data` in place (keyed by live field title). Returns a {title: message} map
@@ -281,7 +282,7 @@ def _enforce_form(tid, tenant_id, form, data, parent_ctx, user, parent_link_titl
     _edit_blocked = set()
     try:
         from .permissions import edit_blocked_cols_for_request
-        _edit_blocked = edit_blocked_cols_for_request(user, tid) or set()
+        _edit_blocked = (edit_blocked_cols_for_request(user, tid) or set()) - (press.columns if press else set())   # T2700
     except Exception:
         # T1422: this path then calls create_row_core(skip_edit_roles=True), so
         # an empty set here is the SECOND and last place editRoles could have
@@ -460,12 +461,13 @@ def submit_record_form(table_id: str, body: dict, user=Depends(require_auth),
         raise HTTPException(status_code=422,
                             detail='This form no longer exists. Pick a form and try again.')
 
+    press = form_right(body.get('button'), user, tid, form, len(forms), ns == NS_LIVE)   # T2700
     parent_link_titles = set()
     person_titles = set()    # T1931: links filled with the submitter's person row
     skipped = set()          # T1590: fields the role may not edit, reported below
     if form is not None:
         errs = _enforce_form(tid, tenant_id, form, data, parent_ctx, user, parent_link_titles,
-                             dropped_titles=skipped, person_link_titles=person_titles)
+                             dropped_titles=skipped, person_link_titles=person_titles, press=press)
         if errs:
             raise HTTPException(status_code=422, detail=errs)
 
@@ -473,7 +475,7 @@ def submit_record_form(table_id: str, body: dict, user=Depends(require_auth),
                                own=parent_link_titles | person_titles)   # T2673: the form's own values are not asked about
 
     from . import also_set   # T2602: checked here, before the record exists; written after it
-    also = also_set.resolve(form['alsoSet'], tid, data, user) if also_set.has(form) else []
+    also = also_set.resolve(form['alsoSet'], tid, data, user, right=bool(press)) if also_set.has(form) else []
     from .router_baserow import create_row_core
     # T1071 S2/S3: UPSERT -- match on the form's key field instead of always
     # inserting. Scope decided by the maintainer 2026-08-26: the PANEL form only; the
@@ -495,15 +497,15 @@ def submit_record_form(table_id: str, body: dict, user=Depends(require_auth),
         from . import upsert as _ups
         with _ups.key_lock(tid, key_fld):
             return also_set.after_submit(_upsert_submit(tid, tenant_id, key_fid, key_fld, data, user,
-                                         parent_ctx, parent_link_titles, skipped, person_titles, links, form), also, user)
+                                         parent_ctx, parent_link_titles, skipped, person_titles, links, form, press), also, user, press and press.label)
     # T2439 p.2: skip_edit_roles is earned by _enforce_form having stripped the
     # role's blocked input. With NO designed form nothing stripped it, so the
     # table's editRoles must apply in full, like the grid's add-row.
-    return also_set.after_submit(_tag_created(create_row_core(tid, data, user, None, None, skip_edit_roles=form is not None, links=links), skipped), also, user)
+    return also_set.after_submit(_tag_created(create_row_core(tid, data, user, None, None, skip_edit_roles=form is not None, links=links, press=press), skipped), also, user, press and press.label)
 
 
 def _upsert_submit(tid, tenant_id, key_fid, key_fld, data, user,
-                   parent_ctx, parent_link_titles, skipped=None, person_titles=None, links=None, form=None):
+                   parent_ctx, parent_link_titles, skipped=None, person_titles=None, links=None, form=None, press=None):
     """The match-or-insert branch, run while HOLDING the key lock (T1169).
 
     Lookup and write are one critical section on purpose. Locking only the
@@ -560,17 +562,14 @@ def _upsert_submit(tid, tenant_id, key_fid, key_fld, data, user,
         # T1931: the person link names who CREATED the record. The match already
         # has an author, so an update leaves that field alone.
         data = {k: v for k, v in data.items() if k not in (person_titles or ())}
-        # skip_edit_roles is deliberately NOT forwarded (T1071 p. 4): the
-        # create-side exemption exists because _enforce_form built a FRESH
-        # row, and that reasoning does not carry onto somebody else's
-        # existing record. A role without write access gets the same 403 it
-        # would get from the grid.
-        row = update_row_core(tid, matched[0], data, user, None, None, links=links)
+        # skip_edit_roles is NOT forwarded (T1071 p. 4): it is for a FRESH row, not for
+        # somebody's record. Only the button that opened the form gives a right (T2700).
+        row = update_row_core(tid, matched[0], data, user, None, None, links=links, press=press)
         row = matched_row_reply(row, tid, user)   # T2692
         # T1590: the match branch drops the same values pass 1c dropped -- it
         # simply never sees them -- so it owes the same answer as the insert.
         return JSONResponse(_note_skipped({**row, 'created': False, 'rowId': matched[0]}, skipped))
-    res = create_row_core(tid, data, user, None, None, skip_edit_roles=True, links=links)
+    res = create_row_core(tid, data, user, None, None, skip_edit_roles=True, links=links, press=press)
     return _tag_created(res, skipped)
 
 
