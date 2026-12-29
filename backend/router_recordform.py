@@ -43,7 +43,7 @@ from .tenant_context import require_table_in_tenant
 from .tenant_ids import request_int   # T2513
 from .table_reach import require_table_reachable   # T2426
 from .permissions import effective_role, interface_namespace, can_design
-from .access_audit import write_field_meta   # T2256
+from .access_audit import config_write_lock, write_field_meta   # T2256
 from .page_role_strip import trim_buttons   # T2693
 from .recordlayout_perms import strip_record_forms_for_role, matched_row_reply, unshown_form_fields   # T2692
 from .atomic_json import (write_json_atomic, read_json_or_empty,
@@ -878,33 +878,33 @@ def put_field_meta(table_id: str, body: dict, user=Depends(require_auth)):
     if errs:
         raise HTTPException(status_code=422, detail={'errors': errs})
     path = _fm_path(tid, tenant_id)
-    if (user.get('session') or {}).get('pat'):
-        # T2116: a designer token reaches this route for field_meta.save only --
-        # the guard holds it to the settings its proposal names.
-        from .pat_inverse_guard import guard_field_meta_put, refuse_human_only_keys
-        _cur = normalize_field_meta(read_json_or_empty(path), tid)
-        refuse_human_only_keys(cfg.get('fields') or {}, _cur.get('fields') or {})   # T2473 (R2-41)
-        guard_field_meta_put(user, tid, cfg.get('fields') or {}, _cur.get('fields') or {})
-    if effective_role(user) != 'owner':
-        if not can_design(user):
-            raise HTTPException(status_code=403, detail='Only owner can save field meta')
-        try:
-            with open(path, encoding='utf-8') as _f:
-                # NORMALISED on both sides: `cfg` has been through the normaliser,
-                # and comparing it against a raw file would report a diff on every
-                # key the normaliser touches -- a designer would be refused for
-                # changing nothing.
-                _old = normalize_field_meta(json.load(_f), tid)
-        except FileNotFoundError:
-            _old = normalize_field_meta({}, tid)   # nothing on disk yet: every key is new
-        except Exception:
-            # Cannot see what is there -> cannot prove the diff is narrow.
-            refuse_unreadable('router_recordform.put_field_meta.diff', table=tid)
-        touched = _designer_fm_diff(cfg.get('fields') or {}, (_old.get('fields') or {}))
-        extra = sorted(touched & (_OWNER_ONLY_FM_KEYS | {'*'}))
-        if extra:
-            raise HTTPException(
-                status_code=403,
-                detail='Only the owner sets who may see, edit or add here: ' + ', '.join(extra))
-    write_field_meta(path, cfg, tenant_id, tid, (user.get('session') or {}).get('login'))  # T2256
+    with config_write_lock(path):   # read, check and write as one
+        if (user.get('session') or {}).get('pat'):
+            # T2116: a designer token reaches this route for field_meta.save only --
+            # the guard holds it to the settings its proposal names.
+            from .pat_inverse_guard import guard_field_meta_put, refuse_human_only_keys
+            _cur = normalize_field_meta(read_json_or_empty(path), tid)
+            refuse_human_only_keys(cfg.get('fields') or {}, _cur.get('fields') or {})   # T2473 (R2-41)
+            guard_field_meta_put(user, tid, cfg.get('fields') or {}, _cur.get('fields') or {})
+        if effective_role(user) != 'owner':
+            if not can_design(user):
+                raise HTTPException(status_code=403, detail='Only owner can save field meta')
+            try:
+                with open(path, encoding='utf-8') as _f:
+                    # NORMALISED on both sides: `cfg` has been through the normaliser,
+                    # and comparing it against a raw file would report a diff on every
+                    # key the normaliser touches -- a designer would be refused for
+                    # changing nothing.
+                    _old = normalize_field_meta(json.load(_f), tid)
+            except FileNotFoundError:
+                _old = normalize_field_meta({}, tid)   # nothing on disk yet: every key is new
+            except Exception:
+                # Cannot see what is there -> cannot prove the diff is narrow.
+                refuse_unreadable('router_recordform.put_field_meta.diff', table=tid)
+            touched = _designer_fm_diff(cfg.get('fields') or {}, (_old.get('fields') or {}))
+            extra = sorted(touched & (_OWNER_ONLY_FM_KEYS | {'*'}))
+            if extra:
+                raise HTTPException(status_code=403,
+                    detail='Only the owner sets who may see, edit or add here: ' + ', '.join(extra))
+        write_field_meta(path, cfg, tenant_id, tid, (user.get('session') or {}).get('login'))  # T2256
     return JSONResponse({'ok': True, 'fields': cfg.get('fields', {})})

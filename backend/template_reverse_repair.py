@@ -5,6 +5,7 @@ A template installed before T2694 gave its roles rules on a link field but none 
 field that shows the same link from the other table. This adds them at a start after an
 update: only on a reverse field that has no rule of its own (never over one somebody
 set), recorded in the access audit, and marked on the install so it happens once."""
+import os
 import threading
 
 from . import app_templates as at
@@ -12,6 +13,7 @@ from . import template_roles as tr
 from .access_audit import read_json_or_empty, write_field_meta
 from .app_template_apply import _field_meta_path, load_state, save_state
 from .baserow_client import _pg
+from .config_lock import config_write_lock
 from .field_meta_schema import normalize_field_meta, validate_field_meta
 from .observability.swallow import swallow
 from .schema_lookup import field_catalog, link_meta_many
@@ -65,16 +67,20 @@ def planned(template, record, links_of):
 def _add(tenant_id, table_id, field_id, rules):
     """True when written; False when the field already has a rule of its own."""
     path = _field_meta_path(tenant_id, table_id)
-    doc = normalize_field_meta(read_json_or_empty(path), table_id)
-    key = f"field_{field_id}"
-    entry = (doc.get("fields") or {}).get(key) or {}
-    if entry.get("roleAccess") or entry.get("editRoles"):
-        return False
-    fields = {**(doc.get("fields") or {}), key: {**entry, **rules}}
-    new = normalize_field_meta({**doc, "fields": fields}, table_id)
-    if validate_field_meta(new):
-        raise ValueError("the field settings are not valid")
-    write_field_meta(path, new, tenant_id, table_id, ACTOR)
+    with config_write_lock(path):   # read, change and write as one: a save meanwhile is not lost
+        stored = read_json_or_empty(path)
+        if not stored and os.path.exists(path):
+            raise ValueError("the field settings cannot be read")   # never written over
+        doc = normalize_field_meta(stored, table_id)
+        key = f"field_{field_id}"
+        entry = (doc.get("fields") or {}).get(key) or {}
+        if entry.get("roleAccess") or entry.get("editRoles"):
+            return False
+        fields = {**(doc.get("fields") or {}), key: {**entry, **rules}}
+        new = normalize_field_meta({**doc, "fields": fields}, table_id)
+        if validate_field_meta(new):
+            raise ValueError("the field settings are not valid")
+        write_field_meta(path, new, tenant_id, table_id, ACTOR)
     return True
 
 
@@ -90,14 +96,13 @@ def repair(tenant_id, templates, links_of):
         try:
             for (table_id, field_id), rules in planned(template, record, links_of).items():
                 added += _add(tenant_id, table_id, field_id, rules)
+            latest = load_state(tenant_id)   # an apply may have run meanwhile: mark in the fresh file
+            for r in latest.get("applied") or []:
+                if r.get("id") == record.get("id"):
+                    r[DONE] = True
+            save_state(tenant_id, latest)
         except Exception:   # noqa: BLE001 -- tried again at the next start
             swallow("template_reverse_repair.install", tenant=tenant_id)
-            continue
-        latest = load_state(tenant_id)   # an apply may have run meanwhile: mark in the fresh file
-        for r in latest.get("applied") or []:
-            if r.get("id") == record.get("id"):
-                r[DONE] = True
-        save_state(tenant_id, latest)
     return added
 
 
@@ -110,10 +115,19 @@ def _run_all():
         def links_of(table_id):
             nonlocal conn
             conn = conn or _pg()
-            return _link_fields(conn.cursor(), table_id)
+            try:
+                return _link_fields(conn.cursor(), table_id)
+            except Exception:
+                broken, conn = conn, None   # a failed query spoils the transaction: start a new one
+                broken.close()
+                raise
         try:
             for tenant in list_all_tenants():
-                added = repair(tenant["tenant_id"], templates, links_of)
+                try:
+                    added = repair(tenant["tenant_id"], templates, links_of)
+                except Exception:   # noqa: BLE001 -- one workspace does not stop the others
+                    swallow("template_reverse_repair.tenant", tenant=tenant["tenant_id"])
+                    continue
                 if added:
                     print(f"[T2697] {tenant['tenant_id']}: {added} rules added to reverse link fields")
         finally:

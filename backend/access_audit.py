@@ -14,6 +14,7 @@ the request's user dict.
 import json
 import os
 
+from .config_lock import config_write_lock
 from .atomic_json import read_json_or_empty, write_json_atomic
 from .audit import log_change
 
@@ -67,12 +68,13 @@ def carry_field_meta(tenant_id, table_id, old_field_id, new_field_id, actor=None
     path = os.path.join(field_meta_dir(tenant_id), "%d.json" % int(table_id))
     if not os.path.exists(path):
         return
-    with open(path, encoding="utf-8") as f:
-        cfg = normalize_field_meta(json.load(f), int(table_id))
-    entry = (cfg.get("fields") or {}).get("field_%d" % int(old_field_id))
-    if entry:
-        cfg["fields"]["field_%d" % int(new_field_id)] = dict(entry)
-        write_field_meta(path, cfg, tenant_id, int(table_id), actor)
+    with config_write_lock(path):   # a save meanwhile is not lost
+        with open(path, encoding="utf-8") as f:
+            cfg = normalize_field_meta(json.load(f), int(table_id))
+        entry = (cfg.get("fields") or {}).get("field_%d" % int(old_field_id))
+        if entry:
+            cfg["fields"]["field_%d" % int(new_field_id)] = dict(entry)
+            write_field_meta(path, cfg, tenant_id, int(table_id), actor)
 
 
 def write_field_meta(path, cfg, tenant_id, table_id, actor=None):
