@@ -3,13 +3,17 @@
 """T2568: the program is edablo, and what was made under its earlier names keeps working:
 request headers, the session cookie, automation keys. Old names and new, side by side."""
 import asyncio
+import atexit
 import os
+import shutil
 import sys
 import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, ROOT)
-os.environ.setdefault("SESSION_FILE", os.path.join(tempfile.mkdtemp(), "sessions.json"))
+_DIR = tempfile.mkdtemp(prefix="old_names_")
+atexit.register(shutil.rmtree, _DIR, ignore_errors=True)
+os.environ.setdefault("SESSION_FILE", os.path.join(_DIR, "sessions.json"))
 
 from backend.legacy_names import OldHeaderNames      # noqa: E402
 from backend import session_cookie                   # noqa: E402

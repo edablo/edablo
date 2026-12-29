@@ -8,7 +8,9 @@ real PostgreSQL). Baserow, sessions and mail are stubbed.
 
 Run: python3 backend/scripts/test_t2674_account_changes.py
 """
+import atexit
 import os
+import shutil
 import sqlite3
 import sys
 import tempfile
@@ -16,7 +18,9 @@ import tempfile
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 sys.path.insert(0, ROOT)
 os.environ.setdefault("BASEROW_URL", "http://localhost")
-os.environ["SESSION_FILE"] = os.path.join(tempfile.mkdtemp(prefix="t2674_"), "sessions.json")
+_DIR = tempfile.mkdtemp(prefix="t2674_")
+atexit.register(shutil.rmtree, _DIR, ignore_errors=True)
+os.environ["SESSION_FILE"] = os.path.join(_DIR, "sessions.json")
 
 from fastapi import HTTPException  # noqa: E402
 from backend import (  # noqa: E402

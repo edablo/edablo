@@ -6,8 +6,10 @@ proposal (field settings have no draft: it lands on LIVE at once) and never by a
 
 Run: python3 backend/scripts/test_t2476_pat_transitions.py
 """
+import atexit
 import json
 import os
+import shutil
 import sys
 import tempfile
 
@@ -49,7 +51,9 @@ check("an ordinary setting still passes", bool(validate_proposal(proposal({"requ
 check("transitions is on the human-only list", "transitions" in HUMAN_ONLY_KEYS)
 
 print("the route")
-PATH = os.path.join(tempfile.mkdtemp(prefix="t2476_"), "100.json")
+_DIR = tempfile.mkdtemp(prefix="t2476_")
+atexit.register(shutil.rmtree, _DIR, ignore_errors=True)
+PATH = os.path.join(_DIR, "100.json")
 RF._fm_path = lambda tid, tenant: PATH
 RF.require_table_in_tenant = lambda *a, **k: None
 G.guard_field_meta_put = lambda *a, **k: None      # the proposal guard is judged by its own test

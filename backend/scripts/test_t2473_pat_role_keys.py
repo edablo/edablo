@@ -6,8 +6,10 @@ AI fill and webhook silence are set by a person in the panel -- never by a propo
 
 Run: python3 backend/scripts/test_t2473_pat_role_keys.py
 """
+import atexit
 import json
 import os
+import shutil
 import sys
 import tempfile
 
@@ -55,7 +57,9 @@ for k in ROLE_KEYS:
 
 print("the route")
 REAL_GUARD = G.guard_field_meta_put
-PATH = os.path.join(tempfile.mkdtemp(prefix="t2473_"), "100.json")
+_DIR = tempfile.mkdtemp(prefix="t2473_")
+atexit.register(shutil.rmtree, _DIR, ignore_errors=True)
+PATH = os.path.join(_DIR, "100.json")
 RF._fm_path = lambda tid, tenant: PATH
 RF.require_table_in_tenant = lambda *a, **k: None
 G.guard_field_meta_put = lambda *a, **k: None      # the proposal guard is judged by its own test

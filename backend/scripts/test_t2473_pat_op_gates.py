@@ -7,8 +7,10 @@ role can open offers it -- switched on, and granted to the role.
 Real page, card and menu files in a temp tenant; no database.
 Run: python3 backend/scripts/test_t2473_pat_op_gates.py
 """
+import atexit
 import json
 import os
+import shutil
 import sys
 import tempfile
 
@@ -21,6 +23,7 @@ from backend import bulk_guard as BG  # noqa: E402
 from backend.baserow_rows_common import _require_widget_op  # noqa: E402
 
 ROOT = tempfile.mkdtemp(prefix="t2473_")
+atexit.register(shutil.rmtree, ROOT, ignore_errors=True)
 PAGES, MENU, CARDS = (os.path.join(ROOT, d) for d in ("pages", "menu", "cards"))
 for _d in (PAGES, MENU, CARDS):
     os.makedirs(_d)

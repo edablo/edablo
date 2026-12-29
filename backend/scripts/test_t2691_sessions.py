@@ -5,7 +5,9 @@ public demo login is paced.
 
   python3 backend/scripts/test_t2691_sessions.py
 """
+import atexit
 import os
+import shutil
 import sys
 import tempfile
 import time
@@ -13,6 +15,7 @@ import time
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, ROOT)
 _DIR = tempfile.mkdtemp(prefix="t2691_")
+atexit.register(shutil.rmtree, _DIR, ignore_errors=True)
 os.environ["SESSION_FILE"] = os.path.join(_DIR, "sessions.json")
 
 import auth                                             # noqa: E402
