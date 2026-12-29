@@ -30,7 +30,7 @@ from .baserow_rows_common import (_reject_hidden_write, _strip_blocked_row, _fie
 from .tenant_context import require_table_in_tenant, require_table_for_row_delete
 from .tenant_ids import request_int   # T2513
 from .audit import log_change, rekey_changes, log_changes_bulk, write_source, _actor as _audit_actor, audit_new_value as _audit_new_value   # T1429: a file logs what was STORED
-from . import timer_person as _timer, write_jobs   # T2628
+from . import add_form_only as _form_only, timer_person as _timer, write_jobs   # T2628
 from . import import_match as _imp, row_exact as _exact   # T2433: modes + the key checks the preview shares
 from . import bulk_outcome as _bulk   # T2605
 from .channel_ctx import get_data_root_override, set_data_root_override, reset_data_root_override   # T1162
@@ -246,9 +246,9 @@ def create_table_row(
     require_table_in_tenant(tid, current["tenant_id"])
     _require_write_table(current, tid, pageId, widgetId, recordTableId)   # T2371: a create lands only in a table the role has a way to, or the one the named widget is about
     _require_widget_access(current, pageId, widgetId)
-    # T1102: adding through a widget whose "Add row" AND "Create record" gates
-    # both exclude the role is refused here, not only hidden there.
+    # T1102: a role both add gates of the widget exclude is refused here, not only hidden there.
     _require_widget_op(current, pageId, widgetId, recordTableId=recordTableId, table_id=tid, ops=[('allowAddRow', 'allowAdd'), ('allowCreateRecord', 'allowAdd')])
+    _form_only.refuse_blank_row(current, tid, pageId, widgetId, recordTableId)   # T2681: a form-only list adds through its form
     return create_row_core(tid, current=current, pageId=pageId, widgetId=widgetId, **_timer.entry(current, tid, pageId, widgetId, body or {}))   # T2628: a timer writes who made the entry
 
 
