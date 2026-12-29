@@ -76,10 +76,12 @@ A date field can be compared with an exact date, for example Delivery date **is 
 |---|---|---|
 | Submit button | The text of the button. Click it in the designer to change it. | Create |
 | Match on | Updates an existing record instead of making a new one. Choose a key field, for example Email. If a record has the same value, it is updated. You can choose text, number, email, URL and phone fields that are on the form. | Off, always add |
-| **Linked records** | Sets fields in the records that the new record links to, when the form is sent. Example: the form Hand over sets the booking to Out. The person needs the right to edit those records; if one is not allowed, nothing is saved. A public form link does not do this. See [Also set in linked records](buttons.md). | Nothing |
+| **Linked records** | Sets fields in the records that the new record links to, when the form is sent. Example: the form Hand over sets the booking to Out. The person needs the right to edit those records, unless a button opened the form; if one is not allowed, nothing is saved. A public form link does not do this. See [Also set in linked records](buttons.md). | Nothing |
 | Clear form | Empties the form and puts the default values back. | |
 
 After saving, a message says if the record was created or updated. It also says if some fields were left out because the person may not edit them.
+
+When a [button](buttons.md#who-may-press-may-do-all-that-the-button-does) opens the form, people can fill in every field that is on it and that they see, also one that is locked for their role. Opened in another way, the same form leaves locked fields out.
 
 ## Forms in steps
 

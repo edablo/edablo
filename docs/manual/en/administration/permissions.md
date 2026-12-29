@@ -116,6 +116,8 @@ A field with a list of roles in **Visible to roles** is removed for everybody el
 
 A field with a list in **Editable by roles** stays visible to the others. A change by anybody else is refused, also from a form, a bulk edit, a paste or the API.
 
+There is one way through, and you make it yourself: a [button](../designer/buttons.md#who-may-press-may-do-all-that-the-button-does). Whoever may press it may do what it does. So a role can be allowed to set Status to Picked with a button, and still not change Status by hand. The button editor tells you when a button does this.
+
 ![The field Hour meter, read-only for the roles Mechanic and Driver](../../../screenshots/admin-permissions-field-readonly.png)
 
 The first field of a table (its name) can be hidden as well. Then linked records show no name to that role, so do it only when you mean it.
@@ -166,6 +168,7 @@ A filter on a widget is **not** a lock by itself. A driver who sees the table wi
 | Page, section, page tab, widget for chosen roles | Yes | |
 | Add, edit, duplicate, delete, bulk edit, import, export, link and unlink in a widget | Yes | |
 | Buttons and their roles | Yes | |
+| **Show when** of a button that sets values, opens a form or deletes | Yes | |
 | Columns of a widget hidden from a role | Yes, in this widget | |
 | Filter of a widget | | Yes, unless **What a role sees** is switched on |
 | Field set to read-only in one place of a record card | | Yes. Use **Editable by roles** on the field for a real lock |

@@ -24,7 +24,7 @@ from .permissions import (resolve_op_context as _perm_resolve_op_context,      #
 # T1367: is_widget_accessible is no longer imported here -- the nine copies of the
 # gate became _require_widget_access in baserow_rows_common, which imports it.
 from .baserow_client import BASEROW_TOKEN, _br_internal_url, _br_read, _br_as_user, _pg, br_host_headers   # T1486
-from .baserow_rows_common import (_reject_hidden_write, _strip_blocked_row, _field_title_to_col, _require_widget_op, _require_offered,   # T2706; T1102: op gates on writes
+from .baserow_rows_common import (_reject_hidden_write, _strip_blocked_row, _field_title_to_col, _require_widget_op, _require_offered, _write_roles,   # T2700; T2706; T1102: op gates on writes
                                   READONLY_UIDT, _require_widget_access, _schema_maps, _require_rows_in_scope, _link_ids,   # T1367 + T1757; T1846
                                   _require_write_table, _require_table_reach,   # T2371: the TABLE boundary on the write side
                                   _bulk_failure_status)   # T1292; moved there in T2315 (file-size cap)
@@ -36,6 +36,7 @@ from . import import_match as _imp, row_exact as _exact   # T2433: modes + the k
 from . import bulk_outcome as _bulk   # T2605
 from .channel_ctx import get_data_root_override, set_data_root_override, reset_data_root_override   # T1162
 from .validate import validate_write
+from .button_press import require_delete_shown as _require_delete_shown   # T2700
 from .link_targets import LinkCheck, SERVER as _SERVER   # T2673: which records a write may link
 from .write_fairshare import heavy_write_slot
 from .observability.swallow import swallow, swallowed   # T1125; swallowed: T1511
@@ -75,7 +76,7 @@ def patch_table_record(
     return JSONResponse(update_row_core(tid, row_id, body, current, pageId, widgetId))
 
 
-def update_row_core(tid: int, row_id: int, body: dict, current: dict, pageId=None, widgetId=None, skip_edit_roles=False, links=None):
+def update_row_core(tid: int, row_id: int, body: dict, current: dict, pageId=None, widgetId=None, skip_edit_roles=False, links=None, press=None):
     """Shared row-update core (T1071 S1) -- the twin of create_row_core, carved
     out of patch_table_record with NO behaviour change. Everything a write to an
     EXISTING row owes the rest of the system lives here in one place: the
@@ -93,6 +94,7 @@ def update_row_core(tid: int, row_id: int, body: dict, current: dict, pageId=Non
     reasoning does NOT carry over to an update, where the matched row is
     somebody else's existing data. Leave it False unless you can name why.
 
+    `press` (T2700): the right of ONE button press (button_press.py); None = the hand of the person.
     Returns the ROW DICT, not a Response (create_row_core's T832 lesson: a
     shared core whose callers read fields out of the result must not hand them
     a Response). The route wraps it; FastAPI serialises a dict to the same
@@ -100,18 +102,16 @@ def update_row_core(tid: int, row_id: int, body: dict, current: dict, pageId=Non
     import functools, threading as _th, time as _time
     body = body or {}
     _refuse_unknown_keys(tid, body.keys())   # T2439 p.1: a non-title key slips past every title-keyed gate below
-    _reject_hidden_write(current, pageId, widgetId, tid, list(body.keys()), skip_edit_roles=skip_edit_roles)
-    _verr = validate_write(tid, body, current["tenant_id"], row_id, roles=_perm_gate_roles(current), current=current) or (links or LinkCheck(current, tid, pageId, widgetId)).errors(body, row_id)   # T1756: the REAL role decides the stage MOVES (View-As previews a restriction, never grants one)
+    (press.require(tid, row_id, body) if press else
+     _reject_hidden_write(current, pageId, widgetId, tid, list(body.keys()), skip_edit_roles=skip_edit_roles))
+    _verr = validate_write(tid, body, current["tenant_id"], row_id, roles=_write_roles(current, press), current=current) or (links or LinkCheck(current, tid, pageId, widgetId)).errors(body, row_id)   # T1756: the REAL role decides the stage MOVES (View-As previews a restriction, never grants one)
     if _verr:
         raise HTTPException(status_code=422, detail=_verr)
     t0 = _time.time()
     print(f"[TIMING] PATCH START table={tid} row={row_id} t={t0:.3f}")
-    # Perf (step 1, 2026-07-09): the audit/notify "old" snapshot used to be a
-    # Baserow REST read (_br_read) -- a FULL row recompute (~3s on a content-
-    # heavy row, see the A commit) paid on EVERY single-cell edit before the
-    # write even started. Read the pre-patch row from Postgres instead, via the
-    # same grid-shape builder the record endpoint (A) delegates to (~30-45ms):
-    # title-keyed, link cells as [{id,value}] -- exactly the shape
+    # Perf (2026-07-09): the audit/notify "old" snapshot is read from Postgres, not
+    # over Baserow REST (a full row recompute, ~3s, on every cell edit), by the
+    # builder of the record endpoint: title-keyed, links as [{id,value}], the shape
     # notify_assignment_changes diffs against. Fail-open like before: an empty
     # old makes notify skip (its own guard -- never notify-everyone) and the
     # audit log old values as None.
@@ -163,7 +163,7 @@ def update_row_core(tid: int, row_id: int, body: dict, current: dict, pageId=Non
                 for k, v in body.items()
                 for k2 in (_t2c.get(k, k),)}
         if _chg:
-            log_change("update", tid, row_id, _chg, current)
+            log_change("update", tid, row_id, {**_chg, **(press.via if press else {})}, current)
             try:                                  # T49 S2: notify newly-added assignees
                 from .notify_assignee import notify_assignment_changes
                 notify_assignment_changes(tid, row_id, _old, result, current)
@@ -253,7 +253,7 @@ def create_table_row(
     return create_row_core(tid, current=current, pageId=pageId, widgetId=widgetId, **_timer.entry(current, tid, pageId, widgetId, body or {}))   # T2628: a timer writes who made the entry
 
 
-def create_row_core(tid: int, body: dict, current: dict, pageId=None, widgetId=None, skip_edit_roles=False, write_gate=None, links=None):
+def create_row_core(tid: int, body: dict, current: dict, pageId=None, widgetId=None, skip_edit_roles=False, write_gate=None, links=None, press=None):
     """Shared row-create core (T51 S4). The POST /rows endpoint and the
     form-aware submit endpoint (router_recordform) both go through here, so
     link/collaborator normalization, T52 panel defaults, validate_write, audit
@@ -270,7 +270,7 @@ def create_row_core(tid: int, body: dict, current: dict, pageId=None, widgetId=N
     before_id = _before_row_id(body.get("__before_id"))   # T2439 p.1: int or 422, never raw text into the URL
     if before_id is not None:
         _require_rows_in_scope(current, tid, [before_id])   # T2439 p.1: positioning against a hidden row reads the hidden order (move_table_row's rule)
-    (write_gate or (lambda t, keys: _reject_hidden_write(current, pageId, widgetId, t, keys, skip_edit_roles=skip_edit_roles)))(tid, list(body.keys()))
+    (write_gate or (press and (lambda t, keys: press.require(t, None, keys))) or (lambda t, keys: _reject_hidden_write(current, pageId, widgetId, t, keys, skip_edit_roles=skip_edit_roles)))(tid, list(body.keys()))
     if body:
         schema, _id_to_name = _schema_maps(tid)
         payload = {}
@@ -302,7 +302,7 @@ def create_row_core(tid: int, body: dict, current: dict, pageId=None, widgetId=N
     if before_id is not None:
         url += f"&before={int(before_id)}"
     links = links or (_SERVER if write_gate else LinkCheck(current, tid, pageId, widgetId))   # T2673: a public link's author answers for its values
-    _verr = validate_write(tid, payload, current["tenant_id"], roles=_perm_gate_roles(current), current=current) or links.errors(payload, only=body)   # T1756: no row id -> a record ENTERING the workflow (__create__)
+    _verr = validate_write(tid, payload, current["tenant_id"], roles=_write_roles(current, press), current=current) or links.errors(payload, only=body)   # T1756: no row id -> a record ENTERING the workflow (__create__)
     if _verr:
         raise HTTPException(status_code=422, detail=_verr)
     _make_room(tid, before_id)   # T2584: after every refusal
@@ -310,7 +310,7 @@ def create_row_core(tid: int, body: dict, current: dict, pageId=None, widgetId=N
     result["Id"] = result.get("id")
     try:
         log_change("create", tid, result.get("id"),
-                   {"row": rekey_changes(result, _field_title_to_col(tid))}, current)  # T85-S0
+                   {"row": rekey_changes(result, _field_title_to_col(tid)), **(press.via if press else {})}, current)  # T85-S0
     except Exception as _ae:
         print(f"[AUDIT] create log skipped: {_ae}")
     # T24 S3: a row created WITH its ai_fill source already set (e.g. a form
@@ -522,10 +522,9 @@ def delete_table_row(
     _require_widget_access(current, pageId, widgetId)
     _require_widget_op(current, pageId, widgetId, recordTableId=recordTableId, table_id=tid, ops=[('allowDelete', None)], own_new=[row_id])   # T1102; T2147: a section header grants only what its own button does, on this table
     _require_rows_in_scope(current, tid, [row_id])   # T1757: DELETE has no payload, so validate_write never saw it
-    # Perf (step 1, 2026-07-09): the pre-delete audit snapshot used to be a
-    # Baserow REST read (_br_read, ~3s full-row recompute on a heavy row).
-    # Use the one-query PG snapshot instead -- the exact pattern bulk-delete
-    # already uses (field_<id>-keyed via row_to_json, m2m absent, fail-open).
+    _require_delete_shown(current, tid, row_id, widgetId, recordTableId)   # T2700: the condition of the button
+    # Perf (2026-07-09): the pre-delete audit snapshot is one PG query, as in
+    # bulk-delete (field_<id>-keyed via row_to_json, m2m absent, fail-open).
     _snap = _pg_rows_raw(tid, [row_id])
     _old = (_snap or {}).get(row_id, {})
     _br_as_user(current, f"/api/database/rows/table/{tid}/{row_id}/", "DELETE")
@@ -1001,7 +1000,7 @@ def bulk_create_table_rows(
                          **_bulk.outcome_counts(failures)})   # T2605
 
 
-def _run_bulk_patch(tid, norm, olds, _t2c, current, on_progress=None, should_stop=None):
+def _run_bulk_patch(tid, norm, olds, _t2c, current, on_progress=None, should_stop=None, via=None):   # via: T2700, the button in the history
     """The Baserow half of a batch cell write, shared by the synchronous path and
     the worker. Validation and the hidden-write gate stay in the REQUEST: a 202
     means accepted, and accepting a write the caller was not allowed to make
@@ -1035,7 +1034,7 @@ def _run_bulk_patch(tid, norm, olds, _t2c, current, on_progress=None, should_sto
                             col = _t2c.get(k, k)
                             chg[col] = {"old": old.get(col), "new": v}
                         if chg:
-                            log_change("update", tid, rid, chg, current)  # T85: field_<id>-keyed
+                            log_change("update", tid, rid, {**chg, **(via or {})}, current)  # T85: field_<id>-keyed
                     except Exception as _ae:
                         print(f"[AUDIT] bulk-patch log skipped: {_ae}")
             except Exception as e:

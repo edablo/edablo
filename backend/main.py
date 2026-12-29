@@ -686,8 +686,9 @@ async def start_daily_copies():       # T2436
 @app.on_event("startup")
 async def start_newsletter_sweep():       # T2641: addresses nobody confirmed
     import asyncio
-    from . import newsletter
+    from . import button_press, newsletter
     asyncio.create_task(newsletter.loop())
+    asyncio.create_task(button_press.loop())       # T2700: old values kept for Undo go after 24 hours
 
 
 # ── Statyczne zasoby Vite ──────────────────────────────────────

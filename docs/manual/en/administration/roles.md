@@ -117,3 +117,5 @@ Click **Switch on**, read the question and confirm. **Switch off** returns to th
 ## Where you use roles
 
 [Permissions](permissions.md#what-you-can-limit-for-a-role) lists every place where you can choose roles: tables, rows, fields, stages, pages, widgets, actions and buttons.
+
+A button can do more for a role than the role may do by hand, for example set a locked field to one value. See [Who may press may do all that the button does](../designer/buttons.md#who-may-press-may-do-all-that-the-button-does).

@@ -55,9 +55,29 @@ def _check(user, tid, row_id, values):
         raise HTTPException(status_code=422, detail=problem)
 
 
-def resolve(also, table_id, row, user):
+def resolve(also, table_id, row, user, right=False):
     """[{tableId, rowId, values}] of the linked records, every one of them checked.
-    `row` is the record itself, keyed by field title."""
+    `row` is the record itself, keyed by field title. `right` (T2700): a button of the
+    rule "who may press may do all of it" asks, so the roles of the fields do not matter;
+    write() must then be given the same answer."""
+    if not right:
+        out = targets(also, table_id, row, user)
+        for t in out:
+            _check(user, int(t['tableId']), t['rowId'], t['values'])
+        return out
+    from . import button_press
+    out = targets(also, table_id, row, user, reader=button_press.whole_row)
+    for t in out:
+        button_press.seen(user, t['tableId'], [t['rowId']])
+    button_press.judge_all(user, out)
+    return out
+
+
+def targets(also, table_id, row, user, reader=None):
+    """resolve() without the checks: which records, which values. `reader(table, row, user)`
+    reads a linked record for a value computed from it (default: as the person sees it).
+    A record reached through two link fields stands here ONCE, with the values of both; for
+    one field named twice the later link wins."""
     from .action_dynamic_values import _resolve_dynamic_value, base_value
     from .pg import pg_connect
     from .schema_lookup import field_catalog, link_meta
@@ -79,7 +99,7 @@ def resolve(also, table_id, row, user):
             plan.append((meta[0], here[fid], {there[_fid(k)]: v for k, v in values.items()}, there))
     finally:
         conn.close()
-    out = []
+    out = {}
     for target, title, values, there in plan:
         ids = _ids((row or {}).get(title))
         if len(ids) > CAP:
@@ -89,11 +109,10 @@ def resolve(also, table_id, row, user):
         for rid in ids:
             now = {}
             if any(isinstance(v, dict) for v in values.values()):
-                now = read(target, rid, user)
+                now = (reader or read)(target, rid, user)
             new = {t: _resolve_dynamic_value(v, user, base_value(v, t, now, there)) for t, v in values.items()}
-            _check(user, target, rid, new)
-            out.append({'tableId': str(target), 'rowId': rid, 'values': new})
-    return out
+            out.setdefault((int(target), rid), {'tableId': str(target), 'rowId': rid, 'values': {}})['values'].update(new)
+    return list(out.values())
 
 
 def read(table_id, row_id, user):
@@ -104,7 +123,7 @@ def read(table_id, row_id, user):
     return json.loads(body.decode('utf-8') if isinstance(body, (bytes, bytearray)) else body)
 
 
-def write(targets, user):
+def write(targets, user, right=None):
     """Write what resolve() returned. True when every record was changed. The record of
     the form exists by now, so a failure is REPORTED: an error would invite a second
     submit, and with it a duplicate."""
@@ -112,20 +131,23 @@ def write(targets, user):
     from .link_targets import SERVER
     from .router_baserow_write import update_row_core
     done = True
+    if right:   # T2700: `right` = the name of the button that opened the form
+        from .button_press import Right
+        right = Right({(t['tableId'], t['rowId']): t['values'] for t in targets}, right)
     for t in targets:
         try:
-            update_row_core(int(t['tableId']), t['rowId'], t['values'], user, None, None, links=SERVER)   # T2673: stored settings, not input
+            update_row_core(int(t['tableId']), t['rowId'], t['values'], user, None, None, links=SERVER, press=right)   # T2673: stored settings, not input
         except Exception:
             swallow('also_set.write', table_id=t['tableId'], row_id=t['rowId'])
             done = False
     return done
 
 
-def after_submit(response, targets, user):
+def after_submit(response, targets, user, right=None):
     """The answer of a form submit, after the linked records were written."""
     if not targets or getattr(response, 'status_code', 200) >= 400:
         return response
-    if write(targets, user):
+    if write(targets, user, right):
         return response
     from fastapi.responses import JSONResponse
     body = json.loads(response.body) if hasattr(response, 'body') else dict(response)

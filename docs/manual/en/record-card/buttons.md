@@ -38,4 +38,5 @@ For **Create record (form)**, choose the table and the **Form**. All settings of
 - **Delete record** asks for confirmation by default.
 - A webhook address set for real use is called on every real press.
 - The roles of a button are checked by the server too.
+- Whoever may press a button may do all that it does, also change a field that is locked for them. See [buttons](../designer/buttons.md#who-may-press-may-do-all-that-the-button-does).
 - A widget with no buttons shows **No buttons**.
