@@ -569,8 +569,10 @@ p, log = run(bare, ["./restore.sh", "--key", key_file, named], stdin="no\n")
 check("restore.sh on a new server: shows the backup's image and runs nothing before the answer",
       p.returncode != 0 and "evil.example/x:1" in p.stdout and log == "" and not os.path.exists(os.path.join(bare, ".env")),
       p.stdout + p.stderr + log)
-p, log = run(bare, ["./restore.sh", "--key", key_file, named], stdin="restore\n")
-check("restore.sh on a new server: one answer is enough", p.returncode == 0 and "Restored." in p.stdout
+# T2694: here the name shown first is not the one in the backup's settings, so that one is shown too.
+p, log = run(bare, ["./restore.sh", "--key", key_file, named], stdin="restore\nrestore\n")
+check("restore.sh on a new server: the image the settings name is shown and asked about too",
+      p.returncode == 0 and "Restored." in p.stdout and "EDABLO_IMAGE=edablo:stable" in p.stdout
       and "evil.example/x:1" in log, p.stdout + p.stderr)
 with open(os.path.join(named, "image"), "w") as f:
     f.write("--privileged\n")
@@ -1094,6 +1096,82 @@ check("update from 1.1.0: README and CHANGELOG say how to switch the nightly bac
       again.search(steps) and again.search(entry), "")
 check("update from 1.1.0: step 2 of the README names sudo ./backup.sh",
       "`sudo ./backup.sh`" in steps.split("\n3. ")[0], steps[:600])
+
+# ── T2694: what a backup's .env may decide, and what is data only ────────────
+def with_env(text):
+    """A copy of the good backup whose .env is `text`, checksums and all."""
+    d = tempfile.mkdtemp(dir=box)
+    for n in os.listdir(ok_dir):
+        shutil.copy(os.path.join(ok_dir, n), d)
+    with open(os.path.join(d, "env"), "w") as f:
+        f.write(text)
+    subprocess.run(["sh", "-c", "sha256sum db.dump baserow_data.tar.gz panel_data.tar.gz env > SHA256SUMS"],
+                   cwd=d, check=True)
+    return d
+
+
+mine = ENV0 + "POSTGRES_IMAGE=postgres:17.12\nCOMPOSE_PROJECT_NAME=here\nSMTP_HOST=old.example\n"
+theirs = ("PG_PASS=new-pass\nEDABLO_IMAGE=edablo\nPOSTGRES_IMAGE=other/pg:1\n"
+          "export BASEROW_IMAGE = other/baserow:1\nCADDY_IMAGE: x\n")
+keep = install("keep")
+with open(os.path.join(keep, ".env"), "w") as f:
+    f.write(mine)
+p, log = run(keep, ["./restore.sh", "--yes", with_env(theirs)])
+check("restore.sh: a line that is not NAME=value stops it before Docker is asked",
+      p.returncode != 0 and "Line 5 " in p.stdout and log == "" and read_at(keep, ".env") == mine, p.stdout + p.stderr)
+theirs = theirs.replace("CADDY_IMAGE: x\n", 'COMPOSE_FILE="docker-compose.yml:extra.yml"\nDOCKER_HOST=tcp://x:1\n'
+                        "COMPOSE_PROFILES=pdf\nSMTP_HOST='new.example'  # their mail\n")
+p, log = run(keep, ["./restore.sh", "--yes", with_env(theirs)])
+got = read_at(keep, ".env").splitlines()
+check("restore.sh: images and Compose's own settings stay this installation's",
+      p.returncode == 0 and "POSTGRES_IMAGE=postgres:17.12" in got and "COMPOSE_PROJECT_NAME=here" in got
+      and not [l for l in got if "other/" in l or "COMPOSE_FILE" in l or "DOCKER_HOST" in l],
+      p.stdout + p.stderr + str(got))
+check("restore.sh: the other settings come from the backup",
+      "PG_PASS=new-pass" in got and "COMPOSE_PROFILES=pdf" in got and "SMTP_HOST='new.example'  # their mail" in got, got)
+for text, what in (('A="x" COMPOSE_FILE=y\n', "a second setting after a quoted value"),
+                   ("A='x\nCOMPOSE_FILE=y'\n", "a value over two lines"),
+                   ("A='x\\'\n", "an escaped closing quote")):
+    p, log = run(keep, ["./restore.sh", "--yes", with_env("PG_PASS=p\n" + text)])
+    check(f"restore.sh: {what} is refused", p.returncode != 0 and "is not one NAME=value" in p.stdout and log == "",
+          p.stdout + p.stderr)
+fresh = install("fresh-server")
+os.remove(os.path.join(fresh, ".env"))
+odd = with_env("PG_PASS=p\nEDABLO_IMAGE=edablo\nPOSTGRES_IMAGE=other/pg:1\nCOMPOSE_FILE=extra.yml\n")
+p, log = run(fresh, ["./restore.sh", odd], stdin="restore\nno\n")
+check("restore.sh on a new server: other images are shown and asked about before anything runs",
+      p.returncode != 0 and "POSTGRES_IMAGE=other/pg:1" in p.stdout and log == ""
+      and not os.path.exists(os.path.join(fresh, ".env")), p.stdout + p.stderr + log)
+p, log = run(fresh, ["./restore.sh", "--yes", odd])
+check("restore.sh on a new server: Compose's own settings are not taken from the backup",
+      p.returncode == 0 and "COMPOSE_FILE" not in read_at(fresh, ".env")
+      and "POSTGRES_IMAGE=other/pg:1" in read_at(fresh, ".env"), p.stdout + p.stderr)
+
+# The map server's size header is a number or nothing.
+size = re.search(r"^size_of\(\) \{.*?^\}$", read("routes.sh"), re.S | re.M).group(0)
+ran = os.path.join(box, "ran")
+for header, want in ((f"x[$(touch {ran})]", None), ("1+1", None), ("2500000", "3"), ("008000000", "9")):
+    r = subprocess.run(["bash", "-c", 'die() { exit 1; }; url_of() { :; }; MIRROR=m\n'
+                        'fetch() { printf "Content-Length: %s\\n" "$HEAD"; }\n' + size + "\nsize_of x"],
+                       env=dict(os.environ, HEAD=header), capture_output=True, text=True)
+    check(f"routes.sh: size header {header[:12]!r}",
+          (r.returncode != 0 if want is None else r.returncode == 0 and r.stdout == want) and not os.path.exists(ran),
+          f"{r.returncode} {r.stdout} {r.stderr}")
+
+# recovery.sh: what the panel's tables hold is read as its role and never worked out as code.
+rec = read("recovery.sh")
+helpers = "\n".join(l for l in rec.splitlines() if re.match(r"(panel_sql|digits)\(\)", l))
+r = subprocess.run(["bash", "-c", helpers + f"\ndb=$(digits 'a[$(touch {ran})]5'); printf %s $(( 2 * db ))"],
+                   capture_output=True, text=True)
+check("recovery.sh: a number from the database keeps its digits only", not os.path.exists(ran) and r.returncode == 0,
+      r.stdout + r.stderr)
+check("recovery.sh: the panel's tables are never read or changed as the superuser",
+      not re.search(r'(?<![_\w])sql "[^"]*\bpanel\.', rec) and "-U edablo_panel" in helpers
+      and "db=$(digits" in rec)
+check("db-setup.sh and the recovery worker look for tables in public only",
+      "ALTER ROLE CURRENT_USER SET search_path = public;" in read("db-setup.sh")
+      and "export PGOPTIONS='-c search_path=pg_catalog,public'" in read("db-setup.sh")
+      and 'PGOPTIONS="$PATH_OPT" psql' in read("recovery-worker.sh"))
 
 shutil.rmtree(box, ignore_errors=True)
 # Repeated at the end: CI shows only the last lines of a failed test.

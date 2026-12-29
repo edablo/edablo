@@ -83,20 +83,75 @@ pg_pass() {   # pg_pass <file>: PG_PASS as docker compose reads it, or stop
   [ -n "$_pw" ] || { say "PG_PASS is empty in $1." >&2; exit 1; }
   printf '%s' "$_pw"
 }
-# keep_code <current .env> <new .env>: the edablo image and version this installation runs
-# now stay, whatever the backup's .env says. The files of this folder (compose, db-setup)
-# belong to the version in use, and an older image does not run with them (T2451: an older
-# panel cannot read the database password db-setup makes). The database of an older
-# backup is brought up to date by the migrations at start. A line the two files share
-# unchanged is left where it is.
+# one_setting_per_line <file>: every line is empty, a comment or one whole NAME=value, so that
+# the names checked below are the names Compose reads. A quoted value ends on its own line
+# (at the first quote with no \ before it, as Compose ends it), with nothing after it.
+one_setting_per_line() {
+  awk -v sq="'" '
+    { sub(/\r$/, ""); if (NR == 1) sub(/^\357\273\277/, "") }
+    index($0, "\r") { bad(); next }
+    /^[ \t]*(#.*)?$/ { next }
+    !/^[ \t]*(export[ \t]+)?[A-Za-z_][A-Za-z0-9_]*[ \t]*=/ { bad(); next }
+    {
+      v = substr($0, index($0, "=") + 1); sub(/^[ \t]+/, "", v)
+      c = substr(v, 1, 1)
+      if (c != sq && c != "\"") next
+      for (p = 2; p <= length(v); p++) if (substr(v, p, 1) == c && substr(v, p - 1, 1) != "\\") break
+      if (p > length(v) || substr(v, p + 1) !~ /^[ \t]*(#.*)?$/) bad()
+    }
+    function bad() { printf "Line %d of the settings in the backup (env) is not one NAME=value.\n", NR; failed = 1 }
+    END { exit failed }' "$1"
+}
+# The names in a .env that choose which programs run, or how Compose and Docker are run.
+CODE_NAMES='[A-Za-z0-9_]+_IMAGE|EDABLO_VERSION|COMPOSE_[A-Za-z0-9_]+|DOCKER_[A-Za-z0-9_]+'
+code_names() {   # code_names <file>...: each such name once
+  cat "$@" | sed -n -E "s/^[[:space:]]*(export[[:space:]]+)?($CODE_NAMES)[[:space:]]*[=:].*/\2/p" | sort -u
+}
+line_of() { grep -E "^[[:space:]]*(export[[:space:]]+)?$1[[:space:]]*[=:]" "$2" | tail -n 1 || true; }
+drop_line() {   # drop_line NAME <file>
+  { grep -v -E "^[[:space:]]*(export[[:space:]]+)?$1[[:space:]]*[=:]" "$2" || true; } > "$2.k"
+  chmod 600 "$2.k"; mv "$2.k" "$2"
+}
+# keep_code <current .env> <new .env>: the programs this installation runs now stay (every
+# image and the edablo version), and so does how Compose is run, whatever the backup's .env
+# says. The files of this folder (compose, db-setup) belong to the version in use, and an
+# older image does not run with them (T2451: an older panel cannot read the database password
+# db-setup makes). The database of an older backup is brought up to date by the migrations at
+# start. COMPOSE_PROFILES (which parts are switched on) comes from the backup like any other
+# setting. A line the two files share unchanged is left where it is.
 keep_code() {
-  for _k in EDABLO_IMAGE EDABLO_VERSION; do
-    _now=$(grep "^$_k=" "$1" | tail -n 1 || true)
-    _was=$(grep "^$_k=" "$2" | tail -n 1 || true)
-    [ -n "$_now" ] && [ "$_now" != "$_was" ] || continue
-    { grep -v "^$_k=" "$2" || true; printf '%s\n' "$_now"; } > "$2.k"
-    chmod 600 "$2.k"; mv "$2.k" "$2"
-    say "Kept from this installation: $_now (the backup had: ${_was:-nothing})"
+  for _k in $(code_names "$1" "$2" | grep -v -x COMPOSE_PROFILES); do
+    _now=$(line_of "$_k" "$1")
+    _was=$(line_of "$_k" "$2")
+    [ "$_now" != "$_was" ] || continue
+    [ -n "$_now" ] || [ "$_k" != EDABLO_IMAGE ] || continue
+    drop_line "$_k" "$2"
+    if [ -n "$_now" ]; then
+      printf '%s\n' "$_now" >> "$2"
+      say "Kept from this installation: $_now (the backup had: ${_was:-nothing})"
+    else
+      say "Not taken from the backup, this installation does not set it: $_was"
+    fi
+  done
+}
+# new_server <new .env>: with no installation to keep them from, the programs the backup names
+# run. Compose's own settings do not, apart from the parts switched on and the project's name.
+new_server() {
+  for _k in $(code_names "$1" | grep -E '^(COMPOSE|DOCKER)_' | grep -v -x -E 'COMPOSE_PROFILES|COMPOSE_PROJECT_NAME'); do
+    say "Not taken from the backup: $(line_of "$_k" "$1")"
+    drop_line "$_k" "$1"
+  done
+}
+# other_programs <new .env> <edablo image already shown>: the images it names that are not the
+# ones the files of this folder name themselves.
+other_programs() {
+  _e=$(env_get EDABLO_IMAGE "$1") || _e=
+  _v=$(env_get EDABLO_VERSION "$1") || _v=
+  [ -z "$_e" ] || [ "$_e:${_v:-stable}" = "$2" ] || say "  EDABLO_IMAGE=$_e:${_v:-stable}"
+  for _k in $(code_names "$1" | grep '_IMAGE$' | grep -v -x EDABLO_IMAGE); do
+    _is=$(env_get "$_k" "$1") || _is="(cannot be read)"
+    _def=$(sed -n "s/.*[\$]{$_k:-\([^}\$]*\)}.*/\1/p" docker-compose.yml 2>/dev/null | head -n 1)
+    [ -z "$_is" ] || [ "$_is" = "$_def" ] || say "  $_k=$_is"
   done
 }
 stop_all_but_postgres() {
@@ -332,7 +387,7 @@ if [ -n "$ext" ]; then
 fi
 # T2514: which image opens an encrypted backup. The one installed here; a name that came with
 # the backup runs only on a server without an installation, and only after it was shown.
-image=
+image= asked=$yes      # --yes asks nothing, at this point or later
 if [ -f .env ]; then
   image=$(env_get EDABLO_IMAGE .env) || image=
   _v=$(env_get EDABLO_VERSION .env) || _v=
@@ -354,6 +409,7 @@ else
   fi
 fi
 open_part env > "$work/env" || { say "The backup cannot be opened: the key is for another backup, or Docker cannot run $image."; exit 1; }
+one_setting_per_line "$work/env" || { say "backup.sh copies .env as it is: put each setting on one line there and make a new backup."; exit 1; }
 new_pw=$(pg_pass "$work/env")
 [ ! -f .env ] || pg_pass .env >/dev/null
 if [ -z "$ext" ] && command -v gzip >/dev/null; then
@@ -363,6 +419,17 @@ if [ -z "$ext" ] && command -v gzip >/dev/null; then
 fi
 if [ ! -f .env ]; then
   # A new server: there is no installation to protect yet, and compose needs a .env.
+  new_server "$work/env"
+  other=$(other_programs "$work/env" "$image")
+  if [ -n "$other" ]; then
+    say "The backup also names these programs, which will run on this server:"
+    say "$other"
+    if [ "$asked" = 0 ]; then
+      printf 'Type "restore" to run them: '
+      read -r answer
+      [ "$answer" = restore ] || exit 1
+    fi
+  fi
   cp "$work/env" .env; chmod 600 .env; own .env; env_created=1
 fi
 docker compose up -d --wait postgres </dev/null

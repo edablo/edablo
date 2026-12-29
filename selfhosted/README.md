@@ -462,8 +462,11 @@ backup, including `.env`. Nothing is deleted on the way:
    turned back and the old installation starts. If even that fails, nothing has been
    deleted and the message says where everything is.
 
-`EDABLO_IMAGE` and `EDABLO_VERSION` stay the ones the installation runs, because they belong
-to the files of this folder; the restore says so when the backup had another version. The
+`EDABLO_VERSION`, every image (`EDABLO_IMAGE`, `BASEROW_IMAGE`, `POSTGRES_IMAGE` and the
+other `*_IMAGE` settings) and Compose's own settings (`COMPOSE_FILE`, `COMPOSE_PROJECT_NAME`;
+not `COMPOSE_PROFILES`) stay the ones of the installation, because they belong to the files of
+this folder; the restore says so when the backup had something else. The settings in a backup
+have to be one `NAME=value` per line. The
 database of an older backup is brought up to date by the migrations at start. Before it
 loads the database, the restore runs `db-setup`, so that the panel's role exists (the copy
 names it as the owner of the panel's tables); at the start afterwards `db-setup` gives the
@@ -479,8 +482,9 @@ A restore therefore needs free space for a second copy of the database and the f
 
 **On a new server:** do 2.1 and 2.2, copy the backup folder over, then run `./restore.sh
 <folder>` straight away (no `init-env.sh`), with `--key` when it is encrypted. There the
-backup's `.env` is used whole, version included: the script shows the image the backup names
-and asks before anything of it runs. On a server with an installation, the image installed
+backup's `.env` is used, version and images included (of Compose's own settings only
+`COMPOSE_PROFILES` and `COMPOSE_PROJECT_NAME`): the script shows the images the backup names
+and asks before anything of them runs. On a server with an installation, the image installed
 there opens an encrypted backup. Use the same or a newer edablo version and the
 same `BASEROW_IMAGE`; if that is the patched image, build it first (section 8).
 

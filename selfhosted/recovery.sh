@@ -52,6 +52,10 @@ level() { l=$(value EDABLO_RECOVERY | tr 'A-Z' 'a-z'); case $l in nightly|minute
 running() { [ -n "$(docker compose ps -q "$1" 2>/dev/null)" ]; }
 mb() { awk -v b="${1:-0}" 'BEGIN { m = b / 1048576; printf (m < 1000 ? "%d MB" : "%.1f GB"), (m < 1000 ? m : m / 1024) }'; }
 sql() { docker compose exec -T postgres psql -U baserow -d baserow -X -q -tA -F '|' -c "$1" 2>/dev/null; }
+# The tables in the schema `panel` belong to the panel: they are read and cleared as its
+# role, never as the superuser. What comes out of them is data: a number is digits only.
+panel_sql() { docker compose exec -T postgres psql -U edablo_panel -d baserow -X -q -tA -F '|' -c "$1" 2>/dev/null; }
+digits() { printf '%s' "$1" | tr -cd '0-9'; }
 fits() {   # fits nightly|minute: do the image and the files of this folder both know the level?
   # The two travel separately (README, "Update"), so one can be newer than the other.
   # Said here, in words, before anything is written to .env.
@@ -96,19 +100,21 @@ case $cmd in
     say "Recovery in the panel: $(level)"
     [ "$(level)" != off ] || { say "Switch it on with: ./recovery.sh nightly   (or: ./recovery.sh minute)"; exit 0; }
     running recovery || { say "The service is NOT running. Start it with: $D compose up -d"; exit 1; }
-    row=$(sql "SELECT (SELECT count(*) FROM panel.recovery_points), used_bytes, free_bytes, db_bytes, COALESCE(backup_error, ''), EXTRACT(epoch FROM now() - beat_at)::int, backup_at, keep_nights FROM panel.recovery_worker WHERE id = 1") || row=''
+    row=$(panel_sql "SELECT (SELECT count(*) FROM panel.recovery_points), used_bytes, free_bytes, db_bytes, COALESCE(backup_error, ''), EXTRACT(epoch FROM now() - beat_at)::int, backup_at, keep_nights FROM panel.recovery_worker WHERE id = 1") || row=''
     [ -n "$row" ] || { say "The service has not reported yet. Its log: $D compose logs recovery"; exit 0; }
     IFS='|' read -r n used free db err age at keep <<EOF
 $row
 EOF
+    n=$(digits "$n") used=$(digits "$used") free=$(digits "$free") db=$(digits "$db") age=$(digits "$age") keep=$(digits "$keep")
     say "Copies: $n (every night at $at, the $keep newest stay), $(mb "$used") on the disk"
     say "Free disk: $(mb "$free"). Opening a night needs about $(mb $(( 2 * db + 1073741824 ))) for a while."
     [ -z "$err" ] || say "THE LAST COPY WAS NOT MADE: $err"
     if [ "$(level)" = minute ]; then
-      row=$(sql "SELECT COALESCE(to_char(history_from, 'YYYY-MM-DD HH24:MI'), ''), COALESCE(to_char(history_to, 'YYYY-MM-DD HH24:MI'), ''), COALESCE(history_bytes, 0), COALESCE(history_error, ''), COALESCE(keep_days, 0), (history_to > now() - interval '3 minutes')::int FROM panel.recovery_worker WHERE id = 1") || row=''
+      row=$(panel_sql "SELECT COALESCE(to_char(history_from, 'YYYY-MM-DD HH24:MI'), ''), COALESCE(to_char(history_to, 'YYYY-MM-DD HH24:MI'), ''), COALESCE(history_bytes, 0), COALESCE(history_error, ''), COALESCE(keep_days, 0), (history_to > now() - interval '3 minutes')::int FROM panel.recovery_worker WHERE id = 1") || row=''
       IFS='|' read -r hfrom hto hbytes herr hdays fresh <<EOF
 $row
 EOF
+      hbytes=$(digits "$hbytes") hdays=$(digits "$hdays") fresh=$(digits "$fresh")
       if [ -z "$hfrom" ]; then
         say "Any minute: not yet. The first base copy is being made${herr:+ ($herr)}."
       elif [ "${fresh:-0}" = 1 ] && [ -z "$herr" ]; then
@@ -199,7 +205,7 @@ EOF
     if running panel; then
       docker compose up -d
       # What an opened night left in the database, and the worker's two tables.
-      sql "DO \$\$ DECLARE r record; BEGIN
+      panel_sql "DO \$\$ DECLARE r record; BEGIN
              IF to_regclass('panel.recovery_jobs') IS NOT NULL THEN
                FOR r IN SELECT DISTINCT snap_schema FROM panel.recovery_jobs
                          WHERE source IN ('nightly', 'pitr') AND status IN ('running', 'ready') AND snap_schema ~ '^snap_[a-z0-9_]+\$' LOOP

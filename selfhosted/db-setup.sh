@@ -83,6 +83,11 @@ for i in $(seq 1 30); do
   sleep 2
 done
 
+# Every psql here, and every later session of the superuser (Baserow's too), looks for a
+# table in public only. By default Postgres looks first in a schema named like the user,
+# and the panel's role may create schemas.
+export PGOPTIONS='-c search_path=pg_catalog,public'
+
 # The password reaches psql through a file it reads itself (\set ... `cat`), never on a
 # command line: every user of the server can read command lines (ps).
 psql -X -q -v ON_ERROR_STOP=1 <<'SQL'
@@ -96,6 +101,7 @@ SELECT NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'edablo_panel') AS mis
 ALTER ROLE edablo_panel WITH LOGIN INHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE
   NOREPLICATION NOBYPASSRLS CONNECTION LIMIT -1 PASSWORD :'pw';
 \unset pw
+ALTER ROLE CURRENT_USER SET search_path = public;
 
 -- No way up: membership in another role (a grant made by hand) would let it SET ROLE.
 DO $$

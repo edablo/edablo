@@ -83,12 +83,14 @@ for _i in $(seq 1 60); do [ -s "$SECRET" ] && break; sleep 2; done
 PGPASSWORD=$(cat "$SECRET"); export PGPASSWORD
 
 # psql against the LIVE database. `live` reads as edablo_recovery; `panel` writes as edablo_panel.
-live()  { PGOPTIONS='-c client_min_messages=warning' psql -X -q -v ON_ERROR_STOP=1 -tA -F '|' -c "$1"; }
+# search_path: a schema named like the role this logs in as must never be read for a table.
+PATH_OPT='-c search_path=pg_catalog,public'
+live()  { PGOPTIONS="$PATH_OPT -c client_min_messages=warning" psql -X -q -v ON_ERROR_STOP=1 -tA -F '|' -c "$1"; }
 panel() { PGOPTIONS='-c role=edablo_panel -c client_min_messages=warning' psql -X -q -v ON_ERROR_STOP=1 -tA -F '|' -c "$1"; }
 # The throwaway inside this container: its own superuser, no password, no network.
 SOCK=$WORK/sock
 SUSER=scratch SDB=point                 # a night: a new empty cluster. A minute: the copy's own names.
-throw() { env -u PGPASSWORD -u PGOPTIONS psql -X -q -h "$SOCK" -p 5432 -U "$SUSER" -d "$SDB" -v ON_ERROR_STOP=1 -tA -c "$1"; }
+throw() { env -u PGPASSWORD PGOPTIONS="$PATH_OPT" psql -X -q -h "$SOCK" -p 5432 -U "$SUSER" -d "$SDB" -v ON_ERROR_STOP=1 -tA -c "$1"; }
 
 for _i in $(seq 1 60); do live "SELECT 1" >/dev/null 2>&1 && break; sleep 2; done
 live "SELECT 1" >/dev/null || { say "Postgres does not let the role edablo_recovery in. Run: sudo docker compose up -d"; sleep 60; exit 1; }

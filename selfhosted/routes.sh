@@ -136,8 +136,9 @@ size_of() {   # MB of the download, rounded up
   [ $rc != 22 ] || die "No area called \"$1\" was found at $MIRROR. See: ./routes.sh list"
   [ $rc = 0 ] || die "$MIRROR cannot be reached (curl: $rc). Check the connection and try again."
   bytes=$(printf '%s' "$head" | tr -d '\r' | awk 'tolower($1) == "content-length:" { s = $2 } END { print s }')
-  [ -n "$bytes" ] || die "$MIRROR did not say how large \"$1\" is. Try again later."
-  printf '%s' $((bytes / 1000000 + 1))
+  # Digits only: bash would read anything else in $(( )) as an expression.
+  [[ $bytes =~ ^[0-9]{1,15}$ ]] || die "$MIRROR did not say how large \"$1\" is. Try again later."
+  printf '%s' $((10#$bytes / 1000000 + 1))
 }
 
 areas_total() {   # prints the size of each area; the sum goes to $total
