@@ -216,6 +216,11 @@ def only_known_fields(history_entries, field_titles):
     return out
 
 
+# T2704: the text one source may bring into memory for one record, newest first. Ordinary
+# records hold a few MB at most.
+MAX_BYTES = 32 * 1024 * 1024
+
+
 def read_row_history(cur, table_id, row_id, limit=MAX_ROWS):
     """The record's rowhistory, newest first, as timeline entries. A Baserow
     without the table (or a role without SELECT on it) answers with the audit
@@ -225,12 +230,17 @@ def read_row_history(cur, table_id, row_id, limit=MAX_ROWS):
         """
         SELECT id, action_timestamp, user_name, action_type,
                before_values, after_values, fields_metadata
-        FROM database_rowhistory
-        WHERE table_id=%s AND row_id=%s
+        FROM (SELECT h.*, octet_length(concat(before_values, after_values, fields_metadata)) AS size,
+                     sum(octet_length(concat(before_values, after_values, fields_metadata)))
+                         OVER (ORDER BY action_timestamp DESC, id DESC) AS upto
+              FROM (SELECT * FROM database_rowhistory
+                    WHERE table_id=%s AND row_id=%s
+                    ORDER BY action_timestamp DESC, id DESC
+                    LIMIT %s) h) sized
+        WHERE upto - size < %s
         ORDER BY action_timestamp DESC, id DESC
-        LIMIT %s
         """,
-        (table_id, row_id, limit),
+        (table_id, row_id, limit, MAX_BYTES),
     )
     return [entry_from_row(r) for r in cur.fetchall()]
 

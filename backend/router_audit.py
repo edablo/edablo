@@ -177,12 +177,16 @@ def get_record_history(
                 cur.execute(
                     """
                     SELECT id, ts, actor, action, changes, source
-                    FROM panel.audit_log
-                    WHERE tenant_id=%s AND table_id=%s AND row_id=%s AND action = ANY(%s)
+                    FROM (SELECT a.*, octet_length(changes::text) AS size,
+                                 sum(octet_length(changes::text)) OVER (ORDER BY ts DESC, id DESC) AS upto
+                          FROM (SELECT id, ts, actor, action, changes, source FROM panel.audit_log
+                                WHERE tenant_id=%s AND table_id=%s AND row_id=%s AND action = ANY(%s)
+                                ORDER BY ts DESC, id DESC
+                                LIMIT %s) a) sized
+                    WHERE coalesce(upto - size, 0) < %s
                     ORDER BY ts DESC
-                    LIMIT %s
                     """,
-                    (_user['tenant_id'], table_id, row_id, list(_ROW_ACTIONS), _rh.MAX_ROWS),   # T2414 p.4: tenant + row actions only, like get_tables_activity
+                    (_user['tenant_id'], table_id, row_id, list(_ROW_ACTIONS), _rh.MAX_ROWS, _rh.MAX_BYTES),   # T2414 p.4: tenant + row actions only, like get_tables_activity
                 )
                 rows = cur.fetchall()
 

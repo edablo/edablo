@@ -30,8 +30,10 @@ Settings (environment):
 
 Run:  python3 mcp/server.py        Guide: docs/manual/en/connect-your-ai.md
 """
+import asyncio
 import base64
 import contextvars
+import functools
 import datetime
 import hashlib
 import hmac
@@ -47,6 +49,11 @@ import tempfile
 import threading
 import time
 import unicodedata
+
+try:
+    import resource
+except ImportError:         # Windows
+    resource = None
 
 import anyio
 import requests
@@ -236,15 +243,46 @@ except ImportError:
     RO = ADD = MOD = None
 
 
+# T2704: the tools are plain functions that wait for edablo; on the event loop one of them
+# would hold up everybody. Each runs in a thread, a few per token; writes of one token in turn.
+TOOL_THREADS, TOOL_PER_TOKEN = 12, 3
+_tool_slots = {}            # (loop, token, writes) -> [limiter, calls using it]
+_tool_threads = {}          # loop -> limiter
+
+
+async def _apart(fn, writes, args, kwargs):
+    loop = asyncio.get_running_loop()
+    key = (loop, hashlib.sha256(_request_token.get().encode()).hexdigest(), writes)
+    everyone = _tool_threads.setdefault(loop, anyio.CapacityLimiter(TOOL_THREADS))
+    mine = _tool_slots.setdefault(key, [anyio.Semaphore(1 if writes else TOOL_PER_TOKEN), 0])
+    mine[1] += 1
+    try:
+        async with mine[0]:
+            return await anyio.to_thread.run_sync(functools.partial(fn, *args, **kwargs), limiter=everyone)
+    finally:
+        mine[1] -= 1
+        if not mine[1]:
+            _tool_slots.pop(key, None)
+
+
 def _tool(ann):
     """Register a tool. With EDABLO_MCP_READ_ONLY=1 a tool that changes something is not
     registered at all, so the client never sees it."""
     writes = ann is not None and not getattr(ann, "readOnlyHint", False)
     if writes and READ_ONLY:
         return lambda fn: fn
-    if ann is None:
-        return mcp.tool()
-    return lambda fn: mcp.tool(annotations=ann, description=_described(fn.__doc__))(fn)
+    def register(fn):
+        @functools.wraps(fn)
+        async def run(*args, **kwargs):
+            return await _apart(fn, writes, args, kwargs)
+
+        if ann is None:
+            mcp.tool()(run)
+        else:
+            mcp.tool(annotations=ann, description=_described(fn.__doc__))(run)
+        return fn           # the plain function: tools call each other, and tests call them
+
+    return register
 
 
 _PREVIEW_SENTENCE = re.compile(r"Without\s+confirm=true\s+the\s+first\s+call\s+returns[^.]*\.")
@@ -1301,6 +1339,26 @@ def _xlsx_text(data):
         wb.close()
 
 
+_XLSX_ARG = "--read-xlsx"
+_XLSX_MEMORY = 768 * 1024 * 1024
+
+
+def _limit_reader():
+    resource.setrlimit(resource.RLIMIT_AS, (_XLSX_MEMORY, _XLSX_MEMORY))
+
+
+def _xlsx_apart(data):
+    """T2704: openpyxl reads parts of a workbook whole before any limit of ours applies, so
+    it runs in a process of its own with a memory and a time limit."""
+    if resource is None:        # Windows: this server is then one person's own program
+        return _xlsx_text(data)
+    p = subprocess.run([sys.executable, os.path.abspath(__file__), _XLSX_ARG], input=data,
+                       capture_output=True, timeout=READ_SECONDS + 15, preexec_fn=_limit_reader)
+    if p.returncode:
+        return "[the workbook is too large or damaged to read here]"
+    return p.stdout.decode("utf-8", "replace")
+
+
 def _as_text(data, mime, name):
     """The text of a file, at most a little over TEXT_MAX: the caller shortens it and says so."""
     ext = posixpath.splitext(name or "")[1].lower()
@@ -1310,7 +1368,7 @@ def _as_text(data, mime, name):
         if ext == ".docx":
             return _docx_text(data)
         if ext in (".xlsx", ".xlsm"):
-            return _xlsx_text(data)
+            return _xlsx_apart(data)
         if (mime or "").startswith("text/") or ext in (".txt", ".csv", ".md", ".json", ".xml"):
             return data[:4 * TEXT_MAX + 4].decode("utf-8", errors="replace")
     except ImportError as e:
@@ -2110,4 +2168,7 @@ def main():
 
 
 if __name__ == "__main__":
+    if sys.argv[1:] == [_XLSX_ARG]:     # the child of _xlsx_apart
+        sys.stdout.buffer.write(_xlsx_text(sys.stdin.buffer.read()).encode("utf-8", "replace"))
+        sys.exit(0)
     sys.exit(main())

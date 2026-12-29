@@ -38,7 +38,7 @@ def scope(**h):
 
 print("1. the name")
 for raw, want in [("ACME.example.com:443", "acme.example.com"), ("acme.example.com.", "acme.example.com"),
-                  ("[::1]:8083", "::1"), ("::1", "::1"), ("10.0.0.5:8083", "10.0.0.5"), ("[::1", ""), ("", ""), (None, "")]:
+                  ("[::1]:8083", "::1"), ("::1", "::1"), ("10.0.0.5:8083", "10.0.0.5"), ("[::1", "[::1"), ("", ""), (None, "")]:
     check(repr(raw), TC.host_name(raw), want)
 
 print("2. Host only, the same for a middleware and for a route")

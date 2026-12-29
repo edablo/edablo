@@ -6,6 +6,7 @@
 # boundary. Composes with permissions.py (E4): the tenant guard answers "which
 # app", the role/field guard answers "what within it".
 
+import re
 import os
 from .platform_tables import (private_table_ids, hidden_table_ids,   # noqa: F401 -- T723 S0: hidden_table_ids re-exported for routers
                               refuse_registry_row_change, refuse_registry_schema_change)
@@ -35,10 +36,12 @@ def root_domain() -> str:
 
 def host_name(raw: str) -> str:
     """The name in a Host header: lower case, no port, no trailing dot. "[::1]:8083"
-    gives "::1"."""
+    gives "::1". Brackets that hold no IPv6 address are left in, and is_known_host
+    refuses such a name (T2704)."""
     h = (raw or "").strip().lower()
     if h.startswith("["):
-        return h[1:].split("]")[0] if "]" in h else ""
+        m = re.fullmatch(r"\[([0-9a-f.]*:[0-9a-f:.]*(?:%[\w.-]+)?)\](?::\d*)?", h)
+        return m.group(1) if m else h
     if h.count(":") == 1:
         h = h.split(":")[0]
     return h.rstrip(".")
@@ -135,6 +138,8 @@ def is_known_host(host: str) -> bool:
     h = host_name(host)
     if not h:
         return True
+    if not re.fullmatch(r"[a-z0-9._-]+|[0-9a-f.]*:[0-9a-f:.]*(%[\w.-]+)?", h):   # T2704: no host name looks so
+        return False
     suffix = "." + _ROOT_DOMAIN
     if h == _ROOT_DOMAIN or not h.endswith(suffix):
         return True
