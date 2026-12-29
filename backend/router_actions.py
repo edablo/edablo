@@ -356,6 +356,18 @@ def run_action(body: dict, ctx=Depends(require_auth)):
     return _dispatch(body, ctx, button, ns, page_id, widget_id)
 
 
+def _require_widgets_record(widget, context):
+    """T2717: a record a page button is pressed for is a record of a table its widget shows."""
+    if not isinstance(context, dict) or context.get('rowId') is None:
+        return
+    tid = context.get('tableId')
+    if tid is None or str(tid).strip() == '' or widget is None:
+        return
+    from .widget_context import reads_table
+    if not reads_table(widget, tid):
+        raise HTTPException(status_code=403, detail='This button does not work on that table')
+
+
 def pressable_button(body, ctx):
     """(button, namespace, page id, block id): the SAVED button a request names, when this
     person may press it where it stands. T2700: a form submit asks the same question."""
@@ -391,6 +403,7 @@ def pressable_button(body, ctx):
         ns        = interface_namespace(ctx, bool(body.get('draft')))
         page_cfg = _load_page(page_id, ctx.get('tenant_id'), namespace=ns)
         _widget, button = _find_button(page_cfg, widget_id, button_id)
+        _require_widgets_record(_widget, body.get('context'))
     if not button:
         raise HTTPException(status_code=404, detail='Button not found')
     if button.get('visibility') == 'hidden' or button.get('hidden') is True:

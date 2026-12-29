@@ -404,12 +404,42 @@ def field_edit_blocked_cols(table_id, roles, tenant_id=None):
     return blocked
 
 
+def _locked_from_the_other_side(table_id, roles, tenant_id):
+    """Link cols of `table_id` whose related field is locked for `roles`: both are one relation."""
+    if 'owner' in roles or not table_id or not _any_edit_lock(roles, tenant_id):
+        return set()
+    from .baserow_client import _pg   # local, as above
+    conn = _pg()
+    try:
+        cur = conn.cursor()
+        cur.execute(
+            "SELECT l.field_ptr_id, l.link_row_table_id, l.link_row_related_field_id "
+            "FROM database_linkrowfield l JOIN database_field f ON f.id = l.field_ptr_id "
+            "WHERE f.table_id = %s AND l.link_row_related_field_id IS NOT NULL", (int(table_id),))
+        links = cur.fetchall()
+    finally:
+        conn.close()
+    return {f"field_{fid}" for fid, target, twin in links
+            if f"field_{twin}" in field_edit_blocked_cols(target, roles, tenant_id)}
+
+
+def _any_edit_lock(roles, tenant_id):
+    """Whether any table locks a field for `roles`; without that there is nothing to look up."""
+    from .tenant_paths import field_meta_dir
+    try:
+        names = os.listdir(field_meta_dir(tenant_id))
+    except FileNotFoundError:
+        return False
+    return any(field_edit_blocked_cols(n[:-5], roles, tenant_id) for n in names if n.endswith('.json'))
+
+
 def edit_blocked_cols_for_request(current, table_id):
     """field_edit_blocked_cols for the caller's gate role set (gate_roles: View-As narrows, T1857),
     plus the login column of the People table (T2673: only the owner and a designer write it)."""
     from .people_map import login_column   # local: people_map reaches back to permissions
-    blocked = field_edit_blocked_cols(
-        table_id, gate_roles(current), (current or {}).get('tenant_id'))
+    roles, tenant_id = gate_roles(current), (current or {}).get('tenant_id')
+    blocked = field_edit_blocked_cols(table_id, roles, tenant_id)
+    blocked |= _locked_from_the_other_side(table_id, roles, tenant_id)
     login = login_column(current, table_id) if table_id else None
     return blocked | {login} if login else blocked
 

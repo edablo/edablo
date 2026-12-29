@@ -404,6 +404,8 @@ try:
     from backend.permissions import (
         field_edit_blocked_cols, edit_blocked_cols_for_request,
     )
+    from backend import permissions_fields   # T2717: no database here, so no related fields
+    permissions_fields._locked_from_the_other_side = lambda *a: set()
     t3 = TABLE + 2
     p3 = os.path.join(d, f'{t3}.json')
     with open(p3, 'w', encoding='utf-8') as f:

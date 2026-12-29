@@ -288,7 +288,7 @@ def _as_int(v):
         return None
 
 
-def bound(current, w, table_id, ops, record_table_id=None):
+def bound(current, w, table_id, ops, record_table_id=None, on_record_card=False):
     """Is the operation on THIS table something widget `w` offers?
 
       * the widget shows the table (permissions._widget_table_id);
@@ -304,7 +304,7 @@ def bound(current, w, table_id, ops, record_table_id=None):
     if _as_int(_widget_table_id(w)) == tid:
         return True
     wanted = {o for pair in (ops or []) for o in (pair if isinstance(pair, (list, tuple)) else (pair,)) if o}
-    if wanted & {"allowLink", "allowUnlink"} and _as_int(record_table_id) == tid:
+    if on_record_card and wanted & {"allowLink", "allowUnlink"} and _as_int(record_table_id) == tid:
         return True
     return header_op_granted(current, {"buttons": widget_buttons(w)}, ops,
                              table_id=tid, record_table_id=record_table_id)

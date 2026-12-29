@@ -243,7 +243,7 @@ def _require_bound(current, w, table_id, ops, recordTableId=None, recordWidgetId
         return
     if recordWidgetId and not record_widget_open(current, recordTableId, recordWidgetId, w):
         raise HTTPException(status_code=403, detail="No access to this widget")
-    if not bound(current, w, table_id, ops, recordTableId):
+    if not bound(current, w, table_id, ops, recordTableId, on_record_card=bool(recordWidgetId)):
         raise HTTPException(status_code=403, detail="This widget does not work on that table")
 
 
