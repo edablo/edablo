@@ -250,6 +250,8 @@ ACTIONS = {
         rp.PasswordChangeRequest(new_password="new-password", email="second@example.org", **p), Req(), BOSS),
     "giving the role owner": lambda **p: rp.update_user_role(
         rp.UserRoleRequest(email="anna@example.org", roles=["role1", "owner"], **p), BOSS),
+    "taking the role owner from another": lambda **p: rp.update_user_role(
+        rp.UserRoleRequest(email="second@example.org", roles=["role2"], **p), BOSS),
     "a new account with the role owner": lambda **p: rp.provision_user(
         rp.ProvisionUserRequest(tenant_id=T, email="new@example.org", roles=["owner"], **p), BOSS),
 }

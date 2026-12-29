@@ -51,7 +51,10 @@ def prove_for_owner_account(current, req, rec):
     prove_for_owner(current, req, rec)
 
 
-def prove_for_owner_role(current, req, roles, old_roles=()):
-    """The write gives somebody the role owner: the caller proves who they are."""
-    if "owner" in roles and "owner" not in old_roles:
+def prove_for_owner_role(current, req, roles, old_roles=(), account=""):
+    """The write gives somebody the role owner, or takes it from another person (`account`):
+    the caller proves who they are. Without the second half, an owner's account could be
+    changed without the question by removing the role first (T2719)."""
+    taken = "owner" in old_roles and "owner" not in roles and (account or "").strip().lower() != _login(current)
+    if taken or ("owner" in roles and "owner" not in old_roles):
         prove_identity(current, req.own_password, req.own_code)

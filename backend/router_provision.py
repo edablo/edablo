@@ -789,7 +789,7 @@ def update_user_role(req: UserRoleRequest, current=Depends(get_current_user)):
         raise HTTPException(409, "Cannot demote the last active owner of a tenant")
     if set(roles) == set(old_roles):
         return {"ok": True, "email": rec["email"], "role": roles[-1], "roles": roles}   # no-op
-    prove_for_owner_role(current, req, roles, old_roles)   # T2674
+    prove_for_owner_role(current, req, roles, old_roles, rec["email"])   # T2674, T2719
     _br_j(f"/api/database/rows/table/{tid}/{rec['row_id']}/",
           method="PATCH", body={fmap["role"]: ",".join(roles)})
     invalidate_tenant_cache()

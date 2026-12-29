@@ -97,6 +97,10 @@ HTTP_PATH = "/mcp/" + SECRET if (SECRET and not PASS_THROUGH) else "/mcp"
 MAX_FILE = 50 * 1024 * 1024
 # The SDK refuses a request over 4 MiB by default (mcp 1.30); a file arrives as base64 in JSON.
 MAX_REQUEST = MAX_FILE * 4 // 3 + 1024 * 1024
+# T2719: a request body is held in memory, so only a few large ones at a time.
+LARGE_REQUEST = 4 * 1024 * 1024
+LARGE_AT_ONCE = 4
+LARGE_PER_TOKEN = 2
 MAX_DECODE_PIXELS = 60_000_000
 MAX_DOCX_XML = 20 * 1024 * 1024
 TEXT_MAX = 20000
@@ -2084,6 +2088,24 @@ class _Gate:
 
     def __init__(self, app):
         self.app = app
+        self.large = {}   # token -> large requests in progress
+
+    async def _bounded(self, key, hdrs, scope, receive, send):
+        """self.app, unless too many large requests are being handled: then 429."""
+        size = b"".join(hdrs.get(b"content-length", []))
+        small = size.isdigit() and int(size) <= LARGE_REQUEST
+        if scope.get("method") != "POST" or small:
+            return await self.app(scope, receive, send)
+        if self.large.get(key, 0) >= LARGE_PER_TOKEN or sum(self.large.values()) >= LARGE_AT_ONCE:
+            return await self._plain(send, 429, "Too many large requests at once. Try again in a moment.",
+                                     [(b"retry-after", b"5")])
+        self.large[key] = self.large.get(key, 0) + 1
+        try:
+            return await self.app(scope, receive, send)
+        finally:
+            self.large[key] -= 1
+            if not self.large[key]:
+                del self.large[key]
 
     async def _plain(self, send, status, text, extra=()):
         await send({"type": "http.response.start", "status": status,
@@ -2110,7 +2132,7 @@ class _Gate:
         if not PASS_THROUGH:
             if not hmac.compare_digest(path.rstrip("/").encode(), HTTP_PATH.encode()):
                 return await self._plain(send, 404, "Not found")
-            return await self.app(scope, receive, send)
+            return await self._bounded("", hdrs, scope, receive, send)
         auth = hdrs.get(b"authorization", [])
         if len(auth) > 1:   # which of the two would be the person? neither
             return await self._plain(send, 400, "Send one Authorization header.")
@@ -2124,7 +2146,7 @@ class _Gate:
             if status != 200:
                 return await self._plain(send, status, _TOKEN_TEXT[status],
                                          [(b"www-authenticate", b'Bearer realm="edablo"')] if status == 401 else ())
-            return await self.app(scope, receive, send)
+            return await self._bounded(tok, hdrs, scope, receive, send)
         finally:
             _request_token.reset(reset)
 

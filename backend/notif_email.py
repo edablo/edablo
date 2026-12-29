@@ -76,20 +76,31 @@ def is_member(tenant_id, login):
     return bool(rec) and rec in _active_members(tenant_id)
 
 
-def _take_rate(tenant_id, login):
-    key = ((tenant_id or "").strip().lower(), (login or "").strip().lower())
+_SENDER_PER_HOUR = 200       # T2719: what one person's actions can send
+_WORKSPACE_PER_HOUR = 1000   # T2719: and one workspace altogether
+
+
+def _take_rate(tenant_id, login, actor=None):
+    """True and counted, or False: the recipient, the person who caused the mail and the
+    workspace each have their own hourly cap. A mail that is refused counts nowhere."""
+    tid = (tenant_id or "").strip().lower()
+    who = (actor or "").strip().lower()
+    caps = [((tid, (login or "").strip().lower()), _RATE_PER_HOUR), (("workspace", tid), _WORKSPACE_PER_HOUR)]
+    if "@" in who:   # a person; the panel's own jobs have no address
+        caps.append((("sender", tid, who), _SENDER_PER_HOUR))
     now = time.time()
     with _SENT_LOCK:
         if len(_SENT) > 5000:
             for k in [k for k, v in _SENT.items() if not v or now - v[-1] > 3600]:
                 _SENT.pop(k, None)
-        hits = [t for t in _SENT.get(key, []) if now - t < 3600]
-        if len(hits) >= _RATE_PER_HOUR:
-            _SENT[key] = hits
-            return False
-        hits.append(now)
-        _SENT[key] = hits
-        return True
+        hits = [[t for t in _SENT.get(k, []) if now - t < 3600] for k, _ in caps]
+        allowed = all(len(h) < cap for h, (_, cap) in zip(hits, caps))
+        for h, (key, _) in zip(hits, caps):
+            if allowed:
+                h.append(now)
+            _SENT[key] = h
+        return allowed
+
 
 _ENSURED = False
 
@@ -215,14 +226,14 @@ def _send(recipient, subject, text):
         print(f"[NOTIFY-MAIL] send failed: {e}")
 
 
-def send_mail_async(recipient, title, body=None, tenant_id=None):
+def send_mail_async(recipient, title, body=None, tenant_id=None, actor=None):
     """Fire-and-forget mail copy of one notification -- a webhook round-trip must
     never sit inside a user's PATCH. Never raises."""
     from . import public_demo
     if public_demo.mail_blocked(tenant_id):   # T2386: the public demo sends no mail
         return
-    if not _take_rate(tenant_id, recipient):  # T2437: a flood is capped per recipient
-        print(f"[NOTIFY-MAIL] hourly cap reached for a recipient of {tenant_id!r}: mail dropped",
+    if not _take_rate(tenant_id, recipient, actor):  # T2437, T2719: a flood is capped
+        print(f"[NOTIFY-MAIL] hourly cap reached in {tenant_id!r}: mail dropped",
               flush=True)
         return
     text = (body + "\n\n") if body else ""

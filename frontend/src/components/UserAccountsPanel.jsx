@@ -309,7 +309,7 @@ function UserModal({ type, user, tenantId, onClose, onDone, onInvite, currentAva
         }
         if (!sameRoleSet(roles, user.roles || (user.role ? [user.role] : []))) {
           if (!roles.length) throw new Error('Pick at least one role');
-          answers.push(await prove(roles.includes('owner') && !isOwner, 'Give the role owner', (p) => apiPatch('/api/provision/user/role', { email: user.email, roles, ...p }, KEYS_WAIT)));
+          answers.push(await prove(roles.includes('owner') !== isOwner && (!isOwner || !isSelf), isOwner ? 'Remove the role owner' : 'Give the role owner', (p) => apiPatch('/api/provision/user/role', { email: user.email, roles, ...p }, KEYS_WAIT)));
           changed = true;
         }
         const capDesigner = designer || developer;

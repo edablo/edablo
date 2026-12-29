@@ -65,6 +65,7 @@ Click the pencil in the row. The window **Edit user** opens. **Upload photo** se
 - To change the e-mail of an owner, also your own, confirm with your own password, and with your two-factor code if you use one.
 - You cannot switch off **Designer** for your own account. Another owner can.
 - To give somebody the role owner, also in **Add user**, confirm with your own password, and with your two-factor code if you use one.
+- To take the role owner from another person, confirm in the same way.
 
 Changes are written with **Save**. The actions in the **Danger zone** work at once:
 

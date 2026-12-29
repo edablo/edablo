@@ -115,11 +115,11 @@ def notify(recipient, kind, title, body=None, link_table_id=None,
         print(f"[NOTIFY] insert failed: {e}")
         return None
 
-    _deliver(new_id, rec, kind, title, body, tenant_id)
+    _deliver(new_id, rec, kind, title, body, tenant_id, act)
     return new_id
 
 
-def _deliver(notif_id, recipient, kind, title, body, tenant_id):
+def _deliver(notif_id, recipient, kind, title, body, tenant_id, actor=None):
     """Best-effort side channels for a row that is ALREADY stored: the live bell
     nudge (S3) and the mail copy (S6). Never raises -- the row is the truth, and
     a user who misses the nudge still sees the notification on their next GET."""
@@ -129,7 +129,7 @@ def _deliver(notif_id, recipient, kind, title, body, tenant_id):
         print(f"[NOTIFY] stream push failed: {e}")
     try:
         if notif_email.wants_email(tenant_id, recipient, kind):
-            notif_email.send_mail_async(recipient, title, body=body, tenant_id=tenant_id)
+            notif_email.send_mail_async(recipient, title, body=body, tenant_id=tenant_id, actor=actor)
     except Exception as e:
         print(f"[NOTIFY] mail dispatch failed: {e}")
 

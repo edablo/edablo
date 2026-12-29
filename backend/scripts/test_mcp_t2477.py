@@ -276,6 +276,34 @@ asked.clear()
 check("CONTROL a valid token passes", through(gate, GOOD) == 200 and len(reached) == 1)
 check("CONTROL the next call asks edablo nothing", through(gate, GOOD) == 200 and asked == [GOOD], asked)
 check("a token that is valid but held (403) passes; the tools answer for it", through(gate, NO2FA) == 200)
+# T2719: large bodies are held in memory, so only so many at a time
+async def large_ones():
+    gate_, hold, seen = srv._Gate(None), asyncio.Event(), []
+
+    async def slow(scope, receive, send):
+        await hold.wait()
+
+    async def send(m):
+        if m["type"] == "http.response.start":
+            seen.append(m["status"])
+
+    def post(size):
+        return gate_._bounded("t", {b"content-length": [size]} if size else {}, {"method": "POST"}, None, send)
+
+    gate_.app = slow
+    running = [asyncio.ensure_future(post(b"9000000")) for _ in range(srv.LARGE_PER_TOKEN)]
+    await asyncio.sleep(0)
+    await post(None)
+    check("one more large request of a person waits outside: 429", seen == [429], seen)
+    small = asyncio.ensure_future(post(b"100"))
+    await asyncio.sleep(0)
+    check("a small one is not held back", seen == [429] and not small.done())
+    hold.set()
+    await asyncio.gather(*running, small)
+    check("the places are free again", gate_.large == {}, gate_.large)
+
+
+asyncio.run(large_ones())
 for i in range(3000):
     getattr(srv, "_remember_token", lambda *a: None)(str(i), 401)
 check("the cache is bounded and holds no token", len(getattr(srv, "_TOKEN_SEEN", range(9999))) <= 1000
