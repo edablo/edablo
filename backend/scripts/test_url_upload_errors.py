@@ -21,7 +21,7 @@ if _ROOT not in sys.path:
 
 _STRICT = os.environ.get("EDABLO_STRICT_IMPORTS") == "1"
 try:
-    from backend.router_files import url_upload_user_error, _URL_UPLOAD_USER_ERRORS
+    from backend.router_files import url_upload_user_error, _URL_UPLOAD_USER_ERRORS, link_kind_refused
 except Exception as e:                                  # noqa: BLE001
     print(f"{'FAIL' if _STRICT else 'SKIP'} test_url_upload_errors: backend import unavailable ({e})")
     sys.exit(1 if _STRICT else 0)
@@ -47,6 +47,14 @@ check("5xx -> None even with a known code", url_upload_user_error(500, reach) is
 check("non-JSON body -> None", url_upload_user_error(400, "<html>bad gateway</html>") is None)
 check("JSON that is not an object -> None", url_upload_user_error(400, "[1, 2]") is None)
 check("empty body -> None", url_upload_user_error(400, "") is None)
+
+for u in ("https://x.test/a.html", "https://x.test/a.SVG", "https://x.test/feed.xml?page=2",
+          "https://x.test/get?file=a.svg", "https://x.test/a.htm#top"):
+    check(f"refused from a link: {u}", link_kind_refused(u))
+for u in ("https://x.test/a.pdf", "https://x.test/photo.jpg?w=200", "https://x.test/", "https://example.com"):
+    check(f"taken from a link: {u}", not link_kind_refused(u))
+check("refused by the answer", link_kind_refused("https://x.test/d", {"mime_type": "image/svg+xml"}))
+check("a picture answer is taken", not link_kind_refused("https://x.test/d", {"name": "a.png", "mime_type": "image/png"}))
 
 print(f"\n{'FAIL' if FAILS else 'OK'} test_url_upload_errors ({len(FAILS)} failing)")
 sys.exit(1 if FAILS else 0)

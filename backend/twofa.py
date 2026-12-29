@@ -253,6 +253,26 @@ def claim_code_try(tenant_id, row_id, password_hash) -> int:
     return max(1, int((left or [1])[0] or 1))
 
 
+def code_wait_began(tenant_id, row_id) -> bool:
+    """True once for each waiting period: the caller that gets it tells the person."""
+    try:
+        with closing(pg_connect(connect_timeout=5)) as conn:
+            with conn.cursor() as cur:
+                cur.execute("ALTER TABLE panel.totp_tries ADD COLUMN IF NOT EXISTS told timestamptz")
+                cur.execute("UPDATE panel.totp_tries SET told = locked_until "
+                            "WHERE tenant_id = %s AND user_row_id = %s AND locked_until > now() "
+                            "AND told IS DISTINCT FROM locked_until RETURNING 1",
+                            (_tkey(tenant_id), int(row_id)))
+                won = cur.fetchone() is not None
+            conn.commit()
+        return won
+    except psycopg2.errors.UndefinedTable:
+        return False   # silent-ok: nothing has been counted yet
+    except Exception:
+        swallow('twofa.code_wait_began', tenant_id=tenant_id)
+        return False
+
+
 def clear_code_tries(tenant_id, row_id):
     try:
         with closing(pg_connect(connect_timeout=5)) as conn:

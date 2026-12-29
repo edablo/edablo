@@ -351,6 +351,21 @@ def reset_message(url: str, workspace_name: str = "", lang: str = DEFAULT_LANG) 
                                say("reset_button"))}
 
 
+def code_wait_message(workspace_name: str = "", lang: str = DEFAULT_LANG) -> dict:
+    """{subject, html, text}: the code step of this person's sign-in now waits."""
+    from html import escape
+    ws = _one_line(workspace_name)
+    code, say = _words(lang, ws)
+    parts = (say("wait_lead"), say("wait_what"))
+    html = "".join(f"<p>{escape(p)}</p>" for p in parts)
+    return {"subject": say("wait_subject"), "text": "\n\n".join(parts),
+            "html": f'<div lang="{code}">{html}</div>'}
+
+
+def send_code_wait_email(email: str, workspace_name: str = "", lang: str = DEFAULT_LANG) -> bool:
+    return send_email(email, **code_wait_message(workspace_name, lang))
+
+
 def send_invite_email(tenant_id: str, email: str, token: str,
                       workspace_name: str = "", first_owner: bool = False,
                       lang: str = DEFAULT_LANG) -> bool:

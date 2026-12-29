@@ -92,6 +92,9 @@ twofa.consume_challenge = lambda ch: None
 twofa.verify_code = lambda t, r, c: c == "123456"
 twofa.claim_code_try = lambda t, r, pw: CLAIMS.append(pw) or WAIT[0]
 twofa.clear_code_tries = lambda t, r: CLEARED.append(r)
+BEGAN, TOLD = [False], []
+twofa.code_wait_began = lambda t, r: BEGAN[0]
+router_twofa._tell_code_wait = lambda t, email, lang: TOLD.append(email)
 router_twofa.get_tenant_user = lambda login, t: {"id": 4, "active": True, "password_hash": "h1"}
 router_twofa.mint_session = lambda *a, **kw: "tok"
 
@@ -106,6 +109,11 @@ def code(value, cookies=None):
 
 
 check('a wrong code is counted, with the password it followed', code("000000").status_code == 400 and CLAIMS == ["h1"], CLAIMS)
+check('no mail while no waiting period starts', TOLD == [], TOLD)
+BEGAN[0] = True
+code("000000")
+check('a mail when the code step starts to wait', TOLD == ["boss@example.org"], TOLD)
+BEGAN[0] = False
 WAIT[0] = 900
 r = code("123456")
 check('while waiting no code is checked', r.status_code == 429 and r.headers.get("Retry-After") == "900"

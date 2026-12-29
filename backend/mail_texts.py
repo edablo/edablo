@@ -22,6 +22,9 @@ def mail_lang(value) -> str:
 # sentence(s) chosen above it. "_ws" keys are used when the company has a name.
 TEXTS = {
     "en": {
+        "wait_subject": "Sign-in to your edablo account is paused",
+        "wait_lead": "Someone entered your correct password, but then too many wrong codes. The code step is paused for a while.",
+        "wait_what": "If this was not you, set a new password with \"Forgot password\" on the sign-in page.",
         "fallback_link": "If the button does not work, paste this link into your browser:",
         "one_time": "The link is valid for 72 hours and can be used once. If you did not expect this e-mail, you can ignore it.",
         "valid": "The link is valid for 72 hours and can be used once.",
@@ -46,6 +49,9 @@ TEXTS = {
         "reset_foot_text": "The link is valid for 72 hours and can be used once. If you did not request it, you can ignore this e-mail.",
     },
     "pl": {
+        "wait_subject": "Logowanie na Twoje konto edablo jest wstrzymane",
+        "wait_lead": "Ktoś podał Twoje prawidłowe hasło, a potem zbyt wiele błędnych kodów. Krok z kodem jest na pewien czas wstrzymany.",
+        "wait_what": "Jeśli to nie Ty, ustaw nowe hasło przez „Forgot password” na stronie logowania.",
         "fallback_link": "Jeśli przycisk nie działa, wklej ten link w przeglądarce:",
         "one_time": "Link jest ważny 72 godziny i działa tylko raz. Jeśli ta wiadomość Cię zaskoczyła, możesz ją zignorować.",
         "valid": "Link jest ważny 72 godziny i działa tylko raz.",
@@ -70,6 +76,9 @@ TEXTS = {
         "reset_foot_text": "Link jest ważny 72 godziny i działa tylko raz. Jeśli to nie Twoja prośba, możesz zignorować tę wiadomość.",
     },
     "de": {
+        "wait_subject": "Die Anmeldung bei Ihrem edablo-Konto ist angehalten",
+        "wait_lead": "Jemand hat Ihr richtiges Passwort eingegeben, danach aber zu viele falsche Codes. Der Code-Schritt ist für eine Weile angehalten.",
+        "wait_what": "Falls Sie das nicht waren, legen Sie über „Forgot password“ auf der Anmeldeseite ein neues Passwort fest.",
         "fallback_link": "Falls die Schaltfläche nicht funktioniert, fügen Sie diesen Link in Ihren Browser ein:",
         "one_time": "Der Link ist 72 Stunden gültig und kann nur einmal verwendet werden. Falls Sie diese E-Mail nicht erwartet haben, können Sie sie ignorieren.",
         "valid": "Der Link ist 72 Stunden gültig und kann nur einmal verwendet werden.",
@@ -94,6 +103,9 @@ TEXTS = {
         "reset_foot_text": "Der Link ist 72 Stunden gültig und kann nur einmal verwendet werden. Falls Sie das nicht angefordert haben, können Sie diese E-Mail ignorieren.",
     },
     "es": {
+        "wait_subject": "El inicio de sesión en tu cuenta de edablo está en pausa",
+        "wait_lead": "Alguien ha introducido tu contraseña correcta, pero después demasiados códigos erróneos. El paso del código está en pausa durante un tiempo.",
+        "wait_what": "Si no has sido tú, pon una contraseña nueva con «Forgot password» en la página de inicio de sesión.",
         "fallback_link": "Si el botón no funciona, pega este enlace en tu navegador:",
         "one_time": "El enlace es válido durante 72 horas y solo se puede usar una vez. Si no esperabas este correo, puedes ignorarlo.",
         "valid": "El enlace es válido durante 72 horas y solo se puede usar una vez.",
@@ -118,6 +130,9 @@ TEXTS = {
         "reset_foot_text": "El enlace es válido durante 72 horas y solo se puede usar una vez. Si no lo has solicitado, puedes ignorar este correo.",
     },
     "it": {
+        "wait_subject": "L'accesso al tuo account edablo è in pausa",
+        "wait_lead": "Qualcuno ha inserito la tua password corretta, ma poi troppi codici sbagliati. Il passaggio del codice è in pausa per un po'.",
+        "wait_what": "Se non sei stato tu, imposta una nuova password con «Forgot password» nella pagina di accesso.",
         "fallback_link": "Se il pulsante non funziona, incolla questo link nel browser:",
         "one_time": "Il link è valido per 72 ore e si può usare una sola volta. Se non ti aspettavi questa e-mail, puoi ignorarla.",
         "valid": "Il link è valido per 72 ore e si può usare una sola volta.",

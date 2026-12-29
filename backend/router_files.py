@@ -137,6 +137,17 @@ def stored_name(filename: str) -> str:
     return filename.rstrip(". ") + ".txt" if ext in _DOCUMENT_EXT else filename
 
 
+_LINK_KIND_REFUSED = "For web pages, SVG and XML, upload the file from your computer."
+
+
+def link_kind_refused(url: str, stored: dict | None = None) -> bool:
+    """A link copy keeps the name from the address, so those kinds are not taken this way."""
+    path = (url or "").split("?")[0].split("#")[0]
+    names = [(url or "").split("/")[-1], path.split("/")[-1], str((stored or {}).get("name") or "")]
+    return any(stored_name(n) != n for n in names) \
+        or str((stored or {}).get("mime_type") or "").lower() in _EXECUTABLE_CLAIMS
+
+
 def _stored_mime(data: bytes, declared: str) -> str:
     """Decide the type an upload is remembered by."""
     head = data[:16]
@@ -533,6 +544,9 @@ async def upload_user_file_from_url(
     if _ssrf_reason:
         raise HTTPException(400, f"URL rejected: {_ssrf_reason}")
 
+    if link_kind_refused(url):
+        raise HTTPException(422, _LINK_KIND_REFUSED)
+
     internal = _br_internal_url()
     try:
         resp = await run_in_threadpool(
@@ -554,6 +568,8 @@ async def upload_user_file_from_url(
         raise HTTPException(502, f"Baserow upload-via-url error {resp.status_code}")
 
     _out = resp.json()
+    if link_kind_refused(url, _out):   # the address alone did not say; the answer does
+        raise HTTPException(422, _LINK_KIND_REFUSED)
     try:
         _ft.enrich_files(_out, current.get("tenant_id"))   # T137 S1
     except Exception:
