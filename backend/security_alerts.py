@@ -254,6 +254,8 @@ def sign_in_failed(tenant, login, ip, refused=False):
         now = time.time()
         tenant = (tenant or "").strip().lower()
         login = (login or "").strip().lower()
+        # T2718: the name is whatever was typed; in the message it stays one short piece of one line
+        login = "".join(c if c.isprintable() else " " for c in login)[:100].replace("://", "[://]")
         n_ip = _count(("ip", ip), now) if ip else 0
         n_acct = _count(("acct", "%s:%s" % (tenant, login)), now) if login else 0
         keys, lines = [], []
@@ -261,7 +263,7 @@ def sign_in_failed(tenant, login, ip, refused=False):
             keys.append("acct:%s:%s" % (tenant, login))
             lines.append(_t("Konto: %s -- %d nieudanych prob w %d min", "Account: %s -- %d failed attempts in %d min") % (login, n_acct, BURST_WINDOW // 60))
         if n_ip >= BURST_FAILS:
-            keys.append("ip:%s" % ip)
+            keys.append("ip:%s:%s" % (tenant, ip))   # per tenant: one says nothing about another
             lines.append(_t("Adres IP: %s -- %d nieudanych prob w %d min", "IP address: %s -- %d failed attempts in %d min") % (ip, n_ip, BURST_WINDOW // 60))
         if not keys:
             return False

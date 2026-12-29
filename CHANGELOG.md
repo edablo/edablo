@@ -31,8 +31,30 @@ writes a field that is locked for their role. Until now such a press was refused
 
 ### Fixed
 
+- "Editable by roles" on a link field also holds when the same link is edited from the linked record.
+- A widget's buttons and link controls work on the tables that widget shows.
+- A link picker's filter also holds for links saved from a record card and by an import.
+- A row rule "person field is the current user" matches the signed-in account, also when two people share a name.
+- AI fill follows the hidden fields of the role and the link field's filter; a public link made from a list of fields
+  stops saving when its author may no longer edit them.
+- Export switched off, the PDF roles of a record card's linked list and section rules are applied by the server too.
+- The page sent to a role no longer carries the titles of its hidden fields in filters and sorts.
+- A pivot column that is not visible to a role comes without its numbers, on screen, in exports and in the PDF.
+
 - Large 3D models: when the server runs out of memory, the programs that convert the model are now the first to be
   stopped, not the converter service that reports the failure.
+- Error reports, developer statistics and the change history keep less: addresses of one-time pages are shortened
+  and password values are masked. A table's remembered search text no longer passes to another person on the same browser.
+- Exports (CSV, XLSX) and printing no longer stop on an unusual text in one cell, and a filter on a text field no longer
+  fails on a value that is no number or date. In a CSV, text after a semicolon or a line break stays text in a spreadsheet.
+- Two exports started by one person run one after the other, and a very long search ends with a message.
+- Sign-in and public forms: limits are counted per visitor, so one visitor's use does not hold up the others, and the
+  public links of a suspended company rest with it. The sign-in form accepts posts from the panel's own pages only.
+- Revoking an API key says so when it could not be done, and the key stays in the list. A duplicated database no longer
+  shows a copy of the user list. An assignment notice names a record only to somebody who may see it.
+- Removing the role Owner from another person asks for your password, like giving it. Notification mail has an hourly
+  limit per sender and per company, and the AI connector takes only a few very large uploads at a time.
+- The lists of public links and of automation keys show every one that still works; only ended ones are cut off.
 
 ## [1.4.0] - 2026-12-29
 

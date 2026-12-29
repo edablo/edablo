@@ -132,7 +132,7 @@ Visitors read it above the fields. An address that begins with https:// can be c
 
 ### Existing links
 
-**Existing links for this form** shows up to 100 links, with the state (active, used, exhausted, expired or revoked), the number of uses and the last day. Click **Revoke** to stop a link at once. Records that were already sent stay.
+**Existing links for this form** shows every link that still works and the 100 newest ended ones, with the state (active, used, exhausted, expired or revoked), the number of uses and the last day. Click **Revoke** to stop a link at once. Records that were already sent stay.
 
 A link uses the form as it is published now. If you change the form and publish, all its links show the new form. You do not need new links.
 

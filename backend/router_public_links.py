@@ -226,15 +226,21 @@ def list_public_links(tableId: int = Query(...), rowId: int = Query(None),
         from .baserow_rows_common import _row_scope_ids
         _hidden, _read_only = _role_field_names(current, int(tableId))
         _scope = _row_scope_ids(int(tableId), current) if md == "update" else None
-    q = ("SELECT id, token, row_id, editable_fields, context_fields, label, expires_at, "
-         "       single_use, used_at, revoked_at, use_count, created_by, created_at, max_uses, "
-         "       form_id, require_login, allow_upsert, prefill, max_per_day "
-         "FROM panel.form_links WHERE tenant_id=%s AND table_id=%s AND mode=%s")
+    cols = ("id, token, row_id, editable_fields, context_fields, label, expires_at, "
+            "single_use, used_at, revoked_at, use_count, created_by, created_at, max_uses, "
+            "form_id, require_login, allow_upsert, prefill, max_per_day")
+    # T2718: every link that still works is listed; only the ended ones are cut at 100
+    live = ("(revoked_at IS NULL AND (expires_at IS NULL OR expires_at >= now())"
+            " AND NOT (coalesce(single_use, false) AND used_at IS NOT NULL)"
+            " AND (mode <> 'create' OR max_uses IS NULL OR coalesce(use_count, 0) < max_uses))")
+    q = "FROM panel.form_links WHERE tenant_id=%s AND table_id=%s AND mode=%s"
     args = [current["tenant_id"], int(tableId), md]
     if rowId is not None:
         q += " AND row_id=%s"
         args.append(int(rowId))
-    q += " ORDER BY created_at DESC LIMIT 100"
+    q = (f"SELECT {cols} FROM (SELECT {cols}, {live} AS live, "
+         f"row_number() OVER (PARTITION BY {live} ORDER BY created_at DESC) AS n {q}) AS l "
+         "WHERE live OR n <= 100 ORDER BY created_at DESC")
     try:
         conn = pg_connect(connect_timeout=5)
         try:

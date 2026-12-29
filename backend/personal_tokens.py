@@ -472,7 +472,7 @@ def pat_principal_or_none(request) -> dict | None:
     if not proven:
         if blocked:
             raise HTTPException(429, "Too many failed attempts; try again later")
-        print(f"[PAT] rejected token from {ip}: {request.method} {request.url.path}",
+        print(f"[PAT] rejected token from {ip}: {request.method} {request.url.path[:200]!r}",
               flush=True)
         raise HTTPException(401, "Unauthorized")
     token_id, row = proven

@@ -196,8 +196,11 @@ def list_automation_keys(current=Depends(get_current_user)):
         try:
             with conn.cursor() as cur:
                 cur.execute(
+                    # T2718: every key that still works is listed; only revoked ones are cut at 50
                     "SELECT id, token_prefix, label, created_by, created_at, revoked_at, last_used_at "
-                    "FROM panel.automation_keys WHERE tenant_id=%s ORDER BY created_at DESC LIMIT 50",
+                    "FROM (SELECT *, row_number() OVER (PARTITION BY revoked_at IS NULL ORDER BY created_at DESC) AS n "
+                    "      FROM panel.automation_keys WHERE tenant_id=%s) AS k "
+                    "WHERE revoked_at IS NULL OR n <= 50 ORDER BY created_at DESC",
                     (current["tenant_id"],))
                 rows = cur.fetchall()
         finally:
@@ -387,7 +390,8 @@ def automation_mint(request: Request, body: dict = Body(...)):
     link PER ROW, partial-tolerant: {links: {rowId: {...} | {error}}} so one
     dead row does not sink an n8n loop."""
     _ip = ip_key(request)
-    if _BAD_KEY.count(_ip) >= 20:
+    # a valid key from the same shared address still passes, as on the mail route
+    if _BAD_KEY.count(_ip) >= 20 and not key_is_known(request.headers.get("x-automation-key"), "mint"):
         raise HTTPException(status_code=429, detail="Too many requests.")
     try:
         k = _verify_automation_key(request)

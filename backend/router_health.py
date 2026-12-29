@@ -441,6 +441,11 @@ def version(request: Request):
     return out
 
 
+def _plain(value, limit):
+    """T2718: a value from the request as one piece of one log line."""
+    return "".join(c if c.isprintable() else " " for c in str(value)[:limit])
+
+
 @router.post("/api/health/miss")
 async def health_miss(request: Request):
     """T986: client beacon fired by DbHealthContext on the offline transition
@@ -462,12 +467,12 @@ async def health_miss(request: Request):
         if raw:
             d = json.loads(raw[:512].decode("utf-8", "replace"))
             if isinstance(d, dict):
-                reason = str(d.get("reason") or "?")[:32].replace("\n", " ").replace("\r", " ")
+                reason = _plain(d.get("reason") or "?", 32)
                 v = d.get("offline_ms")
                 if isinstance(v, (int, float)):
                     ms = int(v)
-                proto = str(d.get("proto") or "")[:16].replace("\n", " ")
-                conn = str(d.get("conn") or "")[:16].replace("\n", " ")
+                proto = _plain(d.get("proto") or "", 16)
+                conn = _plain(d.get("conn") or "", 16)
                 a = d.get("attempts")
                 if isinstance(a, (int, float)):
                     attempts = int(a)

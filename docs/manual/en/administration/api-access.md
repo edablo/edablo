@@ -134,7 +134,7 @@ With an automation key a workflow can create links to [public forms](../designer
 
 ![A new automation key, shown only once](../../../screenshots/admin-api-automation-key.png)
 
-The list shows the 50 newest keys, when they were made and last used. **Revoke** stops a key at once. Links that were already made keep working until they expire. Keys have no expiry date.
+The list shows every key that still works and the 50 newest revoked ones, with when they were made and last used. **Revoke** stops a key at once. Links that were already made keep working until they expire. Keys have no expiry date.
 
 The program sends a `POST` to `/api/automation/public-links` at the address of your workspace, with the key in the header `X-Automation-Key`:
 

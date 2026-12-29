@@ -7,6 +7,7 @@ import os
 import threading
 import time
 from .pg import pg_connect, PgError
+from .schema_lookup import HIDDEN_VALUE, SECRET_MODELS   # T2719
 # T2071: "who asked for this write" -- a request-scoped provenance parsed from
 # the X-Edablo-Origin* headers an AI feature's apply sends. stamp() folds it into
 # the row's `changes` under PROVENANCE_KEY ('__origin__') and the source column
@@ -79,8 +80,19 @@ def _tenant(current):
         return None
 
 
+def _storable(v):
+    """T2718: jsonb takes no NUL and no half of a surrogate pair, and a refused entry is a lost one."""
+    if isinstance(v, str):
+        return v.replace("\x00", "").encode("utf-8", "replace").decode("utf-8")
+    if isinstance(v, dict):
+        return {_storable(k): _storable(x) for k, x in v.items()}
+    if isinstance(v, (list, tuple)):
+        return [_storable(x) for x in v]
+    return v
+
+
 def _j(v):
-    return json.dumps(v, default=str, ensure_ascii=False)
+    return json.dumps(_storable(v), default=str, ensure_ascii=False)
 
 
 def audit_new_value(key, sent, echo):
@@ -379,6 +391,33 @@ def write_source(current):
     return "token" if pat and not get_provenance() else "panel"
 
 
+def secret_cols_of(cur, table_id):
+    """'field_<id>' of the password columns of a table (T2719)."""
+    if table_id is None:
+        return set()
+    cur.execute(
+        "SELECT f.id FROM django_content_type c JOIN database_field f ON f.content_type_id = c.id "
+        "WHERE c.model = ANY(%s) AND f.table_id = %s", (list(SECRET_MODELS), int(table_id)))
+    return {f"field_{r[0]}" for r in cur.fetchall()}
+
+
+def mask_secrets(changes, cols):
+    """History keeps that a password changed, never the value (T2719). Handles both
+    shapes: {col: {old, new}} and {"row": {col: value}}."""
+    if not cols or not isinstance(changes, dict):
+        return changes
+
+    def hide(v):
+        if isinstance(v, dict) and ("old" in v or "new" in v):
+            return {k: hide(x) for k, x in v.items()}
+        return HIDDEN_VALUE if v not in (None, "") else v
+
+    out = {k: hide(v) if k in cols else v for k, v in changes.items()}
+    if isinstance(out.get("row"), dict):
+        out["row"] = mask_secrets(out["row"], cols)
+    return out
+
+
 def log_change(action, table_id, row_id, changes, current=None, source="panel"):
     """Insert one append-only audit row. Swallows all errors (fail-open)."""
     _check_action(action)
@@ -387,6 +426,7 @@ def log_change(action, table_id, row_id, changes, current=None, source="panel"):
         conn = pg_connect(connect_timeout=3)
         try:
             with conn, conn.cursor() as cur:
+                changes = mask_secrets(changes, secret_cols_of(cur, table_id))
                 cur.execute(
                     "INSERT INTO panel.audit_log (actor, tenant_id, action, table_id, row_id, changes, source) "
                     "VALUES (%s, %s, %s, %s, %s, %s::jsonb, %s)",
@@ -457,12 +497,13 @@ def log_changes_bulk(action, table_id, row_ids, changes_by_id, current=None, sou
         actor, tenant = _actor(current), _tenant(current)
         tid = int(table_id) if table_id is not None else None
         _, source = _with_provenance({}, source)
-        rows = [(actor, tenant, action, tid, int(rid),
-                 _j(_with_provenance((changes_by_id or {}).get(rid, {}), source)[0]), source)
-                for rid in row_ids]
         conn = pg_connect(connect_timeout=3)
         try:
             with conn, conn.cursor() as cur:
+                secret = secret_cols_of(cur, tid)
+                rows = [(actor, tenant, action, tid, int(rid),
+                         _j(mask_secrets(_with_provenance((changes_by_id or {}).get(rid, {}), source)[0], secret)), source)
+                        for rid in row_ids]
                 cur.executemany(
                     "INSERT INTO panel.audit_log (actor, tenant_id, action, table_id, row_id, changes, source) "
                     "VALUES (%s, %s, %s, %s, %s, %s::jsonb, %s)",
