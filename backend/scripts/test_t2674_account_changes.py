@@ -126,6 +126,12 @@ security_alerts.alert = lambda kind, keys, title, lines, **k: ALERTS.append((kin
 twofa.totp_enabled = lambda t, row: bool(CODES.get(row))
 twofa.verify_code = lambda t, row, code: code == CODES[row]
 ra._auth.revoke_sessions = lambda *a, **k: 1
+# T2679: what is kept under an address, recorded instead of written
+ENDS = []
+rp.account_links.personal_tokens.active_count = lambda *a: 0
+rp.account_links.personal_tokens.revoke_all = lambda t, login, by: ENDS.append(("tokens", login))
+rp.account_links.ai_chat.forget_actor = lambda t, login: ENDS.append(("chats gone", login))
+rp.account_links.ai_chat.move_actor = lambda t, old, new: ENDS.append(("chats move", old, new))
 
 
 class Req:
@@ -285,6 +291,22 @@ fresh()
 for _ in range(9):
     status(ACTIONS["giving the role owner"])
 ok("asking without a password is not a failed attempt", attempt_guard.SIGN_IN_ACCOUNT.retry_after("acme:boss@example.org") == 0)
+
+print("what is kept under an address (T2679)")
+fresh()
+del ENDS[:]
+rp.update_user_email(rp.UserEmailRequest(email="anna@example.org", new_email="anna2@example.org"), BOSS)
+ok("an e-mail change ends the tokens of both addresses and moves the chats",
+   ENDS == [("tokens", "anna@example.org"), ("tokens", "anna2@example.org"), ("chats move", "anna@example.org", "anna2@example.org")], ENDS)
+del ENDS[:]
+rp.delete_user_secret = lambda *a: None
+rp.delete_user(rp.UserDeleteRequest(email="anna@example.org"), BOSS)
+ok("deleting an account ends its tokens and chats",
+   ENDS == [("tokens", "anna@example.org"), ("chats gone", "anna@example.org")], ENDS)
+del ENDS[:]
+rp.provision_user(rp.ProvisionUserRequest(email="new@example.org", tenant_id=T, role="role1"), BOSS)
+ok("a new account starts with nothing left under its address",
+   ENDS == [("tokens", "new@example.org"), ("chats gone", "new@example.org")], ENDS)
 
 print("%s" % ("ALL PASS" if not FAILED else "%d FAILED" % FAILED))
 sys.exit(1 if FAILED else 0)

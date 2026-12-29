@@ -19,7 +19,7 @@ If you forgot the password, click **Forgot password?**. A reset link is sent to 
 
 Every user can protect their account with a 6-digit code from an authenticator app.
 
-1. Click your name at the bottom of the menu, then **Settings**. In the tab **Account**, click **Set up 2FA**.
+1. Click your name at the bottom of the menu, then **Settings**. In the tab **Account**, click **Set up 2FA**, type your current password and click **Continue**.
 2. Scan the QR code with the app and type the code to confirm.
 3. Store the 8 recovery codes in a safe place. The panel shows them only once.
 

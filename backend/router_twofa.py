@@ -11,6 +11,8 @@
 # but the account has TOTP enabled (tenant_auth returns "totp_required"). The
 # cookie minted here is byte-identical to the one /login sets on a non-2FA account.
 
+import threading
+
 from fastapi import APIRouter, Request, HTTPException, Depends
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
@@ -21,8 +23,10 @@ from .attempt_guard import (SIGN_IN_ACCOUNT, SIGN_IN_IP, TOO_MANY, account_key, 
 from .session_cookie import set_device_cookie   # T2691
 from . import security_alerts   # T2286
 from .deps import get_current_user
+from .observability.swallow import swallow
 from . import twofa, twofa_policy
 from .permissions_common import require_owner
+from .identity_proof import prove_identity   # T2679
 from .tenant_manager import get_tenant, get_tenant_user, get_user_record, list_tenant_users
 from .tenant_auth import mint_session, revoke_other_sessions
 from .tenant_paths import DEFAULT_TENANT   # T2457
@@ -59,6 +63,10 @@ class CodeRequest(BaseModel):
     code: str
 
 
+class SetupRequest(BaseModel):
+    password: str = ""
+
+
 @router.get("/2fa/status")
 def twofa_status(current=Depends(get_current_user)):
     tenant_id, row_id = _self_identity(current)
@@ -70,12 +78,15 @@ def twofa_status(current=Depends(get_current_user)):
 
 
 @router.post("/2fa/setup")
-def twofa_setup(current=Depends(get_current_user)):
+def twofa_setup(req: SetupRequest | None = None, current=Depends(get_current_user)):
     """Issue a fresh PENDING secret and hand back the QR. Idempotent while
-    pending (each call re-issues); refused once 2FA is enabled."""
+    pending (each call re-issues); refused once 2FA is enabled. T2679: asks for the
+    password, as the other changes to how an account signs in do."""
     from . import public_demo   # T2386: a second factor on the shared login locks out everyone
     public_demo.refuse_for_demo_account(current, "turn on two-factor sign-in")
     tenant_id, row_id = _self_identity(current)
+    if not twofa.totp_enabled(tenant_id, row_id):   # enabled = the 409 below, nothing to prove
+        prove_identity(current, req.password if req else "", None)
     login = (current.get("session") or {}).get("login", "")
     issuer = (get_tenant(tenant_id) or {}).get("name") or "edablo"
     from . import crypto
@@ -190,6 +201,19 @@ class Login2FARequest(BaseModel):
     code: str
 
 
+def _tell_code_wait(tenant_id: str, email: str, accept_language: str | None) -> None:
+    """Mails the person that their code step now waits. Off the request."""
+    def _send():
+        try:
+            from . import mailer
+            from .tenant_manager import get_tenant
+            mailer.send_code_wait_email(email, (get_tenant(tenant_id) or {}).get("name", ""),
+                                        lang=(accept_language or "")[:2])
+        except Exception:
+            swallow("router_twofa._tell_code_wait", tenant=tenant_id)
+    threading.Thread(target=_send, name="code-wait-mail", daemon=True).start()
+
+
 @router.post("/login/2fa")
 def login_2fa(req: Login2FARequest, request: Request):
     """PUBLIC second step of login. The challenge proves the password step
@@ -248,14 +272,15 @@ def login_2fa(req: Login2FARequest, request: Request):
         # znaczy, ze ktos MA juz haslo.
         log_auth("auth.2fa_failed", login, tenant_id, ip=ip_key)
         security_alerts.sign_in_failed(tenant_id, login, ip_key)   # T2286
+        if twofa.code_wait_began(tenant_id, int(pu["id"])):
+            _tell_code_wait(tenant_id, login, request.headers.get("accept-language"))
         if not twofa.bump_challenge(req.challenge):
             raise HTTPException(401, "Too many attempts — start again")
         raise HTTPException(400, "Invalid code")
 
     twofa.consume_challenge(req.challenge)
     log_auth("auth.2fa_passed", login, tenant_id, ip=ip_key)
-    SIGN_IN_IP.passed(ip_key)          # the sign-in is complete: forget the count
-    SIGN_IN_ACCOUNT.passed(acct_key)
+    SIGN_IN_ACCOUNT.passed(acct_key)   # the sign-in is complete: forget the account's count
     twofa.clear_code_tries(tenant_id, int(pu["id"]))   # T2691
     remember = bool(ch.get("remember"))
     token = mint_session(login, pu, tenant_id, remember=remember)

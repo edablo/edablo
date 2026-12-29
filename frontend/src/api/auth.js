@@ -199,8 +199,12 @@ export async function twofaStatus() {
  * Begin enrollment: returns { secret, otpauth_uri, qr_svg }. This mints a
  * PENDING secret only — nothing gates login until twofaEnable confirms it.
  */
-export async function twofaSetup() {
-  const res = await apiFetch("/api/auth/2fa/setup", { method: "POST" });
+export async function twofaSetup(password) {
+  const res = await apiFetch("/api/auth/2fa/setup", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ password }),
+  });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     const e = new Error(data?.detail || "Could not start 2FA setup");
