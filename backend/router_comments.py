@@ -344,7 +344,7 @@ async def stream(table_id: int = Query(...), row_id: int = Query(...),
     require_table_in_tenant(table_id, current["tenant_id"])
     from fastapi.concurrency import run_in_threadpool   # T1953: file + DB I/O off the event loop
     await run_in_threadpool(_require_comment_row, current, table_id, row_id)   # T2371: reach + the row boundary
-    slot = open_stream(current)   # T2411 p.7 / T2414 p.7: bounded per account
+    slot = await open_stream(current)   # T2411 p.7 / T2414 p.7: bounded per account
     q = comments_stream.register(tid, table_id, row_id)
 
     async def gen():

@@ -208,9 +208,11 @@ CREATE TABLE IF NOT EXISTS panel.totp_tries (
     tries        integer     NOT NULL,
     password_tag text        NOT NULL,
     locked_until timestamptz,
+    told         timestamptz,
     PRIMARY KEY (tenant_id, user_row_id)
 )
 """
+_told_ready = False   # a table made before `told` gets the column once per process
 _CODE_CLAIM = """
 INSERT INTO panel.totp_tries AS t (tenant_id, user_row_id, tries, password_tag)
 VALUES (%(t)s, %(r)s, 1, %(p)s)
@@ -255,16 +257,19 @@ def claim_code_try(tenant_id, row_id, password_hash) -> int:
 
 def code_wait_began(tenant_id, row_id) -> bool:
     """True once for each waiting period: the caller that gets it tells the person."""
+    global _told_ready
     try:
         with closing(pg_connect(connect_timeout=5)) as conn:
             with conn.cursor() as cur:
-                cur.execute("ALTER TABLE panel.totp_tries ADD COLUMN IF NOT EXISTS told timestamptz")
+                if not _told_ready:   # ALTER TABLE locks the table even when there is nothing to add
+                    cur.execute("ALTER TABLE panel.totp_tries ADD COLUMN IF NOT EXISTS told timestamptz")
                 cur.execute("UPDATE panel.totp_tries SET told = locked_until "
                             "WHERE tenant_id = %s AND user_row_id = %s AND locked_until > now() "
                             "AND told IS DISTINCT FROM locked_until RETURNING 1",
                             (_tkey(tenant_id), int(row_id)))
                 won = cur.fetchone() is not None
             conn.commit()
+        _told_ready = True   # only after the commit: a rolled back ALTER added nothing
         return won
     except psycopg2.errors.UndefinedTable:
         return False   # silent-ok: nothing has been counted yet

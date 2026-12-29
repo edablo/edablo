@@ -5,6 +5,7 @@ columns that only a recovery copy still has, stored names behind link cells.
 
   python3 backend/scripts/test_t2697_rows.py
 """
+import asyncio
 import os
 import sys
 
@@ -192,12 +193,24 @@ def opened(mode):
     held = []
     try:
         while len(held) < 300:
-            held.append(LL.open_stream({'tenant_id': 't', 'email': 'a'}))
+            held.append(asyncio.run(LL.open_stream({'tenant_id': 't', 'email': 'a'})))
     except HTTPException:
         pass
     return len(held)
 
 
+import threading                                    # noqa: E402
+asked_on = []
+LL.load = lambda tenant: asked_on.append(threading.get_ident()) or {}
+
+
+async def _from_loop():
+    await LL.open_stream({'tenant_id': 't', 'email': 'b'})
+    return threading.get_ident()
+
+
+check('the rules are read off the event loop', asyncio.run(_from_loop()) != asked_on[-1])
+LL.load = lambda tenant: {1: {}}
 check('a login with a row rule holds 60 streams', opened('rules') == 60)
 check('a login without one holds 200', opened('open') == 200)
 
