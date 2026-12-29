@@ -78,6 +78,7 @@ from .pg import pg_connect
 from .filters_sql import _build_where_from_br_filters
 from .filter_drops import panel_dropped   # T2301
 from .tenant_ids import row_ids   # T2430
+from .query_budget import limited_cursor
 from .query_caps import fetch_capped, refuse_if_capped   # T2430
 from .row_scope import scoped_where, settle_me   # T1744, T2667
 from .filter_tree_shape import filter_text, object_part, object_list   # T2659
@@ -91,6 +92,7 @@ from .router_chart import (
     _NUM_AGGS, _ALL_AGGS, _ZERO_FILL_AGGS, _BUCKETS, _EMPTY,
 )
 
+from .turn_gates import HEAVY_READ, turn
 router = APIRouter()
 
 _MAX_METRICS = 24
@@ -148,7 +150,7 @@ def _agg_filtered(agg, q, fclause):
 
 
 
-@router.post("/api/baserow/tables/{table_id}/pivot-aggregate")
+@router.post("/api/baserow/tables/{table_id}/pivot-aggregate", dependencies=[turn(HEAVY_READ)])
 def pivot_aggregate(table_id: str, request: Request, body: dict = Body(...), current=Depends(get_current_user)):
     """T1111: the HTTP skin. It resolves the reader's collation locale off the
     request and hands everything else to _pivot_aggregate.
@@ -162,6 +164,9 @@ def pivot_aggregate(table_id: str, request: Request, body: dict = Body(...), cur
     return _pivot_aggregate(table_id, body, current,
                             locale_from_headers(request.headers.get("x-collation-locale"),
                                                 request.headers.get("accept-language")))
+
+
+_METRIC_TEXT = 200   # a metric's name, prefix or suffix
 
 
 def _pivot_aggregate(table_id: str, body: dict, current, loc):
@@ -206,7 +211,7 @@ def _pivot_aggregate(table_id: str, body: dict, current, loc):
 
     conn = pg_connect()
     try:
-        cur = conn.cursor()
+        cur = limited_cursor(conn)   # T2696
         field_rows = field_catalog(cur, tid)   # T1347
         fmodel = {fid: m for fid, _n, m in field_rows}
         if x_fid not in fmodel:
@@ -274,9 +279,9 @@ def _pivot_aggregate(table_id: str, body: dict, current, loc):
             metric_exprs.append(expr + " AS m" + str(i))
             metric_out.append({
                 "key": str(m.get("key") or ("m%d" % i)),
-                "label": str(m.get("label") or agg),
-                "suffix": str(m.get("suffix") or ""),
-                "prefix": str(m.get("prefix") or ""),
+                "label": str(m.get("label") or agg)[:_METRIC_TEXT],      # T2695: repeated in
+                "suffix": str(m.get("suffix") or "")[:_METRIC_TEXT],     # every cell of a print
+                "prefix": str(m.get("prefix") or "")[:_METRIC_TEXT],
                 "agg": agg,
             })
 
@@ -804,7 +809,7 @@ def _pivot_csv(data, body) -> bytes:
     return ("\ufeff" + buf.getvalue()).encode("utf-8")
 
 
-@router.post("/api/baserow/tables/{table_id}/pivot-export")
+@router.post("/api/baserow/tables/{table_id}/pivot-export", dependencies=[turn(HEAVY_READ)])
 def pivot_export(table_id: str, request: Request, body: dict = Body(...), current=Depends(get_current_user)):
     """T1031 S3/S12: CSV or XLSX of the CURRENT matrix. PDF is deliberately NOT
     here -- it goes through /api/pdf/widget and the shared Chromium renderer

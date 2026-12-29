@@ -48,6 +48,8 @@ class FakeCur:
         self._n = 0
 
     def execute(self, sql, params=None):
+        if sql.startswith("SET LOCAL statement_timeout"):
+            return                      # T2696: the time limit reads nothing
         LOG.append(("sql", sql, list(params or [])))
         self._n = 7 + len(LOG)
 

@@ -14,6 +14,7 @@ from .schema_lookup import field_catalog, link_meta, option_labels, SECRET_MODEL
 from . import sql_ident as _sid   # T1347
 from .permissions import is_widget_accessible as _perm_is_widget_accessible, blocked_cols_for_request as _perm_field_blocked, hidden_cols_for_request as _perm_hidden_cols
 from .pg import pg_connect
+from .query_budget import TimeBudget
 from .scoped_cache import ScopedTTLCache   # T2443
 from .tenant_context import require_table_in_tenant
 from .tenant_ids import MAX_SCOPE_ROWS, request_int, row_ids   # T2404
@@ -25,6 +26,7 @@ from .row_scope import scoped_where   # T1744: client filter + row boundary (it 
 from .filter_drops import panel_dropped   # T2301
 from .filter_field_gate import reject_blocked_filter_fields, widget_config_filter_keys   # T1423, T1858
 
+from .turn_gates import HEAVY_READ, turn
 router = APIRouter()
 
 
@@ -58,7 +60,7 @@ def _agg_ser(v):
         return int(v) if v == int(v) else round(v, 2)
     return v
 
-@router.post("/api/baserow/tables/{table_id}/aggregate")
+@router.post("/api/baserow/tables/{table_id}/aggregate", dependencies=[turn(HEAVY_READ)])
 def aggregate_table(table_id: str, body: dict = Body(...), current=Depends(get_current_user)):
     """Footer aggregations. Same WHERE as the grid (reuses _build_where_from_br_filters),
     keyed by fieldId (rename-safe). Body: {filters, aggregations:[{fieldId,aggType}], includeRowCount}."""
@@ -121,13 +123,16 @@ def aggregate_table(table_id: str, body: dict = Body(...), current=Depends(get_c
             base_where += " AND t.id = ANY(%s::bigint[])"
             where_params = list(where_params) + [_scope_ids]
 
+        budget = TimeBudget(cur)   # T2696: all statements of this request together
         row_count = None
         if inc_count:
+            budget.arm()
             cur.execute('SELECT COUNT(*) FROM ' + base_from + ' ' + base_where, where_params)
             row_count = cur.fetchone()[0]
 
         results = {}
-        for r in agg_reqs:
+        # one answer per fieldId: of several requests for it only the last one counts
+        for r in {str(r.get("fieldId", "")): r for r in agg_reqs if str(r.get("aggType", "none")).lower() != "none"}.values():
             at = str(r.get("aggType", "none")).lower()
             raw_key = str(r.get("fieldId", ""))
             fid_str = raw_key[6:] if raw_key.startswith("field_") else raw_key
@@ -143,6 +148,7 @@ def aggregate_table(table_id: str, body: dict = Body(...), current=Depends(get_c
             q = '\"field_' + str(fid) + '\"'
             if fmodel in SECRET_MODELS and at not in ("empty", "filled", "pct_empty", "pct_filled"):   # T2693
                 continue
+            budget.arm()
             try:
                 total = row_count
                 if total is None:
@@ -311,7 +317,7 @@ def _tab_count_reader_key(current):
             json.dumps(sess.get("view_as"), sort_keys=True, default=str))   # T2443: previewing a role counts as that role
 
 
-@router.post("/api/baserow/tables/{table_id}/tab-counts")
+@router.post("/api/baserow/tables/{table_id}/tab-counts", dependencies=[turn(HEAVY_READ)])
 def tab_counts(table_id: str, body: dict = Body(...), current=Depends(get_current_user)):
     tid = request_int(table_id, "table id")
     page_id, widget_id = body.get("pageId"), body.get("widgetId")
@@ -357,6 +363,7 @@ def tab_counts(table_id: str, body: dict = Body(...), current=Depends(get_curren
             field_rows = field_catalog(cur, tid)
             blocked = _perm_field_blocked(current, tid) | _perm_hidden_cols(current, page_id, widget_id)   # T2460: + columns this WIDGET hides
             exempt = widget_config_filter_keys(current, page_id, widget_id, tid)   # T1858
+            budget = TimeBudget(cur)   # T2696: all tabs together
             for key, where, ck in todo:
                 reject_blocked_filter_fields(where, field_rows, blocked, "filter", exempt=exempt)   # T1423
                 _d = []
@@ -368,8 +375,9 @@ def tab_counts(table_id: str, body: dict = Body(...), current=Depends(get_curren
                 if _scoped:
                     sql += " AND t.id = ANY(%s::bigint[])"
                     params.append(_scope_ids)
-                cur.execute(sql, params)
-                n = int(cur.fetchone()[0])
+                with budget.limit():
+                    cur.execute(sql, params)
+                    n = int(cur.fetchone()[0])
                 counts[key] = n
                 _tab_count_cache.put(ck, (n, _d))
         finally:
