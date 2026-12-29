@@ -133,6 +133,23 @@ def _require_section_export(current, cfg, section_id, view_id=None):
                 return
 
 
+def _require_button(current, holder):
+    """403 when the export button stored on `holder` (a view, a record toolbar) is
+    not for the caller's roles; no pdf object, or an unrestricted one, lets through."""
+    pdf = holder.get('pdf') if isinstance(holder, dict) else None
+    if isinstance(pdf, dict):
+        from .permissions import can_access_widget, gate_roles
+        if not can_access_widget(gate_roles(current), pdf):
+            raise HTTPException(status_code=403, detail='Export is not available for your role')
+
+
+def _require_page_export(current, cfg, view_id=None):
+    """The whole-page button of the view that is printed (the named one, else the first)."""
+    views = [v for v in (cfg.get('views') or []) if isinstance(v, dict)]
+    view = next((v for v in views if view_id and str(v.get('id') or v.get('viewId')) == str(view_id)), None)
+    _require_button(current, view or (views[0] if views else None))
+
+
 def _drop_shut_sections(current, cfg):
     """T2460 (R2-15): printing the WHOLE page leaves out a section whose own export is
     shut to the caller -- the same header.pdf gate naming it answers 403 to."""
@@ -363,6 +380,7 @@ def pdf_page(request: Request, body: dict = Body(...), current=Depends(get_curre
     if body.get('sectionId'):
         _require_section_export(current, cfg, body.get('sectionId'), body.get('viewId'))   # T2426
     else:
+        _require_page_export(current, cfg, body.get('viewId'))
         _drop_shut_sections(current, cfg)                                                  # T2460
 
     if not is_available():
@@ -620,6 +638,10 @@ def pdf_record(request: Request, body: dict = Body(...), current=Depends(get_cur
         orientation = 'auto'
 
     tid, layout = _load_record_layout(table_id, body.get('layoutId'), current, bool(body.get('draft')))
+    if body.get('sectionId'):
+        _require_section_export(current, {'views': [layout]}, body.get('sectionId'))
+    else:
+        _require_button(current, layout.get('toolbarConfig'))
 
     if not is_available():
         raise HTTPException(status_code=503, detail='PDF service is not running — contact the operator')

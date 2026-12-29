@@ -26,6 +26,7 @@ from .person_keys import People   # T2617
 from .table_reach import require_table_reachable   # T1953
 from .schema_lookup import field_catalog, link_meta_many, masked, select_options as _select_options   # T1347
 from .permissions import is_widget_accessible as _perm_is_widget_accessible, hidden_cols_for_request as _perm_hidden_cols, blocked_cols_for_request as _perm_field_blocked
+from .row_link_mask import mask_hidden_links
 from .permissions_fields import masked_link_cols_for_request as _perm_masked_links, mask_link_values as _mask_links   # T2139
 from .tenant_context import require_table_in_tenant
 from .tenant_ids import request_int   # T2513
@@ -425,6 +426,7 @@ def get_table_data(
             except Exception:
                 _sec_rules = None
         # E4 1b + E18-S3 + T2139: field-level strip and the "No access" link mask.
+        mask_hidden_links(cur, rows, field_rows, current)   # T2697: a link to a row the role does not see
         _strip_and_mask(rows, field_rows, current, tid, pageId, widgetId)
         if _sec_rules:
             rows[0]["_sectionRules"] = _sec_rules
@@ -451,14 +453,19 @@ def get_table_data(
         if _slot:
             _slot.release()   # T1981
 
+def role_columns(current, tid, pageId=None, widgetId=None):
+    """(columns left out for this caller, link columns that read "No access")."""
+    w_hidden = _perm_hidden_cols(current, pageId, widgetId)
+    masked = _perm_masked_links(current, tid) - w_hidden
+    return w_hidden | (_perm_field_blocked(current, tid) - masked), masked
+
+
 def _strip_and_mask(rows, field_rows, current, tid, pageId, widgetId):
     """Drop the columns the caller may not see (per-widget visibleTo + field_meta
     roleAccess, rows keyed by field TITLE) and, T2139, keep a link into a table
     hidden from the role as a column whose value is the "No access" marker --
     no id, no record name."""
-    w_hidden = _perm_hidden_cols(current, pageId, widgetId)
-    masked = _perm_masked_links(current, tid) - w_hidden
-    hidden_cols = w_hidden | (_perm_field_blocked(current, tid) - masked)
+    hidden_cols, masked = role_columns(current, tid, pageId, widgetId)
     if not (hidden_cols or masked):
         return
     title_by_col = {f"field_{fid}": fname for fid, fname, _m in field_rows}

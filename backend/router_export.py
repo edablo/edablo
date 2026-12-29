@@ -60,7 +60,7 @@ from .permissions import (is_widget_accessible as _perm_is_widget_accessible,
 from .export_xlsx import write_xlsx as _write_xlsx, _col_align   # noqa: F401  T2411 p.3 (_col_align: the PDF writer and tests import it here)
 from .pdf_name_tokens import (resolve_name_template as _resolve_name_template,   # T839
                               has_tokens as _has_tokens, safe_filename as _safe_filename)   # T2274: moved there, re-exported
-from .router_baserow import get_table_data
+from .router_baserow import get_table_data, role_columns
 from .widget_context import require_export_table as _require_export_table   # T2444
 from .widget_context import require_host_leads_to as _require_host_leads_to   # T2417 follow-up
 from .export_tree import apply_lead_column as _apply_lead_column, tree_fetch_fids, tree_plan   # T2151
@@ -613,7 +613,8 @@ def _build_export(table_id, body, current, locale=None):
     # sending draft:true still resolves against live.
     _require_export_context(current, body, tid)
 
-    fmap = _field_map(tid)
+    hidden = role_columns(current, tid, page_id, widget_id)[0]   # no header, group level or total either
+    fmap = {fid: v for fid, v in _field_map(tid).items() if "field_%d" % fid not in hidden}
 
     # Output columns (ordered, on-screen labels); drop unknown/trashed fids.
     norm = []

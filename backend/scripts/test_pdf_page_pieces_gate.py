@@ -100,6 +100,29 @@ s, h = call(PDF.pdf_page)
 check('CONTROL the owner prints every section', s == 200 and 'Margins' in h and 'Public part' in h, s)
 check('CONTROL the owner exports either view', call(PDF.pdf_widget, widgetId='w_grid', widgetStates=st)[0] == 200)
 
+# T2678: the whole-page button and the two record buttons carry the same gate
+ROLES = {'role1'}
+OWNERS = {'enabled': True, 'ownerOnly': True}
+s, h = call(PDF.pdf_page)
+check('whole page without a button gate still prints', s == 200, s)
+json.dump(dict(PAGE, views=[dict(PAGE['views'][0], pdf=OWNERS)] + PAGE['views'][1:]), open(PATH, 'w'))
+check('whole page whose button is shut to the role: 403', call(PDF.pdf_page)[0] == 403)
+check('...by viewId too', call(PDF.pdf_page, viewId='v1')[0] == 403)
+check('...its open section keeps its own button', call(PDF.pdf_page, sectionId='s1')[0] == 200)
+ROLES = {'owner'}
+check('CONTROL the owner prints it', call(PDF.pdf_page)[0] == 200)
+ROLES = {'role1'}
+LAYOUT = {'layoutId': 'L', 'toolbarConfig': {'pdf': OWNERS},
+          'sections': [{'id': 'r1', 'header': {'pdf': OWNERS}}, {'id': 'r2', 'header': {}}]}
+PDF._load_record_layout = lambda *a: (5, LAYOUT)
+PDF.is_available = lambda: False                       # 503 = the gates let it through
+rec = {'tableId': 5, 'rowId': 1, 'layoutId': 'L'}
+check('record button shut to the role: 403', call(PDF.pdf_record, **rec)[0] == 403)
+check('record section button shut to the role: 403', call(PDF.pdf_record, sectionId='r1', **rec)[0] == 403)
+check('record section without a gate passes', call(PDF.pdf_record, sectionId='r2', **rec)[0] == 503)
+ROLES = {'owner'}
+check('CONTROL the owner passes the record button', call(PDF.pdf_record, **rec)[0] == 503)
+
 os.remove(PATH)
 print(f'{PASS} passed, {len(FAIL)} failed')
 for f in FAIL:
