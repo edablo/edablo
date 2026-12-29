@@ -286,6 +286,14 @@ def fake_list_users(tid):
 
 
 TM.list_tenant_users = fake_list_users
+from backend import baserow_admin as BA, tenant_users as TU   # noqa: E402
+
+WRITES, PASSWORDS, CLOSED = [], {}, []             # the operator's users table
+_real_operator = BA._br_j, TU.tenant_users_table, TU.set_user_password, TU.delete_user_secret
+TU.tenant_users_table = lambda tid: (7, {"email": "f1", "name": "f2", "role": "f3", "active": "f4"})
+BA._br_j = lambda path, method="GET", body=None: WRITES.append((int(path.rstrip("/").rsplit("/", 1)[1]), body))
+TU.set_user_password = lambda tid, table, fmap, row, h: PASSWORDS.__setitem__((tid, row), h)
+TU.delete_user_secret = lambda tid, row: CLOSED.append((tid, row))
 from backend import twofa as TF, twofa_policy as TP   # noqa: E402
 
 TOTP, RULE, PANEL = {}, {}, {"broken": False}      # panel.user_totp and panel.twofa_policy
@@ -470,6 +478,25 @@ check("two-factor: not readable = the switch stops and can be repeated", "two-fa
 check("two-factor: ...and the repeated switch goes through", switch_with({("main", 1): BOSS}, None, HALF)["switched"]
       and TOTP[("edablo", 71)] == BOSS)
 check("without two-factor nothing is asked for", switch_with()["switched"] and not TOTP and not RULE)
+
+# T2680: the account a half-done switch left is brought to the owner of today
+TM.list_tenant_users = lambda tid: ([{"row_id": 71, "email": "old@acme.test", "role": "owner", "active": True},
+                                     {"row_id": 72, "email": "boss@acme.test", "role": "owner", "active": True}]
+                                    if tid == "edablo" else fake_list_users(tid))
+for d in (WRITES, PASSWORDS, CLOSED):
+    d.clear()
+switch_with(reg_now=HALF)
+check("repeated switch: the other account is closed", (71, {"f4": False}) in WRITES and CLOSED == [("edablo", 71)],
+      (WRITES, CLOSED))
+check("repeated switch: the owner's account has today's password",
+      PASSWORDS == {("edablo", 72): USERS["boss@acme.test"]["password_hash"]}, PASSWORDS)
+TM.list_tenant_users = lambda tid: ([{"row_id": 71, "email": "old@acme.test", "role": "owner", "active": True}]
+                                    if tid == "edablo" else fake_list_users(tid))
+WRITES.clear()
+switch_with(reg_now=HALF)
+check("repeated switch: a single older account becomes the owner's",
+      WRITES == [(71, {"f1": "boss@acme.test", "f2": "Boss", "f4": True})], WRITES)
+TM.list_tenant_users = fake_list_users
 
 # a new address label for the company: only the label moves
 reg.clear()
@@ -719,6 +746,7 @@ check("the image carries pg_dump of the bundled Postgres",
       and "postgres:17" in open(os.path.join(ROOT, "selfhosted", "docker-compose.yml"), encoding="utf-8").read())
 check("restore.sh keeps /data/backups", "vol panel /data \"$1\" backups" in open(os.path.join(ROOT, "selfhosted", "restore.sh"), encoding="utf-8").read())
 TM.get_tenant_user, TM.list_tenant_users, TM.set_subdomain = _real_get_user, _real_list_users, _real_set_sub
+BA._br_j, TU.tenant_users_table, TU.set_user_password, TU.delete_user_secret = _real_operator
 TF.pg_connect, TP.pg_connect = _real_panel_db
 
 # ── 7. the package ───────────────────────────────────────────────────────────

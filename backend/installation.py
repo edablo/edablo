@@ -122,6 +122,39 @@ def write_restore_point(cur, doc: dict, reason: str) -> str:
     return path
 
 
+def renew_operator_account(owner: dict, op: str, log=print) -> None:
+    """T2680: a switch that stopped half-way has made the operator's account already, for
+    the owner and the password of that day. The repeated switch brings it to the owner of
+    today and closes any other account. Repeatable; a failed write stops the switch."""
+    from . import baserow_admin, tenant_manager as tm, tenant_users as tu
+    accounts = sorted(tm.list_tenant_users(op), key=lambda u: u.get("row_id") or 0)
+    if not accounts:
+        return      # carry_sign_in_rules stops the switch and says it
+    email = (owner.get("email") or "").strip().lower()
+    mine = next((u for u in accounts if u.get("email") == email), accounts[0])
+    try:
+        table_id, fmap = tu.tenant_users_table(op)
+
+        def write(row_id, values):
+            baserow_admin._br_j(f"/api/database/rows/table/{int(table_id)}/{int(row_id)}/", "PATCH",
+                                {fmap[k]: v for k, v in values.items() if fmap.get(k)})
+
+        for u in accounts:
+            if u is not mine and u.get("active"):
+                write(u["row_id"], {"active": False})
+                tu.delete_user_secret(op, u["row_id"])
+                log(f"an earlier account of the operator's panel is closed: {u.get('email')}")
+        values = {"email": email, "name": owner.get("name") or email.split("@")[0], "active": True}
+        if "owner" not in tm._parse_roles(mine.get("role")):
+            values["role"] = "owner"
+        write(mine["row_id"], values)
+        if owner.get("password_hash"):
+            tu.set_user_password(op, table_id, fmap, mine["row_id"], owner["password_hash"])
+    except Exception as e:   # noqa: BLE001 -- whatever it was, the switch must not go on
+        raise InstallationError("the operator's account could not be brought up to date; "
+                                "repeat the switch") from e
+
+
 def carry_sign_in_rules(company: str, op: str, log=print) -> None:
     """T2675: the owners of the operator's panel sign in there the way they do at the
     company: with the same authenticator, under the same 2FA rule. Whoever the rule names
@@ -239,6 +272,8 @@ def switch_to_multi(cur, *, actor_email: str = "", subdomain: str = "", log=prin
             raise InstallationError(f"creating the operator's panel failed: {e.detail}") from e
         op = out["tenant_id"]
         log(f"operator's panel created (tenant {op!r}, owner {owner['email']})")
+    else:
+        renew_operator_account(owner, op, log)
     tm.invalidate_tenant_cache()
     carry_sign_in_rules(company, op, log)
     if new_sub != current_sub:
