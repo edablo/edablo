@@ -113,6 +113,7 @@ Then read the remarks in the report. They name what came in differently or not a
 - people are not created: the report lists who to invite
 - notification rules come in switched off, webhook addresses in buttons have to be set again
 - when this company has other roles than the copy, only owners see the new tables until you choose roles
+- **What a role sees** is switched on if the copy had it on and nobody here would see less by it; otherwise the report says to switch it on in Workspace > Roles
 - settings that point to a table or field that is not in the copy
 - filters and row rules that picked a record which is not in the copy. Such a row rule is not set, and only owners see its table until you set the rule again
 

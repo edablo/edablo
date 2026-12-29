@@ -189,6 +189,8 @@
       "unknown_record": "Filtros con un registro elegido que no está en la copia:",
       "rule_record_missing": "Las reglas de filas con un registro elegido que no está en la copia no se han aplicado. Solo los propietarios ven estas tablas:",
       "roles_differ": "Esta empresa tiene otros roles que la copia. Solo los propietarios ven las tablas nuevas hasta que elija roles en Workspace > Roles.",
+      "boundary_on": "«What a role sees» está activado, como en la copia.",
+      "boundary_off": "La copia tenía «What a role sees» activado. Aquí quedó desactivado, porque las personas de esta empresa verían menos. Actívelo en Workspace > Roles.",
       "settings_kept": "Los ajustes generales de esta empresa no cambiaron: nombre, perfil de IA, límites de los widgets.",
       "people_unknown": "Personas en registros que no tienen cuenta aquí, número de lugares:",
       "rules_off": "Las reglas de notificación entraron desactivadas, número de reglas:",

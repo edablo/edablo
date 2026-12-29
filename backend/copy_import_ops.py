@@ -209,6 +209,26 @@ class ImportOps:
         from .tenant_settings import save_tenant_roles
         save_tenant_roles(self.tenant, before)
 
+    def adopt_boundary(self, journal, save):
+        """True when "What a role sees" is on now. It is switched on only while the company
+        has no account it would narrow (owners and designers are never narrowed)."""
+        from . import widget_boundary
+        from .tenant_users import list_tenant_users
+        if widget_boundary.panel_enforced(self.tenant):
+            return True
+        users = list_tenant_users(self.tenant)
+        if not users or any(u.get("active") and not u.get("designer") and "owner" not in (u.get("roles") or [])
+                            for u in users):
+            return False
+        journal["boundarySet"] = True
+        save(journal)
+        widget_boundary.set_panel(self.tenant, True)
+        return True
+
+    def forget_boundary(self):
+        from . import widget_boundary
+        widget_boundary.set_panel(self.tenant, False)
+
     def set_table_roles(self, tid, roles):
         table_access.set_table_roles(self.tenant, tid, roles, self.login)
 

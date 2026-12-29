@@ -245,6 +245,17 @@ class Fake:
         self.map = [t, field]
 
     def forget_people_table(self, t): self.map = None
+    role_people, boundary = False, False
+
+    def adopt_boundary(self, j, save):
+        if self.role_people:
+            return False
+        j["boundarySet"] = True
+        save(j)
+        self.boundary = True
+        return True
+
+    def forget_boundary(self): self.boundary = False
     def set_table_roles(self, t, r): self.access[t] = r
     def set_row_rule(self, t, role, tree): self.scope.setdefault(t, {})[role] = tree
     def add_comments(self, rows): self.comments += rows
@@ -268,7 +279,7 @@ def company():
 
 
 def state(ops):
-    return json.dumps([ops.t, ops.access, ops.scope, ops.roles, ops.comments, ops.rules, ops.side, ops.look, ops.map], sort_keys=True)
+    return json.dumps([ops.boundary, ops.t, ops.access, ops.scope, ops.roles, ops.comments, ops.rules, ops.side, ops.look, ops.map], sort_keys=True)
 
 
 def go(root, ops, pkg=None, journal=None, saved=None):
@@ -399,6 +410,35 @@ bad.refuse = lambda x: "1.50" in x.values()
 rep = go(bad.root, bad)
 check("a value Baserow refuses is named, the rest of the row stays", any(n["what"] == "value_refused" and n["where"].endswith("#1") for n in rep["notes"])
       and rep["rows"] == 4)
+
+# T2680: the switch "What a role sees"
+on = {"settings/widget_boundary.json": {"version": 1, "panel": True}}
+check("boundary: a copy without the switch leaves it", ops.boundary is False and "boundary_on" not in kinds)
+for people, want, note in ((False, True, "boundary_on"), (True, False, "boundary_off")):
+    there, jj, place = None, {}, company()
+    there = Fake(place)
+    there.role_people = people
+    was = state(there)
+    said = {n["what"] for n in go(place, there, journal=jj, pkg=package(extra=on))["notes"]}
+    check("boundary: %s when role users %s here" % (note, "are" if people else "are not"),
+          there.boundary is want and note in said, said)
+    ci.undo(jj, there, place)
+    check("boundary: undo (%s)" % note, state(there) == was)
+
+from backend import copy_import_ops as cio2, tenant_users as tu2, widget_boundary as wb  # noqa: E402
+real = tu2.list_tenant_users, wb.panel_enforced, wb.set_panel
+stored = []
+wb.panel_enforced, wb.set_panel = lambda t: False, lambda t, v: stored.append((t, v))
+me = cio2.ImportOps.__new__(cio2.ImportOps)
+me.tenant = "acme"
+owner = {"active": True, "roles": ["owner"], "designer": False}
+for users, want, label in (([owner, {"active": False, "roles": ["role1"]}], True, "only owners and closed accounts"),
+                           ([owner, {"active": True, "roles": ["role1"]}], False, "a role user"),
+                           ([], False, "accounts that cannot be read")):
+    tu2.list_tenant_users = lambda t, users=users: users
+    stored.clear()
+    check("boundary: " + label, me.adopt_boundary({}, lambda j: None) is want and bool(stored) is want, stored)
+tu2.list_tenant_users, wb.panel_enforced, wb.set_panel = real
 
 # ── E ────────────────────────────────────────────────────────────────────────
 probe = Fake(company())

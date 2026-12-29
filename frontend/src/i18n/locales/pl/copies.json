@@ -195,6 +195,8 @@
       "unknown_record": "Filtry z wybranym rekordem, którego nie ma w kopii:",
       "rule_record_missing": "Reguły wierszy z wybranym rekordem, którego nie ma w kopii, nie zostały ustawione. Te tabele widzą tylko właściciele:",
       "roles_differ": "Ta firma ma inne role niż kopia. Nowe tabele widzą tylko właściciele, dopóki nie wybierzesz ról w Workspace > Roles.",
+      "boundary_on": "Ustawienie „What a role sees” jest włączone, tak jak w kopii.",
+      "boundary_off": "W kopii było włączone „What a role sees”. Zostało wyłączone, bo osoby w tej firmie widziałyby mniej. Włączysz je w Workspace > Roles.",
       "settings_kept": "Ustawienia ogólne tej firmy zostały bez zmian: nazwa, profil AI, ograniczenia widżetów.",
       "people_unknown": "Osoby w rekordach, które nie mają tu konta, liczba miejsc:",
       "rules_off": "Reguły powiadomień weszły wyłączone, liczba reguł:",

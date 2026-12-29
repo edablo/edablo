@@ -183,6 +183,8 @@
       "unknown_record": "Filter mit einem ausgewählten Datensatz, der nicht in der Kopie ist:",
       "rule_record_missing": "Zeilenregeln mit einem ausgewählten Datensatz, der nicht in der Kopie ist, wurden nicht gesetzt. Diese Tabellen sehen nur Inhaber:",
       "roles_differ": "Diese Firma hat andere Rollen als die Kopie. Nur Inhaber sehen die neuen Tabellen, bis Sie unter Workspace > Roles Rollen wählen.",
+      "boundary_on": "„What a role sees“ ist eingeschaltet, wie in der Kopie.",
+      "boundary_off": "In der Kopie war „What a role sees“ eingeschaltet. Hier blieb es aus, weil Personen dieser Firma sonst weniger sehen würden. Sie schalten es unter Workspace > Roles ein.",
       "settings_kept": "Allgemeine Einstellungen dieser Firma blieben unverändert: Name, KI-Profil, Grenzen für Widgets.",
       "people_unknown": "Personen in Datensätzen ohne Konto hier, Anzahl der Stellen:",
       "rules_off": "Benachrichtigungsregeln kamen ausgeschaltet, Anzahl:",

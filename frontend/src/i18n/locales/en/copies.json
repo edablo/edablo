@@ -183,6 +183,8 @@
       "unknown_record": "Filters that picked a record which is not in the copy:",
       "rule_record_missing": "Row rules that picked a record which is not in the copy were not set. Only owners see these tables:",
       "roles_differ": "This company has other roles than the copy. Only owners see the new tables until you choose roles in Workspace > Roles.",
+      "boundary_on": "“What a role sees” is switched on, as in the copy.",
+      "boundary_off": "The copy had “What a role sees” switched on. It was left off, because people here would see less. Switch it on in Workspace > Roles.",
       "settings_kept": "General settings of this company stayed as they are: name, AI profile, limits for widgets.",
       "people_unknown": "People in records who have no account here, number of places:",
       "rules_off": "Notification rules came in switched off, number of rules:",

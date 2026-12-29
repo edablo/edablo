@@ -28,6 +28,10 @@ from .copy_package import FORMAT, CopyError
 
 MAX_ENTRY = 64 * 1024 * 1024            # one settings or page file
 MAX_LISTED = 200                        # problems shown one by one
+# T2680: what a copy may hold once unpacked. Attachments lie in it uncompressed and the data
+# packs some 10-40 times, so a real copy stays far below; a small one may always reach the floor.
+UNPACKED_FLOOR = 2 * 1024 * 1024 * 1024
+UNPACKED_TIMES = 100
 _FIELD = re.compile(r"\bfield_(\d+)\b")
 _TABLE_KEY = re.compile(r"(?:^t|T)able_?Ids?$", re.A)
 _LINK_NAME_OPS = frozenset(("link_row_contains", "link_row_not_contains",
@@ -76,6 +80,10 @@ class Package:
         try:
             self.z = zipfile.ZipFile(path)
             self.entries = {i.filename: i for i in self.z.infolist()}
+            # zipfile never reads past the size an entry states, so the stated ones are enough
+            packed = self.z.fp.seek(0, 2)
+            if sum(i.file_size for i in self.entries.values()) > max(UNPACKED_FLOOR, UNPACKED_TIMES * packed):
+                raise CopyError("The copy unpacks to far more than a copy of edablo can hold.")
             self.manifest = self.json("manifest.json")
             self.tables = self.json("schema.json")["tables"]
             self.listed = {int(t["id"]): t for t in self.manifest["tables"]}
@@ -115,7 +123,9 @@ class Package:
 
     def rows(self, table_id):
         with self.z.open(self.listed[table_id]["file"] + ".jsonl") as f:
-            for line in f:
+            for line in iter(lambda: f.readline(MAX_ENTRY + 1), b""):
+                if len(line) > MAX_ENTRY:
+                    raise CopyError("A record in the copy is too large.")
                 if line.strip():
                     yield json.loads(line)
 
@@ -166,12 +176,13 @@ class Ids:
         self.files, self.people, self.pages = {}, {}, {}
         self.selects = {}           # old field id -> {old option id: new}
         self.links = {}             # old link field id -> old id of the linked table
-        self._named = {}
+        self._named = None
+        self.by_table = {}          # old table id -> {name of a link field: old id of the linked table}
 
     def rewrite(self, doc, lost, named=None):
         """The same document with new numbers; `lost` collects ("table"|"field"|"record", old
         id). `named`: {name: linked table} of the link fields a condition may call by name."""
-        self._named = named or {}
+        self._named = named          # None: the table of a condition is not known yet
         return self._walk(doc, "", lost, {})
 
     def _text(self, s, lost):
@@ -215,6 +226,15 @@ class Ids:
 
     def _walk(self, o, key, lost, options):
         if isinstance(o, dict):
+            # T2697: what stands under a table speaks of the link fields of that table
+            tid = next((str(o[k]) for k in ("tableId", "brTableId", "table_id") if k in o), "")
+            names = self.by_table.get(int(tid)) if tid.isascii() and tid.isdigit() else None
+            if names is not None and names is not self._named:
+                outer, self._named = self._named, names
+                try:
+                    return self._walk(o, key, lost, options)
+                finally:
+                    self._named = outer
             # {field: field_12, value: 34}: 34 is an option when field 12 is a select
             for v in o.values():
                 m = _FIELD.fullmatch(v) if isinstance(v, str) else None
@@ -263,7 +283,14 @@ class Ids:
         if not isinstance(name, str) or canonical_op(str(o.get("operator") or o.get("type"))) in _LINK_NAME_OPS:
             return None
         m = _FIELD.fullmatch(name)
-        return self.links.get(int(m.group(1))) if m else self._named.get(name)
+        if m:
+            return self.links.get(int(m.group(1)))
+        if self._named is not None:
+            return self._named.get(name)
+        # No table says which field is meant. One target: that one. Several: no record can
+        # be chosen, so it reads as unknown (0, and named in the report).
+        targets = {names[name] for names in self.by_table.values() if name in names}
+        return targets.pop() if len(targets) == 1 else (-1 if targets else None)
 
     def _records(self, v, known, lost):
         """Picked records under their new numbers, in the shape they came in: [{"id": 34}],
@@ -322,6 +349,9 @@ class Importer:
             self.j.setdefault(k, [])
         self.ids.links = {f["id"]: f["params"].get("link_row_table_id")
                           for t in self.pkg.tables for f in t["fields"] if f["kind"] == "linkrow"}
+        self.ids.by_table = {t["id"]: {f["name"]: self.ids.links[f["id"]]   # T2697
+                                       for f in t["fields"] if f["id"] in self.ids.links}
+                             for t in self.pkg.tables}
         self._tables()
         self._links()
         self._formulas()
@@ -695,7 +725,7 @@ class Importer:
             doc = self.pkg.json(n)
             if kind == "conditional_rollups":
                 doc = self._known_rollups(doc, lost)
-            doc = self.ids.rewrite(doc, lost)
+            doc = self.ids.rewrite(doc, lost, self.ids.by_table.get(table))
             if isinstance(doc, dict):
                 doc.pop("_rev", None)
             self._write(self._path(*([ns] if ns else []), kind, "%d%s.json" % (self.ids.tables[table], rest)), doc)
@@ -782,6 +812,10 @@ class Importer:
             if complete:
                 self.ops.set_table_roles(new, access.get(str(old)) or [])
         self._lost(lost, "row rules")
+        # T2680: the switch "What a role sees", when the copy had it on
+        boundary = self.pkg.optional("settings/widget_boundary.json", {})
+        if isinstance(boundary, dict) and boundary.get("panel") is True:
+            self.note("boundary_on" if self.ops.adopt_boundary(self.j, self._save) else "boundary_off")
 
     def _comments(self):
         rows = []
@@ -845,6 +879,8 @@ def undo(journal, ops, root):
     attempt("comments", lambda: ops.remove_rows_of(tables))
     for t in reversed(tables):
         attempt("table %d" % t, lambda t=t: ops.delete_table(t))
+    if journal.get("boundarySet"):
+        attempt("what a role sees", ops.forget_boundary)
     if journal.get("rolesBefore") is not None:
         attempt("roles", lambda: ops.restore_roles(journal["rolesBefore"]))
     return left
