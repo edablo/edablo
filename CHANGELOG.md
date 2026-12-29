@@ -9,11 +9,57 @@ something when updating, MINOR adds features, PATCH fixes things.
 
 ### Added
 
+- **Password change and Sign out everywhere** have a tick box **Also revoke my access tokens** (off by default).
 - **A quick action on a card can write down the day too**: next to **Set a value** choose a date field under **Also write
   today into**. One press then changes the status and the date, and **Undo** takes both back.
 
 ### Fixed
 
+- **Row rules**: a lookup of any column of a linked row that the role does not see reads "No access".
+- **Changes through an AI connector** (MCP): `confirm=true` saves only the change that was shown in the preview just before.
+- **Pages deleted or taken back through an AI connector**: the menu and the page are compared with the draft as it
+  is now.
+- **Lists and calendars that offer only Create record** add records through the form.
+- **Public links to one record** work while their author sees that record.
+- **Two-factor setup** asks for your current password first.
+- **Password change and Sign out everywhere** tell you when access tokens of your account stay active.
+- **Deleted accounts and changed e-mail addresses**: personal access tokens of the old address are revoked and the
+  assistant chats follow the person (or go with the account).
+- **Export settings of roles**: the column settings and the **Button visible to** choice of a role now apply to every
+  export the same way.
+- **Ready templates with roles**: a button on a card or a list is shown only to the roles that may do what it does. Before,
+  a role could see a button and get "No access" when pressing it.
+  A role that may change only some fields of a table, or only read it, can no longer add, copy, import or delete its
+  records through a direct request. This holds for templates added from now on.
+- **Form buttons on a list**: a button that adds a record to another table works also when people may not add to the list
+  itself. Before, it was refused.
+- **Sign-in limits**: they count more evenly, and after an hour without wrong passwords the waiting time starts short
+  again.
+- **What a role sees**: the menu settings, record history, due-date reminders, lookups of linked names and record
+  forms keep to the role's settings.
+- **Very large imports** sent at the same time now wait for their turn company by company.
+- **File limits**: very large PDF pages are drawn smaller in previews, a restore accepts only a copy of a plausible
+  size once unpacked, and a file added from a link is limited to 1024 MB (with the new installation files).
+- **Database limit of a plan**: several requests sent at the same time count one after another.
+- **Switching to many companies again** after an interrupted attempt sets the operator account to the current owner.
+- **Restoring a copy** switches **What a role sees** on again when nobody in the company would see less by it,
+  and says so in the report otherwise.
+- **Totals that take too long**: the footer and the pivot say so and ask you to narrow the filter.
+- **Very long texts and many requests**: cards and calendar entries print at most 1000 characters of one value, and a
+  large link picker or many avatar changes in a row wait for their turn.
+- **Two-factor sign-in**: you get a mail when the code step of your account starts to wait after wrong codes.
+- **Add file from a link**: web pages, SVG and XML files are not copied this way; upload them from your computer.
+- **Forms that update a matching record**: a blank required field is refused as for a new record, and only the fields
+  of the form are written.
+- **Public links**: a value that must be unique is answered with the general "could not be saved" sentence.
+- **Files sent through a public link** but never submitted can be removed by the clean-up after one day.
+- **Link cells** show "No access" for a linked record that a row rule hides from your role; the link stays.
+- **Filters** understand an option whose name contains a comma.
+- **Forms** do not ask for a required field that your role is not shown.
+- **Restoring a copy**: page filters that call a link field by its name pick the same records too.
+- **Installed role templates** get the rules for the other side of their links once after the update, only where no
+  rule was set. The access audit lists them.
+- **Live updates**: a login with a row rule can hold 60 open streams; beyond that a window refreshes the ordinary way.
 - **AI proposals** take at most 200 steps, and preparing a large one no longer pauses other requests.
 - **Totals** (footer, tabs, pivot) stop after 30 seconds with a message.
 - **A busy server**: large reads, bulk changes, AI buttons and new thumbnails take turns, so other requests keep

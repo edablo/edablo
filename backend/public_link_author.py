@@ -82,10 +82,12 @@ def update_author_wall(link: dict, proj, dead_detail: str):
     asked on open AND on save. Such a link is a colleague's own access to that
     record, lent out: it ends when their account does (a create link is judged as
     "no role" instead, see the header), and it shows or writes nothing its author
-    may no longer see. A refused link answers the same 404 as a revoked one; rules
-    that cannot be read answer 503. `proj` = the live form, None for a field list."""
+    may no longer see, the record itself included (T2681: the row rules, asked as
+    the author). A refused link answers the same 404 as a revoked one; rules that
+    cannot be read answer 503. `proj` = the live form, None for a field list."""
     from fastapi import HTTPException
     from .tenant_users import get_tenant_user
+    from .baserow_rows_common import _require_rows_in_scope
     if proj:
         names = list(proj["editable"]) + [n for n, _cfg in proj["locked"]] + list(proj["unsupported_free"])
     else:
@@ -95,9 +97,11 @@ def update_author_wall(link: dict, proj, dead_detail: str):
         if not pu or not pu.get("active"):
             raise HTTPException(status_code=403, detail="The author of this link has no active account.")
         author_write_gate(link)(link["table_id"], names)
+        if link.get("row_id") is not None:
+            _require_rows_in_scope(author_principal(link), link["table_id"], [link["row_id"]])
     except HTTPException as exc:
         log_refused_save(link, exc)
-        if exc.status_code == 403:
+        if exc.status_code in (403, 404):
             raise HTTPException(status_code=404, detail=dead_detail)
         raise
 

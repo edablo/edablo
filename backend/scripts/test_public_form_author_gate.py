@@ -58,6 +58,7 @@ class _Conn:
 
 BRC._pg = lambda: _Conn()
 BRC.field_name_map = lambda cur, tid: dict(COLS)
+BRC._row_scope_ids = lambda tid, current: None   # T2681: no row rule here; test_public_link_row_t2681 judges it
 W._schema_maps = lambda tid: ({n: 'SingleLineText' for n in COLS}, {})
 W._apply_create_defaults = lambda *a: None
 W._field_title_to_col = lambda tid: dict(COLS)
