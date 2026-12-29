@@ -437,15 +437,19 @@ def _apply_sort(order, sort_spec, data_matrix, fid_to_col, col_models):
     value compare (numeric / date / locale); empties always last regardless of
     direction (mirrors TanStack sortUndefined). Unknown columns are skipped.
     Stable multi-level: least-significant level applied first."""
-    levels = []
+    levels, seen = [], set()
     for s in (sort_spec or []):
         raw = str(s.get("fieldId", ""))
         desc = bool(s.get("desc"))
         if raw == "nr":
-            levels.append(("nr", None, None, desc))
+            if "nr" not in seen:
+                seen.add("nr")
+                levels.append(("nr", None, None, desc))
             continue
         fid = _fid_int(raw)
-        if fid is not None and fid in fid_to_col:
+        # A column sorts once: its first level decides, a repeat changes nothing.
+        if fid is not None and fid in fid_to_col and fid not in seen:
+            seen.add(fid)
             ci = fid_to_col[fid]
             levels.append(("col", ci, col_models[ci], desc))
     if not levels:

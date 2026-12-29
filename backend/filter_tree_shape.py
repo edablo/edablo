@@ -86,6 +86,22 @@ def parse_filters(raw):
         raise HTTPException(status_code=400, detail="This filter is nested too deeply (limit %d levels)." % MAX_FILTER_DEPTH)
 
 
+def require_tree_size(tree, limit):
+    """400 when a tree holds more than `limit` groups and conditions. For the trees that
+    are evaluated in Python; the SQL compiler counts as it builds (filter_limits)."""
+    nodes, todo = 0, [tree]
+    while todo:
+        node = todo.pop()
+        for key in _LEAF_KEYS + ("groups",):
+            for item in (node.get(key) or []):
+                nodes += 1
+                if nodes > limit:
+                    raise HTTPException(status_code=400, detail="This filter is too large (limit %d conditions)." % limit)
+                if isinstance(item, dict) and (key == "groups" or item.get("type") == "group"):
+                    todo.append(item)
+    return tree
+
+
 # -- T2659: the parts of a request body -----------------------------------------
 def filter_text(raw, what="filters"):
     """A filter as a request body carries it: JSON TEXT of a tree, '' for none. 422 for

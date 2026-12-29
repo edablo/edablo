@@ -82,23 +82,32 @@ _OPS_USER = {
 }
 
 
+MAX_FILTER_NAMES = 200
+
+
 def user_ids(cur, tid, tenant_id, value):
     """Account ids for the names / e-mails in a user-filter operand (comma separated).
     T2430: only people of the workspace the TABLE lives in -- the instance holds every
     company's accounts, and a name typed in one must not find another's."""
     from . import filter_patterns as _pat
-    names = [v.strip() for v in str(value).split(',') if v.strip()] if value else []
+    names = list(dict.fromkeys(v.strip() for v in str(value).split(',') if v.strip())) if value else []
+    if len(names) > MAX_FILTER_NAMES:
+        from fastapi import HTTPException
+        raise HTTPException(400, "A person filter takes at most %d names." % MAX_FILTER_NAMES)
     out = []
-    for uname in names:
+    if names:
+        likes = [_pat.ilike_escape(n) for n in names]   # T2443: a name, not a pattern (% matched every account)
         cur.execute(
             "SELECT DISTINCT u.id FROM auth_user u "
             "JOIN core_workspaceuser wu ON wu.user_id = u.id "
             "JOIN core_application a ON a.workspace_id = wu.workspace_id "
             "JOIN database_table dt ON dt.database_id = a.id "
-            "WHERE dt.id = %s AND (TRIM(u.first_name || ' ' || u.last_name) ILIKE %s OR u.email ILIKE %s)",
-            (tid,) + (_pat.ilike_escape(uname),) * 2   # T2443: a name, not a pattern (% matched every account)
+            "WHERE dt.id = %s AND (TRIM(u.first_name || ' ' || u.last_name) ILIKE ANY(%s) OR u.email ILIKE ANY(%s))",
+            (tid, likes, likes)
         )
-        out.extend([r[0] for r in cur.fetchall()] + list(tenant_account_ids(tenant_id, uname)))   # T2434
+        out.extend(r[0] for r in cur.fetchall())
+    for uname in names:
+        out.extend(tenant_account_ids(tenant_id, uname))   # T2434
     return list(dict.fromkeys(out))   # one account once, whichever lookup found it
 
 

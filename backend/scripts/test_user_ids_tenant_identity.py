@@ -69,11 +69,11 @@ class Cur:
     def execute(self, sql, params=None):
         self._rows = []
         if "FROM auth_user" in sql:
-            want = str(params[-1]).lower()   # T2430: (table id, name, e-mail) since the lookup is scoped to the workspace
+            want = [str(w).lower() for w in params[-1]]   # T2430: (table id, names, e-mails) since the lookup is scoped to the workspace
             for uid, fn, ln, email in self.ACCOUNTS:
                 if uid == LEGACY_UID and not self.with_legacy:
                     continue
-                if (fn + " " + ln).strip().lower() == want or email.lower() == want:
+                if (fn + " " + ln).strip().lower() in want or email.lower() in want:
                     self._rows.append((uid,))
 
     def fetchall(self):

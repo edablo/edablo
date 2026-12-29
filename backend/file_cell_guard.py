@@ -249,6 +249,27 @@ def readable_names(cur, tenant_id, current, names, first_table=None):
     return found
 
 
+# The search above reads every table with a file field, so it is bounded: a write that
+# brings more unknown names than this gets no search, and what one request did not find
+# it does not look for again on its next row.
+MAX_SEARCHED_NAMES = 200
+_not_found = contextvars.ContextVar("file_names_not_found", default=None)
+
+
+def _searched(cur, tenant_id, current, names, table_id):
+    missed = _not_found.get()
+    if missed is None:
+        missed = set()
+        _not_found.set(missed)
+    who = str((current.get("session") or {}).get("login") or current.get("email") or "")
+    ask = {n for n in names if (tenant_id, who, table_id, n) not in missed}
+    if not ask or len(ask) > MAX_SEARCHED_NAMES:
+        return set()
+    found = readable_names(cur, tenant_id, current, ask, first_table=table_id)
+    missed.update((tenant_id, who, table_id, n) for n in ask - found)
+    return found
+
+
 # ── the decision ─────────────────────────────────────────────────
 def check(cur, table_id, row_id, tenant_id, current, cells, payload=None):
     """`cells` = {field title: (field id, value)} of the file fields in one row
@@ -294,7 +315,7 @@ def _check(cur, tid, row_id, tenant_id, current, cells):
         elif current:
             pending -= _ft.owned_names(tenant_id, pending)
             if pending:
-                pending -= readable_names(cur, tenant_id, current, pending, first_table=tid)
+                pending -= _searched(cur, tenant_id, current, pending, tid)
     errors = {title: {"code": CODE, "params": {"count": len([n for n in names if n in pending])}}
               for title, names in new.items() if any(n in pending for n in names)}
     if not errors and link is None and tenant_id and current:

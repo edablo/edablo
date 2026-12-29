@@ -27,7 +27,8 @@ from fastapi import HTTPException
 from .filter_field_gate import (_tree_of, field_col, field_rows_from_cols, filter_leaf_keys, filter_leaves, leaf_key,
                                 reject_blocked_filter_fields, widget_config_filter_keys,
                                 _widget_config_trees)
-from .filter_tree_shape import filter_text, normalized_filter_tree   # T2659
+from .filter_limits import MAX_FILTER_NODES
+from .filter_tree_shape import filter_text, normalized_filter_tree, require_tree_size   # T2659
 from .permissions_common import (READ_DRAFT_KEY, _load_page_config, _widget_perms, can_access_widget,
                                  can_design, gate_roles, view_as_preview)
 from .permissions_fields import blocked_cols_for_request
@@ -116,16 +117,17 @@ def stat_filters(filters, where):
         raise HTTPException(400, "This filter is nested too deeply")
     if not isinstance(tree, dict):
         raise HTTPException(400, "filters must be a JSON object")
-    return normalized_filter_tree(tree, stored=True), filter_text(where, "where")   # T2659
+    return require_tree_size(normalized_filter_tree(tree, stored=True), MAX_FILTER_NODES), filter_text(where, "where")   # T2659
 
 
 def source_filters(src):
     """The filter tree of one source of a multi-source tile."""
     raw = src.get("filters")
     try:
-        return normalized_filter_tree(json.loads(raw) if raw and isinstance(raw, str) else (raw or None), stored=True)
+        tree = normalized_filter_tree(json.loads(raw) if raw and isinstance(raw, str) else (raw or None), stored=True)
     except (ValueError, RecursionError):   # T2659: was a 500
         raise HTTPException(status_code=422, detail="The filter of a source is not valid JSON.")
+    return require_tree_size(tree, MAX_FILTER_NODES)
 
 
 def gate_source(current, body, src, meta, blocked, table_id):
