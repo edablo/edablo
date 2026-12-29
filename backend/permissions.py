@@ -788,6 +788,7 @@ def _strip_cols_from_widget(w, hidden):
         if isinstance(order, list):
             cont['colOrder'] = [c for c in order if c not in hidden]
 
+    _forget_titles(w, hidden)
     _strip(w.get('config'))
     view_lists = []
     views = w.get('views')
@@ -802,6 +803,18 @@ def _strip_cols_from_widget(w, hidden):
         for v in vl:
             if isinstance(v, dict):
                 _strip(v.get('typeConfig'))
+
+
+def _forget_titles(node, hidden):
+    """T2717: a filter or sort on a hidden field keeps its id (the screen still applies it),
+    not the field title the editor cached beside it."""
+    if isinstance(node, dict):
+        if '_fieldLabel' in node and any(str(node.get(k)) in hidden for k in ('field', 'fieldId')):
+            node.pop('_fieldLabel')
+        node = list(node.values())
+    if isinstance(node, list):
+        for child in node:
+            _forget_titles(child, hidden)
 
 
 def _mark_no_access(w):
