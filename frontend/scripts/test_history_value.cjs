@@ -28,15 +28,15 @@ const eq = (label, got, exp) => { const ok = got === exp; ok ? pass++ : fail++;
 const ok = (label, cond, extra) => { cond ? pass++ : fail++;
   console.log((cond ? 'PASS' : 'FAIL') + '  ' + label + (cond ? '' : '  => ' + JSON.stringify(extra))); };
 
-// the two ids from the reported history line, verbatim
-const IDA = '8uGMSxjxo1LnXoBVjVR9bYY9ZKPt9iig_f0c860b75c3f1ac7720faa1c13be7cc0472dc96b709c235726df2886143f61ed.';
-const IDB = '9l2xD3J3yorRgAf7CQKdk7DXC8MaR4eq_d08cdd0f61b097162f83425e7149d408be90c3775664c42bc413af6423661c9d.';
+// two ids in the shape of the reported history line (made up)
+const IDA = 'f7fc137b6fe04ec31c7957b14959afa1_b60f5b78fabae26455ee6077b2f4d40f3463722f465fe7a3612e1d55d7ea2c9a.';
+const IDB = '49b328cba9d2edb6e4219fad94de0154_67b86fc21abca05eb6d9fcb458aa9114722a199d9960883f201c31150f82e21b.';
 
 // ── the reported case: a photo swap ────────────────────────────────────────
 const before = [{ name: IDA, visible_name: 'zdjecie-stare.jpg', size: 245760, mime_type: 'image/jpeg' }];
-const after  = [{ name: IDB, visible_name: 'nowak.png',     size: 1503232, mime_type: 'image/png' }];
+const after  = [{ name: IDB, visible_name: 'kowalski.png',     size: 1503232, mime_type: 'image/png' }];
 eq('old value reads as a filename + size', fmtHistoryValue(before), 'zdjecie-stare.jpg (240 kB)');
-eq('new value reads as a filename + size', fmtHistoryValue(after),  'nowak.png (1.4 MB)');
+eq('new value reads as a filename + size', fmtHistoryValue(after),  'kowalski.png (1.4 MB)');
 ok('the storage hash never reaches the reader',
    !fmtHistoryValue(before).includes(IDA.slice(0, 20)) && !fmtHistoryValue(after).includes(IDB.slice(0, 20)));
 
@@ -48,7 +48,7 @@ eq('two files join readably',
 // ── the fallback: no visible_name (an id is all there is) ──────────────────
 const noName = fmtHistoryValue([{ name: IDA, size: 100, mime_type: 'image/jpeg' }]);
 ok('a bare id is truncated, not dumped', noName.length < 30, noName);
-ok('the truncated id keeps a recognisable head', noName.startsWith('8uGMSxjxo1Ln'), noName);
+ok('the truncated id keeps a recognisable head', noName.startsWith(IDA.slice(0, 12)), noName);
 ok('and still carries the size', noName.includes('100 B'), noName);
 eq('the trailing dot of an extension-less id is dropped',
    fmtFile({ name: 'abc.', size: 0 }), 'abc (0 B)');
@@ -62,7 +62,7 @@ eq('nonsense size says nothing', fmtSize('duzo'), null);
 eq('a file with no size prints just the name', fmtFile({ visible_name: 'x.txt' }), 'x.txt');
 
 // ── non-file values keep their old behaviour, byte for byte ───────────────
-eq('plain string', fmtHistoryValue('Nowak Piotr'), 'Nowak Piotr');
+eq('plain string', fmtHistoryValue('Kowalski Jan'), 'Kowalski Jan');
 eq('number', fmtHistoryValue(26), '26');
 eq('boolean', fmtHistoryValue(true), 'true');
 eq('null', fmtHistoryValue(null), null);
