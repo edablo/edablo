@@ -69,6 +69,7 @@ import re
 from fastapi import APIRouter, Depends, HTTPException, Body, Request
 from fastapi.responses import JSONResponse, Response
 
+from .pivot_roles import narrow   # T2717
 from .deps import get_current_user
 from .row_access import require_table_read   # T2443
 from .schema_lookup import field_catalog, option_labels, secret_cols   # T1347
@@ -161,9 +162,9 @@ def pivot_aggregate(table_id: str, request: Request, body: dict = Body(...), cur
     slot -- `body` arrived where `request` was expected and request.headers blew
     up with AttributeError. That surfaced as a 500 on pivot export and as a
     "Pivot could not be rendered" box in print."""
-    return _pivot_aggregate(table_id, body, current,
-                            locale_from_headers(request.headers.get("x-collation-locale"),
-                                                request.headers.get("accept-language")))
+    return narrow(current, body, _pivot_aggregate(table_id, body, current,
+                  locale_from_headers(request.headers.get("x-collation-locale"),
+                                      request.headers.get("accept-language"))))
 
 
 _METRIC_TEXT = 200   # a metric's name, prefix or suffix
@@ -722,6 +723,7 @@ def _pivot_xlsx(data, body) -> bytes:
     from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
     from openpyxl.utils import get_column_letter
     from .export_xlsx import _HEADER_HEX, _HEADER_TEXT_HEX, _GROUP_HEX, _TOTAL_HEX
+    from .export_xlsx import clean_text
 
     cats = data.get("categories") or []
     cols = data.get("metrics") or []
@@ -739,7 +741,7 @@ def _pivot_xlsx(data, body) -> bytes:
 
     headers = [str(body.get("rowsLabel") or "")] + [str(m.get("label") or "") for m in cols]
     for ci, h in enumerate(headers, start=1):
-        c = ws.cell(row=1, column=ci, value=h)
+        c = ws.cell(row=1, column=ci, value=clean_text(h))
         c.data_type = "s"   # T2411: a label is text, never a live formula
         c.fill = hdr_fill; c.font = hdr_font
     ws.freeze_panes = "A2"
@@ -748,13 +750,13 @@ def _pivot_xlsx(data, body) -> bytes:
     state = {"r": 2}
     def _row(label, vals, font=None, fill=None, border=None, indent=False):
         r = state["r"]
-        c0 = ws.cell(row=r, column=1, value=("    " + label) if indent else label)
+        c0 = ws.cell(row=r, column=1, value=clean_text(("    " + label) if indent else label))
         c0.data_type = "s"   # T2411
         if font: c0.font = font
         if fill: c0.fill = fill
         if border: c0.border = border
         for ci, v in enumerate(vals, start=2):
-            c = ws.cell(row=r, column=ci, value=(float(v) if isinstance(v, (int, float)) else v))
+            c = ws.cell(row=r, column=ci, value=(float(v) if isinstance(v, (int, float)) else clean_text(v)))
             if isinstance(c.value, str):
                 c.data_type = "s"   # T2411
             c.alignment = right
@@ -831,9 +833,9 @@ def pivot_export(table_id: str, request: Request, body: dict = Body(...), curren
     # T1111: the CORE, carrying this request's locale -- so the exported sheet
     # orders its rows in the same alphabet the screen does (T1101's whole point,
     # which the old endpoint-to-endpoint call never delivered).
-    resp = _pivot_aggregate(table_id, body, current,                # same perms, same math
-                            locale_from_headers(request.headers.get("x-collation-locale"),
-                                                request.headers.get("accept-language")))
+    resp = narrow(current, body, _pivot_aggregate(table_id, body, current,   # same perms, same math
+                  locale_from_headers(request.headers.get("x-collation-locale"),
+                                      request.headers.get("accept-language"))))
     payload = _json.loads(bytes(resp.body).decode("utf-8"))
     title = (str(body.get("title") or "").strip() or "pivot")
     if fmt == "xlsx":

@@ -35,11 +35,11 @@ def _render_pivot(w, state, current, page_id):
         return _placeholder('Pivot state unavailable')
     body['pageId'], body['widgetId'] = page_id, widget_id_of(w)   # T2493 (R2-65): never the browser's word
     body['draft'] = _PRINT_DRAFT.get()
-    from .router_pivot import _pivot_aggregate, _pivot_fmt_num, _pivot_group_rows, _pivot_at
+    from .router_pivot import narrow, _pivot_aggregate, _pivot_fmt_num, _pivot_group_rows, _pivot_at
     import json as _json
     try:
         # T1111: the CORE, not the endpoint -- there is no Request in a print.
-        resp = _pivot_aggregate(str(table_id), body, current, _PRINT_LOCALE.get())
+        resp = narrow(current, body, _pivot_aggregate(str(table_id), body, current, _PRINT_LOCALE.get()))
         data = _json.loads(bytes(resp.body).decode('utf-8'))
     except Exception:      # T2493 (R2-71): the reason goes to the log, not onto the sheet
         return swallowed('pdf_render._render_pivot', _placeholder('Pivot could not be rendered'), table_id=table_id)
