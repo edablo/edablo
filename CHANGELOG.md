@@ -7,15 +7,40 @@ something when updating, MINOR adds features, PATCH fixes things.
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-29
+
+The files of the installation folder changed: `update.sh` is new.
+
 ### Added
 
+- **Update with one command**: `./update.sh` in the installation folder backs up, checks the new image and starts it.
+  With version 1.3.0 and older, paste the one line from section 6 of the self-hosted guide.
+- **The installation from one file updates with one line too**: paste it in a terminal of the server, from any folder.
+  It backs up first, keeps your variables and takes the newer compose file. The notice about a new version shows the line.
+- A file field can have size limits: **Max size per file** and **Max total size** (MB, next to **Max files**; empty by default).
 - **Password change and Sign out everywhere** have a tick box **Also revoke my access tokens** (off by default).
 - **A quick action on a card can write down the day too**: next to **Set a value** choose a date field under **Also write
   today into**. One press then changes the status and the date, and **Undo** takes both back.
 
 ### Fixed
 
+- **Template gallery on a phone or tablet**: the live preview can be seen again. The details scroll as one page, and **Live preview**,
+  **Use this template** and Back stay at the top.
+- **Add, duplicate, import and delete** work through a list only where they are switched on in that list, for every role.
+  Until now a list where nobody had chosen roles was not strict enough about requests made outside the page. Nothing changes on
+  the screen, and you have nothing to set. People can still undo what they have just added.
+- **AI connector** (MCP): one long call no longer keeps the other people waiting, and very heavy workbooks are
+  read in a separate process.
+- **Record history**: a record with an unusually large history opens with its newest entries.
+- **Removing a designer**: the "Send email" steps they added get a new key without mail stopping. Users names the
+  automations you still have to publish.
+- **Storage**: there are now generous ceilings on files added in one day and on snapshots kept by one company, so
+  one company cannot take the space the others need. A file listed twice in a cell is copied once on Duplicate.
 - **Row rules**: a lookup of any column of a linked row that the role does not see reads "No access".
+- **Steadier server under load**: pictures from other websites, code sheets, long route plans and PDF previews have firmer time and memory limits.
+- **Ready templates "Simple CRM" and "Orders & production"**: the page **Deals** speaks of deals and lists company,
+  stage, value and expected close; the page **Orders** lists customer, status, amount and due date. This holds for
+  templates added from now on.
 - **Changes through an AI connector** (MCP): `confirm=true` saves only the change that was shown in the preview just before.
 - **Pages deleted or taken back through an AI connector**: the menu and the page are compared with the draft as it
   is now.

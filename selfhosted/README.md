@@ -320,6 +320,57 @@ gets 401. Step by step, for each program:
 
 ## 6. Update
 
+One command, in the installation folder:
+
+    ./update.sh
+
+It shows the installed and the new version with the lines of the CHANGELOG between them and asks
+once. Then it makes a backup, checks the signature of the new image, takes the new files of this
+folder out of it, starts it and waits until the panel answers. At the end it says which version
+runs and where the backup lies. It asks for your `sudo` password when Docker needs it.
+
+- `./update.sh --check` only says whether there is a newer version.
+- `./update.sh --yes` asks nothing (for scripts).
+- With a fixed number in `EDABLO_VERSION` it says so, asks, and writes the new number into `.env`.
+  `./update.sh 1.4.0` takes that version. Nothing else in `.env` is ever changed.
+- A `Caddyfile`, compose file or script that you changed is kept beside the new one as
+  `<name>.before-update-<date>`; put your changes into the new file. A file of your own, for
+  example `docker-compose.override.yml`, is not touched.
+- When something fails before the new version starts, nothing has changed. When it fails later,
+  the script prints the commands that bring you back. It never restores by itself.
+
+**No `update.sh` in your folder yet** (version 1.3.0 and older): paste this one line. It gets the
+script out of the newest image and runs it, with the backup before the new version starts.
+
+    cd ~/edablo && sudo env EDABLO_VERSION=stable docker compose pull panel && sudo env EDABLO_VERSION=stable docker compose run --rm --no-deps -T --entrypoint tar panel -C /app/selfhosted -cf - update.sh env-read.sh | tar -xf - && ./update.sh
+
+Change `~/edablo` when your folder is elsewhere.
+
+**The one-file installation** (`easy/`, also behind Traefik): paste this line in a terminal of the
+server, from any folder. It is the same line every time.
+
+    $(command -v sudo) sh -c 's=$(docker run --rm --pull always --entrypoint cat ghcr.io/edablo/edablo:stable /app/selfhosted/env-read.sh /app/selfhosted/easy/update.sh) && sh -c "$s" update.sh "$@"' update.sh
+
+It finds the installation by its containers, checks the signature of the new image, shows what
+changes and asks once. Then it makes a backup (database, uploaded files, pages and the two secret
+volumes) in `/root/edablo-backups/<date>` (in `~/edablo-backups` when you run it without root),
+keeps the three newest, takes the newer compose file and starts it. Variables that your provider's
+page gives stay in force; those that were in no file are written into the `.env` beside the compose
+file. A compose file that you changed is kept as `<name>.before-update-<date>`. At the end of the
+line: `--check` only says whether there is a newer version, `--yes` asks nothing, `1.4.0` names the
+version when `EDABLO_VERSION` is a fixed number.
+
+If the new version does not start, the script prints the command that puts that backup back
+(`sh <folder>/update.sh --restore <folder>`). It never restores by itself. Copy the backup off the
+server and keep it private: it holds the secrets of the installation.
+
+When the compose file is kept where the script cannot reach it (Portainer), it makes the backup and
+tells you to press **Redeploy** or **Update** with "pull the newest image" there.
+
+### By hand
+
+The same steps one by one:
+
 1. Read `CHANGELOG.md` of the new version:
 
        sudo docker compose pull

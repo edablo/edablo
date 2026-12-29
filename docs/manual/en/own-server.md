@@ -137,10 +137,24 @@ For another proxy take the other file, set these three variables on the project 
 
 The proxy in front must make the connection safe (`https://`). edablo refuses to take a password over a plain connection.
 
+## Update
+
+The owner sees a notice when a newer version exists. Nothing updates by itself.
+
+**One command (recommended).** Paste it in a terminal of the server, from any folder:
+
+```
+$(command -v sudo) sh -c 's=$(docker run --rm --pull always --entrypoint cat ghcr.io/edablo/edablo:stable /app/selfhosted/env-read.sh /app/selfhosted/easy/update.sh) && sh -c "$s" update.sh "$@"' update.sh
+```
+
+It finds your installation, shows what changes and asks once. It makes a backup first, then starts the new version and waits until it answers. Your variables stay in force. At the end it names the folder of the backup: copy it off the server and keep it private. It holds your data and the secrets of the installation. If the new version does not start, the script prints the command that goes back to that backup.
+
+**The button of your provider's page.** In the Docker page of your provider, or in Portainer, press **Redeploy** or **Update** with "pull the newest image" switched on. This way makes no backup and keeps your compose file as it is, so make a copy first: **Workspace → My copy**.
+
 ## Good to know
 
 - **Nothing goes through us.** Your data, your traffic and your certificate stay between you, your server and your visitors. edablo sends nothing to its makers.
 - **Starting again is safe.** A restart, a second start or a newer version keeps your passwords, keys and data.
 - **Backups are made in the panel:** open **Workspace → My copy**. You get one encrypted file on your own computer, by hand or every day, and you can put it back into a new installation: [My copy](administration/my-copy.md). Make the first copy before you rely on the server.
-- **Updates have no button yet.** The owner sees a notice when a newer version exists. Make a copy first, then run `sudo docker compose pull` and `sudo docker compose up -d` in a terminal, in the folder of the project on the server. The scripts for backup and update in the [self-hosted guide](../../../selfhosted/README.md) belong to the other way of installing.
+- **Updates** are one command or one button: see [Update](#update).
 - **The setup page is gone for good** once your account exists, also after a restart or a restore.
