@@ -236,6 +236,32 @@ if [ "$*" = info ]; then       # NEEDS_ROOT: this user is not in the group docke
 fi
 [ -z "${NEEDS_ROOT:-}" ] || [ "${AS_ROOT:-}" = 1 ] || { echo "permission denied" >&2; exit 1; }
 echo "$*" >> "$LOG"
+if [ -n "${UPD:-}" ]; then     # update.sh (T2707): two images, their names kept in files under $UPD
+  ref_id() { case $1 in sha-*) echo "$1" ;; *) cat "$UPD/tag.$(printf '%s' "$1" | tr '/:@' '___')" 2>/dev/null ;; esac; }
+  set_tag() { echo "$2" > "$UPD/tag.$(printf '%s' "$1" | tr '/:@' '___')"; }
+  case "$*" in
+    "compose ps -a -q panel") echo cid-panel; exit 0 ;;
+    "compose ps -a -q "*|"compose ps -q "*) exit 0 ;;
+    "inspect --format {{.Image}} cid-panel") cat "$UPD/running"; exit 0 ;;
+    "image inspect --format {{.Id}} "*) ref_id "$5"; exit ;;
+    "image inspect --format"*RepoDigests*) echo "ghcr.io/edablo/edablo@sha256:feed"; exit 0 ;;
+    "image inspect "*) ref_id "$3" >/dev/null; exit ;;
+    *verify-attestation*) [ "${FAIL:-}" != signature ] || { echo "no matching attestations" >&2; exit 1; }; exit 0 ;;
+    run*"--entrypoint python3"*"update_check"*) echo "${LATEST:-}"; exit 0 ;;
+    run*"--entrypoint cat "*) while [ "$1" != cat ]; do shift; done; img=$(ref_id "$2") || exit 1
+      cat "$UPD/$img/$(basename "$3")"; exit ;;
+    run*"--entrypoint tar "*" -C /app/selfhosted "*) while [ "$1" != tar ]; do shift; done; img=$(ref_id "$2") || exit 1
+      exec tar -C "$UPD/$img/selfhosted" -cf - . ;;
+    "tag "*) set_tag "$3" "$2"; exit 0 ;;
+    "compose pull panel"*) [ "${FAIL:-}" != pull ] || exit 1
+      set_tag "$IMG:$EDABLO_VERSION" "${PULLS:-sha-new}"; exit 0 ;;
+    "compose config -q") [ "${FAIL:-}" != config ]; exit ;;
+    "compose pull --policy missing") exit 0 ;;
+    "compose up -d") v=$(sed -n 's/^EDABLO_VERSION=//p' .env | tail -n 1); ref_id "$IMG:${v:-stable}" > "$UPD/running"; exit 0 ;;
+    "compose exec -T panel edablo healthcheck") [ "${FAIL:-}" != start ]; exit ;;
+    "compose exec -T panel cat /app/VERSION") cat "$UPD/$(cat "$UPD/running")/VERSION"; exit 0 ;;
+  esac
+fi
 drain() { [ -t 0 ] || cat >/dev/null; }       # a terminal has no end to wait for
 case "$*" in                       # the encryption is the real one, without the container
   *"-m backend.age_crypt"*) while [ "$1" != -m ]; do shift; done
@@ -1172,6 +1198,159 @@ check("db-setup.sh and the recovery worker look for tables in public only",
       "ALTER ROLE CURRENT_USER SET search_path = public;" in read("db-setup.sh")
       and "export PGOPTIONS='-c search_path=pg_catalog,public'" in read("db-setup.sh")
       and 'PGOPTIONS="$PATH_OPT" psql' in read("recovery-worker.sh"))
+
+# ── 6. update.sh: one command, with a backup first (T2707) ──────────────────
+IMG = "ghcr.io/edablo/edablo"
+CHANGES = ("# Changelog\n\n## [Unreleased]\n- not yet\n\n## [1.4.0]\n- four\n\n## [1.3.5]\n- three and a half\n\n"
+           "## [1.3.0]\n- installed already\n")
+updbin = os.path.join(box, "updbin")          # plenty of room, whatever this machine has
+os.makedirs(updbin)
+with open(os.path.join(updbin, "df"), "w") as f:
+    f.write('#!/bin/sh\necho head\necho "disk 0 0 ${FREE_KB:-99999999} 0% /"\n')
+os.chmod(os.path.join(updbin, "df"), 0o755)
+
+
+def upd(name, env_version="stable", image=IMG):
+    """An installation of 1.3.0, and the images 1.3.0 and 1.4.0 behind the fake docker."""
+    d = tempfile.mkdtemp(dir=box, prefix=name + "-")
+    state = tempfile.mkdtemp(dir=box, prefix="images-")
+    shipped = {n: read(n).encode() for n in ("backup.sh", "env-read.sh", "verify.sh")}
+    old = {**shipped, "docker-compose.yml": b"old compose\n", "Caddyfile": b"old caddy\n"}
+    new = {**shipped, "docker-compose.yml": b"new compose\n", "Caddyfile": b"new caddy\n",
+           "update.sh": read("update.sh").encode(), "added.txt": b"new file\n"}
+    for sha, version, files in (("sha-old", "1.3.0", old), ("sha-new", "1.4.0", new)):
+        put(os.path.join(state, sha), {"VERSION": (version + "\n").encode(), "CHANGELOG.md": CHANGES.encode()})
+        put(os.path.join(state, sha, "selfhosted"), files)
+    put(d, {**old, "update.sh": read("update.sh").encode(),
+            ".env": f"PG_PASS=x\nEDABLO_IMAGE={image}\nEDABLO_VERSION={env_version}\n".encode()})
+    with open(os.path.join(state, "running"), "w") as f:
+        f.write("sha-old\n")
+    tag = os.path.join(state, "tag." + re.sub(r"[/:@]", "_", f"{image}:{env_version}"))
+    with open(tag, "w") as f:
+        f.write("sha-old\n")
+    extra = {"UPD": state, "IMG": image, "LATEST": "1.4.0", "EDABLO_UPDATE_WAIT": "0",
+             "PATH": os.pathsep.join((updbin, fake_dir, os.environ["PATH"]))}
+    return d, extra, lambda: (open(os.path.join(state, "running")).read().strip(), open(tag).read().strip())
+
+
+def update(d, extra, *args, **more):
+    log = os.path.join(d, "docker.log")
+    open(log, "w").close()
+    env = {**os.environ, "LOG": log, "FAIL": "", "REPO": ROOT, "PLAIN_TAR": PLAIN_TAR, **extra, **more}
+    p = subprocess.run(["sh", "./update.sh", *args], cwd=d, env=env, capture_output=True, text=True,
+                       stdin=subprocess.DEVNULL)
+    return p, read_at(d, "docker.log")
+
+
+def files_of(d):
+    return {k: v for k, v in tree(d).items() if k != "docker.log"}
+
+
+def backups(d):
+    b = os.path.join(d, "backups")
+    return [n for n in os.listdir(b) if re.fullmatch(r"\d{8}-\d{6}", n)] if os.path.isdir(b) else []
+
+
+d, extra, state = upd("normal")
+p, log = update(d, extra, "--yes")
+made = backups(d)
+check("update.sh --yes: the new version runs, with a backup made before it",
+      p.returncode == 0 and state() == ("sha-new", "sha-new") and len(made) == 1 and "edablo 1.4.0 is running" in p.stdout
+      and f"backups/{made[0]}" in p.stdout and log.index("pg_dump") < log.index("compose up -d\n"), p.stdout + p.stderr)
+check("... the CHANGELOG lines between the two versions, no others", "- four" in p.stdout and "- three and a half" in p.stdout
+      and "installed already" not in p.stdout and "not yet" not in p.stdout, p.stdout)
+check("... the signature is checked before anything out of the new image runs",
+      0 <= log.find("verify-attestation") < log.find("sha-new /app/VERSION"), log)
+check("... the files are the new ones, .env is as before", read_at(d, "docker-compose.yml") == "new compose\n"
+      and read_at(d, "added.txt") == "new file\n" and read_at(d, ".env").endswith("EDABLO_VERSION=stable\n")
+      and "before-update" not in " ".join(os.listdir(d)), str(os.listdir(d)))
+p, log = update(d, extra, "--yes")
+check("update.sh again: already newest, nothing downloaded, backed up or changed",
+      p.returncode == 0 and "1.4.0 is the newest" in p.stdout and "pull" not in log and "pg_dump" not in log
+      and len(backups(d)) == 1, p.stdout + p.stderr)
+d, extra, state = upd("samestable")
+before = files_of(d)
+p, log = update(d, extra, "--yes", LATEST="", PULLS="sha-old")
+check("update.sh, registry list not answering and stable unchanged: nothing changed",
+      p.returncode == 0 and "newest version" in p.stdout and files_of(d) == before, p.stdout + p.stderr)
+
+d, extra, state = upd("checkonly")
+before = files_of(d)
+p, log = update(d, extra, "--check")
+p2, _ = update(d, extra, "--check", LATEST="1.3.0")
+check("update.sh --check: only tells", p.returncode == p2.returncode == 0 and "1.4.0 is available" in p.stdout
+      and "1.3.0 is the newest" in p2.stdout and "pull" not in log and files_of(d) == before, p.stdout + p2.stdout)
+
+for fail, words in (("pg_dump", "the backup failed"), ("signature", "signature was not confirmed"),
+                    ("pull", "the download failed"), ("config", "does not accept this .env")):
+    d, extra, state = upd("fail-" + fail)
+    before = {k: v for k, v in files_of(d).items() if not k.startswith("backups")}
+    p, log = update(d, extra, "--yes", FAIL=fail)
+    after = {k: v for k, v in files_of(d).items() if not k.startswith("backups")}
+    check(f"update.sh, {fail} fails: the old version runs and owns its name, the files are as before",
+          p.returncode != 0 and words in p.stdout + p.stderr and "Nothing changed" in p.stdout
+          and state() == ("sha-old", "sha-old") and after == before and "compose up -d\n" not in log,
+          p.stdout + p.stderr + str(state()) + str(sorted(set(after) ^ set(before))))
+
+d, extra, state = upd("fail-start")
+p, log = update(d, extra, "--yes", FAIL="start")
+check("update.sh, the new version does not answer: exit non-zero, the commands to go back, no restore by itself",
+      p.returncode != 0 and "THE UPDATE DID NOT FINISH" in p.stdout and "EDABLO_VERSION=%s\\n' '1.3.0' >> .env" in p.stdout
+      and f"./restore.sh backups/{backups(d)[0]}" in p.stdout and "cp -a backups/update-" in p.stdout
+      and state()[0] == "sha-new" and "ALTER DATABASE" not in log, p.stdout + p.stderr)
+kept = [n for n in os.listdir(os.path.join(d, "backups")) if n.endswith("-files")]
+check("... and the earlier files are kept for that", kept and read_at(d, f"backups/{kept[0]}/docker-compose.yml") == "old compose\n")
+
+d, extra, state = upd("changed")
+put(d, {"Caddyfile": b"my own caddy\n"})
+p, log = update(d, extra, "--yes")
+copies = [n for n in os.listdir(d) if n.startswith("Caddyfile.before-update-")]
+check("update.sh: a changed Caddyfile is kept beside the new one, and it says so", p.returncode == 0 and len(copies) == 1
+      and read_at(d, copies[0]) == "my own caddy\n" and read_at(d, "Caddyfile") == "new caddy\n" and copies[0] in p.stdout
+      and "docker-compose.yml.before" not in " ".join(os.listdir(d)), p.stdout + p.stderr + str(copies))
+
+d, extra, state = upd("pinned", "1.3.0")
+before = files_of(d)
+p, log = update(d, extra, "--yes")
+check("update.sh --yes with a fixed number in .env: says so and changes nothing", p.returncode != 0
+      and "fixed at 1.3.0" in p.stdout and "./update.sh --yes 1.4.0" in p.stderr and files_of(d) == before, p.stdout + p.stderr)
+p, log = update(d, extra, "--yes", "1.2.0")
+check("update.sh to an older number: refused", p.returncode != 0 and "older than" in p.stderr and files_of(d) == before, p.stderr)
+p, log = update(d, extra, "--yes", "1.4.0")
+check("update.sh 1.4.0: writes that one line into .env and starts it", p.returncode == 0
+      and read_at(d, ".env") == f"PG_PASS=x\nEDABLO_IMAGE={IMG}\nEDABLO_VERSION=1.4.0\n" and "1.4.0 is running" in p.stdout,
+      p.stdout + p.stderr + read_at(d, ".env"))
+
+d, extra, state = upd("local", "local", "edablo")
+before = files_of(d)
+p, log = update(d, extra, "--yes")
+check("update.sh with an image built here: says what to do instead", p.returncode != 0 and "git pull" in p.stderr
+      and "pull" not in log and files_of(d) == before, p.stderr)
+d, extra, state = upd("full")
+before = files_of(d)
+p, log = update(d, extra, "--yes", FREE_KB="1000")
+check("update.sh without room for it: stops before the download", p.returncode != 0 and "not enough free disk" in p.stderr
+      and "pull" not in log and files_of(d) == before, p.stderr)
+p, log = update(d, extra)
+check("update.sh in a script without --yes: asks nothing, changes nothing", p.returncode != 0 and "--yes" in p.stderr
+      and files_of(d) == before, p.stderr)
+easy = tempfile.mkdtemp(dir=box)
+put(easy, {"update.sh": read("update.sh").encode(), "docker-compose.yml": b"EDABLO_SECRETS_DIR: /x\n"})
+p, log = update(easy, extra, "--yes")
+check("update.sh beside the one-file installation: names its own way", p.returncode != 0 and "one-file" in p.stderr, p.stderr)
+if shutil.which("flock"):
+    d, extra, state = upd("busy")
+    holder = subprocess.Popen(["flock", d, "sh", "-c", "echo; sleep 30"], stdout=subprocess.PIPE)
+    holder.stdout.readline()
+    p, log = update(d, extra, "--yes")
+    holder.kill()
+    check("update.sh while a backup or restore runs: stops", p.returncode != 0 and "is working in this folder" in p.stdout
+          and "pull" not in log, p.stdout + p.stderr)
+for answer, runs in (("n\n", "sha-old"), ("\n", "sha-new")):
+    d, extra, state = upd("ask")
+    code, screen, _ = on_terminal(d, ["./update.sh"], [("now? [Y/n]", answer)], **extra)
+    check(f"update.sh asks once; {answer.strip() or 'Enter'}", state() == (runs, runs) and (code == 0) == (runs == "sha-new")
+          and screen.count("[Y/n]") == 1, screen)
 
 shutil.rmtree(box, ignore_errors=True)
 # Repeated at the end: CI shows only the last lines of a failed test.

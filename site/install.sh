@@ -448,7 +448,7 @@ fetch_files() {
      | tar -xf - --no-same-owner --no-same-permissions -C "$DIR") || die "Could not take the installation files out of the image."
   [ -f "$DIR/docker-compose.yml" ] && [ -f "$DIR/init-env.sh" ] \
     || die "The image has no installation files in /app/selfhosted."
-  for f in init-env.sh backup.sh restore.sh verify.sh routes.sh recovery.sh db-setup.sh; do
+  for f in init-env.sh backup.sh update.sh restore.sh verify.sh routes.sh recovery.sh db-setup.sh; do
     [ ! -f "$DIR/$f" ] || chmod 755 "$DIR/$f"
   done
   say "Installation files in $DIR"
