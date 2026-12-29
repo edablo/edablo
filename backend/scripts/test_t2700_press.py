@@ -23,7 +23,7 @@ from backend.scripts.skip_policy import skip_import   # noqa: E402
 try:
     from fastapi import HTTPException
     from fastapi.responses import JSONResponse
-    from backend import (baserow_rows_common as C, button_press as B, button_rights as R, import_match, permissions as P,
+    from backend import (baserow_rows_common as C, button_press as B, button_rights as R, button_write, import_match, permissions as P,
                          permissions_fields as PF, pg, router_actions as A, router_baserow as RB, router_baserow_write as W, schema_lookup,
                          tenant_context, tenant_paths as TP, validate, widget_context as WC)
 except ImportError as e:
@@ -121,23 +121,26 @@ def core(tid, rid, body, ctx, page=None, wid=None, skip_edit_roles=False, links=
 
 
 W.update_row_core = core
-CALLS, LOG, UNIQUE = [], [], set()
+CALLS, LOG, UNIQUE, LATE = [], [], set(), []
 
 
 def upstream(ctx, path, method="GET", body=None, **k):
     """Baserow's batch route: all rows or none."""
     tid = int(path.split("/table/")[1].split("/")[0])
     CALLS.append((method, len(body["items"])))
-    if any((tid, i["id"]) in BREAK for i in body["items"]):
+    if any((tid, i["id"]) in BREAK for i in body["items"]) and not LATE:
         raise HTTPException(status_code=502, detail="gone")
     for i in body["items"]:
         vals = {k: v for k, v in i.items() if k != "id"}
         ROWS[(tid, i["id"])].update(vals)
         WRITES.append((tid, i["id"], vals, {"__button__": "batch"}))
+    if LATE:                      # written, but the answer never came
+        raise HTTPException(status_code=LATE[0], detail="no answer")
     return {"items": [dict(ROWS[(tid, i["id"])]) for i in body["items"]]}
 
 
 W._br_as_user = upstream
+button_write.PAUSE_S = 0
 W.heavy_write_slot = lambda *a: contextlib.nullcontext()
 W._pg_rows_raw = lambda tid, ids: {i: {"field_%d" % f: ROWS[(tid, i)].get(n) for f, n, _m in FIELDS[tid]} for i in ids}
 W._field_title_to_col = lambda tid: {n: "field_%d" % f for f, n, _m in FIELDS[int(tid)]}
@@ -203,7 +206,7 @@ put(TP.NS_DRAFT, BUTTONS + [button("draftonly", SET)])
 
 def fresh():
     ROWS.clear(); ROWS.update(json.loads(json.dumps([[list(k), v] for k, v in START.items()])) and {k: json.loads(json.dumps(v)) for k, v in START.items()})
-    CALLS.clear(); LOG.clear(); UNIQUE.clear(); WRITES.clear(); HIDDEN_ROWS.clear(); BREAK.clear(); KEPT.clear()
+    LATE.clear(); CALLS.clear(); LOG.clear(); UNIQUE.clear(); WRITES.clear(); HIDDEN_ROWS.clear(); BREAK.clear(); KEPT.clear()
 
 
 def press(bid, ctx=None, row=5, block="s1", **body):
@@ -235,6 +238,14 @@ check("condition true", press("ready")[0] == 200 and len(WRITES) == 1)
 fresh()
 check("condition false", press("ready", row=6)[0] == 403 and not WRITES)
 check("the section hidden for this record", press("insection", row=6, block="s2")[0] == 403 and not WRITES)
+for bad in (0, False, "nope", ["L"], {}):      # T2715: only None and "" mean "no layout given"
+    check("a layout id that is no id is refused: %r" % (bad,), press("insection", row=6, block="s2", rl={"layoutId": bad})[0] == 404
+          and press("picked", rl={"layoutId": bad})[0] == 404 and not WRITES, WRITES)
+for none in (None, ""):
+    check("no layout given: the section is judged all the same, %r" % (none,), press("insection", row=6, block="s2", rl={"layoutId": none})[0] == 403 and not WRITES)
+real_place, B._place = B._place, lambda *a: (None, None)
+check("a place that is not found is no permission", press("picked")[0] == 404 and not WRITES)
+B._place = real_place
 check("the section shown for this record", press("insection", row=5, block="s2")[0] == 200)
 fresh()
 c, out = press("nostep")
@@ -327,6 +338,18 @@ fresh(); HIDDEN_ROWS.add((1, 102))
 check("one row the person does not see refuses all", many(3, {"field_11": "Picked"})[0] == 404 and not WRITES)
 fresh(); BREAK.add((1, 102))
 check("a batch the database server refuses changes nothing and is no success", many(3, {"field_11": "Picked"})[0] == 502 and not WRITES and not KEPT)
+check("...and leaves no entry in the history", not LOG, LOG)
+for status in (504, 502):      # T2715: the result is unknown, so it is read back
+    fresh(); LATE.append(status)
+    c, out = many(3, {"field_11": "Picked"})
+    check("written without an answer (%d): a success with history and Undo" % status, c == 200 and not out["failed"] and len(out["touched"]) == 3 and len(LOG) == 3
+          and LOG[0][2] == {"field_11": {"old": "Open", "new": "Picked"}, "__button__": "list"} and out.get("pressId"), (c, out, LOG))
+    LATE.clear()
+    check("...the Undo works", c == 200 and code(lambda: B.undo(who(), out["pressId"]))[0] == 200 and ROWS[(1, 100)]["Status"] == "Open")      # noqa: B023
+    LATE.append(status); c, out = many(3, {"field_11": "Picked"}); c2, _o = code(lambda: B.undo(who(), out["pressId"]))      # noqa: B023
+    check("...an Undo without an answer is a success too", c2 == 200 and ROWS[(1, 102)]["Status"] == "Open", (c2, _o))
+fresh(); LATE.append(422)
+check("a plain refusal is not asked again", many(3, {"field_11": "Picked"})[0] == 422 and not LOG)
 fresh(); UNIQUE.add("Note")
 c, out = many(2, {"field_12": "x"})
 check("a field with unique values goes row by row, so the second is judged after the first", c == 200 and not CALLS and len(WRITES) == 2, (c, CALLS))
@@ -443,6 +466,12 @@ check("no sentence when nobody gains", BN.told([(1, BUTTONS[2])], T) == [])
 card = {"layouts": [{"sections": [{"header": {"buttons": [dict(ALL)]}}]}]}
 check("a list gives its own table to the button", [h for h, _b in BN.placed({"w": {"shared": {"tableId": "2"}, "views": [{"buttons": [ALL]}]}})] == [2])
 check("an unchanged button is no news", BN.news(card, card, 1) == [])
+broken = {"layouts": [{"sections": [{"header": {"buttons": [button("odd", {"kind": "setValues", "values": 5}), button("odder", SET, roles=7)]}}]}]}
+check("a malformed button gives no sentence and no error", BN.of_save(broken, card, T, 1) == [])
+check("...and silences only itself: beside it, or saved before it, a good button still says its sentence",
+      len(BN.of_save(card, broken, T, 1) or []) == 1 and len(BN.of_save([broken, card], None, T, 1) or []) == 1)
+check("...a good one still does", len(BN.of_save(card, None, T, 1) or []) == 1)
+check("...in a proposal too", BN.of_proposal([{"kind": "record_layout.save", "target": {"tableId": 1}, "payload": broken}], {}, T) == [])
 got = BN.of_proposal([{"kind": "record_layout.save", "target": {"tableId": 1}, "payload": card}], {}, T)
 check("a proposal says it before it is applied", len(got) == 1 and "Status" in got[0], got)
 check("nothing about the rule is stored in a button", not hasattr(R, "mark") and "forEveryone" not in json.dumps(card))
@@ -451,6 +480,10 @@ check("more roles are news, the same roles are not", len(BN.news({"b": [dict(BUT
 check("a person who may not design is not told", code(lambda: A.button_gives({"button": BUTTONS[0], "tableId": 1}, who()))[0] == 403)
 designer = {**who(), "designer": True, "user": {"roles": ["role1"], "role": "role1", "designer": True}}
 check("whoever may save a button may edit every field by hand", PC.can_design(designer) and "owner" in PC.gate_roles(designer), PC.gate_roles(designer))
+
+for name in ("router_pageconfig.py", "router_recordlayout.py"):
+    with open(os.path.join(os.path.dirname(B.__file__), name), encoding="utf-8") as f:
+        check("a save asks through of_save: " + name, "button_notes.of_save(" in (src := f.read()) and "button_notes.news(" not in src)
 
 # ── the list before a release: read-only, one readable line per button ────────
 import io           # noqa: E402

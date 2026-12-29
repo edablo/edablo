@@ -27,12 +27,24 @@ def placed(cfg, host=None):
 
 
 def news(cfg, stored, host=None):
-    """The buttons of `cfg` that `stored` does not have with the same writes and people."""
+    """The buttons of `cfg` that `stored` does not have with the same writes and people.
+    A malformed button (T2715) writes nothing anybody could name: it is left out, alone."""
     def key(at, b):
+        if not button_rights.signature(b):
+            return None
         return json.dumps([str(b.get("buttonId") or b.get("id")), at, button_rights.signature(b), b.get("ownerOnly") is True,
                            sorted(map(str, b.get("roles") or []))])
-    before = {key(at, b) for at, b in placed(stored or {}, host)}
-    return [(at, b) for at, b in placed(cfg, host) if button_rights.signature(b) and key(at, b) not in before]
+
+    def keyed(tree):
+        for at, b in placed(tree, host):
+            try:
+                k = key(at, b)
+            except (TypeError, ValueError, AttributeError):
+                k = None
+            if k:
+                yield k, at, b
+    before = {k for k, _at, _b in keyed(stored or {})}
+    return [(at, b) for k, at, b in keyed(cfg) if k not in before]
 
 
 def _form(tenant_id, action, ns):
@@ -105,13 +117,14 @@ def of_proposal(ops, befores, tenant_id):
         table = (op.get("target") or {}).get("tableId")
         host = int(table) if op.get("kind") == "record_layout.save" and str(table or "").isdigit() else None
         if op.get("kind") in ("page.save", "page.create", "record_layout.save") and isinstance(op.get("payload"), dict):
-            out += told_or_none(news(op["payload"], befores.get(i), host), tenant_id) or []
+            out += of_save(op["payload"], befores.get(i), tenant_id, host) or []
     return out
 
 
-def told_or_none(pairs, tenant_id):
-    """told() for an answer that must not fail because of a note: None = not known."""
+def of_save(cfg, stored, tenant_id, host=None):
+    """The sentences for the buttons a save adds or changes. For an answer that must not
+    fail because of a note, whatever stands in the settings (T2715): None = not known."""
     try:
-        return told(pairs, tenant_id)
+        return told(news(cfg, stored, host), tenant_id)
     except Exception:
         return swallowed("button_notes.told", None, tenant_id=tenant_id)
