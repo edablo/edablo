@@ -126,6 +126,8 @@ def check_link(tenant_id: str, body: dict, field_gate=None) -> dict:
                 raise HTTPException(status_code=400,
                     detail=f"Field cannot be both editable and prefilled: {name}")
             prefill[str(name)] = val
+        if field_gate is not None:   # T2717: before any value is compared with stored rows
+            field_gate(tid, list(editable), list(context), list(prefill.keys()))
         if prefill:
             # T1756: judged with NO role, for the same reason the submission is
             # (router_public_form) -- a prefill is a value a STRANGER will carry,
@@ -161,7 +163,7 @@ def check_link(tenant_id: str, body: dict, field_gate=None) -> dict:
                 detail=f'The "Match on" field ({proj["upsertKey"]}) is not fillable on this '
                        "form, so a submission could never match. Unlock it or pick another key.")
 
-    if field_gate is not None:
+    if field_gate is not None and not (mode == "create" and not form_id):   # asked above otherwise
         field_gate(tid, list(editable), list(context), list(prefill.keys()))
 
     max_uses = None

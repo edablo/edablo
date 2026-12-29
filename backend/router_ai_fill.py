@@ -365,6 +365,7 @@ class FillFieldsReq(BaseModel):
 def fill_fields(req: FillFieldsReq, current=Depends(get_current_user)):
     require_table_in_tenant(req.tableId, current["tenant_id"])
     require_fill_access(current, req, _FILL_PLACEHOLDER_RE)   # T2371: row rule + hidden fields
+    if req.source is None: _guard.require_config_sources(current, req)   # T2717: as the recompute does
     built = _guard.authorize_fill(current, req)   # T2439 p.3: rate limit; a non-designer's inline request is rebuilt from the view's config
     if built is not req:
         require_fill_access(current, built, _FILL_PLACEHOLDER_RE); req = built   # the rebuilt request reads what the config names
@@ -506,9 +507,10 @@ def run_fill(req: FillFieldsReq, current):
                 # T1744: these labels reach the LLM prompt -- the list IS a disclosure of those rows. T2161 pt 3: id + label only = a picker's read.
                 from .widget_scope import picker_current
                 _rs_sql, _rs_par = row_scope_id_clause(cur, int(ltid), picker_current(current))
-                cur.execute('SELECT id, "%s" FROM "database_table_%d" WHERE NOT trashed%s'
+                _pk_sql, _pk_par = _guard.picker_limits(cur, current, req, f["fid"])   # T2717: the field's limit view and link filter
+                cur.execute('SELECT id, "%s" FROM "database_table_%d" WHERE NOT trashed%s%s'
                             ' ORDER BY "order" ASC LIMIT %d'
-                            % (dcol, int(ltid), _rs_sql, _FILL_LINK_CANDIDATES_CAP + 1), _rs_par)
+                            % (dcol, int(ltid), _rs_sql, _pk_sql or "", _FILL_LINK_CANDIDATES_CAP + 1), [*_rs_par, *_pk_par])
                 rows = cur.fetchall()
                 link_trunc[f["id"]] = len(rows) > _FILL_LINK_CANDIDATES_CAP
                 rows = rows[:_FILL_LINK_CANDIDATES_CAP]

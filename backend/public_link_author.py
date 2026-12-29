@@ -74,6 +74,11 @@ def author_write_gate(link: dict):
         # editRoles stays out, as on every form submit (T112 S3): the form's
         # whitelist is the write list here.
         _reject_hidden_write(author, None, None, tid, list(titles), skip_edit_roles=True)
+        if not link.get("form_id"):
+            # T2717: a plain field list was the author's own choice, so it lasts only as
+            # long as they may edit those fields (context fields are shown, not written).
+            shown = set(link.get("context_fields") or [])
+            _reject_hidden_write(author, None, None, tid, [t for t in titles if t not in shown])
     return gate
 
 

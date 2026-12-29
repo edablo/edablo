@@ -215,6 +215,21 @@ def token_match_is_exact(fmodel, oper):
     return op in _EXACT_TEXT_OPS
 
 
+def account_tokens(tree, field_rows, ident):
+    """T2717: on a person field {{currentUser}} means this account, and two accounts may
+    share a display name -- so the token is resolved by the e-mail where there is one."""
+    email = str((ident or {}).get("email") or "").strip()
+    if not email or "," in email:
+        return tree
+    model = {("field_%d" % fid): m for fid, _n, m in (field_rows or [])}
+    model.update({n: m for _f, n, m in (field_rows or [])})
+    out = json.loads(json.dumps(tree))
+    for leaf in leaves(out):
+        if model.get(leaf.get("field")) in _USER_MODELS and _utok.has_token(leaf.get("value")):
+            leaf["value"] = _utok.substitute(leaf["value"], {**ident, "name": email})[0]
+    return out
+
+
 def inexact_token_leaves(tree, field_rows):
     """Leaves that carry {{currentUser}} on a pair that cannot match exactly.
     -> [(field, operator)], for the message the owner reads."""
@@ -399,7 +414,8 @@ def _compile(cur, tid, tree, current, field_rows):
         denial_fallback(current, "row_scope.inexact_identity_match", table_id=str(tid),
                 leaves=";".join("%s/%s" % (f, o) for f, o in inexact))
         return None
-    resolved, ok = _utok.substitute_tree(tree, _utok.identity_of(current))
+    ident = _utok.identity_of(current)
+    resolved, ok = _utok.substitute_tree(account_tokens(tree, field_rows, ident), ident)
     if not ok:
         denial_fallback(current, "row_scope.unresolved_user_token", table_id=str(tid))
         return None                             # rule 4c

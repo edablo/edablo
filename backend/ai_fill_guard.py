@@ -72,6 +72,27 @@ def group_reads(tenant, tid, g):
     return source_cols(g.get("kind"), g.get("src_fid"), prompts)
 
 
+def require_config_sources(current, req):
+    """T2717: 403 when a configured source of the asked fields is hidden from the caller."""
+    hidden = unreadable_cols(current, req.tableId)
+    if not hidden:
+        return
+    from .permissions import _field_meta_fields
+    meta = _field_meta_fields(req.tableId, current["tenant_id"]) or {}
+    for key in req.fieldIds or []:
+        af = (meta.get(str(key).strip()) or {}).get("ai_fill") or {}
+        src = af.get("source") or {}
+        if source_cols(src.get("kind"), str(src.get("field_id") or "").strip(), af.get("prompt") or "") & hidden:
+            raise HTTPException(status_code=403, detail="No access to one or more fields")
+
+
+def picker_limits(cur, current, req, fid):
+    """(sql, params) of the link picker's own limits for one link field of this record."""
+    from .link_targets import _picker_scope
+    _t, _l, sql, params = _picker_scope(cur, current, req.tableId, fid, rowId=req.rowId, writing=True)
+    return sql or "", list(params)
+
+
 def check_link_target(current, link_tid, label_col):
     """Link-target candidates go into the prompt: the table must not be hidden
     for the role, and the label column must be one it may read."""
