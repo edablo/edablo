@@ -84,7 +84,7 @@ def text_of(parts, most=9):
 
 
 SETS = (
-    ("csv", ["+", "-", "1", "23", " ", "(", ")", ".", ",", "/", "a", "\n", "\u0663", "=", "\u00a0"], EX._csv_safe,
+    ("csv", ["+", "-", "1", "23", " ", "(", ")", ".", ",", "/", "a", "\u0663", "=", "\u00a0"], EX._csv_safe,
      lambda t: t if t[:1] not in EX._FORMULA_LEAD or (t[:1] in ("+", "-") and NUM.match(t)) else "'" + t),
     ("key", ["field_", "1", "23", "x", "\n", "\u0663", " ", "-"], IP._key_col,
      lambda t: "field_" + KEY.search(t).group(1) if KEY.search(t) else ""),

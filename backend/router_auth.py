@@ -17,7 +17,7 @@ from .baserow_client import br_host_headers   # T1347
 # T83-S5: operator_login + the operator-only registry helpers (list_all_tenants,
 # set_max_databases) left with the /operator/* endpoints. Both helpers still exist
 # in tenant_manager and are used by the Customers tab (router_customers).
-from .attempt_guard import SIGN_IN_ACCOUNT, SIGN_IN_IP, TOO_MANY, account_key, address_group, client_ip   # T1424
+from .attempt_guard import SIGN_IN_ACCOUNT, SIGN_IN_IP, TOO_MANY, account_key, address_group, client_ip, checked_sign_in   # T1424
 from . import security_alerts   # T2286
 from .tenant_auth import tenant_login
 from .tenant_paths import DEFAULT_TENANT
@@ -260,15 +260,15 @@ def login(request: Request, username: str = Form(""), password: str = Form(""),
         if not public_demo.take_sign_in(ip_key):   # T2691: so many per address,
             return _too_many(600)
         remember = False                           # and never a long session
-    wait = SIGN_IN_ACCOUNT.retry_after(acct_key)
+    # T2718: the check and the count of its failure are one turn, so parallel guesses get no extra tries
+    wait, checked = checked_sign_in(
+        ((SIGN_IN_IP, ip_key), (SIGN_IN_ACCOUNT, acct_key)), lambda: _sign_in_failed(ip_key, acct_key),
+        lambda: tenant_login(username, password, remember=remember, tenant_id=host_tenant))
     if wait:
         security_alerts.sign_in_failed(host_tenant, username, ip_key, refused=True)   # T2286
         return _too_many(wait)
-
-    token, tenant_id, must_reset, error = tenant_login(
-        username, password, remember=remember, tenant_id=host_tenant)
+    token, tenant_id, must_reset, error = checked
     if error == "deactivated":
-        _sign_in_failed(ip_key, acct_key)
         log_auth("auth.login_deactivated", username, host_tenant, ip=ip_key)
         security_alerts.sign_in_failed(host_tenant, username, ip_key)   # T2286
         return JSONResponse(
@@ -300,7 +300,6 @@ def login(request: Request, username: str = Form(""), password: str = Form(""),
         # the same allowance -- see router_twofa.login_2fa.
         return JSONResponse({"requires_2fa": True, "challenge": challenge})
     if error or not token:
-        _sign_in_failed(ip_key, acct_key)
         # ⚠ ZAPISUJEMY LOGIN, KTORY PODANO: konto moze nie istniec, a seria porazek
         # na nieistniejacy login wyglada inaczej niz na prawdziwy.
         log_auth("auth.login_failed", username, host_tenant, ip=ip_key)

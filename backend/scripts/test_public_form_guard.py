@@ -207,7 +207,7 @@ else:
     req = lambda pr: NS(headers={G.HEADER: pr} if pr else {})   # noqa: E731
 
     def upload(pr):
-        U._load_link, U._rate_ok = lambda t: link(1), lambda t: True
+        U._load_link, U._rate_ok = lambda t: link(1), lambda *a: True
         U._login_gate = lambda l, r: None
         try:
             asyncio.run(U.upload_for_public_form("1", req(pr)))

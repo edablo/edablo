@@ -31,6 +31,7 @@
 # the panel runs one uvicorn process per service today, and a shared store is
 # only worth it when that stops being true.
 
+import contextlib
 import hashlib
 import hmac
 import ipaddress
@@ -217,6 +218,41 @@ class AttemptGuard:
         self.max_keys = max_keys
         self._lock = threading.Lock()
         self._keys = {}          # key -> {"fails": [ts], "until": ts, "strikes": n}
+        self._running = {}       # key -> checks being made right now
+        self._turn = threading.Condition()
+
+    @contextlib.contextmanager
+    def attempt(self, key, wait_s=15):
+        """Around the check AND the fail() / passed() that follows it. Gives 0 when
+        the caller may check, else the seconds to wait. No more checks of one key
+        run at once than it has failures left; the others wait for their result."""
+        k = self._key_of(key)
+        end = time.monotonic() + wait_s
+        with self._turn:
+            while True:
+                wait = self.retry_after(key)
+                if wait:
+                    break
+                now = time.monotonic()
+                with self._lock:
+                    fails = (self._keys.get(k) or {}).get("fails", ())
+                    left = self.max_fails - sum(1 for t in fails if now - t < self.window)
+                if self._running.get(k, 0) < max(1, left):
+                    self._running[k] = self._running.get(k, 0) + 1
+                    break
+                if now >= end:
+                    wait = 1
+                    break
+                self._turn.wait(end - now)
+        try:
+            yield wait
+        finally:
+            if not wait:
+                with self._turn:
+                    self._running[k] -= 1
+                    if not self._running[k]:
+                        del self._running[k]
+                    self._turn.notify_all()
 
     # ── the three calls a caller makes ──────────────────────────────────────
     def retry_after(self, key):
@@ -377,9 +413,28 @@ def new_device_note(request, tenant_id, login) -> str:
         "note", str(tenant_id), (login or "").strip().lower(), device, until))
 
 
+def checked_sign_in(guards, failed, check):
+    """T2718: (seconds to wait, None) or (0, check()), `check` being tenant_login. `guards`
+    = ((SIGN_IN_IP, address), (SIGN_IN_ACCOUNT, key)); a wrong password calls `failed`
+    before the turn ends."""
+    (ips, ip), (accounts, key) = guards
+    with ips.attempt(ip) as ip_wait, accounts.attempt(key) as account_wait:
+        if ip_wait or account_wait:
+            return ip_wait or account_wait, None
+        result = check()
+        token, _tenant, must_reset, error = result
+        if error == "deactivated" or (error not in ("unavailable", "totp_required")
+                                      and not must_reset and (error or not token)):
+            failed()
+        return 0, result
+
+
 def account_key(request, tenant_id, login) -> str:
     """Under which key SIGN_IN_ACCOUNT counts this request."""
-    key = "%s:%s" % (tenant_id, (login or "").lower())
+    name = (login or "").lower()
+    if len(name) > 254:   # longer than an address can be: kept as a digest of fixed size
+        name = "sha256:" + hashlib.sha256(name.encode("utf-8", "replace")).hexdigest()
+    key = "%s:%s" % (tenant_id, name)
     device = known_device(request, tenant_id, login)
     return "device:%s:%s" % (device, key) if device else key
 
@@ -392,11 +447,11 @@ def password_ok_guarded(key, verify):
     429 while locked; True / False otherwise. `key` is "<tenant>:<login>"."""
     from fastapi import HTTPException
     key = "session:" + key
-    wait = SIGN_IN_ACCOUNT.retry_after(key)
-    if wait:
-        raise HTTPException(429, TOO_MANY % wait, headers={"Retry-After": str(wait)})
-    if not verify():
-        SIGN_IN_ACCOUNT.fail(key)
-        return False
-    SIGN_IN_ACCOUNT.passed(key)
-    return True
+    with SIGN_IN_ACCOUNT.attempt(key) as wait:
+        if wait:
+            raise HTTPException(429, TOO_MANY % wait, headers={"Retry-After": str(wait)})
+        if not verify():
+            SIGN_IN_ACCOUNT.fail(key)
+            return False
+        SIGN_IN_ACCOUNT.passed(key)
+        return True

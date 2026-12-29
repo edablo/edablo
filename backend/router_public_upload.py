@@ -38,7 +38,7 @@ from fastapi.concurrency import run_in_threadpool
 
 from .baserow_client import br_host_headers                       # T1347
 from .router_baserow import BASEROW_TOKEN
-from .limits import RateLimiter   # T2443
+from .limits import RateLimiter, ip_key   # T2443
 from . import public_form_guard as _guard   # T2638
 from . import public_form_uses as _uses   # T2691
 from .router_files import (_stored_mime, stored_name, _read_capped, _br_internal_url, _MULTIPART_SLACK,
@@ -61,11 +61,14 @@ _MAX_PUBLIC_UPLOAD_BYTES = int(os.environ.get("PUBLIC_UPLOAD_MB", "10")) * 1024 
 # multi-process, this becomes per-process and needs revisiting.
 _RATE_WINDOW_S = 60
 _RATE_MAX = int(os.environ.get("PUBLIC_UPLOAD_PER_MIN", "6"))
-_rate = RateLimiter("public upload", _RATE_MAX, _RATE_WINDOW_S)   # T2443: limits.py; key = token
+# T2718: _RATE_MAX for one visitor of a link, several times that for all of them together
+_mine = RateLimiter("public upload of one address", _RATE_MAX, _RATE_WINDOW_S)
+_rate = RateLimiter("public upload", _RATE_MAX * 5, _RATE_WINDOW_S)   # T2443: limits.py; key = token
 
 
-def _rate_ok(token: str) -> bool:
-    return _rate.take(token) >= 0
+def _rate_ok(token: str, request=None) -> bool:
+    who = "" if request is None else ip_key(request)
+    return _mine.take((token, who)) >= 0 and _rate.take(token) >= 0
 
 
 def _attachment_fields(link: dict) -> set:
@@ -111,7 +114,7 @@ async def upload_for_public_form(token: str, request: Request):
     # T2638: an upload is an anonymous write too. Before the window below, so that a script
     # without a challenge cannot use up the places of the people on the form.
     await run_in_threadpool(_guard.allow_file, link, request)
-    if not _rate_ok(token):
+    if not _rate_ok(token, request):
         # 429 with no detail about the limit: pacing is not a puzzle to solve.
         raise HTTPException(429, "Too many uploads. Please wait a moment.")
 

@@ -550,11 +550,11 @@ def ensure_thumbnail(name: str, mime_type: str = "", label: str = "", render: bo
         return None
     if kind == "office" and _office_switched_off() and not os.path.exists(_office_pdf_path(name)):
         return None   # T2531: no service, no picture; the cell shows the file's icon
-    _refuse_known_failure("picture", name)
+    _refuse_known_failure("picture." + kind, name)   # T2718: per kind, a false mime_type spoils only its own
     try:
         return _render_thumbnail(name, mime_type, label, kind, dest)
     except HTTPException as e:
-        _remember_failure("picture", name, e)
+        _remember_failure("picture." + kind, name, e)
         raise
 
 
@@ -567,7 +567,7 @@ def _render_thumbnail(name, mime_type, label, kind, dest):
                 # Lost the race to a concurrent request for the SAME cold file:
                 # it rendered while we waited -- serve its result, skip the work.
                 return (dest, media, None)
-            _refuse_known_failure("picture", name)   # it failed while we waited
+            _refuse_known_failure("picture." + kind, name)   # it failed while we waited
             data = _fetch_media(name, max_bytes)
             render_kind = _sniff_kind(data, kind)   # trust content over filename [T228]
             if render_kind == "office" and _office_switched_off() and not os.path.exists(_office_pdf_path(name)):

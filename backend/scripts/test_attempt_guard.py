@@ -145,9 +145,9 @@ try:
        and 'SIGN_IN_ACCOUNT.fail' in src)
     asrc = open(os.path.join(_ROOT, 'backend', 'router_auth.py')).read()
     ok("the address check runs BEFORE tenant_login (bcrypt), not after",
-       asrc.index('SIGN_IN_IP.retry_after') < asrc.index('token, tenant_id, must_reset, error = tenant_login'))
+       asrc.index('SIGN_IN_IP.retry_after') < asrc.index('lambda: tenant_login('))
     ok("the account check runs before it too",
-       asrc.index('SIGN_IN_ACCOUNT.retry_after') < asrc.index('token, tenant_id, must_reset, error = tenant_login'))
+       asrc.index('checked_sign_in(\n') < asrc.index('(SIGN_IN_ACCOUNT, acct_key)') < asrc.index('lambda: tenant_login('))
 except Exception as e:   # noqa: BLE001
     ok("routers import for the shared-counter check", False, e)
 

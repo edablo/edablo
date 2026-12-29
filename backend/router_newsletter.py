@@ -27,6 +27,8 @@ router = APIRouter(prefix="/newsletter", include_in_schema=False)
 PER_DAY = 200          # sign-ups in total, and so the most confirmation mails in one day
 _ASK = RateLimiter("newsletter sign-up", 30, 60)     # a sign-up takes two to four of them; an office is one visitor
 _OPEN = RateLimiter("newsletter link", 30, 60)
+# T2718: one address takes only a share of the day; far above what an office signs up
+_SHARE = RateLimiter("newsletter sign-ups of one address", 20, 86400)
 NOT_AN_ADDRESS = {"code": "newsletter_address", "params": {}}
 
 
@@ -57,6 +59,7 @@ def sign_up(request: Request, tasks: BackgroundTasks, body: dict = Body(...)):
     if not address:
         raise HTTPException(status_code=422, detail=NOT_AN_ADDRESS)
     guard.spend(form, body)
+    _SHARE.require(ip_key(request))
     with uses.one_today(form):
         tasks.add_task(nl.ask, cfg, address)
     return {"ok": True}

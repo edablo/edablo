@@ -37,6 +37,7 @@ from fastapi import APIRouter, Body, Depends, HTTPException, Query, Request
 from .deps import get_current_user
 from .tenant_context import request_host, require_table_in_tenant, tenant_id_from_host
 from .tenant_ids import request_int   # T2513
+from .tenant_manager import get_tenant
 from .permissions import can_design, interface_namespace
 from .tenant_paths import NS_LIVE   # T1533: NS_DRAFT left with the mint core
 from .baserow_client import _br_read, _br_as_user
@@ -240,7 +241,8 @@ def _link_active(link: dict) -> bool:
 
 def _guard_public(link: dict, request: Request):
     """One generic 404 for every inactive/unknown state + host/tenant cross-check."""
-    if not _link_active(link):
+    # T2718: a suspended company's links rest with it (its own host then resolves to nobody)
+    if not _link_active(link) or not get_tenant(link["tenant_id"]):
         raise HTTPException(status_code=404, detail=_GENERIC_404)
     host_tid = tenant_id_from_host(request_host(request))
     if host_tid and host_tid != link["tenant_id"]:
