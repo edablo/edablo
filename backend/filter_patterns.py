@@ -48,3 +48,8 @@ def prefix(value):
 def word(value):
     """A whole-word match for `~*`: every POSIX metacharacter escaped."""
     return r"\m" + _REGEX_META.sub(r"\\\1", str(value)) + r"\M"
+
+
+# T2718: the day of an ISO date or time kept as text, for substring(). No cast: one cell
+# that is no date must not stop the whole read.
+ISO_DAY = r"^\s*[0-9]{4}-(?:0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])(?:[ T].*)?$"

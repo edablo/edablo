@@ -26,6 +26,14 @@ def _col_align(model):
     return "left"
 
 
+def clean_text(v):
+    """T2718: XLSX holds no control characters (openpyxl refuses the whole workbook)."""
+    if not isinstance(v, str):
+        return v
+    from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
+    return ILLEGAL_CHARACTERS_RE.sub("", v)
+
+
 def write_xlsx(headers, export_rows, col_models, sheet_title) -> bytes:
     """T2411 p.3: a WRITE-ONLY workbook -- every row is built, appended and forgotten,
     so what is held in memory is the row matrix the export already owns, not a second
@@ -36,7 +44,7 @@ def write_xlsx(headers, export_rows, col_models, sheet_title) -> bytes:
     from openpyxl.utils import get_column_letter
 
     wb = Workbook(write_only=True)
-    ws = wb.create_sheet((re.sub(r"[\[\]\*\?/\\:]", " ", sheet_title or "Export")[:31]).strip() or "Export")
+    ws = wb.create_sheet((re.sub(r"[\[\]\*\?/\\:]", " ", clean_text(sheet_title or "Export"))[:31]).strip() or "Export")
     ncol = len(headers)
 
     hdr_fill   = PatternFill("solid", fgColor=_HEADER_HEX)
@@ -75,7 +83,7 @@ def write_xlsx(headers, export_rows, col_models, sheet_title) -> bytes:
 
     hdr_cells = []
     for h in headers:
-        c = WriteOnlyCell(ws, value=h)
+        c = WriteOnlyCell(ws, value=clean_text(h))
         if isinstance(h, str):
             c.data_type = "s"   # T2411 p.1: a header the designer or user typed is text too
         c.fill = hdr_fill; c.font = hdr_font; c.alignment = left_mid
@@ -91,6 +99,7 @@ def write_xlsx(headers, export_rows, col_models, sheet_title) -> bytes:
         first_col = 2 if (col_models and col_models[0] == "__rownum__") else 1
         row_cells = []
         for ci, val in enumerate(cells, start=1):
+            val = clean_text(val)
             cell = WriteOnlyCell(ws)
             model = col_models[ci - 1] if ci - 1 < len(col_models) else ""
             horiz = _col_align(model)

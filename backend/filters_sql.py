@@ -671,8 +671,8 @@ def _numeric_of(sql):
     CASE, not `col ~ '...' AND col::numeric` -- Postgres does not promise the
     order of AND operands, so the cast can still run first and raise. A non-number
     yields NULL and fails every comparison, which is what a reader expects."""
-    return ("(CASE WHEN %s::text ~ '^[[:space:]]*-?[0-9]+([.][0-9]+)?[[:space:]]*$'"
-            " THEN %s::numeric END)" % (sql, sql))
+    return ("(CASE WHEN length(%s::text) <= 1000 AND %s::text ~ '^[[:space:]]*-?[0-9]+([.][0-9]+)?[[:space:]]*$'"
+            " THEN %s::numeric END)" % (sql, sql, sql))
 
 
 def _even_whole(c):
@@ -756,7 +756,7 @@ def _txt_day_of_month(c):
     n = c.num(int)
     if n is None:
         return None
-    return ("EXTRACT(DAY FROM %s::timestamp) = %%s" % c.col, [n])
+    return ("substring(%%s::text from '%s')::int = %%%%s" % _pat.ISO_DAY % c.col, [n])
 
 
 def _txt_cmp(c):

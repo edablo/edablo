@@ -23,7 +23,7 @@ def parse_checklist(raw):
         return None
     try:
         items = json.loads(s)
-    except (ValueError, TypeError):
+    except (ValueError, TypeError, RecursionError):   # T2718: deep nesting is just text
         return None
     if not isinstance(items, list) or not items:
         return None

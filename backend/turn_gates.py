@@ -23,6 +23,11 @@ PICKER_INDEX = Turns("picker indexes", per_key=4, total=8, wait_s=120)
 HEAVY_READ = Turns("heavy reads", per_key=6, total=12)
 # whole-table loads, the same three as router_baserow's slots
 FULL_LOAD = Turns("full table loads", per_key=2, total=3, wait_s=20)
+# T2718: one CSV / XLSX export at a time per person, the next one of theirs waits (router_export
+# holds three places for the whole server)
+EXPORT = Turns("table exports", per_key=1, total=3, wait_s=60)
+# T2718: global search reads every table in turn on one database connection
+SEARCH = Turns("searches", per_key=2, total=8, wait_s=30)
 # bulk row requests, per company
 BULK_WRITE = Turns("bulk writes", per_key=3, total=9, wait_s=120)
 # one model call of an AI button or field helper

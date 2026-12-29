@@ -33,7 +33,7 @@ def location_text(raw):
         return None
     try:
         obj = json.loads(s)
-    except (ValueError, TypeError):
+    except (ValueError, TypeError, RecursionError):   # T2718: deep nesting is just text
         return None
     if not isinstance(obj, dict) or not obj or not set(obj.keys()) <= _KEYS:
         return None

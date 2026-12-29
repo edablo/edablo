@@ -27,6 +27,9 @@ from .pageconfig_schema import normalize_page_config
 from .occurrences import occurrences_from_config, menu_pages_for_roles
 from .add_targets import add_targets_from_config   # T1535 S2
 from .row_scope import row_scope_id_clause   # T1744: global search is a row-disclosure channel like any other
+from psycopg2.errors import QueryCanceled
+from .query_budget import TimeBudget, TOO_SLOW
+from .turn_gates import SEARCH, turn
 from .filter_patterns import contains, search_text   # T2443
 from .scoped_cache import ScopedTTLCache   # T2443
 from .observability.swallow import swallow, swallowed   # T1300: a substituted value says so
@@ -165,13 +168,16 @@ def _search_one(cur, table_id, col: str, term: str, scope_sql="", scope_params=(
             (contains(term), *scope_params, _LIMIT_PER_TABLE),
         )
         return [{'id': r[0], 'label': r[1] or ''} for r in cur.fetchall()]
+    except QueryCanceled:
+        raise HTTPException(503, TOO_SLOW)   # T2718: the request's time in the database is up
     except Exception:
         # table may not exist yet or field type can't be cast — skip silently
+        cur.connection.rollback()   # or every table after this one fails too
         return []
 
 
 # ── Endpoint ────────────────────────────────────────────────────
-@router.get('/api/search')
+@router.get('/api/search', dependencies=[turn(SEARCH)])
 def global_search(
     q: str = Query(default='', min_length=0),
     _user=Depends(get_current_user),
@@ -242,7 +248,9 @@ def global_search(
         conn = pg_connect()
         try:
             cur = conn.cursor()
+            budget = TimeBudget(cur)   # T2718: all the tables together
             for entry, eff_col in candidates:
+                budget.arm()
                 # T1744: a row the caller's role may not see must not surface
                 # through the search box either -- the same channel E18-S3
                 # closed for label VALUES, now closed for the rows themselves.
