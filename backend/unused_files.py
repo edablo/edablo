@@ -51,7 +51,7 @@ from .audit import PURGE_AFTER_MONTHS
 NAME = r"[0-9A-Za-z]{32}_[0-9a-f]{64}"
 _NAME_B = re.compile(NAME.encode())
 _NAME_LEN = 97
-_REGISTERS = ("core_userfile", "tenant_file_names")
+_REGISTERS = ("core_userfile", "tenant_file_names", "public_form_file_names")
 # Types that cannot hold a name. Everything else is read as text, so an unknown type is searched.
 _PLAIN = ("int2", "int4", "int8", "float4", "float8", "numeric", "bool", "date", "time", "timetz",
           "timestamp", "timestamptz", "interval", "uuid", "oid", "inet", "cidr", "money")

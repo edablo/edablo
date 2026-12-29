@@ -689,7 +689,7 @@ def _save_submission(link: dict, proj, values: dict, viewer) -> dict:
         except HTTPException as exc:
             _release_create_use(link["id"])
             if exc.status_code == 422:
-                raise                      # field errors go to the client as-is
+                raise HTTPException(status_code=422, detail=_public_refusal(exc.detail))
             log_refused_save(link, exc)
             raise HTTPException(status_code=502, detail=_GENERIC_SAVE_FAIL)
         except Exception as exc:
@@ -711,7 +711,7 @@ def _save_submission(link: dict, proj, values: dict, viewer) -> dict:
     row_id = link["row_id"]
     verr = validate_write(tid, values, tenant_id, row_id, roles=None)   # T1756: the submitter is a STRANGER -- no role, so only '*' rules match and no owner bypass is inherited from whoever minted the link
     if verr:
-        raise HTTPException(status_code=422, detail=verr)
+        raise HTTPException(status_code=422, detail=_public_refusal(verr))
 
     claimed = False
     if link.get("single_use"):
@@ -739,6 +739,15 @@ def _upsert_refusal(errors):
     """T1165: a link that may update rows answers a stranger the same way whether a row was
     matched or not, so these refusals carry no field and no value of a row."""
     if isinstance(errors, dict) and any(isinstance(e, dict) and e.get("code") in _ROW_CODES
+                                        for e in errors.values()):
+        return _GENERIC_SAVE_FAIL
+    return errors
+
+
+def _public_refusal(errors):
+    """T2697: field errors go to the visitor as they are, except "already exists",
+    which speaks about other records: that one is the general sentence."""
+    if isinstance(errors, dict) and any(isinstance(e, dict) and e.get("code") == "not_unique"
                                         for e in errors.values()):
         return _GENERIC_SAVE_FAIL
     return errors
@@ -809,6 +818,10 @@ def _public_create_or_update(tid: int, link: dict, proj, payload: dict,
             # submission was not saved, not who else is in the table.
             raise HTTPException(status_code=422, detail=_GENERIC_SAVE_FAIL)
         if matched:
+            from .form_match import blank_required
+            blank = blank_required(tid, payload, link["tenant_id"])   # T2697: as a new record would be refused
+            if blank:
+                raise HTTPException(status_code=422, detail=blank)
             writable = _ups.filled_only(payload)
             writable.pop(key_name, None)   # the key identifies the row; re-writing it is a no-op
             if writable:

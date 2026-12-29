@@ -29,6 +29,8 @@ import re
 import sys
 
 from . import unused_files as uf
+from .file_cell_guard import PUBLIC_TABLE
+from .file_tokens import NAMES_TABLE
 
 # Baserow's name of a stored file. The ending is what the person uploaded, so it is checked:
 # one path segment, or the file is left alone.
@@ -43,9 +45,13 @@ class Refused(RuntimeError):
     """The command does not run here; the text says why."""
 
 
-def gate(seen):
+def _self_hosted():
+    from .control_plane import _self_hosted as own
+    return own()
+
+
+def gate(seen, has_public=False):
     """The folder of the uploaded files, or Refused."""
-    from .control_plane import _self_hosted
     if not _self_hosted():
         raise Refused("this command exists only on somebody's own installation")
     media = (os.environ.get("EDABLO_MEDIA_DIR") or "").strip()
@@ -55,7 +61,7 @@ def gate(seen):
         raise Refused("there are no uploaded files in %s (are they kept in S3?)" % media)
     if not (sys.stdin.isatty() and sys.stdout.isatty()):
         raise Refused("it asks a question, so it needs a terminal")
-    if not seen:
+    if not seen and not has_public:
         raise Refused("no dates yet. Run  sudo docker compose exec panel edablo unused-files --record  now and then; "
                       "a file is ready %d months after it was first seen unused" % uf.PURGE_AFTER_MONTHS)
     return media
@@ -65,8 +71,36 @@ def _today():
     return datetime.datetime.now(datetime.timezone.utc).date()
 
 
+def _exists(cur, table):
+    cur.execute("SELECT to_regclass(%s)", (table,))
+    return cur.fetchone()[0] is not None
+
+
+def never_sent(connect):
+    """Names uploaded through a public link more than a day ago and known from nowhere
+    else (not in the register of what a workspace uploaded or held). Whether a record,
+    an old version of one or a settings file names them is the search's question.
+    A lookup that fails ends the run: nothing is removed."""
+    conn = connect()
+    try:
+        with conn, conn.cursor() as cur:
+            if not _exists(cur, PUBLIC_TABLE):
+                return set()
+            sql = "SELECT p.name FROM %s p WHERE p.created_at < now() - interval '1 day'" % PUBLIC_TABLE
+            if _exists(cur, NAMES_TABLE):
+                sql += " AND NOT EXISTS (SELECT 1 FROM %s t WHERE t.name = p.name)" % NAMES_TABLE
+            cur.execute(sql)
+            stored = [r[0] for r in cur.fetchall()]
+    except Exception as e:   # noqa: BLE001 -- any failure here means "not looked"
+        raise uf.CannotLook("the files of public links: %s" % type(e).__name__) from None
+    finally:
+        conn.close()
+    return {n.split(".", 1)[0] for n in stored}
+
+
 def _ready(connect, folders, seen):
-    """(ready files, the whole report) of one search."""
+    """(ready files, the whole report) of one search. Ready as well, without waiting for
+    the whole period: what a public link took and no submission used (T2697)."""
     conn = connect()
     try:
         files, used, packed = uf.look(conn, folders)
@@ -77,7 +111,13 @@ def _ready(connect, folders, seen):
         raise Refused("%d packed files in the settings folders cannot be searched (a password, or a kind "
                       "this command cannot open). Move them out of these folders first" % packed)
     today = _today()
-    return uf.classify(files, used, seen, today)[0], uf.report(files, used, seen, today, packed)[0]
+    ready = uf.classify(files, used, seen, today)[0]
+    leftovers = never_sent(connect) - used - {f[0] for f in ready}
+    if leftovers:
+        day = today - datetime.timedelta(days=1)
+        ready += [f for f in files if f[0] in leftovers and f[2] is not None
+                  and (f[2].date() if isinstance(f[2], datetime.datetime) else f[2]) < day]
+    return ready, uf.report(files, used, seen, today, packed)[0]
 
 
 def _write(connect, sql, args):
@@ -152,7 +192,7 @@ def remove(connect, folders, seen, media, asked):
 
 
 def run(connect, folders, seen, ask=input):
-    media = gate(seen)
+    media = gate(seen, has_public=bool(never_sent(connect)) if _self_hosted() else False)
     print("Searching everything once. This can take some minutes.", flush=True)
     ready, r = _ready(connect, folders, seen)
     print(uf.as_text(r, "Stored files nothing uses, %s."))
@@ -161,8 +201,9 @@ def run(connect, folders, seen, ask=input):
         print("\nNo file is ready to be removed. Nothing was deleted.")
         return 0
     count, size = len(there), sum(v[2] for v in there.values())
-    print("\n%d files (%.1f MB) were used nowhere for %d months. Removing them is final:\n"
-          "only a backup brings them back." % (count, size / 1048576, r["keep_months"]))
+    print("\n%d files (%.1f MB) were used nowhere for %d months, or came through a public link more\n"
+          "than a day ago and were never sent with a form. Removing them is final: only a backup\n"
+          "brings them back." % (count, size / 1048576, r["keep_months"]))
     if ask("Type the number of files to remove them, anything else stops: ").strip() != str(count):
         print("Stopped. Nothing was deleted.")
         return 1

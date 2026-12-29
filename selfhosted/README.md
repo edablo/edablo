@@ -830,7 +830,8 @@ To remove the files that are ready, make a backup, then run this at a terminal o
 
 It shows the number of files and their size and asks you to type the number back. Anything else
 stops it. It removes only files that nothing has used for 12 months and that were uploaded more
-than 12 months ago, for all companies of the installation. It searches everything again before it
+than 12 months ago, for all companies of the installation. One kind does not wait that long: a file
+that came in through a public link more than a day ago and was never sent with the form. It searches everything again before it
 removes anything, so a file somebody used meanwhile stays. Removed files come back only from a
 backup. Without dates from `--record` it removes nothing. It does not work when Baserow keeps its
 files in S3.

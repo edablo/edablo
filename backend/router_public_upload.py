@@ -145,35 +145,38 @@ async def upload_for_public_form(token: str, request: Request):
         filename = (upload.filename or "upload")[:200]
         mime_type = _stored_mime(file_bytes, upload.content_type or "")   # T1418, by reuse
 
-        await run_in_threadpool(_uses.take_upload, link, len(file_bytes))   # T2691: per day
-
-        import requests as _requests
-        internal = _br_internal_url()
+        day = await run_in_threadpool(_uses.take_upload, link, len(file_bytes))   # T2691: per day
         try:
-            resp = await run_in_threadpool(
-                lambda: _requests.post(
-                    f"{internal}/api/user-files/upload-file/",
-                    headers=br_host_headers(Authorization=f"Token {BASEROW_TOKEN}"),
-                    files={"file": (stored_name(filename), file_bytes, mime_type)},
-                    timeout=60,
+            import requests as _requests
+            internal = _br_internal_url()
+            try:
+                resp = await run_in_threadpool(
+                    lambda: _requests.post(
+                        f"{internal}/api/user-files/upload-file/",
+                        headers=br_host_headers(Authorization=f"Token {BASEROW_TOKEN}"),
+                        files={"file": (stored_name(filename), file_bytes, mime_type)},
+                        timeout=60,
+                    )
                 )
-            )
-        except Exception as e:
-            # T2402 p5: the text of e can carry the internal Baserow URL.
-            print(f"[T2402] public upload failed: {e!r}")
-            raise HTTPException(502, "Upload failed.")
-        if not resp.ok:
-            raise HTTPException(502, "Upload failed.")
+            except Exception as e:
+                # T2402 p5: the text of e can carry the internal Baserow URL.
+                print(f"[T2402] public upload failed: {e!r}")
+                raise HTTPException(502, "Upload failed.")
+            if not resp.ok:
+                raise HTTPException(502, "Upload failed.")
 
-        data = resp.json() if resp.content else {}
-        # T2604: the submit accepts in a file field only names uploaded through this
-        # link. If that cannot be recorded the upload is of no use: say so now.
-        from . import file_cell_guard as _fcg
-        try:
-            await run_in_threadpool(_fcg.register_public_upload, link["id"], data.get("name"))
-        except Exception as e:   # noqa: BLE001 -- psycopg2/OS errors
-            print(f"[T2604] public upload not recorded: {e!r}")
-            raise HTTPException(502, "Upload failed.")
+            data = resp.json() if resp.content else {}
+            # T2604: the submit accepts in a file field only names uploaded through this
+            # link. If that cannot be recorded the upload is of no use: say so now.
+            from . import file_cell_guard as _fcg
+            try:
+                await run_in_threadpool(_fcg.register_public_upload, link["id"], data.get("name"))
+            except Exception as e:   # noqa: BLE001 -- psycopg2/OS errors
+                print(f"[T2604] public upload not recorded: {e!r}")
+                raise HTTPException(502, "Upload failed.")
+        except BaseException:   # T2697: nothing stored, so the file does not count
+            await run_in_threadpool(_uses.give_back_upload, link, len(file_bytes), day)
+            raise
         # QUARANTINE (T1533 condition 3): a Baserow user-file is not attached to any
         # row until a submit references it by `name`, so an upload without a submit
         # reaches no data and appears in no table. What we do NOT control here is how

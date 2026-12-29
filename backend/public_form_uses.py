@@ -215,12 +215,22 @@ def take_upload(link: dict, size: int):
                    "ON CONFLICT (link_id, day) DO UPDATE SET files = d.files + 1, "
                    "bytes = d.bytes + EXCLUDED.bytes "
                    "WHERE d.files < %s AND d.bytes + EXCLUDED.bytes <= %s "
-                   "RETURNING files", (link["id"], size, files, files * UPLOAD_BYTES_PER_FILE))
+                   "RETURNING day", (link["id"], size, files, files * UPLOAD_BYTES_PER_FILE))
     except Exception:
         swallow("public_form_uses.take_upload", link_id=link.get("id"))
         raise HTTPException(status_code=502, detail=_NOT_SAVED)
     if row is None:
         raise HTTPException(status_code=429, detail=FULL)
+    return row[0]
+
+
+def give_back_upload(link: dict, size: int, day):
+    """T2697: a counted file that was not stored gives its place back."""
+    try:
+        _run("UPDATE panel.form_upload_days SET files = GREATEST(files - 1, 0), "
+             "bytes = GREATEST(bytes - %s, 0) WHERE link_id=%s AND day=%s", (size, link["id"], day))
+    except Exception:
+        swallow("public_form_uses.give_back_upload", link_id=link.get("id"))
 
 
 def _tell_once(link: dict, cap: int):

@@ -190,9 +190,11 @@ What visitors can and cannot do:
 
 About updating a matching record:
 
+- Only the fields that are on the form are written, also for people who are signed in.
 - Anybody who knows the key value, for example an email address, can change that record. Use it only with fields that are not a problem to change.
-- Empty boxes do not delete anything. The key itself is not changed.
+- Empty boxes do not delete anything. The key itself is not changed. A required box must be filled, also when a record matches.
 - The visitor does not learn if the record existed.
+- On a public link, a value that must be unique and is taken gets the general answer that nothing could be saved.
 - If two records have the same key value, nothing is changed and the visitor sees an error. Make the key field unique.
 
 In the history of a record, the change stands under the person who made the link, with a note that it came from a public link. With **Require sign-in** it stands under the signed-in person.
