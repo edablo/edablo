@@ -30,9 +30,10 @@ def caller_key(current):
 
 
 def ip_key(request):
-    """The caller's address: the hop our proxy wrote, never the client's claim."""
-    from .attempt_guard import client_ip
-    return client_ip(request)
+    """The caller's address: the hop our proxy wrote, never the client's claim.
+    IPv6 counts per /64."""
+    from .attempt_guard import address_group, client_ip
+    return address_group(client_ip(request))
 
 
 class RateLimiter:
@@ -110,10 +111,10 @@ class StreamSlots:
         self._open = {}
         self._lock = threading.RLock()      # __del__ may run inside open()
 
-    def open(self, key, detail="Too many open windows for this account. Close some and reload."):
+    def open(self, key, detail="Too many open windows for this account. Close some and reload.", limit=None):
         with self._lock:
             n = self._open.get(key, 0)
-            if n >= self.limit:
+            if n >= (limit or self.limit):
                 raise HTTPException(status_code=429, detail=detail)
             self._open[key] = n + 1
         return _Slot(self, key)

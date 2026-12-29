@@ -184,17 +184,32 @@ def client_ip(request) -> str:
     return parts[0]
 
 
+def address_group(address):
+    """The key a caller's address is counted under. An IPv6 customer is handed a whole
+    /64 and picks any address inside it, so the /64 is what gets counted. Logs keep the
+    full address."""
+    ip = _address(address)
+    if ip is None or ip.version != 6:
+        return address
+    return str(ipaddress.ip_network((int(ip), 64), strict=False))
+
+
 class AttemptGuard:
     """Failures per key in a sliding window; too many and the key is locked out.
 
     The lockout DOUBLES for a key that keeps tripping (60 s, 120 s, 240 s ... up
     to `max_lockout`), which is the "growing delay" the ticket asks for without
     ever holding a thread to deliver it: the delay is the client's to wait out,
-    not ours to sleep through.
+    not ours to sleep through. After QUIET seconds with no failure and no lockout
+    the doubling starts over.
     """
 
-    def __init__(self, name, max_fails, window, lockout, max_lockout, max_keys=5000):
+    QUIET = 3600.0
+
+    def __init__(self, name, max_fails, window, lockout, max_lockout, max_keys=5000,
+                 key_of=None):
         self.name = name
+        self._key_of = key_of or (lambda key: key)
         self.max_fails = max_fails
         self.window = float(window)
         self.lockout = float(lockout)
@@ -207,6 +222,7 @@ class AttemptGuard:
     def retry_after(self, key):
         """Seconds this key must still wait, or 0 when it may try. Cheap enough
         to sit in front of everything else on the request."""
+        key = self._key_of(key)
         now = time.monotonic()
         with self._lock:
             rec = self._keys.get(key)
@@ -218,6 +234,7 @@ class AttemptGuard:
     def fail(self, key):
         """One failed attempt. Returns the seconds of lockout this call caused,
         or 0 if the key is still inside its allowance."""
+        key = self._key_of(key)
         now = time.monotonic()
         with self._lock:
             rec = self._keys.setdefault(key, {"fails": [], "until": 0.0, "strikes": 0})
@@ -226,6 +243,8 @@ class AttemptGuard:
             # keys a new key under attack lost its count on every attempt (T2403
             # review).
             self._prune(now, keep=key)
+            if rec["strikes"] and now - max([rec["until"]] + rec["fails"][-1:]) >= self.QUIET:
+                rec["strikes"] = 0
             rec["fails"] = [t for t in rec["fails"] if now - t < self.window] + [now]
             if len(rec["fails"]) < self.max_fails:
                 return 0
@@ -240,7 +259,7 @@ class AttemptGuard:
         """A successful sign-in: forget this key entirely. Without this, a user
         who mistypes twice a day would eventually be locked out for being human."""
         with self._lock:
-            self._keys.pop(key, None)
+            self._keys.pop(self._key_of(key), None)
 
     # ── housekeeping ────────────────────────────────────────────────────────
     # Past this multiple of max_keys even locked keys are dropped (T2403).
@@ -308,7 +327,7 @@ class AttemptGuard:
 # one address and honest people must not fall over it. Both start at a 60 s
 # lockout, so a mistyped password costs a minute, not a support ticket.
 SIGN_IN_IP = AttemptGuard("sign-in/ip", max_fails=10, window=60,
-                          lockout=60, max_lockout=900)
+                          lockout=60, max_lockout=900, key_of=address_group)
 SIGN_IN_ACCOUNT = AttemptGuard("sign-in/account", max_fails=5, window=60,
                                lockout=60, max_lockout=900)
 

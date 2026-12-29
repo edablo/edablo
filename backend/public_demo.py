@@ -82,7 +82,8 @@ _SIGN_INS = RateLimiter("demo sign-in", 60, 600)
 
 
 def take_sign_in(address):
-    return _SIGN_INS.take(address) >= 0
+    from .attempt_guard import address_group
+    return _SIGN_INS.take(address_group(address)) >= 0
 
 
 def is_demo_login(tenant_id, login):
