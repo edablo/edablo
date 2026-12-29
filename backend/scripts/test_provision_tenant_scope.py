@@ -276,6 +276,49 @@ def test_connect_requires_own_workspace():
         _restore(saved)
 
 
+def test_parallel_requests_keep_the_limit():
+    """T2680: eight requests at once, one free place."""
+    import threading
+    import time
+    have, made, gone, out = [1], [], [], []
+    names = ("require_owner", "tenant_app_ids", "tenant_max_databases", "add_extra_app_id",
+             "_create_baserow_app_in", "_delete_baserow_app")
+    saved = [(rp, n, getattr(rp, n)) for n in names]
+    saved.append((rp.baserow_identity, "tenant_workspace_id", rp.baserow_identity.tenant_workspace_id))
+
+    def add(tid, app_id):
+        now = list(have)
+        time.sleep(0.01)
+        have[:] = now + [app_id]
+        return True
+
+    def ask():
+        try:
+            out.append(rp.add_database(_Req(name="More"), current={"tenant_id": "acme"})["app_id"])
+        except HTTPException as e:
+            out.append(e.status_code)
+
+    try:
+        rp.require_owner = lambda current: None
+        rp.baserow_identity.tenant_workspace_id = lambda tid: TENANT_WS
+        rp.tenant_app_ids = lambda tid: list(have)
+        rp.tenant_max_databases = lambda tid: 2
+        rp.add_extra_app_id = add
+        rp._create_baserow_app_in = lambda ws, name: (time.sleep(0.01), made.append(100 + len(made)), made[-1])[2]
+        rp._delete_baserow_app = gone.append
+        threads = [threading.Thread(target=ask) for _ in range(8)]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join()
+        check("one place is given once", len(have) == 2 and out.count(403) == 7, "have=%r out=%r" % (have, out))
+        check("a base made for a refused request is removed", len(gone) == len(made) - 1, "made=%r gone=%r" % (made, gone))
+        check("a base that is attached already stays", rp.base_slots.attach("acme", have[1], rp.tenant_app_ids,
+                                                                        rp.tenant_max_databases, add) is True)
+    finally:
+        _restore(saved)
+
+
 def test_app_is_database_workspace_rule():
     """The REAL tenant_manager.app_is_database over a fake Baserow answer (T2198)."""
     from backend import tenant_manager as tm
@@ -302,5 +345,6 @@ test_owner_designer_seed()
 test_invite_accept_keeps_capabilities()
 test_connect_requires_own_workspace()
 test_app_is_database_workspace_rule()
+test_parallel_requests_keep_the_limit()
 print("FAILED: %d" % len(fails) if fails else "ALL PASS")
 sys.exit(1 if fails else 0)
