@@ -319,13 +319,21 @@ def render_pdf(data: bytes, dest: str):
             f.write(data)
         subprocess.run(
             ["pdftoppm", "-jpeg", *pdf_page_args(pdf_in), "-f", "1", "-l", "1", pdf_in, prefix],
-            check=True, capture_output=True, timeout=30,
+            check=True, capture_output=True, timeout=30, preexec_fn=_limit_pdf_memory,
         )
         cand = sorted(f for f in os.listdir(tmp) if f.startswith("pg") and f.endswith(".jpg"))
         if not cand:
             raise RuntimeError("pdftoppm produced no output")
         with open(os.path.join(tmp, cand[0]), "rb") as _f:
             write_bytes_atomic(dest, _f.read())
+
+
+# T2704: pdftoppm of an ordinary page peaks near 300 MB
+_PDF_MAX_AS = 1536 * 1024 * 1024
+
+
+def _limit_pdf_memory():
+    resource.setrlimit(resource.RLIMIT_AS, (_PDF_MAX_AS, _PDF_MAX_AS))
 
 
 def _limit_child_memory():

@@ -28,6 +28,7 @@ from .deps import get_current_user
 from .permissions import effective_role
 from . import public_demo
 from .outbound_http import TooBig, public_get, read_capped
+from .turn_gates import REMOTE_PICTURE, company_turn
 from .ssrf_guard import check_public_url
 from .tenant_settings import _read_raw, _write_raw
 
@@ -132,7 +133,7 @@ def fetch_allowed_image(url, domains, get=public_get):   # T2443: connects to th
     raise HTTPException(502, "Too many redirects")
 
 
-@router.get("/image-proxy")
+@router.get("/image-proxy", dependencies=[company_turn(REMOTE_PICTURE)])
 async def image_proxy(url: str, current=Depends(get_current_user)):
     public_demo.refuse_outbound(current)   # T2458
     domains = load_image_domains(current.get("tenant_id"))

@@ -32,6 +32,8 @@ CREDENTIALS = 64 * KB      # sign-in, reset, invite: a few short fields
 
 # These count their own body: router_files._capped_receive / capped_body.
 OWN_LIMIT = re.compile(r"^(/api/upload-file|/api/ai-builder/assistant/upload|/api/public-form/[^/]+/upload|/panel/github-hook)/?$")
+# T2704: routes that need less than a signed-in body may be (500 short texts)
+CEILING = {"/api/codes/qr": 6 * MB}
 _AUTH = re.compile(r"^/api/auth/(?!avatar/?$)")
 
 
@@ -82,10 +84,11 @@ class BodyLimitMiddleware:
             return await self.app(scope, receive, send)
 
         held = company = None
+        ceiling = CEILING.get(scope.get("path", "").rstrip("/"), SIGNED_IN)
 
         async def take_turn(size):
             nonlocal held
-            if held is None and size > ANONYMOUS and limit == SIGNED_IN:
+            if held is None and size > ANONYMOUS and limit == ceiling:
                 turn = LARGE_BODIES.hold(company)
                 await turn.__aenter__()
                 held = turn
@@ -96,7 +99,7 @@ class BodyLimitMiddleware:
             if size > limit and limit == ANONYMOUS:
                 company = await run_in_threadpool(_signed_in_company, Request(scope))
                 if company:
-                    limit = SIGNED_IN
+                    limit = ceiling
             return size > limit
 
         declared = headers.get(b"content-length", b"")

@@ -174,7 +174,7 @@ def _render_pdf(data: bytes, dest: str):
             f.write(data)
         subprocess.run(
             ["pdftoppm", "-jpeg", *pdf_page_args(pdf_in), "-f", "1", "-l", "1", pdf_in, out_prefix],
-            check=True, capture_output=True, timeout=30,
+            check=True, capture_output=True, timeout=30, preexec_fn=_limit_pdf_memory,
         )
         candidates = sorted(
             f for f in os.listdir(tmp) if f.startswith("pg") and f.endswith(".jpg")
@@ -312,6 +312,14 @@ def _office_pdf_path(name: str) -> str:
 # (MemoryError in the child) instead of taking the panel's RAM. The biggest real drawing
 # (43 MB) peaks at ~420 MB; 3 GiB of address space is 7x that.
 _DXF_MAX_AS = 3072 * 1024 * 1024
+
+
+# T2704: pdftoppm of an ordinary page peaks near 300 MB
+_PDF_MAX_AS = 1536 * 1024 * 1024
+
+
+def _limit_pdf_memory():
+    resource.setrlimit(resource.RLIMIT_AS, (_PDF_MAX_AS, _PDF_MAX_AS))
 
 
 def _limit_child_memory():

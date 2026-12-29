@@ -31,6 +31,11 @@ AI_CALL = Turns("ai calls", per_key=3, total=10)
 RENDER = Turns("renders", per_key=2, total=int(os.environ.get("THUMB_RENDER_CONCURRENCY", "2")), wait_s=120)
 PREVIEW = Turns("office previews", per_key=1, total=2, wait_s=120)
 
+# T2704: a picture fetched from another website (/api/image-proxy), per company
+REMOTE_PICTURE = Turns("remote pictures", per_key=6, total=10, wait_s=120)
+# T2704: a sheet of QR codes or barcodes, per company; pure Python
+CODE_SHEET = Turns("code sheets", per_key=2, total=3, wait_s=120)
+
 # bulk requests sent to the background (mode=async) that are queued or running
 BULK_JOBS = OpenJobs(per_person=20, per_company=40)
 

@@ -14,8 +14,11 @@ secret_headers  our own webhooks. The ONE place that attaches the shared secret,
 Pasted links that Baserow downloads (POST /api/upload-from-url) are safe in the
 same way on its side: its user_files handler fetches through `advocate`.
 """
+import contextlib
 import os
 import re
+import socket
+import threading
 import time
 
 import requests
@@ -29,6 +32,7 @@ from . import ssrf_guard
 from .integrations import SECRET_HEADERS
 from .webhook_address import AddressRefused, read_address   # T2671
 
+HEADER_SECONDS = 30     # T2704: the whole status line and headers of a typed address
 DEFAULT_WEBHOOK_HOSTS = ""   # public default: no outbound webhook host until N8N_WEBHOOK_HOSTS names one
 # T2458: who may call those hosts. `tenant` = every address, `tenant:prefix` = only
 # /webhook/<prefix>... (and /webhook-test/<prefix>...). A tenant not named here calls nothing.
@@ -44,8 +48,39 @@ class _Refused(Exception):
     """Not an OSError on purpose: urllib3 would take it for a network fault and retry."""
 
 
+def _cut(sock):
+    try:
+        socket.socket.shutdown(sock, socket.SHUT_RDWR)     # also for TLS: wakes a blocked recv
+    except OSError:
+        pass                                              # already closed
+
+
+@contextlib.contextmanager
+def _cut_after(sock, seconds):
+    """T2704: a socket timeout is per read; this one is for all of them together."""
+    if sock is None:
+        yield
+        return
+    timer = threading.Timer(seconds, _cut, (sock,))
+    timer.daemon = True
+    timer.start()
+    try:
+        yield
+    finally:
+        timer.cancel()
+
+
 class _Checked:
     """Resolve once, check every answer, connect to one of exactly those."""
+
+    def getresponse(self):
+        end = time.monotonic() + HEADER_SECONDS
+        with _cut_after(self.sock, HEADER_SECONDS):
+            answer = super().getresponse()
+        if time.monotonic() >= end:
+            answer.close()
+            raise socket.timeout("the answer took too long")
+        return answer
 
     def _new_conn(self):
         try:
@@ -118,12 +153,25 @@ def read_capped(resp, max_bytes, seconds=30):
     if declared.isdigit() and int(declared) > max_bytes:
         raise TooBig("%s bytes > %d" % (declared, max_bytes))
     end, body = time.monotonic() + seconds, bytearray()
-    for chunk in resp.iter_content(65536):
-        body += chunk
-        if len(body) > max_bytes:
-            raise TooBig("more than %d bytes" % max_bytes)
-        if time.monotonic() > end:
-            raise TooBig("slower than %d s" % seconds)
+    late = "slower than %d s" % seconds
+    # T2704: a block of 64 KB can take any time to fill, so the clock also cuts the socket
+    fp = getattr(getattr(getattr(resp, "raw", None), "_fp", None), "fp", None)
+    try:
+        with _cut_after(getattr(getattr(fp, "raw", None), "_sock", None), seconds):
+            for chunk in resp.iter_content(65536):
+                body += chunk
+                if len(body) > max_bytes:
+                    raise TooBig("more than %d bytes" % max_bytes)
+                if time.monotonic() > end:
+                    raise TooBig(late)
+    except TooBig:
+        raise
+    except (requests.RequestException, OSError) as exc:
+        if time.monotonic() >= end:
+            raise TooBig(late) from exc
+        raise
+    if time.monotonic() >= end:
+        raise TooBig(late)
     return bytes(body)
 
 

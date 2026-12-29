@@ -24,7 +24,7 @@ import os
 import re
 import threading
 import time
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 
 import requests
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -466,6 +466,9 @@ def _plan_who(current):
     return ((current or {}).get("tenant_id"), sess.get("login"))
 
 
+_FREE_STOPS = 30     # T2704: up to here a straight-line order takes well under a second
+
+
 @contextmanager
 def _plan_slot(current):
     """Hold one solve slot, or refuse with 429."""
@@ -713,7 +716,9 @@ def geo_route(body: RouteBody, current=Depends(get_current_user)):
             # already tells the user this run is a fallback.
             seq = list(body.order) + [i for i in ids if i not in set(body.order)]
             return {**local_drive((body.start.lat, body.start.lng), [by_id[i] for i in seq], end), **why}
-        return {**local_trip((body.start.lat, body.start.lng), stops, end), **why}
+        # T2704: ordering a long run is as heavy here as a solve, so it takes a place too
+        with _plan_slot(current) if len(stops) > _FREE_STOPS else nullcontext():
+            return {**local_trip((body.start.lat, body.start.lng), stops, end), **why}
 
     try:
         out = _cached(_route_ck(body, has_end), solve, ttl=_ROUTE_TTL)

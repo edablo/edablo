@@ -32,6 +32,7 @@ from pydantic import BaseModel, Field, field_validator
 from .code_render import (CodeError, DEFAULT_ERROR, DEFAULT_SCALE, ERROR_LEVELS, MIN_BORDER,
                           SYMBOLOGIES, code_batch)
 from .deps import get_current_user
+from .turn_gates import CODE_SHEET, company_turn
 
 router = APIRouter()
 
@@ -70,8 +71,14 @@ class CodeBody(BaseModel):
     scale: int = DEFAULT_SCALE
     border: int = MIN_BORDER
 
+    @field_validator('items', mode='before')
+    @classmethod
+    def _cap_items(cls, v):
+        # T2704: one over the limit is enough to be refused; do not build the rest first
+        return v[:MAX_ITEMS + 1] if isinstance(v, list) else v
 
-@router.post('/codes/qr')
+
+@router.post('/codes/qr', dependencies=[company_turn(CODE_SHEET)])
 def codes_qr(body: CodeBody, current=Depends(get_current_user)):
     """[{id, text}] -> [{id, uri}] or [{id, error}], one entry per input.
 
@@ -81,8 +88,7 @@ def codes_qr(body: CodeBody, current=Depends(get_current_user)):
     rather than the data's.
     """
     if len(body.items) > MAX_ITEMS:
-        raise HTTPException(413, 'too many codes in one request: %d, the limit is %d'
-                                 % (len(body.items), MAX_ITEMS))
+        raise HTTPException(413, 'too many codes in one request, the limit is %d' % MAX_ITEMS)
     if body.kind not in SYMBOLOGIES:
         # A malformed REQUEST, so a 4xx rather than a per-item error: an unknown
         # symbology is the caller's bug, and silently falling back to QR would
