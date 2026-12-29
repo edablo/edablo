@@ -197,4 +197,5 @@ The same window lists earlier links with their state, the number of answers and 
 
 - Everybody who has the link can use it. Send it only to the right person.
 - The person sees only the fields that you chose, nothing else from the panel.
+- A link to update a row works as long as the person who made it can see that row.
 - Required fields and other [rules for values](../database/field-rules.md) work here as well.

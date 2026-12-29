@@ -32,6 +32,8 @@ The details show:
 
 **Back to all templates** returns to the list.
 
+On a phone or a small tablet the details are one page that you scroll. Three buttons stay at the top: the arrow or **Back to all templates** returns to the list, **Live preview** jumps to the preview, and **Use this template** jumps to the choices and the button that creates it.
+
 Some templates are whole small apps. The template for a practice or clinic brings 13 pages in four menu sections: the day plan by hour, the calendar, booking, confirmations, requests, patients, check-ups, rooms, supplies, the team, invoices and figures. Its sample data has pictures. Nothing in it sends an e-mail: reminders are a list that the front desk works through.
 
 A template can bring its own colour for the side menu. It is used only in an empty workspace. If you have already chosen a colour or have menu sections of your own, your menu keeps its look.
