@@ -49,6 +49,7 @@ from .baserow_rows_common import (  # noqa: F401
 )
 from .row_sort import order_by_sql   # T1841
 
+from .turn_gates import full_load_turn   # T2696
 router = APIRouter()
 
 
@@ -133,18 +134,23 @@ def _user_name_map(cur, tenant_id):
 # shares. Paged and single-row reads never take a slot.
 _FULL_LOAD_SLOTS = threading.BoundedSemaphore(3)
 _FULL_LOAD_WAIT_S = 20
+_PAGE_ROWS_MAX = 5000   # a bigger positive limit is a whole-table read by another spelling
+
+
+def is_full_load(limit, row_id, row_ids):
+    # T2412 p1: limit<=0 (0 and the negative spelling) is the whole table; a long row_ids list is nearly as big
+    return not (0 < limit <= _PAGE_ROWS_MAX or row_id is not None or (row_ids and row_ids.count(",") < 1000))
 
 
 def _take_full_load_slot(limit, row_id, row_ids):
-    # T2412 p1: limit<=0 (0 and the negative spelling) is the whole table; a long row_ids list is nearly as big
-    if limit > 0 or row_id is not None or (row_ids and row_ids.count(",") < 1000):
+    if not is_full_load(limit, row_id, row_ids):
         return None
     if not _FULL_LOAD_SLOTS.acquire(timeout=_FULL_LOAD_WAIT_S):
         raise HTTPException(status_code=503, detail="Server busy loading tables -- retry shortly")
     return _FULL_LOAD_SLOTS
 
 
-@router.get("/api/baserow/tables/{table_id}/data")
+@router.get("/api/baserow/tables/{table_id}/data", dependencies=[full_load_turn])
 def get_table_data(
     table_id: str, limit: int = 200, fields: str = "", filters: str = "", row_id: int = None, row_ids: str = "",
     pageId: str = None, widgetId: str = None,
@@ -230,10 +236,9 @@ def get_table_data(
                 _rid_list = []
             if len(_rid_list) > _MAX_ROW_IDS:   # T2428 p5: past 65 535 bind params psycopg2 answers 500
                 raise HTTPException(status_code=422, detail=f"Too many row ids (max {_MAX_ROW_IDS})")
-            if _rid_list:
-                _ph = ",".join(["%s"] * len(_rid_list))
-                row_ids_sql = f" AND t.id IN ({_ph})"
-                row_ids_par = tuple(_rid_list)
+            _ph = ",".join(["%s"] * len(_rid_list))
+            row_ids_sql = f" AND t.id IN ({_ph})" if _rid_list else " AND false"   # ids asked, none valid: no rows
+            row_ids_par = tuple(_rid_list)
         # T108: optional total count for windowed scroll size (client asks only on the first window)
         _total = None
         if count:
