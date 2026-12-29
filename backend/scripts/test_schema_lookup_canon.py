@@ -122,7 +122,7 @@ def main():
     # filters_sql writes SUBQUERIES (an EXISTS inside a WHERE) and one value->id
     # lookup. Those are not this canon's shape and the audit said so; they are
     # named here so the count is a decision rather than an accident.
-    ALLOWED = {"filters_sql.py": 3}
+    ALLOWED = {"filters_sql.py": 3, "row_scope_options.py": 1}   # T2692: the bare set of live names
     strays = {}
     be = os.path.join(ROOT, "backend")
     for name in sorted(os.listdir(be)):
