@@ -148,6 +148,16 @@ def _tenant_restricts_fields(tenant_id):
     return False
 
 
+def field_rules_apply(roles, tenant_id=None):
+    """Does any field or table setting of this tenant narrow what `roles` see?
+    False for an owner and for a tenant that hides nothing."""
+    roleset = roles if isinstance(roles, set) else coerce_roles(roles)
+    if 'owner' in roleset:
+        return False
+    from .table_access import hidden_tables
+    return bool(hidden_tables(roleset, tenant_id)) or _tenant_restricts_fields(tenant_id)
+
+
 # ── T2139: table-level visibility, folded into the field gate ──────────────
 #
 # A table hidden from the role set (table_access.json) blocks EVERY one of its
@@ -297,9 +307,10 @@ def _pg_reachable():
 
 
 def _last_good_graph():
-    if _DEP_CACHE['edges'] is None:
+    kept = _DEP_CACHE.copy()   # read once: forget_dependency_graph() may run in another thread
+    if kept['edges'] is None:
         raise FieldMetaUnreadable('the field dependency graph could not be read')
-    return _DEP_CACHE['edges'], _DEP_CACHE['table_of'], _DEP_CACHE['by_table']
+    return kept['edges'], kept['table_of'], kept['by_table']
 
 
 def _dependency_graph():
@@ -307,8 +318,9 @@ def _dependency_graph():
     answer and there is no earlier graph to fall back on (T2444)."""
     global _DEP_FAIL_AT
     now = time.time()
-    if _DEP_CACHE['edges'] is not None and now - _DEP_CACHE['at'] < _DEP_TTL:
-        return _DEP_CACHE['edges'], _DEP_CACHE['table_of'], _DEP_CACHE['by_table']
+    kept = _DEP_CACHE.copy()
+    if kept['edges'] is not None and now - kept['at'] < _DEP_TTL:
+        return kept['edges'], kept['table_of'], kept['by_table']
     if now - _DEP_FAIL_AT < _DEP_FAIL_TTL:
         # PG was unreachable moments ago. Answer from what we already have rather
         # than paying the connect budget again -- same answer as the failure

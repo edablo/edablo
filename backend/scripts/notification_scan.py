@@ -246,7 +246,9 @@ def rule_recipients(rule):
         except Exception as exc:                  # noqa: BLE001 -- unknown = not delivered
             log(f"  ! rule {rule['id']}: {u.get('email')} dropped ({type(exc).__name__})")
             continue
+        date_col = f"field_{rule.get('date_field_id')}"
         out.append({"login": u["email"], "principal": pr,
+                    "date_ok": date_col not in (blocked or set()),
                     "rows": None if rows is None else {int(i) for i in rows},
                     "label_ok": not (prim and f"field_{int(prim)}" in (blocked or set()))})
     return out
@@ -302,7 +304,11 @@ def scan(dry_run=False):
                 if rc["rows"] is not None and row_id not in rc["rows"]:
                     continue                      # a row this person may not open: nothing at all
                 shown = label if (rc["label_ok"] and isinstance(label, str)) else None
-                if notify(rc["login"], rule["kind"], title_for(days_left, shown), body=body,
+                title, text = title_for(days_left, shown), body
+                if not rc["date_ok"]:             # the reminder, without the date or the day count
+                    title = f"Date reminder · {shown}" if shown else "Date reminder"
+                    text = f"{rule['recipient_mode']} {rule['recipient']}"
+                if notify(rc["login"], rule["kind"], title, body=text,
                           link_table_id=table_id, link_row_id=row_id,
                           tenant_id=tid, source="scan"):
                     delivered = True

@@ -105,5 +105,25 @@ ok("row-scoped user sees only their rows", by["a@x"]["rows"] == {1})
 ok("unscoped user sees every row", by["b@x"]["rows"] is None)
 ok("hidden primary field -> no label", by["b@x"]["label_ok"] is False and by["a@x"]["label_ok"] is True)
 
+# --- T2678: a recipient who may not see the date column ----------------------
+rcs = ns.rule_recipients({"id": 1, "tenant_id": "t", "table_id": 5, "date_field_id": 9,
+                          "recipient_mode": "role", "recipient": "role1", "prim": 2})
+ok("date column hidden -> marked, the others not",
+   {r["login"]: r["date_ok"] for r in rcs} == {"a@x": True, "b@x": False})
+SENT = {}
+ns.load_rules = lambda: [{"id": 1, "tenant_id": "t", "table_id": 5, "date_field_id": 9, "offsets": [0],
+                          "kind": "due", "recipient_mode": "role", "recipient": "role1"}]
+ns.filter_table_ids_in_tenant = lambda ids, t: ids
+ns.primary_field_id = lambda t: 2
+ns.rows_with_dates = lambda *a: [(1, date.today(), "Order")]
+ns.already_sent = lambda r: set()
+ns.mark_sent = lambda *a: None
+ns.notify = lambda login, kind, title, body=None, **kw: SENT.update({login: (title, body)}) or True
+ns.scan()
+ok("who sees the date gets the day count and the date",
+   SENT["a@x"][0] == "Due today: Order" and date.today().isoformat() in SENT["a@x"][1])
+ok("who does not still gets the reminder, without either",
+   SENT["b@x"] == ("Date reminder \u00b7 Order", "role role1"))
+
 print(("FAILED " + str(failed)) if failed else "all notification_scan tests passed")
 sys.exit(1 if failed else 0)

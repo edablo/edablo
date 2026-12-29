@@ -21,7 +21,8 @@ from . import row_history as _rh   # T1980: Baserow row history as a second sour
 from .history_links import name_links, link_cells   # T2472: linked rows by name, within what the caller may see
 from .audit import purge_old
 from .tenant_context import require_table_in_tenant
-from .permissions import blocked_cols_for_request, field_role_blocked_cols
+from .permissions import blocked_cols_for_request, field_role_blocked_cols, gate_roles
+from .permissions_fields import field_rules_apply
 from .permissions_common import refuse_unreadable   # T1422
 from .observability.swallow import swallow
 from .baserow_rows_common import _require_rows_in_scope   # T2147 (S-16): the ROW boundary
@@ -70,6 +71,17 @@ def _redact_changes(changes, blocked_cols, blocked_titles):
         else:
             out[k] = v
     return out
+
+
+def _gone_cols(changes_list, titles):
+    """The field_<id> keys of these entries that name no live field of the table.
+    No setting is left to say who may read their values."""
+    keys = set()
+    for changes in changes_list:
+        if isinstance(changes, dict):
+            row = changes.get("row")
+            keys.update(changes, row if isinstance(row, dict) else ())
+    return {k for k in keys if _ID_KEY_RE.match(str(k)) and k not in titles}
 
 
 def _preview_roles(user):
@@ -222,6 +234,8 @@ def get_record_history(
     # the post-T85 audit shape, so _redact_changes masks them by stable id.
     page = [dict(e) for e in merged[offset:offset + limit]]
     _name_links_or_502(_user, {table_id: page}, bool(_preview))
+    if field_rules_apply(gate_roles(_user), _user.get('tenant_id')):
+        blocked |= _gone_cols([e['changes'] for e in page], field_titles)
     people = People(_user)
     entries = [
         people.entry(dict(e, ts=e['ts'].isoformat() if e['ts'] else None,
@@ -489,6 +503,10 @@ def get_tables_activity(
         swallow('router_audit.query_failed')   # T2147 (S-21): no str(exc) in the response (it carries SQL)
         raise HTTPException(502, 'Audit query failed')
 
+    if field_rules_apply(gate_roles(_user), tenant_id):
+        for tid, titles in titles_by_table.items():
+            blocked_by_table.setdefault(tid, set()).update(
+                _gone_cols([r[4] for r in rows if r[6] == tid], titles))
     entries = [people.entry(e) for e in _stream_entries(rows, blocked_by_table, titles_by_table)]
     by_table = {}
     for e in entries:

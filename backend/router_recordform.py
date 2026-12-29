@@ -44,7 +44,8 @@ from .tenant_ids import request_int   # T2513
 from .table_reach import require_table_reachable   # T2426
 from .permissions import effective_role, interface_namespace, can_design
 from .access_audit import write_field_meta   # T2256
-from .recordlayout_perms import strip_record_forms_for_role, matched_row_reply   # T2692
+from .page_role_strip import trim_buttons   # T2693
+from .recordlayout_perms import strip_record_forms_for_role, matched_row_reply, unshown_form_fields   # T2692
 from .atomic_json import (write_json_atomic, read_json_or_empty,
                           guard_collection_not_emptied, CollectionEmptied)
 from .permissions_common import gate_namespace, refuse_unreadable, read_config_or_refuse   # T1422, T2455
@@ -80,7 +81,7 @@ def get_record_forms(table_id: str, draft: int = 0, user=Depends(require_auth)):
         cfg = json.load(f)
     cfg = normalize_record_forms(cfg, tid)
     cfg = scale_grid_vertical_records(cfg)   # T94: grid res 2 (idempotent via _gridRes)
-    cfg = cfg if can_design(user) else strip_record_forms_for_role(cfg, user, tid)   # T2692: as the record cards
+    cfg = cfg if can_design(user) else trim_buttons(strip_record_forms_for_role(cfg, user, tid), user)   # T2692, T2693
     return JSONResponse(cfg)
 
 
@@ -156,11 +157,8 @@ def _form_field_widgets(form: dict) -> dict:
     return out
 
 
-# ---- T152 / T947: conditional field visibility (visibleWhen) -- server twin ----
-# The evaluator moved to backend/form_visibility.py, imported above as
-# _hidden_field_ids. One module per side (its client mirror is
-# frontend/src/utils/formVisibility.js), so the shape upgrade (flat rule ->
-# condition tree) and the operator table exist once instead of once per reader.
+# T152 / T947: conditional visibility (visibleWhen) is judged by backend/form_visibility.py
+# (_hidden_field_ids); its client mirror is frontend/src/utils/formVisibility.js.
 
 
 def _is_blank(v):
@@ -339,9 +337,8 @@ def _enforce_form(tid, tenant_id, form, data, parent_ctx, user, parent_link_titl
 
     # 1d) T152: conditional visibility -- evaluated on the SERVER's copy of the
     # rules against the enforced data (locked overrides already applied, so the
-    # controller values match what the client rendered). A hidden field's value
-    # is stripped (a stale or tampered draft must not write it) and its
-    # `required` is skipped in pass 2 below.
+    # controller values match what the client rendered). A hidden field's value is
+    # stripped (a stale draft must not write it); pass 2 skips its `required`.
     refuse_oversized(data, None, 10_000, None)   # T2691: before the rules read the values
     _hidden = _hidden_field_ids(widgets, data, by_id)
     for _hf in _hidden:
@@ -351,14 +348,15 @@ def _enforce_form(tid, tenant_id, form, data, parent_ctx, user, parent_link_titl
             data.pop(_ht, None)
 
     # 2) form-level required, re-checked AFTER locked overrides
-    errs = {t: m for fid, (t, m) in _person_errs.items() if fid not in _hidden}   # T1931
+    _skip = set(_hidden) | unshown_form_fields(form, user, tid)   # T2697: required only of what the role is shown
+    errs = {t: m for fid, (t, m) in _person_errs.items() if fid not in _skip}   # T1931
     for w in widgets.values():
         if not isinstance(w, dict) or w.get('type') != 'field':
             continue
         cfg = w.get('config') or {}
         if not cfg.get('required') or cfg.get('fieldId') in _person_errs:
             continue
-        if cfg.get('fieldId') in _hidden:
+        if cfg.get('fieldId') in _skip:
             continue  # T152: a conditionally hidden field never blocks submit
         fld = by_id.get(cfg.get('fieldId'))
         title = fld.get('name') if isinstance(fld, dict) else None
@@ -497,7 +495,7 @@ def submit_record_form(table_id: str, body: dict, user=Depends(require_auth),
         from . import upsert as _ups
         with _ups.key_lock(tid, key_fld):
             return also_set.after_submit(_upsert_submit(tid, tenant_id, key_fid, key_fld, data, user,
-                                         parent_ctx, parent_link_titles, skipped, person_titles, links), also, user)
+                                         parent_ctx, parent_link_titles, skipped, person_titles, links, form), also, user)
     # T2439 p.2: skip_edit_roles is earned by _enforce_form having stripped the
     # role's blocked input. With NO designed form nothing stripped it, so the
     # table's editRoles must apply in full, like the grid's add-row.
@@ -505,7 +503,7 @@ def submit_record_form(table_id: str, body: dict, user=Depends(require_auth),
 
 
 def _upsert_submit(tid, tenant_id, key_fid, key_fld, data, user,
-                   parent_ctx, parent_link_titles, skipped=None, person_titles=None, links=None):
+                   parent_ctx, parent_link_titles, skipped=None, person_titles=None, links=None, form=None):
     """The match-or-insert branch, run while HOLDING the key lock (T1169).
 
     Lookup and write are one critical section on purpose. Locking only the
@@ -540,6 +538,8 @@ def _upsert_submit(tid, tenant_id, key_fid, key_fld, data, user,
                                    'Fix the duplicates, or clear the key field on this form.')
     if matched:
         from .router_baserow_write import update_row_core
+        from .form_match import on_match   # T2697: the form's own fields, blanks judged as on create
+        if form: data = on_match(_form_field_widgets(form), tid, data, tenant_id)
         # T1167: opened from a link picker, the match must be a row that
         # picker would have OFFERED. Its link filter exists to say which
         # records belong in this field, and quietly linking one it excludes
