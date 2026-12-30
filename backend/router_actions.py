@@ -356,15 +356,20 @@ def run_action(body: dict, ctx=Depends(require_auth)):
     return _dispatch(body, ctx, button, ns, page_id, widget_id)
 
 
+def _shows_table(widget, table_id):
+    """Are records of this table ones the widget's buttons work on? One answer for the list
+    of buttons and for the press (T2726); a request that names no table is not judged."""
+    if widget is None or table_id is None or str(table_id).strip() == '':
+        return True
+    from .widget_context import reads_table
+    return reads_table(widget, table_id)
+
+
 def _require_widgets_record(widget, context):
     """T2717: a record a page button is pressed for is a record of a table its widget shows."""
     if not isinstance(context, dict) or context.get('rowId') is None:
         return
-    tid = context.get('tableId')
-    if tid is None or str(tid).strip() == '' or widget is None:
-        return
-    from .widget_context import reads_table
-    if not reads_table(widget, tid):
+    if not _shows_table(widget, context.get('tableId')):
         raise HTTPException(status_code=403, detail='This button does not work on that table')
 
 
@@ -799,7 +804,7 @@ def _public_button(b: dict) -> dict:
 
 
 @router.get('/api/actions/buttons')
-def list_record_buttons(pageId: str, widgetId: str, draft: bool = False, ctx=Depends(require_auth)):
+def list_record_buttons(pageId: str, widgetId: str, draft: bool = False, ctx=Depends(require_auth), tableId: str = ''):
     """List the record-detail buttons for a widget, filtered to the caller's
     role. Used by the record body / drawer to know which buttons to show.
 
@@ -810,14 +815,20 @@ def list_record_buttons(pageId: str, widgetId: str, draft: bool = False, ctx=Dep
     while POST /api/actions/run already honoured the same flag, so the button
     the designer could not see was one the server was willing to run.
     interface_namespace gates draft on can_design, so a non-designer asking for
-    draft still gets live."""
+    draft still gets live.
+
+    T2726: `tableId` is the table of the open record. A linked record of another table opens
+    with the ids of the widget it was reached from; its buttons do not work there, so they
+    are not listed."""
     if not pageId or not widgetId:
         raise HTTPException(status_code=400, detail='pageId and widgetId are required')
     from .permissions import is_widget_accessible   # T2455 (R2-40): a widget the role cannot open lists no buttons
     page_cfg = _load_page(pageId, ctx.get('tenant_id'),
                           namespace=interface_namespace(ctx, bool(draft)))
+    from .permissions_common import _find_widget
     out = []
-    for b in (_collect_record_buttons(page_cfg, widgetId) if is_widget_accessible(ctx, pageId, str(widgetId)) else []):
+    listed = is_widget_accessible(ctx, pageId, str(widgetId)) and _shows_table(_find_widget(page_cfg, widgetId), tableId)
+    for b in (_collect_record_buttons(page_cfg, widgetId) if listed else []):
         if isinstance(b, dict) and b.get('visibility') != 'hidden' and b.get('hidden') is not True and _role_allowed(b, ctx):
             out.append(_public_button(b))
     return JSONResponse({'buttons': out})

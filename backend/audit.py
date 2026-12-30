@@ -391,14 +391,25 @@ def write_source(current):
     return "token" if pat and not get_provenance() else "panel"
 
 
+def _secret_fields(cur, table_id):
+    """[(id, name)] of the password fields of a table."""
+    if table_id is None:
+        return []
+    cur.execute(
+        "SELECT f.id, f.name FROM django_content_type c JOIN database_field f ON f.content_type_id = c.id "
+        "WHERE c.model = ANY(%s) AND f.table_id = %s", (list(SECRET_MODELS), int(table_id)))
+    return cur.fetchall()
+
+
 def secret_cols_of(cur, table_id):
     """'field_<id>' of the password columns of a table (T2719)."""
-    if table_id is None:
-        return set()
-    cur.execute(
-        "SELECT f.id FROM django_content_type c JOIN database_field f ON f.content_type_id = c.id "
-        "WHERE c.model = ANY(%s) AND f.table_id = %s", (list(SECRET_MODELS), int(table_id)))
-    return {f"field_{r[0]}" for r in cur.fetchall()}
+    return {f"field_{r[0]}" for r in _secret_fields(cur, table_id)}
+
+
+def secret_field_keys(cur, table_id):
+    """The same fields under both names a history snapshot may use: 'field_<id>' and,
+    in one from before T85, the title (T2726)."""
+    return {k for fid, name in _secret_fields(cur, table_id) for k in (f"field_{fid}", name)}
 
 
 def mask_secrets(changes, cols):

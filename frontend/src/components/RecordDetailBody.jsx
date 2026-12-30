@@ -209,11 +209,11 @@ export default function RecordDetailBody({
   useEffect(() => {
     if (!pageId || !widgetId) { setRecordButtons([]); return; }
     let alive = true;
-    apiGet(withDraft('/api/actions/buttons?pageId=' + encodeURIComponent(pageId) + '&widgetId=' + encodeURIComponent(widgetId)))
+    apiGet(withDraft('/api/actions/buttons?pageId=' + encodeURIComponent(pageId) + '&widgetId=' + encodeURIComponent(widgetId) + '&tableId=' + encodeURIComponent(tableId ?? '')))
       .then(d => { if (alive) setRecordButtons(Array.isArray(d?.buttons) ? d.buttons : []); })
       .catch(() => { if (alive) setRecordButtons([]); });
     return () => { alive = false; };
-  }, [pageId, widgetId]);
+  }, [pageId, widgetId, tableId]);
 
   // T248: "open at section" deep-link. Once per mount, after the record has
   // rendered: expand the target (idempotent) and scroll it to the top. Fail-open

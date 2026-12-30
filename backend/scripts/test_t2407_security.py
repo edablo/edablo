@@ -88,6 +88,14 @@ ok("field_<id> snapshot posted WITHOUT user_field_names", by_name is False)
 p, by_name = reinsert_payload({"id": 4, "Name": "a"})
 ok("title-keyed snapshot keeps user_field_names", by_name is True and p == {"Name": "a"})
 
+# T2726: a password's mask (or an old hash) in the history is not its value
+p, by_name = reinsert_payload({"id": 4, "field_11": "a", "field_13": "\u2022" * 8}, {"field_13", "Code"})
+ok("the mask of a password is not written back", p == {"field_11": "a"} and by_name is False)
+p, by_name = reinsert_payload({"id": 4, "Name": "a", "Code": "pbkdf2$x"}, {"field_13", "Code"})
+ok("nor an old hash under the field's title", p == {"Name": "a"} and by_name is True)
+p, _n = reinsert_payload({"field_11": "\u2022" * 8}, {"field_13", "Code"})
+ok("eight bullets in a text field are its text", p == {"field_11": "\u2022" * 8})
+
 print("last owner with several roles")
 from backend.tenant_users import has_owner_role as _is_owner   # noqa: E402
 ok("owner as last of two roles", _is_owner({"role": "owner", "roles": ["biuro", "owner"]}))

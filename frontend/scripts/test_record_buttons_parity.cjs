@@ -53,7 +53,7 @@ check('the fetch carries no mode gate',
 check('it still bails without a page/widget to ask about',
   /if\s*\(\s*!pageId\s*\|\|\s*!widgetId\s*\)/.test(eff), eff.split('\n')[1]);
 check('the dependency array is exactly what the effect reads',
-  deps.join(',') === 'pageId,widgetId', deps);
+  deps.join(',') === 'pageId,widgetId,tableId', deps);
 
 // --- the render -------------------------------------------------------------
 check('the strip renders on the button list alone, with no mode gate',
@@ -96,6 +96,10 @@ const drawer = fs.readFileSync(
 check('the drawer (same endpoint, second reader) asks the same way',
   /apiGet\(withDraft\(`\/api\/actions\/buttons/.test(drawer)
   && /import \{ withDraft \} from '\.\.\/state\/interfaceView';/.test(drawer));
+
+// T2726: a linked record of another table must not show buttons the server refuses there
+check('both readers name the table of the open record',
+  /'&tableId=' \+ encodeURIComponent\(tableId/.test(src) && /&tableId=\$\{encodeURIComponent\(tableId/.test(drawer));
 
 console.log(failed ? `\n${failed} check(s) failed` : '\nall checks passed');
 process.exit(failed ? 1 : 0);

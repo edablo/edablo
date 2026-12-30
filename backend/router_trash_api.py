@@ -21,7 +21,7 @@ from .deps import get_current_user
 from .tenant_context import require_table_in_tenant, require_table_for_restore
 from . import deleted_rows as _dr   # T2629
 from . import sql_ident as _sid
-from .audit import log_changes_bulk
+from .audit import log_changes_bulk, secret_field_keys
 from .permissions import effective_roles as _perm_effective_roles   # T1102
 from .router_baserow import _pg
 from .baserow_admin import _br_j
@@ -44,13 +44,16 @@ def _int_or_400(raw, key):
     return v
 
 
-def reinsert_payload(snapshot):
+def reinsert_payload(snapshot, secret=()):
     """(payload, user_field_names) for a delete snapshot from panel.audit_log.
     Since T85 the snapshot is keyed field_<id>, which Baserow accepts only WITHOUT
     ?user_field_names=true (with it, every key was an unknown name -> an empty
-    row). Older snapshots are keyed by field title and keep the old form."""
+    row). Older snapshots are keyed by field title and keep the old form.
+    `secret` = the password columns, under both names: the history holds a mask (T2719) or,
+    before that, a hash, and writing either sets it AS the password -- so the field stays
+    empty (T2726)."""
     payload = {k: v for k, v in (snapshot or {}).items()
-               if str(k).lower() not in ("id", "order", "trashed")}
+               if str(k).lower() not in ("id", "order", "trashed") and k not in secret}
     by_id = bool(payload) and all(_FIELD_KEY.match(str(k)) for k in payload)
     return payload, not by_id
 
@@ -70,11 +73,12 @@ def _reinsert(current, table_id, row_id):
             "WHERE tenant_id=%s AND action='delete' AND table_id=%s AND row_id=%s "
             "ORDER BY ts DESC LIMIT 1", (str(current["tenant_id"]), table_id, row_id))
         arow = cur.fetchone()
+        secret = secret_field_keys(cur, table_id)
     finally:
         conn.close()
     if not (arow and arow[0] and isinstance(arow[0], dict)):
         raise HTTPException(404, "Row not in Baserow trash or audit log - cannot restore")
-    payload, by_name = reinsert_payload(arow[0].get("row", {}) or {})
+    payload, by_name = reinsert_payload(arow[0].get("row", {}) or {}, secret)
     qs = "?user_field_names=true" if by_name else ""
     new = _br_j(f"/api/database/rows/table/{table_id}/{qs}", method="POST", body=payload,
                 raise_400_as_422=True)
