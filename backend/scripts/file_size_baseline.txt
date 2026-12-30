@@ -24,7 +24,7 @@
 1223 backend/router_stat.py
 951 frontend/src/components/FilterControl/utils.js
 1212 frontend/src/components/RecordLayoutDesigner.jsx
-1237 frontend/src/components/TableGrid.jsx
+1235 frontend/src/components/TableGrid.jsx
 919 frontend/src/components/automations/AutomationEditor.jsx
 916 frontend/src/hooks/usePageEditor.js
 1266 frontend/src/hooks/useTableData.jsx

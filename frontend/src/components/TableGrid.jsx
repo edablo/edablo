@@ -85,7 +85,7 @@ import SelectionBar from './table/SelectionBar';   // T2034
 import { selectionButtons as selectionButtonsOf } from './table/SelectionActions';
 import useSelectionBarOverhead from './table/useSelectionBarOverhead';   // T2034
 import useRenderItems from '../hooks/useRenderItems';   // T1385
-import useExcelImportSchema from '../hooks/useExcelImportSchema'; import { quietHover } from './table/scrollQuiet';   // T1385, T2239
+import useExcelImportSchema from '../hooks/useExcelImportSchema'; import { useGridHover } from './table/gridHover';   // T1385, T2722
 
 export default function TableGrid({
   viewNav = null, viewScopeId = null,   // T1255: active view id -- with actionWidgetId it names ONE representation
@@ -221,13 +221,12 @@ export default function TableGrid({
   } = useHeaderUiState();
   const [errorCell,     setErrorCell]     = useState(null); // { rowId, colId }
   const [expandCell,    setExpandCell]    = useState(null); // { rowId, colId, value, editorType, rect, canEdit, fieldTitle }
-  const [hoveredExpandCell, setHoveredExpandCell] = useState(null); // { rowId, colId }
+  const gridHover = useGridHover();   // T2722: hover renders rows, not the grid
   const [fieldTypes, setFieldTypes] = useState({});
   const [fieldOptions, setFieldOptions] = useState({});
   const [richTextCols, setRichTextCols] = useState(new Set());
   const fieldTitlesRef = useRef({});
   const [attachmentModal, setAttachmentModal] = useState(null); // {rowId,colId,fieldTitle,files,readOnly}
-  const [hoveredCellKey, setHoveredCellKey] = useState(null);   // 'ri:ci'
   const [rtPreview,       setRtPreview]       = useState(null); // string | null — read-only rich text preview modal
   // ── Row operations state ──
   const [selectedRows,      setSelectedRows]      = useState(() => new Set());
@@ -235,7 +234,6 @@ export default function TableGrid({
   const [rowMenuAnchor,     setRowMenuAnchor]     = useState(null);
   const [confirmDeleteState, setConfirmDeleteState] = useState(null); // {ids:[], type:'single'|'bulk'}
   const [duplicateFieldPrompt, setDuplicateFieldPrompt] = useState(null); // {fieldId, fieldName} | null
-  const [hoveredRowId,      setHoveredRowId]      = useState(null);
   const lastCheckedIdxRef = useRef(null); // bulk shift-click range select anchor
   const [bulkEditOpen, setBulkEditOpen] = useState(false); // T827: bulk "Edit cells" modal
   const [publicLinkRowId, setPublicLinkRowId] = useState(null); // T831: "Public link…" modal (one row)
@@ -1091,14 +1089,14 @@ export default function TableGrid({
     effectiveCols, colHidden, canSelect, allowCopy, allowDelete, allowBulkEdit, allowPublicLink,
     publicLinkActiveRowId: publicLinkRowId, allowEnlarge, onUnlink: onUnlinkRow, handleEnlargeRow,
     lastCheckedIdxRef, allowFillHandle, gridLinesH, gridLinesV, allowAdd, activeGrouping, colsReady,
-    colorRules, schemaMapRef, rowPx, freshDupIdSet, freshDups, movedIds, pendingFilterRowId, hoveredRowId,
-    setHoveredRowId, selectedRows, setSelectedRows, rowMenuOpenId, setRowMenuOpenId, setRowMenuAnchor,
-    onToggleGroup: toggleGroupCollapsed, getGroupDisplayValue, setHoveredCellKey, hoveredCellKey,
+    colorRules, schemaMapRef, rowPx, freshDupIdSet, freshDups, movedIds, pendingFilterRowId, gridHover,
+    selectedRows, setSelectedRows, rowMenuOpenId, setRowMenuOpenId, setRowMenuAnchor,
+    onToggleGroup: toggleGroupCollapsed, getGroupDisplayValue,
     setSelAnchor, setSelFocus, setSelDragging, selAnchor, selFocus, selBounds, fillBounds, fillDragging,
     setFillDragging, setFillFocusSt, redCells, rowOrderMap, colOrderMap, isLocked, fieldType, editingCell,
     setEditingCell, commitCell, brRows, setBrRows, brSourceId, dataKeyRef, patchCell, onPatch,
-    linkedFieldsRef, widgetColConfig, widgetColConfigRef, setErrorCell, errorCell, setHoveredExpandCell: quietHover(setHoveredExpandCell),   // T2239
-    hoveredExpandCell, setAttachmentModal, setRtPreview, setExpandCell, durationFmtRef, colForceTzRef,
+    linkedFieldsRef, widgetColConfig, widgetColConfigRef, setErrorCell, errorCell,
+    setAttachmentModal, setRtPreview, setExpandCell, durationFmtRef, colForceTzRef,
     multiSelectSaves, richTextCols, statusColors, getOptions, getCollaboratorOptions, getLinkText,
     getLabel, colAlign, fieldTitlesRef, handleAddRow,
     groupStatsRow: activeGrouping && groupTree ? {

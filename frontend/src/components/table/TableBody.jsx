@@ -6,7 +6,7 @@ import { CheckSquare, Square, ChevronRight, Inbox, Plus, GripVertical } from 'lu
 import { isTouchUI } from '../../utils/touchUI';   // T711
 import { longPressProps } from '../../utils/longPress';   // T711
 import { useVirtualizer } from '@tanstack/react-virtual';
-import { scrollingNow } from './scrollQuiet';
+import { scrollingNow } from './scrollQuiet'; import { HoverRow } from './gridHover';   // T2722
 import { pickRowScroller, findShellScroller } from '../../hooks/useShellStickyHeader';   // T1129 S2, T1204, T1627, T2039
 import { TableTProvider } from './tableI18n';   // T1207: one useTranslation for the whole grid
 import { useTranslation } from 'react-i18next';
@@ -153,8 +153,7 @@ export default function TableBody() {
     freshDups,
     movedIds,
     pendingFilterRowId,
-    hoveredRowId,
-    setHoveredRowId,
+    gridHover,   // T2722: what the mouse is over; each row reads its own part
     selectedRows,
     setSelectedRows,
     rowMenuOpenId,
@@ -162,8 +161,6 @@ export default function TableBody() {
     setRowMenuAnchor,
     onToggleGroup,
     getGroupDisplayValue,
-    setHoveredCellKey,
-    hoveredCellKey,
     setSelAnchor,
     setSelFocus,
     setSelDragging,
@@ -193,8 +190,6 @@ export default function TableBody() {
     widgetColConfigRef,
     setErrorCell,
     errorCell,
-    setHoveredExpandCell,
-    hoveredExpandCell,
     setAttachmentModal,
     setRtPreview,
     setExpandCell,
@@ -515,7 +510,7 @@ export default function TableBody() {
     );
   };
 
-  const renderDataRow = (item, i) => {
+  const renderDataRow = (item, i, hover) => {
     const { row } = item;
     const _rawRow = row.original;
     // T276: rules first, then colorRules.<channel>Field (single-select
@@ -557,7 +552,7 @@ export default function TableBody() {
     // T711: on touch there is no hover, so the lead-cell glyph (select box /
     // open-record arrow) is shown for every row; the tap already worked, the
     // cue did not exist.
-    const _isRowHovered = hoveredRowId === _rowId || _touchUI;
+    const _isRowHovered = hover.isHovered || _touchUI;
     const _isRowSelected = selectedRows.has(_rowId);
     // Lead column label: optimistic rows show nothing (tmp ID is meaningless to the user)
     const _leadLabel = (!showLeadCol || _rawRow._optimistic) ? '' : item.tree ? treeLeadLabel(item.tree, treeCtl?.lead) : (leadColMode === 'rowid' ? (_rowId != null ? String(_rowId) : '') : (rowIndexMap[_rowId] ?? ''));
@@ -613,7 +608,7 @@ export default function TableBody() {
       const _ci = allowFillHandle ? (colOrderMap.get(colId) ?? -1) : -1;
       const _inSel  = allowFillHandle && selBounds  && _ri >= 0 && _ci >= 0 && _ri >= selBounds.r1  && _ri <= selBounds.r2  && _ci >= selBounds.c1  && _ci <= selBounds.c2;
       const _inFill = allowFillHandle && fillBounds && _ri >= 0 && _ci >= 0 && _ri >= fillBounds.r1 && _ri <= fillBounds.r2 && _ci >= fillBounds.c1 && _ci <= fillBounds.c2;
-      const _isHoveredCell = allowFillHandle && !_selIsRange && !fillDragging && hoveredCellKey === String(_ri) + ':' + String(_ci);
+      const _isHoveredCell = allowFillHandle && !_selIsRange && !fillDragging && hover.cellKey === String(_ri) + ':' + String(_ci);
       // T204: computed here (before the Checkbox/LinkedRecord/Rating early
       // returns below) so all editable cell types can render the fill-handle
       // corner via the shared FillHandleCorner helper, not just plain cells
@@ -667,7 +662,7 @@ export default function TableBody() {
           isEditing={isEditing} isOverlay={isOverlay} rowId={rowId}
           canEdit={canEdit} isCellError={isCellError} cellErrorMsg={cellErrorMsg} _isFillCorner={_isFillCorner}
           _cellHL={_cellHL} _cellDA={_cellDA} _ri={_ri} _ci={_ci}
-          setHoveredExpandCell={setHoveredExpandCell} hoveredExpandCell={hoveredExpandCell}
+          setHoveredExpandCell={gridHover.setExpandCell} hoveredExpandCell={hover.expandCell}
           setAttachmentModal={setAttachmentModal} setEditingCell={setEditingCell} editingCell={editingCell}
           setRtPreview={setRtPreview} setExpandCell={setExpandCell} setBrRows={setBrRows}
           setSelAnchor={setSelAnchor} setSelFocus={setSelFocus} setFillDragging={setFillDragging} setFillFocusSt={setFillFocusSt}
@@ -688,15 +683,15 @@ export default function TableBody() {
     // T711: the row menu opens from a right click AND from a touch long-press.
     const _rowMenuHandler = (allowCopy || allowDelete || allowBulkEdit || allowPublicLink || onUnlink) ? (e => { e.preventDefault(); e.stopPropagation(); const cx=e.clientX,cy=e.clientY; setRowMenuAnchor({getBoundingClientRect:()=>({width:0,height:0,x:cx,y:cy,top:cy,right:cx,bottom:cy,left:cx})}); setRowMenuOpenId(prev => prev === _rowId ? null : _rowId); }) : undefined;
     return (
-  <tr key={row.id} style={_trStyle} data-row-id={_rowId} data-index={i} data-tree-depth={item.tree ? item.tree.level : undefined} data-tree-path={_isPath ? '1' : undefined}
+  <tr style={_trStyle} data-row-id={_rowId} data-index={i} data-tree-depth={item.tree ? item.tree.level : undefined} data-tree-path={_isPath ? '1' : undefined}
     {...(_isFreshDup ? {'data-fresh-dup': 'true'} : {})}
     {...(manualDrag ? {
       onDragOver: (e) => { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; const r = e.currentTarget.getBoundingClientRect(); const before = (e.clientY - r.top) < r.height / 2; setDropMark(mk => (mk && mk.id === _rowId && mk.before === before) ? mk : { id: _rowId, before }); },
       onDrop: (e) => { e.preventDefault(); const r = e.currentTarget.getBoundingClientRect(); const before = (e.clientY - r.top) < r.height / 2; const src = dragIdRef.current ?? e.dataTransfer.getData('text/plain'); dragIdRef.current = null; setDropMark(null); if (src != null && String(src) !== String(_rowId)) manualDrag.onDrop(src, _rowId, before); },
       onDragLeave: () => setDropMark(mk => (mk && mk.id === _rowId ? null : mk)),
     } : {})}
-    onMouseEnter={() => { if (!scrollingNow()) setHoveredRowId(_rowId); }} onMouseMove={hoveredRowId === _rowId ? undefined : () => { if (!scrollingNow()) setHoveredRowId(_rowId); }}   /* T2239: no hover re-render per row passing under a still cursor */
-    onMouseLeave={() => setHoveredRowId(null)}
+    onMouseEnter={() => { if (!scrollingNow()) gridHover.setRow(_rowId); }} onMouseMove={hover.isHovered ? undefined : () => { if (!scrollingNow()) gridHover.setRow(_rowId); }}   /* T2239: no hover re-render per row passing under a still cursor */
+    onMouseLeave={() => gridHover.setRow(null)}
     onContextMenu={_rowMenuHandler}
     {...longPressProps(_rowMenuHandler)}
     className={'hover:bg-accent-bg transition-colors ' + (_isRowSelected ? 'bg-accent-bg/60 ' : rowMenuOpenId === _rowId ? 'bg-accent-bg ' : '') + (!_bgActive && !activeGrouping && i % 2 === 1 ? 'bg-canvas/40' : '')}>
@@ -747,12 +742,9 @@ export default function TableBody() {
             data-canvas-interactive={allowFillHandle ? 'true' : undefined}
             onMouseMove={allowFillHandle ? e => {
               const td = e.target.closest && e.target.closest('td[data-ri]');
-              if (td) setHoveredCellKey(prev => {
-                const k = td.dataset.ri + ':' + td.dataset.ci;
-                return prev === k ? prev : k;
-              });
+              if (td) gridHover.setCellKey(td.dataset.ri + ':' + td.dataset.ci);
             } : undefined}
-            onMouseLeave={allowFillHandle ? () => setHoveredCellKey(null) : undefined}
+            onMouseLeave={allowFillHandle ? () => gridHover.setCellKey(null) : undefined}
             onMouseDown={allowFillHandle ? e => {
               const td = e.target.closest && e.target.closest('td[data-ri]');
               if (e.shiftKey) {
@@ -788,9 +780,10 @@ export default function TableBody() {
             {_virtualRows.map((_vi) => {
               const item = displayItems[_vi.index];
               if (!item) return null;
-              return item.type === 'group'
-                ? renderGroupHeaderRow(item, _vi.index)
-                : renderDataRow(item, _vi.index);
+              if (item.type === 'group') return renderGroupHeaderRow(item, _vi.index);
+              const _id = item.row.original.Id ?? item.row.original.id ?? item.row.id;
+              return <HoverRow key={item.row.id} hover={gridHover} rowId={_id} ri={allowFillHandle ? (rowOrderMap.get(String(_id)) ?? -1) : -1}
+                render={(hover) => renderDataRow(item, _vi.index, hover)} />;
             })}
             {_padBottom > 0 && (
               <tr aria-hidden="true" style={{ height: _padBottom }}><td colSpan={999} style={{ padding: 0, border: 'none' }} /></tr>

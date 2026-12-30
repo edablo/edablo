@@ -30,7 +30,7 @@
 315 frontend/src/components/RecordLayoutModal.jsx::RecordLayoutModal
 685 frontend/src/components/RecoveryTab.jsx::RecoveryTab
 458 frontend/src/components/SectionedCanvas.jsx::SectionedCanvas
-1155 frontend/src/components/TableGrid.jsx::TableGrid
+1146 frontend/src/components/TableGrid.jsx::TableGrid
 348 frontend/src/components/UserAccountsPanel.jsx::UserModal
 472 frontend/src/components/WidgetConfigPanel.jsx::WidgetConfigPanel
 872 frontend/src/components/automations/AutomationEditor.jsx::AutomationEditor
@@ -40,7 +40,7 @@
 312 frontend/src/components/table/BulkEditModal.jsx::BulkEditModal
 390 frontend/src/components/table/EditableCell.jsx::EditableCell
 348 frontend/src/components/table/PublicLinkModal.jsx::PublicLinkModal
-700 frontend/src/components/table/TableBody.jsx::TableBody
+692 frontend/src/components/table/TableBody.jsx::TableBody
 448 frontend/src/components/table/TableGridModals.jsx::TableGridModals
 322 frontend/src/components/widgetConfig/ColumnSettingsPopover.jsx::ColumnSettingsPopover
 352 frontend/src/components/widgetConfig/LinkedWidgetConfig.jsx::LinkedWidgetConfig
