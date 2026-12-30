@@ -37,6 +37,7 @@ on:
       - 'backend/office_convert.py'
       - 'backend/scripts/cad_step_to_glb.py'
       - 'backend/scripts/e2e_selfhosted_previews.py'
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -199,7 +200,7 @@ jobs:
           name: previews-screenshots
           path: ${{ runner.temp }}/shots
           if-no-files-found: ignore
-          retention-days: 7
+          retention-days: 3
 
       - name: Keep the tested images for the next job
         if: steps.v.outputs.publish == 'true'

@@ -28,6 +28,7 @@
 # font set -- no @font-face base64 needed); header/footer .pageNumber/.totalPages/
 # .date placeholders substitute correctly; printBackground paints chip fills.
 
+import html
 import logging
 import os
 
@@ -43,6 +44,7 @@ GOTENBERG_URL = os.getenv("GOTENBERG_URL", "http://127.0.0.1:3200")
 _ROUTE = "/forms/chromium/convert/html"
 _TIMEOUT = 120          # a few-thousand-row table keeps Chromium busy for seconds
 _HEALTH_TIMEOUT = 4
+_CHARSET = '<head><meta charset="utf-8">'       # how every index_html of ours opens
 
 # A4 in INCHES (Gotenberg's unit when the value carries no suffix).
 A4_W, A4_H = 8.27, 11.7
@@ -85,6 +87,16 @@ def html_to_pdf(index_html: str, header_html: str = "", footer_html: str = "",
     """
     if len(index_html) > MAX_HTML_CHARS:                    # T2493 (R2-67)
         raise PrintError('This document is too large to print. Narrow the filter or print one section')
+    # T736: without a title of its own Chromium stamps the SOURCE FILE name into the PDF's
+    # Title -- and Gotenberg names that upload with a UUID, so viewers showed
+    # "412b1618-....html" above a file saved as Nowak_Anna_2026-07-31.pdf. Chrome
+    # displays Title, not the file name, so the two must be set from one value.
+    # T2724: from <title>, not the "metadata" form field: Gotenberg 9 refuses that field on
+    # this route (400), and <title> gives the same Title on 8 and 9. After the charset, which
+    # has to stay within the first 1024 bytes however long the title is.
+    if doc_title:
+        index_html = index_html.replace(
+            _CHARSET, _CHARSET + "<title>" + html.escape(doc_title) + "</title>", 1)
     files = [("files", ("index.html", index_html.encode("utf-8"), "text/html"))]
     if header_html:
         files.append(("files", ("header.html", header_html.encode("utf-8"), "text/html")))
@@ -101,13 +113,6 @@ def html_to_pdf(index_html: str, header_html: str = "", footer_html: str = "",
         "printBackground": "true",       # without this every chip / header fill prints white
         "landscape":       "true" if landscape else "false",
     }
-    # T736: without explicit metadata Chromium stamps the SOURCE FILE name into the
-    # PDF's Title -- and Gotenberg names that upload with a UUID, so viewers showed
-    # "412b1618-….html" above a file saved as Nowak_Anna_2026-07-31.pdf. Chrome
-    # displays Title, not the file name, so the two must be set from one value.
-    if doc_title:
-        import json as _json
-        data["metadata"] = _json.dumps({"Title": doc_title})
 
     try:
         resp = post_form(GOTENBERG_URL, _ROUTE, files, data)

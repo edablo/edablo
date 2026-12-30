@@ -113,6 +113,16 @@ h = safe(pdf_gotenberg.html_to_pdf, '<p>x</p>')
 ok('nor does its answer', 'secret' not in h, h)
 h = safe(pdf_gotenberg.html_to_pdf, 'x' * 60_000_001)
 ok('a document over the ceiling is refused with a sentence', 'too large to print' in h, h[:200])
+# T2724: the title travels in <title>; Gotenberg 9 answers 400 to a "metadata" field
+SENT = []
+pdf_gotenberg.requests = type('Q', (), {'post': staticmethod(lambda *a, **k: SENT.append(k) or type('R', (), {'status_code': 200, 'text': '', 'content': b'%PDF'})())})
+pdf_gotenberg.html_to_pdf('<!DOCTYPE html><html><head><meta charset="utf-8"><style></style></head><body></body></html>', doc_title='Karta & <projekt> \u017c\u00f3\u0142\u0107')
+page = SENT[0]['files'][0][1][1].decode('utf-8')
+ok('the PDF title is the <title> of the page, escaped', '<meta charset="utf-8"><title>Karta &amp; &lt;projekt&gt; \u017c\u00f3\u0142\u0107</title>' in page, page[:200])
+ok('no metadata field is sent', 'metadata' not in SENT[0]['data'], SENT[0]['data'])
+for mod in ('pdf_render.py', 'pdf_record.py'):
+    src = open(os.path.join(os.path.dirname(pdf_gotenberg.__file__), mod), encoding='utf-8').read()
+    ok('%s: every page opens the way the title needs' % mod, src.count('index_html = (') == src.count("index_html = ('<!DOCTYPE html><html>" + pdf_gotenberg._CHARSET) > 0)
 
 # 4. rich text
 san = pdf_sanitize.sanitize_rich_html
