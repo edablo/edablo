@@ -16,12 +16,22 @@ This runner keeps what the loop guaranteed -- EVERY file in its OWN interpreter
   * KNOWN_FAILING quarantine as before (--known name1,name2): a visible warning,
     and a warning to remove the entry when it starts passing.
 
+  * --only / --skip GLOB and --part 1/3 (T2720): a named part of the files. What is left out is
+    counted and printed, and a part that matches nothing is red.
+
 Exit 0 only when every file in the tree passed (or is quarantined and failed).
 """
-import argparse, glob, os, signal, subprocess, sys, time
+import argparse, fnmatch, glob, os, signal, subprocess, sys, time
 from concurrent.futures import ThreadPoolExecutor
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+
+
+# T2720: the longest start first, so that none of them is left running alone at the end. Only the
+# order: a name that is not here, or no longer exists, changes nothing.
+LONGEST = ("test_selfhosted_install.py", "test_demo_site.py", "test_selfhosted_easy_update.py",
+           "test_app_template_apply.py", "test_selfhosted_scripts.py", "test_app_templates.py",
+           "test_deps_lines.py", "test_pool_orphans.py", "test_info_subjects.py")
 
 
 def run_one(path, timeout):
@@ -49,13 +59,23 @@ def main():
     ap.add_argument("--dir", default=HERE)
     ap.add_argument("--expect", type=int, default=None,
                     help="fail unless exactly this many files exist (self-test hook)")
+    ap.add_argument("--only", default="", metavar="GLOB")
+    ap.add_argument("--skip", default="", metavar="GLOB")
+    ap.add_argument("--part", default="1/1", metavar="N/M")
     a = ap.parse_args()
     known = {x for x in a.known.split(",") if x}
-    files = sorted(glob.glob(os.path.join(a.dir, "test_*.py")))
+    every = sorted(glob.glob(os.path.join(a.dir, "test_*.py")))
+    part, parts = (int(x) for x in a.part.split("/"))
+    files = [f for f in every if (not a.only or fnmatch.fnmatch(os.path.basename(f), a.only))
+             and not (a.skip and fnmatch.fnmatch(os.path.basename(f), a.skip))][part - 1::parts]
+    if len(files) != len(every):
+        print("run_backend_tests: %d of %d files here (only=%s skip=%s part=%s)"
+              % (len(files), len(every), a.only or "-", a.skip or "-", a.part))
     found = len(files)
     if found == 0 or (a.expect is not None and found != a.expect):
         print("::error::run_backend_tests: found %d test files (expected %s)" % (found, a.expect or ">0"))
         return 1
+    files.sort(key=lambda f: os.path.basename(f) not in LONGEST)
     t0 = time.time()
     results, rc = {}, 0
     with ThreadPoolExecutor(max_workers=max(1, a.j)) as ex:
