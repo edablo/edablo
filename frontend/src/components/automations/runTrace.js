@@ -12,19 +12,21 @@
 //   AutomationNodeHistory { id, status, node, parent_node_id, node_label, ... }
 //     - `node`           = the AutomationNode id (the SAME id the editor keys cards on)
 //     - `parent_node_id` = the node this one ran after (-> a traversed edge)
-//   StatusF41Enum = success | error | disabled | started
+//   StatusF41Enum = success | error | disabled | started | retried (Baserow 3: this try
+//   failed and another one followed)
 import { runStatusColor } from './AutomationRow';
 
 // Canonical status bucket + severity rank. A node can appear more than once in a run
 // (router iterations / loops); we keep the MOST important status so nothing hides a
 // problem: an error anywhere wins (the failure must stay visible), a step we only ever
 // saw "started" outranks a past "success" (it may not have finished), and "disabled"
-// (intentionally skipped) is the faintest.
-const RANK = { error: 3, started: 2, success: 1, disabled: 0 };
+// (intentionally skipped) is the faintest. "retried" gives way to how the later try ended.
+const RANK = { error: 3, started: 2, success: 1, retried: 0.5, disabled: 0 };
 
 export function normTraceStatus(status) {
   const s = String(status == null ? '' : status).toLowerCase();
   if (s.includes('error') || s.includes('fail')) return 'error';
+  if (s.includes('retr')) return 'retried';
   if (s.includes('start')) return 'started';
   if (s.includes('disab')) return 'disabled';
   if (s.includes('success') || s.includes('finish') || s.includes('ok')) return 'success';
@@ -58,7 +60,14 @@ export function runToNodeStatus(run) {
 // panel and the list row never disagree on a colour; started + disabled are trace-only.
 export function traceStatusColor(status) {
   const s = String(status == null ? '' : status).toLowerCase();
+  if (s.includes('retr')) return 'var(--warn)';
   if (s.includes('start')) return '#2563eb';
   if (s.includes('disab')) return 'var(--fg-faint)';
   return runStatusColor(status);
 }
+
+// T2733 — the run with the highest id, and whether it has its result yet: a run is in the
+// history from its first step on, long before the last try of a step that is tried again.
+export const newestRun = (runs) => (Array.isArray(runs) ? runs : [])
+  .reduce((m, r) => ((Number(r?.id) || 0) > (Number(m?.id) || 0) ? r : m), null);
+export const runFinished = (run) => !!run && (!!run.completed_on || normTraceStatus(run.status) !== 'started');

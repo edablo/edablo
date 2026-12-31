@@ -35,9 +35,9 @@ const runStatusColorSrc = block(arLines, 'export function runStatusColor', '}').
 const rtCode = fs.readFileSync(path.join(SRC, 'components/automations/runTrace.js'), 'utf8')
   .split(NL).filter(l => !l.trim().startsWith('import ')).join(NL)
   .replace(/export /g, '');
-const { runToNodeStatus, normTraceStatus, traceStatusColor } =
+const { runToNodeStatus, normTraceStatus, traceStatusColor, newestRun, runFinished } =
   new Function(runStatusColorSrc + NL + rtCode + NL +
-    '; return { runToNodeStatus, normTraceStatus, traceStatusColor };')();
+    '; return { runToNodeStatus, normTraceStatus, traceStatusColor, newestRun, runFinished };')();
 
 let pass = 0, fail = 0;
 const J = x => JSON.stringify(x);
@@ -70,6 +70,15 @@ eq('disabled lowest', runToNodeStatus({ node_histories: [
   { node: 7, status: 'disabled' }, { node: 7, status: 'success' },
 ] }).byNode, { '7': 'success' });
 
+// T2733: a step that Baserow tried again. The later try says how it ended.
+eq('retried, then ok', runToNodeStatus({ node_histories: [
+  { node: 7, status: 'retried' }, { node: 7, status: 'success' },
+] }).byNode, { '7': 'success' });
+eq('retried, then failed', runToNodeStatus({ node_histories: [
+  { node: 7, status: 'retried' }, { node: 7, status: 'error' },
+] }).byNode, { '7': 'error' });
+eq('retried, not over yet', runToNodeStatus({ node_histories: [{ node: 7, status: 'retried' }] }).byNode, { '7': 'retried' });
+
 // a small realistic graph: trigger -> action (ok) -> action (failed).
 eq('multi-node map', runToNodeStatus({ node_histories: [
   { node: 1, status: 'success' },
@@ -87,11 +96,20 @@ eq('norm success', normTraceStatus('success'), 'success');
 eq('norm error/fail', normTraceStatus('FAILED'), 'error');
 eq('norm started', normTraceStatus('started'), 'started');
 eq('norm disabled', normTraceStatus('disabled'), 'disabled');
+eq('norm retried', normTraceStatus('retried'), 'retried');
+eq('colour retried', traceStatusColor('retried'), 'var(--warn)');
 eq('norm unknown passthrough', normTraceStatus('weird'), 'weird');
 eq('colour success green', traceStatusColor('success'), '#15803d');
 eq('colour error red', traceStatusColor('error'), '#dc2626');
 eq('colour started blue', traceStatusColor('started'), '#2563eb');
 eq('colour disabled faint', traceStatusColor('disabled'), 'var(--fg-faint)');
+
+// T2733: the editor follows a run to its result, not to its first appearance
+eq('newest run', newestRun([{ id: 7 }, { id: '9' }, { id: 8 }]).id, '9');
+eq('newest of none', newestRun(null), null);
+eq('still going', runFinished({ id: 9, status: 'started', completed_on: null }), false);
+eq('ended with an error', runFinished({ id: 9, status: 'error', completed_on: '2026-12-31T10:48:43Z' }), true);
+eq('no run', runFinished(null), false);
 
 console.log(NL + (fail === 0 ? 'ALL PASS (' + pass + ')' : fail + ' FAILED, ' + pass + ' passed'));
 process.exit(fail === 0 ? 0 : 1);

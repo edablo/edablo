@@ -10,15 +10,18 @@
 import { useEffect, useRef, useState } from 'react';
 import { Loader2, Play } from 'lucide-react';
 import { apiPost, apiPatch } from '../../api/client';
+import { newestRun, runFinished } from './runTrace';
 
 const START_WAIT_MS = 60000;   // how long to look for a run that was started at once
-const newestId = (runs) => (Array.isArray(runs) ? runs : []).reduce((m, r) => Math.max(m, Number(r?.id) || 0), 0);
+const RESULT_WAIT_MS = 120000; // how long to follow it once it is there: tries take time (T2733)
+const newestId = (runs) => Number(newestRun(runs)?.id) || 0;
 
 export default function TestRun({ workflowId, onDemand, runs, loadRuns, onRun, busy, setMsg }) {
   const [until, setUntil] = useState(null);            // ISO string while waiting
   const [started, setStarted] = useState(false);
   const [now, setNow] = useState(Date.now());          // 1s heartbeat for the countdown
   const lastRunId = useRef(0);
+  const ours = useRef(0);                              // the run that this press started
   const waiting = !!until && new Date(until).getTime() > now;
 
   useEffect(() => {
@@ -30,12 +33,16 @@ export default function TestRun({ workflowId, onDemand, runs, loadRuns, onRun, b
   useEffect(() => {
     if (!waiting) return undefined;
     const t = setInterval(async () => {
-      const newest = newestId(await loadRuns());
-      if (newest > lastRunId.current) {
-        lastRunId.current = newest;
-        onRun(String(newest));
-        if (started) setUntil(null);
+      const run = newestRun(await loadRuns());
+      const seen = Number(run?.id) || 0;
+      if (seen > lastRunId.current) {
+        lastRunId.current = seen;
+        ours.current = seen;
+        onRun(String(seen));
+        if (started) setUntil(new Date(Date.now() + RESULT_WAIT_MS).toISOString());
       }
+      // T2733: a run is listed while it still goes; stop only at its result
+      if (started && ours.current && seen >= ours.current && runFinished(run)) setUntil(null);
     }, 3000);
     return () => clearInterval(t);
   }, [waiting, started, loadRuns, onRun]);
@@ -45,6 +52,7 @@ export default function TestRun({ workflowId, onDemand, runs, loadRuns, onRun, b
     setMsg(null);
     try {
       lastRunId.current = newestId(runs);
+      ours.current = 0;
       const r = await apiPost(`/api/automations/${workflowId}/test`, {});
       setNow(Date.now());
       setStarted(!!r?.started);
