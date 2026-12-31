@@ -208,6 +208,19 @@ try:
     check("_code_of: an unrelated 409 stays internal",
           RC._code_of(HTTPException(status_code=409, detail="conflict")) == "internal")
 
+    # T2743: a key that is right, on an account without credit
+    import httpx                                # noqa: E402
+    def refused(status, text):
+        cls = AC.anthropic.BadRequestError if status == 400 else AC.anthropic.APIStatusError
+        r = httpx.Response(status, request=httpx.Request("POST", "https://api.anthropic.com/v1/messages"))
+        return AC._map_error(cls(text, response=r, body=None), "AI", 1)
+    for status, text in ((400, "Your credit balance is too low to access the Anthropic API."), (402, "billing")):
+        e = refused(status, text)
+        check("no credit (%d) -> says so, 501 = the administrator's to fix" % status,
+              e.status_code == 501 and "no credit left" in e.detail, (e.status_code, e.detail))
+    e = refused(400, "messages: at least one message is required")
+    check("any other 400 is not about credit", e.status_code == 502 and "credit" not in e.detail, e.detail)
+
     # ── 4. the key never leaves as text ──────────────────────────────────────
     print("[4] redaction")
     env("ANTHROPIC_API_KEY", FAKE_KEY)

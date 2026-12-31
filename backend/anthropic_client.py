@@ -99,6 +99,13 @@ def _model_refused(exc):
     return isinstance(exc, anthropic.BadRequestError) and "data retention" in str(exc).lower()
 
 
+def _no_credit(exc):
+    """T2743: a key whose account has no credit -- the usual state of a key made a minute ago.
+    402 billing_error, or a 400 whose text names the credit balance."""
+    return _status_of(exc) == 402 or (isinstance(exc, anthropic.BadRequestError)
+                                      and "credit balance" in str(exc).lower())
+
+
 def _serving_model(model):
     """`model`, or its predecessor while this account is known not to have it."""
     if _unavailable.get(model, 0) > time.monotonic():
@@ -212,7 +219,7 @@ def _map_error(exc, service, attempts):
     The split the ticket asks for is retryable vs not, because that is the only
     distinction a USER can act on:
       503  the service is busy or down -- try again shortly (429, 5xx, timeout)
-      501  the key is missing or rejected, or the account lacks the model -- an operator has to fix it
+      501  the key is missing or rejected, or the account lacks the model or credit -- an operator has to fix it
       502  we sent something the API refused (4xx) -- a bug on our side
     The upstream status stays in the detail for the journal and for us; the
     sentence in front of it is for the person reading a toast."""
@@ -222,6 +229,11 @@ def _map_error(exc, service, attempts):
         return HTTPException(
             status_code=501,
             detail=service + " is not configured correctly (the API key was rejected).")
+    if _no_credit(exc):
+        return HTTPException(
+            status_code=501,
+            detail=service + " cannot answer: the Anthropic account of this API key has no credit left. "
+                             "The administrator adds credit in the Anthropic console.")
     if _model_refused(exc):
         return HTTPException(
             status_code=501,

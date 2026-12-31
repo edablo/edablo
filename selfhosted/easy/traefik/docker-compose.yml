@@ -24,7 +24,7 @@
 #       EDABLO_VERSION     a fixed version (1.0.0) instead of the newest release
 #       BASEROW_WORKERS    3 on a server with 8 GB of memory or more (default 2)
 #       COMPOSE_PROFILES   office, cad, mcp: optional services (see the full package)
-#       ANTHROPIC_API_KEY, EDABLO_SMTP_*, N8N_WEBHOOK_HOSTS, N8N_WEBHOOK_SECRET
+#       ANTHROPIC_API_KEY, AI_MONTHLY_LIMIT_USD, EDABLO_SMTP_*, N8N_WEBHOOK_HOSTS, N8N_WEBHOOK_SECRET
 #                          AI, e-mail and n8n (see the full package)
 #
 # The full package with every setting, backup and restore scripts and the terminal way is
@@ -76,6 +76,7 @@ x-panel: &panel
     EDABLO_MCP_TOKEN: ""
     EDABLO_MCP_SECRET: ""
     ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+    AI_MONTHLY_LIMIT_USD: ${AI_MONTHLY_LIMIT_USD:-}
     N8N_WEBHOOK_HOSTS: ${N8N_WEBHOOK_HOSTS:-}
     N8N_WEBHOOK_SECRET: ${N8N_WEBHOOK_SECRET:-}
     EDABLO_SMTP_HOST: ${EDABLO_SMTP_HOST:-}

@@ -157,7 +157,7 @@ PANEL_ENV = {
     "environment.EDABLO_SECRETS_DIR": "secrets come from files, not from .env",
     "environment.FILE_TOKEN_KEY": "read from its file by the image",
     "environment.BASEROW_ADMIN_EMAIL": "was in .env",
-    "environment.ANTHROPIC_API_KEY": "was in .env",
+    "environment.ANTHROPIC_API_KEY": "was in .env", "environment.AI_MONTHLY_LIMIT_USD": "was in .env",
     "environment.N8N_WEBHOOK_HOSTS": "was in .env", "environment.N8N_WEBHOOK_SECRET": "was in .env",
     "environment.EDABLO_SMTP_HOST": "was in .env", "environment.EDABLO_SMTP_PORT": "was in .env",
     "environment.EDABLO_SMTP_SECURITY": "was in .env", "environment.EDABLO_SMTP_USER": "was in .env",

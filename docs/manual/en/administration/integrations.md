@@ -20,7 +20,9 @@ Open **Workspace → Integrations**. Only the owner can use it. It cannot be giv
 3. Run `sudo docker compose up -d`.
 4. Open **Workspace → Integrations** and press **Test**.
 
-Keys stay in `.env`. The screen never shows them and you cannot type them there. The file `.env.example` describes every setting.
+**Installed from one file, in the control panel of your provider?** Then there is no `.env`. Add the setting there as a variable of the project `edablo` and start the project again: [Your own server](../own-server.md).
+
+Keys stay in `.env` or in those variables. The screen never shows them and you cannot type them there. The file `.env.example` describes every setting.
 
 | Service | Cost | Without it |
 |---|---|---|
@@ -68,6 +70,8 @@ GOOGLE_MAP_TILES_API_KEY=your-key
 The browser never sees the key: the server fetches the pictures. Set a daily quota for the API in the console to limit the cost.
 
 Without a key, or while the service refuses it, the **Satellite** switch is hidden. A map saved with satellite opens as a normal map.
+
+**Daily limit.** All workspaces of a server share 60,000 Esri pictures a day, so that the free monthly allowance lasts. One workspace gets at most 5,000 a day, with Esri and with Google. When a limit is reached, maps and printed routes show the street map until midnight, and the log of the panel says which limit it was.
 
 ## Address search
 
@@ -174,7 +178,7 @@ ANTHROPIC_API_KEY=your-key
 AI_MONTHLY_LIMIT_USD=50
 ```
 
-A new installation starts with a limit of 50 USD; empty or `0` means no limit. It stops AI when the estimated cost of the month reaches it. What people may do with AI is set in [Workspace → AI](ai.md).
+`.env` of a new installation starts with a limit of 50 USD. An installation from one file has no limit until you add the variable. Empty or `0` means no limit. The limit stops AI when the estimated cost of the month reaches it. What people may do with AI is set in [Workspace → AI](ai.md).
 
 ## E-mail
 
