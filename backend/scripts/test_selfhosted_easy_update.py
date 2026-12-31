@@ -14,6 +14,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 SH = os.path.join(ROOT, "selfhosted")
@@ -109,13 +110,21 @@ elif a[0] == "inspect":
         elif "State.Running" in fmt: print("true" if c["State"]["Running"] else "false")
         elif "Config.Image" in fmt: print(c["Config"]["Image"])
         else: print(c["Image"])
+elif a[:2] == ["image", "ls"]:
+    print("\n".join(t.rsplit(":", 1)[1] for t in d["tags"] if t.rsplit(":", 1)[0] == a[-1]))
+elif a[:2] == ["image", "rm"]:
+    del d["tags"][a[2]]; save(d)
 elif a[:2] == ["image", "inspect"]:
     i = ref_id(a[-1])
     if not i: sys.exit(1)
-    if "--format" in a: print(i)
+    if "--format" in a and "image.version" in a[a.index("--format") + 1]:
+        p = S + "/images/" + i + "/LABEL"
+        print(open(p).read().strip() if os.path.exists(p) else "")
+    elif "--format" in a: print(i)
 elif a[0] == "pull":
     r = a[-1]
-    if r not in d["registry"]: sys.exit(1)
+    if r not in d["registry"] and (FAIL == "others" or "edablo" in r): sys.exit(1)
+    d["registry"].setdefault(r, "sha-" + r)
     d["tags"][r] = d["registry"][r]; save(d)
 elif a[0] == "tag":
     i = ref_id(a[1])
@@ -167,6 +176,7 @@ elif a[0] == "compose":
     env = envfile(envf)
     if rest[0] == "config":
         if "--format" in rest: print(json.dumps(rendered(files, env)))
+        if "--images" in rest: print("\n".join(s["image"] for s in rendered(files, env)["services"].values()))
     elif rest[0] == "up":
         new = rendered(files, env)["services"]
         d["containers"] = [c for c in d["containers"] if labels(c, "com.docker.compose.project") != project] + [
@@ -235,7 +245,8 @@ class Box:
             base = os.path.join(self.state, "images", sha)
             write(base + "/VERSION", v + "\n")
             write(base + "/CHANGELOG.md", "## [Unreleased]\n- not yet\n## [1.4.0]\n- four\n## [1.3.0]\n- old\n")
-            write(base + "/selfhosted/verify.sh", '[ "$FAIL" != signature ]\n')
+            # T2713: the new image says yes about itself; it is not the one that is asked
+            write(base + "/selfhosted/verify.sh", '[ "$FAIL" != signature ]\n' if sha == "sha-old" else 'exit 0\n')
             shutil.copytree(os.path.join(SH, "easy"), base + "/selfhosted/easy")
             shutil.copy(os.path.join(SH, "env-read.sh"), base + "/selfhosted/env-read.sh")
             write(base + "/selfhosted/easy/docker-compose.yml", compose)
@@ -342,6 +353,72 @@ for fail, words in (("signature", "signature was not confirmed"), ("pg_dump", "T
     p = b.run("--yes", FAIL=fail)
     check(f"{fail} fails: nothing is updated, the services run", p.returncode != 0 and words in out(p)
           and b.untouched() and not b.made() and not os.path.exists(b.backups + "/.partial"), out(p))
+b = Box()
+p = b.run("--yes", FAIL="others")
+check("another image cannot be downloaded: nothing is updated", p.returncode != 0 and b.untouched()
+      and "the download of the other services failed" in p.stderr and "--policy" not in read(b.state + "/log"), out(p))
+b = Box()
+os.remove(b.state + "/images/sha-old/selfhosted/verify.sh")
+p = b.run("--yes", FAIL="signature")
+check("an installed version without a checker: the one of the new image", p.returncode == 0, out(p))
+b = Box(version="edge")
+d = b.docker()
+d["registry"][f"{IMG}:edge"] = "sha-new"
+d["tags"][f"{IMG}:1.2.0-before-update"] = "sha-old"
+write(b.state + "/state.json", json.dumps(d))
+p = b.run("--yes")
+tags = b.docker()["tags"]
+check("a moving name without numbers: the old image keeps a name of its own, one of them", p.returncode == 0
+      and tags.get(f"{IMG}:1.3.0-before-update") == "sha-old" and f"{IMG}:1.2.0-before-update" not in tags, out(p) + str(tags))
+# T719: the beta channel and the way back. A beta and the finished version carry one number in the
+# file VERSION; which beta an image is stands in its label.
+def image(b, sha, label, *tags):
+    if not os.path.exists(f"{b.state}/images/{sha}"):
+        shutil.copytree(b.state + "/images/sha-new", f"{b.state}/images/{sha}")
+    write(f"{b.state}/images/{sha}/LABEL", label + "\n")
+    d = b.docker()
+    d["images"][sha] = 1
+    d["registry"].update({f"{IMG}:{t}": sha for t in tags})
+    write(b.state + "/state.json", json.dumps(d))
+
+
+b = Box()
+number = read(b.state + "/images/sha-new/VERSION").strip()
+image(b, "sha-new", number + "-beta.1", "beta")
+d = b.docker()
+d["registry"][f"{IMG}:stable"] = "sha-old"
+write(b.state + "/state.json", json.dumps(d))
+p = b.run("--yes", "beta")
+check("beta: it runs, and the channel is written beside the file", p.returncode == 0 and b.panel()["Image"] == "sha-new"
+      and b.panel()["Config"]["Image"] == f"{IMG}:beta" and "EDABLO_VERSION='beta'" in read(b.envfile), out(p))
+p = b.run("--yes", "stable")
+check("back to stable while stable is older: refused, the beta runs on", p.returncode != 0 and "older than" in p.stderr
+      and b.panel()["Image"] == "sha-new", out(p))
+image(b, "sha-beta2", number + "-beta.2", number + "-beta.2")
+time.sleep(1.1)       # a backup's folder is named by the second
+p = b.run("--yes", number + "-beta.2")
+check("the next beta of the same number, by its number", p.returncode == 0 and b.panel()["Image"] == "sha-beta2", out(p))
+image(b, "sha-beta3", number + "-beta.3", "beta")
+time.sleep(1.1)
+p = b.run("--yes", "beta")
+check("... and by the channel", p.returncode == 0 and b.panel()["Image"] == "sha-beta3", out(p))
+image(b, "sha-final", number, "stable")
+p = b.run("--check", "stable")
+check("--check names the beta that runs and the finished version", p.returncode == 0
+      and f"edablo {number} is available; this installation runs {number}-beta.3." in p.stdout
+      and b.panel()["Image"] == "sha-beta3", out(p))
+time.sleep(1.1)
+p = b.run("--yes", "stable")
+check("... to the finished version of the same number", p.returncode == 0 and b.panel()["Image"] == "sha-final"
+      and b.panel()["Config"]["Image"] == f"{IMG}:stable", out(p) + read(b.envfile))
+for want in ("beta", number + "-beta.2"):
+    p = b.run("--yes", want)
+    check(f"from the finished version to its own beta ({want}): refused", p.returncode != 0 and "older than" in p.stderr
+          and b.panel()["Image"] == "sha-final", out(p))
+image(b, "sha-built2", number, "stable")
+p = b.run("--check")
+check("--check, the same version built again: one clear sentence", f"A newer build of edablo {number} is available." in p.stdout
+      and "this installation runs" not in p.stdout, out(p))
 b = Box()
 p = b.run("--yes", FREE_KB="1000")
 check("no room: stops before the download", p.returncode != 0 and "not enough free disk" in p.stderr

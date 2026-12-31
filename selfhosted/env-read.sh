@@ -8,7 +8,8 @@
 #   with_docker CMD...      starts CMD (the script itself) again with sudo when this user may
 #                           not use Docker; does nothing when they may
 #   own FILE...             gives files made as root to the owner of this folder
-#   newer, image_id, from_image, free_kb, disk_of   small helpers of the two update scripts
+#   newer, image_id, from_image, version_of, free_kb, disk_of, pull_missing, keep_old   helpers of the two
+#                           update scripts
 #   $D                      docker, as this person types it: "docker" or "sudo docker"
 #
 # What compose does and this does too:
@@ -118,9 +119,10 @@ own() {
 }
 
 # For update.sh and easy/update.sh.
-# newer A B: is version A newer than B? A suffix (-beta.1, @sha256:...) does not count.
+# newer A B: is version A newer than B? 2.0.0-beta.1 comes before 2.0.0 (sort -V puts a "~"
+# before everything); what follows a + or @ (a digest) does not count.
 newer() {
-  _a=${1%%[-+@]*} _b=${2%%[-+@]*}
+  _a=$(printf '%s' "${1%%[+@]*}" | sed 's/-/~/') _b=$(printf '%s' "${2%%[+@]*}" | sed 's/-/~/')
   [ "$_a" != "$_b" ] && [ "$(printf '%s\n%s\n' "$_a" "$_b" | sort -V | tail -n 1)" = "$_a" ]
 }
 image_id() { docker image inspect --format '{{.Id}}' "$1" 2>/dev/null; }
@@ -128,6 +130,38 @@ image_id() { docker image inspect --format '{{.Id}}' "$1" 2>/dev/null; }
 from_image() {
   _i=$1 _p=$2; shift 2
   docker run --rm --no-healthcheck --network none --entrypoint "$_p" "$_i" "$@"
+}
+# version_of IMAGE: its number. The file VERSION of a beta says 2.0.0, as in the finished version;
+# which beta it is (2.0.0-beta.1) stands in the image's label.
+version_of() {
+  _v=$(from_image "$1" cat /app/VERSION) || return 1
+  _l=$(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.version"}}' "$1" 2>/dev/null) || _l=
+  case $_l in "$_v"-*) _v=$_l ;; esac
+  printf '%s\n' "$_v"
+}
+# pull_missing: reads names of images, one in a line, and downloads those that are not here.
+# (`docker compose pull --policy missing` does the same, but only from Compose 2.22 on.) T2713
+pull_missing() {
+  while IFS= read -r _i; do
+    [ -z "$_i" ] || image_id "$_i" >/dev/null || docker pull "$_i" </dev/null || return 1
+  done
+}
+# keep_old: the way back needs a name for the image that runs now. The registry of edablo keeps
+# every release under its number; another moving name (a test build, a copy elsewhere) may have no
+# such number, so the image gets a name of its own here. One is kept, the latest. Sets old_name;
+# reads old_id, old_cad, image, old_tag (the name it was started with) and old_version of the
+# calling script. T2713
+keep_old() {
+  old_name=$old_version
+  case $old_tag in [0-9]*) return 0 ;; esac
+  [ "$image:$old_tag" != ghcr.io/edablo/edablo:stable ] || return 0
+  _own=$(printf '%s' "$old_version" | tr -c 'A-Za-z0-9_.-' -)-before-update
+  docker tag "$old_id" "$image:$_own" >/dev/null 2>&1 || return 0
+  [ -z "$old_cad" ] || docker tag "$old_cad" "$image:$_own-cad" >/dev/null 2>&1 || true
+  old_name=$_own
+  for _t in $(docker image ls --format '{{.Tag}}' "$image" 2>/dev/null); do
+    case $_t in "$_own"|"$_own-cad") ;; [0-9]*-before-update|[0-9]*-before-update-cad) docker image rm "$image:$_t" >/dev/null 2>&1 || true ;; esac
+  done
 }
 free_kb() { df -Pk "$1" 2>/dev/null | awk 'NR==2 {print $4}'; }
 disk_of() { df -Pk "$1" 2>/dev/null | awk 'NR==2 {print $1}'; }

@@ -243,8 +243,10 @@ if [ -n "${UPD:-}" ]; then     # update.sh (T2707): two images, their names kept
     "compose ps -a -q panel") echo cid-panel; exit 0 ;;
     "compose ps -a -q "*|"compose ps -q "*) exit 0 ;;
     "inspect --format {{.Image}} cid-panel") cat "$UPD/running"; exit 0 ;;
+    "inspect --format {{.Config.Image}} cid-panel") cat "$UPD/running-as"; exit 0 ;;
     "image inspect --format {{.Id}} "*) ref_id "$5"; exit ;;
     "image inspect --format"*RepoDigests*) echo "ghcr.io/edablo/edablo@sha256:feed"; exit 0 ;;
+    "image inspect --format"*image.version*) img=$(ref_id "$5") || exit 1; cat "$UPD/$img/LABEL" 2>/dev/null; exit 0 ;;
     "image inspect "*) ref_id "$3" >/dev/null; exit ;;
     *verify-attestation*) [ "${FAIL:-}" != signature ] || { echo "no matching attestations" >&2; exit 1; }; exit 0 ;;
     run*"--entrypoint python3"*"update_check"*) echo "${LATEST:-}"; exit 0 ;;
@@ -256,8 +258,11 @@ if [ -n "${UPD:-}" ]; then     # update.sh (T2707): two images, their names kept
     "compose pull panel"*) [ "${FAIL:-}" != pull ] || exit 1
       set_tag "$IMG:$EDABLO_VERSION" "${PULLS:-sha-new}"; exit 0 ;;
     "compose config -q") [ "${FAIL:-}" != config ]; exit ;;
-    "compose pull --policy missing") exit 0 ;;
-    "compose up -d") v=$(sed -n 's/^EDABLO_VERSION=//p' .env | tail -n 1); ref_id "$IMG:${v:-stable}" > "$UPD/running"; exit 0 ;;
+    "compose config --images") printf '%s\n' "$IMG:$(sed -n 's/^EDABLO_VERSION=//p' .env | tail -n 1)" postgres:17.12; exit 0 ;;
+    "pull postgres:17.12") [ "${FAIL:-}" != others ] || exit 1; set_tag postgres:17.12 sha-pg; exit 0 ;;
+    "image ls "*) (cd "$UPD" && ls tag.*) | sed -n 's/.*edablo_//p'; exit 0 ;;
+    "image rm "*) rm "$UPD/tag.$(printf '%s' "$3" | tr '/:@' '___')"; exit ;;
+    "compose up -d") v=$(sed -n 's/^EDABLO_VERSION=//p' .env | tail -n 1); ref_id "$IMG:${v:-stable}" > "$UPD/running"; echo "$IMG:${v:-stable}" > "$UPD/running-as"; exit 0 ;;
     "compose exec -T panel edablo healthcheck") [ "${FAIL:-}" != start ]; exit ;;
     "compose exec -T panel cat /app/VERSION") cat "$UPD/$(cat "$UPD/running")/VERSION"; exit 0 ;;
   esac
@@ -1225,6 +1230,8 @@ def upd(name, env_version="stable", image=IMG):
             ".env": f"PG_PASS=x\nEDABLO_IMAGE={image}\nEDABLO_VERSION={env_version}\n".encode()})
     with open(os.path.join(state, "running"), "w") as f:
         f.write("sha-old\n")
+    with open(os.path.join(state, "running-as"), "w") as f:
+        f.write(f"{image}:{env_version}\n")
     tag = os.path.join(state, "tag." + re.sub(r"[/:@]", "_", f"{image}:{env_version}"))
     with open(tag, "w") as f:
         f.write("sha-old\n")
@@ -1282,7 +1289,8 @@ check("update.sh --check: only tells", p.returncode == p2.returncode == 0 and "1
       and "1.3.0 is the newest" in p2.stdout and "pull" not in log and files_of(d) == before, p.stdout + p2.stdout)
 
 for fail, words in (("pg_dump", "the backup failed"), ("signature", "signature was not confirmed"),
-                    ("pull", "the download failed"), ("config", "does not accept this .env")):
+                    ("pull", "the download failed"), ("config", "does not accept this .env"),
+                    ("others", "the download of the other services failed")):
     d, extra, state = upd("fail-" + fail)
     before = {k: v for k, v in files_of(d).items() if not k.startswith("backups")}
     p, log = update(d, extra, "--yes", FAIL=fail)
@@ -1300,6 +1308,31 @@ check("update.sh, the new version does not answer: exit non-zero, the commands t
       and state()[0] == "sha-new" and "ALTER DATABASE" not in log, p.stdout + p.stderr)
 kept = [n for n in os.listdir(os.path.join(d, "backups")) if n.endswith("-files")]
 check("... and the earlier files are kept for that", kept and read_at(d, f"backups/{kept[0]}/docker-compose.yml") == "old compose\n")
+
+check("... no option that Compose 2.20 does not know (T2713)", "--policy" not in log and "pull postgres:17.12" in log, log)
+
+# T2713: another moving name may have no number in its registry: the old image keeps a name of its own.
+for name, image, moving in (("edge", IMG, "edge"), ("mirror", "registry.example.com/copy/edablo", "stable")):
+    d, extra, state = upd("way-" + name, moving, image)
+    earlier = os.path.join(extra["UPD"], "tag." + re.sub(r"[/:@]", "_", f"{image}:1.2.0-before-update"))
+    put(extra["UPD"], {os.path.basename(earlier): b"sha-older\n"})
+    p, log = update(d, extra, "--yes", FAIL="start")
+    own = os.path.join(extra["UPD"], "tag." + re.sub(r"[/:@]", "_", f"{image}:1.3.0-before-update"))
+    check(f"update.sh, {name}: the way back names an image that is on this server, and downloads nothing",
+          p.returncode != 0 and "EDABLO_VERSION=%s\\n' '1.3.0-before-update' >> .env" in p.stdout
+          and "compose pull\n" not in p.stdout and os.path.exists(own) and open(own).read() == "sha-old\n", p.stdout + p.stderr)
+    check("... the name of the update before it is gone", not os.path.exists(earlier))
+
+# T2713: /tmp is full while .env is copied: what is cut there never comes back as .env.
+d, extra, state = upd("cut", "1.3.0")
+before = read_at(d, ".env")
+cutbin = tempfile.mkdtemp(dir=box)
+put(cutbin, {"cp": b'#!/bin/sh\n[ "$1" != .env ] || { head -c 5 .env > "$2"; echo "No space left on device" >&2; exit 1; }\nexec /bin/cp "$@"\n'})
+os.chmod(os.path.join(cutbin, "cp"), 0o755)
+p, log = update(d, extra, "--yes", "1.4.0", PATH=cutbin + os.pathsep + extra["PATH"])
+check("update.sh, .env cannot be copied: it stays whole and the old version runs", p.returncode != 0
+      and "No space left" in p.stderr and "Nothing changed" in p.stdout and read_at(d, ".env") == before
+      and state()[0] == "sha-old", p.stdout + p.stderr)
 
 d, extra, state = upd("changed")
 put(d, {"Caddyfile": b"my own caddy\n"})
@@ -1320,6 +1353,70 @@ p, log = update(d, extra, "--yes", "1.4.0")
 check("update.sh 1.4.0: writes that one line into .env and starts it", p.returncode == 0
       and read_at(d, ".env") == f"PG_PASS=x\nEDABLO_IMAGE={IMG}\nEDABLO_VERSION=1.4.0\n" and "1.4.0 is running" in p.stdout,
       p.stdout + p.stderr + read_at(d, ".env"))
+
+# T719: the beta channel and the way back. A beta and the finished version carry one number.
+# Which beta an image is stands in its label; the file VERSION names the finished version.
+def ids(extra, sha, label="1.4.0"):
+    p = os.path.join(extra["UPD"], sha)
+    shutil.copytree(os.path.join(extra["UPD"], "sha-new"), p, dirs_exist_ok=True)
+    put(p, {"LABEL": (label + "\n").encode()})
+    return sha
+
+
+d, extra, state = upd("beta")
+put(extra["UPD"], {"sha-new/LABEL": b"1.4.0-beta.1\n"})
+p, log = update(d, extra, "--yes", "beta", LATEST="1.3.0")
+check("update.sh beta: the beta runs, although no newer finished version exists, and .env follows it", p.returncode == 0
+      and state()[0] == "sha-new" and read_at(d, ".env").endswith("EDABLO_VERSION=beta\n") and "verify-attestation" in log
+      and len(backups(d)) == 1, p.stdout + p.stderr)
+time.sleep(1.1)       # a backup's folder is named by the second
+p, log = update(d, extra, "--yes", LATEST="1.3.0", PULLS=ids(extra, "sha-beta2", "1.4.0-beta.2"))
+check("... the next beta of the same number is taken", p.returncode == 0 and state()[0] == "sha-beta2"
+      and "Installed: 1.4.0-beta.1    New: 1.4.0-beta.2" in p.stdout, p.stdout + p.stderr)
+time.sleep(1.1)
+p, log = update(d, extra, "--yes", "1.4.0-beta.3", LATEST="1.3.0", PULLS=ids(extra, "sha-beta3", "1.4.0-beta.3"))
+check("... the next beta by its number, from the channel beta", p.returncode == 0 and state()[0] == "sha-beta3"
+      and read_at(d, ".env").endswith("EDABLO_VERSION=1.4.0-beta.3\n"), p.stdout + p.stderr)
+p, log = update(d, extra, "--yes", "1.4.0-beta.2", LATEST="1.3.0", PULLS="sha-beta2")
+check("... an earlier beta by its number: refused before the download", p.returncode != 0 and "is older than" in p.stderr
+      and " pull " not in log and state()[0] == "sha-beta3", p.stdout + p.stderr)
+time.sleep(1.1)
+p, log = update(d, extra, "--yes", "beta", LATEST="1.3.0", PULLS=ids(extra, "sha-beta2", "1.4.0-beta.4"))
+check("... and to the channel again", p.returncode == 0 and state()[0] == "sha-beta2", p.stdout + p.stderr)
+p, log = update(d, extra, "--check", LATEST="1.3.0")
+check("--check on a beta: names it, and no finished version is newer", p.returncode == 0
+      and "runs edablo 1.4.0-beta.4; no finished version is newer" in p.stdout, p.stdout + p.stderr)
+p, log = update(d, extra, "--check", LATEST="1.4.0")
+check("--check on a beta when the finished version of its number is out: says how to get it", p.returncode == 0
+      and "edablo 1.4.0 is available; this installation runs 1.4.0-beta.4. To update: ./update.sh stable" in p.stdout,
+      p.stdout + p.stderr)
+p, log = update(d, extra, "--yes", LATEST="1.3.0", PULLS="sha-beta2")
+check("... the same beta once more: nothing to do", p.returncode == 0 and "newest version" in p.stdout, p.stdout + p.stderr)
+p, log = update(d, extra, "--yes", "stable", PULLS="sha-old", LATEST="1.3.0")
+check("... back to stable while stable is older: refused, the beta runs on", p.returncode != 0 and "older than" in p.stderr
+      and state()[0] == "sha-beta2" and read_at(d, ".env").endswith("EDABLO_VERSION=beta\n"), p.stdout + p.stderr)
+time.sleep(1.1)       # a backup's folder is named by the second
+p, log = update(d, extra, "--yes", "stable", PULLS=ids(extra, "sha-final"))
+check("... to the finished version of the same number", p.returncode == 0 and state()[0] == "sha-final"
+      and read_at(d, ".env").endswith("EDABLO_VERSION=stable\n"), p.stdout + p.stderr)
+for want in ("beta", "1.4.0-beta.9"):
+    p, log = update(d, extra, "--yes", want, PULLS=ids(extra, "sha-beta9", "1.4.0-beta.9"))
+    check(f"... from the finished version to its own beta ({want}): refused", p.returncode != 0 and "older than" in p.stderr
+          and state()[0] == "sha-final" and read_at(d, ".env").endswith("EDABLO_VERSION=stable\n"), p.stdout + p.stderr)
+d, extra, state = upd("edited", "beta")
+put(d, {".env": f"PG_PASS=x\nEDABLO_IMAGE={IMG}\nEDABLO_VERSION=stable\n".encode()})
+put(extra["UPD"], {"sha-old/VERSION": b"1.4.0\n"})
+p, log = update(d, extra, "--check")
+check("update.sh --check, .env names another channel than the one that runs: says so", p.returncode == 0
+      and "The panel runs" in p.stdout and "edablo:beta" in p.stdout, p.stdout + p.stderr)
+p, log = update(d, extra, "--yes")
+check("update.sh follows .env from beta to stable, also with the same number", p.returncode == 0 and state()[0] == "sha-new",
+      p.stdout + p.stderr)
+for a, b, want in (("2.0.0", "2.0.0-beta.1", True), ("2.0.0-beta.1", "2.0.0", False), ("2.0.0-beta.2", "2.0.0-beta.1", True),
+                   ("2.0.0-beta.10", "2.0.0-beta.9", True), ("2.0.0-beta.1", "1.4.0", True), ("1.4.0", "2.0.0-beta.1", False),
+                   ("1.4.0@sha256:aa", "1.4.0", False), ("1.10.0", "1.9.0", True)):
+    r = subprocess.run(["sh", "-c", '. ./env-read.sh; newer "$1" "$2"', "x", a, b], cwd=SH)
+    check(f"newer {a} {b}: {want}", (r.returncode == 0) == want)
 
 d, extra, state = upd("local", "local", "edablo")
 before = files_of(d)

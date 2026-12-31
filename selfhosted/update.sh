@@ -5,7 +5,9 @@
 #   ./update.sh           to the newest version: shows what changes and asks once
 #   ./update.sh --yes     without the question (for scripts)
 #   ./update.sh --check   only says whether there is a newer version
-#   ./update.sh 1.4.0     to that version, when .env names a fixed number (it writes it there)
+#   ./update.sh 1.4.0     to that version (it writes the number into .env)
+#   ./update.sh beta      to the newest beta, and from then on beta after beta (it writes that
+#                         into .env); ./update.sh stable  back to the finished versions
 #
 # What it does, in this order: checks; downloads the new version and checks its signature;
 # shows the CHANGELOG and asks; backup (./backup.sh); takes the files of this folder out of
@@ -13,7 +15,7 @@
 # changed when something fails. After it, the script says how to go back; it never restores
 # by itself.
 #
-# .env is not touched, apart from a fixed EDABLO_VERSION. A Caddyfile, compose file or script
+# .env is not touched, apart from EDABLO_VERSION as above. A Caddyfile, compose file or script
 # that you changed is kept beside the new one, as <name>.before-update-<date>.
 #
 # Everything is inside functions and the last line calls main: the shell has read the whole
@@ -76,9 +78,10 @@ go_back() {
   say ""
   say "To go back to $old_version, in this folder ($PWD), one line after the other:"
   say ""
-  say "    printf '\\nEDABLO_VERSION=%s\\n' '$old_version' >> .env"
+  say "    printf '\\nEDABLO_VERSION=%s\\n' '$old_name' >> .env"
   [ ! -s "$tmp/replaced" ] || say "    cp -a $kept/. ."
-  say "    $D compose pull"
+  # A name that only this server knows is not in the registry.
+  case $old_name in *-before-update) ;; *) say "    $D compose pull" ;; esac
   if [ -n "$(env_get EDABLO_BACKUP_KEY || true)" ]; then
     say "    ./restore.sh --key <your key file> $backup"
   else
@@ -125,7 +128,7 @@ main() {
       --yes|-y) yes=1 ;;
       --check) check=1 ;;
       -*) usage ;;
-      [0-9]*.[0-9]*.[0-9]*) [ -z "$wanted" ] || usage; wanted=$1 ;;
+      [0-9]*.[0-9]*.[0-9]*|stable|beta) [ -z "$wanted" ] || usage; wanted=$1 ;;
       *) usage ;;
     esac
     shift
@@ -164,21 +167,31 @@ Nothing changed." ;;
   old_id=$(container_image panel)
   [ -n "$old_id" ] || old_id=$(image_id "$image:$version") || old_id=
   [ -n "$old_id" ] || stop "there is no installed panel here yet. Start it with: $D compose up -d"
-  old_version=$(from_image "$old_id" cat /app/VERSION) || stop "the installed version cannot be read. Nothing changed."
+  # The name the panel was started with: .env may have been given another one since. A beta and
+  # the finished version carry the same number, so only this name tells them apart.
+  old_tag=$(docker inspect --format '{{.Config.Image}}' "$(docker compose ps -a -q panel 2>/dev/null | head -n 1)" 2>/dev/null) || old_tag=
+  case $old_tag in "$image:"*) old_tag=${old_tag#"$image:"} ;; *) old_tag=$version ;; esac
   # What to write into .env to get exactly this one again.
-  [ "$moving" = 1 ] || old_version=$version
+  case $old_tag in
+    [0-9]*) old_version=$old_tag ;;
+    *) old_version=$(version_of "$old_id") || stop "the installed version cannot be read. Nothing changed." ;;
+  esac
   installed=${old_version%%@*}
 
   latest=
   if [ -z "$wanted" ] || [ "$check" = 1 ]; then latest=$(newest); fi
   if [ "$check" = 1 ]; then
     [ -n "$latest" ] || stop "the registry could not be asked for the newest version."
-    if newer "$latest" "$installed"; then say "edablo $latest is available; this installation runs $installed. To update: ./update.sh"
+    if newer "$latest" "$installed"; then
+      way=./update.sh; [ "$version" != beta ] || way='./update.sh stable'
+      say "edablo $latest is available; this installation runs $installed. To update: $way"
+    elif [ "$old_tag" != "$version" ]; then say "The panel runs $image:$old_tag, and .env names $version now. To change to it: ./update.sh"
+    elif [ "$version" = beta ]; then say "This installation runs edablo $installed; no finished version is newer. To get the newest beta: ./update.sh"
     else say "edablo $installed is the newest version."; fi
     exit 0
   fi
 
-  tmp='' phase=check old_cad='' new_cad='' kept='' backup=''
+  tmp='' phase=check old_cad='' new_cad='' kept='' backup='' old_name=$old_version
   old_cad=$(container_image cad)
   cad=$old_cad
   case ",$(env_get COMPOSE_PROFILES || true)," in *,cad,*) cad=1 ;; esac
@@ -188,10 +201,14 @@ Nothing changed." ;;
   old_names
   one_at_a_time
 
-  if [ -n "$wanted" ]; then
-    newer "$installed" "$wanted" && stop "$wanted is older than the installed $installed. Going back needs a backup made with it (README, section 7). Nothing changed."
-    [ "$wanted" != "$installed" ] || { say "edablo $installed is running already. Nothing changed."; exit 0; }
+  if [ "$wanted" = stable ] || [ "$wanted" = beta ]; then
     target=$wanted
+  elif [ -n "$wanted" ]; then
+    newer "$installed" "$wanted" && stop "$wanted is older than the installed $installed. Going back needs a backup made with it (README, section 7). Nothing changed."
+    [ "$wanted" != "$old_tag" ] || { say "edablo $installed is running already. Nothing changed."; exit 0; }
+    target=$wanted
+  elif [ "$old_tag" != "$version" ]; then
+    target=$version
   elif [ "$moving" = 0 ]; then
     [ -n "$latest" ] || stop "EDABLO_VERSION in .env is fixed at $installed, and the registry could not be asked for the newest one.
 Name it: ./update.sh 1.2.3"
@@ -234,8 +251,11 @@ Nothing changed."
   if [ "${image}" = ghcr.io/edablo/edablo ]; then
     mkdir "$tmp/sig"
     cp env-read.sh "$tmp/sig/"
-    if [ -f verify.sh ]; then cp verify.sh "$tmp/sig/"; else
-      _c=$(docker create "$new_id") && docker cp "$_c:/app/selfhosted/verify.sh" "$tmp/sig/" >/dev/null && docker rm "$_c" >/dev/null \
+    # From what is on this server already; out of the new image only when nothing here has it.
+    if [ -f verify.sh ]; then cp verify.sh "$tmp/sig/"
+    else
+      from_image "$old_id" cat /app/selfhosted/verify.sh > "$tmp/sig/verify.sh" 2>/dev/null \
+        || from_image "$new_id" cat /app/selfhosted/verify.sh > "$tmp/sig/verify.sh" \
         || stop "the signature check could not be taken out of the new image."
     fi
     { printf 'EDABLO_IMAGE=%s\nEDABLO_VERSION=%s\n' "$image" "$target"
@@ -246,7 +266,7 @@ Nothing changed."
     say "Signature not checked: $image is not the image that edablo publishes."
   fi
 
-  new_version=$(from_image "$new_id" cat /app/VERSION) || stop "the version of the download cannot be read."
+  new_version=$(version_of "$new_id") || stop "the version of the download cannot be read."
   ! newer "$installed" "$new_version" || stop "$wanted_ref is $new_version, older than the installed $installed: it is not started."
   unpack "$new_id" "$tmp/new" || stop "the files of the new version cannot be taken out of its image."
   unpack "$old_id" "$tmp/old" || mkdir -p "$tmp/old"
@@ -288,6 +308,7 @@ Nothing changed."
   made=$(ls -1 backups 2>/dev/null | grep -E '^[0-9]{8}-[0-9]{6}$' | grep -v -x -F -f "$tmp/before" | tail -n 1) || made=
   [ -n "$made" ] && [ -f "backups/$made/SHA256SUMS" ] || stop "the backup just made was not found, so nothing is updated."
   backup=backups/$made
+  keep_old
 
   # ── the files of this folder ──
   phase=files
@@ -314,15 +335,18 @@ Nothing changed."
     own "$f"
   done < "$tmp/files"
   if [ "$target" != "$version" ]; then
-    cp .env "$tmp/env"
-    { grep -v -E '^[[:space:]]*(export[[:space:]]+)?EDABLO_VERSION[[:space:]]*[=:]' "$tmp/env" || true
+    # First whole, then under its name: a cut copy (a full /tmp) must never be put back. T2713
+    cp .env "$tmp/env.part"
+    mv "$tmp/env.part" "$tmp/env"
+    { grep -v -E '^[[:space:]]*(export[[:space:]]+)?EDABLO_VERSION[[:space:]]*[=:]' "$tmp/env" || [ $? = 1 ]
       printf 'EDABLO_VERSION=%s\n' "$target"; } > "$tmp/env.new"
     cat "$tmp/env.new" > .env
     say "EDABLO_VERSION=$target is now in .env."
     case $version in *@*) say "The digest that stood there is gone; README, \"Check what you install\", says how to pin the new one." ;; esac
   fi
   docker compose config -q || stop "the new compose file does not accept this .env (see above; new settings are in .env.example)."
-  docker compose pull --policy missing || stop "the download of the other services failed."
+  docker compose config --images > "$tmp/images" || stop "the images of the new compose file cannot be listed."
+  pull_missing < "$tmp/images" || stop "the download of the other services failed."
 
   # ── start ──
   if [ "$moving" = 1 ]; then
@@ -342,7 +366,7 @@ Nothing changed."
   waited=0
   while :; do
     if docker compose exec -T panel edablo healthcheck >/dev/null 2>&1 \
-      && [ "$(docker compose exec -T panel cat /app/VERSION 2>/dev/null)" = "$new_version" ]; then break; fi
+      && [ "$(docker compose exec -T panel cat /app/VERSION 2>/dev/null)" = "${new_version%%-*}" ]; then break; fi
     [ "$waited" -lt "${EDABLO_UPDATE_WAIT:-900}" ] || stop "the panel does not answer after $((waited / 60)) minutes."
     sleep 5; waited=$((waited + 5))
   done

@@ -7,7 +7,8 @@
 #   $(command -v sudo) sh -c 's=$(docker run --rm --pull always --entrypoint cat ghcr.io/edablo/edablo:stable /app/selfhosted/env-read.sh /app/selfhosted/easy/update.sh) && sh -c "$s" update.sh "$@"' update.sh
 #
 # Options, at the end of the line: --yes (no question), --check (only says whether there is a
-# newer version), a version such as 1.4.0 (when the installation names a fixed one),
+# newer version), a version such as 1.4.0, beta or stable (the newest beta and from then on beta
+# after beta; back to the finished versions),
 # --project NAME (when there are two), --restore FOLDER (puts one of its backups back).
 #
 # What it does: finds the installation; downloads the new version and checks its signature;
@@ -24,7 +25,7 @@ VOLUMES='baserow_data:baserow:/baserow/data panel_data:panel:/data secret_db:pos
 
 say() { printf '%s\n' "$*"; }
 stop() { say "ERROR: $*" >&2; exit 1; }
-usage() { say "Options: [--yes] [--check] [--project NAME] [version] | --restore FOLDER"; exit 1; }
+usage() { say "Options: [--yes] [--check] [--project NAME] [version, beta or stable] | --restore FOLDER"; exit 1; }
 how() { [ -z "${SUDO_USER:-}" ] && printf 'sh' || printf 'sudo sh'; }
 
 label() { docker inspect --format "{{index .Config.Labels \"$2\"}}" "$1" 2>/dev/null; }
@@ -112,6 +113,11 @@ compose() {
   # A variable of this shell must not stand in for one of the installation's.
   ( for v in $(grep -oE '\$\{[A-Za-z_][A-Za-z0-9_]*' "$main_file" | tr -d '${' | sort -u) COMPOSE_PROFILES COMPOSE_FILE; do unset "$v"; done
     exec docker compose "$@" )
+}
+
+checker() {   # checker IMAGE: the signature check of that image, into $tmp/sig
+  from_image "$1" cat /app/selfhosted/verify.sh > "$tmp/sig/verify.sh" \
+    && from_image "$1" cat /app/selfhosted/env-read.sh > "$tmp/sig/env-read.sh"
 }
 
 carry() {   # carry IMAGE MODE: carry.py of that image on the folder $tmp/carry
@@ -282,6 +288,7 @@ restore() {
   if [ ! -s "$b/files" ]; then
     done_=1
     say ""
+    [ "$(image_id "${ref%:*}:$old_version-before-update")" != "$id" ] || old_version=$old_version-before-update
     say "The data is back. The services stay stopped: the new version would change the data again."
     say "In the page where you manage the project, set EDABLO_VERSION=$old_version and redeploy."
     return 0
@@ -314,7 +321,7 @@ go_back() {
 # The panel of a finished installation is healthy. Before its first account is made (the setup
 # page) it answers but says 503: then an answer is all that can be waited for.
 new_version_answers() {
-  [ "$(compose "$tmp/env.all" exec -T panel cat /app/VERSION 2>/dev/null)" = "$new_version" ] || return 1
+  [ "$(compose "$tmp/env.all" exec -T panel cat /app/VERSION 2>/dev/null)" = "${new_version%%-*}" ] || return 1
   if [ "$was_healthy" = 1 ]; then compose "$tmp/env.all" exec -T panel edablo healthcheck >/dev/null 2>&1
   else compose "$tmp/env.all" exec -T panel python3 -c 'import urllib.error as e, urllib.request as r
 try: r.urlopen("http://127.0.0.1:8080/api/health", timeout=5)
@@ -363,7 +370,7 @@ main() {
       --project) [ $# -ge 2 ] || usage; wanted_project=$2; shift ;;
       --restore) [ $# -ge 2 ] || usage; restore_from=$2; shift ;;
       -*) usage ;;
-      [0-9]*.[0-9]*.[0-9]*) [ -z "$wanted" ] || usage; wanted=$1 ;;
+      [0-9]*.[0-9]*.[0-9]*|stable|beta) [ -z "$wanted" ] || usage; wanted=$1 ;;
       *) usage ;;
     esac
     shift
@@ -382,13 +389,15 @@ main() {
   ref=$(docker inspect --format '{{.Config.Image}}' "$panel")
   image=${ref%/*}; last=${ref##*/}; version=${last#*:}; [ "$version" != "$last" ] || version=latest
   [ "$image" = "$ref" ] && image=${last%%:*} || image=$image/${last%%:*}
-  old_version=$(from_image "$old_id" cat /app/VERSION) || stop "the installed version cannot be read. Nothing changed."
+  old_version=$(version_of "$old_id") || stop "the installed version cannot be read. Nothing changed."
   installed=$old_version
   case $image in
     *.*/*|*:*/*|localhost/*) ;;
     *) stop "$image is an image built on this server, so there is nothing to download. Nothing changed." ;;
   esac
-  case $version in [0-9]*) moving=0; old_version=$version ;; *) moving=1 ;; esac
+  # shellcheck disable=SC2034  # keep_old in env-read.sh reads it
+  old_tag=$version
+  case $version in [0-9]*) moving=0; old_version=$version; installed=${version%%@*} ;; *) moving=1 ;; esac
   c=$(container cad); old_cad=''
   [ -z "$c" ] || old_cad=$(docker inspect --format '{{.Image}}' "$c")
 
@@ -401,9 +410,11 @@ main() {
   # The line that started this script downloaded the newest image already: its name goes back
   # to the version that runs, so that stopping here really changes nothing.
   target=$version
-  if [ -n "$wanted" ]; then
+  if [ "$wanted" = stable ] || [ "$wanted" = beta ]; then
+    target=$wanted
+  elif [ -n "$wanted" ]; then
     newer "$installed" "$wanted" && stop "$wanted is older than the installed $installed. Going back needs a backup made with it."
-    [ "$wanted" != "$installed" ] || { say "edablo $installed is running already."; old_names; say "Nothing changed."; exit 0; }
+    [ "$wanted" != "$version" ] || { say "edablo $installed is running already."; old_names; say "Nothing changed."; exit 0; }
     target=$wanted
   elif [ "$moving" = 0 ]; then
     target=stable
@@ -425,22 +436,29 @@ main() {
   # ── signature, before anything else out of the new image runs ──
   if [ "$image" = "$PUBLISHED" ]; then
     mkdir "$tmp/sig"
-    from_image "$new_id" cat /app/selfhosted/verify.sh > "$tmp/sig/verify.sh" \
-      && from_image "$new_id" cat /app/selfhosted/env-read.sh > "$tmp/sig/env-read.sh" \
-      || stop "the signature check could not be taken out of the new image."
+    # The checker of the installed version, which is on this server already: an image does not
+    # vouch for itself. The new one's only when the installed version has none. T2713
+    checker "$old_id" 2>/dev/null || checker "$new_id" || stop "the signature check could not be taken out of the new image."
     printf 'EDABLO_IMAGE=%s\nEDABLO_VERSION=%s\n' "$image" "$target" > "$tmp/sig/.env"
     sh "$tmp/sig/verify.sh" || stop "the new version is not started: its signature was not confirmed (above)."
   else
     say "Signature not checked: $image is not the image that edablo publishes."
   fi
-  new_version=$(from_image "$new_id" cat /app/VERSION) || stop "the version of the download cannot be read."
-  if ! newer "$new_version" "$installed"; then
-    old_names; say "edablo $installed is the newest version. Nothing changed."; exit 0
+  new_version=$(version_of "$new_id") || stop "the version of the download cannot be read."
+  # The same number is no reason to stop: what was downloaded is another image than the one that runs.
+  if newer "$installed" "$new_version"; then
+    old_names
+    [ -z "$wanted" ] || stop "$image:$target is $new_version, older than the installed $installed: it is not started. Nothing changed."
+    say "edablo $installed is the newest version. Nothing changed."; exit 0
   fi
   old_names
 
   if [ "$check" = 1 ]; then
-    say "edablo $new_version is available; this installation runs $installed. To update: the same line without --check."
+    if [ "$new_version" = "$installed" ]; then
+      say "A newer build of edablo $installed is available. To update: the same line without --check."
+    else
+      say "edablo $new_version is available; this installation runs $installed. To update: the same line without --check."
+    fi
     exit 0
   fi
   if [ "$moving" = 0 ] && [ -z "$wanted" ]; then
@@ -509,6 +527,7 @@ main() {
   # One at a time.
   mkdir -p "$root"; cd "$root"; one_at_a_time
   make_backup || exit 1
+  keep_old
 
   if [ "$reachable" = 0 ]; then
     phase=check
@@ -517,7 +536,7 @@ main() {
     say ""
     say "The compose file of this installation cannot be changed from here. Now open the page where you manage"
     say "the project (Portainer or your provider's Docker page) and press Redeploy or Update with \"pull the newest image\" on."
-    [ "$moving" = 1 ] || say "Set EDABLO_VERSION=$target there first."
+    [ "$target" = "$version" ] || say "Set EDABLO_VERSION=$target there first."
     rm -rf "$tmp"; tmp=; trap - EXIT
     exit 2
   fi
@@ -531,10 +550,10 @@ main() {
       cat "$tmp/new.yml" > "$main_file"
     fi
   fi
-  if [ "$moving" = 0 ]; then printf "EDABLO_VERSION='%s'\n" "$target" >> "$tmp/found"; fi
+  if [ "$target" != "$version" ]; then printf "EDABLO_VERSION='%s'\n" "$target" >> "$tmp/found"; fi
   { echo; cat "$tmp/found"; } > "$tmp/add"
   cat "$tmp/carry/env" "$tmp/add" > "$tmp/env.all"
-  if [ -s "$tmp/found" ] && { [ "$safe" = 1 ] || [ "$moving" = 0 ]; }; then
+  if [ -s "$tmp/found" ] && { [ "$safe" = 1 ] || [ "$target" != "$version" ]; }; then
     [ -f "$envfile" ] || wrote_env=1
     cat "$tmp/env.all" > "$envfile"
     # Whoever owns the compose file reads it too: docker compose without sudo needs that.
@@ -542,7 +561,8 @@ main() {
     say "Written into $envfile, so that it stays in force: $(sed 's/=.*//' "$tmp/found" | tr '\n' ' ')"
   fi
   compose "$tmp/env.all" config -q || stop "the new compose file does not accept the settings (see above)."
-  compose "$tmp/env.all" pull --policy missing || stop "the download of the other services failed."
+  compose "$tmp/env.all" config --images > "$tmp/images" || stop "the images of the new compose file cannot be listed."
+  pull_missing < "$tmp/images" || stop "the download of the other services failed."
 
   # ── start ──
   if [ "$moving" = 1 ]; then
