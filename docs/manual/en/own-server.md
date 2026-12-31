@@ -149,6 +149,8 @@ $(command -v sudo) sh -c 's=$(docker run --rm --pull always --entrypoint cat ghc
 
 It finds your installation, shows what changes and asks once. It makes a backup first, then starts the new version and waits until it answers. Your variables stay in force. At the end it names the folder of the backup: copy it off the server and keep it private. It holds your data and the secrets of the installation. If the new version does not start, the script prints the command that goes back to that backup.
 
+**Try a beta.** Before a big version we publish a beta. The notice never speaks of it. To take it, write `edablo:beta` in place of `edablo:stable` in the line above, and add ` beta` at its end. To go back when the finished version is out, use the line as it stands above, with ` stable` at its end. Try a beta on a test installation first: going back to an older version works only with a backup.
+
 **The button of your provider's page.** In the Docker page of your provider, or in Portainer, press **Redeploy** or **Update** with "pull the newest image" switched on. This way makes no backup and keeps your compose file as it is, so make a copy first: **Workspace → My copy**.
 
 ## Buttons that open a locked field

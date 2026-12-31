@@ -379,6 +379,7 @@ Both services have no access to the internet or to your database. More for the p
 When a newer version exists, the owner sees a bar at the top: "edablo 1.2.0 is available." With [many companies](companies.md), only the operator sees it. It also says what to do. On an installation made from one file it shows the line to paste in a terminal of the server ([Update](../own-server.md#update)). On an installation in a folder: run `./update.sh` on the server, in that folder. The command shows the list of changes, asks once, makes a backup and updates. Nothing updates by itself.
 
 - The cross, **Hide until the next version**, hides the bar for this version.
+- The bar speaks of finished versions only, never of a beta. How to try a beta, and how to come back, is in section 6 of the [self-hosted guide](../../../../selfhosted/README.md). A beta and its finished version carry the same number, so the bar does not tell you when the finished one is out.
 - The server asks the place where the program is published once a day. It sends nothing about you.
 - The person who runs the server can switch the check off with `EDABLO_UPDATE_CHECK=off`. With version 1.3.0 and older there is no `update.sh` yet. Paste this one line on the server (change `~/edablo` when your folder is elsewhere):
 

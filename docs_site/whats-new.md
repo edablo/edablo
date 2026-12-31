@@ -4,6 +4,22 @@ The bigger news about edablo. Every change, small fixes too, is in the [Changelo
 
 **Want updates?** On [GitHub](https://github.com/edablo/edablo) choose **Watch > Custom > Releases**, and GitHub sends you an e-mail about every new version. Or follow us on [YouTube](https://www.youtube.com/@edablo-app).
 
+## edablo 2.0
+
+**Version 2.0.0 · 2026-12-31**
+
+A button is now a permission of its own: whoever may press it may do all that it does, also when a field is locked for their role. You lock Status for Stores, give them the button **Picked**, and they can set that one value and nothing else: [Buttons](../docs/manual/en/designer/buttons.md#who-may-press-may-do-all-that-the-button-does).
+
+**Look at your buttons before you update.** This is why the number is 2.0: some people can do more than before, and some less. The [Changelog](../CHANGELOG.md) begins with a short list of what to check, and one command lists every button that opens a locked field.
+
+A public link can have a password. Visitors type it before they see the form.
+
+The button field of Baserow works in tables and on record cards. edablo also works with Baserow 3 now, and on such a server a step of an automation can be tried again when it fails.
+
+Large tables answer the mouse faster, and the preview of a phone or tablet has its own button to leave it.
+
+This version comes out as a beta first. If you run edablo on your own server and want to try it early: [Try a beta](https://github.com/edablo/edablo/blob/main/selfhosted/README.md#try-a-beta).
+
 ## edablo 1.4
 
 **Version 1.4.0 · 2026-12-29**

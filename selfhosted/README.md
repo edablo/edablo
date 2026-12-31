@@ -333,11 +333,14 @@ runs and where the backup lies. It asks for your `sudo` password when Docker nee
 - `./update.sh --yes` asks nothing (for scripts).
 - With a fixed number in `EDABLO_VERSION` it says so, asks, and writes the new number into `.env`.
   `./update.sh 1.4.0` takes that version. Nothing else in `.env` is ever changed.
+- `./update.sh beta` and `./update.sh stable` change the channel: see "Try a beta" below.
 - A `Caddyfile`, compose file or script that you changed is kept beside the new one as
   `<name>.before-update-<date>`; put your changes into the new file. A file of your own, for
   example `docker-compose.override.yml`, is not touched.
 - When something fails before the new version starts, nothing has changed. When it fails later,
   the script prints the commands that bring you back. It never restores by itself.
+- When `EDABLO_VERSION` is another moving name than `stable`, or the image is your own copy, the old
+  image stays on the server as `<version>-before-update`, for that way back. One is kept.
 
 **No `update.sh` in your folder yet** (version 1.3.0 and older): paste this one line. It gets the
 script out of the newest image and runs it, with the backup before the new version starts.
@@ -351,7 +354,8 @@ server, from any folder. It is the same line every time.
 
     $(command -v sudo) sh -c 's=$(docker run --rm --pull always --entrypoint cat ghcr.io/edablo/edablo:stable /app/selfhosted/env-read.sh /app/selfhosted/easy/update.sh) && sh -c "$s" update.sh "$@"' update.sh
 
-It finds the installation by its containers, checks the signature of the new image, shows what
+It finds the installation by its containers, checks the signature of the new image (with the checker
+of the version you have, from 1.2.0 on), shows what
 changes and asks once. Then it makes a backup (database, uploaded files, pages and the two secret
 volumes) in `/root/edablo-backups/<date>` (in `~/edablo-backups` when you run it without root),
 keeps the three newest, takes the newer compose file and starts it. Variables that your provider's
@@ -366,6 +370,25 @@ server and keep it private: it holds the secrets of the installation.
 
 When the compose file is kept where the script cannot reach it (Portainer), it makes the backup and
 tells you to press **Redeploy** or **Update** with "pull the newest image" there.
+
+### Try a beta
+
+Before a big version we publish a beta, for example `2.0.0-beta.1`. It is meant for a test
+installation, or for people who want to look at the news early. The notice in the panel speaks of
+finished versions only, so nobody gets a beta without asking for it.
+
+- **In a folder, from 2.0.0 on:** `./update.sh beta`. It writes `EDABLO_VERSION=beta` into `.env`,
+  and from then on `./update.sh` brings the next beta.
+- **In a folder, from 1.4.0:** write `EDABLO_VERSION=beta` into `.env`, then run `./update.sh`.
+- **The one-file installation:** in the line above write `edablo:beta` in place of `edablo:stable`,
+  and put ` beta` at its end.
+- **One beta and no other:** write its number, `EDABLO_VERSION=2.0.0-beta.1`.
+
+**Back to the finished versions:** `./update.sh stable`, or the line above with ` stable` at its end.
+Do this when the finished version is out: a beta and its finished version carry the same number, so
+the panel shows `2.0.0` for both and gives no notice. While the finished version is still older than
+your beta, the script refuses, because a database never goes back to an older version. The only way
+back then is the backup that the update made.
 
 ### By hand
 
@@ -891,7 +914,7 @@ Do not delete files from the volume by hand: all companies share them, and the s
 in many records.
 
 **Version.** `EDABLO_VERSION=stable` follows releases: `sudo docker compose pull` brings whatever is
-newest that day. A number such as `1.0.0` stays put until you change it. Once people work in the
+newest that day. `beta` follows the betas (section 6, "Try a beta"). A number such as `1.0.0` stays put until you change it. Once people work in the
 installation every day, set the number: an update then happens when you decide, after a backup,
 and a restore on a new server gets the same version. A number with the digest behind it
 (`1.2.0@sha256:...`) is that exact image; for an update change both together.

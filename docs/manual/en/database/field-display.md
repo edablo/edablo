@@ -75,6 +75,19 @@ Use it to start something in another system. For safety the server calls only ht
 
 For buttons that change records, run AI or make documents, use [Buttons](../designer/buttons.md) instead.
 
+## Button field of Baserow
+
+Baserow has a field type of its own called Button. Its actions run in Baserow: for example it creates or updates a row, calls an address or opens a page. You add the field and its actions in Baserow. edablo shows the button in tables and on record cards and runs it.
+
+- It needs Baserow 2.4 or newer on the server. The package for your own server brings it.
+- The press counts as done by the person who pressed, so the history of the record names them.
+- A button is grey when it has no actions in Baserow, or when the person may not change this record.
+- An action can take longer than a minute. Then you read that it is still running, and it goes on without you.
+- The field has no value. You cannot sort, filter or group by it, and it is not on forms.
+- If the button should open a page and the browser stops it, allow pop-ups for your panel.
+
+This is another thing than a **Formula** with the function `button`, which only opens or calls an address. Those formulas work as before.
+
 ## Progress bar
 
 A number can be drawn as a bar, for example how full the fuel tank is, or how much of a rental is paid.

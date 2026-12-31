@@ -7,16 +7,68 @@ something when updating, MINOR adds features, PATCH fixes things.
 
 ## [Unreleased]
 
-**Look at your buttons before you update.** After the update every button works for everybody who sees it, also when it
-writes a field that is locked for their role. Until now such a press was refused.
+## [2.0.0] - 2026-12-31
 
-- Before the update: open the buttons that **set field values** or **open a form** in Designer. Where **Roles** says
-  **All roles** and the button writes a locked field, choose the roles that may do this, and publish.
-- To find them, ask the new version. It only reads, and your panel keeps running. In the installation folder:
-  `sudo env EDABLO_VERSION=stable docker compose pull panel`, then
-  `sudo env EDABLO_VERSION=stable docker compose run --rm --no-deps -T panel button-rights`.
-- After the update, at any time: `sudo docker compose exec panel edablo button-rights`. With the one-file installation:
-  `edablo button-rights` in a terminal of the container `panel`.
+First published as the beta `2.0.0-beta.1`. How to try a beta, and how to come back to the finished versions: section 6 of
+the self-hosted guide.
+
+### Before you update
+
+This version changes who may do and see some things. Look at these points first.
+
+**Somebody can do or see more:**
+
+- **Buttons.** Every button works for everybody who sees it, also when it writes a field that is locked for their role.
+  Until now such a press was refused. Open the buttons that **set field values** or **open a form** in Designer. Where
+  **Roles** says **All roles** and the button writes a locked field, choose the roles that may do this, and publish.
+  - To find them, ask the new version. It only reads, and your panel keeps running. In the installation folder:
+    `sudo env EDABLO_VERSION=stable docker compose pull panel`, then
+    `sudo env EDABLO_VERSION=stable docker compose run --rm --no-deps -T panel button-rights`. For the beta write
+    `EDABLO_VERSION=beta` in both.
+  - After the update, at any time: `sudo docker compose exec panel edablo button-rights`. With the one-file installation:
+    `edablo button-rights` in a terminal of the container `panel`.
+- **Row visibility rules with "has none of" the current user** on a link to the People table give the role everybody
+  else's rows and the rows where the link is empty. Until now they gave the person's own rows.
+
+**Somebody can do or see less:**
+
+- **Rules and filters with "is exactly" or "has only" the current user** give the rows where the person is alone. A record
+  shared with somebody else is left out.
+- **New options of a select field** can be added only where **Allow +New value from picker** is on for the field, and by the
+  owner and designers. The server checks it now.
+- **The picker filter of a link field** also holds from the linked record, for links saved from a record card and for an import.
+- **"Editable by roles" on a link field** also holds when the same link is edited from the linked record.
+- **Max files** of a file field is checked by the server too. A record that already holds more keeps its files.
+- **Show when** of a button on a record card, and of its section, is checked by the server for a button that sets values,
+  opens a form or deletes. A condition based on a number of records, and a section on a page, still only decide what the
+  screen shows; use **Roles** to say who may press.
+- **A duplicated database**: tables that had access settings are first seen by owners and designers only, until you open them.
+- With many companies on one server, only its administrator sees the sizes of the server's disks.
+
+**You are asked for your own password** (and your two-factor code, if you use one) when you:
+
+- change how a designer or developer signs in: e-mail, password, new link, two-factor reset;
+- take Owner, Designer or Developer from another person;
+- add a computer for the daily copies.
+
+**New limits**, far above ordinary use: 700 new route plans a day for one person (`GEO_ROUTE_NEW_DAILY_USER` in `.env`),
+10 copies of a database a day, 10 invitations an hour to one address, an hourly number of notification mails per sender and
+per company. Two exports started by one person run one after the other.
+
+The files of the installation folder changed: `./update.sh` brings them.
+
+### Added
+
+- **A password on a public link.** Visitors type it before they see the form. You set it when you make the link, and you can
+  add, change or remove it later.
+- **`./update.sh beta`** takes the newest beta and stays with the betas; **`./update.sh stable`** goes back to the finished
+  versions. The one-file installation takes the same two words at the end of its line. The notice in the panel speaks of
+  finished versions only, never of a beta.
+- **If this step fails**: a step of an automation can be tried again, up to 5 times. It needs Baserow 3 on the server; the
+  package brings Baserow 2.4.1, where the setting is not shown.
+- **The button field of Baserow** works in tables and on record cards. Its actions run in Baserow, in the name of the person
+  who pressed.
+- edablo works with Baserow 2.4 and with Baserow 3.0.
 
 ### Changed
 
@@ -25,36 +77,70 @@ writes a field that is locked for their role. Until now such a press was refused
   with chosen roles works for these roles, a button for all roles for everybody who sees it, old and new buttons alike.
   By hand, through the API and with a token the field stays locked. This holds for buttons that set field values or open a
   form. The button editor says under **Roles** which locked fields a button opens.
-- **Show when** on a record card is checked by the server too, for a button that sets values, opens a form or deletes: the
-  condition of the button and the one of its section. A condition based on a number of records, and a section on a page,
-  still only decide what the screen shows; use **Roles** to say who may press.
+- **Preview on a phone or tablet**: a button **Exit preview** closes it, and the arrow back stands beside the device, only
+  when there is a page to go back to.
+- **Large tables** answer the mouse faster: moving over them draws two rows again, not the whole table.
+- **Printing** works with Gotenberg 8 and 9.
 
 ### Fixed
 
-- "Editable by roles" on a link field also holds when the same link is edited from the linked record.
-- A widget's buttons and link controls work on the tables that widget shows.
-- A link picker's filter also holds for links saved from a record card and by an import.
-- A row rule "person field is the current user" matches the signed-in account, also when two people share a name.
-- AI fill follows the hidden fields of the role and the link field's filter; a public link made from a list of fields
-  stops saving when its author may no longer edit them.
-- Export switched off, the PDF roles of a record card's linked list and section rules are applied by the server too.
-- The page sent to a role no longer carries the titles of its hidden fields in filters and sorts.
-- A pivot column that is not visible to a role comes without its numbers, on screen, in exports and in the PDF.
+Buttons and forms
 
-- Large 3D models: when the server runs out of memory, the programs that convert the model are now the first to be
-  stopped, not the converter service that reports the failure.
-- Error reports, developer statistics and the change history keep less: addresses of one-time pages are shortened
-  and password values are masked. A table's remembered search text no longer passes to another person on the same browser.
-- Exports (CSV, XLSX) and printing no longer stop on an unusual text in one cell, and a filter on a text field no longer
-  fails on a value that is no number or date. In a CSV, text after a semicolon or a line break stays text in a spreadsheet.
-- Two exports started by one person run one after the other, and a very long search ends with a message.
-- Sign-in and public forms: limits are counted per visitor, so one visitor's use does not hold up the others, and the
-  public links of a suspended company rest with it. The sign-in form accepts posts from the panel's own pages only.
-- Revoking an API key says so when it could not be done, and the key stays in the list. A duplicated database no longer
-  shows a copy of the user list. An assignment notice names a record only to somebody who may see it.
-- Removing the role Owner from another person asks for your password, like giving it. Notification mail has an hourly
-  limit per sender and per company, and the AI connector takes only a few very large uploads at a time.
-- The lists of public links and of automation keys show every one that still works; only ended ones are cut off.
+- A widget's buttons and link controls work on the tables that widget shows, and a linked record shows no buttons that would
+  be refused.
+- A button that got no answer from the database reads the records again: what was written has its history, its Undo and its
+  notifications.
+- A public link made from a list of fields stops saving when its author may no longer edit them, and the public links of a
+  suspended company rest with it.
+
+Roles
+
+- A row rule "person field is the current user" matches the signed-in account, also when two people share a name.
+- AI fill follows the hidden fields of the role and the link field's filter.
+- Export switched off, the PDF roles of a record card's linked list and section rules are applied by the server too.
+- The page sent to a role no longer carries the titles of its hidden fields in filters and sorts. A pivot column that is not
+  visible to a role comes without its numbers, on screen, in exports and in the PDF.
+- A field copied with its values keeps the role settings of the original. An assignment notice names a record only to
+  somebody who may see it.
+- Clinic template, new installations: a practitioner sees no balances and no phone numbers on visits.
+
+Tables, filters and exports
+
+- Exports (CSV, XLSX) and printing no longer stop on an unusual text in one cell. In a CSV, text after a semicolon or a line
+  break stays text in a spreadsheet.
+- A filter on a text field or a lookup no longer fails on a value that is no number or date, and a very long search ends with
+  a message.
+- A table's remembered search text no longer passes to another person on the same browser.
+- An address that does not exist is shown as not found on the map, no longer as a failure of the service.
+
+Accounts, mails and keys
+
+- Sign-in and public forms: limits are counted per visitor, so one visitor's use does not hold up the others. The sign-in
+  form accepts posts from the panel's own pages only.
+- An invited person gets no notification mail before the first sign-in. The invitation goes out as before.
+- A second account attacked from the same address raises its own alert, at most three an hour for one address.
+- Revoking an API key says so when it could not be done, and the key stays in the list. The lists of public links and of
+  automation keys show every one that still works; only ended ones are cut off.
+- Live windows end by themselves after the person signs out.
+- Error reports, developer statistics and the change history keep less: addresses of one-time pages are shortened and
+  password values are masked.
+
+Copies, files and AI
+
+- A restore leaves password fields empty, and a duplicated database no longer shows a copy of the user list.
+- An upload refused because of the company's daily limit no longer counts for the person.
+- Very large photos are printed at a reduced size.
+- Large 3D models: when the server runs out of memory, the programs that convert the model are the first to be stopped, not
+  the converter service that reports the failure.
+- The AI connector takes only a few very large uploads at a time. The MCP server reads no local folder
+  (`EDABLO_MCP_FILES_DIR`) when every client sends its own token.
+
+Your own server
+
+- `update.sh` works with Docker Compose 2.20 and 2.21 again. A full disk can no longer cut `.env`, and the way back also
+  works for a moving version other than `stable` and for your own copy of the image.
+- The one-line update checks the signature of the new image with the checker of the installed version.
+- `./update.sh` follows `EDABLO_VERSION` in `.env` when you changed it there.
 
 ## [1.4.0] - 2026-12-29
 

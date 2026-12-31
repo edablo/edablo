@@ -1,6 +1,6 @@
 {
   "name": "edablo",
-  "version": "1.4.0",
+  "version": "2.0.0",
   "private": true,
   "license": "AGPL-3.0-or-later",
   "scripts": {
@@ -58,7 +58,7 @@
       "minimatch": "^11.0.10"
     },
     "@sentry/bundler-plugins": {
-      "glob": "^14.0.7"
+      "glob": "^15.0.20"
     },
     "eslint": {
       "minimatch": "^11.0.10"
