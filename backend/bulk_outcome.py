@@ -48,7 +48,11 @@ def stop_report(failures, unknown, prepared, rest):
     may be cut further on), the rows never sent go last."""
     left = [i for i, _ in prepared if i > unknown[-1]] + list(rest)
     failures[:0] = [{"index": i, "msg": ROW_UNKNOWN, "unknown": True} for i in unknown]
-    failures.extend({"index": i, "msg": ROW_NOT_SENT, "not_sent": True} for i in left)
+    not_sent(failures, left)
+
+
+def not_sent(failures, indexes):
+    failures.extend({"index": i, "msg": ROW_NOT_SENT, "not_sent": True} for i in indexes)
 
 
 def outcome_counts(failures):

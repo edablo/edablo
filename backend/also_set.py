@@ -129,16 +129,20 @@ def write(targets, user, right=None):
     submit, and with it a duplicate."""
     from .observability.swallow import swallow
     from .link_targets import SERVER
-    from .router_baserow_write import update_row_core
+    from . import row_batch
     done = True
     if right:   # T2700: `right` = the name of the button that opened the form
         from .button_press import Right
         right = Right({(t['tableId'], t['rowId']): t['values'] for t in targets}, right)
+    tables = {}
     for t in targets:
+        tables.setdefault(int(t['tableId']), []).append((t['rowId'], t['values']))
+    for tid, rows in tables.items():   # T2728: the records of one table in one write
         try:
-            update_row_core(int(t['tableId']), t['rowId'], t['values'], user, None, None, links=SERVER, press=right)   # T2673: stored settings, not input
+            answers, _stopped = row_batch.write_rows(tid, rows, user, links=SERVER, press=right)   # T2673: stored settings, not input
+            done = done and all(a['status'] == 'ok' for a in answers)
         except Exception:
-            swallow('also_set.write', table_id=t['tableId'], row_id=t['rowId'])
+            swallow('also_set.write', table_id=tid, rows=len(rows))
             done = False
     return done
 

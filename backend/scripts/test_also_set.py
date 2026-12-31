@@ -24,7 +24,7 @@ try:
     from fastapi.responses import JSONResponse
     from backend import also_set as A
     from backend import baserow_rows_common as RC, pg, router_baserow as RB
-    from backend import router_baserow_write as RW, schema_lookup, tenant_context, validate
+    from backend import row_batch, schema_lookup, tenant_context, validate
     from backend import template_layouts as tl
     from backend.recordlayout_schema import normalize_record_forms, validate_record_forms
 except Exception as exc:                                  # pragma: no cover
@@ -76,7 +76,7 @@ RC._require_rows_in_scope = lambda user, tid, rows: gate("row")(user, *rows)
 RC._reject_hidden_write = lambda user, page, widget, tid, titles, **k: gate("field")(user, tid, tuple(titles), k.get("skip_edit_roles"))
 validate.validate_write = lambda tid, body, *a, **k: "not a stage move" if deny.get("value") == tid else None
 written = []
-RW.update_row_core = lambda tid, rid, body, user, *a, **k: written.append((tid, rid, body, k)) or {}
+row_batch.write_rows = lambda tid, rows, user, **k: (written.extend((tid, r, b, k) for r, b in rows) or [{"status": "ok"}] * len(rows), None)
 
 ME = {"tenant_id": 7, "role": "role1", "username": "m"}
 ROW = {"Booking": [{"id": 5, "value": "B-5"}], "Machine": [{"id": 8, "value": "M-8"}, {"id": 9, "value": "M-9"}]}
@@ -115,7 +115,7 @@ print("== after a submit ==")
 made = JSONResponse({"id": 1, "created": True})
 check("written, and the answer stays as it was", A.after_submit(made, out, ME) is made and len(written) == 3)
 check("with the edit rights of the person", not any(k.get("skip_edit_roles") for *_x, k in written))
-RW.update_row_core = lambda *a, **k: (_ for _ in ()).throw(RuntimeError("gone"))
+row_batch.write_rows = lambda *a, **k: (_ for _ in ()).throw(RuntimeError("gone"))
 body = json.loads(A.after_submit(made, out, ME).body)
 check("a failure is reported, the record stays created", body == {"id": 1, "created": True, "linkedFailed": True}, body)
 check("a refused submit writes nothing", A.after_submit(JSONResponse({}, status_code=422), out, ME).status_code == 422)

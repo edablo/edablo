@@ -49,7 +49,7 @@ from .router_aggregate       import router as agg_router
 from .router_chart           import router as chart_router
 from .router_pivot           import router as pivot_router
 from .router_actions         import router as actions_router
-from . import native_button, public_link_password   # T2733
+from . import error_answers, native_button, public_link_password, router_row_batch   # error_answers (T2444, T2585): unreadable rules = 503, malformed input = 422
 from .router_provision      import router as provision_router
 from .router_recordlayout    import router as recordlayout_router
 from .router_recordform      import router as recordform_router
@@ -123,7 +123,6 @@ _sentry_on = init_sentry()
 # exclusion list in backend/scripts/test_route_prefixes.py, which only gets shorter.
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, title="edablo")
 
-from . import error_answers   # T2444, T2585: unreadable rules = 503, malformed input = 422
 error_answers.install(app)
 
 # T2338 (epic T719): installation mode. Unset = `multi` = today's platform; an
@@ -499,6 +498,7 @@ app.include_router(pageconfig_router)
 app.include_router(baserow_router)
 app.include_router(baserow_schema_router)   # T214: /api/baserow schema surface
 app.include_router(baserow_write_router)    # T214: /api/baserow row writes
+app.include_router(router_row_batch.router)   # T2728: /api/baserow/tables/{id}/rows/patch-each
 app.include_router(jobs_router)             # T1116 S3: /api/jobs/* background write progress
 app.include_router(links_router)
 app.include_router(trash_router)

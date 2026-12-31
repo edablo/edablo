@@ -93,7 +93,7 @@ EXEMPT = {
     ('backend/router_baserow.py', 'GET /api/baserow/tables/{table_id}/data/{row_id}'): _VIA_READ,
     ('backend/router_baserow.py', 'GET /api/baserow/tables/{table_id}/ancestors'): _VIA_READ,
     ('backend/router_timeline.py', 'POST /api/baserow/tables/{table_id}/timeline-shift'):
-        _VIA_READ + '; only rows of that read are written, each through update_row_core',
+        _VIA_READ + '; only rows of that read are written, all through row_batch, put back through update_row_core',
     ('backend/router_pdf.py', 'POST /api/pdf/record'): _VIA_READ,
     ('backend/router_actions.py', 'POST /api/actions/run'):
         _VIA_READ + '; what the server writes itself for a button (T2700) asks reach and row rule for every record '

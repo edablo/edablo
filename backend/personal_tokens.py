@@ -86,6 +86,8 @@ _ALLOW = (
     ("POST",   r"/api/baserow/tables/\d+/rows/bulk-create"),
     ("POST",   r"/api/baserow/tables/\d+/rows/bulk-patch"),
     ("POST",   r"/api/baserow/tables/\d+/rows/bulk-delete"),
+    # T2728: up to 200 single PATCHes in one request, each row with its own gates and answer.
+    ("POST",   r"/api/baserow/tables/\d+/rows/patch-each"),
     ("GET",    r"/api/baserow/tables/\d+/rows/options"),
     ("GET",    r"/api/baserow/tables/\d+/links/\d+/options"),
     ("POST",   r"/api/baserow/tables/\d+/links/\d+/\d+"),

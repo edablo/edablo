@@ -26,6 +26,7 @@ from fastapi.responses import JSONResponse
 from .deps import get_current_user
 from .row_access import require_table_read   # T2443: tenant + widget + reachable, in the one order
 from .permissions import gate_roles as _perm_gate_roles
+from . import row_batch   # T2728
 from .router_baserow_write import update_row_core
 from .baserow_rows_common import _reject_hidden_write
 from .validate import validate_write
@@ -229,20 +230,19 @@ def timeline_shift(table_id: str, body: dict, current=Depends(get_current_user))
         if verr:
             raise HTTPException(status_code=422, detail=f"Reschedule refused before any change (record {rid}): {verr}")
 
-    applied = []   # (rowId, old patch) for the revert
-    try:
-        if root_patch:
-            update_row_core(tid, root_id, dict(root_patch), current, pageId, widgetId)
-            applied.append((root_id, {k: root.get(k) for k in root_patch}))
-        for step in plan:
-            update_row_core(tid, step['rowId'], dict(step['patch']), current, pageId, widgetId)
-            applied.append((step['rowId'], dict(step['old'])))
-    except Exception as e:
+    # T2728: the whole chain in one write (row by row it took seconds per record).
+    olds = {root_id: {k: root.get(k) for k in root_patch}, **{st['rowId']: st['old'] for st in plan}}
+    rows_done, _stopped = row_batch.write_rows(tid, writes, current, pageId, widgetId, whole=True)
+    bad = next((r for r in rows_done if r['status'] in ('refused', 'unknown')), None)
+    if bad:
         # T2427: ANY failure (a Baserow timeout is not an HTTPException) reverts.
+        applied = [(r['id'], dict(olds[r['id']])) for r in rows_done if r['status'] == 'ok']
         failed = revert_applied(applied, lambda rid, old: update_row_core(tid, rid, old, current, pageId, widgetId))
-        status = e.status_code if isinstance(e, HTTPException) else 502
-        why = e.detail if isinstance(e, HTTPException) else "the write did not complete"
+        status, why = bad['code'], bad['detail']
         tail = (" Could NOT restore record(s) " + ", ".join(str(r) for r in sorted(failed)) + " -- check their dates.") if failed else ""
+        unsure = [str(r['id']) for r in rows_done if r['status'] == 'unknown']
+        if unsure:
+            tail += " No answer came for record(s) " + ", ".join(unsure) + " -- they MAY have moved, check their dates."
         # A STRING detail on purpose: the client's error unwrapper turns a dict
         # into "[object Object]" (the T1091 symptom), and this toast is read by a person.
         raise HTTPException(status_code=status,

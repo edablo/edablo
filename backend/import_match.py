@@ -41,6 +41,28 @@ def skips(mode, hit):
     return (mode == "update" and not hit) or (mode == "create" and bool(hit))
 
 
+def write_matched(current, tid, matched, links, updated, failures):
+    """T2728: the update half of one chunk, [(index in the file, row id, values)], in one
+    write; every row still has its own checks, history and failure. True = no answer came:
+    the caller ends the run, as after new rows without an answer (T2605)."""
+    from . import row_batch
+    from .bulk_outcome import ROW_UNKNOWN, not_sent
+    # slot=False: the import holds the heavy write slot for its whole run.
+    rows, stopped = row_batch.write_rows(tid, [(rid, values) for _i, rid, values in matched], current, links=links, slot=False)
+    left = []
+    for (idx, rid, _v), r in zip(matched, rows):
+        if r["status"] == "ok":
+            updated.append(rid)
+        elif r["status"] == "refused":
+            failures.append({"index": idx, "msg": r["detail"] if isinstance(r["detail"], str) else str(r["detail"])})
+        elif r["status"] == "unknown":
+            failures.insert(0, {"index": idx, "msg": ROW_UNKNOWN, "unknown": True})   # first: the list may be cut
+        else:
+            left.append(idx)
+    not_sent(failures, left)
+    return stopped == "unknown"
+
+
 def ambiguity(key_map, title):
     """The refusal for keys the TABLE already holds more than once, or None.
     There is no single row to update, and picking one would silently write into
