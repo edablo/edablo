@@ -48,8 +48,12 @@ BULK_JOBS = OpenJobs(per_person=20, per_company=40)
 _AVATAR = RateLimiter("avatar upload", 30, 600)   # far above setting up a whole team by hand
 
 
+_AVATAR_DAY = RateLimiter("avatar uploads of a day", 300, 86400)
+
+
 def avatar_turn(current):
-    if current and _AVATAR.take(caller_key(current)) < 0:
+    # one after the other: what the short limit refuses is not counted for the day
+    if current and (_AVATAR.take(caller_key(current)) < 0 or _AVATAR_DAY.take(caller_key(current)) < 0):
         raise HTTPException(429, "Too many pictures in a short time. Try again in a few minutes.",
                             headers={"Retry-After": "600"})
 
