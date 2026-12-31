@@ -723,10 +723,10 @@ function typedSeed(typed) {
 // length cap) so its line stays under 300 chars.
 function PickerEmpty({ multi, linked, results, search }) {
   const { t } = useTranslation('table');
-  const allLinked = multi && linked > 0 && results > 0;
+  const allLinked = multi && linked > 0 && results > 0 && !String(search || '').trim();   // T2747: a search hides the others, so it says nothing about all
   return (
     <div className="p-3 text-xs text-fg-faint">
-      {allLinked ? t('controls.allLinked') : (search ? t('controls.noResults') : t('controls.noOptions'))}
+      {allLinked ? t('controls.allLinked') : (search ? t(multi && linked > 0 && results > 0 ? 'controls.foundLinked' : 'controls.noResults') : t('controls.noOptions'))}
     </div>
   );
 }

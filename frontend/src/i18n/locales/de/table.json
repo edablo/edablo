@@ -230,6 +230,7 @@
     "noOptions": "Keine Optionen",
     "addTyped": "„{{text}}“ hinzufügen",
     "allLinked": "Alle Datensätze sind bereits verknüpft — verwalten Sie sie in der Tabelle.",
+    "foundLinked": "Das Gesuchte ist bereits verknüpft.",
     "noResults": "Keine Ergebnisse",
     "noAccessTitle": "Ihre Rolle kann die verknüpfte Tabelle nicht sehen",
     "noAccess": "Kein Zugriff",

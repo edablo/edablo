@@ -47,9 +47,11 @@ A form has more settings here, in the group **Form field**.
 | Auto value | What is filled in |
 |---|---|
 | **Today's date** | The date when the form is opened. For date fields. |
+| **Tomorrow's date** | The day after today. For date fields. Example: a change that is valid from tomorrow. |
 | **Current date & time** | The date and the time. For date fields with time. |
 | **Current user** | The person who fills in the form. |
 | **Parent record** | The record from which the form was opened. For link fields. Example: a new invoice is linked to the booking whose button opened the form. |
+| **Field of the parent record** | A value copied from the record from which the form was opened. For text, number, date, single select, e-mail and phone fields. Example: the usual order quantity of an article. See [Forms](../designer/forms.md). |
 | **Signed-in person** | The person who fills in the form, in a link field to the People table. The owner sets that table in **Workspace → Roles**. The server finds the person by the e-mail they sign in with. An account without a person picks one by hand. |
 
 For e-mail, **URL** and phone fields, the setup warns you if the default value does not look right.

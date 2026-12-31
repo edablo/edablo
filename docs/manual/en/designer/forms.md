@@ -42,22 +42,35 @@ Click a field. The group Form field on the Data Source tab has these settings:
 |---|---|---|
 | Required | People cannot save before they fill it in. | Off |
 | Editable | When it is off, the field is locked: people see the value and cannot change it. The value is still saved. A locked field needs a default value. | On |
-| Show on public form | Only for a locked field. On a public form a locked field with a value is left off the page, and the value is still saved. Turn it on to list it above the fields. | Off |
+| Show on public form | For a locked field, and for a field that visitors cannot fill in: a link to other records, a people field, a formula. On a public form a locked field with a value is left off the page, and the value is still saved. Turn it on to list it above the fields. On a link that updates one record, all these fields are left off until you turn this on. See [below](#fields-that-visitors-only-see). | Off |
 | Default | Where the first value comes from. See the next table. | Static, empty |
 
 | Default | What it does |
 |---|---|
 | Static | The value that you type or pick. |
-| Auto | A value that the panel fills in: today for a date, now for a date with time, the open record for a link back to it, the signed-in person for a person field. A link field offers two choices: **Parent record** and **Signed-in person**. The server fills in the person, so nobody can pretend to be somebody else. |
+| Auto | A value that the panel fills in: today or tomorrow for a date, now for a date with time, the open record for a link back to it, the signed-in person for a person field, or a value copied from the record the form was opened from (text, number, date, single select, e-mail and phone fields). A link field offers two choices: **Parent record** and **Signed-in person**. The server fills in the person, so nobody can pretend to be somebody else. |
 | None | The field always starts empty, also when the panel could guess a value. |
 
 **Parent record in a link to another table.** A hand-over is opened from a booking. The field Booking takes the booking itself. Give the field Machine the default **Parent record** too: it takes the machine that the booking links to. The same works for the customer. The parent record must have exactly one link to that table; with two the field stays empty and is picked by hand. People can change the value, unless the field is locked.
+
+**Field of the parent record.** The button **Order more** on an article opens an order form. Give the field Quantity the default **Auto**, then choose the field of the article that holds the usual order quantity. The form opens with that number, and people can change it. The list offers fields of the tables this table links to. A single select, an e-mail and a phone field take their value from a field of the same type; a choice that the form's field does not have is left empty. When the form is opened on its own, or on a public page, the field starts empty. A locked field cannot use this default.
 
 **Signed-in person in a link field.** Use it for a field such as "Created by" that links to your Employees table. It works only for a link to the People table, which the owner sets in [Roles](../administration/roles.md#first-the-people-table). The person is found by the e-mail they sign in with. For a found person the field cannot be changed in the form, and it is saved also when the role may not edit it. An account that is not in the People table, for example one shared by a workshop, gets an empty field and picks the person by hand. The rights of the role apply to that choice. Keep the field editable for such accounts: a locked field stays empty. If two people have the same e-mail, the form is not saved and a message says why. A form that updates a matching record leaves the first person in place.
 
 Without a default, the panel fills in what it knows: the record from which the form was opened, or the filter of the view. If people make a rental from a list that is filtered to one customer, the customer is already there.
 
 When several values are possible, this order counts: the place that was clicked, for example a day in the calendar. Then your default. Then the value that the panel guesses.
+
+### Fields that visitors only see
+
+A visitor who opens a [link for one record](#a-link-for-one-record) cannot change a locked field, or a field that a public form cannot edit, for example a link to a customer. **Show on public form** decides if they see it.
+
+- **On**: the name and the value stand above the fields, read-only.
+- **Off**: neither the name nor the value leaves the server.
+
+A new form starts with the switch off. A form saved before this switch existed keeps showing its links, people and formulas, and there the switch is on. Turn it off for everything that visitors should not see, and publish. A copy of such a form behaves the same. A field that you add later starts with the switch off.
+
+On a link that adds records, only locked fields can be shown. The others have no value yet.
 
 ### Show a field only when it is needed
 
@@ -177,7 +190,7 @@ People can also make a link from the menu of a row, if you switch on **Public fo
 
 | Kind | What it does |
 |---|---|
-| Update this row | The visitor corrects exactly this record. You choose which fields they can change and which they only see. It normally works once. |
+| Update this row | The visitor corrects exactly this record. You choose which fields they can change and which they only see. With a designed form they see a field they cannot change only if **Show on public form** is on for it. It normally works once. |
 | Collect new rows | Every submission makes a new record. You can set fixed values that the visitor does not see. |
 
 Choose a designed form, or pick the fields by hand. Such a link works 1, 3, 7 or 30 days.
@@ -204,7 +217,7 @@ A program of your own cannot send a public form either. Let it add records throu
 What visitors can and cannot do:
 
 - They see the names of the fields and can fill in text, long text, email, URL, phone, number, rating, checkbox, date, duration, select and files.
-- Links to other records and people fields cannot be filled in on a public form. Locked fields with a value are not listed on a public form unless you turn on Show on public form; the value is still saved. Do not lock anything secret in a form that shows it.
+- Links to other records and people fields cannot be filled in on a public form. On a link that updates one record, visitors see them only with [Show on public form](#fields-that-visitors-only-see). Locked fields with a value are not listed on a public form unless you turn on Show on public form; the value is still saved. Do not lock anything secret in a form that shows it.
 - A default value with the signed-in person is not possible, because nobody is signed in.
 - One answer can have at most 10,000 characters. If a text is longer, the form names the field and nothing typed is lost.
 - They can send up to 5 files for each file field, with at most 10 MB each, and 6 files a minute. The server checks what a file really is, not only its name.

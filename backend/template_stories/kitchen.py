@@ -18,6 +18,7 @@ import functools
 import random
 from collections import Counter
 
+from . import kitchen_recipes
 from .clinic import T, person, phone, same
 
 NAMES_FROM = 765                # the clinic and the retreats use the made-up names before this one
@@ -51,8 +52,8 @@ DISHES = [
          'Muslos al horno, patatas crujientes, tomillo.', 'Cosce al forno, patate croccanti, timo.')),
     ('main-beef-stew', T('Beef stew with carrots', 'Gulasz wołowy z marchewką', 'Rinderschmortopf mit Karotten', 'Estofado de ternera con zanahorias',
         'Spezzatino di manzo con carote'), 'main', 'meat', ('milk', 'celery'), 4.8,
-     T('Cooked slowly the day before, with mashed potato.', 'Duszony powoli dzień wcześniej, z purée ziemniaczanym.', 'Am Vortag langsam geschmort, mit Kartoffelpüree.',
-         'Cocinado a fuego lento el día anterior, con puré de patata.', 'Cotto lentamente il giorno prima, con purè di patate.')),
+     T('Cooked slowly until tender, with mashed potato.', 'Duszony powoli do miękkości, z purée ziemniaczanym.', 'Langsam geschmort, bis es zart ist, mit Kartoffelpüree.',
+         'Cocinado a fuego lento hasta que queda tierno, con puré de patata.', 'Cotto lentamente finché è tenero, con purè di patate.')),
     ('main-salmon', T('Baked salmon with dill peas', 'Pieczony łosoś z groszkiem i koperkiem', 'Ofenlachs mit Dill-Erbsen', 'Salmón al horno con guisantes y eneldo',
         'Salmone al forno con piselli e aneto'), 'main', 'fish', ('fish', 'milk'), 5.6,
      T('A fillet with crisp edges, green peas and small potatoes.', 'Filet z chrupiącym brzegiem, zielony groszek i małe ziemniaki.',
@@ -378,4 +379,5 @@ def rows(today):
         'dishes': [{'name': d[1], 'course': d[2], 'kind': d[3], 'contains': list(d[4]), 'cost': d[5], 'description': d[6], 'photo': f'{d[0]}.jpg'} for d in DISHES],
         'menu': menu, 'customers': customers, 'orders': out_orders,
         'skips': [{'name': why, 'order': [i], 'day': off(n)} for (i, n), why in sorted(skipped.items(), key=lambda x: (x[0][1], x[0][0]))],
-        'payments': [{**p, 'day': off(p['day'])} for p in payments], 'events': events, 'diary': diary}
+        'payments': [{**p, 'day': off(p['day'])} for p in payments], 'events': events, 'diary': diary,
+        **kitchen_recipes.rows([d[:2] for d in DISHES])}

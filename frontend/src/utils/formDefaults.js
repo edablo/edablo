@@ -7,7 +7,7 @@
 // so "what the builder previews" and "what the form prefills" stay identical
 // (no duplicated default logic to drift apart).
 //
-// Resolves: static `defaultValue` (literal), dynamic today/now (client clock),
+// Resolves: static `defaultValue` (literal), dynamic today/tomorrow/now (client clock),
 // and dynamic parentRecord for a link field (guarded by link_row_table_id vs the
 // opening parent's table -> never cross-link a mismatched field), and dynamic
 // currentUser for a collaborator field (T51 S3b -- seeds the signed-in user for
@@ -79,6 +79,7 @@ export function resolveFormDefaults(widgetsMap, schemaMap, opts = {}) {
   const pad = n => String(n).padStart(2, '0');
   const resolveDyn = (src) => {
     if (src === 'today') return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+    if (src === 'tomorrow') { const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; }   // T2747
     if (src === 'now')   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}T${pad(now.getHours())}:${pad(now.getMinutes())}`;
     return undefined;
   };

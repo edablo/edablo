@@ -760,7 +760,9 @@ def preview(tpl, lang='en', today=None, me=None):
 
     def shown_through(tk, fk, value):
         # what a lookup shows of a select is the option itself, with its colour
-        o = next((o for o in index[tk][fk].get('options') or [] if o['id'] == value), None)
+        # a calculated text is a plain text there, also when it reads like the id of its option (T2747)
+        options = index[tk][fk].get('options') if index[tk][fk].get('type') == 'single_select' else None
+        o = next((o for o in options or [] if o['id'] == value), None)
         return {'value': tr(o['label'], lang), 'color': o['color']} if o else value
 
     for t in p['tables']:
@@ -808,8 +810,10 @@ def preview(tpl, lang='en', today=None, me=None):
                 elif spec['type'] == 'file':
                     out[col] = files.preview_cell(tpl['id'], v)
                 elif spec['type'] == 'lookup':
-                    to = index[tk][spec['through']]['to']
-                    out[col] = [{'id': row_ids[to][j], 'value': shown_through(to, spec['target'], x)} for j, x in v]
+                    to, shows = index[tk][spec['through']]['to'], spec['target']
+                    if index[to][shows].get('type') == 'lookup':      # one step further: its rows are of that table
+                        to, shows = index[to][index[to][shows]['through']]['to'], index[to][shows]['target']
+                    out[col] = [{'id': row_ids[to][j], 'value': shown_through(to, shows, x)} for j, x in v]
                 elif spec['type'] == 'link_row':
                     target = next(x for x in p['tables'] if x['key'] == spec['to'])
                     out[col] = [{'id': row_ids[spec['to']][j],

@@ -230,6 +230,7 @@
     "noOptions": "Sin opciones",
     "addTyped": "Añadir «{{text}}»",
     "allLinked": "Todos los registros ya están vinculados — gestiónalos en la tabla.",
+    "foundLinked": "Lo que buscas ya está vinculado.",
     "noResults": "Sin resultados",
     "noAccessTitle": "Tu rol no puede ver la tabla vinculada",
     "noAccess": "Sin acceso",

@@ -230,6 +230,7 @@
     "noOptions": "No options",
     "addTyped": "Add “{{text}}”",
     "allLinked": "All records already linked — manage them in the table.",
+    "foundLinked": "What you search for is already linked.",
     "noResults": "No results",
     "noAccessTitle": "Your role cannot see the linked table",
     "noAccess": "No access",

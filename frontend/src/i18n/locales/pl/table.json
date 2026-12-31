@@ -264,6 +264,7 @@
     "noOptions": "Brak opcji",
     "addTyped": "Dodaj „{{text}}”",
     "allLinked": "Wszystkie rekordy są już powiązane — zarządzaj nimi w tabeli.",
+    "foundLinked": "To, czego szukasz, jest już powiązane.",
     "noResults": "Brak wyników",
     "noAccessTitle": "Twoja rola nie widzi powiązanej tabeli",
     "noAccess": "Brak dostępu",

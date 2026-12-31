@@ -53,6 +53,16 @@ src = form([
 ])
 out = normalize_record_forms(copy.deepcopy(src), 875)
 
+T = form([{"fieldId": "field_1", "defaultMode": "dynamic", "dynamicSource": "tomorrow", "locked": True}])
+T = normalize_record_forms(T, 875)
+check("T2747: tomorrow is kept, also locked", cfg_of(T, 0).get("dynamicSource") == "tomorrow" and cfg_of(T, 0).get("locked") is True and validate_record_forms(T) == [], cfg_of(T, 0))
+T = form([{"fieldId": "field_1", "defaultMode": "dynamic", "dynamicSource": "parentField", "parentFieldId": "field_7"}])
+c = cfg_of(normalize_record_forms(copy.deepcopy(T), 875), 0)
+check("T2742: a value of the parent record is kept", c.get("dynamicSource") == "parentField" and c.get("parentFieldId") == "field_7", c)
+check("...and is valid", validate_record_forms(normalize_record_forms(copy.deepcopy(T), 875)) == [])
+cfg_of(T, 0)["locked"] = True
+check("...but cannot be locked", any("locked" in e for e in validate_record_forms(normalize_record_forms(T, 875))))
+
 c = cfg_of(out, 0)
 check("explicit 'none' survives normalization", c.get("defaultMode") == "none", c)
 check("...and keeps the rest of the config (required)", c.get("required") is True, c)
@@ -75,5 +85,5 @@ locked_none = normalize_record_forms(form([{"fieldId": "field_9018", "defaultMod
 check("locked + 'none' is refused (a lock needs a source)", any("locked requires" in e for e in validate_record_forms(locked_none)),
       validate_record_forms(locked_none))
 
-print(f"test_form_default_none: {10 - len(fails)} passed, {len(fails)} failed")
+print(f"test_form_default_none: {13 - len(fails)} passed, {len(fails)} failed")
 sys.exit(1 if fails else 0)

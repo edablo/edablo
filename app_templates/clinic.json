@@ -191,6 +191,19 @@
      }
     },
     {
+     "key": "seen_by",
+     "name": {
+      "en": "Has visits with",
+      "pl": "Ma wizyty u",
+      "de": "Termine bei",
+      "es": "Tiene citas con",
+      "it": "Ha appuntamenti con"
+     },
+     "type": "lookup",
+     "through": "visits",
+     "target": "login"
+    },
+    {
      "key": "visit_count",
      "name": {
       "en": "Number of visits",
@@ -354,6 +367,19 @@
       "it": "E-mail"
      },
      "type": "email"
+    },
+    {
+     "key": "login",
+     "name": {
+      "en": "Sign-in address",
+      "pl": "Adres logowania",
+      "de": "Anmeldeadresse",
+      "es": "Dirección de acceso",
+      "it": "Indirizzo di accesso"
+     },
+     "type": "formula",
+     "result": "text",
+     "formula": "lower({email})"
     },
     {
      "key": "phone",
@@ -846,6 +872,19 @@
        "it": "Appuntamenti"
       }
      }
+    },
+    {
+     "key": "login",
+     "name": {
+      "en": "Sign-in address of the practitioner",
+      "pl": "Adres logowania specjalisty",
+      "de": "Anmeldeadresse des Behandlers",
+      "es": "Dirección de acceso del profesional",
+      "it": "Indirizzo di accesso del professionista"
+     },
+     "type": "lookup",
+     "through": "practitioner",
+     "target": "login"
     },
     {
      "key": "room",
@@ -5991,7 +6030,7 @@
        "h": 6,
        "config": {
         "title": "",
-        "body": {
+        "description": {
          "en": "We use these details only to arrange your visit. Please do not write anything about your health here.",
          "pl": "Tych danych używamy tylko do umówienia wizyty. Prosimy nie pisać tu nic o zdrowiu.",
          "de": "Wir verwenden diese Angaben nur für die Terminvereinbarung. Bitte schreiben Sie hier nichts über Ihre Gesundheit.",
@@ -6415,10 +6454,18 @@
       "balance"
      ],
      "rows": [
-      [
-       "practitioner",
-       "me"
-      ]
+      {
+       "any": [
+        [
+         "practitioner",
+         "me"
+        ],
+        [
+         "seen_by",
+         "me"
+        ]
+       ]
+      }
      ]
     },
     "movements": "edit",
@@ -6480,7 +6527,8 @@
       "since",
       "next_due",
       "practitioner",
-      "balance"
+      "balance",
+      "seen_by"
      ]
     },
     "practitioners": "read",

@@ -18,13 +18,13 @@
 
 import os
 import json
-from datetime import datetime
+from datetime import datetime, timedelta
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import JSONResponse
 
 from .router_auth import require_auth
-from .baserow_rows_common import _require_widget_op   # T1639: the same gate the widget path runs
-from .baserow_rows_common import _require_widget_access, _require_write_table   # T2147 (S-15)
+from . import public_form_free as _free   # T2744
+from .baserow_rows_common import _require_widget_op, _require_widget_access, _require_write_table   # T1639: the gate the widget path runs; T2147 (S-15)
 from .recordform_gates import require_parent_row, redact_fm_entry as _redact_fm_entry   # T2439 p.2
 from .add_linked_gate import add_linked_allowed       # T1936: the link-field context
 from .form_submitter import fill_submitter   # T1931
@@ -82,7 +82,7 @@ def get_record_forms(table_id: str, draft: int = 0, user=Depends(require_auth)):
         cfg = json.load(f)
     cfg = normalize_record_forms(cfg, tid)
     cfg = scale_grid_vertical_records(cfg)   # T94: grid res 2 (idempotent via _gridRes)
-    cfg = cfg if can_design(user) else trim_buttons(strip_record_forms_for_role(cfg, user, tid), user)   # T2692, T2693
+    cfg = _free.told(cfg) if can_design(user) else trim_buttons(strip_record_forms_for_role(cfg, user, tid), user)   # T2692, T2693
     return JSONResponse(cfg)
 
 
@@ -139,9 +139,9 @@ def put_record_forms(table_id: str, body: dict, allowEmpty: int = 0,
         })
     # T1025 S1: stamp LAST -- the item stamps compare what is actually going to
     # disk, and an item whose content did not change keeps its old stamp.
-    cfg = stamp_record_forms_rev(cfg, stored)
+    cfg = stamp_record_forms_rev(_free.settle(cfg, stored or read_json_or_empty(_path(tid, tenant_id, NS_LIVE))), stored)
     write_json_atomic(path, cfg, ensure_ascii=False, indent=2)
-    return JSONResponse({'ok': True, 'rev': cfg.get('_rev'), 'forms': cfg.get('forms', [])})
+    return JSONResponse({'ok': True, 'rev': cfg.get('_rev'), 'forms': _free.told(cfg)['forms']})
 
 
 # ---- T51 S4: form-aware submit (server-side enforcement) ----
@@ -258,8 +258,8 @@ def _enforce_form(tid, tenant_id, form, data, parent_ctx, user, parent_link_titl
                 data[title] = links_of_parent(ptid, rid, link_tt, user)
             else:
                 data[title] = []
-        elif mode == 'dynamic' and src == 'today':
-            data[title] = today_s
+        elif mode == 'dynamic' and src in ('today', 'tomorrow'):   # T2747
+            data[title] = today_s if src == 'today' else (now + timedelta(days=1)).strftime('%Y-%m-%d')
         elif mode == 'dynamic' and src == 'now':
             data[title] = now_s
         elif mode == 'dynamic' and src == 'currentUser':

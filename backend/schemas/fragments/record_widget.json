@@ -316,17 +316,34 @@
           "type": "string",
           "enum": [
             "today",
+            "tomorrow",
             "now",
             "currentUser",
-            "parentRecord"
+            "parentRecord",
+            "parentField"
           ],
-          "description": "Form: where a dynamic default comes from.",
-          "x-pl": "Formularz: skąd bierze się wartość dynamiczna."
+          "description": "Form: where a dynamic default comes from. parentField = the value of parentFieldId in the record the form was opened from.",
+          "x-pl": "Formularz: skąd bierze się wartość dynamiczna. parentField = wartość pola parentFieldId w rekordzie, z którego otwarto formularz."
+        },
+        "pathOnly": {
+          "type": "boolean",
+          "description": "Stages widget: while the field has no rules, show the path without the grey buttons under it.",
+          "x-pl": "Widget etapów: dopóki pole nie ma reguł, pokaż samą ścieżkę, bez szarych przycisków pod nią."
+        },
+        "parentFieldId": {
+          "type": "string",
+          "description": "Form, dynamicSource parentField: the field of the parent record's table. A suggestion: the field cannot be locked.",
+          "x-pl": "Formularz, dynamicSource parentField: pole tabeli rekordu nadrzędnego. To podpowiedź: pola nie można zablokować."
         },
         "locked": {
           "type": "boolean",
           "description": "Form: the default cannot be changed by the person filling in.",
           "x-pl": "Formularz: wypełniający nie zmieni wartości domyślnej."
+        },
+        "showLocked": {
+          "type": "boolean",
+          "description": "Form: Show on public form. The public page lists this read-only field: a locked one, or on a link that updates one record also one the page cannot edit (a link, a person, a formula). Off: neither its name nor its value is sent.",
+          "x-pl": "Formularz: Show on public form. Strona publiczna pokazuje to pole tylko do odczytu: zablokowane, a na linku do aktualizacji rekordu także takie, którego nie umie edytować (powiązanie, osoba, formuła). Wyłączone: nazwa ani wartość nie są wysyłane."
         },
         "allowLink": {
           "type": "boolean",

@@ -5,7 +5,7 @@ Split out of router_public_form (file-size cap). `_lock_value` moved with it:
 the lock value and the default share one resolution of today/now, so they live
 in one place and router_public_form imports both.
 """
-from datetime import datetime
+from datetime import datetime, timedelta
 from decimal import Decimal, InvalidOperation
 
 from .observability.swallow import swallowed
@@ -18,6 +18,8 @@ def _lock_value(cfg: dict):
         src = cfg.get("dynamicSource")
         if src == "today":
             return True, datetime.now().strftime("%Y-%m-%d")
+        if src == "tomorrow":   # T2747
+            return True, (datetime.now() + timedelta(days=1)).strftime("%Y-%m-%d")
         if src == "now":
             return True, datetime.now().strftime("%Y-%m-%dT%H:%M")
         return False, None

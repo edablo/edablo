@@ -11,6 +11,7 @@ default under it, the designer's explicit "None" suppresses both.
 """
 import os
 import sys
+from datetime import date, timedelta
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, ROOT)
@@ -61,6 +62,8 @@ check('no widget cfg -> field default', _create_default(TXT, None, {}) == "Hello
 check('explicit None suppresses the field default too', _create_default(TXT, {"defaultMode": "none"}, {}) is None)
 d = _create_default({"id": 8, "name": "D", "type": "date"}, {"defaultMode": "dynamic", "dynamicSource": "today"}, {})
 check('dynamic today -> ISO date', isinstance(d, str) and len(d) == 10 and d[4] == "-", d)
+n = _create_default({"id": 8, "name": "D", "type": "date"}, {"defaultMode": "dynamic", "dynamicSource": "tomorrow"}, {})
+check('dynamic tomorrow -> the day after today', date.fromisoformat(n) - date.fromisoformat(d) == timedelta(days=1), (d, n))
 check('currentUser resolves to nothing on the anonymous channel -> field default',
       _create_default(TXT, {"defaultMode": "dynamic", "dynamicSource": "currentUser"}, {}) == "Hello")
 

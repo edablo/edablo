@@ -8,11 +8,11 @@
   "it": "Cucina con consegne ogni giorno"
  },
  "description": {
-  "en": "Menu with pictures, orders from a day to a day, portions for tomorrow, packing, rounds, payments and events - 90 made-up customers as sample data.",
-  "pl": "Menu ze zdjęciami, zamówienia od dnia do dnia, porcje na jutro, pakowanie, trasy, wpłaty i przyjęcia - 90 zmyślonych klientów jako przykładowe dane.",
-  "de": "Speiseplan mit Bildern, Bestellungen von Tag bis Tag, Portionen für morgen, Packen, Touren, Zahlungen und Veranstaltungen - 90 erfundene Kunden als Beispieldaten.",
-  "es": "Menú con fotos, pedidos de un día a otro, raciones para mañana, bolsas, rutas, pagos y eventos, con 90 clientes inventados como datos de ejemplo.",
-  "it": "Menù con foto, ordini da un giorno all’altro, porzioni per domani, borse, giri, pagamenti ed eventi, con 90 clienti inventati come dati di esempio."
+  "en": "Menu with pictures, orders from a day to a day, portions for tomorrow, recipes and a shopping list, packing, rounds, payments and events - 90 made-up customers as sample data.",
+  "pl": "Menu ze zdjęciami, zamówienia od dnia do dnia, porcje na jutro, receptury i lista zakupów, pakowanie, trasy, wpłaty i przyjęcia - 90 zmyślonych klientów jako przykładowe dane.",
+  "de": "Speiseplan mit Bildern, Bestellungen von Tag bis Tag, Portionen für morgen, Rezepte und Einkaufsliste, Packen, Touren, Zahlungen und Veranstaltungen - 90 erfundene Kunden als Beispieldaten.",
+  "es": "Menú con fotos, pedidos de un día a otro, raciones para mañana, recetas y lista de la compra, bolsas, rutas, pagos y eventos, con 90 clientes inventados como datos de ejemplo.",
+  "it": "Menù con foto, ordini da un giorno all’altro, porzioni per domani, ricette e lista della spesa, borse, giri, pagamenti ed eventi, con 90 clienti inventati come dati di esempio."
  },
  "category": "food",
  "icon": "ChefHat",
@@ -195,6 +195,32 @@
      "type": "formula",
      "result": "number",
      "formula": "sum({orders.tomorrow_n})"
+    },
+    {
+     "key": "day2_n",
+     "name": {
+      "en": "Portions in 2 days",
+      "pl": "Porcje za 2 dni",
+      "de": "Portionen in 2 Tagen",
+      "es": "Raciones en 2 días",
+      "it": "Porzioni fra 2 giorni"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "sum({orders.day2_n})"
+    },
+    {
+     "key": "day3_n",
+     "name": {
+      "en": "Portions in 3 days",
+      "pl": "Porcje za 3 dni",
+      "de": "Portionen in 3 Tagen",
+      "es": "Raciones en 3 días",
+      "it": "Porzioni fra 3 giorni"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "sum({orders.day3_n})"
     }
    ]
   },
@@ -465,6 +491,19 @@
       "es": " raciones",
       "it": " porzioni"
      }
+    },
+    {
+     "key": "soon_n",
+     "name": {
+      "en": "Portions in the next 3 days",
+      "pl": "Porcje na najbliższe 3 dni",
+      "de": "Portionen der nächsten 3 Tage",
+      "es": "Raciones de los próximos 3 días",
+      "it": "Porzioni dei prossimi 3 giorni"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "sum({menu.soon_n}) + sum({events.soon_n})"
     },
     {
      "key": "cost_tomorrow",
@@ -1096,6 +1135,18 @@
      "type": "number"
     },
     {
+     "key": "follows",
+     "name": {
+      "en": "Continues order",
+      "pl": "Kontynuuje zamówienie",
+      "de": "Setzt Bestellung fort",
+      "es": "Continúa el pedido",
+      "it": "Continua l’ordine"
+     },
+     "type": "link_row",
+     "to": "orders"
+    },
+    {
      "key": "line_price",
      "name": {
       "en": "Price of the line",
@@ -1253,6 +1304,32 @@
      "formula": "sum({skips.tomorrow_one})"
     },
     {
+     "key": "skip_day2",
+     "name": {
+      "en": "Skipped in 2 days (1)",
+      "pl": "Pominięte za 2 dni (1)",
+      "de": "Ausgelassen in 2 Tagen (1)",
+      "es": "Se salta en 2 días (1)",
+      "it": "Saltato fra 2 giorni (1)"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "sum({skips.day2_one})"
+    },
+    {
+     "key": "skip_day3",
+     "name": {
+      "en": "Skipped in 3 days (1)",
+      "pl": "Pominięte za 3 dni (1)",
+      "de": "Ausgelassen in 3 Tagen (1)",
+      "es": "Se salta en 3 días (1)",
+      "it": "Saltato fra 3 giorni (1)"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "sum({skips.day3_one})"
+    },
+    {
      "key": "today_n",
      "name": {
       "en": "Portions today",
@@ -1277,6 +1354,32 @@
      "type": "formula",
      "result": "number",
      "formula": "if(and(and({start_no} <= (date_diff('dd', todate('2024-01-01', 'YYYY-MM-DD'), today()) + 1), {end_no} > (date_diff('dd', todate('2024-01-01', 'YYYY-MM-DD'), today()) + 1)), and({skip_tomorrow} = 0, or({days} = {days:every}, (((date_diff('dd', todate('2024-01-01', 'YYYY-MM-DD'), today()) + 1)) - 7 * round(((date_diff('dd', todate('2024-01-01', 'YYYY-MM-DD'), today()) + 1)) / 7 - 0.43, 0)) < 5))), {portions}, 0)"
+    },
+    {
+     "key": "day2_n",
+     "name": {
+      "en": "Portions in 2 days",
+      "pl": "Porcje za 2 dni",
+      "de": "Portionen in 2 Tagen",
+      "es": "Raciones en 2 días",
+      "it": "Porzioni fra 2 giorni"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "if(and(and({start_no} <= (date_diff('dd', todate('2024-01-01', 'YYYY-MM-DD'), today()) + 2), {end_no} > (date_diff('dd', todate('2024-01-01', 'YYYY-MM-DD'), today()) + 2)), and({skip_day2} = 0, or({days} = {days:every}, (((date_diff('dd', todate('2024-01-01', 'YYYY-MM-DD'), today()) + 2)) - 7 * round(((date_diff('dd', todate('2024-01-01', 'YYYY-MM-DD'), today()) + 2)) / 7 - 0.43, 0)) < 5))), {portions}, 0)"
+    },
+    {
+     "key": "day3_n",
+     "name": {
+      "en": "Portions in 3 days",
+      "pl": "Porcje za 3 dni",
+      "de": "Portionen in 3 Tagen",
+      "es": "Raciones en 3 días",
+      "it": "Porzioni fra 3 giorni"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "if(and(and({start_no} <= (date_diff('dd', todate('2024-01-01', 'YYYY-MM-DD'), today()) + 3), {end_no} > (date_diff('dd', todate('2024-01-01', 'YYYY-MM-DD'), today()) + 3)), and({skip_day3} = 0, or({days} = {days:every}, (((date_diff('dd', todate('2024-01-01', 'YYYY-MM-DD'), today()) + 3)) - 7 * round(((date_diff('dd', todate('2024-01-01', 'YYYY-MM-DD'), today()) + 3)) / 7 - 0.43, 0)) < 5))), {portions}, 0)"
     },
     {
      "key": "left",
@@ -1498,6 +1601,32 @@
      "type": "formula",
      "result": "number",
      "formula": "if(date_diff('dd', today(), {day}) = 1, 1, 0)"
+    },
+    {
+     "key": "day2_one",
+     "name": {
+      "en": "Is in 2 days (1)",
+      "pl": "Jest za 2 dni (1)",
+      "de": "Ist in 2 Tagen (1)",
+      "es": "Es en 2 días (1)",
+      "it": "È fra 2 giorni (1)"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "if(date_diff('dd', today(), {day}) = 2, 1, 0)"
+    },
+    {
+     "key": "day3_one",
+     "name": {
+      "en": "Is in 3 days (1)",
+      "pl": "Jest za 3 dni (1)",
+      "de": "Ist in 3 Tagen (1)",
+      "es": "Es en 3 días (1)",
+      "it": "È fra 3 giorni (1)"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "if(date_diff('dd', today(), {day}) = 3, 1, 0)"
     }
    ]
   },
@@ -1646,6 +1775,19 @@
      "type": "formula",
      "result": "number",
      "formula": "if(date_diff('dd', today(), {day}) = 1, max({line.tomorrow_n}), 0)"
+    },
+    {
+     "key": "soon_n",
+     "name": {
+      "en": "Portions in the next 3 days",
+      "pl": "Porcje na najbliższe 3 dni",
+      "de": "Portionen der nächsten 3 Tage",
+      "es": "Raciones de los próximos 3 días",
+      "it": "Porzioni dei prossimi 3 giorni"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "if(date_diff('dd', today(), {day}) = 1, max({line.tomorrow_n}), if(date_diff('dd', today(), {day}) = 2, max({line.day2_n}), if(date_diff('dd', today(), {day}) = 3, max({line.day3_n}), 0)))"
     }
    ]
   },
@@ -1974,6 +2116,19 @@
      "type": "formula",
      "result": "number",
      "formula": "if(and({status} = {status:confirmed}, date_diff('dd', today(), {at}) = 1), {guests}, 0)"
+    },
+    {
+     "key": "soon_n",
+     "name": {
+      "en": "Portions in the next 3 days",
+      "pl": "Porcje na najbliższe 3 dni",
+      "de": "Portionen der nächsten 3 Tage",
+      "es": "Raciones de los próximos 3 días",
+      "it": "Porzioni dei prossimi 3 giorni"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "if(and({status} = {status:confirmed}, and(date_diff('dd', today(), {at}) >= 1, date_diff('dd', today(), {at}) <= 3)), {guests}, 0)"
     }
    ]
   },
@@ -2055,6 +2210,492 @@
       "it": "Nota"
      },
      "type": "text"
+    }
+   ]
+  },
+  {
+   "key": "suppliers",
+   "name": {
+    "en": "Suppliers",
+    "pl": "Dostawcy",
+    "de": "Lieferanten",
+    "es": "Proveedores",
+    "it": "Fornitori"
+   },
+   "primary": {
+    "key": "name",
+    "name": {
+     "en": "Supplier",
+     "pl": "Dostawca",
+     "de": "Lieferant",
+     "es": "Proveedor",
+     "it": "Fornitore"
+    }
+   },
+   "fields": [
+    {
+     "key": "phone",
+     "name": {
+      "en": "Phone",
+      "pl": "Telefon",
+      "de": "Telefon",
+      "es": "Teléfono",
+      "it": "Telefono"
+     },
+     "type": "phone_number"
+    },
+    {
+     "key": "email",
+     "name": {
+      "en": "E-mail",
+      "pl": "E-mail",
+      "de": "E-Mail",
+      "es": "Correo",
+      "it": "E-mail"
+     },
+     "type": "email"
+    },
+    {
+     "key": "orders",
+     "name": {
+      "en": "Delivers",
+      "pl": "Dostawy",
+      "de": "Liefert",
+      "es": "Entregas",
+      "it": "Consegne"
+     },
+     "type": "text"
+    },
+    {
+     "key": "to_buy_n",
+     "name": {
+      "en": "Things to buy",
+      "pl": "Pozycje do kupienia",
+      "de": "Positionen zum Einkaufen",
+      "es": "Artículos por comprar",
+      "it": "Articoli da comprare"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "sum({ingredients.buy_one})"
+    }
+   ]
+  },
+  {
+   "key": "ingredients",
+   "name": {
+    "en": "Ingredients",
+    "pl": "Składniki",
+    "de": "Zutaten",
+    "es": "Ingredientes",
+    "it": "Ingredienti"
+   },
+   "primary": {
+    "key": "name",
+    "name": {
+     "en": "Ingredient",
+     "pl": "Składnik",
+     "de": "Zutat",
+     "es": "Ingrediente",
+     "it": "Ingrediente"
+    }
+   },
+   "fields": [
+    {
+     "key": "unit",
+     "name": {
+      "en": "Unit",
+      "pl": "Jednostka",
+      "de": "Einheit",
+      "es": "Unidad",
+      "it": "Unità"
+     },
+     "type": "single_select",
+     "options": [
+      {
+       "id": "kg",
+       "label": {
+        "en": "kg",
+        "pl": "kg",
+        "de": "kg",
+        "es": "kg",
+        "it": "kg"
+       },
+       "color": "blue"
+      },
+      {
+       "id": "l",
+       "label": {
+        "en": "l",
+        "pl": "l",
+        "de": "l",
+        "es": "l",
+        "it": "l"
+       },
+       "color": "cyan"
+      },
+      {
+       "id": "pcs",
+       "label": {
+        "en": "pcs",
+        "pl": "szt.",
+        "de": "Stk.",
+        "es": "uds.",
+        "it": "pz"
+       },
+       "color": "purple"
+      }
+     ],
+     "settings": {
+      "default": "kg"
+     }
+    },
+    {
+     "key": "supplier",
+     "name": {
+      "en": "Supplier",
+      "pl": "Dostawca",
+      "de": "Lieferant",
+      "es": "Proveedor",
+      "it": "Fornitore"
+     },
+     "type": "link_row",
+     "to": "suppliers",
+     "reverse": {
+      "key": "ingredients",
+      "name": {
+       "en": "Ingredients",
+       "pl": "Składniki",
+       "de": "Zutaten",
+       "es": "Ingredientes",
+       "it": "Ingredienti"
+      }
+     }
+    },
+    {
+     "key": "stock",
+     "name": {
+      "en": "In stock",
+      "pl": "Na stanie",
+      "de": "Vorrat",
+      "es": "En almacén",
+      "it": "In magazzino"
+     },
+     "type": "number",
+     "decimals": 1
+    },
+    {
+     "key": "small",
+     "name": {
+      "en": "Unit in recipes",
+      "pl": "Jednostka w recepturach",
+      "de": "Einheit im Rezept",
+      "es": "Unidad en las recetas",
+      "it": "Unità nelle ricette"
+     },
+     "type": "formula",
+     "result": "text",
+     "formula": "if({unit} = {unit:kg}, {:g}, if({unit} = {unit:l}, {:ml}, {:pcs}))",
+     "options": [
+      {
+       "id": "g",
+       "label": {
+        "en": "g",
+        "pl": "g",
+        "de": "g",
+        "es": "g",
+        "it": "g"
+       },
+       "color": "blue"
+      },
+      {
+       "id": "ml",
+       "label": {
+        "en": "ml",
+        "pl": "ml",
+        "de": "ml",
+        "es": "ml",
+        "it": "ml"
+       },
+       "color": "cyan"
+      },
+      {
+       "id": "pcs",
+       "label": {
+        "en": "pcs",
+        "pl": "szt.",
+        "de": "Stk.",
+        "es": "uds.",
+        "it": "pz"
+       },
+       "color": "purple"
+      }
+     ]
+    },
+    {
+     "key": "factor",
+     "name": {
+      "en": "Recipe unit in units of purchase (1)",
+      "pl": "Jednostka receptury w jednostkach zakupu (1)",
+      "de": "Rezepteinheit in Einkaufseinheiten (1)",
+      "es": "Unidad de receta en unidades de compra (1)",
+      "it": "Unità della ricetta in unità di acquisto (1)"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "if({unit} = {unit:pcs}, 1, 0.001)",
+     "decimals": 3
+    },
+    {
+     "key": "tomorrow_q",
+     "name": {
+      "en": "Needed tomorrow",
+      "pl": "Potrzeba na jutro",
+      "de": "Bedarf für morgen",
+      "es": "Necesario para mañana",
+      "it": "Serve per domani"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "round(sum({recipes.tomorrow_q}), 1)",
+     "decimals": 1
+    },
+    {
+     "key": "need",
+     "name": {
+      "en": "Needed for 3 days",
+      "pl": "Potrzeba na 3 dni",
+      "de": "Bedarf für 3 Tage",
+      "es": "Necesario para 3 días",
+      "it": "Serve per 3 giorni"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "round(sum({recipes.soon_q}), 1)",
+     "decimals": 1
+    },
+    {
+     "key": "to_buy",
+     "name": {
+      "en": "To buy",
+      "pl": "Do kupienia",
+      "de": "Einkaufen",
+      "es": "Por comprar",
+      "it": "Da comprare"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "if({unit} = {unit:pcs}, round(greatest({need} - if(isblank({stock}), 0, {stock}), 0) + 0.45, 0), round(greatest({need} - if(isblank({stock}), 0, {stock}), 0), 1))",
+     "decimals": 1
+    },
+    {
+     "key": "full",
+     "name": {
+      "en": "In stock after the delivery",
+      "pl": "Na stanie po dostawie",
+      "de": "Vorrat nach der Lieferung",
+      "es": "En almacén tras la entrega",
+      "it": "In magazzino dopo la consegna"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "round(if(isblank({stock}), 0, {stock}) + {to_buy}, 1)",
+     "decimals": 1
+    },
+    {
+     "key": "buy_one",
+     "name": {
+      "en": "Has to be bought (1)",
+      "pl": "Trzeba kupić (1)",
+      "de": "Muss gekauft werden (1)",
+      "es": "Hay que comprarlo (1)",
+      "it": "Da comprare (1)"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "if({to_buy} > 0, 1, 0)"
+    },
+    {
+     "key": "state",
+     "name": {
+      "en": "State",
+      "pl": "Stan",
+      "de": "Stand",
+      "es": "Estado",
+      "it": "Stato"
+     },
+     "type": "formula",
+     "result": "text",
+     "formula": "if({to_buy} > 0, {:buy}, {:enough})",
+     "options": [
+      {
+       "id": "buy",
+       "label": {
+        "en": "Buy",
+        "pl": "Kupić",
+        "de": "Kaufen",
+        "es": "Comprar",
+        "it": "Comprare"
+       },
+       "color": "orange"
+      },
+      {
+       "id": "enough",
+       "label": {
+        "en": "Enough",
+        "pl": "Wystarczy",
+        "de": "Reicht",
+        "es": "Suficiente",
+        "it": "Basta"
+       },
+       "color": "green"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "key": "recipes",
+   "name": {
+    "en": "Recipes",
+    "pl": "Receptury",
+    "de": "Rezepte",
+    "es": "Recetas",
+    "it": "Ricette"
+   },
+   "primary": {
+    "key": "name",
+    "name": {
+     "en": "Recipe",
+     "pl": "Receptura",
+     "de": "Rezept",
+     "es": "Receta",
+     "it": "Ricetta"
+    }
+   },
+   "fields": [
+    {
+     "key": "dish",
+     "name": {
+      "en": "Dish",
+      "pl": "Danie",
+      "de": "Gericht",
+      "es": "Plato",
+      "it": "Piatto"
+     },
+     "type": "link_row",
+     "to": "dishes",
+     "reverse": {
+      "key": "recipe",
+      "name": {
+       "en": "Ingredients",
+       "pl": "Składniki",
+       "de": "Zutaten",
+       "es": "Ingredientes",
+       "it": "Ingredienti"
+      }
+     }
+    },
+    {
+     "key": "ingredient",
+     "name": {
+      "en": "Ingredient",
+      "pl": "Składnik",
+      "de": "Zutat",
+      "es": "Ingrediente",
+      "it": "Ingrediente"
+     },
+     "type": "link_row",
+     "to": "ingredients",
+     "reverse": {
+      "key": "recipes",
+      "name": {
+       "en": "Recipes",
+       "pl": "Receptury",
+       "de": "Rezepte",
+       "es": "Recetas",
+       "it": "Ricette"
+      }
+     }
+    },
+    {
+     "key": "amount",
+     "name": {
+      "en": "For one portion",
+      "pl": "Na jedną porcję",
+      "de": "Für eine Portion",
+      "es": "Por ración",
+      "it": "Per porzione"
+     },
+     "type": "number",
+     "decimals": 1
+    },
+    {
+     "key": "small",
+     "name": {
+      "en": "Unit in the recipe",
+      "pl": "Jednostka w recepturze",
+      "de": "Einheit im Rezept",
+      "es": "Unidad en la receta",
+      "it": "Unità nella ricetta"
+     },
+     "type": "lookup",
+     "through": "ingredient",
+     "target": "small"
+    },
+    {
+     "key": "tomorrow_n",
+     "name": {
+      "en": "Portions tomorrow",
+      "pl": "Porcje jutro",
+      "de": "Portionen morgen",
+      "es": "Raciones mañana",
+      "it": "Porzioni domani"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "max({dish.tomorrow_n})"
+    },
+    {
+     "key": "tomorrow_q",
+     "name": {
+      "en": "Needed tomorrow",
+      "pl": "Potrzeba na jutro",
+      "de": "Bedarf für morgen",
+      "es": "Necesario para mañana",
+      "it": "Serve per domani"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "round({amount} * max({ingredient.factor}) * max({dish.tomorrow_n}), 1)",
+     "decimals": 1
+    },
+    {
+     "key": "soon_q",
+     "name": {
+      "en": "Needed for 3 days",
+      "pl": "Potrzeba na 3 dni",
+      "de": "Bedarf für 3 Tage",
+      "es": "Necesario para 3 días",
+      "it": "Serve per 3 giorni"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "round({amount} * max({ingredient.factor}) * max({dish.soon_n}), 1)",
+     "decimals": 1
+    },
+    {
+     "key": "unit",
+     "name": {
+      "en": "Unit",
+      "pl": "Jednostka",
+      "de": "Einheit",
+      "es": "Unidad",
+      "it": "Unità"
+     },
+     "type": "lookup",
+     "through": "ingredient",
+     "target": "unit"
     }
    ]
   }
@@ -2898,6 +3539,311 @@
    ]
   },
   {
+   "key": "shopping",
+   "menu": "kitchen",
+   "icon": "ShoppingCart",
+   "label": {
+    "en": "Shopping list",
+    "pl": "Lista zakupów",
+    "de": "Einkaufsliste",
+    "es": "Lista de la compra",
+    "it": "Lista della spesa"
+   },
+   "sections": [
+    {
+     "widgets": [
+      {
+       "w": "stat",
+       "at": [
+        0,
+        0,
+        8,
+        8
+       ],
+       "title": {
+        "en": "To buy",
+        "pl": "Do kupienia",
+        "de": "Einkaufen",
+        "es": "Por comprar",
+        "it": "Da comprare"
+       },
+       "text": {
+        "en": "Ingredients that run short",
+        "pl": "Składniki, których zabraknie",
+        "de": "Zutaten, die nicht reichen",
+        "es": "Ingredientes que no alcanzan",
+        "it": "Ingredienti che non bastano"
+       },
+       "table": "ingredients",
+       "where": [
+        [
+         "to_buy",
+         "higher_than",
+         0
+        ]
+       ],
+       "list": [
+        "name",
+        "need",
+        "stock",
+        "to_buy",
+        "unit",
+        "supplier"
+       ]
+      },
+      {
+       "w": "stat",
+       "at": [
+        8,
+        0,
+        8,
+        8
+       ],
+       "title": {
+        "en": "Enough in stock",
+        "pl": "Wystarczy na stanie",
+        "de": "Vorrat reicht",
+        "es": "Suficiente en almacén",
+        "it": "Scorte sufficienti"
+       },
+       "text": {
+        "en": "Needed, and already here",
+        "pl": "Potrzebne i już na miejscu",
+        "de": "Gebraucht und schon da",
+        "es": "Necesarios y ya disponibles",
+        "it": "Servono e ci sono già"
+       },
+       "table": "ingredients",
+       "where": [
+        [
+         "need",
+         "higher_than",
+         0
+        ],
+        [
+         "to_buy",
+         "equal",
+         0
+        ]
+       ],
+       "list": [
+        "name",
+        "need",
+        "stock",
+        "to_buy",
+        "unit",
+        "supplier"
+       ]
+      },
+      {
+       "w": "stat",
+       "at": [
+        16,
+        0,
+        8,
+        8
+       ],
+       "title": {
+        "en": "Portions to cook",
+        "pl": "Porcje do ugotowania",
+        "de": "Portionen zu kochen",
+        "es": "Raciones por cocinar",
+        "it": "Porzioni da cucinare"
+       },
+       "text": {
+        "en": "Tomorrow and the 2 days after, every dish",
+        "pl": "Jutro i 2 kolejne dni, każde danie",
+        "de": "Morgen und die 2 Tage danach, jedes Gericht",
+        "es": "Mañana y los 2 días siguientes, cada plato",
+        "it": "Domani e i 2 giorni dopo, ogni piatto"
+       },
+       "table": "dishes",
+       "agg": [
+        "sum",
+        "soon_n"
+       ],
+       "where": [
+        [
+         "soon_n",
+         "higher_than",
+         0
+        ]
+       ],
+       "list": [
+        "name",
+        "course",
+        "soon_n"
+       ]
+      }
+     ]
+    },
+    {
+     "widgets": [
+      {
+       "w": "data",
+       "at": [
+        0,
+        0,
+        24,
+        60
+       ],
+       "table": "ingredients",
+       "views": [
+        {
+         "as": "table",
+         "cols": [
+          "name",
+          "need",
+          "stock",
+          "to_buy",
+          "unit",
+          "supplier"
+         ],
+         "widths": {
+          "name": 230,
+          "need": 150,
+          "stock": 110,
+          "to_buy": 120,
+          "unit": 95,
+          "supplier": 230
+         },
+         "sort": [
+          "supplier",
+          "name"
+         ],
+         "form": false,
+         "opens": "buy",
+         "all": {
+          "en": "Everything we need",
+          "pl": "Wszystko, czego potrzeba",
+          "de": "Alles, was wir brauchen",
+          "es": "Todo lo necesario",
+          "it": "Tutto ciò che serve"
+         },
+         "tabs": [
+          {
+           "id": "buy",
+           "label": {
+            "en": "To buy",
+            "pl": "Do kupienia",
+            "de": "Einkaufen",
+            "es": "Por comprar",
+            "it": "Da comprare"
+           },
+           "icon": "ShoppingCart",
+           "where": [
+            [
+             "to_buy",
+             "higher_than",
+             0
+            ]
+           ]
+          }
+         ],
+         "selected": [
+          {
+           "label": {
+            "en": "Delivered",
+            "pl": "Dostarczone",
+            "de": "Geliefert",
+            "es": "Entregado",
+            "it": "Consegnato"
+           },
+           "icon": "PackageCheck",
+           "color": "green",
+           "set": {
+            "stock": "@row.full"
+           }
+          }
+         ],
+         "print": {
+          "en": "Shopping list",
+          "pl": "Lista zakupów",
+          "de": "Einkaufsliste",
+          "es": "Lista de la compra",
+          "it": "Lista della spesa"
+         }
+        }
+       ],
+       "where": [
+        [
+         "need",
+         "higher_than",
+         0
+        ]
+       ]
+      }
+     ],
+     "title": {
+      "en": "What to buy",
+      "pl": "Co kupić",
+      "de": "Was wir einkaufen",
+      "es": "Qué comprar",
+      "it": "Cosa comprare"
+     },
+     "icon": "ShoppingCart",
+     "text": {
+      "en": "For tomorrow and the two days after: portions × recipe, over all orders and confirmed events, minus what is in stock. Tick what has arrived and press Delivered.",
+      "pl": "Na jutro i dwa kolejne dni: porcje × receptura, ze wszystkich zamówień i potwierdzonych przyjęć, minus stan. Zaznacz, co przyjechało, i naciśnij Dostarczone.",
+      "de": "Für morgen und die zwei Tage danach: Portionen × Rezept, über alle Bestellungen und bestätigten Veranstaltungen, minus Vorrat. Hake ab, was da ist, und drücke Geliefert.",
+      "es": "Para mañana y los dos días siguientes: raciones × receta, de todos los pedidos y eventos confirmados, menos lo que hay en almacén. Marca lo que ha llegado y pulsa Entregado.",
+      "it": "Per domani e i due giorni dopo: porzioni × ricetta, per tutti gli ordini e gli eventi confermati, meno le scorte. Spunta ciò che è arrivato e premi Consegnato."
+     }
+    },
+    {
+     "widgets": [
+      {
+       "w": "data",
+       "at": [
+        0,
+        0,
+        24,
+        30
+       ],
+       "table": "dishes",
+       "views": [
+        {
+         "as": "table",
+         "cols": [
+          "name",
+          "course",
+          "tomorrow_n",
+          "soon_n"
+         ],
+         "widths": {
+          "name": 320,
+          "course": 140,
+          "tomorrow_n": 160,
+          "soon_n": 210
+         },
+         "sort": [
+          "course",
+          "-soon_n"
+         ],
+         "form": false
+        }
+       ],
+       "where": [
+        [
+         "soon_n",
+         "higher_than",
+         0
+        ]
+       ]
+      }
+     ],
+     "title": {
+      "en": "Dishes of these days",
+      "pl": "Dania z tych dni",
+      "de": "Gerichte dieser Tage",
+      "es": "Platos de estos días",
+      "it": "Piatti di questi giorni"
+     },
+     "icon": "CookingPot"
+    }
+   ]
+  },
+  {
    "key": "menu",
    "menu": "kitchen",
    "icon": "CalendarDays",
@@ -3324,6 +4270,117 @@
    ]
   },
   {
+   "key": "ingredients",
+   "menu": "kitchen",
+   "icon": "Carrot",
+   "label": {
+    "en": "Ingredients",
+    "pl": "Składniki",
+    "de": "Zutaten",
+    "es": "Ingredientes",
+    "it": "Ingredienti"
+   },
+   "sections": [
+    {
+     "widgets": [
+      {
+       "w": "data",
+       "at": [
+        0,
+        0,
+        24,
+        60
+       ],
+       "table": "ingredients",
+       "views": [
+        {
+         "as": "table",
+         "cols": [
+          "name",
+          "stock",
+          "unit",
+          "supplier",
+          "need",
+          "state"
+         ],
+         "widths": {
+          "name": 230,
+          "stock": 110,
+          "unit": 95,
+          "supplier": 230,
+          "need": 150,
+          "state": 120
+         },
+         "sort": [
+          "name"
+         ]
+        }
+       ]
+      }
+     ],
+     "title": {
+      "en": "Ingredients and stock",
+      "pl": "Składniki i stan",
+      "de": "Zutaten und Vorrat",
+      "es": "Ingredientes y almacén",
+      "it": "Ingredienti e scorte"
+     },
+     "icon": "Carrot",
+     "text": {
+      "en": "Count what is on the shelf and type it into In stock. Cooking does not change the number by itself.",
+      "pl": "Policz, co jest na półce, i wpisz w Na stanie. Gotowanie samo nie zmienia tej liczby.",
+      "de": "Zähle, was im Regal steht, und trage es bei Vorrat ein. Das Kochen ändert die Zahl nicht von selbst.",
+      "es": "Cuenta lo que hay en la estantería y escríbelo en En almacén. Cocinar no cambia el número por sí solo.",
+      "it": "Conta ciò che c’è sullo scaffale e scrivilo in In magazzino. Cucinare non cambia il numero da solo."
+     }
+    },
+    {
+     "widgets": [
+      {
+       "w": "data",
+       "at": [
+        0,
+        0,
+        24,
+        22
+       ],
+       "table": "suppliers",
+       "views": [
+        {
+         "as": "table",
+         "cols": [
+          "name",
+          "phone",
+          "email",
+          "orders",
+          "to_buy_n"
+         ],
+         "widths": {
+          "name": 230,
+          "phone": 160,
+          "email": 210,
+          "orders": 290,
+          "to_buy_n": 140
+         },
+         "sort": [
+          "name"
+         ]
+        }
+       ]
+      }
+     ],
+     "title": {
+      "en": "Suppliers",
+      "pl": "Dostawcy",
+      "de": "Lieferanten",
+      "es": "Proveedores",
+      "it": "Fornitori"
+     },
+     "icon": "Store"
+    }
+   ]
+  },
+  {
    "key": "orders",
    "menu": "people",
    "icon": "ClipboardList",
@@ -3548,11 +4605,11 @@
       "it": "Ordini"
      },
      "text": {
-      "en": "Tick the orders that go on, then press Extend. Each one gets its own new last day.",
-      "pl": "Zaznacz zamówienia, które trwają dalej, i naciśnij Przedłuż. Każde dostanie własny nowy ostatni dzień.",
-      "de": "Hake die Bestellungen an, die weiterlaufen, und drücke Verlängern. Jede bekommt ihren eigenen neuen letzten Tag.",
-      "es": "Marca los pedidos que continúan y pulsa Ampliar. Cada uno recibe su propio último día.",
-      "it": "Spunta gli ordini che continuano e premi Prolunga. Ognuno riceve il suo nuovo ultimo giorno."
+      "en": "Tick the orders that go on, then press Extend. Each one gets its own new last day. To change a running order, open it and press Change from tomorrow: the past keeps its numbers.",
+      "pl": "Zaznacz zamówienia, które trwają dalej, i naciśnij Przedłuż. Każde dostanie własny nowy ostatni dzień. Trwające zamówienie zmieniaj na jego karcie przyciskiem Zmień od jutra: przeszłość zachowa swoje liczby.",
+      "de": "Hake die Bestellungen an, die weiterlaufen, und drücke Verlängern. Jede bekommt ihren eigenen neuen letzten Tag. Eine laufende Bestellung änderst du auf ihrer Karte mit Ab morgen ändern: Die Vergangenheit behält ihre Zahlen.",
+      "es": "Marca los pedidos que continúan y pulsa Ampliar. Cada uno recibe su propio último día. Para cambiar un pedido en curso, ábrelo y pulsa Cambiar desde mañana: el pasado conserva sus números.",
+      "it": "Spunta gli ordini che continuano e premi Prolunga. Ognuno riceve il suo nuovo ultimo giorno. Per cambiare un ordine in corso, aprilo e premi Cambia da domani: il passato mantiene i suoi numeri."
      },
      "icon": "ClipboardList"
     },
@@ -4034,6 +5091,11 @@
          "status",
          "equal",
          "confirmed"
+        ],
+        [
+         "at",
+         "date_is_on_or_after",
+         "today"
         ]
        ]
       },
@@ -4065,6 +5127,11 @@
          "status",
          "equal",
          "confirmed"
+        ],
+        [
+         "at",
+         "date_is_on_or_after",
+         "today"
         ]
        ],
        "agg": [
@@ -4157,7 +5224,11 @@
            "icon": "Check",
            "set": {
             "status": "confirmed"
-           }
+           },
+           "off": [
+            "confirmed",
+            "done"
+           ]
           }
          ]
         },
@@ -5111,7 +6182,11 @@
       ],
       [
        "portions",
-       8
+       8,
+       4,
+       {
+        "editable": false
+       }
       ],
       [
        "days",
@@ -5143,6 +6218,33 @@
       ],
       {
        "buttons": [
+        {
+         "label": {
+          "en": "Change from tomorrow",
+          "pl": "Zmień od jutra",
+          "de": "Ab morgen ändern",
+          "es": "Cambiar desde mañana",
+          "it": "Cambia da domani"
+         },
+         "icon": "Pencil",
+         "color": "green",
+         "form": "orders.change",
+         "visibleWhen": {
+          "logicalOperator": "and",
+          "conditions": [
+           {
+            "field": "{{field:orders__start}}",
+            "operator": "date_is_on_or_before",
+            "value": "today"
+           },
+           {
+            "field": "{{field:orders__left}}",
+            "operator": "higher_than",
+            "value": 0
+           }
+          ]
+         }
+        },
         {
          "label": {
           "en": "Extend by 1 week",
@@ -5574,6 +6676,57 @@
     },
     {
      "title": {
+      "en": "Ingredients",
+      "pl": "Składniki",
+      "de": "Zutaten",
+      "es": "Ingredientes",
+      "it": "Ingredienti"
+     },
+     "icon": "Carrot",
+     "color": "amber",
+     "body": [
+      {
+       "buttons": [
+        {
+         "label": {
+          "en": "Add ingredient",
+          "pl": "Dodaj składnik",
+          "de": "Zutat hinzufügen",
+          "es": "Añadir ingrediente",
+          "it": "Aggiungi ingrediente"
+         },
+         "icon": "Plus",
+         "color": "green",
+         "form": "recipes"
+        }
+       ]
+      },
+      {
+       "linked": "recipe",
+       "columns": [
+        "ingredient",
+        "amount",
+        "small",
+        "tomorrow_q",
+        "unit"
+       ],
+       "widths": {
+        "ingredient": 200,
+        "amount": 130,
+        "small": 120,
+        "tomorrow_q": 150,
+        "unit": 95
+       },
+       "sort": {
+        "field": "ingredient",
+        "desc": false
+       },
+       "h": 18
+      }
+     ]
+    },
+    {
+     "title": {
       "en": "Menu",
       "pl": "Menu",
       "de": "Speiseplan",
@@ -5836,6 +6989,21 @@
          "color": "green",
          "set": {
           "status": "confirmed"
+         },
+         "visibleWhen": {
+          "logicalOperator": "and",
+          "conditions": [
+           {
+            "field": "{{field:events__status}}",
+            "operator": "not_equal",
+            "value": "{{option:events__status__confirmed}}"
+           },
+           {
+            "field": "{{field:events__status}}",
+            "operator": "not_equal",
+            "value": "{{option:events__status__done}}"
+           }
+          ]
          }
         },
         {
@@ -5850,6 +7018,16 @@
          "color": "slate",
          "set": {
           "status": "done"
+         },
+         "visibleWhen": {
+          "logicalOperator": "and",
+          "conditions": [
+           {
+            "field": "{{field:events__status}}",
+            "operator": "equal",
+            "value": "{{option:events__status__confirmed}}"
+           }
+          ]
          }
         }
        ]
@@ -6179,6 +7357,303 @@
      ]
     }
    ]
+  },
+  {
+   "table": "ingredients",
+   "name": {
+    "en": "Ingredient",
+    "pl": "Składnik",
+    "de": "Zutat",
+    "es": "Ingrediente",
+    "it": "Ingrediente"
+   },
+   "header": [
+    "name",
+    "state",
+    "to_buy"
+   ],
+   "sections": [
+    {
+     "title": {
+      "en": "In stock",
+      "pl": "Na stanie",
+      "de": "Vorrat",
+      "es": "En almacén",
+      "it": "In magazzino"
+     },
+     "icon": "Carrot",
+     "color": "green",
+     "body": [
+      [
+       "need",
+       8
+      ],
+      [
+       "stock",
+       8
+      ],
+      [
+       "to_buy",
+       8
+      ],
+      [
+       "unit",
+       8
+      ],
+      [
+       "tomorrow_q",
+       8
+      ],
+      [
+       "full",
+       8
+      ],
+      [
+       "supplier",
+       24
+      ],
+      {
+       "buttons": [
+        {
+         "label": {
+          "en": "Delivered",
+          "pl": "Dostarczone",
+          "de": "Geliefert",
+          "es": "Entregado",
+          "it": "Consegnato"
+         },
+         "icon": "PackageCheck",
+         "color": "green",
+         "set": {
+          "stock": "@row.full"
+         },
+         "visibleWhen": {
+          "logicalOperator": "and",
+          "conditions": [
+           {
+            "field": "{{field:ingredients__to_buy}}",
+            "operator": "higher_than",
+            "value": 0
+           }
+          ]
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "title": {
+      "en": "Used in",
+      "pl": "Użyty w",
+      "de": "Verwendet in",
+      "es": "Se usa en",
+      "it": "Usato in"
+     },
+     "icon": "Utensils",
+     "color": "amber",
+     "body": [
+      {
+       "linked": "recipes",
+       "columns": [
+        "dish",
+        "amount",
+        "small",
+        "tomorrow_q",
+        "soon_q"
+       ],
+       "widths": {
+        "dish": 230
+       },
+       "sort": {
+        "field": "dish",
+        "desc": false
+       },
+       "h": 16
+      }
+     ]
+    },
+    {
+     "title": {
+      "en": "History",
+      "pl": "Historia",
+      "de": "Verlauf",
+      "es": "Historial",
+      "it": "Cronologia"
+     },
+     "icon": "RotateCcw",
+     "color": "slate",
+     "collapsed": true,
+     "body": [
+      {
+       "history": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "table": "suppliers",
+   "name": {
+    "en": "Supplier",
+    "pl": "Dostawca",
+    "de": "Lieferant",
+    "es": "Proveedor",
+    "it": "Fornitore"
+   },
+   "header": [
+    "name",
+    "to_buy_n"
+   ],
+   "sections": [
+    {
+     "title": {
+      "en": "Contact",
+      "pl": "Kontakt",
+      "de": "Kontakt",
+      "es": "Contacto",
+      "it": "Contatto"
+     },
+     "icon": "Store",
+     "color": "green",
+     "body": [
+      [
+       "phone",
+       12
+      ],
+      [
+       "email",
+       12
+      ],
+      [
+       "orders",
+       24
+      ]
+     ]
+    },
+    {
+     "title": {
+      "en": "Ingredients",
+      "pl": "Składniki",
+      "de": "Zutaten",
+      "es": "Ingredientes",
+      "it": "Ingredienti"
+     },
+     "icon": "Carrot",
+     "color": "amber",
+     "body": [
+      {
+       "linked": "ingredients",
+       "columns": [
+        "name",
+        "to_buy",
+        "unit",
+        "stock",
+        "need"
+       ],
+       "widths": {
+        "name": 200
+       },
+       "sort": {
+        "field": "to_buy",
+        "desc": true
+       },
+       "h": 22
+      }
+     ]
+    },
+    {
+     "title": {
+      "en": "History",
+      "pl": "Historia",
+      "de": "Verlauf",
+      "es": "Historial",
+      "it": "Cronologia"
+     },
+     "icon": "RotateCcw",
+     "color": "slate",
+     "collapsed": true,
+     "body": [
+      {
+       "history": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "table": "recipes",
+   "name": {
+    "en": "Recipe",
+    "pl": "Receptura",
+    "de": "Rezept",
+    "es": "Receta",
+    "it": "Ricetta"
+   },
+   "header": [
+    "name",
+    "ingredient"
+   ],
+   "sections": [
+    {
+     "title": {
+      "en": "Recipe",
+      "pl": "Receptura",
+      "de": "Rezept",
+      "es": "Receta",
+      "it": "Ricetta"
+     },
+     "icon": "Utensils",
+     "color": "amber",
+     "body": [
+      [
+       "dish",
+       12
+      ],
+      [
+       "ingredient",
+       12
+      ],
+      [
+       "amount",
+       12
+      ],
+      [
+       "small",
+       12
+      ],
+      [
+       "tomorrow_n",
+       8
+      ],
+      [
+       "tomorrow_q",
+       8
+      ],
+      [
+       "unit",
+       8
+      ]
+     ]
+    },
+    {
+     "title": {
+      "en": "History",
+      "pl": "Historia",
+      "de": "Verlauf",
+      "es": "Historial",
+      "it": "Cronologia"
+     },
+     "icon": "RotateCcw",
+     "color": "slate",
+     "collapsed": true,
+     "body": [
+      {
+       "history": true
+      }
+     ]
+    }
+   ]
   }
  ],
  "forms": [
@@ -6261,6 +7736,165 @@
       [
        "price",
        24
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "table": "orders",
+   "id": "change",
+   "name": {
+    "en": "Change from tomorrow",
+    "pl": "Zmień od jutra",
+    "de": "Ab morgen ändern",
+    "es": "Cambiar desde mañana",
+    "it": "Cambia da domani"
+   },
+   "also": {
+    "follows": {
+     "end": "@today"
+    }
+   },
+   "required": [
+    "name",
+    "customer",
+    "line",
+    "portions",
+    "start",
+    "end",
+    "price",
+    "follows"
+   ],
+   "submit": {
+    "en": "Change from tomorrow",
+    "pl": "Zmień od jutra",
+    "de": "Ab morgen ändern",
+    "es": "Cambiar desde mañana",
+    "it": "Cambia da domani"
+   },
+   "sections": [
+    {
+     "title": {
+      "en": "Order",
+      "pl": "Zamówienie",
+      "de": "Bestellung",
+      "es": "Pedido",
+      "it": "Ordine"
+     },
+     "icon": "ClipboardList",
+     "body": [
+      {
+       "type": "text",
+       "h": 8,
+       "config": {
+        "title": "",
+        "description": {
+         "en": "The order you came from ends today, and what has been delivered keeps its number and price. This new one goes on from tomorrow. Days to skip stay with the old order: enter them here again.",
+         "pl": "Zamówienie, z którego przychodzisz, kończy się dzisiaj, a to, co już dostarczono, zachowuje liczbę i cenę. To nowe obowiązuje od jutra. Dni do pominięcia zostają przy starym zamówieniu: wpisz je tu ponownie.",
+         "de": "Die bisherige Bestellung endet heute, und was geliefert ist, behält Anzahl und Preis. Diese neue gilt ab morgen. Ausgelassene Tage bleiben bei der alten Bestellung: Trage sie hier neu ein.",
+         "es": "El pedido del que vienes termina hoy y lo ya entregado conserva su número y su precio. Este nuevo sigue desde mañana. Los días que se saltan quedan en el pedido anterior: anótalos aquí de nuevo.",
+         "it": "L’ordine da cui vieni finisce oggi e ciò che è stato consegnato mantiene numero e prezzo. Questo nuovo vale da domani. I giorni da saltare restano nel vecchio ordine: inseriscili di nuovo qui."
+        }
+       }
+      },
+      [
+       "portions",
+       12,
+       4,
+       {
+        "defaultMode": "dynamic",
+        "dynamicSource": "parentField",
+        "parentFieldId": "{{field:orders__portions}}"
+       }
+      ],
+      [
+       "line",
+       12,
+       4,
+       {
+        "defaultMode": "dynamic",
+        "dynamicSource": "parentRecord"
+       }
+      ],
+      [
+       "start",
+       12,
+       4,
+       {
+        "defaultMode": "dynamic",
+        "dynamicSource": "tomorrow",
+        "locked": true
+       }
+      ],
+      [
+       "end",
+       12,
+       4,
+       {
+        "defaultMode": "dynamic",
+        "dynamicSource": "parentField",
+        "parentFieldId": "{{field:orders__end}}"
+       }
+      ],
+      [
+       "days",
+       12,
+       4,
+       {
+        "defaultMode": "dynamic",
+        "dynamicSource": "parentField",
+        "parentFieldId": "{{field:orders__days}}"
+       }
+      ],
+      [
+       "leave_out",
+       12,
+       4,
+       {
+        "defaultMode": "dynamic",
+        "dynamicSource": "parentField",
+        "parentFieldId": "{{field:orders__leave_out}}"
+       }
+      ],
+      [
+       "price",
+       12,
+       4,
+       {
+        "defaultMode": "dynamic",
+        "dynamicSource": "parentField",
+        "parentFieldId": "{{field:orders__price}}"
+       }
+      ],
+      [
+       "customer",
+       12,
+       4,
+       {
+        "defaultMode": "dynamic",
+        "dynamicSource": "parentRecord"
+       }
+      ],
+      [
+       "name",
+       12,
+       4,
+       {
+        "defaultMode": "dynamic",
+        "dynamicSource": "parentField",
+        "parentFieldId": "{{field:orders__name}}"
+       }
+      ],
+      [
+       "follows",
+       12,
+       4,
+       {
+        "defaultMode": "dynamic",
+        "dynamicSource": "parentRecord",
+        "locked": true
+       }
       ]
      ]
     }
@@ -6810,6 +8444,184 @@
      ]
     }
    ]
+  },
+  {
+   "table": "ingredients",
+   "name": {
+    "en": "New ingredient",
+    "pl": "Nowy składnik",
+    "de": "Neue Zutat",
+    "es": "Nuevo ingrediente",
+    "it": "Nuovo ingrediente"
+   },
+   "required": [
+    "name",
+    "unit"
+   ],
+   "submit": {
+    "en": "New ingredient",
+    "pl": "Nowy składnik",
+    "de": "Neue Zutat",
+    "es": "Nuevo ingrediente",
+    "it": "Nuovo ingrediente"
+   },
+   "sections": [
+    {
+     "title": {
+      "en": "Ingredient",
+      "pl": "Składnik",
+      "de": "Zutat",
+      "es": "Ingrediente",
+      "it": "Ingrediente"
+     },
+     "icon": "Carrot",
+     "body": [
+      [
+       "name",
+       24
+      ],
+      [
+       "unit",
+       12,
+       4,
+       {
+        "defaultValue": "{{option:ingredients__unit__kg}}"
+       }
+      ],
+      [
+       "stock",
+       12
+      ],
+      [
+       "supplier",
+       24
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "table": "suppliers",
+   "name": {
+    "en": "New supplier",
+    "pl": "Nowy dostawca",
+    "de": "Neuer Lieferant",
+    "es": "Nuevo proveedor",
+    "it": "Nuovo fornitore"
+   },
+   "required": [
+    "name"
+   ],
+   "submit": {
+    "en": "New supplier",
+    "pl": "Nowy dostawca",
+    "de": "Neuer Lieferant",
+    "es": "Nuevo proveedor",
+    "it": "Nuovo fornitore"
+   },
+   "sections": [
+    {
+     "title": {
+      "en": "Supplier",
+      "pl": "Dostawca",
+      "de": "Lieferant",
+      "es": "Proveedor",
+      "it": "Fornitore"
+     },
+     "icon": "Store",
+     "body": [
+      [
+       "name",
+       24
+      ],
+      [
+       "phone",
+       12
+      ],
+      [
+       "email",
+       12
+      ],
+      [
+       "orders",
+       24
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "table": "recipes",
+   "name": {
+    "en": "Add ingredient",
+    "pl": "Dodaj składnik",
+    "de": "Zutat hinzufügen",
+    "es": "Añadir ingrediente",
+    "it": "Aggiungi ingrediente"
+   },
+   "required": [
+    "name",
+    "dish",
+    "ingredient",
+    "amount"
+   ],
+   "submit": {
+    "en": "Add ingredient",
+    "pl": "Dodaj składnik",
+    "de": "Zutat hinzufügen",
+    "es": "Añadir ingrediente",
+    "it": "Aggiungi ingrediente"
+   },
+   "sections": [
+    {
+     "title": {
+      "en": "Recipe",
+      "pl": "Receptura",
+      "de": "Rezept",
+      "es": "Receta",
+      "it": "Ricetta"
+     },
+     "icon": "Utensils",
+     "body": [
+      [
+       "dish",
+       24
+      ],
+      [
+       "ingredient",
+       12
+      ],
+      [
+       "amount",
+       12
+      ],
+      [
+       "name",
+       24,
+       4,
+       {
+        "defaultMode": "dynamic",
+        "dynamicSource": "parentField",
+        "parentFieldId": "{{field:dishes__name}}"
+       }
+      ],
+      {
+       "type": "text",
+       "h": 5,
+       "config": {
+        "title": "",
+        "description": {
+         "en": "Grams for what you buy by the kilo, millilitres for what you buy by the litre, otherwise pieces.",
+         "pl": "Gramy dla tego, co kupujesz na kilogramy, mililitry dla tego, co na litry, w innym razie sztuki.",
+         "de": "Gramm für alles, was du nach Kilo kaufst, Milliliter für alles nach Liter, sonst Stück.",
+         "es": "Gramos para lo que compras por kilos, mililitros para lo que compras por litros; si no, unidades.",
+         "it": "Grammi per ciò che compri a chili, millilitri per ciò che compri a litri, altrimenti pezzi."
+        }
+       }
+      }
+     ]
+    }
+   ]
   }
  ],
  "roles": [
@@ -6835,7 +8647,10 @@
     "menu": "edit",
     "payments": "edit",
     "events": "edit",
-    "diary": "edit"
+    "diary": "edit",
+    "ingredients": "edit",
+    "recipes": "edit",
+    "suppliers": "edit"
    }
   },
   {
@@ -6850,8 +8665,10 @@
    "pages": [
     "today",
     "tomorrow",
+    "shopping",
     "menu",
     "dishes",
+    "ingredients",
     "orders",
     "customers",
     "payments",
@@ -6869,7 +8686,10 @@
     "payments": "edit",
     "events": "edit",
     "diary": "edit",
-    "team": "read"
+    "team": "read",
+    "ingredients": "edit",
+    "recipes": "edit",
+    "suppliers": "edit"
    }
   },
   {
@@ -6883,8 +8703,10 @@
    },
    "pages": [
     "tomorrow",
+    "shopping",
     "menu",
-    "dishes"
+    "dishes",
+    "ingredients"
    ],
    "tables": {
     "dishes": {
@@ -6917,7 +8739,10 @@
       "total",
       "used"
      ]
-    }
+    },
+    "ingredients": "edit",
+    "recipes": "edit",
+    "suppliers": "read"
    }
   },
   {

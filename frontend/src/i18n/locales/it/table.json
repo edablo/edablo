@@ -230,6 +230,7 @@
     "noOptions": "Nessuna opzione",
     "addTyped": "Aggiungi «{{text}}»",
     "allLinked": "Tutti i record sono già collegati — gestiscili nella tabella.",
+    "foundLinked": "Quello che cerchi è già collegato.",
     "noResults": "Nessun risultato",
     "noAccessTitle": "Il tuo ruolo non può vedere la tabella collegata",
     "noAccess": "Nessun accesso",

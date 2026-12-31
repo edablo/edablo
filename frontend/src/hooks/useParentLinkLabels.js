@@ -38,6 +38,10 @@ export default function useParentLinkLabels({ formWidgets, schemaMap, tableId, p
       if (widget?.type !== 'field') continue;
       const cfg = widget.config || {};
       const fs = schemaMap[cfg.fieldId];
+      if (fs?.title && fs.link_row_table_id == null && cfg.defaultMode === 'dynamic' && cfg.dynamicSource === 'parentField' && cfg.parentFieldId) {   // T2742
+        others.push({ title: fs.title, from: cfg.parentFieldId, uidt: fs.uidt, options: fs.options });
+        continue;
+      }
       // T915: the seed may come from the explicit parentRecord source OR from
       // the inferred fill on an unconfigured link field -- the chip needs its
       // label either way, so match the same shape formDefaults produced rather
@@ -60,7 +64,7 @@ export default function useParentLinkLabels({ formWidgets, schemaMap, tableId, p
       const was = seedRef.current || {};
       seedRef.current = { ...was, ...found };
       // Only a field nobody has touched: empty, or still what the form opened with.
-      setDraft(d => ({ ...d, ...Object.fromEntries(Object.entries(found).filter(([k]) => !d[k]?.length || d[k] === was[k])) }));
+      setDraft(d => ({ ...d, ...Object.fromEntries(Object.entries(found).filter(([k]) => d[k] == null || d[k].length === 0 || d[k] === was[k])) }));
     }).catch(() => { /* not readable for this person: the field stays empty, picked by hand */ });
     // T915 follow-up: NUMBER once, here. Everything below compared with Number()
     // and then wrote parentCtx.rowId back raw -- and the parent id is a STRING

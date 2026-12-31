@@ -27,10 +27,15 @@
 //    take its answer back, so a row switch starts from "visible" again. A view
 //    that never reports is never hidden by the second arm (fail-open as well).
 //
-// Neither applies while `editing` -- a widget that is gone from the designer canvas
+// 3. A "Buttons" widget whose buttons are all switched off by their own rules for this
+//    record (T2747). Without this the card said "No buttons" to somebody who can do
+//    nothing about it; a widget that has no buttons at all still says so.
+//
+// None applies while `editing` -- a widget that is gone from the designer canvas
 // cannot be configured. View-As is not editing, so there it hides.
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { evalNode } from '../../utils/conditionEval';
+import { filterButtonsForRecord } from '../../utils/buttonCondition';
 
 export const EmptyReportContext = createContext(null);
 
@@ -50,7 +55,13 @@ export function wantsHideWhenEmpty(w) {
   return v?.typeConfig?.hideWhenEmpty === true;
 }
 
-export default function useWidgetGate({ editing, record, schemaMap, rowId }) {
+/** Every button of a "Buttons" widget is hidden by its own rule for this record. */
+export function allButtonsOff(w, record, schemaMap, verdicts = null) {
+  const list = w?.type === 'buttons' ? w.config?.buttons : null;
+  return Array.isArray(list) && list.length > 0 && filterButtonsForRecord(list, record, schemaMap, verdicts).length === 0;
+}
+
+export default function useWidgetGate({ editing, record, schemaMap, rowId, verdicts = null }) {
   const [reported, setReported] = useState({ rowId: null, ids: {} });
   const reportEmpty = useCallback((id, empty) => setReported((prev) => {
     const ids = prev.rowId === rowId ? prev.ids : {};
@@ -66,11 +77,12 @@ export default function useWidgetGate({ editing, record, schemaMap, rowId }) {
       if (Array.isArray(linked) && linked.length === 0) return false;
       if (reported.rowId === rowId && reported.ids[id]) return false;
     }
+    if (allButtonsOff(w, record, schemaMap, verdicts)) return false;
     const vw = w?.config?.visibleWhen;
     if (!vw || !record) return true;
     const hit = evalNode(vw, record, schemaMap);
     return hit === null || hit === undefined || !!hit;
-  }, [editing, record, schemaMap, rowId, reported]);
+  }, [editing, record, schemaMap, rowId, reported, verdicts]);
 
   return { widgetCondition, reportEmpty };
 }

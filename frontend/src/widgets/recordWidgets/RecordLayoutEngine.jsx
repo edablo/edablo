@@ -447,7 +447,7 @@ const RecordLayoutEngine = forwardRef(function RecordLayoutEngine({ tableId, row
   }, [editing, record, schemaMap, statVerdicts, secRules]);
   // T1141 S2/S3 + T2169 S4: the widget-level gate (visibleWhen, hide-when-empty)
   // lives in useWidgetGate -- same evaluator, same fail-open rules, never while editing.
-  const { widgetCondition, reportEmpty } = useWidgetGate({ editing, record, schemaMap, rowId: dispRowId });
+  const { widgetCondition, reportEmpty } = useWidgetGate({ editing, record, schemaMap, rowId: dispRowId, verdicts: secRules });
   const visibleSections = useMemo(
     () => (isSections
       ? (layout.sections ?? []).filter(sec => roleAllows(sec.header) && sectionCondition(sec) !== 'hide')

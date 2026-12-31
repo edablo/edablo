@@ -11,6 +11,8 @@
 // behaviour. FieldDataCfg -> Data Source, FieldTitleFrameCfg -> Title & frame,
 // FieldWidgetDisplayCfg -> Display. They share useFieldFacts so the three
 // cannot answer the same question about the same field in three ways.
+import ParentFieldPick from './ParentFieldPick';   // T2742
+import { takesParentValue } from '../../utils/parentLinks';
 import { Filter, AlertTriangle } from 'lucide-react';
 import { hasNoInlineEditor } from '../../utils/readOnlyFields';   // T1364
 import { fieldLabel } from '../../utils/fieldMeta';   // T1347
@@ -26,6 +28,8 @@ import { SingleSelectControl, FieldEditor } from '../FieldDisplay';
 import { resolveFieldHeightMode, fieldHeightModePatch } from '../../utils/textSizes';
 import { useAuth } from '../../context/AuthContext';   // T253 follow-up: owner-only AI suggest toggle
 import { useMemo, useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
+import { publicSwitch } from '../../utils/publicFormField';   // T2744
 import FilterControl from '../FilterControl';
 import SearchableSelect from '../SearchableSelect';   // T1220 S1: the field picker moved in with Data Source
 import { upgradeVisibleWhen } from '../../utils/formVisibility';
@@ -62,7 +66,7 @@ const _validDefault = (uidt, v) => {
 // link fields (S3c -- seeds the record this form was opened from), and currentUser
 // for collaborator fields (S3b -- the submitting user; server-authoritative).
 const DYNAMIC_BY_UIDT = { Date: 'today', DateTime: 'now', LinkToAnotherRecord: 'parentRecord', Links: 'parentRecord', MultipleCollaborators: 'currentUser' };
-const DYN_LABEL = { today: "Today's date", now: 'Current date & time', currentUser: 'Current user', parentRecord: 'Parent record' };
+const DYN_LABEL = { today: "Today's date", tomorrow: "Tomorrow's date", now: 'Current date & time', currentUser: 'Current user', parentRecord: 'Parent record', parentField: 'Field of the parent record' };
 
 // T152: conditional field visibility -- the "Visible when" builder. A small
 // FLAT AND/OR condition list, deliberately NOT FilterControl (that shape
@@ -193,7 +197,8 @@ function useFieldFacts(c, schemaMap) {
   const { user } = useAuth();
   const mayBuild = canBuild(user);   // T2416: owner or designer (AI suggest is a builder setting)   // T253 follow-up: same gate LinkedWidgetConfig puts on AI suggest
   const dynSource = DYNAMIC_BY_UIDT[uidt] || null;
-  const hasDynamic = !!dynSource;
+  const fromParent = takesParentValue(uidt);   // T2742
+  const hasDynamic = !!dynSource || fromParent;
   const isDynamic = hasDynamic && c.defaultMode === 'dynamic';
   const aligns = [{v:'left',ico:Ico.alignL,t:'Left'},{v:'center',ico:Ico.alignC,t:'Centre'},{v:'right',ico:Ico.alignR,t:'Right'}];
   // T267: ONE height mode for every field type (was three per-type rows gated to
@@ -211,7 +216,7 @@ function useFieldFacts(c, schemaMap) {
   // absent at the same time, so switching Editable back on returns a clean
   // both-allowed field rather than one that is instantly contradictory again.
   return { uidt, isReadOnly, isLink, isAttachmentLike, linkTableId, linkFilterOpen, setLinkFilterOpen,
-    hasLinkFilter, linkFilterCount, mayBuild, dynSource, hasDynamic, isDynamic, aligns, hMode };
+    hasLinkFilter, linkFilterCount, mayBuild, dynSource, fromParent, hasDynamic, isDynamic, aligns, hMode };
 }
 
 // T1220 (the maintainer, 2026-08-28): "Title & frame" holds the title, the description
@@ -234,6 +239,22 @@ export function FieldTitleFrameCfg({ c = {}, ch, schemaMap = {} }) {
   );
 }
 
+// T2479: a locked field with a value is left off the public page unless asked for.
+// T2744: so is, on a link that updates one record, a field the public page cannot edit.
+function PublicSwitchRow({ pub, ch, t }) {
+  return (
+    <>
+      <div className="flex items-center justify-between">
+        <span className="text-xs font-medium text-fg-muted">Show on public form</span>
+        <Toggle checked={pub.on} onChange={v => ch({ showLocked: v })} />
+      </div>
+      {pub.readOnlyThere && (
+        <p className="text-2xs text-fg-faint leading-snug px-0.5 -mt-1">{t('publicSwitch.readOnlyThere')}</p>
+      )}
+    </>
+  );
+}
+
 // T1220 S1: the field widget's Data Source. T1078 settled the concept for the
 // record rail -- "the link picker IS this widget's data source" -- and `field`
 // is simply the type that never followed. The two rows the host FIXES are shown
@@ -242,9 +263,11 @@ export function FieldTitleFrameCfg({ c = {}, ch, schemaMap = {} }) {
 // nothing explained where the Views/Columns tabs suddenly get another table's
 // columns from. The form-field group (Required / Default) comes here too: it
 // answers what VALUE the field carries, not how it is drawn.
-export function FieldDataCfg({ c = {}, ch, schemaMap = {}, isForm = false, tableId = null, formFieldIds = [], fieldOpts = [], hostTableLabel = null }) {
-  const { uidt, isReadOnly, isLink, dynSource, hasDynamic, isDynamic } = useFieldFacts(c, schemaMap);
+export function FieldDataCfg({ c = {}, ch, schemaMap = {}, isForm = false, publicOptIn = true, tableId = null, formFieldIds = [], fieldOpts = [], hostTableLabel = null }) {
+  const { uidt, isReadOnly, isLink, dynSource, fromParent, hasDynamic, isDynamic } = useFieldFacts(c, schemaMap);
   const f = schemaMap[c.fieldId];
+  const { t } = useTranslation('wcp');
+  const pub = publicSwitch(c, f, publicOptIn);   // T2744
   const targetTableId = f?.link_row_table_id ?? f?.lookup_link_target_table_id ?? null;
   // T1931: a link can also be filled with the signed-in person, but only when it
   // points at the People table. Otherwise the option stays visible, greyed.
@@ -275,13 +298,19 @@ export function FieldDataCfg({ c = {}, ch, schemaMap = {}, isForm = false, table
         </div>
       )}
       <F label="Field">
-        <SearchableSelect value={String(c.fieldId ?? '')} onChange={v => ch({ fieldId: v })}
+        <SearchableSelect value={String(c.fieldId ?? '')} onChange={v => ch({ fieldId: v, ...(isForm && c.showLocked === undefined ? { showLocked: false } : {}) })}
           options={(fieldOpts ?? []).map(o => (o.value === '' ? o : { ...o, value: String(o.value) }))}
           placeholder="Search field" />
       </F>
       {targetTableId != null && (
         <LockedTableRow tableId={targetTableId} label="Target table"
           reason="Derived from the field above — the rows this link points at." />
+      )}
+      {isForm && isReadOnly && !isLink && pub.has && (
+        <div className="pt-2 border-t border-line space-y-2">
+          <div className="text-xs font-medium text-fg-muted uppercase tracking-wide">Form field</div>
+          <PublicSwitchRow pub={pub} ch={ch} t={t} />
+        </div>
       )}
       {isForm && (!isReadOnly || isLink) && (
         <div className="pt-2 border-t border-line space-y-2">
@@ -299,16 +328,10 @@ export function FieldDataCfg({ c = {}, ch, schemaMap = {}, isForm = false, table
               below stays usable so the owner can set what a locked field sends. */}
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-fg-muted">Editable</span>
-            <Toggle checked={!c.locked} onChange={v => ch({ locked: v ? undefined : true })} />
+            <Toggle checked={!c.locked} onChange={v => ch(pub.lock(!v))} />
           </div>
-          {/* T2479: a locked field with a value is left off the public page unless asked for. */}
-          {c.locked && (
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-fg-muted">Show on public form</span>
-              <Toggle checked={!!c.showLocked} onChange={v => ch({ showLocked: v ? true : undefined })} />
-            </div>
-          )}
-          {isLink && !c.locked && linkOpsRows(c, ch, { locked: true })}
+          {pub.has && <PublicSwitchRow pub={pub} ch={ch} t={t} />}
+          {isLink && !c.locked && linkOpsRows(c, ch, pub.lock(true))}
           {/* T915: THREE default modes, not two. "None" exists because an unset
               default and a deliberately-empty field used to be the same stored
               state, which left no way to opt a field out of the inferred prefill
@@ -318,10 +341,10 @@ export function FieldDataCfg({ c = {}, ch, schemaMap = {}, isForm = false, table
             <span className="text-xs font-medium text-fg-muted">Default</span>
             <Seg value={c.defaultMode === 'none' ? 'none' : isDynamic ? 'dynamic' : 'static'}
               onChange={v => v === 'dynamic'
-                ? ch({ defaultMode: 'dynamic', dynamicSource: dynSource, defaultValue: undefined })
+                ? ch({ defaultMode: 'dynamic', dynamicSource: dynSource || 'parentField', defaultValue: undefined })
                 : v === 'none'
-                ? ch({ defaultMode: 'none', dynamicSource: undefined, defaultValue: undefined })
-                : ch({ defaultMode: undefined, dynamicSource: undefined })}
+                ? ch({ defaultMode: 'none', dynamicSource: undefined, parentFieldId: undefined, defaultValue: undefined })
+                : ch({ defaultMode: undefined, dynamicSource: undefined, parentFieldId: undefined })}
               options={[
                 { value: 'static', label: 'Static' },
                 ...(hasDynamic ? [{ value: 'dynamic', label: 'Auto' }] : []),
@@ -339,8 +362,14 @@ export function FieldDataCfg({ c = {}, ch, schemaMap = {}, isForm = false, table
                     { value: 'parentRecord', label: DYN_LABEL.parentRecord },
                     { value: 'currentUser', label: 'Signed-in person', disabled: !linksToPeople && c.dynamicSource !== 'currentUser' },
                   ]} />
+              ) : fromParent && dynSource ? (
+                <Seg value={c.dynamicSource} onChange={v => ch({ dynamicSource: v, parentFieldId: undefined })}
+                  options={[dynSource, ...(uidt === 'Date' ? ['tomorrow'] : []), 'parentField'].map(v => ({ value: v, label: DYN_LABEL[v] }))} />
               ) : (
                 <div className="text-xs text-fg-muted px-2 py-1.5 border border-line rounded-lg bg-canvas">{DYN_LABEL[c.dynamicSource] || c.dynamicSource}</div>
+              )}
+              {c.dynamicSource === 'parentField' && (
+                <ParentFieldPick schemaMap={schemaMap} uidt={uidt} value={c.parentFieldId} onChange={v => ch({ parentFieldId: v || undefined })} />
               )}
               {isLink && person && !linksToPeople && (
                 <p className="text-xs text-fg-faint">{person.tableId == null

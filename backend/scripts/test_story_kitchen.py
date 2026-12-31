@@ -8,22 +8,25 @@ No database, no network. The portions, the money and the days are counted here a
 time, one day after another; the template counts them with formulas."""
 import argparse
 import datetime as dt
+import math
 import os
 import re
 import sys
 from collections import Counter, defaultdict
+from decimal import ROUND_HALF_UP, Decimal
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 from backend import app_templates as at  # noqa: E402
 from backend import template_compute as tc  # noqa: E402
-from backend.template_stories import kitchen  # noqa: E402
+from backend.template_stories import kitchen, kitchen_recipes  # noqa: E402
 from backend.scripts.story_pool import story_pool  # noqa: E402
 
 START = dt.date(2026, 12, 25)
 REL = re.compile(r'@today([+-]\d+)?(?:T(\d\d):(\d\d))?\Z')
 LANGS = {'en', 'pl', 'de', 'es', 'it'}
 LINKS = {('customers', 'driver'): 'team', ('orders', 'customer'): 'customers', ('orders', 'line'): 'lines', ('skips', 'order'): 'orders', ('menu', 'line'): 'lines',
-         ('menu', 'dish'): 'dishes', ('payments', 'customer'): 'customers', ('events', 'customer'): 'customers', ('events', 'dishes'): 'dishes'}
+         ('menu', 'dish'): 'dishes', ('payments', 'customer'): 'customers', ('events', 'customer'): 'customers', ('events', 'dishes'): 'dishes',
+         ('ingredients', 'supplier'): 'suppliers', ('recipes', 'dish'): 'dishes', ('recipes', 'ingredient'): 'ingredients'}
 FORBIDDEN = re.compile(r'health|allerg|diagnos|illness|medic|diet|calori|kcal|slim|detox|heal(s|ing)?\b|cure|therap', re.I)
 problems, first = Counter(), {}
 
@@ -124,6 +127,20 @@ def check(today):
     need(all(('fish' in d['contains']) == (d['kind'] == 'fish') for d in r['dishes']), 'a fish dish contains fish', today)
     need({m['dish'][0] for m in r['menu']} == set(range(len(r['dishes']))), 'every dish is on the menu', today)
 
+    # recipes (T2747)
+    made = defaultdict(list)
+    for x in r['recipes']:
+        made[x['dish'][0]].append(kitchen_recipes.INGREDIENTS[x['ingredient'][0]])
+        need(x['amount'] > 0 and x['name'] == r['dishes'][x['dish'][0]]['name'], 'a recipe line has an amount and names its dish', today, x['name']['en'])
+    need(set(made) == set(range(len(r['dishes']))) and all(3 <= len(v) == len({x[0] for x in v}) for v in made.values()), 'every dish has a recipe, nothing in it twice', today)
+    need({x['ingredient'][0] for x in r['recipes']} == set(range(len(r['ingredients']))), 'every ingredient is used', today)
+    for n, parts in made.items():
+        d, sources = r['dishes'][n], {x[6] for x in parts}
+        need(set(d['contains']) == {a for x in parts for a in x[5]}, 'a dish contains what its ingredients contain', today, d['name']['en'])
+        need({'meat': 'meat' in sources, 'fish': 'fish' in sources and 'meat' not in sources, 'vegetarian': not sources & {'meat', 'fish'}, 'vegan': sources == {''}}[d['kind']],
+             'the kind of a dish fits its ingredients', today, d['name']['en'])
+    need(all(x['email'].endswith('.example') for x in r['suppliers']), 'no real mail address', today)
+
     # money
     paid, used = Counter(), Counter()
     for p in r['payments']:
@@ -178,6 +195,33 @@ def counted(tpl, today):
     for n, x in enumerate(got['dishes']):
         want = sum(line[1][m['line'][0]] for m in raw['menu'] if off(m['day']) == 1 and m['dish'] == [n]) + sum(e['guests'] for e in party if n in e['dishes'])
         need(x['tomorrow_n'] == want, 'counted: portions of a dish tomorrow', today, (n, x['tomorrow_n'], want))
+    # the shopping list: day by day, dish by dish, ingredient by ingredient
+    cooked = Counter()
+    for n in (1, 2, 3):
+        per_line = Counter()
+        for o, d in zip(orders, by_day):
+            per_line[o['line'][0]] += d.get(n, 0)
+        for m in raw['menu']:
+            if off(m['day']) == n:
+                cooked[m['dish'][0]] += per_line[m['line'][0]]
+        for e in raw['events']:
+            if e['status'] == 'confirmed' and off(e['at']) == n:
+                for dish in e['dishes']:
+                    cooked[dish] += e['guests']
+    need([x['soon_n'] for x in got['dishes']] == [cooked[n] for n in range(len(raw['dishes']))], 'counted: portions of a dish in three days', today)
+    wanted, short = Counter(), 0
+    for x in raw['recipes']:
+        ing = raw['ingredients'][x['ingredient'][0]]
+        size = Decimal(1) if ing['unit'] == 'pcs' else Decimal('0.001')
+        wanted[x['ingredient'][0]] += (Decimal(str(x['amount'])) * size * cooked[x['dish'][0]]).quantize(Decimal('0.1'), ROUND_HALF_UP)
+    for n, (ing, x) in enumerate(zip(raw['ingredients'], got['ingredients'])):
+        buy = max(wanted[n] - Decimal(str(ing['stock'])), Decimal(0))
+        if ing['unit'] == 'pcs':
+            buy = Decimal(math.ceil(buy))
+        short += buy > 0
+        need(close(x['need'], float(wanted[n])) and close(x['to_buy'], float(buy)) and close(x['full'], ing['stock'] + float(buy)), 'counted: what to buy', today, (ing['name']['en'], x['need'], x['to_buy'], wanted[n], buy))
+        need(x['state'] == ('Buy' if buy > 0 else 'Enough'), 'counted: buy or enough', today, ing['name']['en'])
+    need(short >= 10 and sum(v > 0 for v in wanted.values()) - short >= 10, 'something to buy, and something is enough', today, short)
     paid, used = Counter(), Counter()
     for p in raw['payments']:
         paid[p['customer'][0]] += p['amount']
@@ -220,6 +264,11 @@ def extended(tpl, today):
             need(late or was['gap_next'] == 0, 'extended in time: no gap', today, (kind, a, b))
             twice = count([{**o, 'start': day(a), 'end': day(b), 'gap': 2}])[0]
             need(twice['gap_next'] == was['gap_next'] + 2, 'a second gap is added to the first', today, (kind, a, b))
+        # T2747: "Change from tomorrow" ends the order today and starts another one; the past keeps its number
+        was = count([{'start': day(-9), 'end': day(20), 'days': kind}])[0]
+        old, new = count([{'start': day(-9), 'end': day(0), 'days': kind}, {'start': day(1), 'end': day(20), 'days': kind, 'portions': 5, 'follows': [0]}])
+        need(old['used'] == was['used'] and old['today_n'] == was['today_n'] and old['tomorrow_n'] == 0 and new['used'] == 0, 'a change from tomorrow leaves the past alone', today, kind)
+        need(new['tomorrow_n'] == was['tomorrow_n'] / 2 * 5 and old['value'] + new['value'] / 5 * 2 == was['value'], 'a change from tomorrow counts from tomorrow', today, kind)
         o = {'start': day(-20), 'end': day(-1), 'days': kind}
         full, skips = count([o])[0], [(0, -30), (0, 5)] + [(0, n) for n in range(-7, 0)]
         need(count([o], skips)[0]['used'] == full['used'] - (7 if kind == 'every' else 5) * 20, 'only a delivery day of the order is skipped', today, kind)
@@ -268,6 +317,7 @@ if __name__ == '__main__':
         need(not {'customers', 'payments'} & set(may['kitchen']), 'names and money are closed to the kitchen', START)
         need({'customer', 'price', 'value', 'used', 'line_price'} <= set(may['kitchen']['orders']['hide']), 'an order shows the kitchen no name and no price', START)
         need(may['driver']['customers']['rows'] == [['driver', 'me']] and {'paid', 'used', 'balance', 'owes', 'money_state'} <= set(may['driver']['customers']['hide']), 'a driver sees the own stops, no money', START)
+        need({'ingredients', 'recipes', 'suppliers', 'dishes'} & set(may['driver']) == set(), 'a driver sees no recipes', START)
         need(not any('mail' in step for a in tpl['automations'] for step in a['steps']), 'no step sends mail', START)
         if not err:                                 # eleven days, spread over the year; a fresh pool, so that nothing is counted twice
             with story_pool(opt.workers, max_tasks_per_child=1) as pool:

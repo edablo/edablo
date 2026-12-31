@@ -722,7 +722,7 @@ def validate_record_layouts(cfg):
 #                     with a recognized dynamicSource, else collapses to static; 'none'
 #                     (T915 "leave empty", T1933) is kept, minus any source. Back-compat:
 #                     an existing defaultValue with no defaultMode == a static default.
-#   dynamicSource -- one of today / now / currentUser / parentRecord. Resolved at
+#   dynamicSource -- one of today / tomorrow / now / currentUser / parentRecord / parentField. Resolved at
 #                     form-open (S3) and re-applied server-side on submit (S4).
 # These are FORM-only -- record-detail layouts read existing rows, so default /
 # locked / dynamic are meaningless there -- hence normalized + validated in the
@@ -731,7 +731,7 @@ def validate_record_layouts(cfg):
 # source -- a static defaultValue present OR a dynamicSource set -- "locked with
 # nothing to send" is rejected (422) rather than silently unlocked.
 
-_FORM_DYNAMIC_SOURCES = {"today", "now", "currentUser", "parentRecord"}
+_FORM_DYNAMIC_SOURCES = {"today", "tomorrow", "now", "currentUser", "parentRecord", "parentField"}   # T2742: parentField + parentFieldId
 
 # T152: conditional visibility of a FORM field widget -- config.visibleWhen
 # {logic: 'and'|'or' (optional, default and), conditions: [{fieldId, op, value?}]}.
@@ -1056,9 +1056,8 @@ def validate_record_forms(cfg):
                         errs.append(f"form '{fid}' field {_own}: visibleWhen may not reference the field itself")
                 if wcfg.get("locked") is not True:
                     continue
-                has_src = (_form_field_has_static_default(wcfg)
-                           or (wcfg.get("defaultMode") == "dynamic"
-                               and wcfg.get("dynamicSource") in _FORM_DYNAMIC_SOURCES))
+                src = wcfg.get("defaultMode") == "dynamic" and wcfg.get("dynamicSource")   # T2742: parentField is read by the browser, a suggestion: nothing to lock
+                has_src = _form_field_has_static_default(wcfg) or (src in _FORM_DYNAMIC_SOURCES and src != "parentField")
                 if not has_src:
                     fld = wcfg.get("fieldId") or "?"
                     errs.append(f"form '{fid}' field {fld}: locked requires a default value or a dynamic source")

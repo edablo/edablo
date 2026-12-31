@@ -6312,11 +6312,11 @@
       "it": "Edifici"
      },
      "text": {
-      "en": "With the role \"Owner of a building\", people see this page only, and only the buildings they own.",
-      "pl": "Z rolą „Właściciel budynku” widać tylko tę stronę i tylko własne budynki.",
-      "de": "Mit der Rolle „Hauseigentümer“ sieht man nur diese Seite und nur die eigenen Gebäude.",
-      "es": "Con el rol «Propietario» solo se ve esta página y solo los edificios propios.",
-      "it": "Con il ruolo «Proprietario» si vede solo questa pagina e solo i propri edifici."
+      "en": "With the role \"Owner of a building\", people see this page only, and only the buildings they own. A property manager sees all of them.",
+      "pl": "Z rolą „Właściciel budynku” widać tylko tę stronę i tylko własne budynki. Zarządca widzi wszystkie.",
+      "de": "Mit der Rolle „Hauseigentümer“ sieht man nur diese Seite und nur die eigenen Gebäude. Die Verwaltung sieht alle.",
+      "es": "Con el rol «Propietario» solo se ve esta página y solo los edificios propios. El administrador los ve todos.",
+      "it": "Con il ruolo «Proprietario» si vede solo questa pagina e solo i propri edifici. L’amministratore li vede tutti."
      },
      "icon": "House",
      "widgets": [
@@ -6665,7 +6665,17 @@
          },
          "icon": "MessageSquarePlus",
          "color": "blue",
-         "form": "enquiries"
+         "form": "enquiries",
+         "visibleWhen": {
+          "logicalOperator": "and",
+          "conditions": [
+           {
+            "field": "{{field:units__status}}",
+            "operator": "not_equal",
+            "value": "{{option:units__status__let}}"
+           }
+          ]
+         }
         },
         {
          "label": {
@@ -6677,7 +6687,17 @@
          },
          "icon": "FileSignature",
          "color": "green",
-         "form": "leases"
+         "form": "leases",
+         "visibleWhen": {
+          "logicalOperator": "and",
+          "conditions": [
+           {
+            "field": "{{field:units__status}}",
+            "operator": "not_equal",
+            "value": "{{option:units__status__let}}"
+           }
+          ]
+         }
         },
         {
          "label": {
@@ -7812,6 +7832,28 @@
          "icon": "CalendarPlus",
          "color": "green",
          "form": "viewings"
+        },
+        {
+         "label": {
+          "en": "Add as tenant",
+          "pl": "Dodaj jako najemcę",
+          "de": "Als Mieter anlegen",
+          "es": "Añadir como inquilino",
+          "it": "Aggiungi come inquilino"
+         },
+         "icon": "UserPlus",
+         "color": "blue",
+         "form": "tenants.enquiry",
+         "visibleWhen": {
+          "logicalOperator": "and",
+          "conditions": [
+           {
+            "field": "{{field:enquiries__stage}}",
+            "operator": "not_equal",
+            "value": "{{option:enquiries__stage__lost}}"
+           }
+          ]
+         }
         }
        ]
       }
@@ -8843,6 +8885,71 @@
    ]
   },
   {
+   "table": "tenants",
+   "id": "enquiry",
+   "name": {
+    "en": "Add as tenant",
+    "pl": "Dodaj jako najemcę",
+    "de": "Als Mieter anlegen",
+    "es": "Añadir como inquilino",
+    "it": "Aggiungi come inquilino"
+   },
+   "required": [
+    "name"
+   ],
+   "submit": {
+    "en": "Add as tenant",
+    "pl": "Dodaj jako najemcę",
+    "de": "Als Mieter anlegen",
+    "es": "Añadir como inquilino",
+    "it": "Aggiungi come inquilino"
+   },
+   "sections": [
+    {
+     "title": {
+      "en": "Tenant",
+      "pl": "Najemca",
+      "de": "Mieter",
+      "es": "Inquilino",
+      "it": "Inquilino"
+     },
+     "icon": "User",
+     "body": [
+      [
+       "name",
+       24,
+       4,
+       {
+        "defaultMode": "dynamic",
+        "dynamicSource": "parentField",
+        "parentFieldId": "{{field:enquiries__name}}"
+       }
+      ],
+      [
+       "phone",
+       12,
+       4,
+       {
+        "defaultMode": "dynamic",
+        "dynamicSource": "parentField",
+        "parentFieldId": "{{field:enquiries__phone}}"
+       }
+      ],
+      [
+       "email",
+       12,
+       4,
+       {
+        "defaultMode": "dynamic",
+        "dynamicSource": "parentField",
+        "parentFieldId": "{{field:enquiries__email}}"
+       }
+      ]
+     ]
+    }
+   ]
+  },
+  {
    "table": "leases",
    "also": {
     "unit": {
@@ -8884,7 +8991,13 @@
      "body": [
       [
        "name",
-       24
+       24,
+       4,
+       {
+        "defaultMode": "dynamic",
+        "dynamicSource": "parentField",
+        "parentFieldId": "{{field:units__name}}"
+       }
       ],
       [
        "tenant",
@@ -8916,11 +9029,23 @@
      "body": [
       [
        "rent",
-       8
+       8,
+       4,
+       {
+        "defaultMode": "dynamic",
+        "dynamicSource": "parentField",
+        "parentFieldId": "{{field:units__rent}}"
+       }
       ],
       [
        "service",
-       8
+       8,
+       4,
+       {
+        "defaultMode": "dynamic",
+        "dynamicSource": "parentField",
+        "parentFieldId": "{{field:units__service}}"
+       }
       ],
       [
        "deposit",

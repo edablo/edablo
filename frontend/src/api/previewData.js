@@ -391,7 +391,7 @@ function _submitForm(table, body) {
     if (src === 'parentRecord') {
       const rid = Number(pctx.rowId);
       data[field.title] = rid > 0 && (pctx.tableId == null || String(field.link_row_table_id) === String(pctx.tableId)) ? [rid] : (data[field.title] || []);
-    } else if (src === 'today' || src === 'now') data[field.title] = _dynamic({ mode: 'dynamic', src });
+    } else if (src === 'today' || src === 'tomorrow' || src === 'now') data[field.title] = _dynamic({ mode: 'dynamic', src });
     else if (src === 'currentUser') { if (_me) data[field.title] = _meFor(field); }
     else data[field.title] = cfg.defaultValue;
   }
