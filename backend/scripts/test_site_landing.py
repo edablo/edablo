@@ -233,7 +233,7 @@ FAQ = [
     ('Can I bring my data from Excel or Airtable?',
      'Yes, from Excel and CSV files, with a preview before anything is written. From Airtable, export each table to CSV first. Links between tables can be imported too; attached files cannot, you add them by hand.'),
     ('How do updates and backups work?',
-     'Nothing updates by itself. The owner sees a notice about a new version, reads the changelog, makes a backup and runs two commands. Scripts for backup, nightly backup and restore are included.'),
+     'Nothing updates by itself. The owner sees a notice about a new version, reads the changelog and runs one command, which makes a backup first. Scripts for backup, nightly backup and restore are included.'),
     ('Where do I get help or report a security problem?',
      'Questions and bugs: GitHub. Security problems: privately to security@edablo.com. Hosting or help with a rollout: contact@edablo.com.'),
 ]

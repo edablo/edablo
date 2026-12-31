@@ -128,6 +128,29 @@ def _offsets_from_body(body):
     return _clean_offsets([3, 0] if body.get("offsets") is None else body["offsets"])
 
 
+def rules_of_copy(rows, ids, table_names, note):
+    """The rules of a copy with the ids they have here, switched off. One that cannot be set here
+    is left out, and `note` puts the name of its table into the report."""
+    out = []
+    for r in rows:
+        table, field = ids.tables.get(r["table_id"]), ids.fields.get(r["date_field_id"])
+        offsets, who = offsets_or_none(r.get("offsets")), r.get("recipient")
+        if table and field and offsets:
+            out.append({**r, "table_id": table, "date_field_id": field, "active": False, "offsets": offsets,
+                        "recipient": ids.rewrite(who, set()) if isinstance(who, str) else who})
+        else:
+            note("reminder_left_out", table_names.get(r["table_id"], ""))
+    return out
+
+
+def offsets_or_none(raw):
+    """The offsets of a rule that comes with a copy (T2734), or None when it could not be saved here."""
+    try:
+        return _clean_offsets(raw)
+    except HTTPException:
+        return None      # deny-ok: the rule is left out of the import
+
+
 def _clean_offsets(raw):
     if not isinstance(raw, (list, tuple, set)):
         raise HTTPException(422, "offsets must be a list of whole days")

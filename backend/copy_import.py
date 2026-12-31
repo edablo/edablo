@@ -24,7 +24,7 @@ import zipfile
 from .filter_ops import canonical_op
 from .copy_automations import _FILE as AUTOMATION_FILE
 from .conditional_rollup import normalize as normalize_rollups
-from .copy_package import FORMAT, CopyError
+from .copy_package import FORMAT, CopyError, check_numbers, check_packing
 
 MAX_ENTRY = 64 * 1024 * 1024            # one settings or page file
 MAX_LISTED = 200                        # problems shown one by one
@@ -83,12 +83,13 @@ class Package:
             self.entries = {i.filename: i for i in self.z.infolist()}
             # zipfile never reads past the size an entry states, so the stated ones are enough
             packed = self.z.fp.seek(0, 2)
+            check_packing(self.entries.values())
             files = sum(i.file_size for n, i in self.entries.items() if n.startswith("files/"))
             if (sum(i.file_size for i in self.entries.values()) > max(UNPACKED_FLOOR, UNPACKED_TIMES * packed)
                     or files > max(UNPACKED_FLOOR, FILES_TIMES * packed)):
                 raise CopyError("The copy unpacks to far more than a copy of edablo can hold.")
             self.manifest = self.json("manifest.json")
-            self.tables = self.json("schema.json")["tables"]
+            self.tables = check_numbers(self.json("schema.json")["tables"])
             self.listed = {int(t["id"]): t for t in self.manifest["tables"]}
             if self.manifest["format"] > FORMAT:
                 raise CopyError("This copy was made by a newer edablo. Update this one first.")
@@ -258,6 +259,8 @@ class Ids:
                 else:
                     nk = self._text(k, lost)
                     m = _FIELD.fullmatch(k)
+                    if m and int(m.group(1)) not in self.fields:       # kept, it could be the number of a new field
+                        continue
                     if m and int(m.group(1)) in self.selects:
                         out[nk] = self._walk(v, k, lost, self.selects[int(m.group(1))])
                         continue
@@ -828,18 +831,12 @@ class Importer:
                 rows.append({**c, "table_id": table, "row_id": row})
         if rows:
             self.ops.add_comments(rows)
-        rules = []
-        for r in self.pkg.optional("settings/notification_rules.json", []):
-            table, field = self.ids.tables.get(r["table_id"]), self.ids.fields.get(r["date_field_id"])
-            if table and field:
-                rules.append({**r, "table_id": table, "date_field_id": field, "active": False,
-                              "recipient": self._text_id(r.get("recipient"))})
+        from .router_notif_rules import rules_of_copy
+        rules = rules_of_copy(self.pkg.optional("settings/notification_rules.json", []), self.ids,
+                              {t["id"]: t["name"] for t in self.pkg.tables}, self.note)
         if rules:
             self.ops.add_rules(rules)
             self.note("rules_off", str(len(rules)))
-
-    def _text_id(self, v):
-        return self.ids.rewrite(v, set()) if isinstance(v, str) else v
 
     def _people(self):
         if self.strangers:
