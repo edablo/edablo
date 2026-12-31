@@ -57,9 +57,10 @@ const read = (rel) => fs.readFileSync(path.join(SRC, rel), 'utf8');
   ok('an exact name on screen hides the row (case + whitespace blind)',
      picker.includes("const sameName = (s) => String(s ?? '').toLowerCase().replace(/\\s+/g, '');")
      && picker.includes('if (labels.some(l => sameName(l) === sameName(t))) return null;'));
-  ok('the empty-state messages are unchanged',
+  ok('the empty state: all linked only without a search, found but linked, nothing found, nothing there (T2747)',
      picker.includes("t('controls.allLinked')")
-     && picker.includes("(search ? t('controls.noResults') : t('controls.noOptions'))"));
+     && picker.includes("const allLinked = multi && linked > 0 && results > 0 && !String(search || '').trim();")
+     && picker.includes("'controls.foundLinked' : 'controls.noResults') : t('controls.noOptions'))"));
   const host = read('components/RecordFormHost.jsx');
   ok('host carries primarySeed into the modal',
      host.includes("primarySeed: typeof d.primarySeed === 'string'") && host.includes('primarySeed={req.primarySeed}'));
