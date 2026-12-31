@@ -401,6 +401,10 @@ export const patchBrRecord = (tableId, rowId, fields, pageId = null, widgetId = 
     .finally(_writeSettled);
 };
 
+// T2728: for api/rowEdits.js, the same edit for several rows at once.
+export const rowCtxQS = _ctxQS;
+export const countedWrite = (run) => { _writeStarted(); return run().finally(_writeSettled); };
+
 /** T195 kind=native: move a row inside Baserow's OWN global row order -- the
  *  `order` column every read already sorts by (this panel AND n8n). beforeId =
  *  the row it should land in FRONT of; null = move to the end. No carrier

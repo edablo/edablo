@@ -15,6 +15,7 @@ import { writeMetaPatch, fieldMetaChangedSince } from './proposalFieldMeta';
 import { writeTableRoles, tableAccessChangedSince } from './proposalAccess';
 import { runCommentInverse } from './proposalComments';
 import { runPatchMany } from './proposalRowMany';   // T2579
+import { patchBackRun, runLength } from './proposalRowRun';   // T2728
 import { outcomeUnknown, couldPass, restoreDefinition, restoreValue, trashGone, fieldsAddedSince, fieldHoldsData,
          rowCount, checkInverse, optionsInUseDropped, createdRowTouched, rowIsThere, moveBackPlan } from './proposalProbe';
 
@@ -314,6 +315,7 @@ export async function runInverseOps(list, headers, { precheck = false } = {}) {
   }
   const done = (Array.isArray(list) ? list : []).map(inv => ({
     op: { kind: inv?.kind }, undo: () => runInverse(inv, headers, { lenient: true }),
+    back: inv?.kind === 'row.patch' ? { inv, many: invs => patchBackRun(invs, headers) } : null,   // T2728
   }));
   return unwind(done);
 }
@@ -330,7 +332,20 @@ export async function unwind(done) {
   const stranded = [];
   const keptRows = [];   // T2452: created rows an Undo left alone
   const notes = [];   // T2450: what an inverse says it did with values (type Undo)
-  for (let i = done.length - 1; i >= 0; i--) {
+  const last = done.slice().reverse();
+  for (let k = 0; k < last.length; k++) {
+    const i = done.length - 1 - k;
+    const n = runLength(last, k, d => d.back?.inv ?? null);
+    if (n > 1) {   // T2728: neighbouring record changes go back in one request
+      const run = last.slice(k, k + n);
+      const said = await run[0].back.many(run.map(d => d.back.inv));
+      run.forEach((d, j) => {
+        if (said[j]) stranded.push({ op: d.op, error: said[j], inverse: d.inverse ?? null, unknown: outcomeUnknown(said[j]) });
+        else rolledBack++;
+      });
+      k += n - 1;
+      continue;
+    }
     try {
       const r = await done[i].undo();
       if (r && r.keptRow) keptRows.push(r.note);

@@ -204,6 +204,18 @@ export function previewWrite(tables, table, rest, method, body, url) {
     }
     return done({ items, errors: [] }, also);
   }
+  if (rest === 'rows/patch-each' && method === 'POST') {   // T2728
+    let also = [];
+    const rows = (Array.isArray(body?.rows) ? body.rows : []).map((it) => {
+      const row = find(it?.id);
+      if (!row) return { id: it?.id, status: 'refused', code: 404, detail: 'Row not found' };
+      const ch = applyFields(tables, table, row, it.values);
+      if (ch.some(f => f.primary)) also = also.concat(relabelLinks(tables, table, row));
+      if (ch.some(_isLink)) also = also.concat(mirrorLinks(tables, table, row));
+      return { id: it.id, status: 'ok' };
+    });
+    return done({ rows, stopped: null }, also);
+  }
   if (rest === 'rows/bulk-create' && method === 'POST') {
     const created = (Array.isArray(body?.rows) ? body.rows : Array.isArray(body?.items) ? body.items : []).map(r => createRow(tables, table, r));
     const also = created.flatMap(r => mirrorLinks(tables, table, r));
