@@ -103,6 +103,19 @@ def _unwrap_file(v):
             break
     return v
 
+def _open_picture(data):
+    """Image.open, also for a JPEG above Pillow's own limit: a JPEG is read at a reduced
+    scale (draft), so its full size is never decoded (T2734)."""
+    import io
+    from PIL import Image, JpegImagePlugin
+    try:
+        return Image.open(io.BytesIO(data), formats=decode_formats(data))
+    except Image.DecompressionBombError:
+        if data[:3] != b'\xff\xd8\xff':
+            raise
+        return JpegImagePlugin.JpegImageFile(io.BytesIO(data))
+
+
 def _shrink_image(data, mime, box=128):
     """T298: printed thumbs are tiny, so inlining multi-hundred-KB originals per
     occurrence blew one month grid to a 25 MB document. Downscale to <=`box` px
@@ -118,7 +131,7 @@ def _shrink_image(data, mime, box=128):
     import io
     from PIL import Image
     try:
-        im = Image.open(io.BytesIO(data), formats=decode_formats(data))
+        im = _open_picture(data)
         # T1340: Image.open is lazy -- thumbnail() is what decodes, and the only
         # ceiling here used to be Pillow's own bomb guard at 2x MAX_IMAGE_PIXELS
         # (~178 Mpx), so a 150-Mpx PNG in an attachment field decoded to roughly
@@ -147,7 +160,10 @@ def _shrink_image(data, mime, box=128):
         buf = io.BytesIO()
         im.save(buf, format='JPEG', quality=80)
         return buf.getvalue(), 'image/jpeg'
-    except (OSError, ValueError, Image.DecompressionBombError):
+    except Image.DecompressionBombError:      # T2734: the largest ones are not handed on either
+        doc_note('A picture is not printed — it has too many pixels')
+        return b'', mime
+    except (OSError, ValueError):
         # T1300: every "Pillow cannot process this" surfaces as UnidentifiedImageError
         # (an OSError), a ValueError, or the bomb guard. A NameError/TypeError in
         # THIS code must not be laundered into "original bytes" -- that shape hid

@@ -8,7 +8,7 @@
   GET    /api/copies/{id}/file     the encrypted file (Range: a broken download continues)
   DELETE /api/copies/{id}
   PUT    /api/copies/daily         the daily copy: on or off, at what hour
-  POST   /api/copies/daily/token   a token for the program that fetches it
+  POST   /api/copies/daily/token   a token for the program that fetches it (password, and 2FA when it is on)
 
 With a `backup` token (personal_tokens), for that program:
   GET    /api/copies/ready                       the newest daily copy
@@ -159,10 +159,16 @@ def save_daily(req: DailyRequest, current=Depends(get_current_user)):
         raise HTTPException(400, str(e))
 
 
+class ComputerRequest(BaseModel):
+    own_password: str = Field(default="", max_length=500)
+    own_code: str = Field(default="", max_length=40)
+
+
 @router.post("/daily/token")
-def make_token(current=Depends(get_current_user)):
+def make_token(req: ComputerRequest, current=Depends(get_current_user)):
     tenant_id, login = _owner(current)
     _not_demo(current)
+    prove_identity(current, req.own_password, req.own_code)   # T2713: like the key
     from . import personal_tokens as pt
     _PER_DAY.require("token:" + tenant_id, "Too many programs today. Try again tomorrow.")
     if not store.key_info(tenant_id):
@@ -228,7 +234,8 @@ def download(copy_id: int, request: Request, current=Depends(get_current_user)):
         raise HTTPException(404, "This copy is no longer on the server")
     path, at, sha = found
     start = (request.headers.get("range") or "bytes=0-").replace(" ", "")
-    if start.startswith("bytes=0-"):        # a continued download is the same download
+    # a continued download is the same download, when its beginning was this person's (T2734)
+    if start.startswith("bytes=0-") or store.downloaded_by(copy_id) != login:
         store.mark_downloaded(copy_id, login)
         log_change("copy.download", None, None, {"copy_id": copy_id}, current=current)
     return FileResponse(path, media_type="application/octet-stream",

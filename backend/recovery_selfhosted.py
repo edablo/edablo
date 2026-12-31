@@ -19,6 +19,7 @@
 # panel.recovery_points. Everything after "the sandbox is ready" -- comparing, bringing
 # rows back, Undo -- is the same code as on our servers.
 import os
+import re
 from datetime import datetime, timezone
 
 from . import edablo_mode
@@ -90,6 +91,28 @@ def human_bytes(n):
         if n < 1024 or unit == "TB":
             return ("%.0f %s" if unit in ("B", "KB", "MB") else "%.1f %s") % (n, unit)
         n /= 1024.0
+
+
+_SIZES = re.compile(r" \([^()]*\d [KMGT]?B\b[^()]*\)|: it needs about .*? is free(?=\.)")
+
+
+def without_sizes(text):
+    """A sentence for the owner of one company among many: the same, without the numbers of
+    the server's disk and memory (T2734)."""
+    return _SIZES.sub("", text) if isinstance(text, str) else text
+
+
+def points_for_company(out):
+    """The answer of /api/recovery/points for that owner: what can be opened and why not."""
+    out["list"] = [{**{k: v for k, v in p.items() if k != "bytes"},
+                    **({"refused": without_sizes(p["refused"])} if "refused" in p else {})} for p in out["list"]]
+    win = {k: v for k, v in out["pitr"].items() if k not in ("restore_bytes", "need_bytes", "free_bytes")}
+    if win.get("reason"):
+        win["reason"] = without_sizes(win["reason"])
+    out["pitr"] = win
+    if out.get("installation"):
+        out["installation"]["warnings"] = [without_sizes(x) for x in out["installation"]["warnings"]]
+    return out
 
 
 def _read():

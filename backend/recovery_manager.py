@@ -255,6 +255,41 @@ def _active_pitr_job(cur):
     return cur.fetchone()
 
 
+_MAX_NIGHTS_OPENING = 2      # T2734: each one loads a whole dump beside the live database
+
+
+def _refuse_when_busy(cur, tenant_id, mode, own):
+    """Raises ValueError with a plain sentence when this recovery cannot start now."""
+    # Clear corpses first: without this an abandoned job holds the gates below shut
+    # until someone edits the table by hand.
+    _expire_dead_jobs(cur)
+    if _active_job(cur, tenant_id):
+        raise ValueError("A recovery is already running. Wait for it to finish.")
+    if mode == "pitr":
+        other = _active_pitr_job(cur)
+        if other:
+            raise ValueError(
+                "A point-in-time restore is already running (started {} "
+                "ago). Only one runs at a time, because two full-cluster "
+                "restores at once would starve the live database. Try "
+                "again when it finishes.".format(_human_duration(other[1])))
+    elif not own:      # the self-hosted worker takes one job at a time by itself
+        cur.execute("SELECT count(*) FROM panel.recovery_jobs WHERE source='nightly' AND status='running'")
+        if cur.fetchone()[0] >= _MAX_NIGHTS_OPENING:
+            raise ValueError("The server is opening other backups now. Try again in a few minutes.")
+
+
+def _check_free_to_open(tenant_id, mode, own):
+    """The same question before anything is touched; open_point asks it again under its lock."""
+    conn = _conn()
+    try:
+        with conn, conn.cursor() as cur:
+            _ensure_registry(cur)
+            _refuse_when_busy(cur, tenant_id, mode, own)
+    finally:
+        conn.close()
+
+
 def _active_job(cur, tenant_id):
     cur.execute("SELECT id FROM panel.recovery_jobs WHERE tenant_id=%s AND status='running' LIMIT 1",
                 (tenant_id,))
@@ -395,6 +430,7 @@ def open_point(tenant_id, source, point_id, current, target_time=None):
         else:
             # Close + archive the current WAL segment so a target seconds ago is
             # already in the repo when pgbackrest starts replaying.
+            _check_free_to_open(tenant_id, "pitr", own)      # T2734
             _ensure_wal_archived(min(tgt, now - timedelta(seconds=2)))
         mode = "pitr"
         script_target = tgt.strftime("%Y-%m-%d %H:%M:%S%z")
@@ -424,19 +460,7 @@ def open_point(tenant_id, source, point_id, current, target_time=None):
             # lock for every open_point makes the look and the insert one step;
             # it is held for milliseconds and released by the `with conn` commit.
             cur.execute("SELECT pg_advisory_xact_lock(%s, %s)", _OPEN_LOCK_KEY)
-            # Clear corpses first: without this an abandoned job holds both
-            # gates below shut until someone edits the table by hand.
-            _expire_dead_jobs(cur)
-            if _active_job(cur, tenant_id):
-                raise ValueError("A recovery is already running. Wait for it to finish.")
-            if mode == "pitr":
-                other = _active_pitr_job(cur)
-                if other:
-                    raise ValueError(
-                        "A point-in-time restore is already running (started {} "
-                        "ago). Only one runs at a time, because two full-cluster "
-                        "restores at once would starve the live database. Try "
-                        "again when it finishes.".format(_human_duration(other[1])))
+            _refuse_when_busy(cur, tenant_id, mode, own)
             cur.execute(
                 "INSERT INTO panel.recovery_jobs "
                 "(tenant_id, snap_schema, source, point_id, point_label, status, "

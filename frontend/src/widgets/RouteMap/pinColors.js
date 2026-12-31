@@ -76,11 +76,15 @@ const pinPaint = (ch, color) => (color && ch?.fromField ? pinFill(color) : color
 // T2123: with BOTH channels painted the fill is the background and the outline is the stripe;
 // with one, that colour is the fill. `paint` = rowPaint(). T2151: one answer for the map on
 // screen (useLeafletRoute) and the map on paper (routePrintState).
+// T2734: the colour goes into the text of a style, so only a colour passes.
+const COLOR = /^(#[0-9a-f]{3,8}|[a-z]+|(rgb|hsl)a?\([\d\s.,%/]+\)|var\(--[\w-]+\))$/i;
+const onlyColor = (v) => (typeof v === 'string' && COLOR.test(v.trim()) ? v.trim() : null);
+
 export function stopPinColors(paint) {
   const both = !!(paint?.borderColor && paint?.bgColor);
   return {
-    fill: (both ? pinPaint(paint.bg, paint.bgColor)
-      : (paint?.borderColor ? pinPaint(paint.border, paint.borderColor) : pinPaint(paint?.bg, paint?.bgColor))) || null,
-    ring: both ? pinPaint(paint.border, paint.borderColor) : null,
+    fill: onlyColor(both ? pinPaint(paint.bg, paint.bgColor)
+      : (paint?.borderColor ? pinPaint(paint.border, paint.borderColor) : pinPaint(paint?.bg, paint?.bgColor))),
+    ring: both ? onlyColor(pinPaint(paint.border, paint.borderColor)) : null,
   };
 }

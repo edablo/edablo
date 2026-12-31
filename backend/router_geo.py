@@ -228,6 +228,7 @@ def _env_int(name, default):
 _paid_user = RateLimiter("geo paid per user", _env_int("GEO_PAID_DAILY_USER", 400), 86400)
 _paid_tenant = RateLimiter("geo paid per workspace", _env_int("GEO_PAID_DAILY_TENANT", 1500), 86400)
 _route_rate = RateLimiter("geo route", _env_int("GEO_ROUTE_PER_MINUTE", 30), 60)
+_route_new_user = RateLimiter("geo route new plans per user", _env_int("GEO_ROUTE_NEW_DAILY_USER", 700), 86400)
 _route_new_tenant = RateLimiter("geo route new plans", _env_int("GEO_ROUTE_NEW_DAILY_TENANT", 1000), 86400)
 
 
@@ -258,6 +259,9 @@ def _guarded(provider, ck, fetch, cooldown, failed, where, busy_ok=False):
     try:
         return _cached(ck, fetch)
     except requests.RequestException as exc:
+        # T2734: 400 and 404 speak of this text (LocationIQ: no such address), not of the service
+        if getattr(getattr(exc, "response", None), "status_code", None) in (400, 404):
+            return None      # deny-ok: "no such address", an answer and no permission
         with _down_lock:
             _down_until[provider] = time.monotonic() + cooldown
         failed.append(provider)
@@ -370,10 +374,12 @@ def geo_search(
     provider, key = _provider_for(current)
     tail = _set_language(lang)
     typed = q.strip()
+    if not typed:        # T2734: nothing to ask anybody
+        return {"results": [], "provider": provider, "query": "", "normalized": False, "degraded": False}
     failed = []
 
     def ask(text):
-        ck = "s|%s|%d|%s" % (provider, limit, text.lower() + tail)
+        ck = "s%s|%s|%d|%s" % (tail, provider, limit, text.lower())     # T2734: the language before the text
         def fetch():
             _charge_paid(provider, current)   # a miss only: a cache hit never gets here
             return _PROVIDERS[provider]["search"](text, limit, key)
@@ -381,7 +387,7 @@ def geo_search(
 
     def ask_prefix(text):
         # Optional by nature: Photon down must not turn a "no matches" into an error.
-        ck = "p|photon|%d|%s" % (limit, text.lower() + tail)
+        ck = "p%s|photon|%d|%s" % (tail, limit, text.lower())
         return _guarded("photon", ck, lambda: _photon_search(text, limit),
                         _PHOTON_COOLDOWN, failed, "geo_search.prefix", busy_ok=True) or []
 
@@ -698,6 +704,8 @@ def geo_route(body: RouteBody, current=Depends(get_current_user)):
     def solve():
         # Inside the cache's fetch callback on purpose: a hit answers without
         # taking a slot, and only real outbound work is rationed.
+        # T2734: the person first, so that one login leaves some of the day to the others
+        _route_new_user.require(caller_key(current), "You have planned too many new routes today.")
         _route_new_tenant.require((current or {}).get("tenant_id"),
                                   "This workspace has planned too many new routes today.")   # T2411 p8: cache quota per workspace
         with _plan_slot(current):

@@ -150,7 +150,7 @@ def points(current=Depends(get_current_user)):
            "born": born.isoformat() if born else None}
     if rs.active():   # T2642: level, disk and warnings of a self-hosted installation
         out["installation"] = rs.status(rs.is_installation_admin(current))
-    return out
+    return out if rs.is_installation_admin(current) else rs.points_for_company(out)      # T2734
 
 
 @router.get("/pitr-plan")
@@ -172,7 +172,10 @@ def pitr_plan(target_time: str = Query(...), current=Depends(get_current_user)):
 @router.get("/jobs")
 def jobs(current=Depends(get_current_user)):
     _require_owner(current)
-    return {"list": rm.list_jobs(current["tenant_id"])}
+    found = rm.list_jobs(current["tenant_id"])
+    if not rs.is_installation_admin(current):      # T2734
+        found = [{**j, "error": rs.without_sizes(j.get("error"))} for j in found]
+    return {"list": found}
 
 
 @router.post("/open")
@@ -182,7 +185,7 @@ def open_point(req: OpenRequest, current=Depends(get_current_user)):
         return rm.open_point(current["tenant_id"], req.source, req.point_id,
                              current, target_time=req.target_time)
     except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
+        raise HTTPException(status_code=400, detail=str(e) if rs.is_installation_admin(current) else rs.without_sizes(str(e)))
 
 
 @router.post("/discard")

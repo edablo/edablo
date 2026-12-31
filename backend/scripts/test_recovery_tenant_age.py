@@ -53,6 +53,7 @@ rm._conn = _conn
 rm.pitr_window = lambda: {"available": True, "earliest": "2026-10-01T00:00:00+02:00",
                           "enough_disk": True}
 rm._parse_target_time = lambda s: datetime.fromisoformat(s).astimezone()
+rm._check_free_to_open = lambda *a: calls.__setitem__("free", calls.get("free", 0) + 1)      # T2734: asked before the WAL switch
 rm._ensure_wal_archived = lambda t: calls.__setitem__("wal", calls["wal"] + 1)
 
 

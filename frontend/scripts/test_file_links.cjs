@@ -87,5 +87,13 @@ for (const [title, skew] of [['right clock', 0], ['computer clock 3 h ahead', 18
   ok('at most 80 requests are kept', c.dueSources().length === 80, c.dueSources().length);
   ok('text without links is not walked', !c.mayHoldLinks('{"list":[]}') && c.mayHoldLinks(JSON.stringify(row(c.now))));
 }
+{
+  const c = tab();
+  const typed = '/api/file?name=t.png&sig=typed&exp=' + sign(c.now).exp;
+  c.noteFileLinks({ list: [{ id: 1, field_7: typed, field_8: [{ value: typed }] }] }, { path: PATH });
+  ok('an address typed into a cell is not a link of ours (T2734)', c.freshLink({ name: 't.png', sig: 'own', exp: 1 }).sig === 'own');
+  c.noteFileLinks({ avatarUrl: typed }, { path: '/api/auth/me' });
+  ok('the same address outside a cell is', c.freshLink({ name: 't.png', sig: 'own', exp: 1 }).sig === 'typed');
+}
 console.log(fails ? `\nFAILED: ${fails}` : '\nall passed');
 process.exit(fails ? 1 : 0);

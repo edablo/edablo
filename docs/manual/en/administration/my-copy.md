@@ -35,7 +35,7 @@ To copy an earlier moment, open **Workspace → Snapshots** and click **Download
 edablo can make a copy every day, and a small program on your Windows computer downloads it. You set it up once.
 
 1. Under **Every day** tick **Make a copy every day at** and choose the hour.
-2. Click **Get the program for Windows**. The browser saves the file `edablo-copy-<company>.cmd`.
+2. Click **Get the program for Windows** and type your password, and the two-factor code if you use one. The browser saves the file `edablo-copy-<company>.cmd`.
 3. Open that file on the computer that should keep the copies. Windows may warn about a file from the internet: choose **More info**, then **Run anyway**.
 4. Press Enter to accept the folder, or type another one. The program downloads the newest copy at once.
 5. Delete the `.cmd` file. The program has its own copy of it.
@@ -65,7 +65,7 @@ When no copy was downloaded for 3 days, every owner gets an e-mail. Between 2:00
 | `schema.json` | Tables and fields with their settings, options and formulas |
 | `manifest.json` | The list of everything, with row counts and a checksum of each file |
 
-**Not inside:** passwords, two-factor sign-in, tokens and keys, values of password fields, webhook addresses in buttons, public links, the change history, the run history of automations. The manifest lists the buttons that lost an address.
+**Not inside:** passwords, two-factor sign-in, tokens and keys, values of password fields, webhook addresses in buttons, public links, the change history, the run history of automations. The manifest lists the buttons that lost an address. An address somebody typed into a record or a formula stays in the tables.
 
 **Automations are inside without their secrets.** Left out are: the address of an **Incoming webhook** trigger, headers such as `Authorization`, a webhook address, keys in an address or in query and form fields, passwords and tokens in a body or another text, and the key of **Send email (edablo)**. Mail accounts and AI keys are not part of an automation and are not copied. `manifest.json` and `README.txt` list every setting that was left out, by automation and step, without its value.
 

@@ -137,6 +137,7 @@ def put_part(tenant_id, upload_id, offset, data, name=None):
         store.check_space(len(data))
     else:
         path = _zip(upload_id)
+        store.check_space(len(data))      # T2734: other uploads may have come since it began
     if offset < 0 or (size is not None and offset + len(data) > size):
         raise ValueError("The file is longer than announced")
     fd = os.open(path, os.O_WRONLY | os.O_CREAT, 0o600)

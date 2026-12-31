@@ -21,6 +21,7 @@ from .atomic_json import write_bytes_atomic   # T2404
 from .scoped_cache import ScopedTTLCache
 from . import file_tokens as _ft
 from . import cad_derivative as _cad
+from .cad_result_file import read_picture as _cad_picture
 from . import compose_profiles, office_convert   # T2531
 from .scripts.dxf_thumb_render import VERDICTS as _DXF_VERDICTS
 
@@ -540,9 +541,9 @@ def ensure_thumbnail(name: str, mime_type: str = "", label: str = "", render: bo
             # prewarm nor the browser opens it. Its picture is rendered from the
             # server-side GLB derivative by the conversion worker and lives next to
             # that derivative, in a cache both trees share.
-            derived = _cad.thumb_path(name)
-            if os.path.exists(derived):
-                return (derived, media, None)
+            derived = _cad_picture(_cad.thumb_path(name))      # T2734: the bytes, the folder is another service's
+            if derived:
+                return (None, media, derived)
             for cap_ext, cap_media in (("jpg", "image/jpeg"), ("png", "image/png")):
                 captured = _capture_path(tenant_id, name, cap_ext) if tenant_id else ""
                 if captured and os.path.exists(captured):

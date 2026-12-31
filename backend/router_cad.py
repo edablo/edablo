@@ -16,17 +16,16 @@
 # ACCESS: the same tenant-bound signed file token as /api/file and /api/thumbnail. The
 # derivative cache is global and keyed by content, exactly like the thumbnail cache, so
 # the token for `name` is what stands between a tenant and another tenant's model.
-import os
 import re
 
 from fastapi import APIRouter, Query, HTTPException, Depends
-from fastapi.responses import FileResponse
 
 from .deps import get_current_user
 from .file_tokens import cache_control
 from .pg import pg_connect, PgError
 from .router_thumbnail import _check_thumb_token
 from . import cad_derivative as cd
+from .cad_result_file import ResultFile
 
 router = APIRouter()
 
@@ -93,7 +92,7 @@ def derivative_status(
         is_step = cd.is_step_label(orig, label)
     if not is_step:
         raise HTTPException(400, "Derivatives exist for STEP files only")
-    out = cd.ensure(name, src_size, label=(orig or label)[:200], source="view")
+    out = cd.ensure(name, src_size, label=(orig or label)[:200], source="view", owner=(current or {}).get("tenant_id") or "")
     out["min_mb"] = cd.MIN_BYTES // cd.MB
     out["max_mb"] = cd.MAX_BYTES // cd.MB
     return out
@@ -109,7 +108,7 @@ def derivative_file(
     _gate(name, sig, exp, current, "GET /api/cad/derivative")
     path = cd.glb_path(name)
     try:
-        return FileResponse(
+        return ResultFile(
             path, media_type="model/gltf-binary",
             headers={
                 # private: the URL carries a tenant-bound token, the bytes are a client's
@@ -117,7 +116,6 @@ def derivative_file(
                 "Cache-Control": cache_control(exp),
                 "X-Content-Type-Options": "nosniff",
             },
-            stat_result=os.stat(path),
         )
     except FileNotFoundError:
         raise HTTPException(404, "Derivative not ready")

@@ -40,12 +40,15 @@ from .copy_freeze import FILES_TABLE, has_files, read_files
 FORMAT = 1
 _BATCH = 1000
 _SAFE_FILE = re.compile(r"[^/\\\x00-\x1f]{1,255}")
-_URL_HOOK = re.compile(r"https?://[^\s\"']*/webhook(?:-test)?/", re.I)
+_WORD = re.compile(r"[^\s\"']+")
+_HTTP = re.compile(r"https?://", re.I)
+_HOOK = re.compile(r"/webhook(?:-test)?/", re.I)
 
 NOT_INCLUDED = (
     "Passwords, two-factor sign-in, API tokens and keys: set them again after a restore.",
     "Values of password fields.",
-    "Addresses of webhooks in buttons: each one works like a password. The manifest lists the buttons.",
+    "Addresses of webhooks in buttons: each one works like a password. The manifest lists the buttons. "
+    "An address written in a record or in a formula stays in the tables.",
     "Public links and public forms that were already sent out.",
     "Keys, tokens, passwords and secret addresses recognised inside automations: fill them in again. The manifest lists each one.",
     "The change history of records, the run history of automations, and conversations with the AI assistant.",
@@ -54,6 +57,23 @@ NOT_INCLUDED = (
 
 class CopyError(RuntimeError):
     """The copy cannot be made; the message is for the person who asked."""
+
+
+NOT_OURS = "This file is not a copy made by edablo, or it is damaged."
+
+
+def check_packing(infos):
+    """T2734: only the two kinds a copy is written with; others are unpacked in blocks of any size."""
+    if any(i.compress_type not in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED) for i in infos):
+        raise CopyError(NOT_OURS)
+
+
+def check_numbers(tables):
+    """T2734: one number is one table, or one field."""
+    for ids in ([t["id"] for t in tables], [f["id"] for t in tables for f in t["fields"]]):
+        if len(set(ids)) != len(ids):
+            raise CopyError(NOT_OURS)
+    return tables
 
 
 # ── the zip ──────────────────────────────────────────────────────────────────
@@ -326,6 +346,16 @@ def write_table(z, reader, t, files):
     return {"id": t["id"], "name": t["name"], "rows": n, "file": base}
 
 
+def _has_webhook(text):
+    """An address with /webhook/ or /webhook-test/ in its path. T2734: word by word, so the
+    time grows with the length of the text and not with its square."""
+    for w in _WORD.finditer(text):
+        start = _HTTP.search(text, w.start(), w.end())
+        if start and _HOOK.search(text, start.end(), w.end()):
+            return True
+    return False
+
+
 def without_webhooks(doc, where=""):
     """(the document without webhook addresses, [where they were])."""
     if isinstance(doc, dict):
@@ -337,7 +367,7 @@ def without_webhooks(doc, where=""):
     if isinstance(doc, list):
         done = [without_webhooks(v, f"{where}/{i}") for i, v in enumerate(doc)]
         return [d for d, _ in done], [g for _, gs in done for g in gs]
-    if isinstance(doc, str) and _URL_HOOK.search(doc):
+    if isinstance(doc, str) and _has_webhook(doc):
         return "", [where]
     return doc, []
 

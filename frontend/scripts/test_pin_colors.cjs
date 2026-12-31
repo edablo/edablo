@@ -39,4 +39,7 @@ assert.deepStrictEqual(stopPinColors({ bgColor: '#123456', bg: { fromField: fals
 assert.deepStrictEqual(stopPinColors({ borderColor: '#654321', border: { fromField: false } }), { fill: '#654321', ring: null });
 assert.deepStrictEqual(stopPinColors({ bgColor: '#123456', bg: {}, borderColor: '#654321', border: {} }), { fill: '#123456', ring: '#654321' });
 assert.strictEqual(stopPinColors({ bgColor: '#ffe9b4', bg: { fromField: true } }).fill, pinFill('#ffe9b4'));
+// T2734: only a colour reaches the style of a pin.
+for (const c of ['rgb(1, 2, 3)', 'var(--accent)', 'teal', '#abc']) assert.strictEqual(stopPinColors({ bgColor: c, bg: {} }).fill, c);
+for (const c of ['red;width:9px', '"><b>x</b>', 'url(x)', 7]) assert.deepStrictEqual(stopPinColors({ bgColor: c, bg: {}, borderColor: c, border: {} }), { fill: null, ring: null });
 console.log('test_pin_colors: OK (' + n + ' palette colours, worst digit contrast ' + worst.toFixed(2) + ' on ' + worstName + ')');

@@ -28,6 +28,7 @@ import json
 import os
 import re
 import shutil
+import stat
 import tempfile
 
 from . import app_templates
@@ -360,6 +361,12 @@ def fresh_dir(tag='beta', today=None):
     preview has no nightly job)."""
     today = today or datetime.date.today()
     out = os.path.join(tempfile.gettempdir(), f'edablo_demo_{tag}_{os.getuid()}')
+    try:
+        os.mkdir(out, 0o700)
+    except FileExistsError:
+        have = os.lstat(out)
+        if not stat.S_ISDIR(have.st_mode) or have.st_uid != os.getuid():      # T2734: not ours
+            out = tempfile.mkdtemp(prefix='edablo_demo_')
     try:
         with open(os.path.join(out, 'index.json'), encoding='utf-8') as handle:
             index = json.load(handle)

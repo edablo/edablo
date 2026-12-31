@@ -193,6 +193,20 @@ def queued_keys() -> list:
     return [n for _, n in sorted(entries)]
 
 
+MAX_WAITING = 20      # T2734: models of one company in the queue at a time (opened by people)
+
+
+def _waiting_of(owner) -> int:
+    n = 0
+    for key in queued_keys():
+        try:
+            with open(os.path.join(QUEUE_DIR, key), encoding="utf-8") as f:
+                n += (json.load(f) or {}).get("owner") == owner
+        except (OSError, ValueError, AttributeError):
+            continue      # taken by the worker meanwhile, or a marker without content
+    return n
+
+
 def queue_position(name: str):
     """1-based place in the queue (1 = next or running), or None when not queued."""
     key = cache_key(name)
@@ -234,7 +248,7 @@ def status(name: str) -> dict:
     return {"status": "none"}
 
 
-def ensure(name: str, size_bytes, label: str = "", source: str = "view") -> dict:
+def ensure(name: str, size_bytes, label: str = "", source: str = "view", owner: str = "") -> dict:
     """Make sure this file's derivative exists or is on its way; return its status.
 
     `size_bytes` is the SOURCE size as the caller knows it (Baserow attachment metadata,
@@ -269,10 +283,14 @@ def ensure(name: str, size_bytes, label: str = "", source: str = "view") -> dict
              "queued_at": now, "source": source, "attempts": 0,
              "deflection": deflection_for(size), "angle": ANGLE,
              "pipeline": PIPELINE_VERSION}
+    if owner and _waiting_of(owner) >= MAX_WAITING:
+        # T2734: this company has enough in the queue. Nothing is written: the viewer asks
+        # again every few seconds and gets its place as soon as one of them is done.
+        return {"status": "queued", "position": len(queued_keys()) + 1}
     write_state(name, state)
     # Marker LAST: the path unit starts the worker the moment the queue directory is
     # non-empty, and the worker must find the state already written.
-    write_json_atomic(marker_path(name), {"name": name, "label": label})
+    write_json_atomic(marker_path(name), {"name": name, "label": label, "owner": owner})
     out = status(name)
     return out if out["status"] != "none" else {"status": "queued", "position": None}
 

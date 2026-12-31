@@ -52,8 +52,11 @@ function partsOf(url) {
   return name && sig && exp ? { name, sig, exp } : null;
 }
 
-function walk(node, now, seen) {
-  if (Array.isArray(node)) { for (const x of node) walk(x, now, seen); return; }
+// T2734: the text of a cell is what somebody typed, so an address in it is not a link of ours;
+// the file objects of a cell are.
+const CELL = /^field_\d+$/;
+function walk(node, now, seen, inCell = false) {
+  if (Array.isArray(node)) { for (const x of node) walk(x, now, seen, inCell); return; }
   if (!node || typeof node !== 'object') return;
   const add = (name, sig, exp) => {
     if (keep(name, sig, exp, now)) seen.changed = true;
@@ -61,11 +64,12 @@ function walk(node, now, seen) {
   };
   if (node.sig && node.exp && typeof node.name === 'string') add(node.name, node.sig, node.exp);
   if (node.fileSig && node.fileExp && typeof node.fileName === 'string') add(node.fileName, node.fileSig, node.fileExp);
-  for (const v of Object.values(node)) {
+  for (const [k, v] of Object.entries(node)) {
+    const cell = inCell || CELL.test(k);
     if (typeof v === 'string') {
-      const u = URL_LINK.test(v) ? partsOf(v) : null;
+      const u = !cell && URL_LINK.test(v) ? partsOf(v) : null;
       if (u) add(u.name, u.sig, u.exp);
-    } else if (v && typeof v === 'object') walk(v, now, seen);
+    } else if (v && typeof v === 'object') walk(v, now, seen, cell);
   }
 }
 

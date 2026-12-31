@@ -77,7 +77,7 @@ def _check_file_token(name: str, sig: str, exp, current, endpoint: str):
     if _ft.enforce_mode():
         raise HTTPException(403, "Invalid or missing file token")
     print(f"[FILE-TOKEN] WARN {endpoint} without valid token: tenant={tenant} "
-          f"name={str(name)[:60]} sig={'yes' if sig else 'no'}")
+          f"name={str(name)[:60]!r} sig={'yes' if sig else 'no'}")
 
 
 # T1223: cap the general upload proxy. Every OTHER file entrance already had a

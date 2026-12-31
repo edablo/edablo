@@ -370,6 +370,18 @@ def mark_downloaded(copy_id, login):
         conn.close()
 
 
+def downloaded_by(copy_id):
+    """Who downloaded this copy last, or None."""
+    conn = _conn()
+    try:
+        with conn, conn.cursor() as cur:
+            cur.execute("SELECT downloaded_by FROM panel.copies WHERE id = %s", (copy_id,))
+            r = cur.fetchone()
+            return r[0] if r else None
+    finally:
+        conn.close()
+
+
 def delete(tenant_id, copy_id):
     """Remove one copy, file first. False = no such copy; CopyBusy while it is being made."""
     conn = _conn()

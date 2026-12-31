@@ -292,9 +292,11 @@ def wait_for_baserow(cur, deadline: float) -> _Baserow:
 def ensure_admin(br: _Baserow, cur) -> bool:
     """Log in as the Baserow admin, creating the account when -- and only when --
     the instance has no users at all. Returns True if it was created."""
-    if br.login():
-        return False
     users = _scalar(cur, "SELECT count(*) FROM auth_user")
+    if br.login():
+        if users == 1:      # T2734: a first start that ended before this step
+            _close_signup(br)
+        return False
     if users:
         raise BootstrapError(
             "Baserow refused BASEROW_ADMIN_EMAIL / BASEROW_ADMIN_PASS, and this Baserow "
@@ -313,6 +315,11 @@ def ensure_admin(br: _Baserow, cur) -> bool:
         raise BootstrapError("the account created in Baserow is not an instance admin "
                              "(another account was created first); use that one in .env")
     log(f"created the Baserow admin account {email}")
+    _close_signup(br)
+    return True
+
+
+def _close_signup(br: _Baserow):
     # A Baserow that anyone on the network can register in is a way around the
     # panel. EDABLO creates the accounts it needs through the admin API (T1784).
     # T2401: a Baserow anyone can register in is a way around the panel, so a failure here
@@ -327,7 +334,6 @@ def ensure_admin(br: _Baserow, cur) -> bool:
     else:
         raise BootstrapError(f"could not switch off public sign-up in Baserow ({st}): {str(resp)[:200]}. "
                              "Not starting with an open Baserow; fix the connection and start again.")
-    return True
 
 
 def _by_name(items, name, **match):
