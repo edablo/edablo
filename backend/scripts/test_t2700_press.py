@@ -318,9 +318,9 @@ check("the undo has the right for those fields only", code(lambda: B.Right({(1, 
       and code(lambda: B.Right({(1, 5): {"Status": 1}}).require(1, 6, ["Status"]))[0] == 403)
 
 # ── many rows of a list ──────────────────────────────────────────────────────
-def many(n, values, ctx=None):
+def many(n, values, ctx=None, have=None):
     for i in range(100, 100 + n):
-        ROWS[(1, i)] = {"id": i, "Status": "Open", "Note": "n%d" % i, "Secret": "s", "Parts": [], "Ready": True}
+        ROWS[(1, i)] = {"id": i, "Status": "Open", "Note": "n%d" % i, "Secret": "s", "Parts": [], "Ready": True, **(have or {}).get(i, {})}
     return code(lambda: B.press_selected(ctx or who(), button("list", {"kind": "setValues", "scope": "selected", "values": values}),
                                          {"tableId": 1, "rowIds": list(range(100, 100 + n))}))
 
@@ -348,6 +348,26 @@ for status in (504, 502):      # T2715: the result is unknown, so it is read bac
     check("...the Undo works", c == 200 and code(lambda: B.undo(who(), out["pressId"]))[0] == 200 and ROWS[(1, 100)]["Status"] == "Open")      # noqa: B023
     LATE.append(status); c, out = many(3, {"field_11": "Picked"}); c2, _o = code(lambda: B.undo(who(), out["pressId"]))      # noqa: B023
     check("...an Undo without an answer is a success too", c2 == 200 and ROWS[(1, 102)]["Status"] == "Open", (c2, _o))
+# T2716: a row that already held the value, and the notices, after a lost answer
+fresh(); LATE.append(504)
+c, out = many(3, {"field_11": "Picked"}, have={101: {"Status": "Picked"}})
+check("a row that already held the value counts as written", c == 200 and not out["failed"] and len(out["touched"]) == 3 and len(LOG) == 3, (c, out, LOG))
+fresh(); BREAK.add((1, 102))
+c, out = many(3, {"field_11": "Picked"}, have={101: {"Status": "Picked"}})
+check("...but not when nothing was written at all", c == 502 and not LOG and not KEPT, (c, out))
+held = button_write._held   # a choice is written by its name and stored as its number
+two = [(1, {"Status": "Picked"}), (2, {"Status": "Picked"}), (3, {"Status": "Picked"})]
+was = {1: {"f": 10}, 2: {"f": 11}, 3: {"f": 12}}
+check("...judged by the stored form of a row that did change", held(two, was, {1: {"f": 11}, 2: {"f": 11}, 3: {"f": 12}}, {"Status": "f"}, {1}) == {2})
+import backend.notify_assignee as NA
+TOLD, real_tell = [], NA.notify_assignment_changes
+NA.notify_assignment_changes = lambda tid, rid, was, row, ctx: TOLD.append((rid, was, row["Main part"]))
+for status in (None, 504):
+    fresh(); TOLD.clear(); LATE.extend([status] if status else [])
+    c, out = many(3, {"field_16": [7]}, have={i: {"Main part": []} for i in range(100, 103)})
+    check("people newly put on a record hear of it, answer %s" % ("lost" if status else "given"),
+          c == 200 and TOLD == [(i, {"Main part": []}, [7]) for i in range(100, 103)], (c, out, TOLD))
+NA.notify_assignment_changes = real_tell
 fresh(); LATE.append(422)
 check("a plain refusal is not asked again", many(3, {"field_11": "Picked"})[0] == 422 and not LOG)
 fresh(); UNIQUE.add("Note")
