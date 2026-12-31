@@ -382,8 +382,7 @@ def _compile_as_widget(cur, tid, tree, current, field_rows, dropped=None, bounda
     from .filters_sql import _build_where_from_br_filters
     from .row_scope import blank_unresolved_me, leaves, resolve_identity_leaves
     from . import user_tokens as _utok
-    # T2669: a boundary keeps reading "not me" as before; only the widget's own read negates it.
-    tree, unres = resolve_identity_leaves(cur, tid, tree, current, field_rows, keep_not=not boundary)
+    tree, unres = resolve_identity_leaves(cur, tid, tree, current, field_rows)
     if boundary and unres:
         names = {f for f, _why in unres}
         for leaf in leaves(tree):

@@ -86,7 +86,7 @@ import json
 import logging
 import re
 
-from .row_scope_options import gone_options   # T2692
+from .row_scope_options import gone_options, shown_options   # T2692
 from .filters_sql import _build_where_from_br_filters
 from .observability.swallow import swallow
 from .permissions import gate_roles   # T1857
@@ -245,17 +245,20 @@ def inexact_token_leaves(tree, field_rows):
     return bad
 
 
-# T2669: the operators that say "NOT this person", by their canonical names, and what
-# each becomes once the person is a row id. "not exactly" keeps its own meaning; the
-# others -- by record and by name alike -- are "no link to that row", which an empty
-# link satisfies too, as in Baserow.
-_NOT_ME_OPS = {"neq": "link_row_has_not", "nanyof": "link_row_has_not",
-               "link_row_has_not": "link_row_has_not", "link_row_not_contains": "link_row_has_not",
-               "unlike": "link_row_has_not", "unlike_word": "link_row_has_not",
-               "link_row_is_not_exactly": "link_row_is_not_exactly"}
+# T2669, T2730: the operators that say more than "this person is linked", by their
+# canonical names, and what each becomes once the person is a row id. "not exactly"
+# keeps its own meaning; the other negations -- by record and by name alike -- are "no
+# link to that row", which an empty link satisfies too, as in Baserow. "Has only me" is
+# "exactly me": with one person the two differ in the empty link alone, and a record of
+# nobody is not mine. Every operator that is not here is link_row_has.
+_ME_OPS = {"link_row_is_exactly": "link_row_is_exactly", "link_row_has_only": "link_row_is_exactly",
+           "neq": "link_row_has_not", "nanyof": "link_row_has_not",
+           "link_row_has_not": "link_row_has_not", "link_row_not_contains": "link_row_has_not",
+           "unlike": "link_row_has_not", "unlike_word": "link_row_has_not",
+           "link_row_is_not_exactly": "link_row_is_not_exactly"}
 
 
-def resolve_identity_leaves(cur, tid, tree, current, field_rows, probe=False, keep_not=False):
+def resolve_identity_leaves(cur, tid, tree, current, field_rows, probe=False):
     """T1762 -- rewrite {{currentUser}} on a LINK to the tenant's people table
     into the ROW ID of the caller, before any text substitution runs.
 
@@ -283,12 +286,10 @@ def resolve_identity_leaves(cur, tid, tree, current, field_rows, probe=False, ke
     produces the `[{"id": N}]` shape the compiler already reads, so filters_sql
     learns nothing.
 
-    `keep_not` (T2669) is for a filter that only PRESENTS rows (widget_filter_identity):
-    "not me" stays a negation. Without it every resolved leaf becomes link_row_has, so
-    "not me" reads as "me" -- wrong as a sentence, and still what a filter that decides
-    WHO MAY READ WHAT gets (a role rule, the widget boundary). Turning it round there
-    would hand those people everybody else's rows, so that waits for the owner's word:
-    do not pass keep_not from a boundary."""
+    The operator keeps its meaning (_ME_OPS), in a filter that presents rows and in one
+    that decides WHO MAY READ WHAT alike: a role rule "not me" is everybody else's rows
+    (T2730, the maintainer's decision of 2026-12-30; until then a boundary read it as "me"). So an
+    unresolved person must never pass as "nobody": every boundary denies on `unresolved`."""
     tenant_id = current.get("tenant_id") if isinstance(current, dict) else None
     model = {("field_%d" % fid): m for fid, _n, m in (field_rows or [])}
     model.update({n: m for _f, n, m in (field_rows or [])})
@@ -328,8 +329,7 @@ def resolve_identity_leaves(cur, tid, tree, current, field_rows, probe=False, ke
                 continue
         leaf["value"] = json.dumps(value)        # the shape _link_ref_ids reads
         said = canonical_op(leaf.get("operator") or leaf.get("type"))
-        # an EQUALITY on a row id, or (T2669) its negation
-        leaf["operator"] = (_NOT_ME_OPS.get(said) if keep_not else None) or "link_row_has"
+        leaf["operator"] = _ME_OPS.get(said, "link_row_has")   # always by row id
     return out, unresolved
 
 
@@ -419,7 +419,8 @@ def _compile(cur, tid, tree, current, field_rows):
     if not ok:
         denial_fallback(current, "row_scope.unresolved_user_token", table_id=str(tid))
         return None                             # rule 4c
-    stale = gone_options(cur, leaves(resolved), field_rows)
+    stale = gone_options(cur, leaves(resolved), field_rows,
+                         shown_options(tid, current.get("tenant_id") if isinstance(current, dict) else None))
     if stale:
         denial_fallback(current, "row_scope.rule_names_gone_option", table_id=str(tid),
                 leaves=";".join(stale))
@@ -643,7 +644,7 @@ def widget_filter_identity(cur, tid, tree, current, field_rows):
     way -- so what the widget shows does not change by a single row; the
     compiler still drops the leaf and still lists it in `dropped`, it just
     does not file it (is_unset_operand, T2423)."""
-    tree, unres = resolve_identity_leaves(cur, tid, tree, current, field_rows, keep_not=True)
+    tree, unres = resolve_identity_leaves(cur, tid, tree, current, field_rows)
     return blank_unresolved_me(cur, tid, tree, unres, current, field_rows)
 
 

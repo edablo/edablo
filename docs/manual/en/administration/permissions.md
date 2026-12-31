@@ -111,10 +111,13 @@ A field with a list of roles in **Visible to roles** is removed for everybody el
 - A formula, lookup, rollup or count that uses a hidden field is hidden too, unless you gave that field its own list of roles.
 - The role cannot filter, sort or search by the field. A condition that the designer saved in a widget still works and may use the field: the role sees the result, for example a count. The role cannot change that condition or add its own on that field.
 - The field is empty in the history for that role.
+- If you turn a formula into an ordinary field, the new field no longer follows the fields that the formula read: set **Visible to roles** on it yourself.
 
 **Example.** Equipment has the field Replacement value, hidden from Driver. You add a formula Insurance that reads it. Drivers do not see Insurance either. If drivers should see Insurance, open that field and add Driver to its own list.
 
 A field with a list in **Editable by roles** stays visible to the others. A change by anybody else is refused, also from a form, a bulk edit, a paste or the API.
+
+For a link field this list is the lock too: the roles for **Link** and **Unlink** in a widget decide about the controls of that widget, not about every change of the field.
 
 There is one way through, and you make it yourself: a [button](../designer/buttons.md#who-may-press-may-do-all-that-the-button-does). Whoever may press it may do what it does. So a role can be allowed to set Status to Picked with a button, and still not change Status by hand. The button editor tells you when a button does this.
 
@@ -171,6 +174,8 @@ A filter on a widget is **not** a lock by itself. A driver who sees the table wi
 | **Show when** on a record card, by a field of the record, for a button that sets values, opens a form or deletes | Yes | |
 | Columns of a widget hidden from a role | Yes, in this widget | |
 | Filter of a widget | | Yes, unless **What a role sees** is switched on |
+| Picker filter of a link field, set in the field | Yes | |
+| Picker filter of a widget | | Yes, it shortens the list on screen |
 | Field set to read-only in one place of a record card | | Yes. Use **Editable by roles** on the field for a real lock |
 | A column hidden by the user | | Yes, it is a matter of comfort |
 | Menu entries you hide without choosing roles | | Yes |

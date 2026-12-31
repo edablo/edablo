@@ -235,7 +235,7 @@ The safest choice is an email field in your table and the email of the current u
 
 On a link to the People table, the current user is the record of that person. A table, a stat tile, a chart and a pivot with the same filter count the same records. For a person who has no record in the People table, this condition is ignored.
 
-The negative conditions (**has none of**, **doesn't contain**) with the current user show the records of everybody else, and the records where the link is empty. The window that picks a linked record follows the same conditions.
+The negative conditions (**has none of**, **doesn't contain**) with the current user show the records of everybody else, and the records where the link is empty. **is exactly** and **has only** with the current user show the records where that person is alone: a record shared with somebody else is left out, and so is one with an empty link. The window that picks a linked record follows the same conditions.
 
 A filter with the current user is a convenience. To keep rows secret from people, use [row visibility](../administration/roles.md#row-visibility).
 

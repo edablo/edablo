@@ -9,8 +9,9 @@ not resolve "me" to a person at all, so an option filter with "me" offered every
 The schema reads are stubs; the compiled SQL itself runs in SQLite over six rows, so
 NOT EXISTS, an empty link and a second person on one row answer for real.
 
-The last part pins what must NOT change: a role rule and the widget boundary read
-"not me" exactly as before (see keep_not in row_scope).
+T2730 (the maintainer, 2026-12-30): a role rule and the widget boundary read "not me" the same way,
+and "is exactly me" / "has only me" leave out a record shared with somebody else. The last
+part pins that, and that a person without a row in the people list is still denied.
 
 Run: python3 backend/scripts/test_t2669_not_me.py
 """
@@ -135,6 +136,7 @@ try:
     write_rules({})
     JAN, EVA, BOSS = user("jan@x"), user("eva@x", "Eva"), user("boss@x", "Boss")
     NOT_OPS = ("link_row_has_not", "link_row_not_contains", "not_equal", "contains_not", "doesnt_contain_word", "nanyof")
+    STRICT = ("link_row_is_exactly", "link_row_has_only")
     print("the table (every reader of settle_me)")
     for who, mine in ((JAN, {1, 2, 5}), (EVA, {3, 5})):
         login = who["session"]["login"]
@@ -146,8 +148,12 @@ try:
         got = table(tree("link_row_is_not_exactly"), who)
         want = EVERY - {i for i in mine if len(ASSIGNED[i]) == 1}
         check("%s: is not exactly me keeps the shared row" % login, got == want, got)
-    for op in ("link_row_contains", "link_row_is_exactly", "link_row_has_only", "equal"):
+    for op in ("link_row_contains", "equal", "link_row_has_all_of"):
         check("me, %s: as before" % op, table(tree(op), JAN) == {1, 2, 5}, table(tree(op), JAN))
+    for op in STRICT:
+        for who, alone in ((JAN, {1, 2}), (EVA, {3})):
+            got = table(tree(op), who)
+            check("%s: %s me leaves out the shared row and the empty link" % (who["session"]["login"], op), got == alone, got)
     check("a person without a row: nothing is theirs, so 'not me' is every row",
           all(table(tree(op), BOSS) == EVERY for op in NOT_OPS))
     check("the workspace's OWN people list: 'has none of me' is skipped, as 'me' is (T2659)",
@@ -160,19 +166,29 @@ try:
     check("not me", picker(tree("link_row_has_not"), JAN) == {3, 4, 6}, picker(tree("link_row_has_not"), JAN))
     check("a person without a row: the filter is skipped, as in a table", picker(tree("link_row_has"), BOSS) == EVERY)
 
-    print("who may read what: 'not me' is NOT turned round (the maintainer's decision to take)")
-    for op in (*NOT_OPS, "link_row_is_not_exactly"):
+    print("who may read what: a role rule and the widget boundary say the same as the filter (T2730)")
+    WANT = {**{op: {3, 4, 6} for op in NOT_OPS}, "link_row_is_not_exactly": {3, 4, 5, 6},
+            **{op: {1, 2} for op in STRICT}, "link_row_has": {1, 2, 5}, "link_row_contains": {1, 2, 5}}
+    for op, want in WANT.items():
         write_rules({str(TASKS): {"role1": tree(op)}})
-        tech = user("jan@x", role="role1")
-        sql, params = RS._rules_where(Cur(), TASKS, tech, ROWS3)
-        check("role rule %s: the person's own rows, as before" % op, run(sql, params) == {1, 2, 5}, (sql, params))
+        tech, nobody = user("jan@x", role="role1"), user("boss@x", "Boss", role="role1")
+        got = run(*RS._rules_where(Cur(), TASKS, tech, ROWS3))
+        check("role rule %s" % op, got == want, got)
         PM.clear_cache()
         frag, params = WS._compile_as_boundary(Cur(), TASKS, tree(op), tech, ROWS3)
-        check("widget boundary %s: as before" % op, run(" AND " + frag, params) == {1, 2, 5}, (frag, params))
-        nobody = user("boss@x", "Boss", role="role1")
+        got = run(" AND " + frag, params)
+        check("widget boundary %s" % op, got == want, got)
         PM.clear_cache()
         check("role rule %s, no row in the people list: denied" % op,
               RS._rules_where(Cur(), TASKS, nobody, ROWS3)[0] == RS.DENY_SQL)
+        PM.clear_cache()
+        frag, params = WS._compile_as_boundary(Cur(), TASKS, tree(op), nobody, ROWS3)
+        check("widget boundary %s, no row in the people list: no rows" % op,
+              not frag or run(" AND " + frag, params) == set(), (frag, params))
+        PM.clear_cache()
+        check("role rule %s on another list of people: denied" % op,
+              (write_rules({str(TASKS): {"role1": tree(op, "field_502")}}),
+               RS._rules_where(Cur(), TASKS, tech, ROWS3)[0])[1] == RS.DENY_SQL)
     PM.clear_cache()
     frag, params = WS._compile_as_widget(Cur(), TASKS, tree("link_row_has_not"), JAN, ROWS3)
     check("the owner's preview counts what the widget shows", run(" AND " + frag, params) == {3, 4, 6}, frag)
