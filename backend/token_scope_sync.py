@@ -107,6 +107,9 @@ def sync_once():
                 diff = plan(tenant, perms, scopes_by_ws[ws].get(int(btid)), target)
                 if not diff or not _still_all_tables(int(btid)):
                     continue
+                now = baserow_identity.get_workspace_token_permissions(int(ws)).get(int(btid))
+                if now != perms:   # saved since this round began: the next round reads it afresh
+                    continue
                 baserow_identity.set_token_permissions(int(btid), perms, target)
                 audit.log_change("api_token.scope_sync", None, None,
                                  {"name": name, "baserow_token_id": int(btid), "tenant": tenant,

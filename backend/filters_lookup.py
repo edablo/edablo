@@ -255,9 +255,12 @@ _OPS_LOOKUP = {
 
 
 def _lk_day(c):
-    """(day expression, ISO guard) for one array element."""
+    """(day expression, ISO guard) for one array element. The first ten characters are
+    compared as text: ISO days sort as days, and a text that is no calendar day
+    ("2024-x") is never cast, so it cannot fail the whole read."""
     _, _, v = _lk_parts(c)
-    return "(%s)::date" % v, "%s ~ '^[0-9][0-9][0-9][0-9]-'" % v
+    return ("left(%s, 10) COLLATE \"C\"" % v,
+            "%s ~ '^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])($|[^0-9])'" % v)
 
 
 _LK_DAY_CMP = {"eq": "=", "neq": "=", "lt": "<", "lte": "<=", "gt": ">", "gte": ">="}

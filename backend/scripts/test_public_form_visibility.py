@@ -109,7 +109,8 @@ router = (ROOT / 'backend' / 'router_public_form.py').read_text(encoding='utf-8'
 ok('the projection carries steps', '"steps": []' in router and 'out["steps"]' in router)
 ok('a step is built from the form SECTIONS, not the flat field list',
    '_sec_of' in router and 'form.get("sections")' in router)
-_shipped = _rules_payload({'steps': [1], 'visibleWhen': {'a': 1}, 'fieldIdByName': {'b': 2}, 'schemaMap': {'c': 3}})
+_RULE = {'logicalOperator': 'and', 'conditions': [{'field': 'field_2', 'operator': 'equal', 'value': 'x'}]}
+_shipped = _rules_payload({'steps': [1], 'visibleWhen': {'a': _RULE}, 'fieldIdByName': {'b': 'field_2'}, 'schemaMap': {'c': 3}})
 ok('the payload ships them', _shipped['steps'] == [1])
 body_src = (ROOT / 'frontend' / 'src' / 'components' / 'PublicFormBody.jsx').read_text(encoding='utf-8')
 ok('fewer than two steps means no step bar', 'steps.length > 1' in body_src)
@@ -139,9 +140,9 @@ ok('required is checked AFTER the strip, inside one helper',
    _helper.index('values.pop(') < _helper.index('_required_errors('))
 ok('both submits go through that helper, not just the anonymous one',
    router.count('_apply_visibility(proj, values)') == 2)
-ok('the payload ships the rules', _shipped['visibleWhen'] == {'a': 1})
+ok('the payload ships the rules', _shipped['visibleWhen'] == {'a': _RULE})
 ok('...and the id<->name bridge they need',
-   _shipped['fieldIds'] == {'b': 2} and _shipped['schemaMap'] == {'c': 3})
+   _shipped['fieldIds'] == {'b': 'field_2'} and _shipped['schemaMap'] == {'c': 3})
 body = (ROOT / 'frontend' / 'src' / 'components' / 'PublicFormBody.jsx').read_text(encoding='utf-8')
 ok('the client hides the field', 'filter(f => !hidden.has(f.name))' in body)
 ok('...and does not submit its value', 'if (hidden.has(f.name)) continue;' in body)

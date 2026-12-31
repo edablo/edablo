@@ -124,15 +124,15 @@ chk_true("lookup numeric blank operand -> no clause", sql == "" and params == []
 # ── lookup: date family (value = 'startISO|endISO') ──────────────
 sql, params = build(leaf("field_103", "has_date_within", "2026-01-01|2026-03-31"))
 chk_true("lookup has_date_within -> range EXISTS",
-         "::date >= %s" in sql and "::date <= %s" in sql, sql)
+         'COLLATE "C" >= %s' in sql and 'COLLATE "C" <= %s' in sql, sql)
 chk_true("lookup has_date_within params", params == ["2026-01-01", "2026-03-31"], params)
 sql, params = build(leaf("field_103", "has_not_date_equal", "2026-05-15|2026-05-15"))
 chk_true("lookup has_not_date_equal point -> NOT EXISTS =",
-         "NOT EXISTS" in sql and "::date = %s" in sql, sql)
+         "NOT EXISTS" in sql and 'COLLATE "C" = %s' in sql, sql)
 chk_true("lookup has_not_date_equal param", params == ["2026-05-15"], params)
 sql, params = build(leaf("field_103", "has_date_equal", "2026-07-01|2026-07-31"))
 chk_true("lookup has_date_equal period -> between",
-         "::date >= %s" in sql and "::date <= %s" in sql, sql)
+         'COLLATE "C" >= %s' in sql and 'COLLATE "C" <= %s' in sql, sql)
 sql, params = build(leaf("field_103", "has_date_before", "2026-02-01|2026-02-28"))
 chk_true("lookup has_date_before uses period START", params == ["2026-02-01"], params)
 sql, params = build(leaf("field_103", "has_date_on_or_before", "2026-02-01|2026-02-28"))

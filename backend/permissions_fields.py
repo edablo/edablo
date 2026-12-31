@@ -493,3 +493,8 @@ def can_add_on_field(current, table_id, field_col):
     if not allow:
         return True
     return not roles.isdisjoint(allow)
+
+def adding_switched_on(current, table_id, field_id) -> bool:
+    """T2735: the field's own switch for adding options, the one the pickers show "+" by."""
+    entry = _field_meta_fields(table_id, (current or {}).get("tenant_id")).get("field_%d" % int(field_id))
+    return isinstance(entry, dict) and entry.get("allowAddOptions") is True

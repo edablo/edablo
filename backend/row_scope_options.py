@@ -25,9 +25,20 @@ def _option_source(cur, fid, model):
     return row[0] if row and row[0] else None
 
 
-def gone_options(cur, leaf_list, field_rows):
+def shown_options(table_id, tenant_id):
+    """{field id: [option names]} of the text fields the panel shows as a select."""
+    from .permissions import _field_meta_fields
+    out = {}
+    for key, entry in (_field_meta_fields(table_id, tenant_id) or {}).items():
+        style = (entry or {}).get("selectStyle")
+        if isinstance(style, dict) and style.get("options"):
+            out[int(str(key).split("_", 1)[1])] = {str(o.get("value") or "") for o in style["options"] if isinstance(o, dict)}
+    return out
+
+
+def gone_options(cur, leaf_list, field_rows, shown=None):
     """["field_N=name", ...] -- names a negated select condition of the rule uses
-    that no option carries any more."""
+    that no option carries any more. `shown` = shown_options of the table."""
     names = {name: fid for fid, name, _m in field_rows}
     models = {fid: model for fid, _n, model in field_rows}
     out = []
@@ -41,10 +52,13 @@ def gone_options(cur, leaf_list, field_rows):
         if fid is None or value in (None, ""):
             continue
         source = _option_source(cur, fid, models.get(fid))
-        if source is None:
+        if source is not None:
+            cur.execute("SELECT value FROM database_selectoption WHERE field_id=%s", (source,))
+            live = {r[0] for r in cur.fetchall()}
+        elif models.get(fid) == "formulafield" and fid in (shown or {}):
+            live = shown[fid]
+        else:
             continue
-        cur.execute("SELECT value FROM database_selectoption WHERE field_id=%s", (source,))
-        live = {r[0] for r in cur.fetchall()}
         if not live and models.get(fid) == "lookupfield":
             continue        # a lookup of something that is not a select
         # The same split as the compiler: a list operator reads "a, b", "not equal" one name.

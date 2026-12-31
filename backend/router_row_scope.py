@@ -29,7 +29,7 @@ import json
 
 from fastapi import APIRouter, Body, Depends, HTTPException
 
-from .row_scope_options import gone_options   # T2692
+from .row_scope_options import gone_options, shown_options   # T2692
 from .deps import get_current_user
 from .filters_sql import _build_where_from_br_filters
 from .permissions_common import require_owner   # T1347: shared owner gate
@@ -161,7 +161,7 @@ def _dry_run(cur, tid, tree, tenant_id, current):
             "role, so it is refused here instead.")
     # Every condition must survive, not just one: an AND of two where one drops
     # compiles fine and is then enforced WIDER than it was written.
-    stale = gone_options(cur, leaves(resolved), field_rows)
+    stale = gone_options(cur, leaves(resolved), field_rows, shown_options(tid, tenant_id))
     if stale:
         raise HTTPException(
             422,

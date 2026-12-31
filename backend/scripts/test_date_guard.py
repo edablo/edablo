@@ -76,10 +76,10 @@ BAD = ("2024-99-99|2024-99-99", "garbage|garbage", "2024-01-01|2024-13-40", "202
 for op in ("has_date_equal", "has_date_within", "has_date_before", "has_date_on_or_before",
            "has_date_after", "has_date_on_or_after", "has_not_date_equal", "has_not_date_within"):
     sql, params = build("field_103", op, "2026-01-01|2026-03-31")
-    check("CONTROL %s with real days compiles" % op, ("::date" in sql, all(DT.is_day(p) for p in params)),
+    check("CONTROL %s with real days compiles" % op, ('COLLATE "C"' in sql, all(DT.is_day(p) for p in params)),
           (True, True))
     for bad in BAD[:3]:
-        check("NEG %s %r -> dropped, nothing reaches ::date" % (op, bad), build("field_103", op, bad), ("", []))
+        check("NEG %s %r -> dropped" % (op, bad), build("field_103", op, bad), ("", []))
 check("'a|' means the single day a (kept)", build("field_103", "has_date_equal", "2026-01-01|")[1], ["2026-01-01"])
 check("NEG an empty start is dropped", build("field_103", "has_date_equal", "|2026-01-01"), ("", []))
 check("NEG a bare impossible day is dropped", build("field_103", "has_date_after", "2024-99-99"), ("", []))

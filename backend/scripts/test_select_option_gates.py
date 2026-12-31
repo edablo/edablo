@@ -91,6 +91,9 @@ check("nothing written", WRITES, [])
 
 print("2. writable field, addRoles open, role1 is not a designer")
 META.clear()
+check("adding is off by default -> 403", call(R.add_select_option, 501, {"value": "Inna"}, current=ROLE1)[0], 403)
+check("...canAdd says so", call(R.list_select_options, 501, current=ROLE1)[1].get("canAdd"), False)
+META["field_501"] = {"allowAddOptions": True}
 code, det = call(R.manage_select_options, 501, rename, current=ROLE1)
 check("role1 rename -> 403 (schema change)", code, 403)
 check("readable message", "ask a designer" in str(det), True)
@@ -129,7 +132,7 @@ print("5. GET tells the client what it may do")
 META.clear(); META["field_501"] = {"editRoles": ["role2"]}
 code, res = call(R.list_select_options, 501, current=ROLE1)
 check("read-only field: canAdd False", (code, res.get("canAdd"), res.get("canEdit")), (200, False, False))
-META.clear()
+META.clear(); META["field_501"] = {"allowAddOptions": True}
 code, res = call(R.list_select_options, 501, current=ROLE1)
 check("writable, not designer: canAdd True, canEdit False", (res.get("canAdd"), res.get("canEdit")), (True, False))
 

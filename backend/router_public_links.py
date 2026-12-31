@@ -23,7 +23,8 @@ from .pg import pg_connect
 from .tenant_context import require_table_in_tenant
 from .public_form_mint import mint_link
 from .public_form_uses import DEFAULT_PER_DAY, clean_per_day   # T2638
-from .router_public_form import _EDITABLE_TYPES, _ensure_table, _fields_for, _link_url
+from .public_link_password import clean as clean_password   # T2733
+from .router_public_form import _EDITABLE_TYPES, _ensure_table, _fields_for, _link_url, _project_form
 
 router = APIRouter()
 
@@ -228,7 +229,7 @@ def list_public_links(tableId: int = Query(...), rowId: int = Query(None),
         _scope = _row_scope_ids(int(tableId), current) if md == "update" else None
     cols = ("id, token, row_id, editable_fields, context_fields, label, expires_at, "
             "single_use, used_at, revoked_at, use_count, created_by, created_at, max_uses, "
-            "form_id, require_login, allow_upsert, prefill, max_per_day")
+            "form_id, require_login, allow_upsert, prefill, max_per_day, password_hash")
     # T2718: every link that still works is listed; only the ended ones are cut at 100
     live = ("(revoked_at IS NULL AND (expires_at IS NULL OR expires_at >= now())"
             " AND NOT (coalesce(single_use, false) AND used_at IS NOT NULL)"
@@ -253,10 +254,11 @@ def list_public_links(tableId: int = Query(...), rowId: int = Query(None),
         print(f"[T831] list failed: {exc}")
         raise HTTPException(status_code=500, detail="Could not list links.")
     out = []
+    forms = {}   # form id -> its lists as the link serves them now
     now = time.time()
     for r in rows:
         (lid, token, row_id, ef, cf, label, exp, su, used, rev, cnt, by, created, mx, fid,
-         rlog, aups, pf, mpd) = r
+         rlog, aups, pf, mpd, has_pw) = r
         unread = False
         if isinstance(ef, str):
             try: ef = json.loads(ef)
@@ -275,6 +277,13 @@ def list_public_links(tableId: int = Query(...), rowId: int = Query(None),
             if isinstance(pf, str):
                 try: pf = json.loads(pf)
                 except ValueError: continue   # unreadable prefill: not listed
+            if fid and rev is None:
+                if fid not in forms:
+                    forms[fid] = _project_form(current["tenant_id"], int(tableId), fid)
+                live_form = forms[fid] or {"editable": [], "locked": [], "unsupported_free": []}
+                if (set(live_form["editable"]) & (_hidden | _read_only)) or (
+                        ({n for n, _c in live_form["locked"]} | set(live_form["unsupported_free"])) & _hidden):
+                    continue
             if (set(cf or []) & _hidden) or ((set(ef or []) | set(pf or {})) & (_hidden | _read_only)):
                 continue
             # T2460 (R2-13): an upsert link writes into ANY matching row, so a role
@@ -293,6 +302,7 @@ def list_public_links(tableId: int = Query(...), rowId: int = Query(None),
             "singleUse": bool(su), "useCount": cnt, "maxUses": mx, "state": state,
             "formId": fid, "requireLogin": bool(rlog), "allowUpsert": bool(aups),
             "maxPerDay": mpd or DEFAULT_PER_DAY,
+            "hasPassword": bool(has_pw),   # T2733: that there is one, never which
             "createdBy": by, "createdAt": created.isoformat() if created else None,
             "url": _link_url(current["tenant_id"], token) if state == "active" else None,
         })
@@ -363,6 +373,14 @@ def set_link_max_per_day(link_id: int, body: dict = Body(...), current=Depends(g
     n = clean_per_day(body.get("maxPerDay"))
     _change_own_link(link_id, current, "max_per_day=%s", (n,))
     return {"ok": True, "maxPerDay": n or DEFAULT_PER_DAY}
+
+
+@router.post("/api/public-links/{link_id}/password")
+def set_link_password(link_id: int, body: dict = Body(...), current=Depends(get_current_user)):
+    """T2733: set, change or (empty) remove the password of a link that exists."""
+    hashed = clean_password(body.get("password"))
+    _change_own_link(link_id, current, "password_hash=%s", (hashed,))
+    return {"ok": True, "hasPassword": hashed is not None}
 
 
 @router.get("/api/public-links/fields")

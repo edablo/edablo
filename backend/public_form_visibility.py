@@ -146,6 +146,17 @@ def _required_errors(proj: dict, values: dict, hidden=frozenset()) -> dict:
             if n not in hidden and _is_blank(values.get(n))}
 
 
+def _evaluable_rules(proj) -> dict:
+    """The rules as hidden_public_fields reads them: conditions on offered fields only."""
+    offered = set(((proj or {}).get("fieldIdByName") or {}).values())
+    out = {}
+    for name, vw in ((proj or {}).get("visibleWhen") or {}).items():
+        tree = prune_to_offered(upgrade_visible_when(vw), offered)
+        if tree is not None:
+            out[name] = tree
+    return out
+
+
 def _rules_payload(proj: dict) -> dict:
     """The conditional/step half of a public-form response. T1742: the live
     route returned these four, the designer preview none -- so the designer
@@ -155,7 +166,7 @@ def _rules_payload(proj: dict) -> dict:
         "attribution": form_attribution(),
         # T1533: rules + the id<->name bridge they need; empty for a field-list
         # link (no designed form, so no conditions to carry).
-        "visibleWhen": (proj.get("visibleWhen") if proj else {}) or {},
+        "visibleWhen": _evaluable_rules(proj),
         "fieldIds": (proj.get("fieldIdByName") if proj else {}) or {},
         "schemaMap": (proj.get("schemaMap") if proj else {}) or {},
         # T1533: absent or single-entry = ONE page, no step bar (every

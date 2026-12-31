@@ -43,7 +43,8 @@ def _only_title(items):
 
 def _order_views(w, kind, col=None):
     """Ids of the widget's views with a manual order of `kind` (kept in column `col`)."""
-    for v in (w or {}).get("views") or []:
+    env = ((w or {}).get("config") or {}).get("envelope")   # a list on a record card
+    for v in (w or {}).get("views") or (env if isinstance(env, dict) else {}).get("views") or []:
         tc = v.get("typeConfig") if isinstance(v, dict) else None
         if isinstance(tc, dict) and tc.get("manualOrderEnabled") is True \
                 and (tc.get("manualOrderKind") or "field") == kind and (col is None or tc.get("manualOrderFieldId") == col):
@@ -94,6 +95,8 @@ def require_move(current, page_id, widget_id, table_id, record_table_id=None):
     if unrestricted(current):
         return
     kind, w = resolve_op_context(current, page_id, widget_id, record_table_id=record_table_id)
-    if kind == "widget" and not (_offered(current, w, "native")
-                                 and _edits_rows(current, table_id, _fields(table_id), None)):
+    # a card answers with a list: one block in several layouts, the person sees one of them
+    shown = [w] if kind == "widget" else [x for x in w or [] if not x.get("_section_header")] if kind == "record" else None
+    if shown is not None and not (any(_offered(current, x, "native") for x in shown)
+                                  and _edits_rows(current, table_id, _fields(table_id), None)):
         raise HTTPException(status_code=403, detail="Your role may not do this on this widget")

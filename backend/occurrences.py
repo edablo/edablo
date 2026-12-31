@@ -10,10 +10,10 @@
 # Stdlib-pure module (no fastapi/psycopg2 imports) so the unit test runs in CI.
 
 try:
-    from .permissions import can_access_widget, _widget_perms, _governing_section_perms
+    from .permissions import can_access_widget, _widget_perms, _governing_section_perms, _governing_view_perms, _view_perms
     from .pageconfig_schema import is_v3, iter_widgets
 except ImportError:  # script/test context (backend on sys.path as a package root)
-    from backend.permissions import can_access_widget, _widget_perms, _governing_section_perms
+    from backend.permissions import can_access_widget, _widget_perms, _governing_section_perms, _governing_view_perms, _view_perms
     from backend.pageconfig_schema import is_v3, iter_widgets
 
 
@@ -146,7 +146,7 @@ def occurrences_from_config(cfg, table_id, roles, predicate=None):
         return out
     if is_v3(cfg):
         for v in cfg.get('views') or []:
-            if not isinstance(v, dict):
+            if not isinstance(v, dict) or not can_access_widget(roles, _view_perms(v)):
                 continue
             for sec in v.get('sections') or []:
                 if not isinstance(sec, dict) or not isinstance(sec.get('body'), dict):
@@ -188,6 +188,9 @@ def occurrences_from_config(cfg, table_id, roles, predicate=None):
         wid = w.get('id') or w.get('widgetId') or ''
         sec = _governing_section_perms(cfg, wid)
         if sec is not None and not can_access_widget(roles, sec):
+            continue
+        view = _governing_view_perms(cfg, wid)
+        if view is not None and not can_access_widget(roles, view):
             continue
         if predicate is not None and not predicate(w):
             continue

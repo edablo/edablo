@@ -48,7 +48,7 @@ field's own addRoles. Front mirror: utils/roles.js resolveAddLinked.
 from fastapi import HTTPException
 from .tenant_context import require_table_in_tenant
 from .permissions_common import _field_meta_fields, gate_roles
-from .permissions_fields import can_add_on_field, field_edit_blocked_cols
+from .permissions_fields import blocked_cols_for_request, can_add_on_field, field_edit_blocked_cols
 from .schema_lookup import field_type, link_meta
 from .permissions_linkfilter import _placement_configs
 
@@ -138,7 +138,7 @@ def add_linked_allowed(user, table_id, tenant_id, via, form_id):
         return False
     if not can_add_on_field(user, host, col):
         return False
-    if col in field_edit_blocked_cols(host, gate_roles(user), tenant_id):
+    if col in field_edit_blocked_cols(host, gate_roles(user), tenant_id) | blocked_cols_for_request(user, host):
         return False
     from .pg import pg_connect
     conn = pg_connect()

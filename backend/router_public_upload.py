@@ -104,12 +104,12 @@ async def upload_for_public_form(token: str, request: Request):
     # T2442: per-IP pacing FIRST, before any lookup or body work -- the per-token
     # window below only starts counting once a token resolved to a live link.
     _rate_limit(request)
-    link = _load_link(token)
+    link = await run_in_threadpool(_load_link, token)
     _guard_public(link, request)        # generic 404 for every dead/unknown state
     # T2371: a require-login link asks for a session on the form and on the
     # submit (T851) -- the upload beside them did not, so a stranger holding
     # the URL could still push files into the tenant's storage.
-    _login_gate(link, request)
+    await run_in_threadpool(_login_gate, link, request)
 
     # T2638: an upload is an anonymous write too. Before the window below, so that a script
     # without a challenge cannot use up the places of the people on the form.
@@ -138,7 +138,7 @@ async def upload_for_public_form(token: str, request: Request):
         if not field:
             raise HTTPException(400, "No field named")
 
-        allowed = _attachment_fields(link)
+        allowed = await run_in_threadpool(_attachment_fields, link)
         if field not in allowed:
             # Same wall as everything else on this surface: never say whether the
             # field exists, is of the wrong type, or is simply not on this form.

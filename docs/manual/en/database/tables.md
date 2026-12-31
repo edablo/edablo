@@ -132,7 +132,7 @@ Open **Base options** with the three dots next to the name of the database, or w
 
 | Choice | What it does |
 |---|---|
-| **Duplicate base** | Copies the whole database with all records. The copy can be changed freely, so it is a good place to try out a big change. It runs in the background, and a small card in the corner shows the progress. You need a free place for one more database. |
+| **Duplicate base** | Copies the whole database with all records. The copy can be changed freely, so it is a good place to try out a big change. It runs in the background, and a small card in the corner shows the progress. You need a free place for one more database. When the original of a table has access settings for the table, its fields or its rows, only owners and designers see the copy, until you open it. See [Who sees a table](../administration/permissions.md). |
 | **Snapshot** | Makes a [snapshot](../administration/snapshots.md) of all databases of your company, not only this one. |
 | Export | Not ready yet. It is marked "soon". |
 | **Detach base** | Removes the database from the panel. Click twice to confirm. The data stays on the data server and can be connected again. The primary database cannot be detached. |

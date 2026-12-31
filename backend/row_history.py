@@ -19,6 +19,7 @@
 # value formatter (utils/historyValue.js) apply unchanged.
 
 import re
+from bisect import bisect_left, bisect_right
 
 # A record's whole history is read at once and paginated in Python: measured on
 # northwind 2026-10-22, p99.9 = 219 entries per row and the maximum 3219, so exact
@@ -180,10 +181,13 @@ def merge(audit_entries, history_entries, title_to_key=None):
     audit = [(e, _epoch(e['ts']), _audit_keys(e.get('changes'), title_to_key))
              for e in audit_entries]
     out = [e for e, _, _ in audit]
+    timed = sorted((a for a in audit if a[1] is not None), key=lambda a: a[1])
+    times = [a[1] for a in timed]
     for h in history_entries:
         t = _epoch(h['ts'])
-        near = [(e, keys) for e, at, keys in audit
-                if t is not None and at is not None and abs(at - t) <= DEDUP_WINDOW_S]
+        near = [] if t is None else [
+            (e, keys) for e, _at, keys in timed[bisect_left(times, t - DEDUP_WINDOW_S):
+                                                bisect_right(times, t + DEDUP_WINDOW_S)]]
         if h['action'] == 'update':
             covered = set()
             for e, keys in near:

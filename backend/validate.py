@@ -772,6 +772,15 @@ def _validate_field(cur, f, val, table_id=None, row_id=None):
     return None
 
 
+# The keys of a row body that are not fields (row_body_keys refuses any other key that is
+# no field title). A column may carry one of these names: then its value is no row number.
+ROW_META_KEYS = frozenset(("id", "Id", "order", "__before_id"))
+
+
+def _row_key(key, value):
+    return key in ROW_META_KEYS and (value is None or str(value).replace(".", "", 1).isdigit())
+
+
 # ── public entry point ───────────────────────────────────────────
 def validate_write(table_id, payload, tenant_id=None, row_id=None, roles=None,
                    is_automation=False, current=None):
@@ -804,10 +813,7 @@ def validate_write(table_id, payload, tenant_id=None, row_id=None, roles=None,
         return {"_table": _err("read_only")}
     if not payload:
         return {}
-    relevant = {
-        k: v for k, v in payload.items()
-        if k not in ("id", "Id", "order") and not str(k).startswith("__")
-    }
+    relevant = {k: v for k, v in payload.items() if not _row_key(k, v)}
     if not relevant:
         return {}
     tid = int(table_id)

@@ -232,6 +232,19 @@ def _display_only(body, before) -> bool:
                for k, v in body.items())
 
 
+def _is_plan_link_side(field_id) -> bool:
+    """Is this the Plans side of the registry's Plan link? Both sides are one relation."""
+    from . import plan_limits as pl
+    from .pg import pg_connect
+    from .schema_lookup import link_meta
+    conn = pg_connect(connect_timeout=4)
+    try:
+        meta = link_meta(conn.cursor(), pl._fid(pl.T_PLAN))
+    finally:
+        conn.close()
+    return bool(meta) and meta[2] is not None and int(meta[2]) == int(field_id)
+
+
 def refuse_registry_schema_change(table_id, tenant_id, field_id=None, body=None, before=None):
     """Raw Data schema edits on the registry, Plans and the usage history.
     field_id=None = a TABLE-level change (rename/delete), refused outright; with
@@ -252,7 +265,7 @@ def refuse_registry_schema_change(table_id, tenant_id, field_id=None, body=None,
         return
     from . import plan_limits as pl
     read = (code_read_field_ids() if reg else pl.PLANS_CODE_READ if plans else None)
-    if read is None or fid in read:
+    if read is None or fid in read or (plans and _is_plan_link_side(fid)):
         if body is not None and before is not None and _display_only(body, before()):
             return
         raise HTTPException(403, "This field is read by edablo itself. You can change its "

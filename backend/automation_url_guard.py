@@ -38,7 +38,8 @@ class StepUrlRefused(ValueError):
 
 
 def _unquote(s):
-    return re.sub(r"\\(.)", r"\1", s)
+    """As the engine reads it: only an escaped quote is unescaped, any other backslash stays."""
+    return s.replace("\\'", "'")
 
 
 def url_prefix(field):

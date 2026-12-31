@@ -84,6 +84,7 @@ def invalidate_access_caches():
     # T2494: the Auto-run list of AI Extract is read from the same pages. A file
     # uploaded within 45 s of publishing Auto-run was not read at all.
     clear_named('ai_fill_view_specs')
+    clear_named('card scope')
 
 
 def unrestricted(current):

@@ -77,6 +77,25 @@ def carry_field_meta(tenant_id, table_id, old_field_id, new_field_id, actor=None
             write_field_meta(path, cfg, tenant_id, int(table_id), actor)
 
 
+def copy_field_roles(tenant_id, table_id, field_id, new_field_id, actor=None):
+    """A copy of a field that takes the values takes who may read and write them, too."""
+    from .field_meta_schema import normalize_field_meta
+    from .tenant_paths import field_meta_dir
+    path = os.path.join(field_meta_dir(tenant_id), "%d.json" % int(table_id))
+    if not os.path.exists(path):
+        return
+    with config_write_lock(path):
+        with open(path, encoding="utf-8") as f:
+            cfg = normalize_field_meta(json.load(f), int(table_id))
+        fields = cfg.get("fields") or {}
+        entry = fields.get("field_%d" % int(field_id)) or {}
+        roles = {k: entry[k] for k in ("roleAccess", "editRoles") if entry.get(k)}
+        if roles:
+            new = "field_%d" % int(new_field_id)
+            fields[new] = {**(fields.get(new) or {}), **roles}
+            write_field_meta(path, cfg, tenant_id, int(table_id), actor)
+
+
 def write_field_meta(path, cfg, tenant_id, table_id, actor=None):
     """The field-meta save: write `cfg`, then record what happened to the role keys."""
     from .field_meta_schema import normalize_field_meta

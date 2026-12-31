@@ -201,9 +201,9 @@ check('a gate that refuses stops the mint BEFORE the insert', s == 403 and not D
 NOW = datetime.datetime(2030, 1, 1, tzinfo=datetime.timezone.utc)
 
 
-def _row(lid, row_id, ef, cf, by='boss@x', upsert=False, prefill=None):
+def _row(lid, row_id, ef, cf, by='boss@x', upsert=False, prefill=None, form=None):
     return (lid, f'tok{lid}', row_id, ef, cf, None, NOW, True, None, None, 0, by, NOW, None,
-            None, False, upsert, prefill or {}, None)
+            form, False, upsert, prefill or {}, None, None)
 
 
 DB.list_rows = [
@@ -245,6 +245,16 @@ check('CONTROL the owner sees all three', listed(OWNER, mode='create') == ('ok',
 RS.row_scope_ids = lambda tid, cur: None
 check('CONTROL a role with no row rule sees the upsert link it could have made',
       listed(TECH, mode='create') == ('ok', [5, 6]), listed(TECH, mode='create'))
+# T2735: a link with a form is listed by the lists the form has now.
+_forms = {'fm_ok': {'editable': ['Name'], 'locked': [('Status', {})], 'unsupported_free': []},
+          'fm_ro': {'editable': ['Owner'], 'locked': [], 'unsupported_free': []},
+          'fm_hid': {'editable': ['Name'], 'locked': [('Notes', {})], 'unsupported_free': []}}
+R._project_form = lambda tenant, tid, fid: _forms.get(fid)
+DB.list_rows = [_row(8, None, ['Name'], [], form='fm_ok'), _row(9, None, ['Name'], [], form='fm_ro'),
+                _row(10, None, ['Name'], [], form='fm_hid'), _row(11, None, ['Name'], [], form='fm_gone')]
+s, ids = listed(TECH, mode='create')
+check('a form link is judged by its form of today', (s, ids) == ('ok', [8, 11]), (s, ids))
+check('CONTROL the owner sees them all', listed(OWNER, mode='create') == ('ok', [8, 9, 10, 11]))
 R._panel_offers_link = lambda cur, tid, mode: mode == 'update'
 check('a role the panel offers no create link gets no create links (403)', listed(TECH, mode='create')[0] == 403, listed(TECH, mode='create'))
 check('...and the owner still does', listed(OWNER, mode='create')[0] == 'ok')

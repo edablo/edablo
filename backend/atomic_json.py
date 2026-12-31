@@ -146,7 +146,7 @@ def write_bytes_atomic(path: str, data: bytes, *, mode: int = 0o644) -> None:
 
 
 # Config folders whose content decides who may reach which table (T2432).
-_ACCESS_DIRS = ("page_configs", "sidebar_config", "record_layouts")
+_ACCESS_DIRS = ("page_configs", "sidebar_config", "record_layouts", "field_meta")
 
 
 def _after_write(path):

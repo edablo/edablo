@@ -114,7 +114,7 @@ People often need a value that does not exist yet: a new option, or a new custom
 
 | Setting in **Select options** | What it does | Default |
 |---|---|---|
-| **Allow +New value from picker** | A person types a text that is not on the list and adds it as a new option. The panel then asks for a colour. The button **Manage options** appears too. | Off |
+| **Allow +New value from picker** | A person types a text that is not on the list and adds it as a new option. The panel then asks for a colour. The button **Manage options** appears too. The server checks it. The owner and designers can always add options. | Off |
 | **Roles allowed to add** | Which roles may do it. The server checks it. Only the owner sets it. | All roles |
 
 With **Manage options** in the picker, people change the list without opening the field window:
@@ -150,6 +150,8 @@ Example: In **Invoices**, the field **Booking** allows new records with the form
 3. Save.
 
 - The filter works on all pages. A widget can add its own conditions. It cannot remove these.
+- It also works from the other side. When you open a machine and add a booking there, the machine must meet the conditions, otherwise the list is empty. A record that is just being created is not checked.
+- A widget's own conditions only shorten the list on the screen. What must hold everywhere belongs here, in the field.
 - Records that are already linked stay linked and visible, also when they no longer meet the conditions.
 
 ## Stages: allowed moves

@@ -17,6 +17,7 @@ from .public_errors import upstream_error   # T2513
 from .deps import get_current_user
 from .pg import pg_connect
 from . import sql_ident as _sid
+from .access_audit import copy_field_roles   # T2735
 from .tenant_context import require_table_in_tenant, require_table_for_schema_edit
 from .platform_tables import refuse_registry_schema_change
 from .tenant_ids import request_int, require_field_in_tenant, require_definition_refs   # T2430
@@ -1317,6 +1318,11 @@ def duplicate_raw_field(table_id: int, field_id: int, body: dict, _user=Depends(
     ])
     data_copied = False
     if dup_data and new_id and field_type in _SCALAR_COPY_TYPES:
+        try:
+            copy_field_roles(_user["tenant_id"], table_id, field_id, new_id, (_user.get("session") or {}).get("login"))
+        except Exception as exc:
+            _br_j(f"/api/database/fields/{new_id}/", method="DELETE")
+            raise HTTPException(503, "The field was not copied: its access settings could not be saved") from exc
         conn = pg_connect()
         try:
             with conn:

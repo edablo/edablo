@@ -6,6 +6,7 @@ bulk patch). Lives apart so the router stays under its size cap."""
 from fastapi import HTTPException
 
 from .baserow_rows_common import _field_title_to_col
+from .validate import ROW_META_KEYS   # one list for the gates and the judge
 
 
 # T2439 p.1: the only non-field keys our own clients put in a row body. Every
@@ -16,7 +17,6 @@ from .baserow_rows_common import _field_title_to_col
 # and public forms (titles), bulk import (titles), automations/timeline (titles),
 # edablo-mcp connector (_field_once resolves field_<id> to the TITLE before it
 # posts). Nothing legal sends anything else.
-ROW_META_KEYS = frozenset(("id", "Id", "order", "__before_id"))
 
 
 def refuse_unknown_keys(tid, keys, title_to_col=None):
