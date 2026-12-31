@@ -48,6 +48,7 @@ import { addBrRow, patchBrRecord, deleteBrRow, restoreBrRows } from '../../api/b
 import { isoFromHhmm, spanSeconds } from './timerModel';
 import { readJSON, writeJSON, removeKey } from '../../utils/storage';
 import { useTranslation } from 'react-i18next';   // T1447
+import { startLinked } from './startLinked';   // T2742
 import { undoStore } from '../../state/undoStore';   // T136: every write registers its inverse
 
 const rid = row => row?.Id ?? row?.id;
@@ -59,15 +60,16 @@ const storeKey = wid => 'edablo_timer:' + (wid || 'widget');
 
 export default function useTimerEntries({
   tableId, pageId, wid, startF, endF, durF, noteF, linkF,
-  durationUnit, durationValue, linkOpts, setupIssue, reload, setErr,
+  durationUnit, durationValue, linkOpts, linkStart = null, setupIssue, reload, setErr,
 }) {
   // T1447: `t` is a DEPENDENCY of every memoized callback that reads it. Leaving it
   // out is not an eslint nag here -- a stale closure would keep serving the language
   // the widget mounted in after the user switches, and nothing tests that.
   const { t } = useTranslation('common');
   const [running, setRunning] = useState(() => { const r = readJSON(storeKey(wid), null); return r && typeof r === 'object' && r.rowId != null ? r : null; });
-  const [note, setNote] = useState('');
-  const [linkId, setLinkId] = useState('');
+  // T2742: the boxes describe the stretch on the clock from the first paint, as persist() keeps them.
+  const [note, setNote] = useState(() => running?.note || '');
+  const [linkId, setLinkId] = useState(() => (running?.linkIds?.length ? String(running.linkIds[0]) : ''));
   // T1377: while a stretch runs the two inputs describe THAT stretch and edit
   // it. `nextMode` is the explicit escape into "I am about to start something
   // else", so the same pair of boxes never means two things at once.
@@ -104,6 +106,9 @@ export default function useTimerEntries({
   // the user replays it from the list. If something is already running it is
   // closed at the SAME instant the new row opens, so the two stretches meet
   // exactly: no gap to explain, no overlap to double-count.
+  // T2742: the record one works on moves on with the clock (a task from "To do" to "In work").
+  const moveOn = useCallback((ids) => startLinked({ rule: linkStart, linkF, id: ids?.[0], pageId, wid }), [linkStart, linkF, pageId, wid]);
+
   const startStretch = useCallback(async (seed) => {
     if (setupIssue || busy) return;
     setBusy(true); setErr(null);
@@ -136,13 +141,14 @@ export default function useTimerEntries({
         undo: () => deleteBrRow(tableId, id, pageId, wid),
         redo: () => restoreBrRows(tableId, [id]),
       });
+      moveOn(seed.linkIds);
       persist({ rowId: id, startedAt: at, note: seed.note || '', linkLabel: seed.linkLabel || '',
                 linkIds: (seed.linkIds || []).map(Number) });
       reload();
     } catch (e) {
       setErr(e?.message || t('timer.startFailed'));
     } finally { setBusy(false); }
-  }, [setupIssue, busy, running, closeAt, persist, startF, noteF, linkF, tableId, pageId, wid, reload, setErr, t]);
+  }, [setupIssue, busy, running, closeAt, persist, startF, noteF, linkF, tableId, pageId, wid, reload, setErr, moveOn, t]);
 
   // T1377: change what you are on without stopping the clock. Writes the field
   // the designer mapped and nothing else, registers its inverse, and updates the
@@ -173,6 +179,7 @@ export default function useTimerEntries({
     setLinkId(v ?? '');
     if (!linkF || !running) return;
     const ids = v ? [Number(v)] : [];
+    moveOn(ids);
     patchRunning(linkF, ids, running.linkIds || [], {
       linkIds: ids, linkLabel: linkOpts.find(o => o.value === v)?.label || '',
     });

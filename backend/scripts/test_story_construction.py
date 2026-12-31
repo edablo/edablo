@@ -116,11 +116,11 @@ def check(today, links):
         if 'arrived_on' in m:
             need(off(m['ordered_on']) < off(m['arrived_on']) <= min(0, off(m['needed_on'])), 'material comes after it is ordered and before it is needed', today, name)
         elif 'ordered_on' in m:
-            need(off(m['ordered_on']) < 0 and off(m['expected']) < off(m['needed_on']), 'what is ordered comes before it is needed', today, name)
+            need(off(m['ordered_on']) < 0 and off(m['promised']) < off(m['needed_on']), 'what is ordered comes before it is needed', today, name)
         else:
             need(off(m['order_by']) >= 0, 'nothing was forgotten', today, (name, m['order_by']))
-    need(sum(m['status'] == 'ordered' and off(m['expected']) < 0 for m in r['materials']) == 1, 'one delivery is late', today)
-    need(sum(m['status'] == 'ordered' and off(m['expected']) == 0 for m in r['materials']) == 3, 'three things arrive today', today)
+    need(sum(m['status'] == 'ordered' and off(m['promised']) < 0 for m in r['materials']) == 1, 'one delivery is late', today)
+    need(sum(m['status'] == 'ordered' and off(m['promised']) == 0 for m in r['materials']) == 3, 'three things arrive today', today)
     need(sum(m['order_by'] == '@today' and m['status'] == 'to_order' for m in r['materials']) == 2, 'two things have to be ordered today', today)
     # the diary: a page for each crew and day of work
     pages = Counter((p['crew'][0], off(p['day'])) for p in r['diary'])

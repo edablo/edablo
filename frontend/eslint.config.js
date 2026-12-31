@@ -26,9 +26,9 @@ const reactHooks = require('eslint-plugin-react-hooks');
 // rule below). Named here so the T136 allowlist can drop THIS pattern without
 // dropping the portal one.
 const WRITE_PATTERN = {
-  group: ['**/api/baserow'],
+  group: ['**/api/baserow', '**/api/rowEdits'],
   importNames: [
-    'patchBrRecord', 'bulkPatchBrRows',
+    'patchBrRecord', 'bulkPatchBrRows', 'patchRowsEach',
     'addBrLink', 'removeBrLink',
     'addBrRow', 'duplicateBrRow', 'bulkDuplicateBrRows',
     'deleteBrRow', 'bulkDeleteBrRows', 'bulkCreateBrRows',
@@ -192,17 +192,18 @@ module.exports = [
       'src/components/excelImport/rowLinks.js',   // T2626: links on rows the same run just added; its undo deletes those rows
       'src/components/RecordDetailDrawer.jsx',            // T136 S2
       'src/components/RecordDeleteHost.jsx',              // 'Delete record' action button: T775
-      'src/components/table/SelectionActions.jsx',        // T2035: 'Set field values' on the SELECTED rows -- one PATCH per row (field gates apply per row), all rows recorded as ONE undoStore step.
       'src/hooks/useActions.js',                          // 'Set field values' action button: T1528. Deliberately NOT routed through commitField: that writes ONE field per call, and this action's point is that a partly permitted set applies NOTHING (the server refuses the body as a unit -- measured 2026-09-11). N commitField calls would be N patches, N undo steps, and a half-applied record on the first refusal.
-      'src/utils/alsoSet.js',                             // T2602: the linked records of that same action. It returns the undo items; useActions registers them in the ONE step of the press.
+      'src/utils/alsoSet.js',                             // T2602, T2728: the linked records of that same action, and the rows a table button acts on. It returns the undo items; useActions and SelectionActions register them in the ONE step of the press.
       'src/state/proposalExecutors.js',                   // T2153: exec* carved out of proposalApply.js -- the write helpers travelled with them
       'src/state/proposalRowMany.js',                     // T2579: the bulk edit of a proposal and its Undo, same reason
+      'src/state/proposalRowRun.js',                      // T2728: several row.update steps in one write, and their Undo, same reason
       'src/state/proposalInverse.js',                     // T2153: runInverse carved out of proposalApply.js, same reason
       'src/state/proposalApply.js',                       // T1754: THE registrar for every AI feature's apply -- one undoStore step per proposal, and the same collected inverses roll back a partial failure. It is here so the AI features can come OFF this list: they stop importing write helpers the moment their apply goes through it (AiExtractModal did, in that commit). A single entry replacing four is the direction this list should move.
       'src/components/RecordLayoutDesigner.jsx',          // sample-record commit: T136 S2
       'src/components/table/LinkedRecordCell.jsx',        // grid link cell: T136 S2b
       'src/widgets/Kanban/useKanbanDrop.js',               // kanban move registrar (T1479: moved out of index.jsx with the write itself)
       'src/widgets/Calendar/useCalendarDrag.js',          // calendar chip-DRAG registrar: T273 (T1479: moved out of index.jsx with the write itself, like useKanbanDrop). index.jsx came OFF this list in the same commit -- it imports no write helper any more.
+      'src/widgets/Timer/startLinked.js',                 // T2742: the record one works on moves on with the clock -- one undoStore step, recorded after the write
       'src/hooks/useCardActions.js',                      // T1836: card swipe/button quick-action registrar -- one undoStore step per action, the toast's Undo is the same closure
       'src/widgets/Calendar/useCalendarWrites.js',        // calendar create/add/duplicate/delete registrar: T273, moved out of index.jsx by T1479
       'src/widgets/Calendar/useTimeGrid.js',               // T2608: hour-grid move/resize registrar -- one undoStore.record per finished gesture, after the server accepted it

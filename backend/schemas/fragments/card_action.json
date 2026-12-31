@@ -2,6 +2,8 @@
   "type": {"type": "string", "enum": ["set", "postpone"], "description": "set: writes a value; postpone: moves a date forward.", "x-pl": "set: wpisuje wartość; postpone: przesuwa datę do przodu."},
   "fieldId": {"type": "string", "x-ref": "field", "x-role": "a card action", "description": "Field the action writes.", "x-pl": "Pole, które zapisuje akcja."},
   "value": {"type": ["string", "number", "boolean", "null"], "description": "Value written.", "x-pl": "Wpisywana wartość."},
+  "todayFieldId": {"type": "string", "x-ref": "field", "x-role": "the day of a card action", "x-fieldKinds": ["date"], "description": "set: a date field that gets today's date in the same step.", "x-pl": "set: pole daty, które w tym samym kroku dostaje dzisiejszą datę."},
+  "offWhen": {"type": "array", "items": {"type": "string"}, "description": "set on a single select: names of the options at which the action is switched off.", "x-pl": "set na polu wyboru: nazwy opcji, przy których akcja jest wyłączona."},
   "label": {"type": "string", "description": "Text of the action.", "x-pl": "Tekst akcji."},
   "icon": {"type": "string", "description": "Lucide icon of the action.", "x-pl": "Ikona Lucide akcji."}
 }}

@@ -2742,7 +2742,11 @@
            "icon": "Play",
            "set": {
             "status": "picking"
-           }
+           },
+           "off": [
+            "packed",
+            "shipped"
+           ]
           },
           {
            "label": {
@@ -4381,11 +4385,11 @@
      },
      "icon": "TriangleAlert",
      "text": {
-      "en": "Open an article and press \"Order more\". It then leaves this list.",
-      "pl": "Otwórz towar i naciśnij „Zamów więcej”. Wtedy zniknie z tej listy.",
-      "de": "Artikel öffnen und „Nachbestellen“ drücken. Dann verschwindet er aus dieser Liste.",
-      "es": "Abre un artículo y pulsa «Pedir más». Entonces sale de esta lista.",
-      "it": "Apri un articolo e premi «Ordina altri». Così esce da questo elenco."
+      "en": "Point at an article and click the arrows next to its name. In the window that opens, press \"Order more\". The article then leaves this list.",
+      "pl": "Najedź na towar i kliknij strzałki przy nazwie. W otwartym oknie naciśnij „Zamów więcej”. Towar zniknie z tej listy.",
+      "de": "Auf einen Artikel zeigen und die Pfeile neben dem Namen anklicken. Im Fenster „Nachbestellen“ drücken. Dann verschwindet er aus dieser Liste.",
+      "es": "Señala un artículo y haz clic en las flechas junto a su nombre. En la ventana pulsa «Pedir más». Entonces sale de esta lista.",
+      "it": "Passa su un articolo e fai clic sulle frecce accanto al nome. Nella finestra premi «Ordina altri». Così esce da questo elenco."
      },
      "widgets": [
       {
@@ -7401,13 +7405,9 @@
        24,
        4,
        {
-        "defaultValue": {
-         "en": "Order more",
-         "pl": "Zamów więcej",
-         "de": "Nachbestellen",
-         "es": "Pedir más",
-         "it": "Ordina altri"
-        }
+        "defaultMode": "dynamic",
+        "dynamicSource": "parentField",
+        "parentFieldId": "{{field:items__name}}"
        }
       ],
       [
@@ -7416,7 +7416,13 @@
       ],
       [
        "quantity",
-       12
+       12,
+       4,
+       {
+        "defaultMode": "dynamic",
+        "dynamicSource": "parentField",
+        "parentFieldId": "{{field:items__lot}}"
+       }
       ],
       [
        "delivery",

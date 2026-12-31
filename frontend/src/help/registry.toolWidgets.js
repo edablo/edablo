@@ -94,6 +94,15 @@ export const TOOL_WIDGET_HELP = {
       'own entries, add a row rule on this table in Workspace > Roles: this field is the signed-in user. A role ' +
       'with a row rule then cannot put another person into the field either. Entries from before stay as they are.',
   },
+  'timer.linkStart': {
+    kb: 'docs/manual/en/widgets/timer.md',
+    tone: 'info',
+    short: 'Moves the record in "Working on" to another status when the clock starts.',
+    long:
+      'Example: a task that is "To do" becomes "In work". The change happens only when the field holds the value in ' +
+      '"From", so time added to a finished task does not open it again. It is an edit of the person who presses Start: ' +
+      'without the right to change that field the clock still runs and the record stays as it is.',
+  },
   // T1376: NOT pivot.linkDimFilter. That entry warns that a failing linked
   // record drops the source row out of the aggregation and moves every total
   // with it -- here nothing is aggregated and no total exists. The only thing

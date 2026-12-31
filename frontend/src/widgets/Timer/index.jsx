@@ -74,7 +74,7 @@ export default function TimerWidget({ config = {}, widgetId = null, actionWidget
   const { t } = useTranslation('common');   // T1447
   const {
     tableId, startFieldId = '', endFieldId = '', durationFieldId = '', durationUnit = 'minutes',
-    noteFieldId = '', linkFieldId = '', personFieldId = '', linkFilter = null, filters, showToday = true,
+    noteFieldId = '', linkFieldId = '', personFieldId = '', linkFilter = null, linkStart = null, filters, showToday = true,
     allowOpenRecord = true, allowOpenRecordPerms = null,   // T1404: Interactions chapter, per role
     colorRules = EMPTY_OBJECT,   // T1404: Colors chapter -- the table's rules, resolved per entry row
     // T1404 step 2: EMPTY_LIST, never a literal [] -- KL-698.
@@ -215,7 +215,7 @@ export default function TimerWidget({ config = {}, widgetId = null, actionWidget
     removeEntry, addManual, editTimes, commitRunningNote, commitRunningLink,
   } = useTimerEntries({
     tableId, pageId, wid, startF, endF, durF, noteF, linkF,
-    durationUnit, durationValue, linkOpts, setupIssue, reload, setErr,
+    durationUnit, durationValue, linkOpts, linkStart, setupIssue, reload, setErr,
   });
   useEffect(() => { if (lastEvent && Number(lastEvent.table) === Number(tableId)) reload(); }, [lastEvent]);   // eslint-disable-line react-hooks/exhaustive-deps
 

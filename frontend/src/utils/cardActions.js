@@ -7,7 +7,7 @@
 // draws it.
 //
 // CONFIG (view.typeConfig.cardActions, flattened onto the widget config):
-//   { left:  { type:'set'|'postpone', fieldId:'field_X', value?, todayFieldId?, label?, icon? }
+//   { left:  { type:'set'|'postpone', fieldId:'field_X', value?, todayFieldId?, offWhen?, label?, icon? }
 //          | { type:'form', tableId, formId, label?, icon? }
 //          | { type:'open', recordLayoutId, label?, icon? } | null,
 //     right: { ... } | null,
@@ -20,7 +20,8 @@
 // `type:'set'` writes `value` into the field. Single select stores the option
 // TEXT (PATCH by text, as the Kanban does); checkbox stores true/false; text
 // and number store the literal; with `todayFieldId` it writes today's date into that
-// field in the same step (T2665: "Not wanted" + the day of the answer). `type:'postpone'` writes a DATE chosen from a
+// field in the same step (T2665: "Not wanted" + the day of the answer). `offWhen` (T2742) lists the values of a
+// single select from which the action does nothing: "Start" is off on an order that is already packed. `type:'postpone'` writes a DATE chosen from a
 // quick picker (tomorrow / +3 days / +1 week / pick a date).
 // T2396: two actions that OPEN something instead of writing. `type:'form'` opens
 // a create form (any table) with this card as the parent record, so a link field
@@ -72,7 +73,8 @@ function normalizeOne(a) {
   if (a.fieldId == null || a.fieldId === '') return null;
   return { type: a.type, fieldId: String(a.fieldId), value: a.value === undefined ? null : a.value, label: typeof a.label === 'string' ? a.label : '',
            icon: typeof a.icon === 'string' ? a.icon : '',   // '' = no icon (there is no default glyph)
-           ...(a.type === 'set' && a.todayFieldId ? { todayFieldId: String(a.todayFieldId) } : {}) };
+           ...(a.type === 'set' && a.todayFieldId ? { todayFieldId: String(a.todayFieldId) } : {}),
+           ...(a.type === 'set' && Array.isArray(a.offWhen) && a.offWhen.length ? { offWhen: a.offWhen.map(String) } : {}) };
 }
 
 export function normalizeCardActions(cfg) {
@@ -159,6 +161,7 @@ export function planCardAction({ action, field, row, choice = null, today = new 
   }
   const oldVal = currentValue(field, row);
   if (oldVal === newVal) return null;
+  if (action.type === 'set' && (action.offWhen || []).includes(String(oldVal))) return null;   // T2742
   const payload = { [field.title]: newVal }, before = { [field.title]: oldVal };
   if (action.type === 'set' && isPostponeField(todayField)) {
     payload[todayField.title] = ymdLocal(today);
@@ -187,6 +190,14 @@ export function shownText(action, field) {
   if (!action) return '';
   if (action.label && action.label.trim()) return action.label.trim();
   return action.icon ? '' : actionLabel(action, field);
+}
+
+// T2742: is this press the tail of the last one? A pressed card may leave its list, and the
+// next card then stands under the pointer with the same button. `last` = { x, y, at, row }.
+export function isTailPress(last, e, rowId, now = Date.now()) {
+  if (!last || !(e && (e.clientX || e.clientY))) return false;      // the keyboard has no spot
+  return last.row !== rowId && now - last.at < 500
+    && Math.abs(e.clientX - last.x) <= 12 && Math.abs(e.clientY - last.y) <= 12;
 }
 
 // ── the gesture ──────────────────────────────────────────────────────────────

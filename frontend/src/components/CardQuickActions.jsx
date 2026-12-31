@@ -36,8 +36,13 @@ import SmartPortal from './SmartPortal';
 import IconDisplay from './IconDisplay';
 import { MenuSurface, MenuItem, MenuSeparator } from './MenuPrimitives';
 import { isTouchUI } from '../utils/touchUI';
-import { startsAtEdge, lockAxis, commitSide, dragOffset, postponeChoices, addDaysYmd } from '../utils/cardActions';
+import { startsAtEdge, lockAxis, commitSide, dragOffset, isTailPress, postponeChoices, addDaysYmd } from '../utils/cardActions';
 import { dateRange, isBlockedIso } from '../utils/dateAllowance';   // T2266
+
+// T2742: a pressed card may leave its list, and the next one then stands under the pointer
+// with the same button in the same place. A second press there within half a second is the tail
+// of the first one (a double click), not a decision about a card nobody has read yet.
+let lastPress = null;               // { x, y, at, row }
 
 // The designer's icon (IconPicker name), or nothing -- there is no default glyph.
 function ActionIcon({ action, size = 14 }) {
@@ -102,6 +107,14 @@ export default function CardQuickActions({ actions, row, swipe = true, children,
     if (action.type === 'postpone') { setPicker({ anchor, action }); return; }
     actions.run(action, row);
   }, [actions, row]);
+
+  const press = (e, action) => {
+    e.preventDefault(); e.stopPropagation();
+    const rowId = row?.Id ?? row?.id;
+    if (isTailPress(lastPress, e, rowId)) return;
+    lastPress = { x: e.clientX, y: e.clientY, at: Date.now(), row: rowId };
+    fire(action, e.currentTarget);
+  };
 
   const settle = () => { setAnimating(true); setDx(0); };
 
@@ -178,7 +191,7 @@ export default function CardQuickActions({ actions, row, swipe = true, children,
           {[left, right].filter(Boolean).map((a, i) => (
             <button key={i} type="button" title={a.text} aria-label={a.text} disabled={actions.idle?.(a, row)}
               onPointerDown={(e) => { if (!(swipe && e.pointerType === 'touch')) e.stopPropagation(); }}
-              onClick={(e) => { e.preventDefault(); e.stopPropagation(); fire(a, e.currentTarget); }}
+              onClick={(e) => press(e, a)}
               className={'flex items-center justify-center gap-1 px-2 rounded-lg border border-line bg-surface-2 font-medium text-fg-2 enabled:hover:text-accent enabled:hover:border-accent/60 disabled:opacity-40 min-w-0 '
                 + (touch ? 'min-h-[40px] flex-1 text-sm' : 'min-h-[28px] text-xs')}>
               <ActionIcon action={a} size={touch ? 16 : 14} />
@@ -198,7 +211,7 @@ export default function CardQuickActions({ actions, row, swipe = true, children,
               // at rest, and swallowing the finger there killed the swipe outright
               // (measured T1836). A tap still clicks; a swipe swallows its click.
               onPointerDown={(e) => { if (!(swipe && e.pointerType === 'touch')) e.stopPropagation(); }}
-              onClick={(e) => { e.preventDefault(); e.stopPropagation(); fire(a, e.currentTarget); }}
+              onClick={(e) => press(e, a)}
               className="flex items-center gap-1 h-6 px-1.5 rounded-lg bg-surface/95 border border-line text-2xs text-fg-muted shadow-sm hover:text-accent hover:border-accent/60">
               <ActionIcon action={a} size={12} />
               {a.shown && <span className="max-w-[96px] truncate">{a.shown}</span>}

@@ -28,6 +28,23 @@ export function TimerUnitCfg({ c, ch }) {
   return <F label="Number unit" children={<S v={c.durationUnit ?? 'minutes'} o={v => ch({ durationUnit: v })} opts={UNITS} />} />;
 }
 
+// T2742: what the clock changes on the record one works on (startLinked.js).
+function LinkStart({ tableId, value, onChange }) {
+  const { fields } = useBrMeta(tableId);
+  const selects = fields.filter(f => f.uidt === 'SingleSelect');
+  const field = selects.find(f => String(f.id) === String(value?.fieldId));
+  const options = (field?.options || []).map(o => ({ value: o.title, label: o.title }));
+  return (<>
+    <F label="When the clock starts, change" help="timer.linkStart" children={<Select density="form" className="w-full" value={field ? value.fieldId : ''} disabled={!selects.length}
+      onChange={v => onChange(v ? { fieldId: v, from: '', to: '' } : null)} options={[emptyOption('— nothing —'), ...selects.map(f => ({ value: f.id, label: f.title }))]} />}
+      hint={tableId && !selects.length ? 'Needs a single select field, such as a status, in the linked table.' : 'A field of the record in Working on.'} />
+    {field && (<>
+      <F label="From" children={<S v={value.from} o={v => onChange({ ...value, from: v })} opts={[emptyOption('— empty —'), ...options]} />} />
+      <F label="To" children={<S v={value.to} o={v => onChange({ ...value, to: v })} opts={[emptyOption('— choose —'), ...options]} />} />
+    </>)}
+  </>);
+}
+
 export default function TimerConfig({ c, ch }) {
   const { tableOpts, fields } = useBrMeta(c.tableId);
   const opt = f => ({ value: f.id, label: f.title });
@@ -57,7 +74,7 @@ export default function TimerConfig({ c, ch }) {
               : personOpts.length ? 'Filled with the signed-in person when an entry is added.'
                 : 'Needs a user field, or a link to the People table chosen in Workspace > Roles.'} />
           <F label="Note" children={<S v={c.noteFieldId} o={v => ch({ noteFieldId: v })} opts={noteOpts} />} hint="Typed before Start, saved on the row." />
-          <F label="Working on" children={<S v={c.linkFieldId} o={v => ch({ linkFieldId: v, linkFilter: null })} opts={linkOpts} />} hint="A link field: the user picks the task / project / client the stretch belongs to." />
+          <F label="Working on" children={<S v={c.linkFieldId} o={v => ch({ linkFieldId: v, linkFilter: null, linkStart: null })} opts={linkOpts} />} hint="A link field: the user picks the task / project / client the stretch belongs to." />
           {/* T1376: the picker is a link picker, so it gets the link picker's
               filter -- the same control the chart and the pivot use (T1109),
               conditions compiled against the TARGET table. Without it the list
@@ -69,6 +86,7 @@ export default function TimerConfig({ c, ch }) {
               pointing at table B (same rule as the chart's dimension pickers). */}
           <LinkedDimensionFilter linkTableId={linkTargetOf(linkF)} value={c.linkFilter}
             onChange={f => ch({ linkFilter: f })} label="Filter the choices" helpId="timer.linkFilter" />
+          <LinkStart tableId={linkTargetOf(linkF)} value={c.linkStart} onChange={v => ch({ linkStart: v })} />
           <label className="flex items-start gap-2 text-xs text-fg-2 cursor-pointer">
             <input type="checkbox" checked={c.showToday !== false} onChange={e => ch({ showToday: e.target.checked })} className="mt-0.5" />
             <span><span className="font-medium text-fg">List today's entries under the clock</span><span className="block text-2xs text-fg-faint">Rows whose start time is today, narrowed by the Filters tab; the total sums them.</span></span>

@@ -2097,6 +2097,18 @@
      "format": "EU"
     },
     {
+     "key": "promised",
+     "name": {
+      "en": "Date from the supplier",
+      "pl": "Termin od dostawcy",
+      "de": "Termin vom Lieferanten",
+      "es": "Fecha del proveedor",
+      "it": "Data del fornitore"
+     },
+     "type": "date",
+     "format": "EU"
+    },
+    {
      "key": "expected",
      "name": {
       "en": "Expected",
@@ -2105,8 +2117,10 @@
       "es": "Previsto",
       "it": "Previsto"
      },
-     "type": "date",
-     "format": "EU"
+     "type": "formula",
+     "result": "date",
+     "format": "EU",
+     "formula": "if({status} = {status:to_order}, todate('', 'YYYY-MM-DD'), if(isblank({promised}), {needed_on}, {promised}))"
     },
     {
      "key": "arrived_on",
@@ -7332,7 +7346,21 @@
       ],
       [
        "margin",
-       8
+       8,
+       4,
+       {
+        "visibleWhen": {
+         "logicalOperator": "and",
+         "conditions": [
+          {
+           "field": "{{field:sites__status}}",
+           "operator": "equal",
+           "value": "{{option:sites__status__done}}",
+           "fieldUidt": "SingleSelect"
+          }
+         ]
+        }
+       }
       ],
       {
        "linked": "extras",
@@ -7956,6 +7984,10 @@
        8
       ],
       [
+       "promised",
+       8
+      ],
+      [
        "expected",
        8
       ],
@@ -7969,11 +8001,11 @@
       ],
       [
        "price",
-       8
+       12
       ],
       [
        "value",
-       24
+       12
       ],
       [
        "note",

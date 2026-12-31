@@ -6401,6 +6401,9 @@
          "also": {
           "ticket": {
            "status": "done"
+          },
+          "device": {
+           "state": "works"
           }
          }
         },
@@ -6500,7 +6503,12 @@
         "field": "step",
         "desc": false
        },
-       "h": 18
+       "h": 18,
+       "widths": {
+        "step": 60,
+        "name": 170,
+        "done": 64
+       }
       }
      ]
     },

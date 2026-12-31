@@ -108,6 +108,8 @@ function OpenDemo({ base }) {
     return () => { live = false; off(); clearPreviewData(); };
   }, [demoId, lang, base]);
 
+  // T2742: the pages of a demo share one address, so the offer to undo is taken away by hand.
+  useEffect(() => () => { window.dispatchEvent(new CustomEvent('edablo:toast-dismiss', { detail: { group: 'undo' } })); }, [page]);
   useEffect(() => { window.__demoOpen = { id: demoId, page }; return () => { window.__demoOpen = null; }; }, [demoId, page]);
 
   const me = useMemo(() => person(data && data.me, data && data.label), [data]);

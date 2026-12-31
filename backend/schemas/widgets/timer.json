@@ -121,6 +121,38 @@
           "description": "Narrows the choices of the link picker (conditions on the linked table).",
           "x-pl": "Zawęża wybór w polu linku (warunki na tabeli powiązanej)."
         },
+        "linkStart": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "x-table": "linked",
+          "additionalProperties": false,
+          "description": "When the clock starts, a single select of the linked record goes from one value to another.",
+          "x-pl": "Gdy zegar rusza, pole wyboru powiązanego rekordu przechodzi z jednej wartości na drugą.",
+          "properties": {
+            "fieldId": {
+              "type": "string",
+              "x-ref": "field",
+              "x-role": "the status that moves on",
+              "description": "Single select field of the linked table.",
+              "x-pl": "Pole wyboru w tabeli powiązanej.",
+              "x-fieldKinds": [
+                "select"
+              ]
+            },
+            "from": {
+              "type": "string",
+              "description": "Name of the option it must hold; empty text = the field is empty. Any other value stays.",
+              "x-pl": "Nazwa opcji, którą musi mieć; pusty tekst = pole jest puste. Inna wartość zostaje."
+            },
+            "to": {
+              "type": "string",
+              "description": "Name of the option written.",
+              "x-pl": "Nazwa wpisywanej opcji."
+            }
+          }
+        },
         "filters": {
           "x-use": "filter_tree",
           "description": "Narrows today's list under the clock.",

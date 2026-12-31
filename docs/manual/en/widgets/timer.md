@@ -39,6 +39,7 @@ The Timer records how long you work. **Start** creates a row and **Stop** saves 
 | **Note** | A text field for what you do. You can type it before you press **Start**. | not set |
 | **Working on** | A link to another table, for example the service job or the machine. | not set |
 | **Filter the choices** | Narrows the list of records in **Working on**, for example to open jobs. | none |
+| **When the clock starts, change** | A status of the record in **Working on** moves on when the clock starts, for example a task from "To do" to "In work". Choose the field, then **From** and **To**. Nothing changes when the field holds another value than **From**, or when the person may not change it. | nothing |
 | **List today's entries under the clock** | Shows the work of today below the clock. The hint says: **Rows whose start time is today, narrowed by the Filters tab; the total sums them.** | on |
 
 **Display** > **Number unit** is used only if **Duration** is a plain number field. It says what is saved: **minutes** (default) or **hours (2 decimals)**.

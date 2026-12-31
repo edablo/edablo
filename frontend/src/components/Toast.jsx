@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // components/Toast.jsx
 import { useState, useEffect, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
 
 import { useAuth } from '../context/AuthContext';
@@ -23,13 +23,14 @@ export default function Toast() {
 
   useEffect(() => {
     const handler = e => {
-      const { id, message, type = 'error', action } = e.detail;
+      const { id, message, type = 'error', action, group } = e.detail;
       const tid = id ?? (Date.now() + Math.random());
-      setToasts(prev => [...prev, { id: tid, message, type, action }]);
+      // T2742: one offer to undo at a time. An older one is still a step of Ctrl+Z.
+      setToasts(prev => [...(group ? prev.filter(t => t.group !== group) : prev), { id: tid, message, type, action, group }]);
     };
     const dismiss = e => {
-      const { id } = e.detail;
-      setToasts(prev => prev.filter(t => t.id !== id));
+      const { id, group } = e.detail;
+      setToasts(prev => prev.filter(t => (group ? t.group !== group : t.id !== id)));
     };
     // Text swap in place (progress counters). Deliberately does NOT create the
     // toast when the id is unknown: an update arriving after its pill was
@@ -47,6 +48,10 @@ export default function Toast() {
       window.removeEventListener('edablo:toast-update', update);
     };
   }, []);
+
+  // T2742: the offer belongs to the page where the press was made.
+  const { pathname } = useLocation();
+  useEffect(() => { setToasts(prev => (prev.some(t => t.group === 'undo') ? prev.filter(t => t.group !== 'undo') : prev)); }, [pathname]);
 
   // The time of a toast runs only while it can be seen: a held one (T2591) starts again on release.
   const held = useToastsHeld();

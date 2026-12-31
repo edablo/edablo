@@ -418,13 +418,13 @@ def rows(today):
                     m['person'] = [leads[crew]]
                 cost += q * price
                 if (i, x['kind']) == LATE_GOODS:
-                    m.update(status='ordered', ordered_on=day(-9), expected=day(-1))
+                    m.update(status='ordered', ordered_on=day(-9), promised=day(-1))
                 elif days[0] <= 2:
                     came = min(-1 if days[0] > 0 else 0, days[0] - R.randint(1, 3))
-                    m.update(status='here', ordered_on=day(came - lead_time - 1), expected=day(came), arrived_on=day(came))
+                    m.update(status='here', ordered_on=day(came - lead_time - 1), promised=day(came), arrived_on=day(came))
                 elif days[0] - lead_time <= 4 and (i, x['kind']) != ORDER_TODAY:
                     due = 0 if (i, x['kind']) in GOODS_TODAY else max(1, days[0] - R.randint(1, 2))
-                    m.update(status='ordered', ordered_on=day(min(-1, due - lead_time)), expected=day(due))
+                    m.update(status='ordered', ordered_on=day(min(-1, due - lead_time)), promised=day(due))
                 else:
                     m['status'] = 'to_order'
                 out['materials'].append(m)

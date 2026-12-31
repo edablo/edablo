@@ -3544,6 +3544,11 @@
          "person",
          "me"
         ]
+       ],
+       "on_start": [
+        "status",
+        "todo",
+        "doing"
        ]
       }
      ]
@@ -7055,7 +7060,21 @@
       ],
       [
        "margin",
-       8
+       8,
+       4,
+       {
+        "visibleWhen": {
+         "logicalOperator": "and",
+         "conditions": [
+          {
+           "field": "{{field:projects__status}}",
+           "operator": "equal",
+           "value": "{{option:projects__status__done}}",
+           "fieldUidt": "SingleSelect"
+          }
+         ]
+        }
+       }
       ],
       {
        "linked": "payments",

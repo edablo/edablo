@@ -78,10 +78,25 @@ function SlotCfg({ title, slot, fields, tableId, onChange }) {
       {type && !isOpenAction(a) && (
         <PickerRow label="Field">
           <MiniSelect value={a?.fieldId ? String(a.fieldId) : ''} options={fieldOpts}
-            onChange={(v) => set({ fieldId: v, value: null })} />
+            onChange={(v) => set({ fieldId: v, value: null, offWhen: undefined })} />
         </PickerRow>
       )}
       {valueCtl && <PickerRow label="Value">{valueCtl}</PickerRow>}
+      {type === 'set' && kind === 'select' && (field.options || []).some((o) => o.title !== a.value) && (
+        <div className="pb-1.5">
+          <span className="text-xs text-fg-muted px-0.5">Off when it is already</span>
+          <div className="flex flex-wrap gap-1 pt-1">
+            {(field.options || []).filter((o) => o.title !== a.value).map((o) => {
+              const off = (a.offWhen || []).includes(o.title);
+              return (
+                <button key={o.title} type="button" aria-pressed={off}
+                  onClick={() => { const next = off ? a.offWhen.filter((x) => x !== o.title) : [...(a.offWhen || []), o.title]; set({ offWhen: next.length ? next : undefined }); }}
+                  className={'text-xs px-2 py-1 rounded-lg border ' + (off ? 'border-accent text-accent bg-accent-tint/10' : 'border-line text-fg-muted')}>{o.title}</button>
+              );
+            })}
+          </div>
+        </div>
+      )}
       {type === 'set' && field && (
         <PickerRow label="Also write today into">
           <MiniSelect value={a.todayFieldId ? String(a.todayFieldId) : ''} onChange={(v) => set({ todayFieldId: v || undefined })}

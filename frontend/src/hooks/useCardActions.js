@@ -133,7 +133,7 @@ export default function useCardActions({ config, schemaMap, tableId, pageId = nu
       };
       undoStore.recordAction({ undo, redo, label: action.text || 'Card action', op: 'cell' });
       window.dispatchEvent(new CustomEvent('edablo:toast', { detail: {
-        message: action.text || 'Done', type: 'info',
+        message: action.text || 'Done', type: 'info', group: 'undo',
         action: { label: 'Undo', run: undo, failMessage: 'Could not undo' },
       } }));
       return true;

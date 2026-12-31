@@ -173,6 +173,13 @@ export function useHeightCap({ config = {}, onHeightChange, rootRef, scrollRef, 
     // (naturalHeight) and Kanban (column-body scrollHeight) size from INTRINSIC
     // content, never from a box stretched to fill the cell.
     if (!ready || contentKey === 0) {
+      // T2742: loaded and EMPTY is an answer, not a wait. Fixed used to reserve its whole cap
+      // here too, so an empty list left a gap as tall as a full one.
+      if (ready && !auto && !fullBleed) {
+        const px = Math.min(totalCap, chromePx + 72);
+        cb(Math.max(4, Math.ceil((px + MARGIN[1]) / ROW_PX)), px, true);
+        return;
+      }
       // Fixed: reserve the KNOWN cap height during loading instead of a minimal
       // placeholder, so the cell doesn't start small and visibly GROW as the rows /
       // image stream in (the "sometimes grows immediately on load" reflow). The cap
