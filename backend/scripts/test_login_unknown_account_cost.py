@@ -55,14 +55,18 @@ for _ in range(9):                       # interleaved: machine load hits all al
         times[c].append(time.perf_counter() - t0)
         assert len(checks) == before + 1, "%s: %d bcrypt checks" % (c, len(checks) - before)
 
-med = {c: statistics.median(v) for c, v in times.items()}
+# The FASTEST of nine, not the middle one: other tests run beside this one in CI, and
+# waiting for a processor only ever adds time. What a path costs is its undisturbed run.
+best = {c: min(v) for c, v in times.items()}
+if "--samples" in sys.argv:
+    print({c: (round(statistics.median(v), 3), round(min(v), 3)) for c, v in times.items()})
 for c in CASES:
     ok("%s -> invalid" % c, results[c] == (None, "", False, "invalid"), results[c])
-ok("the real check is not free (the test can see a difference)", med["known@x.test"] > 0.02, med)
+ok("the real check is not free (the test can see a difference)", best["known@x.test"] > 0.02, best)
 for c in CASES[1:]:
-    ratio = med[c] / med["known@x.test"]
+    ratio = best[c] / best["known@x.test"]
     ok("%s takes as long as a wrong password (+-25%%)" % c, 0.75 <= ratio <= 1.25,
-       "%.3f s vs %.3f s" % (med[c], med["known@x.test"]))
+       "%.3f s vs %.3f s" % (best[c], best["known@x.test"]))
 
 
 # ── password reset ───────────────────────────────────────────────────────────
