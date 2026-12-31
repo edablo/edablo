@@ -1022,22 +1022,11 @@
       {
        "id": "open",
        "label": {
-        "en": "Open",
-        "pl": "Zapisy otwarte",
-        "de": "Offen",
-        "es": "Abierto",
-        "it": "Aperto"
-       },
-       "color": "green"
-      },
-      {
-       "id": "full",
-       "label": {
-        "en": "Full",
-        "pl": "Komplet",
-        "de": "Ausgebucht",
-        "es": "Completo",
-        "it": "Al completo"
+        "en": "Announced",
+        "pl": "Ogłoszony",
+        "de": "Ausgeschrieben",
+        "es": "Publicado",
+        "it": "Pubblicato"
        },
        "color": "orange"
       },
@@ -1106,15 +1095,15 @@
     {
      "key": "signed",
      "name": {
-      "en": "Signed up",
-      "pl": "Zapisani",
-      "de": "Angemeldet",
-      "es": "Inscritos",
-      "it": "Iscritti"
+      "en": "Confirmed guests",
+      "pl": "Potwierdzeni goście",
+      "de": "Bestätigte Gäste",
+      "es": "Huéspedes confirmados",
+      "it": "Ospiti confermati"
      },
      "type": "formula",
      "result": "number",
-     "formula": "sum({registrations.taken_one})"
+     "formula": "sum({registrations.sure_one})"
     },
     {
      "key": "free",
@@ -1135,6 +1124,89 @@
       "es": "libres",
       "it": "liberi"
      }
+    },
+    {
+     "key": "left",
+     "name": {
+      "en": "Places left after new sign-ups",
+      "pl": "Miejsca po nowych zgłoszeniach",
+      "de": "Plätze nach neuen Anmeldungen",
+      "es": "Plazas tras nuevas inscripciones",
+      "it": "Posti dopo le nuove iscrizioni"
+     },
+     "type": "formula",
+     "result": "number",
+     "formula": "{places} - sum({registrations.taken_one})"
+    },
+    {
+     "key": "state",
+     "name": {
+      "en": "Where it stands",
+      "pl": "Stan",
+      "de": "Stand",
+      "es": "Situación",
+      "it": "Situazione"
+     },
+     "type": "formula",
+     "result": "text",
+     "formula": "if({status} = {status:planned}, {:planned}, if({status} = {status:running}, {:running}, if({status} = {status:finished}, {:finished}, if({free} <= 0, {:full}, {:open}))))",
+     "options": [
+      {
+       "id": "planned",
+       "label": {
+        "en": "Planned",
+        "pl": "Planowany",
+        "de": "Geplant",
+        "es": "Planeado",
+        "it": "Pianificato"
+       },
+       "color": "gray"
+      },
+      {
+       "id": "open",
+       "label": {
+        "en": "Open",
+        "pl": "Zapisy otwarte",
+        "de": "Offen",
+        "es": "Abierto",
+        "it": "Aperto"
+       },
+       "color": "green"
+      },
+      {
+       "id": "full",
+       "label": {
+        "en": "Full",
+        "pl": "Komplet",
+        "de": "Ausgebucht",
+        "es": "Completo",
+        "it": "Al completo"
+       },
+       "color": "orange"
+      },
+      {
+       "id": "running",
+       "label": {
+        "en": "Running",
+        "pl": "Trwa",
+        "de": "Läuft",
+        "es": "En curso",
+        "it": "In corso"
+       },
+       "color": "blue"
+      },
+      {
+       "id": "finished",
+       "label": {
+        "en": "Finished",
+        "pl": "Zakończony",
+        "de": "Beendet",
+        "es": "Terminado",
+        "it": "Concluso"
+       },
+       "color": "purple"
+      }
+     ]
     },
     {
      "key": "waiting",
@@ -1820,6 +1892,20 @@
      "money": true
     },
     {
+     "key": "to_plan",
+     "name": {
+      "en": "Not planned yet",
+      "pl": "Jeszcze bez terminu",
+      "de": "Noch nicht geplant",
+      "es": "Aún sin fecha",
+      "it": "Non ancora previsto"
+     },
+     "type": "formula",
+     "result": "number",
+     "money": true,
+     "formula": "if({status} = {status:confirmed}, {price} - sum({payments.planned}), 0)"
+    },
+    {
      "key": "start",
      "name": {
       "en": "Start",
@@ -1965,7 +2051,7 @@
      },
      "type": "formula",
      "result": "text",
-     "formula": "if(min({retreat.free}) < 0, {:yes}, {:no})",
+     "formula": "if(min({retreat.left}) < 0, {:yes}, {:no})",
      "options": [
       {
        "id": "yes",
@@ -2402,6 +2488,20 @@
      "result": "number",
      "formula": "if({status} = {status:received}, if({kind} = {kind:refund}, 0 - {amount}, {amount}), 0)",
      "money": true
+    },
+    {
+     "key": "planned",
+     "name": {
+      "en": "Planned as",
+      "pl": "Plan",
+      "de": "Geplant als",
+      "es": "Previsto como",
+      "it": "Previsto come"
+     },
+     "type": "formula",
+     "result": "number",
+     "money": true,
+     "formula": "if({kind} = {kind:refund}, 0 - {amount}, {amount})"
     }
    ]
   },
@@ -3971,7 +4071,7 @@
           "place",
           "start",
           "end",
-          "status",
+          "state",
           "free"
          ],
          "photo": "photo",
@@ -4087,7 +4187,7 @@
           "place",
           "start",
           "end",
-          "status",
+          "state",
           "places",
           "signed",
           "free",
@@ -4559,7 +4659,10 @@
            "icon": "Check",
            "set": {
             "status": "confirmed"
-           }
+           },
+           "off": [
+            "confirmed"
+           ]
           }
          ]
         },
@@ -5688,7 +5791,11 @@
            "icon": "Car",
            "set": {
             "status": "on_the_way"
-           }
+           },
+           "off": [
+            "on_the_way",
+            "done"
+           ]
           },
           {
            "label": {
@@ -5701,7 +5808,10 @@
            "icon": "Check",
            "set": {
             "status": "done"
-           }
+           },
+           "off": [
+            "done"
+           ]
           }
          ],
          "tabs": [
@@ -5907,7 +6017,10 @@
            "icon": "Check",
            "set": {
             "status": "done"
-           }
+           },
+           "off": [
+            "done"
+           ]
           }
          ],
          "tabs": [
@@ -6591,7 +6704,7 @@
          "cols": [
           "name",
           "start",
-          "status",
+          "state",
           "signed",
           "filled",
           "returning",
@@ -6662,7 +6775,7 @@
    },
    "header": [
     "name",
-    "status",
+    "state",
     "start",
     "end"
    ],
@@ -6743,7 +6856,11 @@
       ],
       [
        "theme",
-       12
+       6
+      ],
+      [
+       "status",
+       6
       ],
       [
        "start",
@@ -7226,6 +7343,75 @@
          "color": "green",
          "set": {
           "status": "confirmed"
+         },
+         "visibleWhen": {
+          "logicalOperator": "and",
+          "conditions": [
+           {
+            "field": "{{field:registrations__status}}",
+            "operator": "not_equal",
+            "value": "{{option:registrations__status__confirmed}}"
+           }
+          ]
+         }
+        },
+        {
+         "label": {
+          "en": "Expect the deposit",
+          "pl": "Wpisz zadatek",
+          "de": "Anzahlung eintragen",
+          "es": "Anotar la señal",
+          "it": "Registra l’acconto"
+         },
+         "icon": "Receipt",
+         "color": "green",
+         "form": "payments.deposit",
+         "visibleWhen": {
+          "logicalOperator": "and",
+          "conditions": [
+           {
+            "field": "{{field:registrations__status}}",
+            "operator": "equal",
+            "value": "{{option:registrations__status__confirmed}}"
+           },
+           {
+            "field": "{{field:registrations__payments}}",
+            "operator": "empty",
+            "value": ""
+           }
+          ]
+         }
+        },
+        {
+         "label": {
+          "en": "Expect the balance",
+          "pl": "Wpisz dopłatę",
+          "de": "Restzahlung eintragen",
+          "es": "Anotar el resto",
+          "it": "Registra il saldo"
+         },
+         "icon": "Receipt",
+         "color": "blue",
+         "form": "payments.balance",
+         "visibleWhen": {
+          "logicalOperator": "and",
+          "conditions": [
+           {
+            "field": "{{field:registrations__status}}",
+            "operator": "equal",
+            "value": "{{option:registrations__status__confirmed}}"
+           },
+           {
+            "field": "{{field:registrations__payments}}",
+            "operator": "not_empty",
+            "value": ""
+           },
+           {
+            "field": "{{field:registrations__to_plan}}",
+            "operator": "higher_than",
+            "value": 0
+           }
+          ]
          }
         },
         {
@@ -7240,6 +7426,16 @@
          "color": "amber",
          "set": {
           "status": "waiting"
+         },
+         "visibleWhen": {
+          "logicalOperator": "and",
+          "conditions": [
+           {
+            "field": "{{field:registrations__status}}",
+            "operator": "not_equal",
+            "value": "{{option:registrations__status__waiting}}"
+           }
+          ]
          }
         },
         {
@@ -7273,6 +7469,16 @@
           "de": "Diese Anmeldung stornieren?",
           "es": "¿Cancelar esta inscripción?",
           "it": "Annullare questa iscrizione?"
+         },
+         "visibleWhen": {
+          "logicalOperator": "and",
+          "conditions": [
+           {
+            "field": "{{field:registrations__status}}",
+            "operator": "not_equal",
+            "value": "{{option:registrations__status__cancelled}}"
+           }
+          ]
          }
         }
        ]
@@ -7643,6 +7849,16 @@
          "color": "blue",
          "set": {
           "status": "on_the_way"
+         },
+         "visibleWhen": {
+          "logicalOperator": "and",
+          "conditions": [
+           {
+            "field": "{{field:pickups__status}}",
+            "operator": "equal",
+            "value": "{{option:pickups__status__planned}}"
+           }
+          ]
          }
         },
         {
@@ -7657,6 +7873,40 @@
          "color": "green",
          "set": {
           "status": "done"
+         },
+         "visibleWhen": {
+          "logicalOperator": "and",
+          "conditions": [
+           {
+            "field": "{{field:pickups__status}}",
+            "operator": "not_equal",
+            "value": "{{option:pickups__status__done}}"
+           }
+          ]
+         }
+        },
+        {
+         "label": {
+          "en": "Open again",
+          "pl": "Otwórz ponownie",
+          "de": "Wieder öffnen",
+          "es": "Reabrir",
+          "it": "Riapri"
+         },
+         "icon": "RotateCcw",
+         "color": "gray",
+         "set": {
+          "status": "planned"
+         },
+         "visibleWhen": {
+          "logicalOperator": "and",
+          "conditions": [
+           {
+            "field": "{{field:pickups__status}}",
+            "operator": "equal",
+            "value": "{{option:pickups__status__done}}"
+           }
+          ]
          }
         }
        ]
@@ -8453,6 +8703,175 @@
       [
        "way",
        12
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "deposit",
+   "table": "payments",
+   "name": {
+    "en": "Expect the deposit",
+    "pl": "Wpisz zadatek",
+    "de": "Anzahlung eintragen",
+    "es": "Anotar la señal",
+    "it": "Registra l’acconto"
+   },
+   "required": [
+    "name",
+    "registration",
+    "amount",
+    "due"
+   ],
+   "sections": [
+    {
+     "title": {
+      "en": "Payment",
+      "pl": "Płatność",
+      "de": "Zahlung",
+      "es": "Pago",
+      "it": "Pagamento"
+     },
+     "icon": "Receipt",
+     "body": [
+      [
+       "name",
+       24,
+       4,
+       {
+        "defaultMode": "dynamic",
+        "dynamicSource": "parentField",
+        "parentFieldId": "{{field:registrations__name}}"
+       }
+      ],
+      [
+       "registration",
+       24,
+       4,
+       {
+        "defaultMode": "dynamic",
+        "dynamicSource": "parentRecord"
+       }
+      ],
+      [
+       "kind",
+       12,
+       4,
+       {
+        "defaultMode": "static",
+        "defaultValue": "{{option:payments__kind__deposit}}"
+       }
+      ],
+      [
+       "amount",
+       12,
+       4,
+       {
+        "defaultMode": "dynamic",
+        "dynamicSource": "parentField",
+        "parentFieldId": "{{field:registrations__deposit}}"
+       }
+      ],
+      [
+       "due",
+       12
+      ],
+      [
+       "status",
+       12,
+       4,
+       {
+        "defaultMode": "static",
+        "defaultValue": "{{option:payments__status__expected}}"
+       }
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "balance",
+   "table": "payments",
+   "name": {
+    "en": "Expect the balance",
+    "pl": "Wpisz dopłatę",
+    "de": "Restzahlung eintragen",
+    "es": "Anotar el resto",
+    "it": "Registra il saldo"
+   },
+   "required": [
+    "name",
+    "registration",
+    "amount"
+   ],
+   "sections": [
+    {
+     "title": {
+      "en": "Payment",
+      "pl": "Płatność",
+      "de": "Zahlung",
+      "es": "Pago",
+      "it": "Pagamento"
+     },
+     "icon": "Receipt",
+     "body": [
+      [
+       "name",
+       24,
+       4,
+       {
+        "defaultMode": "dynamic",
+        "dynamicSource": "parentField",
+        "parentFieldId": "{{field:registrations__name}}"
+       }
+      ],
+      [
+       "registration",
+       24,
+       4,
+       {
+        "defaultMode": "dynamic",
+        "dynamicSource": "parentRecord"
+       }
+      ],
+      [
+       "kind",
+       12,
+       4,
+       {
+        "defaultMode": "static",
+        "defaultValue": "{{option:payments__kind__rest}}"
+       }
+      ],
+      [
+       "amount",
+       12,
+       4,
+       {
+        "defaultMode": "dynamic",
+        "dynamicSource": "parentField",
+        "parentFieldId": "{{field:registrations__to_plan}}"
+       }
+      ],
+      [
+       "due",
+       12,
+       4,
+       {
+        "defaultMode": "dynamic",
+        "dynamicSource": "parentField",
+        "parentFieldId": "{{field:registrations__start}}"
+       }
+      ],
+      [
+       "status",
+       12,
+       4,
+       {
+        "defaultMode": "static",
+        "defaultValue": "{{option:payments__status__expected}}"
+       }
       ]
      ]
     }

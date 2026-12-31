@@ -74,7 +74,7 @@ def check(today):
 
     ret, regs, team = r['retreats'], r['registrations'], r['team']
     span = [(off(x['start']), off(x['end'])) for x in ret]
-    need([x['status'] for x in ret] == ['finished'] * 3 + ['running', 'open', 'full', 'open', 'planned'], 'eight retreats, one runs', today)
+    need([x['status'] for x in ret] == ['finished'] * 3 + ['running', 'open', 'open', 'open', 'planned'], 'eight retreats, one runs', today)
     need([a <= 0 <= b for a, b in span] == [i == 3 for i in range(8)], 'the status fits the day', today, span)
     need(max(b for _a, b in span) - min(a for a, _b in span) <= 372, 'within twelve months', today, span)
     need({x['place'][0] for x in ret} == set(range(6)), 'every place is used', today)
@@ -91,8 +91,9 @@ def check(today):
 
     # people
     taken = Counter(x['retreat'][0] for x in regs if x['status'] in ('confirmed', 'new'))
-    free = [x['places'] - taken[i] for i, x in enumerate(ret)]
-    need(all(f >= 0 for f in free) and free[4] == 1 and free[5] == 0 and free[6] >= 10, 'free places tell the story', today, free)
+    sure = Counter(x['retreat'][0] for x in regs if x['status'] == 'confirmed')
+    free = [x['places'] - sure[i] for i, x in enumerate(ret)]
+    need(all(x['places'] >= taken[i] for i, x in enumerate(ret)) and taken[4] - sure[4] == 1 and free[4] == 1 and free[5] == 0 and free[6] >= 10, 'free places tell the story', today, free)
     need(all(beds[x['place'][0]] >= x['places'] for x in ret), 'beds for every place sold', today)
     need({x['retreat'][0] for x in regs if x['status'] == 'waiting'} == {5}, 'only the full one has a waiting list', today)
     need(100 <= len(r['participants']) <= 125, 'about 110 participants', today, len(r['participants']))
@@ -216,12 +217,15 @@ def counted(tpl, today):
         paid[p['registration'][0]] += (p['status'] == 'received') * p['amount'] * (-1 if p['kind'] == 'refund' else 1)
     for i, x in enumerate(ret):
         sure = people(i, 'confirmed')
-        need(x['signed'] == len(people(i, 'confirmed', 'new')) and x['free'] == raw['retreats'][i]['places'] - x['signed'], 'counted: signed up and free', today, i)
+        need(x['signed'] == len(sure) and x['free'] == raw['retreats'][i]['places'] - len(sure), 'counted: confirmed and free', today, i)
+        need(x['left'] == raw['retreats'][i]['places'] - len(people(i, 'confirmed', 'new')), 'counted: a new sign-up holds its place', today, i)
         need(x['waiting'] == len(people(i, 'waiting')) and x['eaters'] == len(sure), 'counted: waiting and at the table', today, i)
         need([x[d] for d in ('vegetarian', 'vegan', 'ask')] == [sum(regs[n]['diet'] == d for n in sure) for d in ('vegetarian', 'vegan', 'ask')], 'counted: food', today, i)
         need(x['paid'] == sum(paid[n] for n in range(len(regs)) if regs[n]['retreat'] == [i]), 'counted: paid', today, i)
         need(x['open'] == sum(regs[n]['price'] - paid[n] for n in sure), 'counted: still open', today, i)
         need(x['cost'] == sum(c['amount'] for c in raw['costs'] if c['retreat'] == [i]) and x['result'] == x['paid'] - x['cost'], 'counted: costs and result', today, i)
+    need([x['state'] for x in ret] == ['Finished'] * 3 + ['Running', 'Open', 'Full', 'Open', 'Planned'], 'counted: a retreat without a free place is full', today)
+    need(all(x['to_plan'] == 0 for x in got['registrations']), 'counted: every confirmed guest has a payment plan', today)
     seen, again = set(), Counter()
     for i in sorted(range(8), key=lambda i: off(raw['retreats'][i]['start'])):
         for n in people(i, 'confirmed'):

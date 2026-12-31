@@ -131,13 +131,13 @@ RETREATS = [            # key, name, theme, nights, places, confirmed people, st
     ('walk', T('Walk and Write', 'Wędruj i pisz', 'Gehen und Schreiben', 'Caminar y escribir', 'Camminare e scrivere'), 'walking', 4, 20, 19, 'finished'),
     ('begin', T('Yoga for Beginners', 'Joga od początku', 'Yoga von Anfang an', 'Yoga desde el principio', 'Yoga dall’inizio'), 'yoga', 5, 20, 20, 'finished'),
     ('slow', T('The Slow Week', 'Powolny tydzień', 'Die langsame Woche', 'La semana lenta', 'La settimana lenta'), 'yoga', 7, 18, 17, 'running'),
-    ('sound', T('Silence and Sound', 'Cisza i dźwięk', 'Stille und Klang', 'Silencio y sonido', 'Silenzio e suono'), 'meditation', 5, 20, 17, 'open'),
-    ('phone', T('Phone-Free Weekend', 'Weekend bez telefonu', 'Wochenende ohne Handy', 'Fin de semana sin móvil', 'Weekend senza telefono'), 'silence', 2, 12, 12, 'full'),
+    ('sound', T('Silence and Sound', 'Cisza i dźwięk', 'Stille und Klang', 'Silencio y sonido', 'Silenzio e suono'), 'meditation', 5, 20, 19, 'open'),
+    ('phone', T('Phone-Free Weekend', 'Weekend bez telefonu', 'Wochenende ohne Handy', 'Fin de semana sin móvil', 'Weekend senza telefono'), 'silence', 2, 12, 12, 'open'),
     ('breath', T('Move and Breathe', 'Oddech i ruch', 'Atem und Bewegung', 'Respiración y movimiento', 'Respiro e movimento'), 'yoga', 5, 18, 3, 'open'),
     ('table', T('Cook Together', 'Gotujmy razem', 'Gemeinsam kochen', 'Cocinar juntos', 'Cucinare insieme'), 'creative', 4, 16, 0, 'planned'),
 ]
 R = {r[0]: i for i, r in enumerate(RETREATS)}
-NEW = {'sound': 2, 'breath': 2}         # signed up, not confirmed yet: "sound" has one place left
+NEW = {'sound': 1, 'breath': 2}         # signed up, not confirmed yet: "sound" has one place left, for the new one
 CANCELLED = {'clay': 1, 'walk': 1, 'begin': 2, 'slow': 1, 'sound': 1, 'phone': 1}
 WAITING = {'phone': 3}
 # somebody who was at these retreats before: (first retreat, number, later retreat, number)
