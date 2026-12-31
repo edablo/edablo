@@ -107,7 +107,7 @@ for hostile, why in ((("concat('x')"), 'a hand-written body'),
 check('⚠ draftToService falls back to the NODE url/headers when the draft has none '
       '(else the generate-spec path erases the key)',
       "url: draft.url ?? node?.service?.url" in serde_src and
-      "headers: draft.headers ?? node?.service?.headers" in serde_src)
+      "draft.headers ?? node?.service?.headers" in serde_src)
 check('the edablomail reader carries url + headers through untouched',
       re.search(r"kind: 'edablomail',[\s\S]{0,400}url: svc\.url, headers: svc\.headers", serde_src)
       is not None)

@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # backend/mail_texts.py -- T2559: the words of the invitation and password-reset mails
-# in the five interface languages. Words only; backend/mailer.py builds and sends.
+# (and the line under an automation's mail, T2740) in the five interface languages.
+# Words only; backend/mailer.py builds and sends.
 #
 # The server does not store anybody's interface language (the browser does), so it
 # comes with the request: the inviter's panel for an invitation, the page that asked
@@ -22,6 +23,7 @@ def mail_lang(value) -> str:
 # sentence(s) chosen above it. "_ws" keys are used when the company has a name.
 TEXTS = {
     "en": {
+        "automation_footer": "Sent by {ws}",
         "wait_subject": "Sign-in to your edablo account is paused",
         "wait_lead": "Someone entered your correct password, but then too many wrong codes. The code step is paused for a while.",
         "wait_what": "If this was not you, set a new password with \"Forgot password\" on the sign-in page.",
@@ -49,6 +51,7 @@ TEXTS = {
         "reset_foot_text": "The link is valid for 72 hours and can be used once. If you did not request it, you can ignore this e-mail.",
     },
     "pl": {
+        "automation_footer": "Nadawca: {ws}",
         "wait_subject": "Logowanie na Twoje konto edablo jest wstrzymane",
         "wait_lead": "Ktoś podał Twoje prawidłowe hasło, a potem zbyt wiele błędnych kodów. Krok z kodem jest na pewien czas wstrzymany.",
         "wait_what": "Jeśli to nie Ty, ustaw nowe hasło przez „Forgot password” na stronie logowania.",
@@ -76,6 +79,7 @@ TEXTS = {
         "reset_foot_text": "Link jest ważny 72 godziny i działa tylko raz. Jeśli to nie Twoja prośba, możesz zignorować tę wiadomość.",
     },
     "de": {
+        "automation_footer": "Gesendet von {ws}",
         "wait_subject": "Die Anmeldung bei Ihrem edablo-Konto ist angehalten",
         "wait_lead": "Jemand hat Ihr richtiges Passwort eingegeben, danach aber zu viele falsche Codes. Der Code-Schritt ist für eine Weile angehalten.",
         "wait_what": "Falls Sie das nicht waren, legen Sie über „Forgot password“ auf der Anmeldeseite ein neues Passwort fest.",
@@ -103,6 +107,7 @@ TEXTS = {
         "reset_foot_text": "Der Link ist 72 Stunden gültig und kann nur einmal verwendet werden. Falls Sie das nicht angefordert haben, können Sie diese E-Mail ignorieren.",
     },
     "es": {
+        "automation_footer": "Enviado por {ws}",
         "wait_subject": "El inicio de sesión en tu cuenta de edablo está en pausa",
         "wait_lead": "Alguien ha introducido tu contraseña correcta, pero después demasiados códigos erróneos. El paso del código está en pausa durante un tiempo.",
         "wait_what": "Si no has sido tú, pon una contraseña nueva con «Forgot password» en la página de inicio de sesión.",
@@ -130,6 +135,7 @@ TEXTS = {
         "reset_foot_text": "El enlace es válido durante 72 horas y solo se puede usar una vez. Si no lo has solicitado, puedes ignorar este correo.",
     },
     "it": {
+        "automation_footer": "Inviato da {ws}",
         "wait_subject": "L'accesso al tuo account edablo è in pausa",
         "wait_lead": "Qualcuno ha inserito la tua password corretta, ma poi troppi codici sbagliati. Il passaggio del codice è in pausa per un po'.",
         "wait_what": "Se non sei stato tu, imposta una nuova password con «Forgot password» nella pagina di accesso.",
