@@ -256,6 +256,17 @@ if __name__ == '__main__':
             files |= u
             for k, v in f.items():
                 seen[k] = min(v, seen.get(k, v))
+    # T2738: a finished visit is the end of the fault: ticket done, device works
+    def buttons(node):
+        if isinstance(node, dict):
+            if isinstance(node.get('label'), dict) and node['label'].get('en') == 'Finished' and 'set' in node:
+                yield node
+            node = list(node.values())
+        for x in node if isinstance(node, list) else []:
+            yield from buttons(x)
+    done = [b.get('also') for b in buttons(next(t for i, t, _e in at.load_all() if i == 'service'))]
+    if not done or any(b != {'ticket': {'status': 'done'}, 'device': {'state': 'works'}} for b in done):
+        bad['Finished closes the ticket and sets the device to Works'], seen['Finished closes the ticket and sets the device to Works'] = 1, done
     gone = sorted(n for n in files if not template_files.path('service', n))
     if gone:
         bad['every file is there'], seen['every file is there'] = len(gone), gone

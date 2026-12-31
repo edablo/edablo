@@ -63,7 +63,7 @@ function formatDate(d, format) {
 const _list = (v) => (Array.isArray(v) ? v : [v]);
 const _best = (v, better) => _list(v).filter((x) => x != null).reduce((a, b) => (a == null || better(b, a) ? b : a), null);
 const CALLS = {
-  not: ([a]) => !toBool(a), isblank: ([a]) => _blank(a), abs: ([a]) => Math.abs(toNum(a)), totext: ([a]) => toText(a),
+  not: ([a]) => !toBool(a), isblank: ([a]) => _blank(a), abs: ([a]) => Math.abs(toNum(a)), totext: ([a]) => toText(a), lower: ([a]) => toText(a).toLowerCase(),
   concat: (a) => a.map(toText).join(''), greatest: (a) => Math.max(...a.map(toNum)), least: (a) => Math.min(...a.map(toNum)),
   round: ([a, n]) => roundHalfUp(toNum(a), n === undefined ? 0 : toNum(n)),
   sum: ([a]) => _list(a).reduce((s, x) => s + toNum(x), 0), count: ([a]) => (Array.isArray(a) ? a.length : _blank(a) ? 0 : 1),
@@ -159,6 +159,7 @@ export function recompute(tables, steps, today, onError = () => {}, changed = nu
       try {
         if (step.kind === 'count') v = _list(row[step.through] ?? []).length;
         else if (step.kind === 'autonumber') v = row[step.title] ?? (last += 1);
+        else if (step.flat) v = _list(row[step.through] ?? []).flatMap((x) => (rowsOf(step.to).get(Number(x.id)) || {})[step.target] || []);   // a lookup of a lookup is one list
         else if (step.kind === 'lookup') v = _list(row[step.through] ?? []).map((x) => { const y = (rowsOf(step.to).get(Number(x.id)) || {})[step.target] ?? null; return { id: x.id, value: option.has(y) ? { value: y, color: option.get(y) } : y }; });
         else v = shown(step, run(step.tree, { row, today: now, linked }));
       } catch (e) { onError(step, row, e); continue; }

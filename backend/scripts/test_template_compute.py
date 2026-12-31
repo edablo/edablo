@@ -183,6 +183,20 @@ ok('earned per bike', val(bikes, 'Earned') == [60.0, 37.5, 0.0], val(bikes, 'Ear
 ok('count per bike', val(bikes, 'Rides') == [2, 1, 0], val(bikes, 'Rides'))
 ok('last day out, empty when never', val(bikes, 'Last out') == ['2026-07-14', '2026-07-15', None], val(bikes, 'Last out'))
 ok('text result is the option label', val(bikes, 'Use') == ["Rider's pick", "Rider's pick", 'Never'], val(bikes, 'Use'))
+# T2738: a lookup of a lookup is one flat list, with the ids of the far table (measured on Baserow)
+_far = {'people': {'mail': {'key': 'mail', 'type': 'email', '_table': 'people'}, 'login': {'key': 'login', 'type': 'formula', 'result': 'text', 'formula': 'lower({mail})', '_table': 'people'}},
+        'visits': {'who': {'key': 'who', 'type': 'link_row', 'to': 'people', '_table': 'visits'}, 'of': {'key': 'of', 'type': 'link_row', 'to': 'guests', '_table': 'visits'},
+                   'login': {'key': 'login', 'type': 'lookup', 'through': 'who', 'target': 'login', '_table': 'visits'}},
+        'guests': {'visits': {'key': 'visits', 'type': 'link_row', 'to': 'visits', 'reverse_of': 'of', '_table': 'guests'},
+                   'seen_by': {'key': 'seen_by', 'type': 'lookup', 'through': 'visits', 'target': 'login', '_table': 'guests'}}}
+from backend import template_compute as tc  # noqa: E402
+_got = tc.evaluate(_far, {'people': [{'mail': 'Anna@X.example'}, {'mail': 'b@x.example'}], 'visits': [{'who': [0, 1], 'of': [0]}, {'who': [1], 'of': [1]}],
+                          'guests': [{}, {}, {}]}, datetime.date(2026, 12, 31), str)
+ok('a lookup of a lookup: every person of every visit, in small letters',
+   [g['seen_by'] for g in _got['guests']] == [[(0, 'anna@x.example'), (1, 'b@x.example')], [(1, 'b@x.example')], []], _got['guests'])
+ok('a lookup of a lookup is accepted', not tc.check_field('guests', _far['guests']['seen_by'], _far))
+ok('...but not one that ends at a link', tc.check_field('guests', _far['guests']['seen_by'], {**_far, 'visits': {**_far['visits'], 'login': {**_far['visits']['login'], 'target': 'boss'}},
+                                                         'people': {**_far['people'], 'boss': {'type': 'link_row', 'to': 'people', '_table': 'people'}}}))
 ok('lookup is a list of {id, value}', [[x['value'] for x in v] for v in val(rentals, 'Price')] == [[20], [20], [12.5]], val(rentals, 'Price'))
 ok('the reverse link lists its rows', [len(v or []) for v in val(bikes, 'Rentals')] == [2, 1, 0], val(bikes, 'Rentals'))
 kinds = {f['title']: f['uidt'] for f in bikes['fields']}

@@ -129,6 +129,11 @@ ok('assistant: a patient is a name', f('patients', 'phone') in hidden('assistant
 rules = load_rules(TENANT)
 ok('practitioner: only the own patients', json.dumps(rules[T['patients']][slot['practitioner']]).count('{{currentUser}}') == 1
    and f('patients', 'practitioner') in json.dumps(rules[T['patients']][slot['practitioner']]))
+mine_ = rules[T['patients']][slot['practitioner']]['conditions']
+ok('...the ones they treat OR have a visit with (T2738)', len(mine_) == 1 and mine_[0]['type'] == 'group' and mine_[0]['logicalOperator'] == 'or'
+   and [(c['field'], c['operator'], c['value']) for c in mine_[0]['conditions']] == [
+       (f('patients', 'practitioner'), 'link_row_has', '{{currentUser}}'), (f('patients', 'seen_by'), 'equal', '{{currentUser.email}}')], mine_)
+ok('assistant: not who a patient has visits with', f('patients', 'seen_by') in hidden('assistant', 'patients'))
 ok('nobody else has a rule on patients', set(rules[T['patients']]) == {slot['practitioner']})
 ok('reception: approved absences only', 'Approved' in json.dumps(rules[T['absences']][slot['reception']]))
 menu = json.load(open(os.path.join(sidebar_config_dir(TENANT, NS_DRAFT), 'full_config.json')))
@@ -192,6 +197,7 @@ ok('a page with a closed table is refused', 'closed to the role' in broken(lambd
 ok('an unknown page is refused', '"nope" does not exist' in broken(lambda r: r['pages'].append('nope')))
 ok('an unknown field is refused', 'field "nope" does not exist' in broken(lambda r: r['tables'].update(patients={'hide': ['nope']})))
 ok('an unknown right is refused', 'access is' in broken(lambda r: r['tables'].update(patients={'delete': True})))
+ok('an unknown field inside "any" is refused', 'field "nope" does not exist' in broken(lambda r: r['tables'].update(patients={'rows': [{'any': [['nope', 'me']]}]})))
 ok('a rule that cannot be written is refused', 'roles:' in broken(lambda r: r['tables'].update(appointments={'rows': [['status', 'equal', 'nope']]})))
 
 shutil.rmtree(_TMP, ignore_errors=True)

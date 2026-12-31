@@ -36,7 +36,7 @@ FUNCS = {
     'sum': (1, 1), 'count': (1, 1), 'max': (1, 1), 'min': (1, 1),
     'greatest': (2, 2), 'least': (2, 2), 'round': (2, 2), 'abs': (1, 1),
     'date_diff': (3, 3), 'today': (0, 0), 'todate': (2, 2), 'concat': (1, None),
-    'totext': (1, 1), 'datetime_format': (2, 2),
+    'totext': (1, 1), 'lower': (1, 1), 'datetime_format': (2, 2),
 }
 _REF = re.compile(r'\{(?:([a-z][a-z0-9_]*)(?:([.:])([a-z][a-z0-9_]*))?|:([a-z][a-z0-9_]*))\}')
 # A quoted text in a formula is a unit, a date format or a calendar date. Words are
@@ -95,6 +95,12 @@ def _walk(node):
                 yield from _walk(c)
 
 
+def _behind(spec, index):
+    """The field a lookup shows, or None."""
+    link = (index.get(spec.get('_table')) or {}).get(spec.get('through')) or {}
+    return (index.get(link.get('to')) or {}).get(spec.get('target'))
+
+
 def check_field(tk, spec, index):
     """Problems of one computed field against the template's own tables; [] = fine."""
     kind, cols = spec.get('type'), index.get(tk) or {}
@@ -106,8 +112,12 @@ def check_field(tk, spec, index):
             target = (index.get(link.get('to')) or {}).get(spec.get('target'))
             if not target:
                 return [f'"{spec.get("target")}" is not a field of "{link.get("to")}"']
-            if target.get('type') in ('link_row', 'lookup', 'file'):
-                return ['a lookup of a link, a file or another lookup is not supported: link the row directly']
+            if target.get('type') in ('link_row', 'file'):
+                return ['a lookup of a link or a file is not supported: link the row directly']
+            if target.get('type') == 'lookup':      # T2738: one step further, the database makes one flat list
+                far = _behind(target, index)
+                if not far or far.get('type') in ('link_row', 'lookup', 'file'):
+                    return ['a lookup of a lookup must end at a plain field']
         return []
     if kind != 'formula':
         return []
@@ -312,8 +322,12 @@ def evaluate(index, rows, today, label_of):
             if spec['type'] in ('count', 'lookup'):
                 ids = raw(tk, i, spec['through']) or []
                 to = index[tk][spec['through']]['to']
-                cell[fk] = (len(ids) if spec['type'] == 'count'
-                            else [(j, raw(to, j, spec['target'])) for j in ids])
+                if spec['type'] == 'count':
+                    cell[fk] = len(ids)
+                elif index[to][spec['target']].get('type') == 'lookup':
+                    cell[fk] = [pair for j in ids for pair in raw(to, j, spec['target'])]
+                else:
+                    cell[fk] = [(j, raw(to, j, spec['target'])) for j in ids]
                 continue
 
             def linked(link, target, i=i):
@@ -353,6 +367,8 @@ def steps(index, id_of, title_of, label_of):
         if spec['type'] == 'lookup':
             to = index[tk][spec['through']]['to']
             step.update(to=id_of(to), target=title_of(to, spec['target']))
+            if index[to][spec['target']].get('type') == 'lookup':
+                step['flat'] = True
         if spec['type'] == 'formula':
             parsed = fe._Parser(fe._tokenize(compile_formula(tk, spec, index, lambda _t, f: f, label_of))).parse()
             step.update(tree=tree(tk, parsed), result=spec['result'], digits=places(spec), time=bool(spec.get('time')))

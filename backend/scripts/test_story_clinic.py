@@ -146,6 +146,14 @@ if __name__ == '__main__':
              Counter(x['state'] for x in got['supplies']))
         need(all(40 <= x['chair_use'] <= 100 for x in got['months']), 'chair use', START, [x['chair_use'] for x in got['months']])
         need(max(x['missed_count'] for x in got['patients']) == 2, 'missed visits on the card', START)
+        # T2738: who treats patients sees everybody they have a visit with, and not the others
+        for n, p in enumerate(raw['practitioners']):
+            mine = {i for i, x in enumerate(raw['patients']) if x['practitioner'] == [n]}
+            login, visits = got['practitioners'][n]['login'], {a['patient'][0] for a in raw['appointments'] if a['practitioner'] == [n]}
+            by_visit = {i for i, x in enumerate(got['patients']) if login in [v for _j, v in x['seen_by']]}
+            need(by_visit == visits, 'seen_by names exactly the people of the visits', START, p['name'])
+            if p['role'] in ('dentist', 'hygienist'):
+                need(visits and visits <= (mine | by_visit) and len(mine | by_visit) < len(raw['patients']), 'a practitioner sees the patients of the visits, not all', START, p['name'])
 
     for what, n in problems.most_common():
         print(f'FAIL {what} ({n}x), first {first[what]}')

@@ -5,7 +5,8 @@
 #   access  "read" | "edit" (all fields, and new records)
 #           | {"edit": [fields] | true, "add": true, "hide": [fields], "rows": [[field, operator, value], ...]}
 #   A table that is not named is closed to the role. "rows" are conditions of template_pages.py;
-#   [link to the people table, "me"] = the rows of the person who is signed in.
+#   [link to the people table, "me"] = the rows of the person who is signed in;
+#   [lookup of their addresses, "me"] = the same through more than one link; {"any": [...]} = one of them.
 #
 # WHAT IT MAY TOUCH. Only slots that are free: switched off, without a name, held by nobody and
 # named in no setting of the workspace (free_slots). An existing role is never renamed, switched
@@ -98,7 +99,7 @@ def _access_problems(where, fields, a):
     if not isinstance(a, dict) or set(a) - _ACCESS_KEYS:
         return [f'{where}: access is "read", "edit" or an object with {sorted(_ACCESS_KEYS)}']
     named = [f for k in ('edit', 'hide') if isinstance(a.get(k), list) for f in a[k]]
-    named += [c[0] for c in a.get('rows') or []]
+    named += [c[0] for r in a.get('rows') or [] for c in (r['any'] if isinstance(r, dict) else [r])]
     out = [f'{where}: field "{f}" does not exist' for f in named if f not in fields]
     if isinstance(a.get('edit'), list):
         out += [f'{where}: "{f}" is hidden and editable' for f in a['edit'] if f in (a.get('hide') or [])]
