@@ -25,6 +25,7 @@ from .baserow_rows_common import _require_table_reach   # T2512
 from .tenant_manager import tenant_app_ids, is_internal_table_name  # T38: multi-base listing; identity-table picker exclusion; T977: internal fixture tables
 from .tenant_paths import conditional_rollups_dir, field_meta_dir  # T9: cr sidecar -> base_uidt icon; T310: lookup style inheritance
 from .rollup_schema import workspace_targets as _workspace_targets   # T2675
+from .native_button import add_button_info   # T2733
 from .people_choices import without_deleted   # T2517
 from .baserow_admin import _br_j, set_undo_session  # admin-JWT REST helper; T136 S5: schema-undo session tagging
 from .router_rawdata_views import canonical_field_order  # T1290: the table's field order lives in its default Raw Data view
@@ -64,6 +65,7 @@ _TYPE_MAP = {
     "createdonfield":     "CreatedTime",
     "lastmodifiedfield":  "LastModifiedTime",
     "multiplecollaboratorsfield": "MultipleCollaborators",
+    "buttonfield":        "Button",   # T2733: Baserow 2.4 and newer
 }
 
 # ── GET /api/baserow/tables ─────────────────────────────────────────
@@ -597,6 +599,7 @@ def list_fields(table_id: str, pageId: str = None, widgetId: str = None, current
                 except Exception:
                     pass
             fields.append(fi)
+        add_button_info(cur, fields)
         # T1290: hand the list back in the TABLE's order, not Baserow's raw one.
         # Ordered before the cache write, so every reader of this endpoint -- the
         # widget column picker, card slots, filter/group/sort pickers, the record
@@ -714,10 +717,10 @@ def _can_restructure_options(current):
 
 def _require_option_add(current, tid, field_id):
     """addRoles AND not edit-blocked (editRoles)."""
-    from .permissions import can_add_on_field
-    from .permissions_fields import edit_blocked_cols_for_request
+    from .permissions_fields import adding_switched_on, can_add_on_field, edit_blocked_cols_for_request
     from .permissions_common import refuse_unreadable
-    if not can_add_on_field(current, int(tid), f"field_{field_id}"):
+    if not can_add_on_field(current, int(tid), f"field_{field_id}") or not (
+            _can_restructure_options(current) or adding_switched_on(current, int(tid), field_id)):
         raise HTTPException(status_code=403, detail="Not allowed to add options to this field")
     try:
         eblocked = edit_blocked_cols_for_request(current, int(tid))
@@ -811,10 +814,9 @@ def list_select_options(field_id: int, current=Depends(get_current_user)):
     field = _br_j(f"/api/database/fields/{field_id}/", not_found="Field not found")
     if field.get("type") not in ("single_select", "multiple_select"):
         raise HTTPException(status_code=400, detail="Field is not a select field")
-    from .permissions import can_add_on_field
+    from .permissions_fields import adding_switched_on, can_add_on_field, edit_blocked_cols_for_request
     if not can_add_on_field(current, int(tid), f"field_{field_id}"):
         raise HTTPException(status_code=403, detail="Not allowed to manage options on this field")
-    from .permissions_fields import edit_blocked_cols_for_request
     try:
         _ro = f"field_{int(field_id)}" in edit_blocked_cols_for_request(current, int(tid))
     except Exception:              # noqa: BLE001 -- a hint only; the writes re-check
@@ -822,7 +824,7 @@ def list_select_options(field_id: int, current=Depends(get_current_user)):
     return {"options": [{"id": o.get("id"), "value": o.get("value"), "color": o.get("color")}
                         for o in (field.get("select_options") or [])],
             # T2441: what the caller may do here -- the writes enforce the same.
-            "canAdd": not _ro,
+            "canAdd": not _ro and (_can_restructure_options(current) or adding_switched_on(current, int(tid), field_id)),
             "canEdit": (not _ro) and _can_restructure_options(current)}
 
 
