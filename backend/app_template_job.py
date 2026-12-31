@@ -76,6 +76,12 @@ def failure(e):
             'rolledBack': None, 'leftovers': []}
 
 
+def refused(e):
+    """An answer, not a fault (T2745): no free roles, for example. Nothing was left behind, and
+    the window tells the person what to do. Everything else is reported."""
+    return isinstance(e, applier.ApplyFailed) and e.status < 500 and e.rolled_back and not e.leftovers
+
+
 def start(tenant_id, lock, job, work):
     """Run work() -> result dict in a thread that owns `lock`, and remember its end.
     A daemon thread: a restart of the service must not wait minutes for it; the undo of
@@ -85,7 +91,8 @@ def start(tenant_id, lock, job, work):
             try:
                 result = {'ok': True, **work()}
             except Exception as e:      # noqa: BLE001 -- told to the window, with its own words
-                swallow('app_template_job.run', job=job)
+                if not refused(e):
+                    swallow('app_template_job.run', job=job)
                 result = failure(e)
             _remember(tenant_id, job, result)
         finally:

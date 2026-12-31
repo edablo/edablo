@@ -93,6 +93,31 @@ jobs.start(T, lock, 'j_2', lambda: ap.apply(T, APP, TPL, fb, job='j_2'))
 s = wait(fb)
 ok('a failure is told, and undone', not s['last']['ok'] and s['last']['rolledBack'] and 'no room' in s['last']['message']
    and all(t['trashed'] for t in fb.tables.values()), s)
+
+# ---- what is reported as a fault (T2745) -------------------------------------------
+reported = []
+jobs.swallow = lambda where, **ctx: reported.append(type(sys.exc_info()[1]).__name__)
+
+
+def ends(error):
+    reported.clear()
+    def work():
+        raise error
+    held = jobs.TenantLock(T); held.acquire()
+    jobs.start(T, held, 'j_r', work)
+    return wait(fresh_state)['last'], list(reported)
+
+
+fresh_state = fresh()
+WORDS = 'This template brings 4 roles; your panel has 0 free.'
+last, told = ends(ap.ApplyFailed(WORDS, status=409))
+ok('a refusal is told in its own words and not reported', last['ok'] is False and last['message'] == WORDS and told == [], (last, told))
+for name, error in (('a failed apply', ap.ApplyFailed('no room', step='tables')),
+                    ('a refusal that left something behind', ap.ApplyFailed('x', rolled_back=False, leftovers=['table 5'], status=409)),
+                    ('an apply not undone', ap.ApplyFailed('x', rolled_back=False, status=409)), ('any other error', KeyError('x'))):
+    last, told = ends(error)
+    ok(f'{name} is told and reported', last['ok'] is False and told == [type(error).__name__], (last, told))
+
 for title, plan_total in [('the progress reaches its total and no further', None)]:
     fb, seen = fresh(), []
     real = ap.save_state
