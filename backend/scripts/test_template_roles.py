@@ -196,6 +196,77 @@ ok('a rule that cannot be written is refused', 'roles:' in broken(lambda r: r['t
 
 shutil.rmtree(_TMP, ignore_errors=True)
 
+# ---- T2713: the clinic practitioner -------------------------------------------------------
+ops_ = fresh()
+rec_ = ap.apply(TENANT, APP, CLINIC, ops_, lang='en', me=ME, actor='t', with_roles=True)
+T_ = rec_['tables']
+slot_of = {r['key']: s for r, s in zip(CLINIC['roles'], rec_['roles'])}
+
+
+def col_(tk, fk):
+    spec = at._field_index(CLINIC)[tk][fk]
+    return next(f'field_{i}' for i, x in ops_.tables[T_[tk]]['fields'].items() if x['name'] == at.tr(spec['name'], 'en'))
+
+
+def blocked_(role, tk, fk):
+    access = (_field_meta_fields(T_[tk], TENANT).get(col_(tk, fk)) or {}).get('roleAccess')
+    return bool(access) and slot_of[role] not in access
+
+
+ok('the practitioner sees neither the balance nor the phones on the visits',
+   blocked_('practitioner', 'patients', 'balance') and blocked_('practitioner', 'appointments', 'patient_phone'))
+ok('...and still the phone of an own patient', not blocked_('practitioner', 'patients', 'phone'))
+ok('reception and the manager see all of it', not any(
+    blocked_(r, tk, fk) for r in ('reception', 'manager') for tk, fk in (('patients', 'balance'), ('appointments', 'patient_phone'))))
+
+
+def tabs_(node):
+    if isinstance(node, dict):
+        yield from node.get('userTabs') or []
+        for v in node.values():
+            yield from tabs_(v)
+    elif isinstance(node, list):
+        for v in node:
+            yield from tabs_(v)
+
+
+PAGES_ = page_configs_dir(TENANT, NS_DRAFT)
+tabs = [t for n in os.listdir(PAGES_) for t in tabs_(json.load(open(os.path.join(PAGES_, n), encoding='utf-8')))]
+owing = [t for t in tabs if col_('patients', 'balance') in json.dumps(t['filters'])]
+ok('the tab "Open balance" is not offered to the practitioner', owing and all(
+    slot_of['practitioner'] not in t.get('visibleTo', [slot_of['practitioner']])
+    and {slot_of['reception'], slot_of['manager']} <= set(t['visibleTo']) for t in owing), owing)
+ok('a tab on fields everybody sees stays open', any('visibleTo' not in t for t in tabs), [(t.get('name'), t.get('visibleTo')) for t in tabs])
+
+# A list of roles on a computed field is the last word (permissions_fields: explicit beats
+# inherited). So a role on it must also see what the field is computed from.
+from backend import template_compute as tc  # noqa: E402
+from backend.template_roles import access  # noqa: E402
+
+
+def unseen(tpl):
+    index = at._field_index(tpl)
+    for tk, cols in index.items():
+        for fk, spec in cols.items():
+            if spec.get('type') not in tc.COMPUTED or not any(access(r, tk) and fk in access(r, tk)['hide'] for r in tpl['roles']):
+                continue
+            reads = [(tk, a) if kind == 'field' else (cols[a]['to'], b) for kind, a, b in tc.refs(spec.get('formula')) if kind != 'option']
+            if spec.get('through'):
+                reads += [(tk, spec['through']), (cols[spec['through']]['to'], spec.get('target'))]
+            for r in tpl['roles']:
+                if access(r, tk) and fk not in access(r, tk)['hide']:
+                    yield from (f'{tpl["id"] if "id" in tpl else ""} {r["key"]} {tk}.{fk} <- {t}.{x}' for t, x in reads
+                                if not access(r, t) or x in access(r, t)['hide'])
+
+
+with_roles = [t for _i, t, e in at.load_all() if t and not e and t.get('roles')]
+ok('templates with roles are looked at', len(with_roles) >= 9, len(with_roles))
+# Meant so: the owner of a building sees its totals, not the single rents and repair costs.
+MEANT = {'owner buildings.rent_month <- units.rent_now', 'owner buildings.income <- units.income',
+         'owner buildings.repair_cost <- repairs.cost'}
+gaps = [g for t in with_roles for g in unseen(t) if g.split(' ', 1)[1] not in MEANT]
+ok('no template shows a role a value computed from what it hides from it', not gaps, gaps)
+
 # ---- T2694: the other side of a link follows the link ------------------------------------
 # Every shipped template with roles, installed: a role that may not edit a link field may not
 # write its reverse field either, named by the template or not.

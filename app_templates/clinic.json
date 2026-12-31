@@ -6405,9 +6405,15 @@
      "edit": [
       "status",
       "room"
+     ],
+     "hide": [
+      "patient_phone"
      ]
     },
     "patients": {
+     "hide": [
+      "balance"
+     ],
      "rows": [
       [
        "practitioner",
@@ -6459,6 +6465,9 @@
      "edit": [
       "status",
       "room"
+     ],
+     "hide": [
+      "patient_phone"
      ]
     },
     "movements": "edit",
