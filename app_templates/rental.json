@@ -2949,6 +2949,52 @@
     },
     {
      "title": {
+      "en": "Repair",
+      "pl": "Naprawa",
+      "de": "Reparatur",
+      "es": "Reparación",
+      "it": "Riparazione"
+     },
+     "icon": "Wrench",
+     "color": "orange",
+     "header": {
+      "visibleWhen": {
+       "logicalOperator": "and",
+       "conditions": [
+        {
+         "field": "{{field:handovers__condition}}",
+         "operator": "equal",
+         "value": "{{option:handovers__condition__serious}}"
+        },
+        {
+         "field": "{{field:handovers__service}}",
+         "operator": "empty",
+         "value": ""
+        }
+       ]
+      }
+     },
+     "body": [
+      {
+       "buttons": [
+        {
+         "label": {
+          "en": "Order the repair",
+          "pl": "Zleć naprawę",
+          "de": "Reparatur beauftragen",
+          "es": "Encargar la reparación",
+          "it": "Ordina la riparazione"
+         },
+         "icon": "Wrench",
+         "color": "orange",
+         "form": "service.repair"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "title": {
       "en": "History",
       "pl": "Historia",
       "de": "Verlauf",
@@ -3474,6 +3520,52 @@
        }
       }
      ]
+    },
+    {
+     "title": {
+      "en": "Repair",
+      "pl": "Naprawa",
+      "de": "Reparatur",
+      "es": "Reparación",
+      "it": "Riparazione"
+     },
+     "icon": "Wrench",
+     "color": "orange",
+     "header": {
+      "visibleWhen": {
+       "logicalOperator": "and",
+       "conditions": [
+        {
+         "field": "{{field:handovers__condition}}",
+         "operator": "equal",
+         "value": "{{option:handovers__condition__serious}}"
+        },
+        {
+         "field": "{{field:handovers__service}}",
+         "operator": "empty",
+         "value": ""
+        }
+       ]
+      }
+     },
+     "body": [
+      {
+       "buttons": [
+        {
+         "label": {
+          "en": "Order the repair",
+          "pl": "Zleć naprawę",
+          "de": "Reparatur beauftragen",
+          "es": "Encargar la reparación",
+          "it": "Ordina la riparazione"
+         },
+         "icon": "Wrench",
+         "color": "orange",
+         "form": "service.repair"
+        }
+       ]
+      }
+     ]
     }
    ]
   }
@@ -3715,6 +3807,104 @@
        "description",
        24,
        8
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "repair",
+   "table": "service",
+   "name": {
+    "en": "Order the repair",
+    "pl": "Zleć naprawę",
+    "de": "Reparatur beauftragen",
+    "es": "Encargar la reparación",
+    "it": "Ordina la riparazione"
+   },
+   "required": [
+    "equipment",
+    "kind"
+   ],
+   "also": {
+    "equipment": {
+     "status": "service"
+    }
+   },
+   "sections": [
+    {
+     "title": {
+      "en": "Work",
+      "pl": "Praca",
+      "de": "Arbeit",
+      "es": "Trabajo",
+      "it": "Lavoro"
+     },
+     "icon": "Wrench",
+     "color": "orange",
+     "body": [
+      [
+       "name",
+       12
+      ],
+      [
+       "equipment",
+       12,
+       4,
+       {
+        "defaultMode": "dynamic",
+        "dynamicSource": "parentRecord"
+       }
+      ],
+      [
+       "handover",
+       12,
+       4,
+       {
+        "defaultMode": "dynamic",
+        "dynamicSource": "parentRecord"
+       }
+      ],
+      [
+       "kind",
+       12,
+       4,
+       {
+        "defaultMode": "static",
+        "defaultValue": "{{option:service__kind__damage}}"
+       }
+      ],
+      [
+       "status",
+       8,
+       4,
+       {
+        "defaultMode": "static",
+        "defaultValue": "{{option:service__status__planned}}"
+       }
+      ],
+      [
+       "planned",
+       8,
+       4,
+       {
+        "defaultMode": "dynamic",
+        "dynamicSource": "today"
+       }
+      ],
+      [
+       "mechanic",
+       8
+      ],
+      [
+       "description",
+       24,
+       8,
+       {
+        "defaultMode": "dynamic",
+        "dynamicSource": "parentField",
+        "parentFieldId": "{{field:handovers__damage}}"
+       }
       ]
      ]
     }
@@ -5206,6 +5396,7 @@
          "as": "kanban",
          "main": "name",
          "more": [
+          "equipment",
           "date_from",
           "date_to"
          ],
@@ -5844,6 +6035,20 @@
          "size": "S",
          "sort": [
           "planned"
+         ],
+         "buttons": [
+          {
+           "label": {
+            "en": "New service order",
+            "pl": "Nowe zlecenie",
+            "de": "Neuer Auftrag",
+            "es": "Nueva orden",
+            "it": "Nuovo ordine"
+           },
+           "icon": "Plus",
+           "color": "orange",
+           "form": "service"
+          }
          ]
         },
         {
@@ -6352,6 +6557,10 @@
     [
      "service",
      "empty"
+    ],
+    [
+     "equipment",
+     "filled"
     ]
    ],
    "steps": [
@@ -6364,6 +6573,12 @@
       "status": "planned",
       "planned": "@today+1",
       "description": "@row.damage"
+     }
+    },
+    {
+     "update": "row.equipment",
+     "set": {
+      "status": "service"
      }
     }
    ]

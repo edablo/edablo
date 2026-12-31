@@ -38,7 +38,8 @@
 #                     {"field", "order": supply status field, "finished": [options], "sent": [options]}]}   (T2626)
 #            {"as": "gallery" | "kanban" | "list", "main", "more": [...], "photo", "size",
 #             "fit" (gallery: "cover" fills the photo area, left out = the whole picture),
-#             "actions": [left, right], "stack", "hide": [option ids]}
+#             "actions": [left, right], "stack", "hide": [option ids],
+#             "buttons": [{"label", "icon", "color", "form": "table[.form]"}] above the cards (T2742)}
 #            {"as": "calendar" | "timeline" | "scheduler", "start", "end", "shows", ...}
 #            calendar also: "hours": [8, 18] = day, 3 days and week with hours at the side (T2608),
 #            "weekend": "show" | "collapse" | "hide", "add": true (a record can be added from the calendar)
@@ -47,7 +48,8 @@
 #   action   {"label", "icon", "set": {field: option id, number or text}} (no dates)
 #            | {"label", "icon", "form": "table[.form]"} | {"label", "icon", "card": id}
 #   where    [[field, operator, value], ...], all of them; {"any": [...]} = one of them.
-#            A select takes its option id. Operator "me": the link is the person signed in.
+#            A select takes its option id. Operator "me": the link is the person signed in;
+#            on a text or a lookup: it holds the address they sign in with (small letters).
 import json
 
 from . import template_layouts as tl
@@ -123,7 +125,9 @@ class Page:
             return {'id': self.new('g'), 'type': 'group', **self.where(tk, c['any'], 'or')}
         fk, op, value = c[0], c[1], c[2] if len(c) > 2 else ''
         if op == 'me':
-            op, value = 'link_row_has', '{{currentUser}}'
+            # a field of addresses holds the person's own one (T2738): a rule can so follow two links
+            op, value = (('link_row_has', '{{currentUser}}') if self.spec(tk, fk).get('type') == 'link_row'
+                         else ('equal', '{{currentUser.email}}'))
         elif value != '' and self.spec(tk, fk).get('options'):
             value = self.ids.label(tk, fk, value)
         if canonical_op(op) not in CANONICAL_OPS:         # dropped by the server without a word: it would show every row
@@ -161,7 +165,8 @@ class Page:
         if self.spec(tk, fk).get('options'):
             value = self.ids.label(tk, fk, value)
         return {**out, 'type': 'set', 'fieldId': self.f(tk, fk), 'value': value,
-                **({'todayFieldId': self.f(tk, days[0])} if days else {})}
+                **({'todayFieldId': self.f(tk, days[0])} if days else {}),
+                **({'offWhen': [self.ids.label(tk, fk, o) for o in a['off']]} if a.get('off') else {})}      # T2742
 
     def color(self, tk, fk):
         return {'colorRules': {'backgroundField': self.f(tk, fk), 'backgroundFieldLabel': self.name(tk, fk),
@@ -256,6 +261,8 @@ class Page:
         if v.get('actions'):
             left, right = (list(v['actions']) + [None])[:2]
             out['cardActions'] = {'buttons': 'always', 'left': self.action(tk, left), 'right': self.action(tk, right)}
+        if v.get('buttons'):
+            out['buttons'] = [tl.button(self.ids, tk, b, self.new('b')) for b in v['buttons']]
         return out
 
     def as_time(self, tk, v):
@@ -404,6 +411,9 @@ class Page:
             out['linkFieldId'] = self.f(tk, w['on'])
             if w.get('on_where'):
                 out['linkFilter'] = self.where(self.spec(tk, w['on'])['to'], w['on_where'])
+            if w.get('on_start'):               # T2742: [select field, from, to] of the record one works on
+                to, (fk, was, then) = self.spec(tk, w['on'])['to'], w['on_start']
+                out['linkStart'] = {'fieldId': self.f(to, fk), 'from': self.ids.label(to, fk, was), 'to': self.ids.label(to, fk, then)}
         return out
 
     def w_scanner(self, w):

@@ -307,7 +307,7 @@ def tell(S, today):
     for b in S['Bookings']:
         hire[b['Number']] = len(rentals)
         rentals.append(filled({
-            'name': join(same(b['Equipment']), ' - ', CUSTOMERS[client[b['Customer']]]),
+            'name': join(same(b['Number']), ' - ', CUSTOMERS[client[b['Customer']]]),      # not the machine: a booking can move to another one (T2742)
             'customer': [client[b['Customer']]], 'contact': contact(b['Ordered by']), 'equipment': [machine[b['Equipment']]],
             'booked_on': day(b['Booked on']), 'date_from': day(b['From']), 'date_to': day(b['To']),
             'status': b['Status'].lower(), 'rate': b['Daily rate'], 'discount': b['Discount %'],

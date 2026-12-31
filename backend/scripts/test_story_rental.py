@@ -60,6 +60,7 @@ def check(today):
     # the window
     owing = {i['rental'][0] for i in bills if 'paid_on' not in i}
     for n, b in enumerate(rentals):
+        need(machines[b['equipment'][0]]['name']['en'] not in b['name']['en'], 'a booking is not named by its machine, it can move to another', today, b['name']['en'])
         need(n in owing or (offset(b['date_to']) >= -rental.BACK and offset(b['date_from']) <= rental.AHEAD), 'inside the window', today, b['name']['en'])
     status = Counter(b['status'] for b in rentals)
     need(all(status[s] for s in ('reserved', 'out', 'returned', 'invoiced', 'cancelled')), 'every status is there', today, status)
