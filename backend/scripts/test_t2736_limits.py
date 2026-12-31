@@ -81,6 +81,20 @@ check("a day of pictures has an end", [refused(lambda: TG.avatar_turn(who)) for 
 TG._AVATAR, TG._AVATAR_DAY = TG.RateLimiter("x", 2, 600), TG.RateLimiter("y", 5, 86400)
 check("what the short limit refuses is not counted for the day",
       ([refused(lambda: TG.avatar_turn(who)) for _ in range(9)].count(429), TG._AVATAR_DAY.count(TG.caller_key(who))), (7, 2))
+
+
+def said(limiter_short, limiter_day):
+    """T2741: what the person reads at each of the two limits."""
+    TG._AVATAR, TG._AVATAR_DAY = TG.RateLimiter("x", limiter_short, 600), TG.RateLimiter("y", limiter_day, 86400)
+    TG.avatar_turn(who)
+    try:
+        TG.avatar_turn(who)
+    except TG.HTTPException as e:
+        return "tomorrow" in e.detail, "minutes" in e.detail, int(e.headers["Retry-After"])
+
+
+check("the short limit speaks of minutes", said(1, 9), (False, True, 600))
+check("the daily one of tomorrow", said(9, 1), (True, False, 3600))
 kept = []
 real = tenant_auth._auth
 tenant_auth._auth = NS(generate_token=lambda: "tok", _MEM_LOCK=threading.Lock(), SESSIONS={}, store_key=lambda t: t,

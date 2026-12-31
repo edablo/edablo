@@ -286,7 +286,9 @@ def ensure(name: str, size_bytes, label: str = "", source: str = "view", owner: 
     if owner and _waiting_of(owner) >= MAX_WAITING:
         # T2734: this company has enough in the queue. Nothing is written: the viewer asks
         # again every few seconds and gets its place as soon as one of them is done.
-        return {"status": "queued", "position": len(queued_keys()) + 1}
+        # T2741: `full` says so. A place in the queue would promise that the model gets its
+        # turn also after the window is closed.
+        return {"status": "queued", "position": None, "full": True}
     write_state(name, state)
     # Marker LAST: the path unit starts the worker the moment the queue directory is
     # non-empty, and the worker must find the state already written.

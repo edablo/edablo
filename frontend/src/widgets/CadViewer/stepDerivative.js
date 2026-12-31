@@ -48,6 +48,7 @@ export function preparingText(st, size) {
     const step = STAGE_LABEL[st.stage] || 'working';
     return `${head} Now: ${step}${mins >= 1 ? ` · ${mins} min so far` : ''}. Large assemblies take several minutes.`;
   }
+  if (st.full) return `${head} Too many models of your company are waiting already. This one joins them as soon as one is done, so keep this window open.`;
   if (st.position > 1) return `${head} Waiting for ${st.position - 1} other model${st.position > 2 ? 's' : ''} ahead of it.`;
   return `${head} Starting…`;
 }

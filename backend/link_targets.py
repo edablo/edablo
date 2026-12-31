@@ -111,8 +111,10 @@ class LinkCheck:
         self._catalog = None
         self._links = {}      # title -> (field id, related table, relation, twin field)
         self._rule = {}       # related table -> (sql, params)
-        self._pick = {}       # field id -> (sql, params), when the record does not matter
-        self._good = {}       # field id -> ids that passed, when the record does not matter
+        # Both by (field id, is it a new record): a new record is not asked about the filter of
+        # the other side of the link, a stored one is (T2741: one import writes both).
+        self._pick = {}       # -> (sql, params), when the record does not matter
+        self._good = {}       # -> ids that passed, when the record does not matter
 
     @classmethod
     def for_form(cls, current, table_id, form_id, widgets, draft, own):
@@ -170,8 +172,9 @@ class LinkCheck:
         """(sql, params, True when the answer holds for every record)"""
         if self.free:
             return "", [], True
-        if fid in self._pick:
-            return (*self._pick[fid], True)
+        key = (fid, row_id is None)
+        if key in self._pick:
+            return (*self._pick[key], True)
         told = {}
         kw = dict(pageId=self.page_id, widgetId=self.widget_id, rowId=row_id,
                   ctx=self._values(cur, payload), scope_out=told, writing=True, only=ids)
@@ -183,7 +186,7 @@ class LinkCheck:
         told["row_scoped"] = row_scoped or told.get("row_scoped")
         if told.get("row_scoped"):
             return sql, params, False
-        self._pick[fid] = (sql, params)
+        self._pick[key] = (sql, params)
         return sql, params, True
 
     def _values(self, cur, payload):
@@ -215,7 +218,7 @@ class LinkCheck:
             self._load(cur)
             for title, ids in self._asked(payload, only):
                 fid, related = self._links[title][:2]
-                fresh = [i for i in ids if i not in self._good.get(fid, ())]
+                fresh = [i for i in ids if i not in self._good.get((fid, row_id is None), ())]
                 if fresh and row_id is not None:
                     stored = self._stored(cur, self._links[title], row_id)
                     fresh = [i for i in fresh if i not in stored]
@@ -225,7 +228,7 @@ class LinkCheck:
                 pick, pick_params, same = self._picker(cur, fid, row_id, payload, fresh)
                 good = _rows(cur, related, fresh, rule + pick, [*rule_params, *pick_params])
                 if same:
-                    self._good.setdefault(fid, set()).update(good)
+                    self._good.setdefault((fid, row_id is None), set()).update(good)
                 bad = [i for i in fresh if i not in good]
                 if bad:   # one answer for "not there" and "not for you"
                     out[title] = {"code": "linked_not_found", "params": {"ids": ", ".join(map(str, bad))}}

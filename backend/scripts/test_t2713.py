@@ -153,6 +153,26 @@ LT.pg_connect = lambda: type("C", (), {"cursor": lambda s: None, "close": lambda
 LT.check_added(ME, 20, 1, 200, [50, 51], None, None)
 check("a link route names the ids it adds", asked, [[50, 51]])
 
+print("one import that creates and updates")
+
+
+def imported(order):
+    """T2741: the filter of the other side binds stored records only. Rows of one LinkCheck, in
+    this order (None = a new record); record 1 may link 50, not 51."""
+    LT._picker_scope = lambda cur, cu, t, f, rowId=None, scope_out=None, **kw: (
+        scope_out.update(row_scoped=rowId is not None) or (10, 5, "" if rowId is None else " AND REV", []))
+    LT._rows = lambda cur, t, ids, clause="", params=(): {i for i in ids if "REV" not in clause or i == 50}
+    LT.unrestricted = lambda cu: False
+    LT.LinkCheck._load = lambda self, cur: self.__dict__.update(
+        _catalog={"Orders": (200, "linkrowfield")}, _links={"Orders": (200, 10, 1, 2)})
+    LT.LinkCheck._stored = lambda self, cur, link, row_id: set()
+    one = LT.LinkCheck(ME, 20)
+    return [bool(one.errors({"Orders": [51]}, row_id=r)) for r in order]
+
+
+check("a new record first, then a stored one", imported([None, 1, None]), [False, True, False])
+check("the other way round", imported([1, None, 1]), [True, False, True])
+
 print("notices wait for the first sign-in")
 FMAP = {"email": "field_1", "active": "field_2", "last_login": "field_3", "must_reset": "field_4"}
 TU.tenant_users_table = lambda t: (900, dict(FMAP))

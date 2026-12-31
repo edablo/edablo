@@ -283,7 +283,9 @@ def queue():
         more = cd.ensure("m%018d.step" % 900, big, owner="a")
         full = len(cd.queued_keys())
         other = cd.ensure("m%018d.step" % 901, big, owner="b")
-        return more["status"] == "queued" and full == cd.MAX_WAITING and other["status"] == "queued" and len(cd.queued_keys()) == full + 1
+        # T2741: the one that did not get in says so, without a place in the queue
+        said = more.get("full") is True and more["position"] is None and "full" not in other
+        return said and more["status"] == "queued" and full == cd.MAX_WAITING and other["status"] == "queued" and len(cd.queued_keys()) == full + 1
     finally:
         cd.refusal = keep
 
@@ -414,6 +416,30 @@ ok("one request, one line in the log", log_line)
 host_tool("a claim is made", "backend/scripts/edablo-measuring", lambda: claim(False)[0] == 0)
 host_tool("a link in place of a claim is left alone", "backend/scripts/edablo-measuring", lambda: claim(True) == (1, 0))
 host_tool("the published flag is moved into place", "backend/scripts/edablo-publish-live", lambda: '> "$RUNTIME_DIR/force_refresh.json"' not in read("backend/scripts/edablo-publish-live"))
+
+
+def marker(state):
+    """T2741: the marker step of the release script itself, in a folder that is fine, holds the
+    marker of the release before, or cannot take a new one."""
+    src = read("backend/scripts/edablo-publish-live")
+    step = src[src.index('if ! { _ff="$(mktemp'):]
+    step = step[:step.index("\nfi\n") + 4]
+    folder = tempfile.mkdtemp(dir=TMP)
+    target = os.path.join(folder, "force_refresh.json")
+    with open(target, "w", encoding="utf-8") as f:
+        f.write('{"forced": true}')
+    fake = "mv() { return 1; }\n" if state == "mv" else "mktemp() { return 1; }\n" if state == "mktemp" else ""
+    out = subprocess.run(["bash", "-c", "set -o pipefail\nRUNTIME_DIR=%s FORCED=false\n%s%secho after" % (folder, fake, step)],
+                         capture_output=True, text=True, timeout=20)
+    left = sorted(os.listdir(folder))
+    if state:
+        return "WARN: the refresh marker" in out.stdout and out.stdout.endswith("after\n") and left == []
+    return out.stdout == "after\n" and left == ["force_refresh.json"] and json.loads(open(target, encoding="utf-8").read()) == {"forced": False}
+
+
+for _state in ("", "mv", "mktemp"):
+    host_tool("the published flag: %s" % (_state + " fails, said and no old one left" if _state else "written"),
+              "backend/scripts/edablo-publish-live", lambda s=_state: marker(s))
 host_tool("the browser tool has a fixed version", "backend/scripts/chrome-mcp-serve.sh", lambda: re.search(r"chrome-devtools-mcp@\d+\.\d+\.\d+ ", read("backend/scripts/chrome-mcp-serve.sh")))
 host_tool("the film recorder checks whose folder it is", "backend/scripts/video/claude-live.cjs", lambda: "[ -O ${DIR} ]" in read("backend/scripts/video/claude-live.cjs"))
 host_tool("every package of the documentation has a hash", "docs_site/requirements.txt", lambda: all("--hash=sha256:" in p for p in re.split(r"\n(?=[A-Za-z])", read("docs_site/requirements.txt"))[1:]))

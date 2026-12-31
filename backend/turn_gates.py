@@ -53,9 +53,14 @@ _AVATAR_DAY = RateLimiter("avatar uploads of a day", 300, 86400)
 
 def avatar_turn(current):
     # one after the other: what the short limit refuses is not counted for the day
-    if current and (_AVATAR.take(caller_key(current)) < 0 or _AVATAR_DAY.take(caller_key(current)) < 0):
+    if not current:
+        return
+    if _AVATAR.take(caller_key(current)) < 0:
         raise HTTPException(429, "Too many pictures in a short time. Try again in a few minutes.",
                             headers={"Retry-After": "600"})
+    if _AVATAR_DAY.take(caller_key(current)) < 0:
+        raise HTTPException(429, "Very many pictures were added today. Try again tomorrow.",
+                            headers={"Retry-After": "3600"})
 
 
 def turn(gate, key=caller_key):

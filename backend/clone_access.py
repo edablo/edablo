@@ -42,7 +42,10 @@ def prepare(tenant_id, source_app, copy_app, actor=None):
 def close_copies(tenant_id, source_app, copy_app, actor=None):
     """Call BEFORE the copy is attached; 503 (nothing attached) when it cannot be done."""
     try:
-        open_names = [n for t, n in _tables(source_app) if not restricted(tenant_id, t)]
+        source = [(name, restricted(tenant_id, t)) for t, name in _tables(source_app)]
+        # T2741: the name is all that ties a copy to its source, and two tables may share one.
+        # A name stays open only when no table that has it is restricted.
+        open_names = {n for n, _r in source} - {n for n, r in source if r}
         for tid, name in _tables(copy_app):
             if name not in open_names:
                 table_access.set_table_roles(tenant_id, tid, ["owner"], actor)

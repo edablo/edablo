@@ -25,6 +25,7 @@ export default function CopyDailyPanel({ tenant, daily, computers, busy, act, wh
     const text = programText({ server: window.location.origin, company: tenant, token, hour: daily.hour });
     saveBlob(new Blob([text], { type: 'application/octet-stream' }), `edablo-copy-${tenant}.cmd`);
     setMade(true);
+    return act(async () => {});   // T2741: the new computer is in the list at once
   }).catch(() => {});   // cancelled: the window has shown every other error
 
   return (

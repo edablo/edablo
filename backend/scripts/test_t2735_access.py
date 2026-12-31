@@ -255,6 +255,15 @@ def database_copies():
     CA.close_copies("tst", 1, 2)
     check("tables with settings start with the owner", closed, [(22, ["owner"]), (23, ["owner"]), (24, ["owner"])])
 
+    # T2741: two tables of one name, one of them restricted (first or last), and a restricted pair
+    tables.update({3: [(31, "Prices"), (12, "Prices"), (32, "Free"), (33, "Free")],
+                   4: [(41, "Prices"), (42, "Prices"), (43, "Free"), (44, "Free")],
+                   5: [(12, "Prices"), (31, "Prices")], 6: [(61, "Prices"), (62, "Prices")]})
+    for src, dst, want in ((3, 4, [41, 42]), (5, 6, [61, 62])):
+        closed.clear()
+        CA.close_copies("tst", src, dst)
+        check("a namesake does not open a restricted copy", [t for t, _r in closed], want)
+
     def broken(*a, **k):
         raise OSError("full")
     CA.table_access.set_table_roles = broken
