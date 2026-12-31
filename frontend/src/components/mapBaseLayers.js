@@ -52,6 +52,20 @@ export function fetchMapLayers() {
   return probe;
 }
 
+// T2739: a picture that fails may mean that satellite is over for today (the daily limit) or
+// that the provider stopped accepting us. The server is asked, at most this often.
+const RECHECK_MS = 30000;
+
+// Is satellite really gone? A question without an answer (offline) says nothing: false.
+export async function satelliteGone() {
+  try {
+    const r = await apiGet('/api/map/layers', { noOfflineReport: true });
+    if (r?.satellite) return false;
+    probe = null;            // the next map asks for itself
+    return true;
+  } catch { return false; }
+}
+
 // Policy: height 16-19 dp, clear space 10 left/right/top and 5 below, an
 // accessibility label "Google Maps". The svg is 105x22 with the outline included.
 const LOGO_H = 18;
@@ -165,6 +179,21 @@ export function attachBaseLayers(map, { initial = 'map', onChange = null } = {})
   };
   map.on('baselayerchange', onBaseChange);
 
+  // T2739: back to the street map, without the switcher, instead of a map with holes. The
+  // person's own choice is kept: onChange is not called.
+  let askedAt = 0;
+  const onTileError = () => {
+    if (!alive || !imageryOn || Date.now() - askedAt < RECHECK_MS) return;
+    askedAt = Date.now();
+    satelliteGone().then(gone => {
+      if (!gone || !alive) return;
+      imageryOn = false;
+      control?.remove();
+      control = null;
+      show('map');
+    });
+  };
+
   fetchMapLayers().then(({ satellite, provider: from }) => {
     if (!alive || !satellite) return;
     provider = from;
@@ -173,7 +202,7 @@ export function attachBaseLayers(map, { initial = 'map', onChange = null } = {})
       if (!isImagery(b.id)) continue;
       layers[b.id] = L.tileLayer('/api/map/tiles/' + b.id + '/{z}/{x}/{y}', {
         maxZoom: SAT_MAX_ZOOM, maxNativeZoom: SAT_NATIVE_DEFAULT, attribution: '',
-      });
+      }).on('tileerror', onTileError);
     }
     const named = {};
     for (const b of availableBaseLayers(true)) named[b.label] = layers[b.id];
