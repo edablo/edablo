@@ -1,5 +1,5 @@
 <!-- covers:  -->
-<!-- settings: components/automations/StepCards.jsx, components/automations/NewStepCards.jsx, components/automations/AiCard.jsx -->
+<!-- settings: components/automations/StepCards.jsx, components/automations/NewStepCards.jsx, components/automations/AiCard.jsx, components/automations/StepRetry.jsx -->
 # Actions
 
 Actions are the steps after the trigger. They run one after another. Press **Add action** to choose one, **Cancel** closes the list. The owner and designers can build them.
@@ -208,6 +208,24 @@ Runs the steps inside it once for each item of a list.
 3. Inside the loop add "Send email (edablo)". Take the address from the current item.
 
 Remember the limit of mails. The run stops at the first item that fails. A refused mail does not stop it: the other mails go out.
+
+## If this step fails
+
+Every step has this setting at its end, except the trigger, the loop and the Router. It needs Baserow 3 on the server. With an older version the setting is not there.
+
+| Setting | What it does | Default |
+|---|---|---|
+| **If this step fails** | **Stop the run**, or try the step again: from **Try 1 more time** to **Try up to 5 more times** | **Stop the run** |
+| **Try again when** | Only for steps that call an address, also "Send email (edablo)". **Only when there is no answer**, **Also when the server is busy (429, 500 and above)** or **Also on every error answer (400 and above)** | The middle one, when you switch trying again on |
+
+- **Own condition, set in Baserow** stands there when somebody wrote another condition in Baserow. It stays until you choose something else.
+- The setting is saved at once, without **Save**. Publish the automation so that the live version uses it.
+- The waits between the tries are 1, 1, 2, 3 and 6 seconds. They are fixed. For a service that is away for minutes, five tries are not enough.
+- No answer also means: the answer did not come within the time limit of the step. The history shows it as HTTP 504.
+- When a try works, the run goes on as if nothing had happened. When the last one fails too, the run stops and counts as failed.
+- With **Also when the server is busy** or **Also on every error answer**, an error answer that stays makes the run fail. Without them, an answer such as 503 is only noted at the step and the run goes on.
+- A mistake in the settings, such as a table that is gone, or a record that does not exist, is not tried again. It would fail the same way.
+- A request that got no answer may still have been carried out. Use this for calls that may arrive twice.
 
 ## Router
 
