@@ -13,6 +13,8 @@
 export const FRAME_ATTR = 'data-device-frame';
 export const FRAME_PREFIX = 'edablo_frame:';      // same literal in public/prepaint.js
 export const FRAME_PARAM = 'device_frame';      // same literal in public/prepaint.js
+/** Sent to the iframe element on every move inside it; `detail`: is there a step back. */
+export const FRAME_STEP = 'device-frame-step';  // same literal in public/prepaint.js
 
 const inFrame = (() => {
   try { return !!window.frameElement?.hasAttribute(FRAME_ATTR); } catch { return false; }

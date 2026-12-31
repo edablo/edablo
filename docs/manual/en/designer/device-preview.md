@@ -8,13 +8,14 @@ See how a page looks on a phone or tablet without leaving your computer. The pag
 1. Open the page you want to check.
 2. In the top bar, next to **Live | View-As | Designer**, click the icon of a screen and a phone (hint: **Preview this page on a phone or tablet**).
 3. Choose the device, then **Portrait** (upright) or **Landscape** (lying).
-4. Click the cross on the right, or press Escape, to return to where you were. If you have just clicked inside the frame, use the cross: Escape then belongs to the page in the frame.
+4. Click **Exit preview** on the left of the bar, or press Escape, to return to where you were. If you have just clicked inside the frame, use the button: Escape then belongs to the page in the frame.
 
 People with the design right see the icon. It is not there on a phone. On the **Databases** page it is grey, because Databases open only in Designer.
 
 | Control | What it does |
 |---|---|
-| Arrow | Goes back one page inside the preview. |
+| **Exit preview** | Closes the preview, whichever page is open in the frame. |
+| Round arrow beside the device (hint: **Back in the preview**) | Goes back one page inside the preview. You see it only after you have opened another page in the frame. |
 | **Small phone** | 360 × 740 px. |
 | **Phone** | 390 × 844 px. |
 | **Tablet** | 820 × 1180 px. |

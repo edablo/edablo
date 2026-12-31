@@ -7,7 +7,7 @@
 // public/prepaint.js (block 0) and refused in state/interfaceView.js.
 // Records are really saved from here (the maintainer, 2026-12-25), as on a real device.
 import { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, Loader2, Smartphone, X } from 'lucide-react';
+import { ArrowLeft, Loader2, Smartphone } from 'lucide-react';
 import portal from '../utils/portal';
 import useEscapeKey from '../hooks/useEscapeKey';
 import { Z } from '../constants';
@@ -16,11 +16,13 @@ import { previewRoles, roleLabel } from '../utils/roles';
 import { readJSON, writeJSON } from '../utils/storage';
 import { holdToasts } from '../state/toastHold';
 import { getInterfaceMode } from '../state/interfaceView';
-import { FRAME_ATTR, FRAME_PARAM } from '../state/deviceFrame';
+import { FRAME_ATTR, FRAME_PARAM, FRAME_STEP } from '../state/deviceFrame';
 import { DEVICES, SIZE_MIN, SIZE_MAX, clampSize, frameScale, frameSize, readChoice, screenRadius } from '../utils/deviceSizes';
 
 const CHOICE_KEY = 'edablo_device_preview';
 const EDGE = 10;   // px of the drawn device around the screen, not scaled
+const BACK = 32;   // px, the round Back button beside the device
+const GAP = 8;     // px between that button and the device, and at least as much to the window
 
 /** The address of this page. The extra parameter keeps it different from the window's
  *  own: browsers may refuse to load a page inside itself. The frame drops it at once. */
@@ -50,14 +52,15 @@ const ORIENTATIONS = [
   { id: 'landscape', label: 'Landscape', landscape: true,  turn: '-rotate-90' },
 ];
 
-const ICON_BTN = 'p-1.5 rounded-lg flex items-center justify-center text-fg-muted transition-colors hover:text-fg hover:bg-surface-2';
-
 export default function DevicePreview({ onClose }) {
   const { user } = useAuth();
   const [choice, setChoice] = useState(() => readChoice(readJSON(CHOICE_KEY)));
   const [src] = useState(frameUrl);
   const [loaded, setLoaded] = useState(false);
   const [box, setBox] = useState({ w: 0, h: 0 });
+  const [canGoBack, setCanGoBack] = useState(false);
+  const dialogRef = useRef(null);
+  const backRef = useRef(null);
   const stageRef = useRef(null);
   const frameRef = useRef(null);
   const closeRef = useRef(onClose);
@@ -69,7 +72,8 @@ export default function DevicePreview({ onClose }) {
 
   useEffect(() => {
     const el = stageRef.current;
-    const measure = () => setBox({ w: el.clientWidth - 2 * EDGE - 32, h: el.clientHeight - 2 * EDGE - 32 });
+    // The room for the Back button is kept also while it is hidden: the device must not change its size on a click.
+    const measure = () => setBox({ w: el.clientWidth - 2 * (EDGE + BACK + 2 * GAP), h: el.clientHeight - 2 * EDGE - 32 });
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(el);
@@ -77,6 +81,19 @@ export default function DevicePreview({ onClose }) {
     const leave = () => closeRef.current();
     window.addEventListener('popstate', leave);
     return () => { ro.disconnect(); window.removeEventListener('popstate', leave); };
+  }, []);
+
+  // T2725: the page in the frame keeps its own list of steps and says when a step back exists.
+  useEffect(() => {
+    const frame = frameRef.current;
+    const step = (e) => {
+      // The button goes away with the last step. Focus goes to the dialog, not to Exit preview:
+      // one more Enter would close the preview.
+      if (!e.detail && backRef.current && document.activeElement === backRef.current) dialogRef.current.focus();
+      setCanGoBack(e.detail);
+    };
+    frame.addEventListener(FRAME_STEP, step);
+    return () => frame.removeEventListener(FRAME_STEP, step);
   }, []);
 
   const size = frameSize(choice);
@@ -87,11 +104,13 @@ export default function DevicePreview({ onClose }) {
     : roles.length ? `Draft as ${roles.map(roleLabel).join(', ')}` : 'Draft';
 
   return portal(
-    <div role="dialog" aria-modal="true" aria-label="Device preview" data-device-preview
-      className="fixed inset-0 flex flex-col bg-canvas" style={{ zIndex: Z.dialog }}>
+    <div ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Device preview" data-device-preview
+      className="fixed inset-0 flex flex-col bg-canvas outline-none" style={{ zIndex: Z.dialog }}>
       <div data-toolbar className="flex flex-wrap items-center gap-2 px-4 py-2 bg-surface border-b border-line">
-        <button className={ICON_BTN} aria-label="Back in the preview" title="Back in the preview"
-          onClick={() => frameRef.current?.contentWindow?.history.back()}><ArrowLeft size={16} /></button>
+        <button onClick={onClose}
+          className="px-2.5 py-1 flex items-center gap-1 rounded-lg border border-line text-xs text-fg transition-colors hover:bg-surface-2">
+          <ArrowLeft size={14} />Exit preview
+        </button>
         <div role="group" aria-label="Device" className={SWITCH}>
           {DEVICES.map(d => (
             <button key={d.id} aria-pressed={choice.id === d.id} data-device={d.id}
@@ -121,7 +140,6 @@ export default function DevicePreview({ onClose }) {
         </span>
         <span className="flex-1" />
         <span className="text-xs text-fg-muted">{shows} · changes to records are saved</span>
-        <button className={ICON_BTN} aria-label="Close the preview" title="Close the preview" onClick={onClose}><X size={16} /></button>
       </div>
       <div ref={stageRef} className="relative flex-1 min-h-0 overflow-hidden flex items-center justify-center">
         <div data-device-body className="relative flex-shrink-0 rounded-2xl shadow-modal border-line-2 bg-line-2"
@@ -131,6 +149,12 @@ export default function DevicePreview({ onClose }) {
             width: Math.floor(size.w * scale), height: Math.floor(size.h * scale),
             // outer = screen + EDGE, so the two curves run parallel
             ...(radius !== null && { borderRadius: radius + EDGE }) }}>
+          {canGoBack && (
+            <button ref={backRef} aria-label="Back in the preview" title="Back in the preview"
+              onClick={() => frameRef.current?.contentWindow?.history.back()}
+              className="absolute top-0 flex items-center justify-center rounded-full border border-line bg-surface text-fg-muted shadow-sm transition-colors hover:text-fg hover:bg-surface-2"
+              style={{ width: BACK, height: BACK, left: -(EDGE + GAP + BACK) }}><ArrowLeft size={16} /></button>
+          )}
           <div className="absolute inset-0 overflow-hidden" style={radius !== null ? { borderRadius: radius } : undefined}>
             {!loaded && <div className="absolute inset-0 flex items-center justify-center bg-surface text-fg-faint"><Loader2 size={20} className="animate-spin" /></div>}
             <iframe ref={frameRef} {...{ [FRAME_ATTR]: '' }} src={src} title="Page on the chosen device" onLoad={() => setLoaded(true)}

@@ -22,8 +22,9 @@
 // preview frame is same-origin, so it shares sessionStorage and the browser's history
 // with the window around it. Here it gets its own: every key lives under `edablo_frame:`
 // (it survives a reload of the frame), and pushState keeps a list inside the frame, so
-// clicking through the preview leaves no dead Back steps behind. Literals are named in
-// src/state/deviceFrame.js. Does nothing in an ordinary window.
+// clicking through the preview leaves no dead Back steps behind. The list is private, so
+// each move tells the frame element whether a step back exists (T2725: the Back arrow
+// beside the device). Literals are named in src/state/deviceFrame.js. Does nothing in an ordinary window.
 (function(){try{
   var f=window.frameElement;if(!f||!f.hasAttribute('data-device-frame'))return;
   var real=window.sessionStorage,P='edablo_frame:'; // edablo-lint-allow-storage (pre-paint: runs before any module; own try/catch)
@@ -42,12 +43,13 @@
   // The outer window adds this parameter so that the address of the frame differs from its own.
   var u=new URL(location.href);if(u.searchParams.has('device_frame')){u.searchParams.delete('device_frame');put(h.state,'',u.href);}
   var list=[{s:h.state,u:location.href}],at=0;
+  var tell=function(){f.dispatchEvent(new CustomEvent('device-frame-step',{detail:at>0}));};tell(); // now: a reload starts a new list
   h.replaceState=function(s,t,url){put(s,t,url);list[at]={s:s,u:location.href};};
-  h.pushState=function(s,t,url){put(s,t,url);list.length=at+1;list.push({s:s,u:location.href});at++;};
+  h.pushState=function(s,t,url){put(s,t,url);list.length=at+1;list.push({s:s,u:location.href});at++;tell();};
   h.go=function(n){
     if(!n){location.reload();return;}
     var to=Math.max(0,Math.min(list.length-1,at+n));if(to===at)return;
-    at=to;put(list[at].s,'',list[at].u);
+    at=to;put(list[at].s,'',list[at].u);tell();
     setTimeout(function(){window.dispatchEvent(new PopStateEvent('popstate',{state:list[at].s}));},0);
   };
   h.back=function(){h.go(-1);};h.forward=function(){h.go(1);};
