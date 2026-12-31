@@ -1002,6 +1002,30 @@
      ]
     },
     {
+     "key": "counted",
+     "name": {
+      "en": "Last count",
+      "pl": "Ostatnie liczenie",
+      "de": "Letzte Zählung",
+      "es": "Último recuento",
+      "it": "Ultimo conteggio"
+     },
+     "type": "number",
+     "decimals": 1
+    },
+    {
+     "key": "counted_on",
+     "name": {
+      "en": "Counted on",
+      "pl": "Policzono dnia",
+      "de": "Gezählt am",
+      "es": "Contado el",
+      "it": "Contato il"
+     },
+     "type": "date",
+     "format": "EU"
+    },
+    {
      "key": "stock",
      "name": {
       "en": "In stock",
@@ -1010,8 +1034,10 @@
       "es": "En almacén",
       "it": "In magazzino"
      },
-     "type": "number",
-     "decimals": 1
+     "type": "formula",
+     "decimals": 1,
+     "formula": "{counted} + sum({purchases.added})",
+     "result": "number"
     },
     {
      "key": "reserved",
@@ -1879,23 +1905,16 @@
     {
      "key": "late_days",
      "name": {
-      "en": "Late by",
-      "pl": "Spóźnione o",
-      "de": "Verspätet um",
-      "es": "Retraso",
-      "it": "In ritardo di"
+      "en": "Days late",
+      "pl": "Dni spóźnienia",
+      "de": "Tage Verspätung",
+      "es": "Días de retraso",
+      "it": "Giorni di ritardo"
      },
      "type": "formula",
      "formula": "if({status} = {status:delivered}, 0, greatest(0, date_diff('dd', {due}, today())))",
      "result": "number",
-     "decimals": 0,
-     "suffix": {
-      "en": " days",
-      "pl": " dni",
-      "de": " Tage",
-      "es": " días",
-      "it": " giorni"
-     }
+     "decimals": 0
     },
     {
      "key": "late_one",
@@ -1921,7 +1940,7 @@
       "it": "Puntuale"
      },
      "type": "formula",
-     "formula": "if({status} = {status:delivered}, if(date_diff('dd', {due}, {delivered_on}) > 0, 0, 100), 0)",
+     "formula": "if({status} = {status:delivered}, if(date_diff('dd', {due}, if(isblank({delivered_on}), today(), {delivered_on})) > 0, 0, 100), 0)",
      "result": "number",
      "decimals": 0,
      "suffix": "%"
@@ -2232,23 +2251,16 @@
     {
      "key": "service_in",
      "name": {
-      "en": "Service in",
-      "pl": "Serwis za",
-      "de": "Wartung in",
-      "es": "Revisión en",
-      "it": "Manutenzione tra"
+      "en": "Days to service",
+      "pl": "Dni do serwisu",
+      "de": "Tage bis zur Wartung",
+      "es": "Días hasta la revisión",
+      "it": "Giorni alla manutenzione"
      },
      "type": "formula",
      "formula": "greatest(0, date_diff('dd', today(), {next_service}))",
      "result": "number",
-     "decimals": 0,
-     "suffix": {
-      "en": " days",
-      "pl": " dni",
-      "de": " Tage",
-      "es": " días",
-      "it": " giorni"
-     }
+     "decimals": 0
     },
     {
      "key": "open_hours",
@@ -2682,6 +2694,87 @@
      "decimals": 0
     },
     {
+     "key": "state",
+     "name": {
+      "en": "State",
+      "pl": "Stan",
+      "de": "Stand",
+      "es": "Situación",
+      "it": "Situazione"
+     },
+     "type": "formula",
+     "formula": "if({status} = {status:waiting}, if(and(sum({after.done_one}) > 0, sum({after.open_one}) = 0), if(sum({order.parts_missing}) > 0, {:parts}, {:ready}), {:waiting}), if({status} = {status:ready}, {:ready}, if({status} = {status:running}, {:running}, if({status} = {status:paused}, {:paused}, {:done}))))",
+     "result": "text",
+     "options": [
+      {
+       "id": "waiting",
+       "label": {
+        "en": "Waiting",
+        "pl": "Czeka",
+        "de": "Wartet",
+        "es": "En espera",
+        "it": "In attesa"
+       },
+       "color": "gray"
+      },
+      {
+       "id": "parts",
+       "label": {
+        "en": "Waits for parts",
+        "pl": "Czeka na części",
+        "de": "Wartet auf Teile",
+        "es": "Espera piezas",
+        "it": "Attende parti"
+       },
+       "color": "red"
+      },
+      {
+       "id": "ready",
+       "label": {
+        "en": "Can start",
+        "pl": "Można zacząć",
+        "de": "Kann beginnen",
+        "es": "Puede empezar",
+        "it": "Può iniziare"
+       },
+       "color": "yellow"
+      },
+      {
+       "id": "running",
+       "label": {
+        "en": "Running",
+        "pl": "W toku",
+        "de": "Läuft",
+        "es": "En marcha",
+        "it": "In corso"
+       },
+       "color": "blue"
+      },
+      {
+       "id": "paused",
+       "label": {
+        "en": "Paused",
+        "pl": "Przerwa",
+        "de": "Pausiert",
+        "es": "En pausa",
+        "it": "In pausa"
+       },
+       "color": "orange"
+      },
+      {
+       "id": "done",
+       "label": {
+        "en": "Done",
+        "pl": "Gotowe",
+        "de": "Fertig",
+        "es": "Hecho",
+        "it": "Fatto"
+       },
+       "color": "green"
+      }
+     ]
+    },
+    {
      "key": "open_hours",
      "name": {
       "en": "Hours still open",
@@ -2915,8 +3008,10 @@
       "es": "Apartado",
       "it": "Messo da parte"
      },
-     "type": "number",
-     "decimals": 1
+     "type": "formula",
+     "decimals": 1,
+     "formula": "if(or({supply} = {supply:aside}, {supply} = {supply:used}), {amount}, 0)",
+     "result": "number"
     },
     {
      "key": "missing",
@@ -3022,8 +3117,10 @@
       "es": "Pedido el",
       "it": "Ordinato il"
      },
-     "type": "date",
-     "format": "EU"
+     "type": "formula",
+     "format": "EU",
+     "formula": "max({purchases.ordered_on})",
+     "result": "date"
     },
     {
      "key": "expected",
@@ -3034,8 +3131,10 @@
       "es": "Previsto",
       "it": "Previsto"
      },
-     "type": "date",
-     "format": "EU"
+     "type": "formula",
+     "format": "EU",
+     "formula": "max({purchases.expected})",
+     "result": "date"
     },
     {
      "key": "missing_one",
@@ -3600,7 +3699,8 @@
       "es": "Cantidad",
       "it": "Quantità"
      },
-     "type": "number"
+     "type": "number",
+     "decimals": 1
     },
     {
      "key": "price",
@@ -3626,6 +3726,28 @@
      },
      "type": "link_row",
      "to": "orders",
+     "reverse": {
+      "key": "purchases",
+      "name": {
+       "en": "Purchases",
+       "pl": "Zakupy",
+       "de": "Einkäufe",
+       "es": "Compras",
+       "it": "Acquisti"
+      }
+     }
+    },
+    {
+     "key": "part",
+     "name": {
+      "en": "For the part",
+      "pl": "Na część",
+      "de": "Für das Teil",
+      "es": "Para la pieza",
+      "it": "Per il pezzo"
+     },
+     "type": "link_row",
+     "to": "needs",
      "reverse": {
       "key": "purchases",
       "name": {
@@ -3760,6 +3882,20 @@
      "formula": "if({status} = {status:request}, 1, 0)",
      "result": "number",
      "decimals": 0
+    },
+    {
+     "key": "added",
+     "name": {
+      "en": "Added to the stock (1)",
+      "pl": "Dodane do stanu (1)",
+      "de": "Zum Bestand gezählt (1)",
+      "es": "Sumado al almacén (1)",
+      "it": "Aggiunto alla scorta (1)"
+     },
+     "type": "formula",
+     "formula": "if({status} = {status:arrived}, if(date_diff('dd', max({material.counted_on}), {arrived_on}) > 0, {quantity}, 0), 0)",
+     "result": "number",
+     "decimals": 1
     }
    ]
   },
@@ -4775,7 +4911,7 @@
          "as": "list",
          "main": "name",
          "more": [
-          "status",
+          "state",
           "start",
           "planned",
           "machine"
@@ -4843,7 +4979,7 @@
            "icon": "CircleCheck",
            "where": [
             [
-             "status",
+             "state",
              "equal",
              "ready"
             ]
@@ -4932,6 +5068,10 @@
            "delivered_on",
            "date_is_on_or_after",
            "days_ago::14"
+          ],
+          [
+           "delivered_on",
+           "empty"
           ]
          ]
         }
@@ -5213,7 +5353,7 @@
           "start",
           "end",
           "planned",
-          "status"
+          "state"
          ],
          "widths": {
           "name": 220,
@@ -5222,7 +5362,7 @@
           "start": 140,
           "end": 140,
           "planned": 110,
-          "status": 110
+          "state": 110
          },
          "sort": [
           "start"
@@ -5258,7 +5398,7 @@
            "icon": "CircleCheck",
            "where": [
             [
-             "status",
+             "state",
              "equal",
              "ready"
             ]
@@ -5294,11 +5434,11 @@
      },
      "icon": "Network",
      "text": {
-      "en": "Pick an operation. The list shows the parts that can be worked on now, and what the others wait for.",
-      "pl": "Wybierz operację. Lista pokazuje części, nad którymi można teraz pracować, i na co czekają pozostałe.",
-      "de": "Wählen Sie einen Arbeitsschritt. Die Liste zeigt, was jetzt bearbeitet werden kann und worauf der Rest wartet.",
-      "es": "Elija una operación. La lista muestra en qué se puede trabajar ahora y a qué esperan las demás piezas.",
-      "it": "Scegli una lavorazione. L’elenco mostra cosa si può lavorare ora e cosa attendono le altre parti."
+      "en": "Pick an operation. The list shows the parts that can be worked on now, and what the others wait for. The operations are ticked on the card of a part; the jobs with their people are below.",
+      "pl": "Wybierz operację. Lista pokazuje części, nad którymi można teraz pracować, i na co czekają pozostałe. Operacje odznacza się na karcie części, a prace z osobami są niżej.",
+      "de": "Wähle einen Arbeitsschritt. Die Liste zeigt die Teile, an denen jetzt gearbeitet werden kann, und worauf die anderen warten. Die Schritte werden auf der Karte eines Teils abgehakt; die Arbeitsgänge mit ihren Personen stehen darunter.",
+      "es": "Elige una operación. La lista muestra las piezas en las que se puede trabajar ahora y qué esperan las demás. Las operaciones se marcan en la ficha de la pieza; los trabajos con sus personas están más abajo.",
+      "it": "Scegli un’operazione. L’elenco mostra i pezzi su cui si può lavorare ora e che cosa aspettano gli altri. Le operazioni si segnano sulla scheda del pezzo; i lavori con le persone sono più sotto."
      },
      "widgets": [
       {
@@ -5418,6 +5558,66 @@
            "status": "pack",
            "icon": "Package"
           }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "title": {
+      "en": "Jobs that can start",
+      "pl": "Prace, które można zacząć",
+      "de": "Arbeitsgänge, die beginnen können",
+      "es": "Trabajos que pueden empezar",
+      "it": "Lavori che possono iniziare"
+     },
+     "icon": "CircleCheck",
+     "text": {
+      "en": "A job comes here by itself when the job before it is done and no part of its order is missing.",
+      "pl": "Praca pojawia się tu sama, gdy poprzednia jest gotowa i zleceniu nie brakuje żadnej części.",
+      "de": "Ein Arbeitsgang erscheint hier von selbst, wenn der vorige fertig ist und dem Auftrag kein Teil fehlt.",
+      "es": "Un trabajo aparece aquí solo cuando el anterior está hecho y al pedido no le falta ninguna pieza.",
+      "it": "Un lavoro compare qui da solo quando il precedente è finito e all’ordine non manca nessun pezzo."
+     },
+     "widgets": [
+      {
+       "w": "data",
+       "at": [
+        0,
+        0,
+        24,
+        36
+       ],
+       "table": "jobs",
+       "where": [
+        [
+         "state",
+         "equal",
+         "ready"
+        ]
+       ],
+       "views": [
+        {
+         "as": "table",
+         "cols": [
+          "name",
+          "state",
+          "person",
+          "machine",
+          "start",
+          "planned"
+         ],
+         "widths": {
+          "name": 240,
+          "state": 130,
+          "person": 160,
+          "machine": 160,
+          "start": 150,
+          "planned": 110
+         },
+         "sort": [
+          "start"
          ]
         }
        ]
@@ -5573,11 +5773,11 @@
      },
      "icon": "PackageSearch",
      "text": {
-      "en": "Pieces of the order times the parts list. Tick the lines that are missing, then press \"Order the missing parts\".",
-      "pl": "Sztuki ze zlecenia razy lista części. Zaznacz brakujące wiersze i naciśnij „Zamów brakujące części”.",
-      "de": "Stückzahl des Auftrags mal Stückliste. Haken Sie fehlende Zeilen an und drücken Sie „Fehlende Teile bestellen“.",
-      "es": "Piezas del pedido por la lista de piezas. Marque lo que falta y pulse «Pedir lo que falta».",
-      "it": "Pezzi dell’ordine per la distinta. Seleziona le righe mancanti e premi «Ordina le parti mancanti»."
+      "en": "Pieces of the order times the parts list. Open a line that is missing and press \"Order it\": that makes the purchase. What is on the shelf already: tick the lines, then press \"Set aside\".",
+      "pl": "Sztuki zlecenia razy lista części. Otwórz brakującą pozycję i naciśnij „Zamów”: powstanie zakup. To, co już leży na półce: zaznacz wiersze i naciśnij „Odłóż”.",
+      "de": "Stückzahl des Auftrags mal Stückliste. Öffne eine fehlende Zeile und drücke „Bestellen“: So entsteht der Einkauf. Was schon im Regal liegt: Zeilen ankreuzen und „Bereitlegen“ drücken.",
+      "es": "Unidades del pedido por la lista de piezas. Abre una línea que falte y pulsa «Pedir»: así se crea la compra. Lo que ya está en el estante: marca las líneas y pulsa «Apartar».",
+      "it": "Pezzi dell’ordine per la distinta. Apri una riga mancante e premi «Ordina»: così nasce l’acquisto. Ciò che è già sullo scaffale: seleziona le righe e premi «Metti da parte»."
      },
      "widgets": [
       {
@@ -5637,21 +5837,6 @@
          "selected": [
           {
            "label": {
-            "en": "Order the missing parts",
-            "pl": "Zamów brakujące części",
-            "de": "Fehlende Teile bestellen",
-            "es": "Pedir lo que falta",
-            "it": "Ordina le parti mancanti"
-           },
-           "icon": "ShoppingCart",
-           "color": "blue",
-           "set": {
-            "supply": "ordered",
-            "ordered_on": "@today"
-           }
-          },
-          {
-           "label": {
             "en": "Set aside",
             "pl": "Odłóż",
             "de": "Bereitlegen",
@@ -5661,8 +5846,7 @@
            "icon": "PackageCheck",
            "color": "green",
            "set": {
-            "supply": "aside",
-            "taken": "@row.amount"
+            "supply": "aside"
            }
           }
          ],
@@ -5958,7 +6142,14 @@
         }
        ]
       }
-     ]
+     ],
+     "text": {
+      "en": "In stock = the last count plus what has arrived since. After a new count, write the number and the day on the card of the material.",
+      "pl": "Na stanie = ostatnie liczenie plus to, co dotarło później. Po nowym liczeniu wpisz ilość i dzień na karcie materiału.",
+      "de": "Bestand = letzte Zählung plus alles, was seitdem angekommen ist. Nach einer neuen Zählung Menge und Tag auf der Karte des Materials eintragen.",
+      "es": "En almacén = el último recuento más lo que ha llegado después. Tras un nuevo recuento, escribe la cantidad y el día en la ficha del material.",
+      "it": "In magazzino = l’ultimo conteggio più ciò che è arrivato dopo. Dopo un nuovo conteggio scrivi quantità e giorno sulla scheda del materiale."
+     }
     },
     {
      "title": {
@@ -6028,6 +6219,11 @@
            "set": {
             "status": "ordered",
             "ordered_on": "@today"
+           },
+           "also": {
+            "part": {
+             "supply": "ordered"
+            }
            }
           },
           {
@@ -6043,6 +6239,11 @@
            "set": {
             "status": "arrived",
             "arrived_on": "@today"
+           },
+           "also": {
+            "part": {
+             "supply": "aside"
+            }
            }
           }
          ],
@@ -6084,7 +6285,14 @@
         }
        ]
       }
-     ]
+     ],
+     "text": {
+      "en": "Open a purchase and press \"Arrived\" when it is here: the quantity goes into the stock, and the part it was bought for is set aside.",
+      "pl": "Otwórz zakup i naciśnij „Dotarło”, gdy przyjdzie: ilość trafia na stan, a część, dla której go kupiono, jest odłożona.",
+      "de": "Öffne einen Einkauf und drücke „Angekommen“, wenn er da ist: Die Menge kommt in den Bestand, und das Teil, für das gekauft wurde, ist bereitgelegt.",
+      "es": "Abre una compra y pulsa «Recibido» cuando esté aquí: la cantidad entra en el almacén y la pieza para la que se compró queda apartada.",
+      "it": "Apri un acquisto e premi «Arrivato» quando è qui: la quantità entra in magazzino e il pezzo per cui è stato comprato è messo da parte."
+     }
     }
    ]
   },
@@ -6250,7 +6458,7 @@
          "more": [
           "person",
           "start",
-          "status"
+          "state"
          ],
          "sort": [
           "start"
@@ -7022,6 +7230,35 @@
        "buttons": [
         {
          "label": {
+          "en": "Start production",
+          "pl": "Do produkcji",
+          "de": "Produktion beginnen",
+          "es": "Empezar la producción",
+          "it": "Avvia la produzione"
+         },
+         "icon": "Play",
+         "color": "blue",
+         "set": {
+          "status": "production"
+         },
+         "visibleWhen": {
+          "logicalOperator": "or",
+          "conditions": [
+           {
+            "field": "{{field:orders__status}}",
+            "operator": "equal",
+            "value": "{{option:orders__status__new}}"
+           },
+           {
+            "field": "{{field:orders__status}}",
+            "operator": "equal",
+            "value": "{{option:orders__status__planned}}"
+           }
+          ]
+         }
+        },
+        {
+         "label": {
           "en": "Quality check",
           "pl": "Do kontroli",
           "de": "Zur Prüfung",
@@ -7032,6 +7269,16 @@
          "color": "purple",
          "set": {
           "status": "check"
+         },
+         "visibleWhen": {
+          "logicalOperator": "or",
+          "conditions": [
+           {
+            "field": "{{field:orders__status}}",
+            "operator": "equal",
+            "value": "{{option:orders__status__production}}"
+           }
+          ]
          }
         },
         {
@@ -7046,6 +7293,16 @@
          "color": "green",
          "set": {
           "status": "ready"
+         },
+         "visibleWhen": {
+          "logicalOperator": "or",
+          "conditions": [
+           {
+            "field": "{{field:orders__status}}",
+            "operator": "equal",
+            "value": "{{option:orders__status__check}}"
+           }
+          ]
          }
         },
         {
@@ -7061,6 +7318,31 @@
          "set": {
           "status": "delivered",
           "delivered_on": "@today"
+         },
+         "visibleWhen": {
+          "logicalOperator": "or",
+          "conditions": [
+           {
+            "field": "{{field:orders__status}}",
+            "operator": "equal",
+            "value": "{{option:orders__status__ready}}"
+           },
+           {
+            "type": "group",
+            "logicalOperator": "and",
+            "conditions": [
+             {
+              "field": "{{field:orders__status}}",
+              "operator": "equal",
+              "value": "{{option:orders__status__delivered}}"
+             },
+             {
+              "field": "{{field:orders__delivered_on}}",
+              "operator": "empty"
+             }
+            ]
+           }
+          ]
          }
         },
         {
@@ -7073,7 +7355,17 @@
          },
          "icon": "ShoppingCart",
          "color": "blue",
-         "form": "purchases"
+         "form": "purchases",
+         "visibleWhen": {
+          "logicalOperator": "and",
+          "conditions": [
+           {
+            "field": "{{field:orders__status}}",
+            "operator": "not_equal",
+            "value": "{{option:orders__status__delivered}}"
+           }
+          ]
+         }
         }
        ]
       }
@@ -7154,7 +7446,7 @@
         "start",
         "planned",
         "hours",
-        "status"
+        "state"
        ],
        "sort": {
         "field": "start",
@@ -7273,7 +7565,7 @@
    },
    "header": [
     "name",
-    "status"
+    "state"
    ],
    "sections": [
     {
@@ -7288,9 +7580,6 @@
      "color": "blue",
      "body": [
       {
-       "stages": "status"
-      },
-      {
        "buttons": [
         {
          "label": {
@@ -7304,6 +7593,21 @@
          "color": "blue",
          "set": {
           "status": "running"
+         },
+         "visibleWhen": {
+          "logicalOperator": "and",
+          "conditions": [
+           {
+            "field": "{{field:jobs__status}}",
+            "operator": "not_equal",
+            "value": "{{option:jobs__status__running}}"
+           },
+           {
+            "field": "{{field:jobs__status}}",
+            "operator": "not_equal",
+            "value": "{{option:jobs__status__done}}"
+           }
+          ]
          }
         },
         {
@@ -7318,6 +7622,16 @@
          "color": "amber",
          "set": {
           "status": "paused"
+         },
+         "visibleWhen": {
+          "logicalOperator": "or",
+          "conditions": [
+           {
+            "field": "{{field:jobs__status}}",
+            "operator": "equal",
+            "value": "{{option:jobs__status__running}}"
+           }
+          ]
          }
         },
         {
@@ -7332,6 +7646,40 @@
          "color": "green",
          "set": {
           "status": "done"
+         },
+         "visibleWhen": {
+          "logicalOperator": "and",
+          "conditions": [
+           {
+            "field": "{{field:jobs__status}}",
+            "operator": "not_equal",
+            "value": "{{option:jobs__status__done}}"
+           }
+          ]
+         }
+        },
+        {
+         "label": {
+          "en": "Not finished after all",
+          "pl": "Jednak niegotowe",
+          "de": "Doch nicht fertig",
+          "es": "Aún no está hecho",
+          "it": "Non ancora finito"
+         },
+         "icon": "Undo2",
+         "color": "slate",
+         "set": {
+          "status": "running"
+         },
+         "visibleWhen": {
+          "logicalOperator": "or",
+          "conditions": [
+           {
+            "field": "{{field:jobs__status}}",
+            "operator": "equal",
+            "value": "{{option:jobs__status__done}}"
+           }
+          ]
          }
         },
         {
@@ -7708,9 +8056,21 @@
          },
          "icon": "ShoppingCart",
          "color": "blue",
-         "set": {
-          "supply": "ordered",
-          "ordered_on": "@today"
+         "form": "purchases.part",
+         "visibleWhen": {
+          "logicalOperator": "or",
+          "conditions": [
+           {
+            "field": "{{field:needs__supply}}",
+            "operator": "equal",
+            "value": "{{option:needs__supply__to_check}}"
+           },
+           {
+            "field": "{{field:needs__supply}}",
+            "operator": "equal",
+            "value": "{{option:needs__supply__missing}}"
+           }
+          ]
          }
         },
         {
@@ -7724,8 +8084,27 @@
          "icon": "PackageCheck",
          "color": "green",
          "set": {
-          "supply": "aside",
-          "taken": "@row.amount"
+          "supply": "aside"
+         },
+         "visibleWhen": {
+          "logicalOperator": "or",
+          "conditions": [
+           {
+            "field": "{{field:needs__supply}}",
+            "operator": "equal",
+            "value": "{{option:needs__supply__to_check}}"
+           },
+           {
+            "field": "{{field:needs__supply}}",
+            "operator": "equal",
+            "value": "{{option:needs__supply__missing}}"
+           },
+           {
+            "field": "{{field:needs__supply}}",
+            "operator": "equal",
+            "value": "{{option:needs__supply__ordered}}"
+           }
+          ]
          }
         }
        ]
@@ -7867,6 +8246,14 @@
       ],
       [
        "free",
+       12
+      ],
+      [
+       "counted",
+       12
+      ],
+      [
+       "counted_on",
        12
       ],
       [
@@ -8045,6 +8432,21 @@
          "set": {
           "status": "ordered",
           "ordered_on": "@today"
+         },
+         "also": {
+          "part": {
+           "supply": "ordered"
+          }
+         },
+         "visibleWhen": {
+          "logicalOperator": "or",
+          "conditions": [
+           {
+            "field": "{{field:purchases__status}}",
+            "operator": "equal",
+            "value": "{{option:purchases__status__request}}"
+           }
+          ]
          }
         },
         {
@@ -8060,6 +8462,21 @@
          "set": {
           "status": "arrived",
           "arrived_on": "@today"
+         },
+         "also": {
+          "part": {
+           "supply": "aside"
+          }
+         },
+         "visibleWhen": {
+          "logicalOperator": "and",
+          "conditions": [
+           {
+            "field": "{{field:purchases__status}}",
+            "operator": "not_equal",
+            "value": "{{option:purchases__status__arrived}}"
+           }
+          ]
          }
         }
        ]
@@ -8096,6 +8513,10 @@
       [
        "order",
        8
+      ],
+      [
+       "part",
+       24
       ],
       [
        "ordered_on",
@@ -8327,7 +8748,7 @@
         "name",
         "person",
         "start",
-        "status"
+        "state"
        ],
        "sort": {
         "field": "start",
@@ -8433,7 +8854,7 @@
         "name",
         "start",
         "planned",
-        "status"
+        "state"
        ],
        "sort": {
         "field": "start",
@@ -9187,16 +9608,25 @@
        12
       ],
       [
-       "stock",
-       8
+       "counted",
+       12
+      ],
+      [
+       "counted_on",
+       12,
+       4,
+       {
+        "defaultMode": "dynamic",
+        "dynamicSource": "today"
+       }
       ],
       [
        "minimum",
-       8
+       12
       ],
       [
        "place",
-       8
+       12
       ],
       [
        "supplier",
@@ -9280,6 +9710,117 @@
        4,
        {
         "defaultValue": "{{option:purchases__status__request}}"
+       }
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "table": "purchases",
+   "id": "part",
+   "name": {
+    "en": "Order a part",
+    "pl": "Zamów część",
+    "de": "Teil bestellen",
+    "es": "Pedir una pieza",
+    "it": "Ordina un pezzo"
+   },
+   "required": [
+    "name",
+    "material",
+    "quantity",
+    "expected",
+    "part"
+   ],
+   "submit": {
+    "en": "Order it",
+    "pl": "Zamów",
+    "de": "Bestellen",
+    "es": "Pedir",
+    "it": "Ordina"
+   },
+   "also": {
+    "part": {
+     "supply": "ordered"
+    }
+   },
+   "sections": [
+    {
+     "title": {
+      "en": "Details",
+      "pl": "Szczegóły",
+      "de": "Details",
+      "es": "Detalles",
+      "it": "Dettagli"
+     },
+     "icon": "ShoppingCart",
+     "body": [
+      [
+       "name",
+       24,
+       4,
+       {
+        "defaultMode": "dynamic",
+        "dynamicSource": "parentField",
+        "parentFieldId": "{{field:needs__name}}"
+       }
+      ],
+      [
+       "material",
+       12,
+       4,
+       {
+        "defaultMode": "dynamic",
+        "dynamicSource": "parentRecord"
+       }
+      ],
+      [
+       "supplier",
+       12
+      ],
+      [
+       "quantity",
+       12,
+       4,
+       {
+        "defaultMode": "dynamic",
+        "dynamicSource": "parentField",
+        "parentFieldId": "{{field:needs__amount}}"
+       }
+      ],
+      [
+       "expected",
+       12
+      ],
+      [
+       "part",
+       12
+      ],
+      [
+       "order",
+       12,
+       4,
+       {
+        "defaultMode": "dynamic",
+        "dynamicSource": "parentRecord"
+       }
+      ],
+      [
+       "status",
+       12,
+       4,
+       {
+        "defaultValue": "{{option:purchases__status__ordered}}"
+       }
+      ],
+      [
+       "ordered_on",
+       12,
+       4,
+       {
+        "defaultMode": "dynamic",
+        "dynamicSource": "today"
        }
       ]
      ]
@@ -10038,10 +10579,7 @@
     "suppliers": "edit",
     "needs": {
      "edit": [
-      "supply",
-      "taken",
-      "ordered_on",
-      "expected"
+      "supply"
      ]
     },
     "orders": "read",
@@ -10197,7 +10735,7 @@
    "on": {
     "table": "materials",
     "fields": [
-     "stock"
+     "counted"
     ]
    },
    "if": [
@@ -10221,6 +10759,40 @@
       "supplier": "@row.supplier",
       "quantity": "@row.minimum",
       "status": "request"
+     }
+    }
+   ]
+  },
+  {
+   "name": {
+    "en": "Order delivered: write the date",
+    "pl": "Zlecenie wydane: wpisz datę",
+    "de": "Auftrag geliefert: Datum eintragen",
+    "es": "Pedido entregado: anotar la fecha",
+    "it": "Ordine consegnato: scrivi la data"
+   },
+   "on": {
+    "table": "orders",
+    "fields": [
+     "status"
+    ]
+   },
+   "if": [
+    [
+     "status",
+     "is",
+     "delivered"
+    ],
+    [
+     "delivered_on",
+     "empty"
+    ]
+   ],
+   "steps": [
+    {
+     "update": "row",
+     "set": {
+      "delivered_on": "@today"
      }
     }
    ]

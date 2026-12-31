@@ -118,8 +118,8 @@ PARTS = {
     'ring': (T('Foot ring', 'Obręcz na stopy', 'Fußring', 'Aro reposapiés', 'Anello poggiapiedi'), 'material-steel', ('cut',), 'tube', 1.1),
     'column': (T('Column', 'Kolumna', 'Säule', 'Columna', 'Colonna'), 'material-steel', ('cut',), 'square', .7),
     'foot': (T('Foot', 'Stopa', 'Fuß', 'Pie', 'Piede'), 'material-steel', ('cut',), 'square', .6),
-    'cover': (T('Fabric cover', 'Pokrowiec z tkaniny', 'Stoffbezug', 'Funda de tela', 'Rivestimento in tessuto'), 'material-fabric', ('cut',), 'green', .8),
-    'cover_grey': (T('Fabric cover', 'Pokrowiec z tkaniny', 'Stoffbezug', 'Funda de tela', 'Rivestimento in tessuto'), 'material-fabric', ('cut',), 'grey', 1.1),
+    'cover': (T('Fabric cover', 'Pokrowiec z tkaniny', 'Stoffbezug', 'Funda de tela', 'Rivestimento in tessuto'), 'material-fabric', (), 'green', .8),
+    'cover_grey': (T('Fabric cover', 'Pokrowiec z tkaniny', 'Stoffbezug', 'Funda de tela', 'Rivestimento in tessuto'), 'material-fabric', (), 'grey', 1.1),
     'foam': (T('Foam pad', 'Pianka', 'Schaumpolster', 'Espuma', 'Gommapiuma'), 'part-cushion', (), 'foam', 1),
     'dowel': (T('Beech dowel', 'Kołek bukowy', 'Buchendübel', 'Espiga de haya', 'Spina di faggio'), 'part-dowels', (), 'dowel', 1),
     'screw': (T('Screw', 'Śruba', 'Schraube', 'Tornillo', 'Vite'), 'part-screws', (), 'screw', 1),
@@ -461,7 +461,7 @@ def rows(today):
         jobs.append(row)
 
     # ---- what every open order needs, down to the last screw
-    needs, reserved = [], defaultdict(float)
+    needs, reserved, short = [], defaultdict(float), defaultdict(list)
     for n in range(len(OPEN)):
         code, pieces, status = OPEN[n][0], OPEN[n][1], OPEN[n][4]
         row_of = {}
@@ -478,19 +478,20 @@ def rows(today):
                 supply = 'to_check' if status == 'new' else 'aside'
                 if (n, key) == (STOPPED, 'green') or (n, key) == (LOUNGE, 'glide'):
                     supply = 'ordered'
-                    row.update(ordered_on=day(-6 if n == STOPPED else -1), expected=day(1 if n == STOPPED else 3))
                 elif n == STEEL_NEXT and key in ('screw', 'glide'):
                     supply = 'missing'
                 started = it.get('steps') and row[it['steps'][0]] != 'todo'
                 used = started or (not it.get('steps') and row_first_done(items, needs, row, state, n))
-                row.update(material=it['material'], amount=amount, supply='used' if supply == 'aside' and used else supply, taken=amount if supply == 'aside' else 0)
+                row.update(material=it['material'], amount=amount, supply='used' if supply == 'aside' and used else supply)
                 if row['supply'] == 'aside':
                     reserved[key] += amount
+                if supply in ('ordered', 'missing'):
+                    short[n, key].append(len(needs))
             row_of[item] = len(needs)
             needs.append(row)
 
     # ---- materials and purchases
-    materials = [{'name': name, 'kind': kind, 'unit': unit, 'stock': round(free + reserved[key], 1), 'minimum': low, 'place': same(place), 'supplier': [supplier], 'price': price, **({'photo': f'{photo}.jpg'} if photo else {})}
+    materials = [{'name': name, 'kind': kind, 'unit': unit, 'counted': round(free + reserved[key], 1), 'counted_on': day(-5), 'minimum': low, 'place': same(place), 'supplier': [supplier], 'price': price, **({'photo': f'{photo}.jpg'} if photo else {})}
                  for key, name, unit, kind, free, low, place, supplier, price, photo in MATERIALS]
     purchases = []
 
@@ -504,7 +505,7 @@ def rows(today):
         if status == 'arrived':
             row['arrived_on'] = day(expected + rnd.choice((0, 0, 0, 1, 2)))
         if order is not None:
-            row['order'] = [order_at[order]]
+            row.update(order=[order_at[order]], part=short[order, key])
         purchases.append(row)
 
     buy('green', 40, -6, 1, 'confirmed', STOPPED)

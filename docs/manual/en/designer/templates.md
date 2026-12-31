@@ -36,6 +36,8 @@ On a phone or a small tablet the details are one page that you scroll. Three but
 
 Some templates are whole small apps. The template for a practice or clinic brings 13 pages in four menu sections: the day plan by hour, the calendar, booking, confirmations, requests, patients, check-ups, rooms, supplies, the team, invoices and figures. Its sample data has pictures. Nothing in it sends an e-mail: reminders are a list that the front desk works through.
 
+Its role **Practitioner** is for dentists and hygienists. They see the patients they treat (**Treated by**) and the patients they have a visit with, also a past or a cancelled one. The records of all other patients stay hidden from them: in lists, links, search and exports. The calendar shows the visits of the whole practice, and the title of a visit has the name of the patient in it. The template finds the person by the e-mail in the table **Team**, so write there the address the person signs in with.
+
 A template can bring its own colour for the side menu. It is used only in an empty workspace. If you have already chosen a colour or have menu sections of your own, your menu keeps its look.
 
 The template **Retreats and courses** is for somebody who runs retreats, courses or camps. It brings 14 pages: today, retreats, places, a comparison of places, registrations with a waiting list, rooms, payments, the programme, who does what, pick-ups, tasks, a page for teachers, a page for the kitchen, and figures. It also brings four roles. A teacher sees the programme, a driver sees the own trips with the phone numbers of the passengers, and the kitchen sees how many people eat what, without names.
@@ -54,6 +56,7 @@ It brings four roles. The manager and the office see everything they need for le
 
 It brings six automations, switched off. A new lease gets the expected rent of twelve months, a notice gets the tasks for moving out, a new repair report gets its day, a finished repair gets the day it was done, a finished inspection plans the next one in a year, and rent past its due date is marked as late. None of them sends an e-mail.
 
+- **From an enquiry to a lease.** On an enquiry press **Add as tenant**: name, phone and e-mail are filled in. **New lease** on the card of a unit starts with its name, rent and service charge. A unit that is let offers neither **New lease** nor **Add enquiry**.
 - **A unit changes its status with a button or a form.** The form *New lease* sets it to *Let*, and the button *Notice given* on a lease sets it to *Notice given*.
 - The twelve rents begin with the month in which the lease starts. Each is for the 1st and due on the 3rd.
 - **Paid today** on a rent writes the whole amount as paid. For a part payment, type the amount into *Paid* instead.
@@ -61,8 +64,11 @@ It brings six automations, switched off. A new lease gets the expected rent of t
 - The form *Report a repair* is ready for tenants. To put it on the internet, the owner makes a public link for it after publishing.
 - The places, people and pictures are made up. Replace them before you show the pages to guests.
 
-The template **Kitchen with daily deliveries** is for a kitchen that cooks every day and brings the food to its customers. It brings 11 pages: today, the kitchen tomorrow, the menu, dishes, orders, customers, payments, events, packing, the rounds of today, and figures. An order has a menu line, a number of portions, a first day and a last day. The kitchen sees how many portions of each dish it cooks tomorrow, without names and prices.
+The template **Kitchen with daily deliveries** is for a kitchen that cooks every day and brings the food to its customers. It brings 13 pages: today, the kitchen tomorrow, the shopping list, the menu, dishes, ingredients, orders, customers, payments, events, packing, the rounds of today, and figures. An order has a menu line, a number of portions, a first day and a last day. The kitchen sees how many portions of each dish it cooks tomorrow, without names and prices.
 
+- **Shopping list.** Every dish has a recipe: its ingredients and the amount for one portion. The page **Shopping list** multiplies it by the portions of tomorrow and the two days after, over all orders and confirmed events, takes off what is in stock, and shows what to buy and from which supplier. When you change the portions of an order or a dish on the menu, the list changes at once. Print it, or tick what has arrived and press **Delivered**: the amount goes into the stock.
+- **The stock is what you counted.** Cooking does not lower it by itself. Count the shelf and type the number on the page **Ingredients**. A recipe is in grams for what you buy by the kilo, in millilitres for what you buy by the litre, otherwise in pieces.
+- **Change a running order from tomorrow.** Open the order and press **Change from tomorrow**. The old order ends today and keeps its portions, price and value; a new one goes on from tomorrow with the new numbers. Do not extend the old one afterwards. Days to skip stay with the old order: enter them again on the new one. If you change the portions in the table instead, the whole order changes, the past too: use that only to correct a mistake.
 - **Extend many orders at once.** On the page **Orders**, the tab **Ends within a week** opens first. Tick the orders that go on and press **Extend by 1 week**, **2 weeks** or **4 weeks**. Each order gets its own new last day, and it leaves the tab when that day is more than a week away.
 - **An order that was already over** goes on from today when you extend it with a button. The days in between are written to *Days not ordered* and are not charged. If you change the last day by hand, type that number yourself.
 - **Skip a day.** Press **Skip a day** on the card of an order. That day is not cooked, not packed and not charged. A day on which the order has no delivery anyway changes nothing. Enter each day once.
@@ -75,7 +81,7 @@ The template **Kitchen with daily deliveries** is for a kitchen that cooks every
 The template **Service and repairs** is for a firm that looks after devices at its customers: heating, cooling, ventilation, lifts, coffee machines. Its sample data is a made-up firm of eight people with 100 customers and 185 devices. It brings 13 pages: my day, today, tickets, the plan of the week, visits, devices, service dates, service reports, parts for visits, stock and purchases, customers, team, and figures.
 
 - **The technician starts with My day.** It shows the own visits of today with address and place, a work timer, the own calendar by the hour and the parts to take along. It is made for a phone.
-- **A visit is one card.** It has the checklist, the work done, photos before and after, the parts used, and a field where the customer signs on the phone. **Finished** closes the visit and its ticket. **A part is missing** closes the visit and leaves the ticket waiting for the part.
+- **A visit is one card.** It has the checklist, the work done, photos before and after, the parts used, and a field where the customer signs on the phone. **Finished** closes the visit and its ticket, and sets the device to **Works**. **A part is missing** closes the visit and leaves the ticket waiting for the part.
 - **The report is a PDF.** Press the print button on the card of a visit. The PDF has the work, the photos, the parts and the signature.
 - **Each device keeps its history:** all tickets, visits and parts, the last service and the next one.
 - It brings three roles (Office, Technician, Stores) and five automations, switched off. None of them sends an e-mail.
@@ -120,12 +126,15 @@ The template **Production workshop** is for a workshop that makes things to orde
 
 - **Products have levels.** A product has assemblies, and an assembly has parts. Each part says what it needs: material, pieces and operations.
 - **Import a parts list.** The page **Import a parts list** has a file to try it with. The new product appears with its levels, because the column *Belongs to* names another row of the same file. See [Rows that belong to each other](../database/import.md#rows-that-belong-to-each-other).
-- **What can I start?** shows the parts that can be worked on now, for each operation, and what the others wait for.
+- **What can I start?** shows the parts that can be worked on now, for each operation, and what the others wait for. A part whose material has not arrived holds up everything it belongs to. Tick a finished operation on the card of the part. Under the parts stand the jobs that can start.
+- **A job knows when its turn comes.** Its **State** reads **Can start** as soon as the job in **Waits for** is done, and **Waits for parts** while a part of the order is missing.
 - **The plan of the week** has hours. Drag a job to another person or time. A second view shows the same jobs for each machine.
-- **Order the missing parts.** On the page **Parts for an order**, tick the lines that are missing and press the button.
+- **Order a missing part.** On the page **Parts for an order**, open a line that is missing and press **Order it**. The purchase starts with the material and the quantity, and the part reads **On order**. When the material is here, press **Arrived** on the purchase: the quantity goes into the stock, and the part is set aside.
+- **Stock** is the last count plus what has arrived on a later day. Material that is used up is not taken off by itself. After a new count, write the number and the day on the card of the material.
+- **Delivered.** The button on the card of an order writes the day, too. A card you drag to **Delivered** on the board stays there without a day until you press the button on its card, or until the automation for it is switched on.
 - **My jobs** is made for the phone: start, pause, done, and a photo of a fault. The work timer adds its hours to the job.
 - It brings four roles (Manager, Planner, Workshop, Buyer). Workshop sees its own jobs, its own working times and no prices.
-- It brings three automations, switched off. A new order gets six standard jobs, which you then change to fit the product. The last finished job moves the order to the quality check. A material below its minimum gets a purchase request. None of them sends an e-mail.
+- It brings four automations, switched off. A new order gets six standard jobs, which you then change to fit the product. The last finished job moves the order to the quality check. A material below its minimum gets a purchase request. An order that becomes delivered gets the day. None of them sends an e-mail.
 - The people, firms, prices and pictures are made up. Replace them with your own.
 
 ![Details of the template Warehouse and trade](../../../screenshots/setup-template-detail.png)

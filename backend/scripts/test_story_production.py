@@ -24,7 +24,7 @@ REL = re.compile(r'@today([+-]\d+)?(?:T(\d\d):(\d\d))?\Z')
 LANGS = {'en', 'pl', 'de', 'es', 'it'}
 LINKS = {('absences', 'person'): 'people', ('materials', 'supplier'): 'suppliers', ('items', 'parent'): 'items', ('items', 'material'): 'materials', ('orders', 'customer'): 'customers', ('orders', 'product'): 'items',
          ('jobs', 'order'): 'orders', ('jobs', 'person'): 'people', ('jobs', 'machine'): 'machines', ('jobs', 'after'): 'jobs', ('needs', 'order'): 'orders', ('needs', 'item'): 'items', ('needs', 'parent'): 'needs',
-         ('needs', 'material'): 'materials', ('purchases', 'material'): 'materials', ('purchases', 'supplier'): 'suppliers', ('purchases', 'order'): 'orders', ('quality', 'order'): 'orders', ('quality', 'job'): 'jobs',
+         ('needs', 'material'): 'materials', ('purchases', 'material'): 'materials', ('purchases', 'supplier'): 'suppliers', ('purchases', 'order'): 'orders', ('purchases', 'part'): 'needs', ('quality', 'order'): 'orders', ('quality', 'job'): 'jobs',
          ('quality', 'found_by'): 'people', ('times', 'job'): 'jobs', ('times', 'person'): 'people'}
 FORBIDDEN = re.compile(r'\b(health|illness|sick|birth|child|married|salary|wage|income|religio|national|origin|family|pregnan|disab)', re.I)
 NOW = story.NOW
@@ -155,23 +155,24 @@ def check(today):
         if 'order' in j:
             first_job[j['order'][0], j['operation']] = j
     word = {'done': 'done', 'running': 'doing'}
-    for x in needs:
+    comes = {n: x['expected'] for x in r['purchases'] if x['status'] in ('ordered', 'confirmed') for n in x.get('part', [])}
+    need(set(comes) == {n for n, x in enumerate(needs) if x.get('supply') == 'ordered'}, 'a part on order has its purchase', today)
+    for n, x in enumerate(needs):
         o = x['order'][0]
         for op in story.OPS:
             if op in x:
                 j = first_job.get((o, op))
                 need(x[op] == word.get(j['status'] if j else '', 'todo'), 'a part and its job say the same', today, (x['name']['en'], op))
-        if 'expected' in x:
+        if n in comes:
             above = r['items'][needs[x['parent'][0]]['item'][0]]
             uses = r['items'][x['item'][0]].get('steps') or above['steps'][:1]
             j = first_job[o, 'upholster' if x['name']['en'].endswith('Fabric cover') else uses[0]]
-            need(off(j['start']) >= off(x['expected']) and j['status'] in ('waiting', 'ready'), 'no part is used before it arrives', today, (x['name']['en'], j['start'], x['expected']))
+            need(off(j['start']) >= off(comes[n]) and j['status'] in ('waiting', 'ready'), 'no part is used before it arrives', today, (x['name']['en'], j['start'], comes[n]))
         need(('parent' in x) == (x['kind'] != 'product'), 'every part belongs to something', today)
         if 'material' in x:
             item = r['items'][x['item'][0]]
             need(abs(x['amount'] - item['amount'] * x['pieces']) < .06, 'amount = pieces x material per piece', today)
-            need(x['taken'] == (x['amount'] if x['supply'] in ('aside', 'used') else 0), 'what is set aside is set aside in full', today)
-    waits = {x['order'][0] for x in needs if x.get('supply') == 'ordered' and x['expected'] == '@today+1'}
+    waits = {x['order'][0] for n, x in enumerate(needs) if comes.get(n) == '@today+1'}
     need(len(waits) == 1 and orders[next(iter(waits))]['status'] == 'production', 'one order stands still until tomorrow', today, waits)
     need(any(x.get('supply') == 'missing' for x in needs), 'something to order with the button', today)
 
@@ -179,12 +180,13 @@ def check(today):
     held = Counter()
     for x in needs:
         if x.get('supply') == 'aside':
-            held[x['material'][0]] += x['taken']
+            held[x['material'][0]] += x['amount']
     for n, m in enumerate(r['materials']):
-        need(m['stock'] - held[n] >= -.01, 'no more is set aside than there is', today, (m['name']['en'], m['stock'], held[n]))
+        need(m['counted'] - held[n] >= -.01, 'no more is set aside than there is', today, (m['name']['en'], m['counted'], held[n]))
     for x in r['purchases']:
         need((x['status'] == 'arrived') == ('arrived_on' in x), 'what has arrived has a day', today)
         need(off(x.get('arrived_on', '@today')) <= 0 and ('ordered_on' not in x or off(x['ordered_on']) <= min(0, off(x['expected']))), 'purchases in their order', today)
+        need(off(x.get('arrived_on', '@today-9')) < off(r['materials'][x['material'][0]]['counted_on']), 'what has arrived is in the last count', today)
         need(x['status'] not in ('ordered', 'confirmed') or off(x['expected']) > 0, 'what is on order is still to come', today)
 
     # quality and time
@@ -222,9 +224,16 @@ def counted(tpl, today):
     share = [g['on_time'] for o, g in zip(raw['orders'], got['orders']) if o['status'] == 'delivered']
     need(75 <= sum(share) / len(share) < 100, 'counted: most orders are on time', today, sum(share) / len(share))
     for n, (m, g) in enumerate(zip(raw['materials'], got['materials'])):
-        held = sum(x['taken'] for x in raw['needs'] if x.get('material') == [n] and x['supply'] == 'aside')
-        need(abs(g['reserved'] - held) < .06 and abs(g['free'] - (m['stock'] - held)) < .06, 'counted: reserved and free', today, (n, g['reserved'], held))
+        held = sum(x['amount'] for x in raw['needs'] if x.get('material') == [n] and x['supply'] == 'aside')
+        need(abs(g['reserved'] - held) < .06 and abs(g['free'] - (m['counted'] - held)) < .06 and g['stock'] == m['counted'], 'counted: reserved and free', today, (n, g['reserved'], held))
     need(sum(g['state'] != 'Enough' for g in got['materials']) == 3, 'counted: three materials are low', today, [g['state'] for g in got['materials']])
+    for j, g in zip(raw['jobs'], got['jobs']):
+        before = [raw['jobs'][n]['status'] == 'done' for n in j.get('after', [])]
+        free = j['status'] == 'waiting' and before and all(before)
+        short = free and got['orders'][j['order'][0]]['parts_missing'] > 0
+        word = 'Waits for parts' if short else 'Can start' if free else {'waiting': 'Waiting', 'ready': 'Can start', 'running': 'Running', 'paused': 'Paused', 'done': 'Done'}[j['status']]
+        need(g['state'] == word, 'counted: the state of a job', today, (j['name']['en'], g['state'], word))
+    need(any(g['state'] == 'Waits for parts' for g in got['jobs']), 'counted: a job waits for the fabric', today)
     plan, real = sum(j['planned'] for j in raw['jobs'] if j['status'] == 'done'), sum(g['hours'] for j, g in zip(raw['jobs'], got['jobs']) if j['status'] == 'done')
     need(.9 < real / plan < 1.2, 'counted: planned and real hours are near each other', today, real / plan)
 
