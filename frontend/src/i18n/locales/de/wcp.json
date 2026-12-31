@@ -15,6 +15,9 @@
     "body": "Zuvor auf <bold>{{label}}</bold> gesetzt, das {{reason}} in dieser Tabelle.",
     "clear": "Veraltetes Feld entfernen"
   },
+  "publicSwitch": {
+    "readOnlyThere": "Ein öffentliches Formular kann dieses Feld nicht bearbeiten. Ist der Schalter an, zeigt ein Link zum Aktualisieren eines Datensatzes Name und Wert des Feldes. Ist er aus, verlässt beides den Server nicht."
+  },
   "commonFields": {
     "title": "Titel",
     "titlePlaceholder": "z. B. Seitenüberschrift",

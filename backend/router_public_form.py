@@ -45,7 +45,7 @@ from .audit import log_change
 from .validate import validate_write
 from .limits import RateLimiter, ip_key   # T2443
 from .pg import pg_connect
-from . import public_form_guard as _guard, public_form_uses as _uses   # T2638
+from . import public_form_free as _free, public_form_guard as _guard, public_form_uses as _uses   # T2744, T2638
 from . import public_link_password as _password   # T2733
 from .public_form_uses import (_bump_use_count, _claim_create_use, _claim_single_use,
                                _release_create_use, _release_single_use)
@@ -409,6 +409,7 @@ def _project_form(tenant_id: str, tid: int, form_id: str, namespace: str = NS_LI
       editable          [name, ...]  free inputs of public-supported types, visual order
       locked            [(name, widget cfg), ...] visual order
       unsupported_free  [name, ...]  free inputs the public renderer cannot edit
+      free_shown        [name, ...]  those of them an update link lists (T2744)
       required          {name, ...}  widget-level required among editable
       has_current_user  bool
       name              form display name
@@ -420,7 +421,7 @@ def _project_form(tenant_id: str, tid: int, form_id: str, namespace: str = NS_LI
         return None
     by_id = {f"field_{f.get('id')}": f for f in _fields_for(tid)}
     _sl = form.get("submitLabel")
-    out = {"editable": [], "locked": [], "unsupported_free": [],
+    out = {"editable": [], "locked": [], "unsupported_free": [], "free_shown": [],
            "required": set(), "has_current_user": False,
            "name": (form.get("name") or ""),
            # T903: rides the projection next to `name`, same trim/cap as the
@@ -502,6 +503,8 @@ def _project_form(tenant_id: str, tid: int, form_id: str, namespace: str = NS_LI
                 out["steps"][_si]["fields"].append(name)
         else:
             out["unsupported_free"].append(name)
+            if _free.shown(form, cfg):
+                out["free_shown"].append(name)
     return out
 
 
@@ -586,8 +589,10 @@ def get_public_form(token: str, request: Request):
         ctx, edit = _create_projection_payload(by_name, proj, _field_meta_for(tid, link["tenant_id"]))
         ctx_pairs, edit_names = [], []
     elif proj:
-        ctx_pairs = ([(n, row.get(n)) for n, _cfg in proj["locked"]]
-                     + [(n, row.get(n)) for n in proj["unsupported_free"]])
+        # T2740, T2744: a field the visitor cannot edit leaves the server only with "Show on
+        # public form" on. Empty ones too: here "nothing entered" is a fact about somebody's record.
+        ctx_pairs = ([(n, row.get(n)) for n, cfg in proj["locked"] if cfg.get("showLocked")]
+                     + [(n, row.get(n)) for n in proj["free_shown"]])
         edit_names = proj["editable"]
     else:
         # create mode: the read-only context shows the server-side prefill (the only

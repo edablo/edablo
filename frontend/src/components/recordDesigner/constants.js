@@ -151,6 +151,17 @@ function defaultConfig(type) {
   return {};
 }
 
+// A field placed on a card or form. No baked title: it inherits the live field name.
+// T2744: on a form "Show on public form" starts off, also on a form saved before the
+// switch existed, where a missing key means on.
+function fieldConfig(fieldId, isForm) {
+  return { ...defaultConfig('field'), fieldId, ...(isForm ? { showLocked: false } : {}) };
+}
+
+// Pasted widgets obey the same rule as added ones.
+const pastedOn = (isForm, items) => (!isForm ? items : items.map(it => (it.type === 'field'
+  ? { ...it, config: { ...it.config, showLocked: it.config?.showLocked ?? false } } : it)));
+
 function gridSig(g) {
   return [...g].sort((a, b) => (a.i < b.i ? -1 : 1)).map(x => x.i + ':' + x.x + ',' + x.y + ',' + x.w + ',' + x.h).join('|');
 }
@@ -158,5 +169,5 @@ function gridSig(g) {
 export {
   REC_NAV_AVAILABLE, RECORD_NAV_SECTIONS, DISPLAY_OPTS, ATT_MODE_OPTS, ATT_POS_OPTS,
   genId, SPECIAL_WIDGET_TYPES, HEADER_WIDGET_TYPES, FORM_EXCLUDED_UIDTS, offerFieldInForm,
-  RECORD_CLIP, defaultConfig, gridSig,
+  RECORD_CLIP, defaultConfig, fieldConfig, pastedOn, gridSig,
 };

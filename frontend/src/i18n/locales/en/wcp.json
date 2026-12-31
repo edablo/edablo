@@ -15,6 +15,9 @@
     "body": "Previously set to <bold>{{label}}</bold>, which {{reason}} on this table.",
     "clear": "Clear stale field"
   },
+  "publicSwitch": {
+    "readOnlyThere": "A public form cannot edit this field. When this is on, a link that updates one record shows its name and value. When it is off, neither leaves the server."
+  },
   "commonFields": {
     "title": "Title",
     "titlePlaceholder": "e.g. Page heading",

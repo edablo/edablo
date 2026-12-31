@@ -15,6 +15,9 @@
     "body": "In precedenza impostato su <bold>{{label}}</bold>, che {{reason}} in questa tabella.",
     "clear": "Rimuovi campo obsoleto"
   },
+  "publicSwitch": {
+    "readOnlyThere": "Un modulo pubblico non può modificare questo campo. Se è attivo, un link che aggiorna un record ne mostra il nome e il valore. Se è disattivato, nessuno dei due lascia il server."
+  },
   "commonFields": {
     "title": "Titolo",
     "titlePlaceholder": "es. Intestazione pagina",

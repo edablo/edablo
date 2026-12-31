@@ -48,7 +48,7 @@ export default function WidgetInspector({
   fieldOpts, linkFieldOpts,
   linkedEditViewId, setLinkedEditViewId,
   snapshot, updateWidget, setTouched,
-  isForm, tableId, tableName = null, formFieldIds,
+  isForm, publicOptIn = true, tableId, tableName = null, formFieldIds,
   sampleRecord = null,   // T1329: the designer's live row, for the token preview
 }) {
   // T678 bugfix: LinkedDisplayBar seeds a fresh envelope and must stamp the
@@ -173,7 +173,7 @@ export default function WidgetInspector({
                   used to fold `linked_field` into `data`. */}
               {setupSection==='data' && setupWidget.type==='field' && (
                 <FieldDataCfg c={setupWidget.config ?? {}} ch={partial => patchConfig(setupId, partial)}
-                  schemaMap={schemaMap} isForm={isForm} tableId={tableId} formFieldIds={formFieldIds}
+                  schemaMap={schemaMap} isForm={isForm} publicOptIn={publicOptIn} tableId={tableId} formFieldIds={formFieldIds}
                   fieldOpts={fieldOpts} hostTableLabel={tableName} />
               )}
               {setupSection==='data' && setupWidget.type==='linked' && (

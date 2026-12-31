@@ -16,7 +16,7 @@
 // that would have stopped the same move going wrong in S4.
 import { readJSON, writeJSON } from '../../utils/storage';
 import {
-  HEADER_WIDGET_TYPES, RECORD_CLIP, defaultConfig, genId, gridSig,
+  HEADER_WIDGET_TYPES, RECORD_CLIP, defaultConfig, fieldConfig, genId, gridSig,
 } from './constants';
 
 export const newRecordSection = () => ({
@@ -41,7 +41,7 @@ function insertSection(s, sec, atIndex, scope) {
 }
 
 export function useSectionOps({
-  _clipWidgets,
+  _clipWidgets, isForm,
   addAtY,
   fields,
   grid,
@@ -241,7 +241,7 @@ export function useSectionOps({
     const sz = meta.defaultSize ?? { w: 12, h: 2 };
     const id = genId();
     const cfg = isField
-      ? { fieldId: key.slice(2), size: 'default', titleMode: 'visible', descriptionMode: 'off' }   // no baked title -> inherits the live field name
+      ? fieldConfig(key.slice(2), isForm)   // no baked title -> inherits the live field name
       : defaultConfig(type);
     setSections(s => s.map(sec => {
       if (sec.id !== secId) return sec;

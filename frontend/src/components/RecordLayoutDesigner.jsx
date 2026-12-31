@@ -39,7 +39,7 @@ import useConfigIntegrity from '../hooks/useConfigIntegrity';
 import { showToast } from '../utils/toast';
 import {
   REC_NAV_AVAILABLE, SPECIAL_WIDGET_TYPES, HEADER_WIDGET_TYPES, offerFieldInForm,
-  RECORD_CLIP, defaultConfig, genId, gridSig,
+  RECORD_CLIP, defaultConfig, fieldConfig, pastedOn, genId, gridSig,
 } from './recordDesigner/constants';
 import { recNavAvailable } from './recordDesigner/navAvailability';
 import useDesignerHistory from './recordDesigner/useDesignerHistory';
@@ -433,7 +433,7 @@ const RecordLayoutDesigner = forwardRef(function RecordLayoutDesigner({ tableId,
     // source column everywhere, exactly like a table column header does. Baking
     // the name in here froze it at insert time. (The drop path below never baked
     // it -- the two creation paths now agree.)
-    const cfg = isField ? { fieldId: key.slice(2), size: 'default', titleMode: 'visible', descriptionMode: 'off' } : defaultConfig(type);
+    const cfg = isField ? fieldConfig(key.slice(2), isForm) : defaultConfig(type);
     const y = atY != null ? atY : grid.reduce((m, x) => Math.max(m, (x.y ?? 0) + (x.h ?? 2)), 0);
     setGrid(g => {
       const shifted = atY != null ? g.map(x => ((x.y ?? 0) >= atY ? { ...x, y: (x.y ?? 0) + sz.h } : x)) : g;
@@ -662,9 +662,9 @@ const RecordLayoutDesigner = forwardRef(function RecordLayoutDesigner({ tableId,
   const openSetup = (id) => { setSelectedId(id); setSetupId(id); if (!multiSel.ids.has(id)) clearMultiSel(); };
 
   // Normalise a clipboard entry into a list of widget specs (multi or legacy single).
-  const _clipWidgets = (clip) => (Array.isArray(clip?.widgets) && clip.widgets.length)
+  const _clipWidgets = (clip) => pastedOn(isForm, (Array.isArray(clip?.widgets) && clip.widgets.length)
     ? clip.widgets
-    : (clip?.type ? [{ type: clip.type, config: clip.config ?? {}, w: clip.w ?? 12, h: clip.h ?? 2 }] : []);
+    : (clip?.type ? [{ type: clip.type, config: clip.config ?? {}, w: clip.w ?? 12, h: clip.h ?? 2 }] : []));
 
   // T1179 S5: the verbs that reshape sections live in useSectionOps -- the only
   // place `sections` is written, and the only place setTouched must be remembered.
@@ -685,7 +685,7 @@ const RecordLayoutDesigner = forwardRef(function RecordLayoutDesigner({ tableId,
     reorderSection,
     saveSectionLayout,
   } = useSectionOps({
-    _clipWidgets,
+    _clipWidgets, isForm,
     addAtY,
     fields,
     grid,
@@ -738,7 +738,7 @@ const RecordLayoutDesigner = forwardRef(function RecordLayoutDesigner({ tableId,
     const hid = 'h_' + Math.random().toString(16).slice(2, 10);
     const sz  = meta.defaultSize ?? { w: 6, h: 2 };
     const cfg = isField
-      ? { fieldId: key.slice(2), size: 'default', titleMode: 'visible', descriptionMode: 'off' }
+      ? fieldConfig(key.slice(2), isForm)
       : defaultConfig(type);
     const usedRight = headerGrid.reduce((m, g) => Math.max(m, (g.x ?? 0) + (g.w ?? 6)), 0);
     const x = usedRight + sz.w <= 24 ? usedRight : 0;
@@ -1091,7 +1091,7 @@ const RecordLayoutDesigner = forwardRef(function RecordLayoutDesigner({ tableId,
           fieldOpts={fieldOpts} linkFieldOpts={linkFieldOpts}
           linkedEditViewId={linkedEditViewId} setLinkedEditViewId={setLinkedEditViewId}
           snapshot={snapshot} updateWidget={updateWidget} setTouched={setTouched}
-          isForm={isForm} tableId={tableId} tableName={tableName} formFieldIds={formFieldIds} sampleRecord={sampleRecord}
+          isForm={isForm} publicOptIn={layout?.publicOptIn !== false} tableId={tableId} tableName={tableName} formFieldIds={formFieldIds} sampleRecord={sampleRecord}
         />
         </CardSectionsContext.Provider>
       )}

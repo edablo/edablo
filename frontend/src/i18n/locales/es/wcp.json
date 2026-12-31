@@ -15,6 +15,9 @@
     "body": "Antes configurado en <bold>{{label}}</bold>, que {{reason}} en esta tabla.",
     "clear": "Quitar campo obsoleto"
   },
+  "publicSwitch": {
+    "readOnlyThere": "Un formulario público no puede editar este campo. Si está activado, un enlace que actualiza un registro muestra su nombre y su valor. Si está desactivado, ninguno de los dos sale del servidor."
+  },
   "commonFields": {
     "title": "Título",
     "titlePlaceholder": "p. ej. Encabezado de página",

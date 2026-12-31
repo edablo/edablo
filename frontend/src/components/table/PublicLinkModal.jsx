@@ -273,7 +273,7 @@ export default function PublicLinkModal({ tableId, rowId, row = null, defaultFor
               {srcMode === 'form' && forms.length > 0 ? (
                 <div>
                   <div className="text-xs font-medium text-fg-2 mb-1">
-                    Form (the form's locked fields stay read-only for the client)
+                    Form (the client sees a field they cannot edit only with &quot;Show on public form&quot; on)
                   </div>
                   <select value={formId} onChange={e => setFormId(e.target.value)} className={`${box} w-full`}>
                     <option value="">— pick a form —</option>

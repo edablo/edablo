@@ -607,7 +607,7 @@ def record_form(table_id, fmap, sections, name, required=()):
                          "shows: %s" % (table_id, ", ".join(unknown)))
     secs = [rl_section(table_id, i, title, items, fmap, required=required)
             for i, (title, items) in enumerate(sections)]
-    cfg = {"forms": [{"formId": FM_DEFAULT_ID, "name": name, "sections": secs,
+    cfg = {"forms": [{"formId": FM_DEFAULT_ID, "name": name, "sections": secs, "publicOptIn": True,   # T2744
                       "headerGrid": [], "headerWidgets": {}}]}
     out = rls.normalize_record_forms(cfg, table_id)
     out["_gridRes"] = rls.GRID_RES

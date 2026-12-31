@@ -424,7 +424,8 @@ def list_fields(table_id: str, pageId: str = None, widgetId: str = None, current
             fi = {"id": f"field_{fid}", "title": fname, "uidt": uidt, "base_uidt": uidt,
                   "primary": bool(fprimary),
                   "description": fdesc or None,
-                  "system": False, "options": [], "dtxs": None, "dtxp": None, "meta": {}}
+                  "system": False, "options": [], "dtxs": None, "dtxp": None, "meta": {},
+                  **({} if fmodel in _TYPE_MAP else {"unmapped": True})}   # T2744: called text above, but no form can edit it
             if fi["id"] in _cr_base:
                 fi["base_uidt"] = _cr_base[fi["id"]]   # T9: Formula -> Rollup/Count/Lookup icon
             # Formula / Rollup / Lookup: detect result type from database_formulafield

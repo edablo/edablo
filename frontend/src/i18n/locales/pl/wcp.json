@@ -15,6 +15,9 @@
     "body": "Wcześniej ustawione na <bold>{{label}}</bold>, które {{reason}} w tej tabeli.",
     "clear": "Wyczyść nieaktualne pole"
   },
+  "publicSwitch": {
+    "readOnlyThere": "Publiczny formularz nie umie edytować tego pola. Gdy przełącznik jest włączony, link do aktualizacji rekordu pokazuje nazwę i wartość pola. Gdy jest wyłączony, żadna z nich nie opuszcza serwera."
+  },
   "commonFields": {
     "title": "Tytuł",
     "titlePlaceholder": "np. Nagłówek strony",

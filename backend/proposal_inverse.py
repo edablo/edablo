@@ -326,7 +326,11 @@ def _read_before(tenant_id, key):
     with open(path, encoding="utf-8") as f:
         cfg = _json.load(f)
     norm = normalize_record_layouts if res == "record-layouts" else normalize_record_forms
-    return scale_grid_vertical_records(norm(cfg, tid))
+    doc = scale_grid_vertical_records(norm(cfg, tid))
+    if res == "record-layouts":
+        return doc
+    from .public_form_free import told   # T2744: as the GET says it
+    return told(doc)
 
 
 def snapshot_befores(tenant_id, proposal):
