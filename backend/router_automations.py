@@ -63,7 +63,7 @@ from .router_incoming_webhook import trigger_address
 from .tenant_context import tenant_app_id, hidden_table_ids   # T723 S0
 from . import audit, automation_formula_check as _afc, automation_integration_guard as _aig   # _afc: T2205; _aig: T2438
 from . import automation_publish_race as _apr, automation_url_guard as _aug, automation_table_guard as _atg, automation_key_rotation as _rot   # T2407; T2459; T2703
-from . import automation_step_guard as _asg, automation_test_run as _atr, automation_row_refs as _arr, automation_history as _ahi, automation_ai_models as _aim   # T1057; _arr: T2489; _ahi: T2497
+from . import automation_step_guard as _asg, automation_test_run as _atr, automation_row_refs as _arr, automation_history as _ahi, automation_ai_models as _aim, automation_retry as _ret   # T1057; _arr: T2489; _ahi: T2497
 from .automation_table_guard import guard_service_table as _guard_service_table
 from .scoped_cache import ScopedTTLCache   # T2407
 
@@ -278,6 +278,7 @@ class CreateNodeReq(BaseModel):
 class UpdateNodeReq(BaseModel):
     label: Optional[str] = None
     service: Optional[dict] = None
+    retry: Optional[_ret.Retry] = None   # T2733
 
 
 # -- workflow CRUD ------------------------------------------------
@@ -360,7 +361,7 @@ def get_automation(wf_id: int, current=Depends(get_current_user)):
     except Exception as e:
         print(f"[T206] bot integration resolve failed wf={wf_id}: {e}")
     return {"workflow": wf,
-            "nodes": _arr.with_option_text(nodes, lambda: nodes) if isinstance(nodes, list) else [],   # T2495
+            "nodes": _ret.with_retry(_arr.with_option_text(nodes, lambda: nodes)) if isinstance(nodes, list) else [],   # T2495
             "integrationId": integ_id,
             # T1760: whether the "AI prompt" step has anything behind it. Rides
             # on the editor's own GET rather than a second endpoint -- the editor
@@ -472,11 +473,6 @@ def _materialize_email_node(res, tenant_id, wf_id, node, current, wf_name=None):
         "body_type": "json",
         "body_content": _f(compose_email_body("''", "''", "''", False)),
     }
-    try:   # the workflow's OWN name (a blank renames its bot); T2438: 503 + key back on failure
-        service["integration_id"] = _aig.pin(_wf_bot_integration, res, tenant_id, wf_id, wf_name)
-    except HTTPException:
-        _aig.give_back_key(key, tenant_id)
-        raise
     try:
         patched = _br_j(f"/api/automation/node/{node_id}/", "PATCH",
                         {"label": "Send email (edablo)", "service": service},
@@ -487,11 +483,7 @@ def _materialize_email_node(res, tenant_id, wf_id, node, current, wf_name=None):
         # polymorphic-type 500 (fixed in this ticket) left exactly such an orphan
         # behind, and it was still active until a human noticed it in the list.
         # Give it back before re-raising.
-        from .router_automation_keys import revoke_key_by_value
-        try:
-            revoke_key_by_value(key, tenant_id)
-        except Exception as exc:
-            print(f"[T1746] orphan key not revoked wf={wf_id} node={node_id}: {exc}")
+        _aig.give_back_key(key, tenant_id)
         raise
     return patched if isinstance(patched, dict) and patched.get("id") else node
 
@@ -535,7 +527,7 @@ def checked_service(res, tenant, wf, wf_id, node_id, service, bot=None) -> dict:
     out = _apr.with_edge_uids(service)   # T2659
     # T206: every service write runs under THIS workflow's bot integration; T2438: a
     # failure refuses the write (503), the client's integration_id never reaches Baserow.
-    out["integration_id"] = _aig.pin_step(_br_j, service, bot or _wf_bot_integration, res, tenant, wf_id, wf.get("name"))   # T1760: AI step
+    _aig.set_account(out, _br_j, service, bot or _wf_bot_integration, res, tenant, wf_id, wf.get("name"))   # T1760: AI step; T2733: none for an address
     _aim.fill_model(_br_j, res, out)   # T2494: "server default" is a real provider and model
     return out
 
@@ -554,6 +546,9 @@ def update_node(wf_id: int, node_id: int, req: UpdateNodeReq,
         body["label"] = req.label
     if req.service is not None:
         body["service"] = checked_service(res, tenant, wf, wf_id, node_id, req.service)
+    if req.retry is not None:   # T2733
+        nodes = _br_j(f"/api/automation/workflow/{wf_id}/nodes/")
+        body.update(_ret.checked(req.retry, next((n for n in nodes if n.get("id") == node_id), None)))
     if not body:
         raise HTTPException(status_code=400, detail="No fields to update")
     node = _br_j(f"/api/automation/node/{node_id}/", "PATCH", body,

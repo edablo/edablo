@@ -102,8 +102,20 @@ rak.revoke_key_by_value = lambda key, tid: REVOKED.append(key)
 SENT.clear()
 code, _ = call(lambda: ra._materialize_email_node(RES, tenant_id="sandbox", wf_id=7,
                                                   node={"id": 11}, current=CUR, wf_name="WF"))
-check("C. mail node: integration failure -> 503", code == 503)
-check("C. mail node: nothing sent to Baserow", not [1 for m, p, b in SENT if m == "PATCH"])
+check("C. mail node: needs no bot, and Baserow 3 refuses one on a call to an address",
+      code == 200 and "integration_id" not in [b for m, p, b in SENT if m == "PATCH"][0]["service"] and not REVOKED)
+_ok_br = ra._br_j
+
+
+def _down(path, method="GET", body=None, **k):
+    raise HTTPException(status_code=422, detail="refused")
+
+
+ra._br_j = _down
+code, _ = call(lambda: ra._materialize_email_node(RES, tenant_id="sandbox", wf_id=7,
+                                                  node={"id": 11}, current=CUR, wf_name="WF"))
+ra._br_j = _ok_br
+check("C. mail node: a refused save is reported", code == 422)
 check("C. mail node: the minted key is given back", REVOKED == ["autokey-not-printed"])
 BOT["fail"] = False
 
@@ -156,6 +168,12 @@ check("E3 the second save reuses it", ai_step() == 555 and len(AI["list"]) == 3)
 SENT.clear()
 ra.update_node(5, 11, ra.UpdateNodeReq(service={"type": "local_baserow_get_row", "integration_id": 1}), current=CUR)
 check("E4 every other step stays with the bot", SENT[-1][2]["service"]["integration_id"] == 999)
+for _t in ("http_request", "router", "iterator", "csv_file_reader", "start_workflow", "smtp_email"):
+    SENT.clear()
+    BOT["fail"] = True      # and no bot is asked for
+    ra.update_node(5, 11, ra.UpdateNodeReq(service={"type": _t, "integration_id": 1, "url": None}), current=CUR)
+    check(f"E4b {_t}: no account goes along, not even the client's", "integration_id" not in SENT[-1][2]["service"])
+BOT["fail"] = False
 AI["fail"] = True
 SENT.clear()
 try:

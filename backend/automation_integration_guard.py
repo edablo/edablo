@@ -77,12 +77,26 @@ def _ai_integration(br_j, res) -> int:
     return int(made["id"])
 
 
-def pin_step(br_j, service, wf_bot_integration, res, tenant_id, wf_id, wf_name) -> int:
-    """pin() for one step: the AI step gets the AI integration, every other step
-    the workflow's bot. Same rule for both: set here, or 503."""
-    if service.get("type") != AI_STEP_TYPE:
+def pin_step(br_j, service, wf_bot_integration, res, tenant_id, wf_id, wf_name):
+    """pin() for one step: the AI step gets the AI integration, a step on our tables the
+    workflow's bot (set here, or 503). None for the rest (an address, a branch, a loop, a
+    file): they act on no table, and Baserow 3 refuses the bot's account on a call to an
+    address ("not a http_auth integration", T2733)."""
+    kind = str(service.get("type") or "")
+    if kind == AI_STEP_TYPE:
+        return pin(lambda *_a: _ai_integration(br_j, res), res, tenant_id, wf_id, wf_name)
+    if kind.startswith("local_baserow_"):
         return pin(wf_bot_integration, res, tenant_id, wf_id, wf_name)
-    return pin(lambda *_a: _ai_integration(br_j, res), res, tenant_id, wf_id, wf_name)
+    return None
+
+
+def set_account(out, *step) -> None:
+    """The account of a step, always ours: one that the client sent never goes on. Without
+    an account to set, the step keeps the one it has in Baserow."""
+    out.pop("integration_id", None)
+    account = pin_step(*step)
+    if account is not None:
+        out["integration_id"] = account
 
 
 def give_back_key(key, tenant_id) -> None:

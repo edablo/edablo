@@ -119,9 +119,9 @@ check('the edablomail reader carries url + headers through untouched',
 _mat_full = auto_pre_late[auto_pre_late.index('def _materialize_email_node'):
                           auto_pre_late.index('@router.post("/{wf_id}/nodes")')]
 check('⚠ a failed materialisation revokes the key it just minted',
-      'revoke_key_by_value(key, tenant_id)' in _mat_full)
+      'give_back_key(key, tenant_id)' in _mat_full)
 check('...and still re-raises, so the caller is not told it worked',
-      'raise' in _mat_full.split('revoke_key_by_value(key, tenant_id)')[1][:300])
+      'raise' in _mat_full.split('give_back_key(key, tenant_id)')[1][:300])
 
 # ── a deleted mail step takes its credential with it ─────────────────────────
 # The step carries its own key in its config; deleting it without revoking would
