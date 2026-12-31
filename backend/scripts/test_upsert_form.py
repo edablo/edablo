@@ -352,8 +352,9 @@ check("import: a lookup that did not answer refuses, it does not append",
       "Could not read the key column" in bw)
 check("import: the lookup is ONE query for the run, not one per row",
       "match_ids_bulk" in bw)
-check("import: a match goes through the shared update core, not a raw PATCH",
-      "update_row_core(tid, hit[0], payload, current, links=links)" in bw)
+check("import: a match goes through the shared row edits (T2728: row_batch), not a raw PATCH",
+      "_imp.write_matched(current, tid, matched, links, updated, failures)" in bw and
+      "row_batch.write_rows(tid, [(rid, values) for _i, rid, values in matched], current, links=links, slot=False)" in bw)
 check("import: the run reports how many rows it UPDATED",
       '"updated": len(updated)' in bw)
 
