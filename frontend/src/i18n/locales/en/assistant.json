@@ -119,6 +119,7 @@
     "apply": "Apply",
     "reject": "Reject",
     "undo": "Undo",
+    "applyRest": "Apply the rest",
     "undoApplied": "Undo what was applied",
     "unreadable": "This proposal could not be read. Try again.",
     "generic": "Something went wrong.",

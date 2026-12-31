@@ -119,6 +119,7 @@
     "apply": "Aplicar",
     "reject": "Rechazar",
     "undo": "Deshacer",
+    "applyRest": "Aplicar el resto",
     "undoApplied": "Deshacer lo aplicado",
     "unreadable": "No se pudo leer esta propuesta. Inténtalo de nuevo.",
     "generic": "Algo salió mal.",

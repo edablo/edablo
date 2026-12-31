@@ -54,7 +54,7 @@ import { AI_PROPOSAL_EVENT } from '../hooks/useAppSSE';
 import { ProposedFormsContext } from '../context/ProposedFormsContext';
 import { getProposal, getProposalImpact, getProposalBackup, getProposalUndoPlan, proposalOverlaps } from '../api/aiBuilder';
 import { isHighRisk } from '../state/proposalOps';
-import { applyStored, approveStored, undoStored, rejectStored, releaseStored, supersedeStored, dropStored, canApplyAgain, canUndo } from '../state/aiProposalActions';
+import { applyStored, approveStored, undoStored, rejectStored, releaseStored, supersedeStored, dropStored, canApplyAgain, canUndo, restSteps } from '../state/aiProposalActions';
 import { packageLine } from '../state/proposalPackage';
 import { summarizeOps, previewablePages, previewableCards, landingPageId } from '../utils/proposalSummary';
 import { FieldTypeIconBr } from '../utils/fieldTypeIcon';
@@ -240,11 +240,12 @@ function ImpactBody({ impact, err }) {
 function ProposalDecision({
   row, ops, busy, error, setError, previewing, highRisk, switchOff, impact, objectName, nameOk,
   typed, setTyped, rejecting, setRejecting, reason, setReason, checked, setChecked,
-  onApply, onReject, onUndo, onRelease, downloadBackup, onApprove,
+  onApply, onApplyRest, onReject, onUndo, onRelease, downloadBackup, onApprove,
 }) {
   const status = row.status;
   const again = canApplyAgain(row);
   const undoable = canUndo(row);
+  const rest = restSteps(row);
   const backup = row.backup || null;
   return (
     <Card>
@@ -318,13 +319,20 @@ function ProposalDecision({
         <div className="space-y-2">
           {status === 'failed' && (
             <p className="text-xs text-fg-muted" data-proposal-kept>
-              {row.inverse_ops.length} step(s) of the last attempt are still in the data. Undo takes them back;
-              it cannot be applied again while they are there.
+              {row.inverse_ops.length} step(s) of the last attempt are still in the data. {rest
+                ? `The other ${rest} were not sent. Apply the rest runs only those; Undo takes the saved ones back.`
+                : 'Undo takes them back; it cannot be applied again while they are there.'}
             </p>
           )}
           <UndoValuesNote row={row} />
           {error && <p className="text-2xs" role="alert" style={{ color: 'var(--danger, #dc2626)' }}>{error}</p>}
           <div className="flex items-center gap-2 flex-wrap">
+            {rest > 0 && (
+              <button type="button" className="text-xs" style={actionBtn(true, busy || previewing)} disabled={busy || previewing}
+                onClick={onApplyRest} data-proposal-apply-rest>
+                <Check size={14} /> {busy ? 'Working…' : 'Apply the rest'}
+              </button>
+            )}
             <button type="button" className="text-xs" style={actionBtn(false, busy)} disabled={busy} onClick={onUndo}>
               <Undo2 size={14} /> {busy ? 'Undoing…' : (status === 'failed' ? 'Undo the applied steps' : 'Undo this proposal')}
             </button>
@@ -593,11 +601,13 @@ export default function AiProposalPage() {
       setBusy(false);
     }
   }
-  const onApply = () => run(() => applyStored(row, { confirmName: highRisk ? typed : '' }), async (r) => {
+  const applyOnly = (rest) => run(() => applyStored(row, { confirmName: highRisk ? typed : '', rest }), async (r) => {
     showToast(highRisk ? 'Change applied — a backup was made first' : changesAccess(ops) ? 'Change applied' : 'Proposal applied to the draft', 'success');
     if (r.landing && !r.message) navigate(`/${encodeURIComponent(r.landing)}`);
     else await reload();
   });
+  const onApply = () => applyOnly(false);
+  const onApplyRest = () => applyOnly(true);
   const onApprove = () => run(() => approveStored(row, { confirmName: highRisk ? typed : '' }), async () => {
     showToast('Approved — the assistant can apply it now', 'success');
     await reload();
@@ -752,7 +762,7 @@ export default function AiProposalPage() {
           objectName={objectName} nameOk={nameOk} typed={typed} setTyped={setTyped}
           rejecting={rejecting} setRejecting={setRejecting} reason={reason} setReason={setReason}
           checked={checked} setChecked={setChecked}
-          onApply={onApply} onReject={onReject} onUndo={onUndo} onRelease={onRelease} onApprove={onApprove}
+          onApply={onApply} onApplyRest={onApplyRest} onReject={onReject} onUndo={onUndo} onRelease={onRelease} onApprove={onApprove}
           downloadBackup={downloadBackup} />
 
         <Card>

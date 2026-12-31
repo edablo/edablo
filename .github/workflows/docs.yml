@@ -69,6 +69,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # A beta (v2.0.0-beta.1) is marked as one: "Latest" stays with the finished version.
+          case "$GITHUB_REF_NAME" in *-*) beta=--prerelease ;; *) beta= ;; esac
           gh release view "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 ||
-            gh release create "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --generate-notes --verify-tag
+            gh release create "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --generate-notes --verify-tag $beta
           gh release upload "$GITHUB_REF_NAME" edablo-manual.pdf -R "$GITHUB_REPOSITORY" --clobber

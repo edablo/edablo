@@ -65,7 +65,7 @@ import time
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
 
-from . import ai_backup, ai_proposals, button_notes, ai_record_ops, ai_refusals, proposal_describe, proposal_finish, proposal_freshness, proposal_supersede, proposal_package, proposal_access, proposal_run
+from . import ai_backup, ai_proposals, button_notes, ai_record_ops, ai_refusals, proposal_describe, proposal_finish, proposal_freshness, proposal_supersede, proposal_package, proposal_access, proposal_rest, proposal_run
 from . import sse as sse_manager
 from .builder_read import READ_KINDS as _READ_KINDS, BadTarget as _BadTarget, served as _served
 from .deps import get_current_user
@@ -625,10 +625,10 @@ def set_status(pid: str, body: dict, current=Depends(get_current_user)):
     reports `applied` with inverse_ops -- or back to `proposed` when nothing is
     left applied, or `failed` with the inverse_ops of what IS (T2146).
     {to: 'failed', release: true} hands back a lock nobody reported on for
-    ai_proposals.APPLYING_STALE_MINUTES (a closed tab); refused while it is fresh."""
+    ai_proposals.APPLYING_STALE_MINUTES (a closed tab); refused while it is fresh. `kept`, `rest`: proposal_rest."""
     _require_row(current, pid)         # T2135: also the author of a data proposal
-    to = str((body or {}).get("to") or "")
-    tid, tok = _tenant(current), _token_id(current)
+    to, tid, tok = str((body or {}).get("to") or ""), _tenant(current), _token_id(current)
+    rest = proposal_rest.asked(body, to, tok)
     if tok:
         # T2098: every transition from a token -- apply, report, reject, undo --
         # only on a proposal THIS token created. token_id never changes after
@@ -682,13 +682,12 @@ def set_status(pid: str, body: dict, current=Depends(get_current_user)):
     from .proposal_inverse import BaserowProbe
     probe = BaserowProbe(tid, ai_proposals._conn, current=current)   # T2468: records read as the person applying
     try:
-        fresh = ai_record_ops.refresh(current, row.get("proposal")) \
+        fresh = proposal_rest.refresh(current, row.get("proposal"), rest) \
             if to == "applying" and row.get("status") in ("proposed", "failed") else None   # T2575
         row = ai_proposals.transition(tid, pid, to, by=_login(current), superseded_by=by_ids, probe=probe, proposal=fresh,
                                       inverse_ops=(body or {}).get("inverse_ops"),
-                                      error=(body or {}).get("error"),
-                                      reason=(body or {}).get("reason"),
-                                      release=(body or {}).get("release") is True,
+                                      error=(body or {}).get("error"), reason=(body or {}).get("reason"),
+                                      release=(body or {}).get("release") is True, kept=(body or {}).get("kept"), rest=rest,
                                       taken_back=not tok and (body or {}).get("taken_back") is True)   # T2576
     except KeyError:
         raise HTTPException(404, "No such proposal in this workspace")

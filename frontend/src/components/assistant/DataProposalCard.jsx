@@ -27,7 +27,7 @@ import { Rows3, ArrowRight, Check, X, Undo2, Loader, Trash2 } from 'lucide-react
 import { useTranslation } from 'react-i18next';
 import { getProposal } from '../../api/aiBuilder';
 import { getBrRecord } from '../../api/baserow';
-import { applyStored, rejectStored, undoStored, canUndo } from '../../state/aiProposalActions';
+import { applyStored, rejectStored, undoStored, canUndo, restSteps } from '../../state/aiProposalActions';
 import { AI_PROPOSAL_EVENT } from '../../hooks/useAppSSE';
 import useOpenRecordLink from './useOpenRecordLink';
 import { StatusChip } from '../AiProposalBits';
@@ -118,8 +118,9 @@ export default function DataProposalCard({ proposal, onNavigate }) {
     }
   };
   const onApply = () => run('apply', async (row) => {
-    const { row: freshRow, moved } = await withFreshBefore(row, getBrRecord);
-    const r = await applyStored(freshRow);
+    const rest = restSteps(row) > 0;   // T2728: only what the last attempt did not send
+    const { row: freshRow, moved } = await withFreshBefore(row, getBrRecord, rest ? row.kept : 0);
+    const r = await applyStored(freshRow, { rest });
     if (r.ok && moved.length) {
       return { message: t('card.appliedMoved', { fields: moved.join(', ') }) };
     }
@@ -201,6 +202,12 @@ export default function DataProposalCard({ proposal, onNavigate }) {
             </button>
             <span className="text-xs text-fg-muted">{t('card.nothingChanges')}</span>
           </>
+        )}
+        {restSteps(live) > 0 && (
+          <button onClick={onApply} disabled={!!busy} data-assistant-rest={id} data-tap="1"
+            className={`${btn} bg-accent text-accent-fg hover:bg-accent-strong`}>
+            {busy === 'apply' ? <Loader size={12} className="animate-spin" /> : <Check size={12} />} {t('card.applyRest')}
+          </button>
         )}
         {!noUndo && (status === 'applied' || canUndo(live)) && (
           <button onClick={onUndo} disabled={!!busy} data-assistant-undo={id} data-tap="1"

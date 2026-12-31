@@ -210,7 +210,8 @@ check("undone: from applied or failed", ["applied", "failed"] in args, args)
 check("undone from failed needs stored inverse_ops",
       "(status <> 'failed' OR (inverse_ops IS NOT NULL AND inverse_ops <> '[]'::jsonb))" in sql, sql)
 
-R = ap._refusal
+from backend import proposal_run  # noqa: E402
+R = proposal_run.refusal
 check("refusal: failed with a backup -> would replace the backup",
       "replace that backup" in R("prp_x", "applying", ["proposed", "failed"], ("failed", NOW, "u", True, 0), False))
 check("refusal: failed with steps recorded -> undo it first",
@@ -364,6 +365,53 @@ check("status=attention lists applying + failed", "status = ANY(%s)" in sql and 
 db = use(Db())
 ap.list_for("t", status="applied")
 check("a plain status filter is unchanged", "status=%s" in db.log[-1][0] and "applied" in db.log[-1][1])
+
+print("[7] T2728: only the first steps were saved, the others never sent")
+from fastapi import HTTPException  # noqa: E402
+from backend import ai_record_ops, proposal_rest as pr  # noqa: E402
+
+
+def val(sql, args, col):
+    """The argument that goes into `col` of the UPDATE."""
+    return args[sql[:sql.index(col + "=%s")].count("%s")]
+
+
+db = use(Db(stored=("applying", DATA, FLOOR)))
+ap.transition("t", "prp_x", "failed", by="u", error="e", inverse_ops=[INV1], kept=1, probe=Probe())
+sql, args = db.updates()[0]
+check("failed with kept: how many steps are saved is stored", val(sql, args, "kept") == 1, (sql, args))
+check("...as many values as places", sql.count("%s") == len(args))
+for name, more in (("every step", {"kept": 2}), ("more than have an Undo", {"kept": 3}), ("not a number", {"kept": True}), ("nothing said", {})):
+    db = use(Db(stored=("applying", DATA, FLOOR)))
+    ap.transition("t", "prp_x", "failed", by="u", inverse_ops=[INV1], probe=Probe(), **more)
+    check("NEG kept, %s: a plain failed" % name, val(*db.updates()[0], "kept") is None, db.updates()[0])
+check("NEG a package is all or nothing", pr.kept_steps({"ops": [dict(ROW_OP, **{"as": "a"}), ROW_OP2]}, [INV1], 1) is None)
+check("NEG the inverses must be those of the first steps",
+      pr.kept_steps({"ops": [{"kind": "row.create"}, ROW_OP, ROW_OP2]}, [INV1], 1) is None)
+
+NEWER = type("Newer", (Probe,), {"row_values": lambda self, wanted: {w: {"Notes": "newer"} for w in wanted}})
+db = use(Db(stored=("failed", DATA, FLOOR)))
+ap.transition("t", "prp_x", "applying", by="u", rest=1, probe=NEWER())
+sql, args = db.updates()[0]
+check("the rest: only from failed, without a backup, with the number the tab saw",
+      sql.count("status='failed' AND backup IS NULL AND kept=%s") == 1 and args[-1] == 1 and sql.count("%s") == len(args), (sql, args))
+check("...the number is cleared with the lock, and what was made stays", val(sql, args, "kept") is None and "made=NULL" not in sql, sql)
+floor = json.loads(args[sql[:sql.index("id_floor=%s")].count("%s")])
+check("...the saved step keeps the value it replaced, the other takes the value of now",
+      floor["values"] == {"row:7:21": {"Notes": "old"}, "row:7:22": {"Notes": "newer"}}, floor)
+db = use(Db(stored=("failed", DATA, FLOOR), hit=False, state=("failed", NOW, "u", False, 1)))
+check("NEG another number, or none stored: refused, undo it first",
+      "undo it first" in str(raised(lambda: ap.transition("t", "prp_x", "applying", by="u", rest=2, probe=Probe()), ap.TransitionError)))
+check("a whole apply of such a row is still refused by the same guard", "rest" not in ap._GUARD["applying"] and "kept" not in ap._GUARD["applying"])
+check("the request: a person asks with the number", pr.asked({"rest": 1}, "applying", None) == 1 and pr.asked({}, "applying", None) is None
+      and pr.asked({"rest": 1}, "failed", None) is None)
+check("NEG a token, or no number", raised(lambda: pr.asked({"rest": 1}, "applying", "tok"), HTTPException)
+      and raised(lambda: pr.asked({"rest": True}, "applying", None), HTTPException) and raised(lambda: pr.asked({"rest": 0}, "applying", None), HTTPException))
+real, seen = ai_record_ops.refresh, []
+ai_record_ops.refresh = lambda cur, p: seen.append(p["ops"]) or dict(p, ops=[dict(o, fresh=1) for o in p["ops"]])
+got = pr.refresh({}, DATA, 1)["ops"]
+ai_record_ops.refresh = real
+check("the checks at the lock look only at the steps still to run", seen == [[ROW_OP2]] and got == [ROW_OP, dict(ROW_OP2, fresh=1)], (seen, got))
 
 print()
 if FAILS:

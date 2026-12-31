@@ -119,6 +119,7 @@
     "apply": "Applica",
     "reject": "Rifiuta",
     "undo": "Annulla",
+    "applyRest": "Applica il resto",
     "undoApplied": "Annulla quanto applicato",
     "unreadable": "Impossibile leggere questa proposta. Riprova.",
     "generic": "Qualcosa è andato storto.",

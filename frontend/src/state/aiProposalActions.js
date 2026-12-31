@@ -19,6 +19,8 @@
 //                                  inverses of what is still in the data go with it.
 //          failed   -> applying  only when nothing of the first try is recorded
 //                                  (no inverse_ops, no backup) -- the server decides
+//          failed {kept: n} -> applying {rest: n}   the first n steps are saved, the others were
+//                                  never sent: only those run, under one Undo with the first (T2728)
 //   undo   applied|failed -> undone   only when EVERY stored inverse ran; Ctrl+Z and the
 //                                  toast Undo in the tab that applied it do the same (T2574)
 //   reject proposed -> rejected {reason?}      reason goes back to the model
@@ -142,16 +144,33 @@ export function canUndo(row) {
   return row?.status === 'applied' || (row?.status === 'failed' && has);
 }
 
+// T2728: how many steps are left to run when the first ones are saved and the others were
+// never sent; 0 for every other row. The server compares the number again.
+export function restSteps(row) {
+  return row?.status === 'failed' && !row.backup && row.kept > 0 ? Math.max((row.proposal?.ops?.length || 0) - row.kept, 0) : 0;
+}
+
+// The result of running only the steps after `first`, told in the numbers of the whole.
+function wholeResult(res, first, prior) {
+  if (!first) return res;
+  return { ...res, before: first, applied: res.applied + first, total: res.total + first,
+           failedAt: res.failedAt == null ? null : res.failedAt + first,
+           unknownSteps: res.unknownSteps?.map(n => n + first), inverseOps: [...prior, ...(res.inverseOps || [])] };
+}
+
 // T2113: `confirmName` is the name the reviewer typed for a HIGH-RISK proposal.
 // The server compares it with the object's current name on the `applying`
 // transition (400 otherwise), takes the lock and makes the backup under it
 // (T2146); the apply below then runs the one op. A refusal is worded for the user.
-export async function applyStored(stored, { confirmName = '' } = {}) {
+// `rest` (T2728): run only the steps the last attempt did not send (restSteps).
+export async function applyStored(stored, { confirmName = '', rest = false } = {}) {
   let row = stored;
+  const first = rest ? stored.kept : 0;
+  const prior = rest ? stored.inverse_ops || [] : [];
   try {
     // The backup of a big table takes longer than the 15 s default: giving up
     // early would leave the lock taken and this tab saying "could not start".
-    const taken = await setProposalStatus(row.id, 'applying', confirmName ? { confirm_name: confirmName } : {},
+    const taken = await setProposalStatus(row.id, 'applying', rest ? { rest: first } : confirmName ? { confirm_name: confirmName } : {},
                                           confirmName ? { timeoutMs: 150_000, noOfflineReport: true } : undefined);
     row = lockedRow(row, taken);
   } catch (e) {
@@ -172,14 +191,21 @@ export async function applyStored(stored, { confirmName = '' } = {}) {
   let end;
   const ended = new Promise(r => { end = r; });
   const tab = { back: false, own: false };
-  const undoVia = (takeBack, undoable) => undoFromTab(row.id, ended, () => res?.inverseOps, takeBack, undoable, tab);
+  const all = async (takeBack) => {
+    await takeBack();
+    const { stranded } = first ? await runInverseOps(prior, provenanceHeaders(asProposal(row))) : { stranded: [] };
+    if (stranded.length) throw new Error(`Undo incomplete: ${stranded.map(s => s.error?.message).filter(Boolean).join('; ')}`);
+  };
+  const undoVia = (takeBack, undoable) => undoFromTab(row.id, ended, () => res?.inverseOps, () => all(takeBack), undoable, tab);
   try {
     try {
-      res = await applyProposal(asProposal(row), { undoVia });
+      const p = asProposal(row);
+      res = wholeResult(await applyProposal(first ? { ...p, ops: p.ops.slice(first) } : p, { undoVia }), first, prior);
     } catch (e) {
       // applyProposal refuses up front (allowlist) by throwing; nothing ran.
       const message = friendlyError(e, { fallback: 'Apply failed' });
-      await setProposalStatus(row.id, 'proposed', { error: message }).catch(() => {});
+      await setProposalStatus(row.id, first ? 'failed' : 'proposed',
+                              { error: message, ...(first ? { inverse_ops: prior, kept: first } : {}) }).catch(() => {});
       return { ok: false, message };
     }
     return await reportEnd(row, res);
@@ -195,9 +221,13 @@ async function reportEnd(row, res) {
     // `failed` whenever something is, or may be, still in the data (T2146): an
     // unknown outcome used to go back to `proposed` -- an invitation to run a
     // row.create a second time. The inverses of the kept steps travel with it.
-    const left = res.unknown || res.stranded?.length;
+    const unclear = res.unknown || res.stranded?.length;
+    const left = unclear || res.before || (res.notSent && res.applied);
     const extra = { error: message };
     if (left && res.inverseOps?.length) extra.inverse_ops = res.inverseOps;
+    // T2728: the steps that are not in the data were never sent (or rolled back whole): they
+    // can be run alone.
+    if (left && !unclear && res.undoable !== false) extra.kept = res.notSent ? res.applied : res.before;
     let saved = true;
     try { await report(row.id, left ? 'failed' : 'proposed', extra); } catch { saved = false; }
     return { ok: false, message: saved || !left ? message

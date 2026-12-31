@@ -41,7 +41,7 @@ export function outcomeUnknown(e) {
 // 403, 404) or a rule of ours cannot. `cause` = the read that failed behind our own words.
 export function couldPass(e) {
   const c = e?.cause || e;
-  return !!c && !!(c.isTimeout || c.isDbError || c.isNetworkError || Number(c.status) >= 500);
+  return !!c && !!(c.isTimeout || c.isDbError || c.isNetworkError || c.notSent || Number(c.status) >= 500);
 }
 export async function reading(fn) {
   try { return await fn(); } catch (e) { if (e && typeof e === 'object') e.beforeWrite = true; throw e; }
@@ -469,11 +469,23 @@ export function describeResult(res) {
   // "nothing was changed" -- that is exactly what nobody knows.
   if (res.unknown) {
     const n = res.failedAt != null ? res.failedAt + 1 : '?';
+    if (res.unknownSteps?.length > 1) {   // T2728: several record changes travel in one request
+      const list = res.unknownSteps.slice(0, 20).join(', ') + (res.unknownSteps.length > 20 ? ', …' : '');
+      return `No answer from the server at steps ${list} of ${res.total}${why}. `
+           + `They may have completed on the server — check before applying again.`
+           + (res.applied ? ` ${res.applied} other step(s) were applied and are kept${res.undoable === false ? '' : ' — Undo takes them back'}.` : '');
+    }
     const before = res.applied
       ? ` ${res.applied} earlier step(s) were applied and are kept${res.undoable === false ? '' : ' — Undo takes them back'}.`
       : '';
     return `No answer from the server at step ${n} of ${res.total}${why}. `
          + `Step ${n} may have completed on the server — check before applying again.${before}`;
+  }
+  // T2728: every step is accounted for: saved, or never sent.
+  if (res.notSent) {
+    if (!res.applied) return `Nothing was saved: the server was busy and none of the ${res.total} steps was sent. Try again in a moment.`;
+    return `Saved ${res.applied} of ${res.total} steps. The other ${res.notSent} were not sent, because the server was busy. `
+         + `What was saved is kept${res.undoable === false ? '.' : ': apply the rest, or undo the saved steps.'}`;
   }
   // Kept-on-failure: say what SURVIVED first, because that is the thing the
   // user has to act on. "Failed" alone, in front of work that is still there,
@@ -492,5 +504,6 @@ export function describeResult(res) {
     return `Failed${at}${why}. ${res.stranded.length} change(s) could NOT be undone and are still applied`
          + (whyNot ? ` (${whyNot}).` : '.') + maybe;
   }
+  if (res.before) return `Failed${at}${why}. The first ${res.before} step(s), saved earlier, are kept; nothing else was changed.`;
   return `Failed${at}${why}. Nothing was changed${res.rolledBack ? ' (earlier steps were rolled back)' : ''}.`;
 }

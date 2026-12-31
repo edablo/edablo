@@ -10,6 +10,7 @@ import sys
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
 
 from backend import ai_proposals as ap  # noqa: E402
+from backend import proposal_run  # noqa: E402
 from backend import proposal_supersede as ps  # noqa: E402
 
 FAILS = []
@@ -296,7 +297,7 @@ check("a foreign token cannot close it -> 403 (T2098 holds for the new status)",
       code(lambda: rab.set_status(A, {"to": "superseded"}, TOK_B)) == 403)
 check("nothing moved by the refused calls", len(moved) == n)
 check("applying a superseded proposal is refused in words (-> 409 in the route)",
-      "superseded" in ap._refusal(A, "applying", ["proposed", "failed"], ("superseded", None, "x", False, 0), False))
+      "superseded" in proposal_run.refusal(A, "applying", ["proposed", "failed"], ("superseded", None, "x", False, 0), False))
 
 print()
 if FAILS:

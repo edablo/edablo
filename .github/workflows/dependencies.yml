@@ -6,7 +6,7 @@ on:
     - cron: '20 4 * * *'
   workflow_dispatch:
   pull_request:
-    paths: ['requirements.*', 'frontend/package*.json', 'backend/scripts/osv_baseline.txt', 'backend/scripts/check_osv.py']
+    paths: ['requirements.*', 'mcp/requirements.*', 'frontend/package*.json', 'backend/scripts/osv_baseline.txt', 'backend/scripts/check_osv.py']
 
 permissions:
   contents: read

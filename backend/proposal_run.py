@@ -126,6 +126,34 @@ def note_field(current, table_id, created, drop):
     _noted(current, entry, drop)
 
 
+def refusal(pid, to, allowed_from, state, release):
+    """Why the compare-and-set moved nothing, in the reader's terms (T2146). The
+    generic "X is allowed only from Y" stays for everything it already answered."""
+    status, status_at, status_by, has_backup, n_inv = state
+    if release:
+        if status == "applying":
+            return ("proposal %s has been applying since %s (by %s) -- less than %d min. It can be "
+                    "released only after %d min without a report: the tab or connector applying it "
+                    "may still be working." % (pid, ap._hhmm(status_at), status_by or "?",
+                                               ap.APPLYING_STALE_MINUTES, ap.APPLYING_STALE_MINUTES))
+        return "proposal %s is %s; only a proposal stuck in applying can be released" % (pid, status)
+    if to == "applying" and status == "applying":
+        return ("proposal %s is already being applied (since %s, by %s) -- your earlier click, another "
+                "tab or a connector holds it. A high-risk apply first makes a backup, which can take "
+                "minutes. If nothing is running any more, it can be released after %d min."
+                % (pid, ap._hhmm(status_at), status_by or "?", ap.APPLYING_STALE_MINUTES))
+    if to == "applying" and status == "failed" and has_backup:
+        return ("proposal %s failed AFTER its backup was made; applying it again would replace that "
+                "backup -- with the values after the change, if the change did run. Download the backup "
+                "on the review page, check the data, and ask for a new proposal." % pid)
+    if to == "applying" and status == "failed" and n_inv:
+        return ("proposal %s failed with %d step(s) still applied; undo it first -- applying it again "
+                "would repeat them." % (pid, n_inv))
+    if to == "undone" and status == "failed":
+        return "proposal %s failed and has no recorded undo; there is nothing stored to take back" % pid
+    return "proposal %s is %s; %s is allowed only from %s" % (pid, status, to, " or ".join(allowed_from))
+
+
 # ── a lock nobody uses ───────────────────────────────────────────────────────
 
 def end_idle(tenant_id, pid=None):

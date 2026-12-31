@@ -125,6 +125,7 @@
     "apply": "Zastosuj",
     "reject": "Odrzuć",
     "undo": "Cofnij",
+    "applyRest": "Zastosuj resztę",
     "undoApplied": "Cofnij zastosowane zmiany",
     "unreadable": "Nie udało się odczytać tej propozycji. Spróbuj ponownie.",
     "generic": "Coś poszło nie tak.",

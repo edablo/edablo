@@ -141,6 +141,7 @@ Which roles see a page, a tab, a section or a widget is part of the draft. A pro
 | **Undo this proposal** | Takes the change back. Rows that people added to a new table are protected: then it is not removed. Work done after the proposal is never overwritten. A record edited since keeps its values. An option that records use now stays in the field. After a field type change, only cells nobody edited since get their earlier value back. Above the button you see, per field, how many cells go back and how many edited cells are kept. |
 | **Last attempt** | Shows what worked and what failed |
 | **Undo the applied steps** | After a failure: takes back the part that worked |
+| **Apply the rest** | When the server was busy and only the first steps were saved: runs the steps that were not sent. The line above the button says how many were saved and how many were not. One Undo then takes back all of them. |
 | **Apply again** | After a failure where no finished steps are on record: runs the whole proposal again from the first step. You tick a box to confirm that you checked the data. |
 | **Release** | Frees a proposal that hangs in "being applied" for more than 10 minutes, for example because a browser was closed. Check the data before you apply again. When every step is in the data, the panel closes the proposal as applied by itself after about a minute, with Undo. |
 | **Download backup** | High risk only: the saved data as a file |

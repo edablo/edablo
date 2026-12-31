@@ -90,6 +90,7 @@ Ask for it: "Set booking BK-2026-2001 to Returned." The assistant shows a card w
 | **Apply** | Writes the change in your name. Your rights are checked as always. |
 | **Reject** | Throws the proposal away |
 | **Undo** | Takes an applied change back. When it fails, for example without a network, you can press it again |
+| **Apply the rest** | When the server was busy and only the first changes were saved: makes the ones that were not sent |
 | **Undo what was applied** | After a failure in the middle: takes back the part that worked |
 
 One card holds at most 10 changes (20 when it deletes records). If a value changed since the card was made, the card tells you. The history of the record shows your name with the note that AI was used.

@@ -229,10 +229,12 @@ def posted(ops):
 for o in (trash(), copy_op):
     got = posted([o])
     check("%s in a POSTed proposal: 422" % o["kind"], got and got[0] == 422 and "only by the data assistant" in got[1], got)
+import inspect  # noqa: E402
+from backend import proposal_rest  # noqa: E402
 with open(rb.__file__, encoding="utf-8") as f:
     src = f.read()
-check("the routes call this module, not the file check alone", "ai_record_ops.checked" in src and "ai_record_ops.refresh" in src
-      and "ai_file_ops." not in src)
+check("the routes call this module, not the file check alone", "ai_record_ops.checked" in src and "proposal_rest.refresh" in src
+      and "ai_file_ops." not in src and "return ai_record_ops.refresh(current, proposal)" in inspect.getsource(proposal_rest))
 
 print("[4b] a name is data, never a reference (T2578)")
 for name in ("$table:x", "$row:x", "$field:x"):

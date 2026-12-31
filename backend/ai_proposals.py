@@ -199,6 +199,7 @@ def _ensure(cur):
         # T2476 (R2-43): a PERSON's approval for the connector: {by, at, expires_at, name, used_at}.
         cur.execute(f"ALTER TABLE {TABLE} ADD COLUMN IF NOT EXISTS approval JSONB")
         cur.execute(f"ALTER TABLE {TABLE} ADD COLUMN IF NOT EXISTS made JSONB")   # T2676, proposal_run
+        cur.execute(f"ALTER TABLE {TABLE} ADD COLUMN IF NOT EXISTS kept INTEGER")   # T2728, see proposal_rest
         cur.execute(f"CREATE INDEX IF NOT EXISTS ai_proposals_tenant_idx "
                     f"ON {TABLE} (tenant_id, created_at DESC)")
         cur.execute(f"CREATE INDEX IF NOT EXISTS ai_proposals_token_idx "
@@ -280,7 +281,8 @@ _LIST_COLS = ("id", "source", "token_id", "instance", "created_by", "created_at"
               "page_ids", "error", "superseded_by")
 _FULL_COLS = _LIST_COLS + ("tenant_id", "proposal", "dropped", "prompt_hash", "inverse_ops", "backup",
                            "description",   # T2248: stored FACTS; the routes turn them into sentences
-                           "approval")      # T2476: a person's approval for the connector
+                           "approval",      # T2476: a person's approval for the connector
+                           "kept")          # T2728: the first `kept` steps are in the data, the others were never sent
 
 
 def is_stale(status, status_at, now=None):
@@ -536,36 +538,9 @@ def _hhmm(ts):
         return "?"
 
 
-def _refusal(pid, to, allowed_from, state, release):
-    """Why the compare-and-set moved nothing, in the reader's terms (T2146). The
-    generic "X is allowed only from Y" stays for everything it already answered."""
-    status, status_at, status_by, has_backup, n_inv = state
-    if release:
-        if status == "applying":
-            return ("proposal %s has been applying since %s (by %s) -- less than %d min. It can be "
-                    "released only after %d min without a report: the tab or connector applying it "
-                    "may still be working." % (pid, _hhmm(status_at), status_by or "?",
-                                               APPLYING_STALE_MINUTES, APPLYING_STALE_MINUTES))
-        return "proposal %s is %s; only a proposal stuck in applying can be released" % (pid, status)
-    if to == "applying" and status == "applying":
-        return ("proposal %s is already being applied (since %s, by %s) -- your earlier click, another "
-                "tab or a connector holds it. A high-risk apply first makes a backup, which can take "
-                "minutes. If nothing is running any more, it can be released after %d min."
-                % (pid, _hhmm(status_at), status_by or "?", APPLYING_STALE_MINUTES))
-    if to == "applying" and status == "failed" and has_backup:
-        return ("proposal %s failed AFTER its backup was made; applying it again would replace that "
-                "backup -- with the values after the change, if the change did run. Download the backup "
-                "on the review page, check the data, and ask for a new proposal." % pid)
-    if to == "applying" and status == "failed" and n_inv:
-        return ("proposal %s failed with %d step(s) still applied; undo it first -- applying it again "
-                "would repeat them." % (pid, n_inv))
-    if to == "undone" and status == "failed":
-        return "proposal %s failed and has no recorded undo; there is nothing stored to take back" % pid
-    return "proposal %s is %s; %s is allowed only from %s" % (pid, status, to, " or ".join(allowed_from))
-
-
 def transition(tenant_id, pid, to, *, by, inverse_ops=None, error=None, reason=None, probe=None,
-               release=False, superseded_by=None, proposal=None, taken_back=False):
+               release=False, superseded_by=None, proposal=None, taken_back=False,
+               kept=None, rest=None):
     """Move one proposal from its current state to `to`, atomically.
     Raises KeyError (absent), TransitionError (wrong state), ValueError (bad body).
 
@@ -586,7 +561,8 @@ def transition(tenant_id, pid, to, *, by, inverse_ops=None, error=None, reason=N
     proposals that replaced this one, already checked by the caller; [] when a person
     closed it because its changes are in place by other means.
     T2575: `proposal` (with `applying`) = the ops made anew from the records of now
-    (ai_file_ops.refresh); stored with the lock, so the Undo is checked against them."""
+    (ai_file_ops.refresh); stored with the lock, so the Undo is checked against them.
+    T2728: `kept` (with `failed`) and `rest` (with `applying`): proposal_rest."""
     if to not in STATUSES:
         raise ValueError("status must be one of %s" % ", ".join(STATUSES))
     if release and to != "failed":
@@ -599,6 +575,8 @@ def transition(tenant_id, pid, to, *, by, inverse_ops=None, error=None, reason=N
     if inverse_ops is not None:
         validate_inverse_ops(inverse_ops)
     floor, reset, where_from, serialize = None, None, allowed_from, False
+    kept = kept if to == "failed" and inverse_ops else None
+    rest = rest if to == "applying" else None
     if to == "applying" or inverse_ops is not None:
         from . import proposal_inverse
         probe = probe or proposal_inverse.BaserowProbe(tenant_id, _conn)
@@ -609,7 +587,9 @@ def transition(tenant_id, pid, to, *, by, inverse_ops=None, error=None, reason=N
         if where_from:
             if to == "applying":
                 reset = proposal
-                floor = proposal_inverse.capture_floor(proposal or row[1], probe)
+                from . import proposal_rest
+                floor = proposal_rest.floor(proposal or row[1], rest, row[2], probe) if rest else \
+                    proposal_inverse.capture_floor(proposal or row[1], probe)
                 serialize = schema_ops(row[1])
             elif row[0] == "applying":
                 from . import proposal_run
@@ -617,6 +597,8 @@ def transition(tenant_id, pid, to, *, by, inverse_ops=None, error=None, reason=N
                 inverse_ops = proposal_inverse.check_against(
                     inverse_ops, row[1], probe, row[2], proposal_id=pid, made=made,
                     backup_field=_backup_field(tenant_id, pid, row[1]))   # T2434
+                from . import proposal_rest
+                kept = proposal_rest.kept_steps(row[1], inverse_ops, kept)
             else:
                 inverse_ops = None   # failed on an `applied` row: its stored inverses stay
     # T2519: a package that was (partly) resolved gets the ops as proposed back when it
@@ -634,7 +616,7 @@ def transition(tenant_id, pid, to, *, by, inverse_ops=None, error=None, reason=N
         error = ("Released by %s after more than %d min in 'applying': whoever was applying it never "
                  "reported back. Some steps may have completed on the server -- check before applying "
                  "again." % (by or "?", APPLYING_STALE_MINUTES))
-    sets = ["status=%s", "status_by=%s", "status_at=now()"] + (["made=NULL"] if to == "applying" else [])
+    sets = ["status=%s", "status_by=%s", "status_at=now()"] + (["made=NULL"] if to == "applying" and not rest else [])
     args = [to, by]
     if floor is not None:
         sets.append("id_floor=%s::jsonb")
@@ -651,6 +633,9 @@ def transition(tenant_id, pid, to, *, by, inverse_ops=None, error=None, reason=N
         # held the lock writes the inverses of what it left behind.
         sets.append("inverse_ops = CASE WHEN status='applying' THEN %s::jsonb ELSE inverse_ops END")
         args.append(json.dumps(inverse_ops, default=str))
+    if to in ("applying", "failed"):
+        sets.append("kept=%s")
+        args.append(kept)
     if to in ("failed", "proposed"):
         sets.append("error=%s")
         args.append((str(error) if error else None) and str(error)[:2000])
@@ -672,6 +657,9 @@ def transition(tenant_id, pid, to, *, by, inverse_ops=None, error=None, reason=N
     if to == "undone" and taken_back:
         where.append(_TAKEN_BACK)
         wargs.append(by)
+    elif rest:
+        where.append("status='failed' AND backup IS NULL AND kept=%s")
+        wargs.append(rest)
     elif to in _GUARD:
         where.append(_GUARD[to])
     if release:
@@ -721,7 +709,8 @@ def transition(tenant_id, pid, to, *, by, inverse_ops=None, error=None, reason=N
                 cur_state = cur.fetchone()
                 if not cur_state:
                     raise KeyError(pid)
-                raise TransitionError(_refusal(pid, to, allowed_from, cur_state, release))
+                from .proposal_run import refusal
+                raise TransitionError(refusal(pid, to, allowed_from, cur_state, release))
     finally:
         conn.close()
     row = get(tenant_id, pid)

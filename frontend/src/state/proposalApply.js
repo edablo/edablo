@@ -54,7 +54,8 @@ import { undoStore } from './undoStore';
 import { assertHighRiskAlone, provenanceHeaders, proposalLabel, assertOpAllowed } from './proposalOps';
 import { outcomeUnknown, couldPass } from './proposalProbe';
 import { EXECUTORS } from './proposalExecutors';
-import { unwind } from './proposalInverse';
+import { unwind, runInverse as runOne } from './proposalInverse';
+import { execRowUpdateRun, redoAll, rowUpdateTarget, runLength } from './proposalRowRun';   // T2728
 import { isPackage, opHasRefs, producedId } from './proposalPackage';
 import { resolveProposal } from '../api/aiBuilder';
 
@@ -94,7 +95,7 @@ function recordStep(proposal, label, done, opsTotal, { noRedo = false, undoVia =
       // T2519: a redo would make NEW tables, and the later steps hold the ids of the old ones.
       if (noRedo) throw new Error('This proposal built tables that later steps use; apply it again from its page instead of Redo.');
       left = done;
-      for (const entry of done) await entry.redo();
+      await redoAll(done);
     },
   });
 }
@@ -109,7 +110,8 @@ function recordStep(proposal, label, done, opsTotal, { noRedo = false, undoVia =
  * and -- T2146 -- the ones that were kept because the run stopped on a step whose
  * outcome is unknown. `stranded` names what the caller must say out loud: ops
  * still applied after a failed rollback, and the op that MAY be applied
- * (`unknown: true` on the entry and on the result).
+ * (`unknown: true` on the entry and on the result). `notSent` = how many steps, the last
+ * ones, were never sent while everything before them is saved and kept (T2728).
  */
 export async function applyProposal(proposal, { label, executors = EXECUTORS, onProgress,
                                                 rollback = true, resolve = resolveProposal, undoVia = null } = {}) {
@@ -131,7 +133,26 @@ export async function applyProposal(proposal, { label, executors = EXECUTORS, on
   const bindings = {};
   for (let i = 0; i < ops.length; i++) {
     let op = ops[i];
+    let notSent = false;
+    let at = i, unsure = [i];   // T2728: a run of record changes says itself where it stopped
     try {
+      // T2728: neighbouring record changes in one request. Not in a package: its steps get
+      // their ids one after another.
+      const n = pkg || executors !== EXECUTORS ? 1 : runLength(ops, i, rowUpdateTarget);
+      if (n > 1) {
+        const run = await execRowUpdateRun(ops.slice(i, i + n), ctx, runOne);
+        done.push(...run.entries);
+        if (run.error) {
+          at = i + run.at;
+          op = ops[at];
+          unsure = run.unsure.map(k => i + k);
+          notSent = run.notSent;
+          throw run.error;
+        }
+        i += n - 1;
+        if (onProgress) onProgress({ index: i, total: ops.length, op: ops[i] });
+        continue;
+      }
       if (pkg && opHasRefs(op)) {
         if (!proposal?.id) throw new Error(`ops[${i}]: a step that names an earlier step needs a stored proposal`);
         const res = await resolve(proposal.id, bindings);
@@ -163,11 +184,24 @@ export async function applyProposal(proposal, { label, executors = EXECUTORS, on
       //  * the run stops. A later op may build on this one.
       if (outcomeUnknown(error)) {
         if (done.length) {
-          recordStep(proposal, `${label || proposalLabel(proposal)} (stopped at step ${i + 1} of ${ops.length})`,
+          recordStep(proposal, `${label || proposalLabel(proposal)} (stopped at step ${at + 1} of ${ops.length})`,
                      done.slice(), ops.length, { noRedo: pkg, undoVia });
         }
         return { ok: false, unknown: true, applied: done.length, total: ops.length, rolledBack: 0,
-                 kept: false, failedAt: i, error, stranded: [{ op, error, unknown: true }],
+                 kept: false, failedAt: at, error, stranded: unsure.map(k => ({ op: ops[k], error, unknown: true })),
+                 unknownSteps: unsure.map(k => k + 1),
+                 inverseOps: done.map(d => d.inverse).filter(Boolean),
+                 undoable: done.every(d => d.inverse) };
+      }
+      // T2728: the steps from `at` on are KNOWN not to have been sent (the server had no time
+      // for them). What is saved is kept with its Undo, and the caller may run the rest alone.
+      if (notSent) {
+        if (done.length) {
+          recordStep(proposal, `${label || proposalLabel(proposal)} (${done.length} of ${ops.length} steps)`,
+                     done.slice(), ops.length, { undoVia });
+        }
+        return { ok: false, notSent: ops.length - done.length, applied: done.length, total: ops.length, rolledBack: 0,
+                 kept: false, failedAt: at, error, stranded: [],
                  inverseOps: done.map(d => d.inverse).filter(Boolean),
                  undoable: done.every(d => d.inverse) };
       }
@@ -182,7 +216,7 @@ export async function applyProposal(proposal, { label, executors = EXECUTORS, on
       // know what happened to my draft".
       if (!rollback) {
         return { ok: false, applied: done.length, total: ops.length, rolledBack: 0,
-                 kept: true, failedAt: i, error, stranded: [] };
+                 kept: true, failedAt: at, error, stranded: [] };
       }
       const { rolledBack, stranded } = await unwind(done);
       // T2146: what the rollback left behind keeps its inverse (unwind reports
@@ -190,7 +224,7 @@ export async function applyProposal(proposal, { label, executors = EXECUTORS, on
       // later instead of being a dead end with data in it.
       const left = stranded.slice().reverse();
       return { ok: false, applied: 0, total: ops.length, rolledBack, kept: false,
-               failedAt: i, error, stranded,
+               failedAt: at, error, stranded,
                inverseOps: left.map(x => x.inverse).filter(Boolean),
                undoable: left.every(x => x.inverse) };
     }

@@ -7,6 +7,85 @@ something when updating, MINOR adds features, PATCH fixes things.
 
 ## [Unreleased]
 
+### Added
+
+- **Show on public form** also for the fields a public form cannot edit: links to other records, people, formulas. When it
+  is off, a link that updates one record sends neither the name nor the value of the field. Your saved forms keep showing
+  these fields until you turn the switch off and publish. New forms, and fields you add to a form, start with it off.
+- **Forms**: a field can start with a value of the record the form was opened from (**Default**, **Auto**).
+- **Forms**: the value taken from the record a form was opened from can also be a choice, an e-mail address or a phone
+  number, and a date can start with **Tomorrow's date**.
+- **Timer**: a status of the record in **Working on** can change when the clock starts.
+- **Stage path**: **No buttons without rules** shows only the path while nobody may press a button under it. The templates
+  have it on.
+- **Quick actions on cards**: an action that sets a status can be switched off for chosen values.
+- **AI proposals**: when the server is busy and saves only the first steps, the proposal says how many were saved and how
+  many were not sent, and **Apply the rest** runs only those.
+
+### Changed
+
+- **Undo messages**: only the last one is shown, and it goes away when you open another page. Ctrl+Z still takes back the
+  steps before it.
+- **Templates**, for new installations. Warehouse: **Order more** starts with the article and its usual quantity, and
+  **Start** is off on a packed order. Construction: material has the date from the supplier, and **Expected** is filled as
+  soon as it is ordered. Agency: starting the timer moves a task to **In work**. Construction and agency: **Left for us**
+  is on the card only when the work is finished.
+  Equipment rental: after **Serious damage** the return has the button **Order the repair**, which writes the service order
+  and sets the machine to **In service**; the automation for serious damage does both, too. The page **Service** has **New
+  service order**. The sample bookings are named by number and customer, because a booking can move to another machine.
+  Retreats: a retreat reads **Full** by itself when its last place is confirmed. After **Confirm** the registration
+  offers **Expect the deposit** and **Expect the balance**, already filled in. A finished pick-up can no longer be set to
+  **On the way** by mistake.
+  Kitchen: ingredients, suppliers and recipes, and a **Shopping list** for the next three days from the planned portions.
+  **Change from tomorrow** on a running order leaves the past as it was, and a finished event can no longer be confirmed.
+  Production: **Order it** on a missing part makes the purchase, and **Arrived** puts the quantity into the stock and sets
+  the part aside. A job reads **Can start** by itself when the one before it is done and no part is missing. An order
+  offers only its next steps, and one dragged to **Delivered** stays on the board.
+  Property: **New lease** starts with the name, rent and service charge of the unit, an enquiry has **Add as tenant**, and
+  a unit that is let no longer offers a lease. Clinic: the note about health data is shown on the form **Booking request**.
+- **Buttons** on a record: when the conditions of all buttons of a block say no, the block is not shown. Until now it read
+  "No buttons".
+- **Picking linked records**: a search that finds only records you have already linked says so.
+- **Buttons**: the message after a press reads "Back now: done".
+- **Links that update one record** show a locked field only when **Show on public form** is on for it. Until now every
+  locked field of the form was shown with its value. If visitors should still see one, turn the switch on and publish.
+- **Send email (edablo)**: a line under the text names your company, for example "Sent by Northfield Rental", in the
+  panel language of the person who saved the step. Steps saved earlier show only the name until you save and publish the
+  automation.
+- **Send email (edablo)**: one value from a record in **To** gives at most one address. If it holds more, the mail is not
+  sent and the run history says why. You can still type several addresses. Steps saved earlier work as before until you
+  save the automation.
+- **Clinic template**: dentists and hygienists now also see the patients they have a visit with, not only the ones they
+  treat. All other patient records stay hidden. This applies to new installations; an app that is already installed does
+  not change.
+- **Satellite maps** with Esri: all workspaces of a server share 60,000 pictures a day, at most 5,000 for one, so that
+  one workspace cannot use up the free monthly allowance. When the day is used up, maps and printed routes show the
+  normal map until midnight instead of an error.
+- **Several records are saved together.** This concerns AI proposals and their Undo, the connector, an import that updates
+  existing records, moving a bar with its chain on the Timeline, and buttons that set values in selected or linked records.
+  Until now they were saved one after another. Rights, rules and history still apply to every record on its own. When some
+  records cannot be saved, the panel names them. When Undo cannot cover some of them, the message says which.
+  - A table with a switched-on automation that starts from a changed or a new record is still saved record by record, as
+    before.
+  - **Webhooks:** such a change now sends one event for up to 50 records, all of them in `items`, as bulk edits already did.
+
+- **Installation from one file**: `AI_MONTHLY_LIMIT_USD` in `.env` now works. It must be a number, for example `50`: with
+  anything else edablo does not start and says why in its log. Without it there is no limit, as before.
+
+### Fixed
+
+- **Service template**: **Finished** on a visit now also sets the device to **Works**. The checklist fits on a phone.
+- **Timer**: after a reload, the note and the record in **Working on** are there again.
+- **Buttons on cards**: a double click no longer presses the button of the next card when the first one leaves the list.
+- **Lists with a fixed height**: an empty list no longer keeps the space of a full one.
+- **A copy of a database**: a table with restricted access starts visible to the owner only, also when another table of
+  the database has the same name.
+- **Import** that adds and changes records at once: the filter of a link field is checked for every changed record.
+- **Large 3D models**: when too many models of your company are waiting, the window says that this one has no place in the
+  queue yet.
+- **Profile pictures**: at the daily limit the message says to try again tomorrow, not in a few minutes.
+- **My copy**: a computer is in the list as soon as its program is downloaded.
+
 ## [2.0.0] - 2026-12-31
 
 First published as the beta `2.0.0-beta.1`. How to try a beta, and how to come back to the finished versions: section 6 of

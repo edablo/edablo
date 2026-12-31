@@ -119,6 +119,7 @@
     "apply": "Anwenden",
     "reject": "Ablehnen",
     "undo": "Rückgängig",
+    "applyRest": "Rest anwenden",
     "undoApplied": "Angewendetes rückgängig machen",
     "unreadable": "Dieser Vorschlag konnte nicht gelesen werden. Versuchen Sie es erneut.",
     "generic": "Etwas ist schiefgelaufen.",
