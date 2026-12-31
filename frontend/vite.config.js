@@ -223,7 +223,7 @@ export default defineConfig({
             // bring the two hundred of iconCore.js to a phone that needs none of them.
             // scripts/test_demo_first_load.cjs compares this list with the page's imports.
             { priority: 16, name: 'icons-start',
-              test: (id) => dep(id) && (/lucide-react[\\/]dist[\\/]esm[\\/]icons[\\/](arrow-left|loader-circle|menu|moon|sun)\.m?js$/.test(id)
+              test: (id) => dep(id) && (/lucide-react[\\/]dist[\\/]esm[\\/]icons[\\/](arrow-left|loader-circle|menu|moon|play|sun)\.m?js$/.test(id)
                 || /lucide-react[\\/]dist[\\/]esm[\\/](shared|utils|Icon|context|createLucideIcon|defaultAttributes)\b/.test(id)) },
             { priority: 15, name: 'icons-shared', minShareCount: 3,
               test: (id) => dep(id) && /lucide-react[\\/]dist[\\/]esm[\\/]icons[\\/]/.test(id) },

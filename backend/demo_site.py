@@ -82,25 +82,28 @@ def _to_example(node, demo_id):
     return node
 
 
-def _open_lists(node):
+def _open_lists(node, with_form=(), table=None):
     """A visitor may add and delete records: every list of the demo gets the
     two switches a designer would set in the widget's setup (and no export). The templates
     themselves leave them off (their default), so this is said here, once."""
     if isinstance(node, dict):
+        table = str((node.get('shared') or {}).get('tableId') or table or '') if isinstance(node.get('shared'), dict) else table
         if node.get('type') == 'table' and isinstance(node.get('typeConfig'), dict):
             # T2593: a list whose template brings a form adds through it (the payload carries
-            # recordForms); every other list gets a blank row under it, also when switched off
-            if not node['typeConfig'].setdefault('allowCreateRecord', False):
+            # recordForms); every other list gets a blank row under it, also when switched off.
+            # T2742: not a list whose template leaves out the form its table has ("form": false)
+            left_out = node['typeConfig'].get('allowCreateRecord') is False and table in with_form
+            if not node['typeConfig'].setdefault('allowCreateRecord', False) and not left_out:
                 node['typeConfig']['allowAddRow'] = True
             node['typeConfig'].setdefault('allowDelete', True)
             # an export is made by the server, and this page has none
             node['typeConfig']['allowExport'] = False
             node['typeConfig'].pop('pdf', None)
         for v in node.values():
-            _open_lists(v)
+            _open_lists(v, with_form, table)
     elif isinstance(node, list):
         for v in node:
-            _open_lists(v)
+            _open_lists(v, with_form, table)
 
 
 class DemoRefused(ValueError):
@@ -205,7 +208,7 @@ def build_demo(entry, lang, today):
     data = _to_example(app_templates.preview(tpl, lang=lang, today=today, me=ME), entry['id'])
     data['compute'] = preview_compute(tpl, data, lang)      # T2663
     data['id'] = entry['id']
-    _open_lists(data.get('pages'))
+    _open_lists(data.get('pages'), {str(t.get('id')) for t in data.get('tables') or [] if t.get('recordForms')})
     data['builtOn'] = today.isoformat()
     # Sample dates are plain offsets from "today", so a page reading an old
     # file moves them by whole days. A demo whose story depends on weekdays
@@ -220,8 +223,19 @@ def build_demo(entry, lang, today):
     return data
 
 
+def demo_films():
+    """{demo id: {youtube, length, title}}: the public films of docs_site/films.json named demo-<id> (T2746).
+    demo-bookings and demo-field show three demos each, so they belong to no tile."""
+    try:
+        from docs_site import films
+    except ImportError:            # a copy of the panel without the documentation
+        return {}
+    return {name[len('demo-'):]: {key: film[key] for key in ('youtube', 'length', 'title')}
+            for name, film in films.shown(films.load(), preview=False).items() if name.startswith('demo-')}
+
+
 def build_index(entries, today):
-    demos = []
+    demos, films = [], demo_films()
     for e in entries:
         tpl = app_templates.load_app_template(e['template'])
         cards = {lang: app_templates.card(tpl, lang) for lang in LANGS}
@@ -230,6 +244,7 @@ def build_index(entries, today):
             'label': {lang: cards[lang]['label'] for lang in LANGS},
             'description': {lang: cards[lang]['description'] for lang in LANGS},
             'pages': cards['en']['creates']['pages'], 'tables': cards['en']['creates']['tables'],
+            **({'film': films[e['id']]} if e['id'] in films else {}),
         })
     return {'builtOn': today.isoformat(), 'source': _source_stamp(), 'langs': list(LANGS), 'demos': demos}
 
@@ -340,7 +355,7 @@ def _source_stamp():
     a deploy during the day is followed by fresh files."""
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     newest = 0.0
-    for folder in ('app_templates', 'templates', 'backend'):
+    for folder in ('app_templates', 'templates', 'backend', 'docs_site'):
         base = os.path.join(root, folder)
         try:
             names = [n for n in os.listdir(base) if n.endswith(('.json', '.py'))]

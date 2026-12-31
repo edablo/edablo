@@ -4,3 +4,4 @@
 # add here only when the package genuinely cannot be pip-declared; a new
 # undeclared import should get a requirements.txt line, not a row here.
 icu    # PyICU: apt python3-icu on the server (the wheel needs libicu-dev); requirements.txt carries it as a comment, collation.py degrades without it
+docs_site    # T2746: our own folder in this repository, not a package; demo_site.py reads films.py from it and works without it
