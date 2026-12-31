@@ -12,7 +12,7 @@
 # ENTRY, flowing left to right over 24 columns:
 #   ["day", 12]  ["note", 24, 8]  ["who", 12, 4, {"editable": false}]     a field
 #   {"stages": "status"}                                                  the stage path
-#   {"buttons": [{"label": T, "icon", "color", "confirm": T,
+#   {"buttons": [{"label": T, "icon", "color", "confirm": T, "visibleWhen": {...},
 #                 "set": {"status": "back", "day": "@now"} | "form": "table[.id]"}]}
 #       a date also takes "+1w", "+2w" or "+4w": that many weeks after the date it holds (T2607)
 #       "also": {"rental": {"status": "returned"}}   next to "set", or on a form: values for the
@@ -35,6 +35,7 @@ import re
 
 from . import recordlayout_schema as rls
 from . import template_compute as tc
+from .public_form_free import OPT_IN
 from .page_templates import LANGS, TemplateProblem
 from .template_fields import tr
 
@@ -168,7 +169,8 @@ def button(ids, tk, b, bid):
     ask = ids.fill(b.get('confirm') or '')
     return {'id': bid, 'buttonId': bid, 'label': ids.fill(b.get('label') or ''), 'icon': b.get('icon') or 'Check',
             'color': b.get('color') or 'blue', 'roles': [], 'ownerOnly': False, 'hidden': False,
-            'visibility': 'visible', 'action': action, 'confirm': {'required': bool(ask), 'message': ask}}
+            'visibility': 'visible', 'action': action, 'confirm': {'required': bool(ask), 'message': ask},
+            **({'visibleWhen': ids.fill(b['visibleWhen'])} if b.get('visibleWhen') else {})}     # T2742
 
 
 def _linked(ids, tk, e, title, cards):
@@ -208,7 +210,9 @@ def _entry(ids, tk, e, n, title, cards, required):
         return []
     w = e.get('w') or COLS
     if e.get('stages'):
-        return [(w, e.get('h') or 6, {'type': 'stages', 'config': {'fieldId': ids.field(tk, e['stages'])}})]
+        moves = ((ids.index.get(tk) or {}).get(e['stages']) or {}).get('settings') or {}
+        # T2742: without rules the path has no buttons under it, so it takes half the room
+        return [(w, e.get('h') or (6 if moves.get('transitions') else 3), {'type': 'stages', 'config': {'fieldId': ids.field(tk, e['stages']), 'pathOnly': True}})]
     if e.get('buttons'):
         return [(w, e.get('h') or ROW, {'type': 'buttons', 'config': {
             'buttons': [button(ids, tk, b, f'b_{tk}_{n}_{i}') for i, b in enumerate(e['buttons'])]}})]
@@ -271,6 +275,7 @@ def envelopes(tpl, ids, kind):
                 'visibleTo': [], 'ownerOnly': False}}
         if one == 'form':
             item.update(_also(ids, tk, c))
+            item[OPT_IN] = True   # T2744
         if c.get('submit'):
             item['submitLabel'] = ids.fill(c['submit'])
         by_table.setdefault(tk, []).append(item)

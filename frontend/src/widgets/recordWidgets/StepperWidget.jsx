@@ -33,7 +33,7 @@ export default function StepperWidget({
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState(null);   // {rowId, lines}: the widget is not remounted when the card moves to another record
 
-  const { fieldId = '', transitions: legacyTransitions = null, stamp = null } = config;
+  const { fieldId = '', transitions: legacyTransitions = null, stamp = null, pathOnly = false } = config;
   const field = fieldId ? schemaMap[String(fieldId)] : null;
   const steps = useMemo(() => pathSteps(field), [field]);
   const index = useMemo(() => currentIndex(steps, record ? record[field?.title] : null), [steps, record, field]);
@@ -99,7 +99,8 @@ export default function StepperWidget({
             : 'This record\'s value is not one of the stages — it was renamed or removed.'}
         </ViewState>
       )}
-      {stages.length > 0 && (
+      {/* T2742: `pathOnly`: no rule at all = no move from here, so no row of buttons that can never be pressed */}
+      {!(pathOnly && !transitions.length) && stages.length > 0 && (
         <div className="flex items-center gap-1.5 flex-wrap" data-toolbar>
           {stages.map((s) => {
             // The stage the record is ON is not a button (moving there is not a

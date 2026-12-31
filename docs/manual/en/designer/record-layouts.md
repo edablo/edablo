@@ -129,6 +129,7 @@ Shows a status as a path with steps. Details are in [Stages](../record-card/stag
 | Setting | What it does | Default |
 |---|---|---|
 | **Stage path** | The group with the field. **Stage field** is the single select whose options become the steps, in their order. | **— none —**, so nothing is shown |
+| **No buttons without rules** | While the field has no rules, the path stands without the grey buttons under it. | off; on in the ready templates |
 | **Who may move it** | The list of allowed moves: which role, from which step, to which step. The rules belong to the field, so they count everywhere. Only the owner can change them. An empty list means that there are no limits for moves. | Empty |
 | **Record who and when (optional)** | Two fields that are filled at each move. **Moved by** takes the person, and **Moved at** takes the time. | **— none —** |
 

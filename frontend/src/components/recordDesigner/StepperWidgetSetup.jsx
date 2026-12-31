@@ -22,7 +22,7 @@
 // READ-ONLY with the reason for a non-owner, rather than hiding them or offering
 // an editor whose save would 403 (T1123, the maintainer 2026-08-22: a setup section the
 // host cannot use is present and disabled, never absent).
-import { F, SetupGroup } from '../widgetConfig/PanelPrimitives';
+import { F, SetupGroup, ToggleRow } from '../widgetConfig/PanelPrimitives';
 import { Select } from '../FieldPrimitives';
 import { HelpNote } from '../../help/HelpText';
 import FieldTransitionsPanel from '../fieldEditor/FieldTransitionsPanel';
@@ -48,6 +48,8 @@ export default function StepperWidgetSetup({ setupWidget, setupId, patchConfig, 
          children={<Select density="form" className="w-full" value={c.fieldId ?? ''}
                            onChange={(v) => ch({ fieldId: v })} options={selects} />}
          hint="The single-select field whose options are the path. Option order IS step order." />
+      <ToggleRow label="No buttons without rules" on={!!c.pathOnly} set={(v) => ch({ pathOnly: v })}
+                 hint="While the field has no rules, show the path without the grey buttons under it." />
     </SetupGroup>
     <SetupGroup label="Who may move it">
       <HelpNote id="stages.transitions" />

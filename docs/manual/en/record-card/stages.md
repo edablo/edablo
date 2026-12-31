@@ -22,6 +22,7 @@ Add it with the **+** button inside a section of the card, then choose the **Sta
 
 **Stage path**
 - **Stage field**: a single-select field. Its options are the steps, in the order you defined them.
+- **No buttons without rules**: while the field has no rules, the path stands without the grey buttons under it. The ready templates have this on.
 
 **Who may move it**
 - Press **Add a move** for a rule. Each rule says which role may go from which stage to which. A rule without a target stage is not kept.
@@ -39,5 +40,5 @@ Add it with the **+** button inside a section of the card, then choose the **Sta
 - The whole path is always shown. On a narrow screen it scrolls sideways.
 - A move is saved at once.
 - A move that your role may not make is greyed out.
-- With no rules at all, this widget only shows the path. All its buttons stay greyed out. The field can still be changed elsewhere, for example in a table.
+- With no rules at all, this widget only shows the path. All its buttons stay greyed out, or are not there with **No buttons without rules**. The field can still be changed elsewhere, for example in a table.
 - Once there are rules, only the listed moves are allowed. The owner can move to any stage.
