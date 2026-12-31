@@ -59,7 +59,7 @@ def reset():
 # ── burst: exactly one alert, refused attempts count ─────────────────────────
 reset()
 for i in range(9):
-    sa.sign_in_failed("sandbox", "Claude@EXAMPLE.org", "1.2.3.4", refused=(i >= 5))
+    sa.sign_in_failed("sandbox", "Claude@Example.com", "1.2.3.4", refused=(i >= 5))
 ok("9 failures: no alert yet", sent == [], sent)
 sa.sign_in_failed("sandbox", "claude@example.com", "1.2.3.4", refused=True)
 ok("10th failure: exactly one alert", len(sent) == 1, sent)
