@@ -28,7 +28,7 @@ const send = (body, asHtml) => JSON.parse(run(S.composeMail("get('to')", "'Hi'",
 
 const B1 = "concat('<p>', get('name'), '</p>')";
 eq('author HTML, value as text, author HTML', send(B1),
-  { to: 'a@example.com', subject: 'Hi', parts: [{ html: '<p>' }, { text: ROW.name }, { html: '</p>' }], html: true });
+  { to_parts: [{ value: 'a@example.com' }], subject: 'Hi', parts: [{ html: '<p>' }, { text: ROW.name }, { html: '</p>' }], html: true });
 eq('a value chosen as HTML', send(B1.replace('name', 'note'), ["get('note')"]).parts[1], { rich: '<b>bold</b>' });
 eq('a number and an empty value are text', send("concat(get('n'), get('none'))").parts, [{ text: '5' }, { text: '' }]);
 eq('a body that is one value', send("get('name')").parts, [{ text: ROW.name }]);
@@ -37,6 +37,15 @@ eq('nested concat and both answers of if()',
   send("concat('<p>', concat('a', get('n')), if(get('n') = 5, concat('<i>', get('name'), '</i>'), '-'), '</p>')".replace(' = 5', ' == 5')).parts,
   [{ html: '<p>' }, { html: 'a' }, { text: '5' }, { html: '<i>' }, { text: ROW.name }, { html: '</i>' }, { html: '</p>' }]);
 eq('a function over a value is one value', send("upper(get('note'))").parts, [{ text: '<B>BOLD</B>' }]);
+// T2740: the language of the line under the mail
+const KEY = [{ key: 'X-Automation-Key', value: { formula: "'k'" } }];
+const saved = S.draftToService({ type: 'http_request', service: { type: 'http_request', url: 'u', headers: KEY } },
+  { kind: 'edablomail', to: { text: 'a' }, subject: { text: 'b' }, body: { text: 'c' } });
+eq('a saved mail step keeps its key first', saved.headers[0], KEY[0]);
+const pl = S.withMailLang(KEY, 'pl-PL');
+eq('the language is added as a header', [pl.length, pl[1].key, pl[1].value.formula], [2, 'Accept-Language', "'pl'"]);
+eq('a language already there stays', S.withMailLang(pl, 'de'), pl);
+eq('no language, or no headers: nothing changes', [S.withMailLang(KEY, undefined), S.withMailLang(undefined, 'pl') ?? null], [KEY, null]);
 eq('plain text mode is stored as before', S.composeMail("'a'", "'b'", B1, false), S.composeEmailBody("'a'", "'b'", B1, false));
 
 const BODIES = [B1, "get('name')", "'<h1>It\\'s, \"ready\"</h1>'", "''", "concat('a')",
@@ -49,6 +58,24 @@ for (const b of BODIES) {
   }
 }
 eq('the values, each once', P.mailValues("concat(get('a'), 'x', upper(get('b')), get('a'))"), ["get('a')", "upper(get('b'))"]);
+
+// T2740: the To field in parts
+const toOf = (to, html, row = ROW) => JSON.parse(run(S.composeMail(to, "'Hi'", "'x'", html, []), row));
+for (const html of [false, true]) {
+  eq('To: typed text and values apart, html ' + html, toOf("concat('a@example.org, ', get('to'), ',b@example.org')", html).to_parts,
+    [{ typed: 'a@example.org, ' }, { value: 'a@example.com' }, { typed: ',b@example.org' }]);
+  eq('To: several addresses in one value stay one value', toOf("get('to')", html, { to: 'a@example.org, b@example.org' }).to_parts, [{ value: 'a@example.org, b@example.org' }]);
+  eq('To: an empty value', toOf("get('none')", html).to_parts, [{ value: '' }]);
+  eq('To: typed only is saved as before', toOf("'a@example.org, b@example.org'", html).to, 'a@example.org, b@example.org');
+  for (const to of ["get('to')", "concat('a@example.org, ', get('to'), ', ', get('name'))", "if(get('n') = 5, 'a@example.org,b@example.org', get('to'))", "join(get('l'), ', ')", "'a@example.org'", "''"]) {
+    const m = S.parseMail(S.composeMail(to, "concat('S ', get('n'))", B1, html, []));
+    eq('To read back: ' + to, [m?.to, m?.subject, m?.body, m?.html, m?.asHtml, m?.older], [to, "concat('S ', get('n'))", B1, html, [], false]);
+  }
+}
+eq('a To saved earlier opens as it was, and only the next save changes it',
+  [S.parseMail(S.composeEmailBody("get('to')", "'b'", "'c'", false)).to, S.composeMail("get('to')", "'b'", "'c'", false).includes('to_parts')], ["get('to')", true]);
+eq('a To somebody edited by hand is not ours',
+  S.parseMail(S.composeMail("get('to')", "'b'", "'c'", false).replace("to_json(concat(get", "to_json(upper(get")), null);
 
 const older = S.composeEmailBody("'a'", "'b'", B1, true);
 eq('a step saved earlier opens and is marked', S.parseMail(older), { to: "'a'", subject: "'b'", body: B1, html: true, asHtml: [], older: true });

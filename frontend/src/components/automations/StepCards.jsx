@@ -790,6 +790,7 @@ function EdabloEmailCard({ draft, set, vars }) {
       {draft.html && <MailValues draft={draft} set={set} vars={vars} />}
       <p className="text-2xs text-fg-faint">
         Sent through the edablo mail client. Several addresses: separate them with commas.
+        A value from a record gives one address; if it holds more, the mail is not sent and the run history says why.
       </p>
     </div>
   );

@@ -353,6 +353,32 @@ def reset_message(url: str, workspace_name: str = "", lang: str = DEFAULT_LANG) 
                                say("reset_button"))}
 
 
+_BODY_END = re.compile(r"(?i)</body\s*>|</html\s*>")
+
+
+def with_company_footer(body: str, is_html: bool, workspace_name: str, lang: str | None = None) -> str:
+    """T2740: the body of an automation's mail with the company's name under it. Every company
+    sends from one address, so without it the reader cannot tell who wrote. The name is the
+    customer's own text: one line, and escaped in HTML. No name -> the body as it is. No language -> the name alone,
+    without words in a language the reader may not know."""
+    from html import escape
+    ws = _one_line(workspace_name)
+    if not ws:
+        return body
+    line, attr = ws, ""
+    if lang:
+        code, say = _words(lang, ws)
+        line, attr = say("automation_footer"), f' lang="{code}"'
+    if not is_html:
+        return f"{body.rstrip()}\n\n--\n{line}"
+    foot = (f'<p{attr} style="margin:24px 0 0;color:#6b7280;font-size:12px;'
+            f'font-family:Arial,Helvetica,sans-serif">{escape(line)}</p>')
+    # A whole page as the body: inside it, since some mail programs drop what follows </body>.
+    ends = [(m.group().lower().startswith("</body"), m.start()) for m in _BODY_END.finditer(body)]
+    at = max(ends)[1] if ends else len(body)          # the last </body>, else the last </html>
+    return body[:at] + foot + body[at:]
+
+
 def code_wait_message(workspace_name: str = "", lang: str = DEFAULT_LANG) -> dict:
     """{subject, html, text}: the code step of this person's sign-in now waits."""
     from html import escape

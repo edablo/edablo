@@ -27,6 +27,8 @@
 
 
 import html
+import os
+import re
 import threading
 
 from fastapi import APIRouter, Body, HTTPException, Request
@@ -34,6 +36,8 @@ from fastapi import APIRouter, Body, HTTPException, Request
 from . import mailer
 from .audit import log_change
 from .limits import RateLimiter, ip_key   # T2443
+from .edablo_mode import is_single
+from .mail_texts import DEFAULT_LANG, LANGS
 from .pdf_sanitize import sanitize_rich_html
 from .router_automation_keys import _verify_automation_key, key_is_known
 
@@ -145,6 +149,29 @@ def _recipients(raw) -> list:
     return [p.strip() for p in parts if p.strip()]
 
 
+def _join_to(parts) -> str:
+    """T2740: the To field as the card saves it when it takes values from the data (frontend
+    mailParts.js): {"typed": the author's own text}, {"value": one value}. The author may type
+    several addresses; one value gives at most one, so a record cannot add recipients. More
+    than one refuses the whole mail: a list cut short would go unnoticed."""
+    if not isinstance(parts, list) or len(parts) > MAX_PARTS:
+        raise HTTPException(status_code=422, detail=f"The To field must be a list of at most {MAX_PARTS} parts.")
+    out = []
+    for p in parts:
+        kind, value = next(iter(p.items())) if isinstance(p, dict) and len(p) == 1 else (None, None)
+        if kind not in ("typed", "value"):
+            raise HTTPException(status_code=422, detail="A part of the To field is not typed or value.")
+        value = "" if value is None else str(value)
+        if kind == "value":
+            if len(_recipients(value)) > 1 or sum("@" in w for w in re.split(r"[,;\s]+", value)) > 1:
+                raise HTTPException(status_code=422, detail=(
+                    "The mail was not sent: a value from a record in To may hold only one address, and this one "
+                    f"holds more: {' '.join(value.split())[:120]}"))
+            value = value.strip(" \t\r\n,;")
+        out.append(value)
+    return "".join(out)
+
+
 def _join_parts(parts) -> str:
     """T2677: a body in HTML mode as the card saves it (frontend mailParts.js): a list of
     {"html": the author's own markup}, {"text": a value, shown as it stands in the record},
@@ -177,6 +204,24 @@ def _simulated(tenant_id: str, addr: str) -> bool:
         domain == n.lstrip(".") or domain.endswith("." + n.lstrip(".")) for n in _NOBODY)
 
 
+def _step_lang(request):
+    """T2740: the language of the line under the mail, or None = the company's name alone.
+    First the language the step was saved in: the editor writes it as Accept-Language (the
+    header a copy of the workspace already keeps). Then EDABLO_LANGUAGE, the only language kept
+    on the server, and only where the installation IS the company. English there is also what
+    stands when nobody chose, so it does not count as an answer."""
+    own = str(request.headers.get("accept-language") or "").strip()[:2].lower()
+    if own in LANGS:
+        return own
+    lang = (os.environ.get("EDABLO_LANGUAGE") or "").strip().lower()
+    return lang if lang in LANGS and lang != DEFAULT_LANG and is_single() else None
+
+
+def _company_name(tenant_id: str) -> str:
+    from .tenant_manager import get_tenant
+    return str((get_tenant(tenant_id) or {}).get("name") or "")
+
+
 @router.post("/api/automations/email")
 def automation_email(request: Request, body: dict = Body(...)):
     # T2409: no per-IP limit here. Every automation of every company calls from the one Baserow
@@ -196,7 +241,7 @@ def automation_email(request: Request, body: dict = Body(...)):
         raise
     tenant_id = k["tenant_id"]
 
-    to = _recipients(body.get("to"))
+    to = _recipients(_join_to(body["to_parts"]) if body.get("to_parts") is not None else body.get("to"))
     subject = str(body.get("subject") or "").strip()
     in_parts = body.get("parts") is not None
     text = _join_parts(body["parts"]) if in_parts else str(body.get("body") or body.get("text") or "")
@@ -230,6 +275,8 @@ def automation_email(request: Request, body: dict = Body(...)):
     if left < 0:
         raise HTTPException(status_code=429,
                             detail=f"This workspace may send {_CAP_PER_HOUR} automation emails per hour; this call of {len(to)} would pass it.")
+
+    text = mailer.with_company_footer(text, is_html, _company_name(tenant_id), _step_lang(request))
 
     sent, failed, simulated = [], [], []
     for addr in to:

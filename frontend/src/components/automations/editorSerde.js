@@ -4,8 +4,9 @@
 // walking (linear order + router branches) and the service <-> draft mapping
 // for every editable node kind. No JSX, no React; formula round-trips go
 // through ./formula exactly as before the split.
+import i18next from 'i18next';
 import { readFormula, writeFormula, FORMULA_VERSION } from './formula';
-import { PARTS_KEY, composeParts, mailValues, parseParts } from './mailParts';
+import { PARTS_KEY, composeParts, composeTo, mailValues, parseParts, readParts } from './mailParts';
 
 
 // T1746 — "Send email (EDABLO)". A panel action with no Baserow node behind it:
@@ -51,14 +52,42 @@ export function parseEmailBody(expr) {
 
 // T2677: what the card saves. Plain text = composeEmailBody above; HTML = the body in parts
 // (mailParts.js), where every value from the data is text unless it is in `asHtml`.
+// T2740: a To with values from the data goes in parts too, so the server can tell a comma the
+// author typed from one inside a value. A To without values is saved as before.
+const TO_OPEN = 'concat(\'{"to_parts":[\', ';
+const TO_END = ', \'],"subject":\', to_json(';
+const EMPTY_TO = H + "''" + M1;
+
 export function composeMail(toF, subjectF, bodyF, isHtml, asHtml) {
+  if (mailValues(toF).length > 0) {
+    const rest = composeMail("''", subjectF, bodyF, isHtml, asHtml).slice(EMPTY_TO.length);
+    return TO_OPEN + composeTo(toF) + TO_END + rest;
+  }
   if (!isHtml) return composeEmailBody(toF, subjectF, bodyF, false);
   return H + (toF || "''") + M1 + (subjectF || "''") + PARTS_KEY + composeParts(bodyF, asHtml);
 }
 
-// Both stored shapes. `older` = HTML saved before the parts and with values in it: the card
+// T2740: the fixed line under the mail (who it is from) is written by the server in the panel
+// language of the person who first saves the step. A language already there stays: opening
+// the step in another language must not change what customers receive.
+export function withMailLang(headers, lang) {
+  const list = Array.isArray(headers) ? headers : [];
+  const code = typeof lang === 'string' ? lang.slice(0, 2).toLowerCase() : '';
+  if (!list.length || !/^[a-z]{2}$/.test(code)) return headers;
+  if (list.some(h => String(h?.key || '').toLowerCase() === 'accept-language')) return headers;
+  return [...list, { key: 'Accept-Language', value: writeFormula({ text: `'${code}'`, advanced: true }) }];
+}
+
+// Every stored shape. `older` = HTML saved before the parts and with values in it: the card
 // says what the next save changes.
 export function parseMail(expr) {
+  const all = String(expr || '');
+  if (all.startsWith(TO_OPEN)) {
+    const end = all.indexOf(TO_END);
+    const to = end < 0 ? null : readParts(all.slice(TO_OPEN.length, end), ['typed', 'value']);
+    const rest = to === null ? null : parseMail(EMPTY_TO + all.slice(end + TO_END.length));
+    return rest && { ...rest, to };
+  }
   const old = parseEmailBody(expr);
   if (old) return { ...old, asHtml: [], older: old.html && mailValues(old.body).length > 0 };
   const e = String(expr || '');
@@ -425,7 +454,7 @@ function draftToService(node, draft) {
       // off the draft alone would save a mail step with no credential — a step
       // that looks fine in the editor and fails only when it runs.
       url: draft.url ?? node?.service?.url,
-      headers: draft.headers ?? node?.service?.headers,
+      headers: withMailLang(draft.headers ?? node?.service?.headers, i18next.language),
       body_type: 'json',
       body_content: writeFormula({
         text: composeMail(expr(draft.to), expr(draft.subject), expr(draft.body), !!draft.html, draft.asHtml),
