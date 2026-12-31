@@ -62,10 +62,10 @@ Click the pencil in the row. The window **Edit user** opens. **Upload photo** se
 
 - A change of roles, **Designer** or **Developer** works at once. The person does not need to sign in again.
 - After a change of the e-mail the person signs in again, with the new address.
-- To change the e-mail of an owner, also your own, confirm with your own password, and with your two-factor code if you use one.
+- To change the e-mail of an owner, also your own, or of somebody with **Designer** or **Developer**, confirm with your own password, and with your two-factor code if you use one.
 - You cannot switch off **Designer** for your own account. Another owner can.
 - To give somebody the role owner, also in **Add user**, confirm with your own password, and with your two-factor code if you use one.
-- To take the role owner from another person, confirm in the same way.
+- To take the role owner, **Designer** or **Developer** from another person, confirm in the same way.
 
 Changes are written with **Save**. The actions in the **Danger zone** work at once:
 
@@ -77,7 +77,7 @@ Changes are written with **Save**. The actions in the **Danger zone** work at on
 | **Reset two-factor auth** | Shown when the person has two-factor sign-in. Removes it, for example after a lost phone. The person then signs in with the password only and sets it up again if the rule below names them. |
 | **Delete account** | Asks once more. **Delete forever** removes the account. It cannot be undone. You cannot delete your own account. |
 
-**New invite link** and **Reset two-factor auth** work with one click for ordinary users. For another owner edablo asks for your own password, and for your two-factor code if you use one. For your own account they are switched off: change your password and turn off two-factor sign-in in [Your account](account.md).
+**New invite link** and **Reset two-factor auth** work with one click for ordinary users. For another owner, and for a person with **Designer** or **Developer**, edablo asks for your own password, and for your two-factor code if you use one. For your own account they are switched off: change your password and turn off two-factor sign-in in [Your account](account.md).
 
 ![Danger zone of an account](../../../screenshots/admin-users-danger.png)
 

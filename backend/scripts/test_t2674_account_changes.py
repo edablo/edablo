@@ -83,11 +83,14 @@ tu._ensure_user_secrets_table = tm._ensure_user_secrets_table = lambda: None
 
 # ── the people ───────────────────────────────────────────────────────────────
 T = "acme"
-FMAP = {"email": "f_email", "role": "f_role", "name": "f_name", "active": "f_active"}
+FMAP = {"email": "f_email", "role": "f_role", "name": "f_name", "active": "f_active",
+        "designer": "f_designer", "developer": "f_developer"}
 PEOPLE = {
     "boss@example.org": {"row_id": 1, "roles": ["owner"]},
     "second@example.org": {"row_id": 2, "roles": ["owner", "role1"]},   # owner is not the last slot
     "anna@example.org": {"row_id": 3, "roles": ["role1"]},
+    "dan@example.org": {"row_id": 4, "roles": ["role1"], "designer": True},
+    "eve@example.org": {"row_id": 5, "roles": ["role1"], "developer": True},
 }
 CODES = {1: None}          # row id -> the valid code, None = no two-factor sign-in
 WRITES, PURGED, ALERTS, REVOKED = [], [], [], []
@@ -117,6 +120,8 @@ rp.validate_role_list = lambda roles: roles
 rp.count_active_owners = lambda t: 2
 rp.invalidate_tenant_cache = lambda: None
 rp.refresh_session_roles = lambda *a: None
+rp.refresh_session_capabilities = lambda *a: None
+rp.account_links.lost_building = lambda *a: {}
 rp.revoke_other_sessions = lambda login, *a, **k: REVOKED.append(login) or 1
 rp.log_auth = ra.log_auth = lambda *a, **k: None
 rp._find_user_row_id = lambda email, *a: (PEOPLE.get(email) or {}).get("row_id")
@@ -252,6 +257,16 @@ ACTIONS = {
         rp.UserRoleRequest(email="anna@example.org", roles=["role1", "owner"], **p), BOSS),
     "taking the role owner from another": lambda **p: rp.update_user_role(
         rp.UserRoleRequest(email="second@example.org", roles=["role2"], **p), BOSS),
+    "new link for a designer": lambda **p: rp.new_invite(rp.UserAccessRequest(email="dan@example.org", **p), BOSS),
+    "2FA reset of a developer": lambda **p: rp.reset_user_twofa(rp.UserAccessRequest(email="eve@example.org", **p), Req(), BOSS),
+    "e-mail of a designer": lambda **p: rp.update_user_email(
+        rp.UserEmailRequest(email="dan@example.org", new_email="dan2@example.org", **p), BOSS),
+    "password of a designer": lambda **p: rp.change_password(
+        rp.PasswordChangeRequest(new_password="new-password", email="dan@example.org", **p), Req(), BOSS),
+    "taking Designer from another": lambda **p: rp.update_user_capabilities(
+        rp.UserCapabilitiesRequest(email="dan@example.org", **p), BOSS),
+    "taking Developer, Designer stays": lambda **p: rp.update_user_capabilities(
+        rp.UserCapabilitiesRequest(email="eve@example.org", designer=True, **p), BOSS),
     "a new account with the role owner": lambda **p: rp.provision_user(
         rp.ProvisionUserRequest(tenant_id=T, email="new@example.org", roles=["owner"], **p), BOSS),
 }
@@ -288,6 +303,16 @@ code, _ = status(rp.update_user_email, rp.UserEmailRequest(email="second@example
 ok("the same e-mail again for an owner: nothing to confirm", code == 200)
 code, _ = status(rp.update_user_role, rp.UserRoleRequest(email="second@example.org", roles=["owner", "role2"]), BOSS)
 ok("somebody who already is an owner: other roles change without the question", code == 200)
+fresh()
+code, _ = status(rp.update_user_capabilities, rp.UserCapabilitiesRequest(email="anna@example.org", designer=True), BOSS)
+ok("giving Designer: no question, as before", code == 200 and WRITES[-1][1]["body"] == {"f_designer": True, "f_developer": False}, (code, WRITES))
+code, _ = status(rp.update_user_capabilities, rp.UserCapabilitiesRequest(email="dan@example.org", designer=True), BOSS)
+ok("a designer who stays one: no question", code == 200)
+code, _ = status(rp.update_user_capabilities, rp.UserCapabilitiesRequest(email="anna@example.org"), BOSS)
+ok("somebody without the flags: no question", code == 200)
+EVE = {"tenant_id": T, "session": {"login": "Eve@example.org"}, "user": {"developer": True, "designer": True}}
+code, _ = status(rp.update_user_capabilities, rp.UserCapabilitiesRequest(email="eve@example.org", designer=True), EVE)
+ok("one's own Developer: no question, like one's own role owner", code == 200)
 fresh()
 for _ in range(5):
     status(lambda: ACTIONS["giving the role owner"](own_password="wrong"))

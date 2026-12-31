@@ -26,6 +26,10 @@ class ProvisionUserRequest(OwnerProof):
     lang: str | None = None     # T2559: the inviter's panel language, for the mail
 
 
+class CloneDatabaseRequest(BaseModel):
+    source_app_id: int
+
+
 class PasswordChangeRequest(OwnerProof):
     new_password: str
     old_password: str = ""   # required for self-change
@@ -50,7 +54,7 @@ class UserActiveRequest(BaseModel):
     active: bool
 
 
-class UserCapabilitiesRequest(BaseModel):
+class UserCapabilitiesRequest(OwnerProof):
     email: str                # locator (current email of the target user)
     designer: bool = False    # T63: may design the interface (page/record layouts, sidebar)
     developer: bool = False   # T63: code + deploy + publish (active only in the dev tenant)

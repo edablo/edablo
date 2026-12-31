@@ -36,16 +36,17 @@ def prove_identity(current, password, code):
 
 
 def prove_for_owner(current, req, rec):
-    """The write changes how the account `rec` signs in (e-mail, password). An owner's
-    account, one's own included: the caller proves who they are. Anybody else: no question."""
+    """The write changes how the account `rec` signs in (e-mail, password). The account of an
+    owner, a designer or a developer, one's own included: the caller proves who they are
+    (T2713: a designer sees all data too). Anybody else: no question."""
     from .tenant_manager import has_owner_role
-    if has_owner_role(rec):
+    if has_owner_role(rec) or rec.get("designer") or rec.get("developer"):
         prove_identity(current, req.own_password, req.own_code)
 
 
 def prove_for_owner_account(current, req, rec):
     """A new link or a 2FA reset for the account `rec`. One's own account: the Account
-    screen. Another owner: the caller proves who they are. Anybody else: one click."""
+    screen. Another owner, a designer, a developer: the caller proves who they are. Anybody else: one click."""
     if (rec.get("email") or "").strip().lower() == _login(current):
         raise HTTPException(409, OWN_ACCOUNT)
     prove_for_owner(current, req, rec)
@@ -57,4 +58,13 @@ def prove_for_owner_role(current, req, roles, old_roles=(), account=""):
     changed without the question by removing the role first (T2719)."""
     taken = "owner" in old_roles and "owner" not in roles and (account or "").strip().lower() != _login(current)
     if taken or ("owner" in roles and "owner" not in old_roles):
+        prove_identity(current, req.own_password, req.own_code)
+
+
+def prove_for_capabilities(current, req, rec, designer, developer):
+    """The write takes Designer or Developer from another person: the caller proves who they
+    are. Without it, such an account could be changed without the question by switching the
+    flag off first (T2713). Giving a flag, or keeping it, asks nothing."""
+    taken = (rec.get("designer") and not designer) or (rec.get("developer") and not developer)
+    if taken and (rec.get("email") or "").strip().lower() != _login(current):
         prove_identity(current, req.own_password, req.own_code)

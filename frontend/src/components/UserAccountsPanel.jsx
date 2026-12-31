@@ -172,7 +172,12 @@ const OWN_ACCOUNT_HINT = 'For your own account use Settings, tab Account';
 const standing = (user, selfEmail) => ({
   isSelf: !!selfEmail && user?.email === selfEmail.toLowerCase(),
   isOwner: rolesOfUser(user).includes('owner'),
+  // T2713: the server asks for the caller's password (identity_proof.py)
+  seesAll: rolesOfUser(user).includes('owner') || !!user?.designer || !!user?.developer,
 });
+
+// T2713: the switch this save takes away; taking it from another person asks for the own password.
+const takes = (user, designer, developer) => (user.developer && !developer ? 'Developer' : user.designer && !designer ? 'Designer' : '');
 
 // T63: one capability toggle (designer / developer). Orange = on.
 function CapToggle({ on, locked, onClick, label, hint }) {
@@ -251,7 +256,7 @@ function UserModal({ type, user, tenantId, onClose, onDone, onInvite, currentAva
 
   useEscapeKey(() => { if (!busy) onClose(); }, true);
   const [prove, proofDialog] = useOwnerProof(selfTwofa);   // T2674
-  const { isSelf, isOwner } = standing(user, selfEmail);
+  const { isSelf, isOwner, seesAll } = standing(user, selfEmail);
 
   const isAdd  = type === 'add';
   const isEdit = type === 'edit';
@@ -303,7 +308,7 @@ function UserModal({ type, user, tenantId, onClose, onDone, onInvite, currentAva
         const em = newEmail.trim().toLowerCase();
         if (em && em !== user.email) {
           if (!EMAIL_RE.test(em)) throw new Error('Enter a valid email');
-          const r = await prove(isOwner, 'Change the e-mail of an owner', (p) => apiPatch('/api/provision/user/email', { email: user.email, new_email: em, ...p }));
+          const r = await prove(seesAll, 'Change the e-mail of this account', (p) => apiPatch('/api/provision/user/email', { email: user.email, new_email: em, ...p }));
           if (r?.requires_relogin) showToast('Email changed — user must sign in again', 'info');
           changed = true;
         }
@@ -314,7 +319,7 @@ function UserModal({ type, user, tenantId, onClose, onDone, onInvite, currentAva
         }
         const capDesigner = designer || developer;
         if (capDesigner !== !!user.designer || developer !== !!user.developer) {
-          answers.push(await apiPatch('/api/provision/user/capabilities', { email: user.email, designer: capDesigner, developer }, KEYS_WAIT));
+          answers.push(await prove(!isSelf && takes(user, capDesigner, developer), `Remove ${takes(user, capDesigner, developer)}`, (p) => apiPatch('/api/provision/user/capabilities', { email: user.email, designer: capDesigner, developer, ...p }, KEYS_WAIT)));
           changed = true;
         }
         if (avatarFile) {
@@ -349,7 +354,7 @@ function UserModal({ type, user, tenantId, onClose, onDone, onInvite, currentAva
   const handleNewInvite = async () => {
     try {
       setBusy(true);
-      const res = await prove(isOwner, 'New link for an owner', (p) => apiPost('/api/provision/user/new-invite', { email: user.email, lang: uiLang(), ...p }));
+      const res = await prove(seesAll, 'New link for this account', (p) => apiPost('/api/provision/user/new-invite', { email: user.email, lang: uiLang(), ...p }));
       onInvite(user.email, res?.inviteToken, res?.emailed, res?.inviteUrl, res?.mailOff);
     } catch (e) { setBusy(false); showToast(e?.message || 'Action failed'); }
   };
@@ -368,7 +373,7 @@ function UserModal({ type, user, tenantId, onClose, onDone, onInvite, currentAva
   const handleResetTwofa = async () => {
     try {
       setBusy(true);
-      await prove(isOwner, 'Reset two-factor auth of an owner', (p) => apiPost('/api/provision/user/2fa-reset', { email: user.email, ...p }));
+      await prove(seesAll, 'Reset two-factor auth of this account', (p) => apiPost('/api/provision/user/2fa-reset', { email: user.email, ...p }));
       showToast('Two-factor authentication reset', 'success');
       onDone();
     } catch (e) { setBusy(false); showToast(e?.message || 'Action failed'); }

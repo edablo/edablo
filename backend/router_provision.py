@@ -24,7 +24,6 @@ from pydantic import BaseModel
 
 from .public_errors import upstream_error   # T2513
 from .deps import get_current_user
-from . import base_slots   # T2680
 from .attempt_guard import client_ip
 from .tenant_auth import revoke_other_sessions, refresh_session_capabilities, refresh_session_roles   # T1787, T63, T1865
 from .twofa import purge as _totp_purge   # T2412 p2
@@ -57,7 +56,7 @@ from .tenant_manager import (
 from .baserow_admin import _br_j, _br_job
 from .baserow_wait import waiting   # T2517
 from .atomic_json import write_json_atomic
-from . import admin_audit, baserow_identity, invite_tokens
+from . import admin_audit, base_slots, baserow_identity, clone_access, invite_tokens, provision_limits
 from .presence import online_logins                               # T1974: Users-list Online = open tab now
 from . import mailer                                             # T35: invite / reset mail via the n8n channel
 
@@ -68,9 +67,9 @@ _MIN_PW = 8
 
 # T106 subdomain rules (host label + reserved names + uniqueness) live in subdomain_rules.py (moved T2286).
 from .subdomain_rules import ensure_subdomain_available as _ensure_subdomain_available   # noqa: E402
-from .identity_proof import prove_for_owner, prove_for_owner_account, prove_for_owner_role   # noqa: E402 -- T2674
+from .identity_proof import prove_for_capabilities, prove_for_owner, prove_for_owner_account, prove_for_owner_role   # noqa: E402 -- T2674
 from .provision_requests import (   # noqa: E402
-    ProvisionUserRequest, PasswordChangeRequest, UserRoleRequest, UserEmailRequest,
+    ProvisionUserRequest, PasswordChangeRequest, UserRoleRequest, UserEmailRequest, CloneDatabaseRequest,
     UserActiveRequest, UserNameRequest, UserCapabilitiesRequest, UserDeleteRequest, UserAccessRequest,
 )
 
@@ -488,10 +487,6 @@ def add_database(req: AddDatabaseRequest, current=Depends(get_current_user)):
 
 
 # ── owner: duplicate one of their own bases (T30 clone — native Baserow job) ──
-class CloneDatabaseRequest(BaseModel):
-    source_app_id: int
-
-
 @router.post("/database/clone")
 def clone_database(req: CloneDatabaseRequest, current=Depends(get_current_user)):
     """Owner: start a WRITABLE clone of one of the CALLER'S OWN bases via
@@ -502,11 +497,13 @@ def clone_database(req: CloneDatabaseRequest, current=Depends(get_current_user))
     polls /database/clone-status/{job_id} until the clone is attached."""
     require_owner(current)
     tid = current["tenant_id"]
-    src = int(req.source_app_id)
+    src = int(req.source_app_id)   # int-ok: a number by the model
     if src not in tenant_app_ids(tid) or not app_is_database(src, baserow_identity.tenant_workspace_id(tid)):
         raise HTTPException(404, "No such base in this tenant")
+    provision_limits.refuse_control_base(tid, src)
     if len(tenant_app_ids(tid)) >= tenant_max_databases(tid):
         raise HTTPException(403, "Database limit reached for this tenant")
+    provision_limits.CLONES.require(tid, "Too many copies of databases today. Try again tomorrow.")
     job = _br_j(f"/api/applications/{src}/duplicate/async/", method="POST", body={})
     job_id = job.get("id")
     if not isinstance(job_id, int):
@@ -548,6 +545,7 @@ def clone_status(job_id: int, current=Depends(get_current_user)):
                 "name": dup_obj.get("name") or ""}
     if app_assigned_tenant(dup) is not None:
         raise HTTPException(409, "That base is already attached to a tenant")
+    clone_access.prepare(tid, orig, dup, (current.get("session") or {}).get("login"))
     if not base_slots.attach(tid, dup, tenant_app_ids, tenant_max_databases, add_extra_app_id):
         _delete_baserow_app(dup)                         # slot filled meanwhile
         raise HTTPException(403, "Database limit reached — clone discarded")
@@ -626,6 +624,7 @@ def provision_user(req: ProvisionUserRequest, current=Depends(get_current_user))
     prove_for_owner_role(current, req, roles)   # T2674
 
     email = req.email.strip().lower()
+    provision_limits.require_invite(target_tenant, email)
     name = (req.name or "").strip() or email.split("@")[0]
     # No owner-set password. Store an unusable random hash and flag the account so
     # it can only be activated through the one-time invite link, where the user
@@ -812,6 +811,7 @@ def update_user_capabilities(req: UserCapabilitiesRequest, current=Depends(get_c
     developer = bool(req.developer) and is_dev_tenant(current.get("tenant_id"))
     designer  = bool(req.designer) or developer        # developer implies designer
     refuse_self_designer_removal(current, rec["email"], designer)   # T1881
+    prove_for_capabilities(current, req, rec, designer, developer)   # T2713
     body = {}
     if fmap.get("designer"):
         body[fmap["designer"]] = designer
@@ -961,6 +961,7 @@ def new_invite(req: UserAccessRequest, current=Depends(get_current_user)):
     returned so the owner can copy the link if delivery failed)."""
     rec, tid, fmap = _require_owner_for_user(current, req.email)
     prove_for_owner_account(current, req, rec)   # T2674
+    provision_limits.require_invite(rec["tenant_id"], rec["email"])
     token = invite_tokens.create_for_row(rec["row_id"], rec["tenant_id"], tid, fmap)
     emailed = mailer.send_invite_email(
         rec["tenant_id"], rec["email"], token,
