@@ -32,6 +32,8 @@ The test's own Traefik runs in the host's network, where that rule does not reac
 certificate resolver points at a closed port on the machine instead of Let's Encrypt (T2668).
 It takes 80 and 443 on the server's test address only: a GitHub runner may hold 443 on another
 address of the same machine (T2666), which the test does itself to have that case every time.
+Without Traefik edablo takes every address, as the file says; only on a machine that holds 443
+on a 127.x address of its own it gets the test address (T719).
 """
 import json
 import os
@@ -214,6 +216,17 @@ def hold_another_443():
     return p
 
 
+def others_on_443():
+    """Addresses of this machine alone (127.x) on which a program of the machine holds port 443. Docker
+    then cannot publish it on every address ("address already in use"), whatever our file says: seen
+    2026-12-31, twice. Held on any other address it is a fault, and the installation fails."""
+    r = sh("sudo", "ss", "-ltnpH", "sport = :443")
+    if r.stdout.strip():
+        print(f"      port 443 before the start:\n{r.stdout.rstrip()}", flush=True)
+    held = [line.split()[3].rsplit(":", 1)[0] for line in r.stdout.splitlines()]
+    return sorted(set(held)) if all(re.fullmatch(r"127(\.\d+){3}", a) and a != "127.0.0.1" for a in held) else []
+
+
 def traefik_report():
     """Why the test's own Traefik does not answer: its state, its log, who holds its ports."""
     name = "traefik-traefik-1"
@@ -268,6 +281,11 @@ box = tempfile.mkdtemp(prefix="easy-install-")
 shutil.copy(os.path.join(ROOT, "selfhosted", "easy", *(["traefik"] if TRAEFIK else []), "docker-compose.yml"), box)
 check("the folder holds the compose file and nothing else", os.listdir(box) == ["docker-compose.yml"])
 t0 = time.time()
+others = [] if TRAEFIK else others_on_443()
+if others:
+    ENV["EDABLO_HTTPS_PORT"] = f"{IP}:443"       # stays for every later `up` too
+    print(f"      a program of this machine holds port 443 on {', '.join(others)}, so no program can take it on every\n"
+          f"      address: edablo gets {IP}:443. Everything else is as on a server with nothing set.", flush=True)
 sh("docker", "compose", "up", "-d", cwd=box)
 seen = set()
 
@@ -474,8 +492,8 @@ check("the logs are not empty (the check above looked at something)", len(text) 
 
 # ── 7: moved to another address ──────────────────────────────────────────────
 ENV["EDABLO_ADDRESS"], BASE = "localhost", "https://localhost"
-if TRAEFIK:
-    # The test's Traefik listens on the server's test address only: this process's requests for
+if TRAEFIK or others:
+    # Traefik (or edablo, see others_on_443) listens on the server's test address only: this process's requests for
     # "localhost" go there (what `curl --resolve` does), with the same name in TLS and Host.
     resolve = socket.getaddrinfo
     socket.getaddrinfo = lambda host, *a, **k: resolve(IP if host == "localhost" else host, *a, **k)
