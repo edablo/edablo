@@ -45,7 +45,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from fastapi.responses import JSONResponse
 from requests.adapters import HTTPAdapter
 
-from . import map_esri, public_demo
+from . import map_day_pool, map_esri, public_demo
 from .deps import get_current_user
 from .limits import RateLimiter, caller_key   # T2410
 
@@ -313,12 +313,24 @@ def _variant_or_404(variant, tenant):
 def map_layers(current=Depends(get_current_user)):
     tenant = (current or {}).get("tenant_id")
     on = satellite_enabled("satellite", tenant) and imagery_ok()
-    capped = on and tenant_tiles_today(tenant) >= TILES_PER_TENANT_PER_DAY
+    # T2739: a day that is used up is a day with the street map, not a map full of errors.
+    capped = on and not day_open(tenant)
+    on = on and not capped
     return {"satellite": on, "provider": provider()[0] if on else None, "variants": list(VARIANTS) if on else [], "maxZoom": MAX_Z, "capped": capped}
 
 
 class ImageryUnavailable(Exception):
     """The provider answered something other than a tile or a hole, or the network failed."""
+
+
+class DayUsedUp(ImageryUnavailable):
+    """No more pictures today: this company's share, or the pool of all (map_day_pool)."""
+
+
+def day_open(tenant):
+    """May this company still get a satellite picture today?"""
+    return (tenant_tiles_today(tenant) < TILES_PER_TENANT_PER_DAY
+            and (provider()[0] != "esri" or map_day_pool.is_open(tenant)))
 
 
 class ViewportCapReached(ImageryUnavailable):
@@ -345,6 +357,8 @@ def fetch_tile(variant, z, x, y, tenant=None):
     def get(tz, tx, ty):
         """(bytes, type, cache-control), or None for a hole."""
         if source == "esri":
+            if not map_day_pool.take(tenant):     # every question to Esri counts, a hole too
+                raise DayUsedUp("day limit")
             got = _esri_tile(key, map_esri.IMAGERY, tz, tx, ty)
             if got:
                 count_tile(tenant)
@@ -366,7 +380,7 @@ def fetch_tile(variant, z, x, y, tenant=None):
         # Google bakes the labels into its hybrid tiles; Esri keeps them in a service of its own.
         if source != "esri" or variant != "hybrid":
             return tile
-        top = _esri_labels(key, z, x, y)
+        top = _esri_labels(key, z, x, y) if map_day_pool.take(tenant) else None
         if not top:
             return tile
         count_tile(tenant)
@@ -411,13 +425,18 @@ def map_tile(variant: str, z: int, x: int, y: int, current=Depends(get_current_u
         raise HTTPException(status_code=400, detail="Tile out of range")
     _user_rate.require(caller_key(current), "Too many map tiles requested. Wait a few seconds.")
     if tenant_tiles_today(tenant) >= TILES_PER_TENANT_PER_DAY:
-        # A clear answer, never a silent blank: the owner can raise TILES_PER_TENANT_PER_DAY.
-        raise HTTPException(status_code=429, detail="Daily satellite imagery limit of this workspace is reached. It resets at midnight.")
+        raise _day_used_up()   # a clear answer, never a silent blank; the map goes back to the street map
     try:
         data, ctype, cache = fetch_tile(variant, z, x, y, tenant=tenant)
+    except DayUsedUp:
+        raise _day_used_up() from None
     except ImageryUnavailable:
         return _imagery_down()
     return Response(content=data, media_type=ctype, headers={"Cache-Control": cache})
+
+
+def _day_used_up():
+    return HTTPException(status_code=429, detail="The satellite pictures of today are used up. They are back after midnight.")
 
 
 PARENT_LEVELS = 3

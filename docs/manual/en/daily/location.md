@@ -33,7 +33,7 @@ A text field becomes a location with one switch. See [Location: a text field wit
 | **Coordinates (lat, lng)** | You can paste coordinates into the search box, for example 52.2297, 21.0122. A line appears with **Put pin here**. |
 | Mark "street" on a suggestion | **Building not on the map, pin on the street**. Move the pin to the right place yourself. |
 | Map | **Click the map or drag the pin** to set the place. Where the pin cannot be dragged, the hint is **Click the map to move the pin**. |
-| Map, Satellite, Satellite + labels | Change the picture of the map. The panel remembers your choice. The satellite picture appears only if your server has a key for it. |
+| Map, Satellite, Satellite + labels | Change the picture of the map. The panel remembers your choice. The satellite picture appears only if your server has a key for it. When the pictures of the day are used up, you see the normal map until midnight. |
 | **My location** | **Put the pin where this device is**. The browser asks for permission. Useful on a phone, when you stand at the place. |
 | **Address (shown to the driver)** | The text that people read. You can add a flat or a gate, for example "Main St 24/10, City". The pin does not move when you change it. |
 | **Use** | If the map has another address for this pin, you see it here. Click to take it over. |

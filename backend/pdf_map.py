@@ -264,12 +264,16 @@ def satellite_imagery(variant, tenant=None):
     tenant = tenant or _DOC_TENANT.get() or 'print'
     if not mt.satellite_enabled(variant, _DOC_TENANT.get()):   # T2461: not for a public demo
         return None
+    if not mt.day_open(tenant):     # T2739: the map of the screen, which is the street map by now
+        return None
     used = mt.tiles_today()
-    if used >= _SAT_DAILY_BRAKE:
+    # The brake is Google's quota for all. Esri has a day pool with a share per company.
+    if used >= _SAT_DAILY_BRAKE and mt.provider()[0] == 'google':
         log.warning('pdf_map satellite brake: %d tiles today >= %d, printing on OSM', used, _SAT_DAILY_BRAKE)
         return None
     left = [_SAT_TILE_CAP]
     served = [0]
+    cut = []
 
     def fetch(z, x, y):
         n = 2 ** z
@@ -279,6 +283,10 @@ def satellite_imagery(variant, tenant=None):
         before = mt.tiles_today()
         try:
             data, _ct, _cc = mt.fetch_tile(variant, z, x, y, tenant=tenant)
+        except mt.DayUsedUp:
+            left[0] = 0
+            cut.append(1)
+            return None
         except mt.ImageryUnavailable:
             # Google is down or refusing: one report, and no more requests for this
             # sheet -- the remaining tiles would only fail the same way.
@@ -298,7 +306,7 @@ def satellite_imagery(variant, tenant=None):
 
     return {'fetch': fetch, 'viewport': viewport, 'max_zoom': _SAT_MAX_ZOOM,
             'google': mt.provider()[0] == 'google',     # T2470: Esri is credited in the line of text
-            'served': lambda: served[0]}
+            'served': lambda: 0 if cut else served[0]}     # half a picture is no picture
 
 
 def _google_logo():
@@ -420,7 +428,7 @@ def route_map_data_uri(route, fetch=_fetch_tile, imagery_for=satellite_imagery):
     png = render_route_map(route.get('geometry'), route.get('stops'), route.get('start'), route.get('end'),
                            fetch=fetch, imagery=imagery)
     if png and imagery and 'served' in imagery and not imagery['served']():
-        # Not one satellite tile arrived: a grey frame under a Google logo is worse
+        # Not one satellite tile arrived, or the day ended in the middle (T2739): a grey frame under a Google logo is worse
         # than the map the sheet always had.
         png = render_route_map(route.get('geometry'), route.get('stops'), route.get('start'), route.get('end'),
                                fetch=fetch)

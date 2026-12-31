@@ -8,9 +8,11 @@ import io
 import json
 import os
 import sys
+import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, ROOT)
+os.environ['PANEL_DATA_DIR'] = tempfile.mkdtemp(prefix='t2470_')   # T2739: the day's count is a file
 
 import requests                                         # noqa: E402
 from fastapi import FastAPI                             # noqa: E402
