@@ -23,7 +23,8 @@ Settings (environment):
   EDABLO_MCP_CONFIRM      1 (default) = every change takes two steps: a preview first,
                           the write only with confirm=true. 0 = one step: the change
                           is saved at once (edablo_update_many still previews first).
-  EDABLO_MCP_FILES_DIR    a folder edablo_file_put may read files from (optional)
+  EDABLO_MCP_FILES_DIR    a folder edablo_file_put may read files from (optional;
+                          not used when every client sends its own token)
   EDABLO_MCP_DATA_DIR     where copies of choice-field values are kept before a change
   EDABLO_PUBLIC_URL       the address people open, for links in answers (default EDABLO_URL)
   EDABLO_MCP_NAME         the name the client shows (default edablo)
@@ -87,9 +88,10 @@ PORT = int(_env("EDABLO_MCP_PORT", "8090"))
 SECRET = _env("EDABLO_MCP_SECRET")
 READ_ONLY = _env("EDABLO_MCP_READ_ONLY", "0") == "1"
 CONFIRM = _env("EDABLO_MCP_CONFIRM", "1") != "0"
-FILES_DIR = _env("EDABLO_MCP_FILES_DIR")
 DATA_DIR = _env("EDABLO_MCP_DATA_DIR")
 PASS_THROUGH = TRANSPORT == "http" and not TOKEN
+# The folder belongs to the person this server works for; with many clients there is no such person.
+FILES_DIR = "" if PASS_THROUGH else _env("EDABLO_MCP_FILES_DIR")
 TOKEN_PREFIX = "edpat_"
 MIN_SECRET = 24
 HTTP_PATH = "/mcp/" + SECRET if (SECRET and not PASS_THROUGH) else "/mcp"
@@ -254,7 +256,7 @@ _tool_slots = {}            # (loop, token, writes) -> [limiter, calls using it]
 _tool_threads = {}          # loop -> limiter
 
 
-async def _apart(fn, writes, args, kwargs):
+async def _in_thread(fn, writes, args, kwargs):
     loop = asyncio.get_running_loop()
     key = (loop, hashlib.sha256(_request_token.get().encode()).hexdigest(), writes)
     everyone = _tool_threads.setdefault(loop, anyio.CapacityLimiter(TOOL_THREADS))
@@ -278,7 +280,7 @@ def _tool(ann):
     def register(fn):
         @functools.wraps(fn)
         async def run(*args, **kwargs):
-            return await _apart(fn, writes, args, kwargs)
+            return await _in_thread(fn, writes, args, kwargs)
 
         if ann is None:
             mcp.tool()(run)
@@ -1232,30 +1234,66 @@ def _download(fl):
     return r.content
 
 
-def _as_image(data, mime):
-    """A picture for the conversation: turned by EXIF, at most 1600 px, JPEG or PNG."""
+IMAGE_FORMATS = ("PNG", "JPEG", "GIF", "WEBP", "BMP", "TIFF", "AVIF")
+_IMAGE_MEMORY = 900 * 1024 * 1024
+_TOO_MANY_PIXELS, _NOT_READ = 4, 3     # exit codes of the picture reader
+
+
+class _TooManyPixels(Exception):
+    pass
+
+
+def _small_picture(data, mime):
+    """(format, bytes): turned by EXIF, at most 1600 px, JPEG or PNG."""
+    from PIL import Image as PImage, ImageOps
+    PImage.init()
+    im = PImage.open(io.BytesIO(data), formats=[f for f in IMAGE_FORMATS if f in PImage.OPEN])
+    if im.size[0] * im.size[1] > MAX_DECODE_PIXELS:
+        raise _TooManyPixels
+    im.seek(0)
+    im.draft("RGB", (1600, 1600))
+    im.load()
+    ImageOps.exif_transpose(im, in_place=True)
+    im.thumbnail((1600, 1600))
+    out = io.BytesIO()
+    if mime == "image/png" and im.mode in ("RGBA", "LA", "P"):
+        im.save(out, format="PNG", optimize=True)
+        return "png", out.getvalue()
+    im.convert("RGB").save(out, format="JPEG", quality=85)
+    return "jpeg", out.getvalue()
+
+
+def _picture_child(mime):
+    """The child process of _as_image."""
     try:
-        from PIL import Image as PImage, ImageOps
-        im = PImage.open(io.BytesIO(data))
-        if im.size[0] * im.size[1] > MAX_DECODE_PIXELS:
-            raise EbError("The picture has too many pixels to show here.")
-        im.seek(0)
-        im = ImageOps.exif_transpose(im)
-        im.thumbnail((1600, 1600))
-        out = io.BytesIO()
-        if mime == "image/png" and im.mode in ("RGBA", "LA", "P"):
-            im.save(out, format="PNG", optimize=True)
-            return Image(data=out.getvalue(), format="png")
-        im.convert("RGB").save(out, format="JPEG", quality=85)
-        return Image(data=out.getvalue(), format="jpeg")
-    except EbError:
+        kind, small = _small_picture(sys.stdin.buffer.read(), mime)
+    except _TooManyPixels:
+        return _TOO_MANY_PIXELS
+    except MemoryError:
         raise
-    except Exception as e:  # noqa: BLE001 - no Pillow, or a picture it cannot read: send the bytes
-        if type(e).__name__ == "DecompressionBombError":
-            raise EbError("The picture has too many pixels to show here.")
-        if len(data) > RAW_IMAGE_MAX:
-            raise EbError("The picture could not be read here and is too large to show as it is.")
-        return Image(data=data, format=(mime.split("/")[-1] or "png"))
+    except Exception as e:  # noqa: BLE001 - no Pillow, or a picture it cannot read
+        return _TOO_MANY_PIXELS if type(e).__name__ == "DecompressionBombError" else _NOT_READ
+    sys.stdout.buffer.write(kind.encode() + b"\n" + small)
+    return 0
+
+
+def _as_image(data, mime):
+    """A picture for the conversation, made in a process that can be stopped."""
+    try:
+        p = _apart(_IMAGE_ARG, data, _IMAGE_MEMORY, "image/png" if mime == "image/png" else "-")
+        code = p.returncode
+    except subprocess.TimeoutExpired:
+        code = None
+    if code == 0:
+        kind, _nl, small = p.stdout.partition(b"\n")
+        return Image(data=small, format=kind.decode())
+    if code == _TOO_MANY_PIXELS:
+        raise EbError("The picture has too many pixels to show here.")
+    if code != _NOT_READ:
+        raise EbError("The picture could not be read here: it takes too long or too much memory.")
+    if len(data) > RAW_IMAGE_MAX:   # not read here: send the bytes
+        raise EbError("The picture could not be read here and is too large to show as it is.")
+    return Image(data=data, format=(mime.split("/")[-1] or "png"))
 
 
 def _pdf_text(data):
@@ -1279,16 +1317,33 @@ def _pdf_text(data):
                 p.wait()
         pages = txt.count("\f")
     except FileNotFoundError:   # poppler-utils not installed
-        from pypdf import PdfReader
-        end, timed_out, parts, size, pages = time.monotonic() + READ_SECONDS, False, [], 0, 0
-        for page in PdfReader(io.BytesIO(data)).pages:
-            if pages >= PDF_PAGES_MAX or size > TEXT_MAX or timed_out:
-                break
-            parts.append(page.extract_text() or "")
-            size += len(parts[-1]) + 1
-            pages += 1
-            timed_out = time.monotonic() > end
-        txt = "\n".join(parts)
+        return _pdf_apart(data)
+    if len(txt) <= TEXT_MAX and (timed_out or pages >= PDF_PAGES_MAX):
+        txt += f"\n[only the first {pages} pages were read]"
+    return txt
+
+
+def _pdf_apart(data):
+    p = _apart(_PDF_ARG, data, _XLSX_MEMORY)
+    if p.returncode == _NOT_READ:
+        return "[no library to read this: pypdf]"
+    if p.returncode:
+        return "[the document is too large or damaged to read here]"
+    return p.stdout.decode("utf-8", "replace")
+
+
+def _pdf_text_pypdf(data):
+    """The child of _pdf_apart, for a host without pdftotext."""
+    from pypdf import PdfReader
+    end, timed_out, parts, size, pages = time.monotonic() + READ_SECONDS, False, [], 0, 0
+    for page in PdfReader(io.BytesIO(data)).pages:
+        if pages >= PDF_PAGES_MAX or size > TEXT_MAX or timed_out:
+            break
+        parts.append(page.extract_text() or "")
+        size += len(parts[-1]) + 1
+        pages += 1
+        timed_out = time.monotonic() > end
+    txt = "\n".join(parts)
     if len(txt) <= TEXT_MAX and (timed_out or pages >= PDF_PAGES_MAX):
         txt += f"\n[only the first {pages} pages were read]"
     return txt
@@ -1343,12 +1398,21 @@ def _xlsx_text(data):
         wb.close()
 
 
-_XLSX_ARG = "--read-xlsx"
+_XLSX_ARG, _PDF_ARG, _IMAGE_ARG = "--read-xlsx", "--read-pdf", "--read-image"
 _XLSX_MEMORY = 768 * 1024 * 1024
 
 
-def _limit_reader():
-    resource.setrlimit(resource.RLIMIT_AS, (_XLSX_MEMORY, _XLSX_MEMORY))
+def _limit_reader(memory=None):
+    memory = memory or _XLSX_MEMORY
+    resource.setrlimit(resource.RLIMIT_AS, (memory, memory))
+
+
+def _apart(arg, data, memory, *more):
+    """This file as a child process that reads `data`, with a memory and a time limit."""
+    # Windows has no `resource`: this server is then one person's own program
+    return subprocess.run([sys.executable, os.path.abspath(__file__), arg, *more], input=data,
+                          capture_output=True, timeout=READ_SECONDS + 15,
+                          preexec_fn=functools.partial(_limit_reader, memory) if resource else None)
 
 
 def _xlsx_apart(data):
@@ -1356,8 +1420,7 @@ def _xlsx_apart(data):
     it runs in a process of its own with a memory and a time limit."""
     if resource is None:        # Windows: this server is then one person's own program
         return _xlsx_text(data)
-    p = subprocess.run([sys.executable, os.path.abspath(__file__), _XLSX_ARG], input=data,
-                       capture_output=True, timeout=READ_SECONDS + 15, preexec_fn=_limit_reader)
+    p = _apart(_XLSX_ARG, data, _XLSX_MEMORY)
     if p.returncode:
         return "[the workbook is too large or damaged to read here]"
     return p.stdout.decode("utf-8", "replace")
@@ -2193,4 +2256,13 @@ if __name__ == "__main__":
     if sys.argv[1:] == [_XLSX_ARG]:     # the child of _xlsx_apart
         sys.stdout.buffer.write(_xlsx_text(sys.stdin.buffer.read()).encode("utf-8", "replace"))
         sys.exit(0)
+    if sys.argv[1:] == [_PDF_ARG]:
+        try:
+            _text = _pdf_text_pypdf(sys.stdin.buffer.read())
+        except ImportError:
+            sys.exit(_NOT_READ)
+        sys.stdout.buffer.write(_text.encode("utf-8", "replace"))
+        sys.exit(0)
+    if len(sys.argv) == 3 and sys.argv[1] == _IMAGE_ARG:
+        sys.exit(_picture_child(sys.argv[2]))
     sys.exit(main())

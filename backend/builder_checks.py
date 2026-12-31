@@ -7,6 +7,8 @@ from builder_schema, which is why they live apart from it: a check is the place
 where a rule the JSON dialect cannot express (formulas that must evaluate, a
 default that must name an existing option) is written once.
 """
+from collections import Counter
+
 from .filter_ops import canonical_op
 
 
@@ -21,7 +23,7 @@ def _calculator_errors(cfg, path, out):
     ins = [i for i in cfg.get("inputs") or [] if isinstance(i, dict)]
     outs = [o for o in cfg.get("outputs") or [] if isinstance(o, dict)]
     keys = [str(x.get("key") or "") for x in ins + outs]
-    dup = sorted({k for k in keys if k and keys.count(k) > 1})
+    dup = sorted(k for k, n in Counter(keys).items() if k and n > 1)
     if dup:
         out.append("%s: keys must be unique across inputs and outputs -- %s repeats" % (path, ", ".join(dup)))
     row = {}
@@ -62,7 +64,7 @@ def _choice_dropdown_errors(dd, path, out):
     if not choices:
         out.append("%s.choices: a choice list needs at least one option" % path)
     ids = [str(c.get("id")) for c in choices if isinstance(c, dict) and c.get("id") not in (None, "")]
-    dup = sorted({i for i in ids if ids.count(i) > 1})
+    dup = sorted(i for i, n in Counter(ids).items() if n > 1)
     if dup:
         out.append("%s.choices: option ids must be unique -- %s repeats" % (path, ", ".join(dup)))
     if dd.get("fieldId") not in (None, ""):

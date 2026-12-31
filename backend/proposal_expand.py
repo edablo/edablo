@@ -26,6 +26,9 @@ def _config_key(kind, target):
 MAX_STEPS = 200
 
 
+_NOTED = {"partial", "partials"}
+
+
 async def expand_partial(body, current):
     """T2224: turn every partial op (builder_partial.PARTIAL_KINDS -- one section or one
     page widget) into the whole-config op it abbreviates: the element spliced into the
@@ -48,6 +51,11 @@ async def expand_partial(body, current):
     if len(ops) > MAX_STEPS:   # before any step copies a page; the merged count has its own ceiling
         raise HTTPException(422, {"error": "proposal_rejected", "applied": 0, "reasons": [
             "proposal: %d ops exceeds the %d-step ceiling" % (len(ops), MAX_STEPS)]})
+    # which elements a write changes is noted here, never by the issuer
+    if any(isinstance(op, dict) and isinstance(op.get("target"), dict) and _NOTED & set(op["target"]) for op in ops):
+        ops = [dict(op, target={k: v for k, v in op["target"].items() if k not in _NOTED})
+               if isinstance(op, dict) and isinstance(op.get("target"), dict) else op for op in ops]
+        body = dict(body, ops=ops)
     groups = {}                         # config key -> [op index]
     for i, op in enumerate(ops):
         if isinstance(op, dict):

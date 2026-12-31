@@ -157,7 +157,9 @@ def mint_session(uname: str, pu: dict, tenant_id: str, remember: bool = False) -
     # T1787: przyciecie po KAZDYM zalozeniu sesji, tak samo jak w auth.login().
     # Tu, a nie w `_save`, bo `_save` wola takze `logout` i `set_view_as` -- wieszanie
     # przycinania na zapisie znaczyloby kasowanie sesji przy zmianie widoku roli.
-    _auth.prune_login_sessions((uname or "").strip().lower(), tenant_id)
+    from . import public_demo
+    _auth.prune_login_sessions((uname or "").strip().lower(), tenant_id,
+                               keep=public_demo.SESSIONS_KEPT if public_demo.is_demo_login(tenant_id, uname) else None)
     return token
 
 

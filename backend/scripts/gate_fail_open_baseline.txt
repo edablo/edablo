@@ -31,7 +31,7 @@
 1 answer attempt_guard.py::_address  # None = not an address, never a trusted proxy
 1 default attempt_guard.py::_default_gateway  # no gateway found = nobody extra is trusted
 1 answer attempt_guard.py::_is_trusted  # True only when the name resolved to this very address; the except is how a name is told from a network
-1 answer attempt_guard.py::_resolve  # no address = nobody is trusted
+1 answer attempt_guard.py::_look_up  # no address = nobody is trusted
 1 answer automation_url_guard.py::check_step_url  # an empty list is refused on the next line
 1 answer automation_url_guard.py::own_base_of  # the mail exception is not granted, all other rules apply
 2 answer webhook_url_guard.py::check_tenant_webhook_url  # not a literal address, so it is resolved; an empty result is refused

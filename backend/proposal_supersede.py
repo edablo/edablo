@@ -222,11 +222,11 @@ def close_on_create(cur, *, tenant_id, new_id, proposal, token_id, created_by, e
     return out
 
 
-def overlaps(tenant_id, pid):
+def overlaps(tenant_id, pid, may_see=None):
     """For the review page of a WAITING proposal: the later proposals -- anybody's --
     that still carry one of its changes. None when the row does not exist.
     {total, covered, overlaps: [{id, summary, status, status_at, created_by, instance,
-    shared}]}, newest first. `covered` = every op of this one is in the others."""
+    shared}]}, newest first; with may_see(created_by, proposal) only those it lets through. `covered` = every op of this one is in the others."""
     conn = ap._conn()
     try:
         with conn.cursor() as cur:
@@ -247,6 +247,8 @@ def overlaps(tenant_id, pid):
                         (tenant_id, pid, list(CARRYING), row[1]))
             pool = []
             for r in cur.fetchall():
+                if may_see is not None and not may_see(r[4], r[6]):
+                    continue
                 ks = _keyset(r[6])
                 shared = len(mine & ks)
                 if not shared:

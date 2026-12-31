@@ -81,6 +81,9 @@ def is_public(tenant_id):
 _SIGN_INS = RateLimiter("demo sign-in", 60, 600)
 
 
+SESSIONS_KEPT = 500     # one login shared by all visitors: the usual 20 would sign them out
+
+
 def take_sign_in(address):
     from .attempt_guard import address_group
     return _SIGN_INS.take(address_group(address)) >= 0

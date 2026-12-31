@@ -310,7 +310,7 @@ ALL_OPS = [
     {"kind": "table.create", "target": {}, "payload": {"name": "T"}},
     {"kind": "field.create", "target": {"tableId": 42}, "payload": {"name": "F", "type": "text"}},
     {"kind": "field.update", "target": {"tableId": 42, "fieldId": "field_7"},
-     "payload": {"name": "X", "select_options": []}},
+     "payload": {"name": "X", "select_options": [{"value": "a"}]}},
     {"kind": "page.save", "target": {"pageId": "pg_a"}, "payload": {}},
     {"kind": "sidebar.save", "target": {}, "payload": {}},
     {"kind": "record_layout.save", "target": {"tableId": 42}, "payload": {}},
@@ -370,6 +370,12 @@ check("NEG record layouts of ANOTHER table", status_of(lambda: g.guard_record_la
 check("NEG record forms of ANOTHER table", status_of(lambda: g.guard_record_form_put(PAT, 43, {})) == 403)
 check("field update: a key the op names passes (select_options)",
       status_of(lambda: g.guard_field_update(PAT, 42, 7, {"select_options": [{"value": "a"}]})) == 200)
+put_proposal("northwind", "prp_build0001", status="applying", ops=ALL_OPS, page_ids=["pg_a"])
+check("field update: ids and colours of the options are the connector's",
+      status_of(lambda: g.guard_field_update(PAT, 42, 7, {"select_options": [{"id": 9, "value": "a", "color": "red"}]})) == 200)
+put_proposal("northwind", "prp_build0001", status="applying", ops=ALL_OPS, page_ids=["pg_a"])
+check("NEG field update: other option names than the approved ones",
+      status_of(lambda: g.guard_field_update(PAT, 42, 7, {"select_options": [{"value": "a"}, {"value": "b"}]})) == 403)
 check("NEG field update: a key the op does NOT name is refused",
       status_of(lambda: g.guard_field_update(PAT, 42, 7, {"name": "X", "description": "smuggled"})) == 403)
 check("NEG field update: type stays 422 whatever the proposal says (T2096)",

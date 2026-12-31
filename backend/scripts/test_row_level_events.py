@@ -190,9 +190,10 @@ STATE["raises"] = False
 import ast  # noqa: E402
 _src = open(os.path.join(_ROOT, "backend", "router_webhook.py"), encoding="utf-8").read()
 _fn = next(n for n in ast.walk(ast.parse(_src)) if isinstance(n, ast.AsyncFunctionDef) and n.name == "sse_stream")
-_calls = [ast.unparse(c.func) for c in ast.walk(_fn) if isinstance(c, ast.Call)]
+_calls = [ast.unparse(c.args[0] if ast.unparse(c.func) == "asyncio.to_thread" else c.func)   # what runs in the thread
+          for c in ast.walk(_fn) if isinstance(c, ast.Call)]
 check("the route filters by tenant, then by role, then registers WITH the tenant",
-      "filter_table_ids_in_tenant" in _calls and "asyncio.to_thread" in _calls
+      "filter_table_ids_in_tenant" in _calls and "_visible_table_ids" in _calls
       and "_visible_table_ids" in _src[_fn.col_offset:] and "sse_manager.register(page_id, table_ids, tenant_id)" in _src,
       _calls)
 

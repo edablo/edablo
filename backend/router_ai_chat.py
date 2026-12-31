@@ -198,6 +198,9 @@ def _gate(current, mode="design"):
         _refuse("forbidden", _ROLE_DENIED[mode])
     if mode == "design" and previewing(current):
         _refuse("forbidden", "Designer mode is not available while viewing as another role.")
+    from . import public_demo   # as ai_gate.require_ai: no AI spend on anonymous demo traffic
+    if public_demo.is_public(current.get("tenant_id")):
+        _refuse("disabled", "AI features are switched off in the public demo.")
     if edablo_mode.is_self_hosted() and not is_configured():
         # T2339: self-hosted, no key in .env -- the admin's fix, named, as a 4xx.
         _refuse("no_key", NO_KEY_SINGLE, NO_KEY_SINGLE_STATUS)
@@ -458,7 +461,7 @@ def _system(current, lang, mode="design", request=None):
     roles = sorted(effective_roles(current) or [])
     volatile = ("Workspace: %s. Signed-in user: %s, roles: %s. Interface language: %s."
                 % (current.get("tenant_id"), _audit_actor(current) or "?",
-                   ", ".join(roles) or "none", lang or "en"))
+                   ", ".join(roles) or "none", ai_profile.language(lang)))
     volatile += "\n" + today_line(request)   # T2640: changes daily, so never in the cached guides
     # T2110: the company profile is per tenant and owner-edited, so it sits behind the
     # breakpoint with the other per-request facts -- never in the cached guides.

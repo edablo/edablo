@@ -25,6 +25,7 @@ router = APIRouter(prefix="/api/comments", tags=["comments"])
 
 MAX_PER_HOUR = 30   # saved comments of one token: a wrong loop must not mail a whole team
 _INT4, _INT8 = 2 ** 31, 2 ** 63
+_prepared = RateLimiter("comment previews", 60, 600.0)
 _sent = RateLimiter("comments sent by a program", MAX_PER_HOUR, 3600.0)
 
 
@@ -83,6 +84,7 @@ def _prepare(req, current):
 @router.post("/preview")
 def preview_comment(req: PreviewIn, current: dict = Depends(get_current_user)):
     """The comment as it would be posted. Nothing is saved, nobody is notified."""
+    _prepared.require(caller_key(current), "Too many comment previews in a short time. Try again in a few minutes.")
     _require_comment_row(current, req.table_id, req.row_id)
     return _prepare(req, current)
 

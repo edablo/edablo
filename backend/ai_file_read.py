@@ -16,6 +16,7 @@
 # per read, TOTAL_BYTES for all reads of a question: each is sent again with every step of the
 # answer, and a request has a size limit (128 MB at the API itself, less on other platforms). The tokens are part of the one ai_usage row of the question.
 import base64
+import contextlib
 import io
 import json
 import os
@@ -44,6 +45,25 @@ PICTURE_PX = 2000
 _PAGE_PX = 1568
 _TIMEOUT = 60
 _POPPLER = threading.Semaphore(2)
+MAX_TRIES = 2 * MAX_FILES     # files opened for one question, the unreadable ones included
+_WAIT_S = 30                  # for a turn; then the person is told to try again
+_turns, _turns_lock, _asker = {}, threading.Lock(), threading.local()   # one document of a company at a time
+
+
+@contextlib.contextmanager
+def _turn():
+    with _turns_lock:
+        mine = _turns.setdefault(getattr(_asker, "tenant", None), threading.Semaphore(1))
+    held = []
+    try:
+        for gate in (mine, _POPPLER):
+            if not gate.acquire(timeout=_WAIT_S):
+                raise ToolError("Other documents are being read right now. Try again in a minute.")
+            held.append(gate)
+        yield
+    finally:
+        for gate in held:
+            gate.release()
 _PAGES = re.compile(r"^\s*(\d{1,5})\s*(?:-\s*(\d{1,5})\s*)?$")
 _TEXT = (".txt", ".csv", ".tsv", ".md", ".json", ".xml", ".log", ".ini", ".yaml", ".yml", ".html", ".htm", ".eml",
          ".nc", ".mpf", ".spf", ".ics", ".vcf")
@@ -118,7 +138,7 @@ def _limits():
 
 
 def _run(cmd, **kw):
-    with _POPPLER:
+    with _turn():
         try:
             return subprocess.run(cmd, capture_output=True, timeout=_TIMEOUT, preexec_fn=_limits, **kw)
         except subprocess.TimeoutExpired:
@@ -287,7 +307,7 @@ def _sent(blocks):
 
 def reader(current):
     """edablo_file for ONE question: the count of files lives as long as the answer."""
-    seen, size = [], []
+    seen, size, tries = [], [], []
 
     def read(a):
         if len(seen) >= MAX_FILES:
@@ -297,6 +317,11 @@ def reader(current):
             raise ToolError("file must be the name of a file.")
         in_record = a.get("table") not in (None, "") or a.get("id") not in (None, "")
         f, about = (_in_record if in_record else _attached)(current, a)
+        if len(tries) >= MAX_TRIES:
+            raise ToolError("Several files could not be read for this question. Answer from what you have and say which "
+                            "files were not read.")
+        tries.append(f["name"])
+        _asker.tenant = (current or {}).get("tenant_id")
         blocks, more = _content(f["name"], f["visible_name"], _fetch(f["name"]), a.get("pages"))
         if sum(size) + _sent(blocks) > TOTAL_BYTES:
             raise ToolError("'%s' was not read: together with the files read before it, it is more than %d MB, the most for one "

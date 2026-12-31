@@ -60,7 +60,9 @@ from .edablo_mode import is_self_hosted
 #   self-hosted, any value   plus `mcp`, the MCP server of the `mcp` profile (T2392);
 #                            only `none` turns that off too
 _NAMES_TTL = 30.0          # a restarted proxy container may come back on a new address
+_NAMES_KEPT = 300.0         # an answer older than its TTL by this much is not used
 _names_lock = threading.Lock()
+_names_asked = set()        # names being looked up again right now
 _names = {}                # name -> (valid until, frozenset of addresses)
 
 
@@ -91,8 +93,23 @@ def _resolve(name):
     now = time.monotonic()
     with _names_lock:
         hit = _names.get(name)
-    if hit and hit[0] > now:
-        return hit[1]
+        if hit and hit[0] <= now - _NAMES_KEPT:
+            hit = None                  # nobody asked for long: look it up now
+        if hit and hit[0] <= now and name not in _names_asked:
+            _names_asked.add(name)      # answer with what is known, ask again beside the request
+            threading.Thread(target=_ask_again, args=(name,), daemon=True, name="proxy-name").start()
+    return hit[1] if hit else _look_up(name)
+
+
+def _ask_again(name):
+    try:
+        _look_up(name)
+    finally:
+        with _names_lock:
+            _names_asked.discard(name)
+
+
+def _look_up(name):
     if name == "gateway":
         found = _default_gateway()
     else:
@@ -101,8 +118,8 @@ def _resolve(name):
         except (OSError, UnicodeError):
             found = set()   # no such host, e.g. the `https` profile is off: nobody to trust
     with _names_lock:
-        _names[name] = (now + _NAMES_TTL, frozenset(found))
-    return _names[name][1]
+        _names[name] = (time.monotonic() + _NAMES_TTL, frozenset(found))
+        return _names[name][1]
 
 
 def _proxy_entries():

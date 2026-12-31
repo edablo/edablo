@@ -29,6 +29,7 @@
 #
 # The catalog stays LIVE: every request queries PG, so an article added a
 # second ago is already matchable -- nothing is baked into the prompt.
+import heapq
 import os
 import re
 import unicodedata
@@ -53,6 +54,7 @@ from .anthropic_client import call_messages
 from . import ai_output                      # T1753 S2: the one output parser
 from .ai_gate import require_ai              # T1753 S4: the one permission gate
 
+from .limits import RateLimiter, caller_key
 from .turn_gates import AI_CALL, turn
 router = APIRouter()
 
@@ -219,6 +221,28 @@ class ArticleSuggestReq(BaseModel):
     excludeIds: Optional[List[int]] = None   # already-linked rows
 
 
+_READ_ROWS = 500
+_asked = RateLimiter("article suggest", 30, 60.0)
+
+
+def _match_rows(rows, parsed):
+    """(exact, candidates, rows read): the first _MAX_EXACT rows that match literally and
+    the _MAX_CANDIDATES best of the others, best first, earlier rows first among equals."""
+    exact, best, n = [], [], 0
+    for r in rows:
+        n += 1
+        label = _cell_text(r[1]).strip() or "Unnamed row"
+        is_exact, s = score_row(_norm(" ".join(_cell_text(v) for v in r[1:])), parsed)
+        if is_exact:
+            if len(exact) < _MAX_EXACT:
+                exact.append({"id": r[0], "label": label})
+        elif s > 0:
+            heapq.heappush(best, (s, -n, r[0], label))
+            if len(best) > _MAX_CANDIDATES:
+                heapq.heappop(best)
+    return exact, [(rid, label) for _s, _n, rid, label in sorted(best, reverse=True)], n
+
+
 @router.post("/article-suggest", dependencies=[turn(AI_CALL)])
 def article_suggest(req: ArticleSuggestReq, current=Depends(get_current_user)):
     require_table_in_tenant(req.tableId, current["tenant_id"])
@@ -241,6 +265,7 @@ def article_suggest(req: ArticleSuggestReq, current=Depends(get_current_user)):
     # above on purpose -- a widget with the feature switched off should say so
     # regardless of how much of the tenant's AI budget is left.
     require_ai(current, "article-suggest")
+    _asked.require(caller_key(current), "Too many suggestions in a short time. Try again in a minute.")
     q = (req.query or "").strip()[:_MAX_QUERY_LEN]
     if len(q) < 2:
         raise HTTPException(status_code=422, detail="Query too short")
@@ -277,32 +302,22 @@ def article_suggest(req: ArticleSuggestReq, current=Depends(get_current_user)):
         # picker does, so it takes the same row boundary -- an AI suggestion is
         # still a disclosure of the row it names.
         rs_sql, rs_par = row_scope_id_clause(cur, related_tid, current)
-        cur.execute(
+        rows = conn.cursor(name="article_candidates")   # T2736: read in portions, not the whole table at once
+        rows.itersize = _READ_ROWS
+        rows.execute(
             'SELECT id, %s FROM "database_table_%d" '
             'WHERE NOT trashed AND (1=1%s)%s%s ORDER BY "order" ASC, id ASC'
             % (cols, related_tid, scope_sql, excl_sql, rs_sql),
             [*scope_params, *excl_params, *rs_par])
-        rows = cur.fetchall()
+        exact, cands, seen_rows = _match_rows(rows, parsed)
     finally:
         conn.close()
 
-    exact, scored = [], []
-    for r in rows:
-        rid = r[0]
-        label = _cell_text(r[1]).strip() or "Unnamed row"
-        hay = _norm(" ".join(_cell_text(v) for v in r[1:]))
-        is_exact, s = score_row(hay, parsed)
-        if is_exact:
-            exact.append({"id": rid, "label": label})
-        elif s > 0:
-            scored.append((s, len(scored), rid, label))
     if exact:
         # zero-cost path: parameters matched literally, no LLM involved
-        return {"exact": exact[:_MAX_EXACT], "suggestions": [], "llm": False,
-                "candidates": len(rows)}
+        return {"exact": exact, "suggestions": [], "llm": False,
+                "candidates": seen_rows}
 
-    scored.sort(key=lambda t: (-t[0], t[1]))
-    cands = [(rid, label) for _s, _i, rid, label in scored[:_MAX_CANDIDATES]]
     if not cands:
         return {"exact": [], "suggestions": [], "llm": False, "candidates": 0}
 

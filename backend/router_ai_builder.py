@@ -212,13 +212,14 @@ async def _graft_reads(norm, current):
     befores = {}
     for i, op in enumerate(norm.get("ops") or []):
         skind = skinds.get(op.get("kind"))
-        if not skind or not isinstance(op.get("payload"), dict) or not isinstance(op.get("target"), dict):
-            continue
-        try:
-            stored = await _served(op["kind"], op["target"], current)
-        except (HTTPException, _BadTarget):
-            stored = None
+        stored = None
+        if skind and isinstance(op.get("payload"), dict) and isinstance(op.get("target"), dict):
+            try:
+                stored = await _served(op["kind"], op["target"], current)
+            except (HTTPException, _BadTarget):
+                stored = None
         if not isinstance(stored, dict):
+            builder_partial.no_markers(op)
             continue
         befores[i] = stored
         # T2224: a $preserved marker becomes the stored element it names, before the
@@ -597,12 +598,11 @@ def proposal_undo_plan(pid: str, current=Depends(get_current_user)):
 
 @router.get("/proposals/{pid}/overlaps")
 def proposal_overlaps(pid: str, current=Depends(get_current_user)):
-    """T2247: later proposals (waiting or applied, anybody's) that carry one of the
-    changes of `pid` -- the review page says "part of these changes is in prp_..."
-    and offers to close this one as superseded. `covered` = every change of `pid`
-    is in the others. Empty unless `pid` is still waiting for review."""
+    """T2247: later proposals (waiting or applied) that carry a change of `pid`, which may be closed
+    as superseded. `covered` = they carry all of them. Empty unless `pid` still waits for review."""
     _require_row(current, pid)
-    out = proposal_supersede.overlaps(_tenant(current), pid)
+    mine = None if can_edit_schema(current) else lambda who, prop: who == _login(current) and _data_only(prop)
+    out = proposal_supersede.overlaps(_tenant(current), pid, mine)
     if out is None:
         raise HTTPException(404, "No such proposal in this workspace")
     return dict(out, proposal_id=pid, overlaps=[*map(People(current).proposal, out.get("overlaps") or [])])

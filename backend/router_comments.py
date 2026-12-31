@@ -24,7 +24,8 @@
 # stays the single isolation boundary.
 
 from .live_limit import open_stream   # T2697
-from fastapi import APIRouter, Depends, HTTPException, Query
+from .live_recheck import while_allowed   # T2736
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
@@ -333,7 +334,7 @@ def delete_comment(comment_id: int, current: dict = Depends(get_current_user)):
 
 
 @router.get("/stream")
-async def stream(table_id: int = Query(...), row_id: int = Query(...),
+async def stream(request: Request, table_id: int = Query(...), row_id: int = Query(...),
                  current: dict = Depends(get_current_user)):
     """T36 S3 -- live channel for ONE record's thread. Tenant membership of the
     table is enforced on subscribe (same gate as GET); frames are nudges, the
@@ -347,9 +348,16 @@ async def stream(table_id: int = Query(...), row_id: int = Query(...),
     slot = await open_stream(current)   # T2411 p.7 / T2414 p.7: bounded per account
     q = comments_stream.register(tid, table_id, row_id)
 
+    def row_open(now):
+        try:
+            _require_comment_row(now, table_id, row_id)
+        except HTTPException as e:
+            return e.status_code >= 500
+        return True
+
     async def gen():
         try:
-            async for chunk in comments_stream.event_stream(q):
+            async for chunk in while_allowed(comments_stream.event_stream(q), request, current, row_open):
                 yield chunk
         finally:
             comments_stream.unregister(tid, table_id, row_id, q)

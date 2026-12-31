@@ -9,7 +9,8 @@
 # SSE channel lands (S3).
 
 from .live_limit import open_stream   # T2697
-from fastapi import APIRouter, Depends, HTTPException
+from .live_recheck import while_allowed   # T2736
+from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 from .deps import get_current_user
@@ -104,7 +105,7 @@ def mark_read(notif_id: int, current: dict = Depends(get_current_user)):
 
 
 @router.get("/stream")
-async def stream(current: dict = Depends(get_current_user)):
+async def stream(request: Request, current: dict = Depends(get_current_user)):
     """T49 S3 -- the caller's OWN live channel (SSE). The channel key comes from
     the session (tenant + login), never from a query param, so a client cannot
     ask for somebody else's stream. Frames are nudges ("something arrived"), not
@@ -119,7 +120,7 @@ async def stream(current: dict = Depends(get_current_user)):
 
     async def gen():
         try:
-            async for chunk in notif_stream.event_stream(q):
+            async for chunk in while_allowed(notif_stream.event_stream(q), request, current):
                 yield chunk
         finally:
             notif_stream.unregister(tid, login, q)

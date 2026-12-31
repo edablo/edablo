@@ -680,11 +680,11 @@ def guard_field_update(current, table_id, field_id, body, before=None):
         raise HTTPException(403, "A connector token may change only what its proposal names "
                                  "on this field; not: " + ", ".join(extra))
     # T2438 (2a/2c): and only to the approved VALUES (forward) or the stored
-    # restore (undo), once. select_options is bound by key only: the connector
-    # re-resolves option ids against the live field at apply and undo time
-    # (builder.select_plan), so its exact list cannot be known in advance.
+    # restore (undo), once. select_options is bound by the NAMES of the options: the
+    # connector re-resolves ids and colours against the live field at apply and undo
+    # time (builder.select_plan), so those cannot be known in advance.
     def vals(m):
-        return {k: v for k, v in (m or {}).items() if k != "select_options"}
+        return {k: _option_names(v) if k == "select_options" else v for k, v in (m or {}).items()}
     fwd = []
     for op in _ops_of(row, "field.update"):
         t = op.get("target") or {}
@@ -697,8 +697,15 @@ def guard_field_update(current, table_id, field_id, body, before=None):
 
     def was():
         cur = before() if before else {}
-        return {k: cur[k] for k in sent if isinstance(cur, dict) and k in cur}
+        return vals({k: cur[k] for k in sent if isinstance(cur, dict) and k in cur})
     _bind_subset(current, row, "field:%s:%s" % (table_id, field_id), sent, fwd, inv, before=was)
+
+
+def _option_names(options):
+    """The names in a select_options list, sorted; what is not a list stays as it is."""
+    if not isinstance(options, list):
+        return options
+    return sorted(str((o.get("value") if isinstance(o, dict) else o) or "").strip() for o in options)
 
 
 def _as_stored_page(body):

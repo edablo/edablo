@@ -39,6 +39,8 @@ import hashlib
 import json
 import re
 
+from fastapi import HTTPException
+
 from . import builder_schema
 
 MARK = "$preserved"
@@ -133,6 +135,16 @@ def marker_paths(value, path="$"):
         for i, v in enumerate(value):
             out.extend(marker_paths(v, "%s[%d]" % (path, i)))
     return out
+
+
+def no_markers(op):
+    """422 when an op with nothing stored behind it carries a $preserved marker: there
+    is no element to put in its place."""
+    paths = marker_paths(op.get("payload"))
+    if paths:
+        raise HTTPException(422, {"error": "proposal_rejected", "applied": 0, "reasons": [
+            "%s: %s is a $preserved marker, but there is no stored config it could come from -- "
+            "write the element out" % (op["kind"], p) for p in paths[:10]]})
 
 
 def validate_strict(kind, value, catalog=None):

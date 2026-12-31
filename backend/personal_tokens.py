@@ -210,6 +210,12 @@ def path_allowed_any(method: str, path: str) -> bool:
     return path_allowed(method, path, "designer") or path_allowed(method, path, "backup")
 
 
+def _route_path(request):
+    """The path the router matches; request.url.path ends at a decoded question mark."""
+    scope = getattr(request, "scope", None)
+    return (scope.get("path") if isinstance(scope, dict) else None) or request.url.path
+
+
 BATCH_MAX = 200   # = router_baserow_write._BR_BATCH_MAX (Baserow's batch cap)
 
 
@@ -484,10 +490,10 @@ def pat_principal_or_none(request) -> dict | None:
     # lookup, so any string shaped like a token told a stranger which routes are
     # on the allowlist (403 here, 401 there) without ever failing an attempt.
     # Now an unproven token is 401 on every path and counts toward the throttle.
-    if not path_allowed_any(request.method, request.url.path):
+    if not path_allowed_any(request.method, _route_path(request)):
         raise HTTPException(403, "Personal API tokens are not accepted on this endpoint.")
     scope = scope if scope in SCOPES else "data"
-    if not path_allowed(request.method, request.url.path, scope):
+    if not path_allowed(request.method, _route_path(request), scope):
         # Authenticated, but this token's SCOPE does not reach the route: a data
         # token on a build route. 403, not 401 -- the token is fine, the call is not.
         raise HTTPException(403, "This token's scope (%s) does not include this endpoint." % scope)

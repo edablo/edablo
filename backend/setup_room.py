@@ -36,6 +36,8 @@ import json
 import os
 import re
 import secrets
+import socket
+import sys
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -49,6 +51,8 @@ ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
 CODE_LEN = 12
 ENV_CODE_MIN = 16
 MAX_BODY = 8192
+MAX_REQUESTS = 128      # answered at the same time
+REQUEST_SECONDS = 30.0  # one request, from its first byte to the last
 LANGUAGES = ("en", "pl", "de", "es", "it")
 
 PREPARING, READY, CREATING, DONE = "preparing", "ready", "creating", "done"
@@ -61,6 +65,13 @@ _HEADERS = {
     "Content-Security-Policy": "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; "
                                "object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
 }
+
+
+def _cut(sock) -> None:
+    try:
+        sock.shutdown(socket.SHUT_RDWR)
+    except OSError:
+        pass   # silent-ok: already closed
 
 
 def new_code() -> str:
@@ -321,7 +332,7 @@ class Room:
         return self._server is not None
 
     def serve(self, host="0.0.0.0", port=8080) -> int:
-        room = self
+        room, slots = self, threading.BoundedSemaphore(MAX_REQUESTS)
 
         class Handler(BaseHTTPRequestHandler):
             timeout = 15
@@ -362,6 +373,29 @@ class Room:
             daemon_threads = True
             allow_reuse_address = True
             request_queue_size = 64
+
+            def handle_error(self, request, client_address):
+                room.log(f"setup page: a request ended early ({type(sys.exc_info()[1]).__name__})")
+
+            def process_request(self, request, client_address):
+                if not slots.acquire(blocking=False):
+                    return self.shutdown_request(request)
+                try:
+                    super().process_request(request, client_address)
+                except BaseException:
+                    slots.release()
+                    raise
+
+            def process_request_thread(self, request, client_address):
+                # Handler.timeout is for one read; this is for the whole request
+                stop = threading.Timer(REQUEST_SECONDS, _cut, (request,))
+                stop.daemon = True
+                stop.start()
+                try:
+                    super().process_request_thread(request, client_address)
+                finally:
+                    stop.cancel()
+                    slots.release()
 
         self._server = Server((host, port), Handler)
         threading.Thread(target=self._server.serve_forever, name="setup-room", daemon=True).start()

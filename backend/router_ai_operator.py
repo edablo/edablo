@@ -96,17 +96,20 @@ def _operator_system(table_name, fields, request=None):
                          volatile=today_line(request))
 
 
-def _current_view_block(req):
+def _current_view_block(req, known=None):
     """What the user is looking at RIGHT NOW -- volatile by definition, so it
     never belongs in the cached half. Absent when the caller sends nothing,
-    which is the ordinary case for a fresh widget."""
+    which is the ordinary case for a fresh widget. `known` = the caller's fields: a
+    sort on anything else is left out."""
     bits = []
     if (req.currentFilters or "").strip():
         bits.append("Filters currently applied: " + req.currentFilters.strip()[:1500])
-    if req.currentSort:
+    sorts = [s for s in (req.currentSort or [])[:5] if isinstance(s, dict)
+             and isinstance(s.get("fieldId"), str) and len(s["fieldId"]) <= 40
+             and (known is None or s["fieldId"] in known)]
+    if sorts:
         bits.append("Currently sorted by: " + ", ".join(
-            "%s%s" % (s.get("fieldId"), " desc" if s.get("desc") else "")
-            for s in req.currentSort[:5] if isinstance(s, dict)))
+            "%s%s" % (s["fieldId"], " desc" if s.get("desc") else "") for s in sorts))
     return ("\n".join(bits) + "\n") if bits else ""
 
 
@@ -155,7 +158,7 @@ def operator(req: OperatorReq, request: Request = None, current=Depends(get_curr
         # S5, the cheap inverse: the same catalogue, the same prompt, asked the
         # other way round. Its own endpoint would be a second place for the
         # field vocabulary to drift.
-        view = _current_view_block(req)
+        view = _current_view_block(req, by_id)
         if not view.strip():
             return {"explanation": "This view shows every row of this table.", "rawQuery": ""}
         text = call_structured(
@@ -172,7 +175,7 @@ def operator(req: OperatorReq, request: Request = None, current=Depends(get_curr
 
     raw = call_structured(
         model, _operator_system(table_name, fields, request),
-        [{"role": "user", "content": _current_view_block(req) + q}],
+        [{"role": "user", "content": _current_view_block(req, by_id) + q}],
         OPERATOR_SCHEMA, max_tokens=_MAX_TOKENS, service="AI",
         feature="operator", current=current, strict=False)
     # strict=False: a view we cannot fully honour still beats a 502. The parts

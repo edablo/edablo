@@ -22,7 +22,7 @@
 
 import asyncio
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import StreamingResponse
 from .deps import get_current_user
 from .tenant_context import filter_table_ids_in_tenant
@@ -30,6 +30,7 @@ from .table_reach import reachable_tables, hidden_for   # T2147 (S-17)
 from .permissions_common import refuse_unreadable        # T1422
 from .sse_row_scope import RowCut                         # T2391
 from .live_limit import open_stream   # T2697
+from .live_recheck import while_allowed   # T2736
 from . import baserow_ws, sse as sse_manager
 from . import presence
 
@@ -41,8 +42,8 @@ router = APIRouter()
 # `global` was taken as a page id and this handler never ran: no app-level event
 # ever reached a tab. test_sse_global_route.py pins the order.
 @router.get('/api/sse/global')
-async def sse_global(current=Depends(get_current_user)):
-    """Global SSE stream — app-level events (new build, maintenance)."""
+async def sse_global(request: Request, current=Depends(get_current_user)):
+    """Global SSE stream — app-level events (deploy, maintenance)."""
     # T1974's presence signal rode the shadowed route; it moves here with the
     # stream, so the Users list keeps seeing every open tab.
     tenant_id = current.get("tenant_id")
@@ -53,7 +54,7 @@ async def sse_global(current=Depends(get_current_user)):
     async def stream():
         first = True
         try:
-            async for chunk in sse_manager.global_event_stream(q):
+            async for chunk in while_allowed(sse_manager.global_event_stream(q), request, current):
                 await asyncio.to_thread(presence.touch, tenant_id, login, first)
                 first = False
                 yield chunk
@@ -108,6 +109,7 @@ def _row_cut(current, table_ids):
 
 @router.get('/api/sse/{page_id}')
 async def sse_stream(
+    request: Request,
     page_id: str,
     tables: str = Query(''),  # comma-separated tableIds used on this page
     current=Depends(get_current_user),
@@ -122,7 +124,7 @@ async def sse_stream(
     # data leaks, since refetch still goes through the guarded /data route,
     # but "tenant B edited orders at 14:32" is itself sensitive). Ids outside
     # the tenant are silently dropped -- the client may be holding a stale id.
-    table_ids = filter_table_ids_in_tenant(requested, current["tenant_id"])
+    table_ids = await asyncio.to_thread(filter_table_ids_in_tenant, requested, current["tenant_id"])
     # T2147 (audit 2026-11-04, S-17): ...and only to tables this ROLE may see.
     # The tenant filter left every table of the workspace subscribable by any
     # login, so a role shut out of a table (no page shows it, T1953; or the
@@ -147,10 +149,14 @@ async def sse_stream(
     # serves it and touches presence the same way.)
     login = (current.get("session") or {}).get("login")
 
+    def still_visible(now):
+        return len(_visible_table_ids(now, table_ids)) == len(table_ids)
+
     async def stream():
         first = True
         try:
-            async for chunk in sse_manager.event_stream(page_id, table_ids, q, cut):
+            async for chunk in while_allowed(sse_manager.event_stream(page_id, table_ids, q, cut),
+                                             request, current, still_visible):
                 await asyncio.to_thread(presence.touch, tenant_id, login, first)
                 first = False
                 yield chunk

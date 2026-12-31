@@ -277,7 +277,7 @@ C.comments_stream.register = lambda *a, **kw: object()
 
 def _stream(row, cur):
     try:
-        asyncio.run(C.stream(table_id=10, row_id=row, current=cur))
+        asyncio.run(C.stream(request=None, table_id=10, row_id=row, current=cur))
         return 'ok'
     except HTTPException as e:
         return e.status_code
@@ -294,7 +294,9 @@ S._br_j = lambda path, **kw: {'table_id': FIELD_TABLE[int(path.rstrip('/').split
                               'select_options': [{'id': 1, 'value': 'Open', 'color': 'blue'}]}
 S.require_field_in_tenant = lambda fid, tenant: FIELD_TABLE[int(fid)]   # T2462: the tenant check comes first
 S._perm_field_blocked = lambda cur, tid: set() if _is_owner(cur) else {'field_8'}
-P.can_add_on_field = lambda cur, tid, col: True
+from backend import permissions_fields as PFI          # noqa: E402
+PFI.can_add_on_field = lambda cur, tid, col: True
+PFI.adding_switched_on = lambda cur, tid, fid: True      # T2735
 S.set_undo_session = lambda *a, **kw: None
 OPTS = (
     ('read options', lambda fid, cur: status(S.list_select_options, field_id=fid, current=cur)),
