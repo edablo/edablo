@@ -310,6 +310,20 @@ class ImportOps:
         _patiently(lambda: _strict("/api/automation/node/%d/" % int(node_id), "PATCH",
                                    {"service": body, **({"label": label} if label else {})}), server_errors=False)
 
+    def save_retry(self, wf, node_id, retry):
+        """T2733: what the step does when it fails. Refused: Baserow 2, or not a setting."""
+        from . import automation_retry as ret
+        nodes = _patiently(lambda: _br_j("/api/automation/workflow/%d/nodes/" % int(wf)))
+        node = next((x for x in nodes if x.get("id") == int(node_id)), None)
+        try:
+            want = ret.Retry.model_validate(retry)
+            if node is not None and node.get("type") != "http_request":
+                want.answers = None
+            fields = ret.checked(want, node)
+        except (HTTPException, ValueError) as e:
+            raise Refused(str(getattr(e, "detail", "not a setting"))[:200]) from e
+        _patiently(lambda: _strict("/api/automation/node/%d/" % int(node_id), "PATCH", fields), server_errors=False)
+
     def _bot(self, res, tenant, wf_id, name):
         """The integration of an automation's own account, looked up once per automation.
         T2636: the editor's own way (router_automations, T2635) reads one row, by name and

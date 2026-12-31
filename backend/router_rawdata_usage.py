@@ -32,7 +32,7 @@ router = APIRouter()
 # undo of field.create may remove them without a row count.
 _COMPUTED_MODELS = ("formulafield", "lookupfield", "rollupfield", "countfield",
                     "createdonfield", "lastmodifiedfield", "createdbyfield",
-                    "lastmodifiedbyfield", "autonumberfield", "uuidfield")
+                    "lastmodifiedbyfield", "autonumberfield", "uuidfield", "buttonfield")
 
 
 @router.get("/api/raw/tables/{table_id}/fields/{field_id}/usage")
@@ -98,7 +98,7 @@ def usage_of(table_id, field_id, _user):
     conn = pg_connect()
     try:
         cur = conn.cursor()
-        field_rows = field_catalog(cur, table_id)
+        field_rows = field_catalog(cur, table_id, every=True)
         fmodel = next((m for fid, _n, m in field_rows if int(fid) == int(field_id)), None)
         if fmodel is None:
             raise HTTPException(404, "Field not found")
@@ -195,7 +195,7 @@ def changes_since(table_id: int, since: str = None, fields: str = None, _user=De
     conn = pg_connect()
     try:
         cur = conn.cursor()
-        every = field_catalog(cur, table_id)
+        every = field_catalog(cur, table_id, every=True)
         field_rows = [r for r in every if f"field_{int(r[0])}" not in blocked]
         hidden_ids = {int(r[0]) for r in every} - {int(r[0]) for r in field_rows}
         live_ids = sorted(int(fid) for fid, _n, _m in field_rows)

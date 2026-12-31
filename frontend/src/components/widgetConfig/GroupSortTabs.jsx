@@ -18,6 +18,7 @@ import { GroupRow, FieldPickerPanel } from './GroupingRow';   // T1031 S15
 import { dirLabel } from '../../utils/sortDirLabels';   // T1093 S2
 import useConfigIntegrity from '../../hooks/useConfigIntegrity';
 import { isGroupableUidt } from '../../utils/groupableFields';
+import { holdsData } from '../../utils/readOnlyFields';   // T2733
 import GroupChipsEditor from './GroupChipsEditor';   // T1244
 import { SetupGroup } from './PanelPrimitives';      // T1244
 
@@ -283,7 +284,7 @@ function SortTab({ c, ch }) {
   const deadSort = sortDef.filter(s => sortIssueById[s.id]);
 
   // All fields from Baserow schema — not limited to visible widget columns
-  const visCols = brFields.map(f => {
+  const visCols = brFields.filter(holdsData).map(f => {
     const colCfg = c.columns?.[f.id];
     return { id: f.id, label: fieldLabel(f, colCfg) || colCfg?.label || String(f.id) };
   });

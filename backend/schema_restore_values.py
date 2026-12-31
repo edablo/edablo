@@ -79,7 +79,7 @@ def structure_only_values(cur, snap_schema, actions, junctions):
 _COLUMN_TYPES_SKIP = {"link_row", "multiple_select", "multiple_collaborators",
                       "formula", "count", "rollup", "lookup", "created_on",
                       "created_by", "last_modified", "last_modified_by",
-                      "autonumber", "uuid"}
+                      "autonumber", "uuid", "button"}
 
 
 def undo_patched_columns(cur, undo_schema, actions, only_ids):
@@ -166,7 +166,7 @@ def _value_option_map(cur, src_schema, field_id):
 _UNFILLABLE_TYPES = {"link_row", "multiple_select", "multiple_collaborators",
                      "formula", "count", "rollup", "lookup",
                      "created_on", "created_by", "last_modified",
-                     "last_modified_by", "autonumber", "uuid"}
+                     "last_modified_by", "autonumber", "uuid", "button"}
 
 
 def _fill_created(cur, snap_schema, action):

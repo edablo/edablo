@@ -98,7 +98,7 @@ ev = al.events(got)
 check("one card in the chat, without the words for the model", len(ev) == 1 and "next" not in ev[0] and ev[0]["ref"]["table"] == 10 and al.events({"error": "x"}) == [], ev)
 made = al.make(USER, ev[0]["ref"], ev[0]["editable"], ev[0]["context"])
 args = MADE[0]
-check("the press makes exactly that link, in the person's name", made["url"].startswith("https://x/f/") and made["id"] == 77 and args[1:7] == ("sandbox", 10, "update", 7, '["Address"]', '["Name"]') and args[8:11] == (72, True, "w@x") and args[-2:] == (ev[0]["ref"]["card"], None), args)
+check("the press makes exactly that link, in the person's name", made["url"].startswith("https://x/f/") and made["id"] == 77 and args[1:7] == ("sandbox", 10, "update", 7, '["Address"]', '["Name"]') and args[8:11] == (72, True, "w@x") and args[-3:] == (ev[0]["ref"]["card"], None, None), args)
 got, _ = go(id=None, prefill={"Date": "2026-01-02"}, max_uses=5, require_login=True)
 check("a link that adds records", (got["mode"], got["prefill"], got["max_uses"], got["require_login"], got["single_use"], got["record"]) == ("create", [{"field": "Date", "value": "2026-01-02"}], 5, True, False, None), got)
 got, _ = go(form="delivery", editable=None)

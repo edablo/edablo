@@ -114,6 +114,7 @@ A public link is a web address that opens one form. The person does not need an 
 | **Max submissions** | How many times the form can be sent with this link. Empty means no limit. | Empty |
 | **Max per day** | How many times the form can be sent with this link in one day. See [A limit for each day](#a-limit-for-each-day). | **200** |
 | **Require sign-in** | Only people with an account in your panel can use the link. | Off |
+| **Password** | Visitors type it before they see the form. See [A password on a link](#a-password-on-a-link). | None |
 | **Update a matching record instead of adding** | If the key field of the form (Match on) has the same value in the table, that record is updated. The key field must be on the form and not locked. | Off |
 | Label | A name for the link. You see it in the list, up to 120 characters. | Name of the form |
 
@@ -145,6 +146,24 @@ Every link takes a limited number of submissions in one day, normally 200. It pr
 - To change the limit of a link, write a new number in **Max per day** next to the link in the list and press Enter. It works at once. An empty box brings back 200.
 
 Do you expect more than 200 answers in one day, for example after a mailing? Raise the number before you send the link.
+
+### A password on a link
+
+Whoever has the address can open a link. With a password they also need the password, for example when only one client should send the form.
+
+1. Type it in **Password** before you click **Create link**. It needs at least 6 characters. Capital and small letters are different.
+2. Send the password to your client in another way than the link, for example by phone.
+
+The visitor sees a page that asks for the password, and nothing of the form, not even its name. It stays open in that browser tab for 12 hours.
+
+For a link that exists, use the button next to it in the list:
+
+- **Set password** or **Change password**: type the new one and click **Save**. It works at once. Whoever had the form open with the old password has to type the new one.
+- **Remove password**: the link opens without one again.
+
+The panel cannot show a password later, because it keeps only a fingerprint of it. In the list, a link with a password says **password**. If you forget it, set a new one.
+
+After 5 wrong passwords, the visitor has to wait a minute, and longer each time. With **Require sign-in**, people sign in first and then type the password.
 
 ### The line under the form
 
@@ -178,7 +197,7 @@ Anybody who has the address can use the link, so treat it like a key. This is wh
 - **A dead link tells nothing.** If it expired, was revoked or is used up, the visitor only reads "This link is not active."
 - **The limit of uses is exact**, also when two people send at the same moment. A submission that fails does not count.
 
-This stops simple programs, which send most of the spam. It is no proof that a person is there: a program that opens the page in a real browser can still send the form, slowly. The limit for each day is there for that case. If you need to know who writes, use **Require sign-in**.
+This stops simple programs, which send most of the spam. It is no proof that a person is there: a program that opens the page in a real browser can still send the form, slowly. The limit for each day is there for that case. To let in only the people you choose, set a [password](#a-password-on-a-link). If you need to know who writes, use **Require sign-in**.
 
 A program of your own cannot send a public form either. Let it add records through the [API](../administration/api-access.md).
 

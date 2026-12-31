@@ -38,6 +38,14 @@ _FIELD_CATALOG_DESC_SQL = (
 SECRET_MODELS = frozenset({"passwordfield"})
 
 
+# T2733: a field Baserow keeps as configuration only. The Button field of Baserow 3 has
+# no column in database_table_<id> and no junction table either, and almost every caller
+# of field_catalog writes SELECT "field_<id>" from it: one such field and the whole table
+# read fails with UndefinedColumn. So the catalogue leaves it out unless a caller that
+# only needs NAMES asks for everything.
+NO_DATA_MODELS = frozenset({"buttonfield"})
+
+
 HIDDEN_VALUE = "\u2022" * 8
 
 
@@ -51,20 +59,21 @@ def secret_cols(field_rows):
     return {f"field_{r[0]}" for r in field_rows if r[2] in SECRET_MODELS}
 
 
-def field_catalog(cur, table_id):
+def field_catalog(cur, table_id, every=False):
     """[(id, name, model), ...] for every live field of `table_id`, display order.
+    Fields without data (NO_DATA_MODELS) only with every=True.
 
     The 3-tuple shape is what every former copy unpacked (`for fid, fname,
     fmodel in rows`), so call sites keep their loops; use
     field_catalog_with_primary when the primary flag is needed too."""
     cur.execute(FIELD_CATALOG_SQL, (int(table_id),))
-    return [(r[0], r[1], r[2]) for r in cur.fetchall()]
+    return [(r[0], r[1], r[2]) for r in cur.fetchall() if every or r[2] not in NO_DATA_MODELS]
 
 
-def field_catalog_with_primary(cur, table_id):
+def field_catalog_with_primary(cur, table_id, every=False):
     """[(id, name, model, is_primary), ...] -- same read, with the primary flag."""
     cur.execute(FIELD_CATALOG_SQL, (int(table_id),))
-    return [(r[0], r[1], r[2], bool(r[3])) for r in cur.fetchall()]
+    return [(r[0], r[1], r[2], bool(r[3])) for r in cur.fetchall() if every or r[2] not in NO_DATA_MODELS]
 
 
 def field_catalog_with_description(cur, table_id):

@@ -3,6 +3,7 @@
 // Authed surface (mint/list/revoke) rides the normal client; the public
 // surface (/api/public-form) is token-only — the server ignores cookies there.
 import { apiGet, apiPost, resolveErrPayload } from './client';
+import { readSessionRaw, writeSessionRaw } from '../utils/storage';
 
 export const createPublicLink = (payload) => apiPost('/api/public-links', payload);
 
@@ -17,6 +18,10 @@ export const revokePublicLink = (id) => apiPost(`/api/public-links/${id}/revoke`
 export const setLinkMaxPerDay = (id, maxPerDay) =>
   apiPost(`/api/public-links/${id}/max-per-day`, { maxPerDay });
 
+// T2733: set, change or ('') remove the password of a link that exists.
+export const setLinkPassword = (id, password) =>
+  apiPost(`/api/public-links/${id}/password`, { password });
+
 // Field candidates for the mint UI -- computed server-side by the same rules
 // the mint endpoint enforces, so the modal never mirrors backend type sets.
 export const listPublicLinkFields = (tableId) =>
@@ -26,11 +31,20 @@ export const listPublicLinkFields = (tableId) =>
 // link can see the panel session cookie): the shared client redirects EVERY
 // 401 to /panel/login with no return path, which must never hijack the public
 // page -- it renders its own sign-in screen with a ?next= back-link instead.
+// T2733: the note the server gave for the right password, per link, for this browser tab.
+const noteKey = (token) => `edablo_form_unlock_${token}`;
+const notes = {};   // the same, where the browser keeps no storage
+function noteOf(token) {
+  const note = notes[token] || readSessionRaw(noteKey(token), '');
+  return note ? { 'X-Form-Unlock': note } : {};
+}
+
 async function pubFetch(path, opts = {}) {
+  const { headers, ...rest } = opts;
   const res = await fetch(path, {
     credentials: 'include',
-    headers: { 'Content-Type': 'application/json' },
-    ...opts,
+    headers: { 'Content-Type': 'application/json', ...headers },
+    ...rest,
   });
   let data = null;
   try { data = await res.json(); } catch { /* empty body */ }
@@ -51,6 +65,7 @@ async function pubFetch(path, opts = {}) {
     err.status = res.status;
     if (single) err.code = d.code;   // T2638: a refused challenge is renewed, not shown
     if (res.status === 401 && d && typeof d === 'object' && d.loginRequired) err.loginRequired = true;
+    if (res.status === 401 && d?.passwordRequired) err.passwordRequired = true;   // T2733
     if (single) err.fieldErrors = { _general: msg };
     else if (res.status === 422 && d && typeof d === 'object') {
       const resolved = {};
@@ -62,8 +77,16 @@ async function pubFetch(path, opts = {}) {
   return data;
 }
 
-export const getPublicForm = (token) => pubFetch(`/api/public-form/${encodeURIComponent(token)}`);
-export const getFormChallenge = (token) => pubFetch(`/api/public-form/${encodeURIComponent(token)}/challenge`);
+export const getPublicForm = (token) => pubFetch(`/api/public-form/${encodeURIComponent(token)}`, { headers: noteOf(token) });
+export const getFormChallenge = (token) => pubFetch(`/api/public-form/${encodeURIComponent(token)}/challenge`, { headers: noteOf(token) });
+
+export async function unlockPublicForm(token, password) {
+  const { unlock } = await pubFetch(`/api/public-form/${encodeURIComponent(token)}/unlock`, {
+    method: 'POST', body: JSON.stringify({ password }),
+  });
+  notes[token] = unlock || '';
+  writeSessionRaw(noteKey(token), unlock || '');
+}
 
 // T1533: the public channel's OWN upload door -- token-authorised, never the
 // role-gated /api/upload-file (see backend/router_public_upload.py for why).
@@ -75,7 +98,7 @@ export async function uploadPublicFormFile(token, file, field, proof) {
   fd.append('field', field);
   const res = await fetch(`/api/public-form/${encodeURIComponent(token)}/upload`,
                           { method: 'POST', credentials: 'include', body: fd,
-                            headers: { 'X-Form-Proof': proof } });   // T2638
+                            headers: { 'X-Form-Proof': proof, ...noteOf(token) } });   // T2638
   let data = null;
   try { data = await res.json(); } catch { /* empty body */ }
   if (!res.ok) {
@@ -83,6 +106,7 @@ export async function uploadPublicFormFile(token, file, field, proof) {
     const err = new Error(typeof d === 'string' ? d : (resolveErrPayload(d) || `HTTP ${res.status}`));
     err.status = res.status;
     err.code = d?.code;
+    if (d?.passwordRequired) err.passwordRequired = true;
     throw err;
   }
   return data;
@@ -91,7 +115,7 @@ export async function uploadPublicFormFile(token, file, field, proof) {
 // `info` is the trap of T2638: empty unless something filled a box nobody can see.
 export const submitPublicForm = (token, values, info, proof) =>
   pubFetch(`/api/public-form/${encodeURIComponent(token)}`, {
-    method: 'POST', body: JSON.stringify({ values, info, proof }),
+    method: 'POST', body: JSON.stringify({ values, info, proof }), headers: noteOf(token),
   });
 
 // T941 (child of epic T940): authed designer preview of the PUBLIC render.

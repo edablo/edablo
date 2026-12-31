@@ -51,7 +51,7 @@ export const canBeKey  = (field) => KEY_UIDTS.has(fieldUidt(field));
 // Human reason a field can't be an import target (dropdown hint), or null.
 const _READONLY = new Set([
   'Formula', 'Rollup', 'Lookup', 'Count', 'AutoNumber',
-  'CreatedOn', 'LastModifiedOn', 'CreatedBy', 'LastModifiedBy', 'UUID', 'Password',
+  'CreatedOn', 'LastModifiedOn', 'CreatedBy', 'LastModifiedBy', 'UUID', 'Password', 'Button',
 ]);
 export function unsupportedReason(field) {
   const u = fieldUidt(field);

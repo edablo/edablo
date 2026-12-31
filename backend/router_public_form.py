@@ -46,6 +46,7 @@ from .validate import validate_write
 from .limits import RateLimiter, ip_key   # T2443
 from .pg import pg_connect
 from . import public_form_guard as _guard, public_form_uses as _uses   # T2638
+from . import public_link_password as _password   # T2733
 from .public_form_uses import (_bump_use_count, _claim_create_use, _claim_single_use,
                                _release_create_use, _release_single_use)
 from .public_form_visibility import (hidden_public_fields, _required_errors, _rules_payload)   # T1533 slice 2: server half of visibleWhen
@@ -89,6 +90,8 @@ ALTER TABLE panel.form_links ADD COLUMN IF NOT EXISTS allow_upsert boolean NOT N
 ALTER TABLE panel.form_links ADD COLUMN IF NOT EXISTS made_from text;
 -- T2638: submissions per UTC day; NULL = the default (public_form_uses).
 ALTER TABLE panel.form_links ADD COLUMN IF NOT EXISTS max_per_day integer;
+-- T2733: bcrypt; NULL = no password (public_link_password).
+ALTER TABLE panel.form_links ADD COLUMN IF NOT EXISTS password_hash text;
 CREATE INDEX IF NOT EXISTS form_links_record_idx
     ON panel.form_links (tenant_id, table_id, row_id, created_at DESC);
 """
@@ -190,7 +193,7 @@ def _load_link(token: str):
                     "SELECT id, tenant_id, table_id, mode, row_id, editable_fields, "
                     "       context_fields, label, expires_at, single_use, used_at, "
                     "       revoked_at, created_by, use_count, prefill, max_uses, form_id, "
-                    "       require_login, allow_upsert, max_per_day "
+                    "       require_login, allow_upsert, max_per_day, password_hash "
                     "FROM panel.form_links WHERE token=%s", (tok,))
                 r = cur.fetchone()
         finally:
@@ -202,7 +205,7 @@ def _load_link(token: str):
     keys = ("id", "tenant_id", "table_id", "mode", "row_id", "editable_fields",
             "context_fields", "label", "expires_at", "single_use", "used_at",
             "revoked_at", "created_by", "use_count", "prefill", "max_uses", "form_id",
-            "require_login", "allow_upsert", "max_per_day")
+            "require_login", "allow_upsert", "max_per_day", "password_hash")
     d = dict(zip(keys, r))
     for k in ("editable_fields", "context_fields"):
         v = d.get(k)
@@ -263,6 +266,13 @@ def _optional_user(request: Request):
 
 
 def _login_gate(link: dict, request: Request):
+    """Both gates of every public route: the sign-in, then the password (T2733)."""
+    viewer = _signed_in(link, request)
+    _password.gate(link, request)
+    return viewer
+
+
+def _signed_in(link: dict, request: Request):
     """T851 require-login links: a 401 with loginRequired (NOT the generic 404)
     -- this state is deliberately distinguishable, the visitor is supposed to
     sign in and come back, not bounce off a dead-link wall. Returns the current

@@ -50,10 +50,11 @@ export const TYPE_GROUPS = [
 ];
 export const TYPE_LABEL = {};
 TYPE_GROUPS.forEach(g => g.items.forEach(it => { TYPE_LABEL[it.v] = it.l; }));
+TYPE_LABEL.button = 'Button';   // T2733: made and set up in Baserow, so it is not in the picker
 // Types the panel cannot configure yet (count/rollup/lookup need field+target
 // pickers — later slice; ai/password are Baserow-only): rename + description
 // allowed, type stays locked. Formula is editable (E12 S2).
-export const LOCKED_TYPES = new Set(['count', 'rollup', 'lookup', 'ai', 'password']);
+export const LOCKED_TYPES = new Set(['count', 'rollup', 'lookup', 'ai', 'password', 'button']);
 // Locked computed fields that may still be CONVERTED to a select (a one-way
 // "freeze the computed values as options"). lookup joins in T89: Baserow's own
 // converter clears it (array result), but the server-side relational migration

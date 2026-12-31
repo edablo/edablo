@@ -49,6 +49,7 @@ from .router_aggregate       import router as agg_router
 from .router_chart           import router as chart_router
 from .router_pivot           import router as pivot_router
 from .router_actions         import router as actions_router
+from . import native_button, public_link_password   # T2733
 from .router_provision      import router as provision_router
 from .router_recordlayout    import router as recordlayout_router
 from .router_recordform      import router as recordform_router
@@ -510,6 +511,7 @@ app.include_router(agg_router)
 app.include_router(chart_router)
 app.include_router(pivot_router)
 app.include_router(actions_router)
+app.include_router(native_button.router)
 app.include_router(provision_router, prefix="/api/provision")
 app.include_router(recordlayout_router)
 app.include_router(recordform_router)
@@ -557,6 +559,7 @@ app.include_router(integrations_router, dependencies=_SINGLE_ONLY)          # T2
 app.include_router(installation_router, dependencies=_SINGLE_ONLY)          # T2358 /api/installation (one company or many; 404 on our servers)
 app.include_router(incoming_webhook_router, dependencies=_SINGLE_ONLY)     # T2504 /api/webhooks/{uid} (no sign-in: an automation's HTTP trigger; self-hosted only)
 app.include_router(templates_router)               # T1542 /api/templates (page templates + apply; designer-gated, refuses a mapping the template's field types do not match)
+app.include_router(public_link_password.router)
 app.include_router(public_form_router)            # T831 /api/public-form (token-only) + the designer preview
 app.include_router(public_links_router)           # T2370 /api/public-links -- the SIGNED-IN, role-gated half (mint / list / revoke / fields)
 app.include_router(public_upload_router)          # T1533 /api/public-form/{token}/upload -- token-authorised, NOT the role-gated /api/upload-file

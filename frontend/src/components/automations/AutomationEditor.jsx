@@ -414,14 +414,16 @@ export default function AutomationEditor({ workflowId, onClose, onSaved }) {
 
   // T144 S8 — rename a step (Baserow's Label field). Immediate PATCH like the
   // router edges: the label lives on the NODE, not in the service draft.
-  async function renameNode(id, label) {
+  async function patchNode(id, body, failed) {
     setBusy(true); setMsg(null);
     try {
-      await apiPatch(`/api/automations/${workflowId}/nodes/${id}`, { label: String(label ?? '').trim() });
+      await apiPatch(`/api/automations/${workflowId}/nodes/${id}`, body);
       await reload();
-    } catch (e) { setMsg({ kind: 'err', text: e?.message || 'Could not rename the step' }); }
+    } catch (e) { setMsg({ kind: 'err', text: e?.message || failed }); }
     finally { setBusy(false); }
   }
+  const renameNode = (id, label) => patchNode(id, { label: String(label ?? '').trim() }, 'Could not rename the step');
+  const saveRetry = (id, retry) => patchNode(id, { retry }, 'Could not save the setting');   // T2733
 
   // T144 S1 — the canvas edits, so it must SEE the drafts: patch each node's
   // service from its draft (draftToService is the exact payload Save would
@@ -580,7 +582,7 @@ export default function AutomationEditor({ workflowId, onClose, onSaved }) {
   const graphEditor = {
     drafts, setDraft, busy,
     rootId, topActions, routerId, routerDraft, routerEdges, branchChains, elseChain, routerHasActions,
-    iterLanes, addIterAction, listSourcesFor, fileSourcesFor, workflowId, renameNode, laneRouterId, routerOf,
+    iterLanes, addIterAction, listSourcesFor, fileSourcesFor, workflowId, renameNode, saveRetry, laneRouterId, routerOf,
     formulaVars, triggerVars, varsFor, producerSources, aiModels: flags.aiModels,
     addTrigger, addAction, addRouter, removeNode,
     setBranch, addBranch, removeBranch, setRouter, addBranchAction, addElseAction,
@@ -608,7 +610,7 @@ export default function AutomationEditor({ workflowId, onClose, onSaved }) {
         <div className="px-3 py-3">
           <StepCardBody node={node} draft={draft} set={d => setDraft(id, d)} tables={tables} aiModels={flags.aiModels}
             fieldsByTable={fieldsByTable} vars={cardVars} workflowId={workflowId}
-            listSources={listSourcesFor(id)} fileSources={fileSourcesFor(id)} />
+            listSources={listSourcesFor(id)} fileSources={fileSourcesFor(id)} busy={busy} onRetry={saveRetry} />
           {kind === 'iter' && (
             // T144 S7 — the loop body, indented under its iterator (mirrors the
             // canvas's sub-column). Adding here uses position 'child' for the

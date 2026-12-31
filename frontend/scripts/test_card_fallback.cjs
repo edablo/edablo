@@ -43,7 +43,7 @@ ok(/selectStyle\?\.options\?\.length/.test(helper), 'fieldRendersBlank excludes 
 ok(/value === null \|\| value === undefined \|\| value === ''/.test(helper), 'and otherwise asks exactly what FieldValue asks');
 
 // ── 3. THE pairing that decays: FieldValue's early returns above its blank test
-// are what the helper mirrors. A third one added later must be reflected here,
+// are what the helper mirrors. A fourth one added later must be reflected here,
 // or the helper starts answering for a case it no longer understands. Count the
 // branches between the function head and the blank return.
 const fv = disp.slice(disp.indexOf('export function FieldValue'));
@@ -51,8 +51,9 @@ const blankAt = fv.indexOf("if (value === null || value === undefined || value =
 ok(blankAt > 0, "FieldValue still has its blank early return");
 const before = fv.slice(0, blankAt);
 const earlyReturns = (before.match(/^\s*if \(field\?\./gm) || []).length;
-ok(earlyReturns === 2,
-   `FieldValue has exactly the 2 field-kind branches the helper mirrors (found ${earlyReturns}) -- ` +
+ok(/uidt === 'Button'/.test(helper), 'fieldRendersBlank excludes a Baserow button (it is drawn without a value, T2733)');
+ok(earlyReturns === 3,
+   `FieldValue has exactly the 3 field-kind branches the helper mirrors (found ${earlyReturns}) -- ` +
    'a new one means fieldRendersBlank needs the same exclusion');
 
 // ── 4. the last resort is derived in the card, not asked of the callers

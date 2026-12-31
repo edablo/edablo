@@ -60,6 +60,7 @@ FIELD_TYPE_BY_MODEL = {
     "aifield": "ai",
     "autonumberfield": "autonumber",
     "booleanfield": "boolean",
+    "buttonfield": "button",
     "countfield": "count",
     "createdbyfield": "created_by",
     "createdonfield": "created_on",

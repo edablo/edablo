@@ -38,6 +38,7 @@ _REFUSED = """
     JOIN integrations_corehttprequestservice s ON s.service_ptr_id = n.service_id
     JOIN automation_automationnoderesult r ON r.node_history_id = nh.id
    WHERE h.original_workflow_id = %s AND h.status = 'success' AND h.simulate_until_node_id IS NULL
+     AND nh.status <> 'retried'   -- T2733: a later try answers for it
      AND position(%s in s.url) > 0
      AND CASE WHEN r.result->>'status_code' ~ '^[0-9]+$' THEN (r.result->>'status_code')::int ELSE 0 END >= 400
    ORDER BY nh.id"""

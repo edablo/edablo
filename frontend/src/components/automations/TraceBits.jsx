@@ -29,7 +29,7 @@ function TraceCardWrap({ status, children }) {
 
 // Small status key shown next to the run selector while a trace is active.
 function TraceLegend() {
-  const items = [['success', 'ok'], ['error', 'failed'], ['started', 'running'], ['disabled', 'skipped']];
+  const items = [['success', 'ok'], ['error', 'failed'], ['started', 'running'], ['retried', 'trying again'], ['disabled', 'skipped']];
   return (
     <span className="inline-flex items-center gap-2 flex-wrap">
       {items.map(([st, lbl]) => (

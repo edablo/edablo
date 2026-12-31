@@ -41,7 +41,7 @@ Click a run to open it.
 | **No step details** | This run kept no details of its steps, for example because it stopped before the first one |
 | **Triggered by** | The data that started the run. A scheduled run has none. |
 
-In the editor the last runs can also be shown on the steps. Choose a run in the list **Execution trace** there. In the graph, click a step to see what it read or wrote. **— off —** hides it. If you changed the automation after the run, the panel says that the steps do not match the current version.
+In the editor the last runs can also be shown on the steps. Choose a run in the list **Execution trace** there. In the graph, click a step to see what it read or wrote. The colours mean ok, failed, running, **trying again** and skipped. **— off —** hides it. If you changed the automation after the run, the panel says that the steps do not match the current version.
 
 ## When a run fails
 
@@ -56,6 +56,6 @@ In the editor the last runs can also be shown on the steps. Choose a run in the 
 | No run at all | It is a draft or paused, or the trigger watches another table | Look at the state in the list and publish |
 | It runs, but does nothing | No branch of the Router fits | Open the run and look at the data under **Triggered by** |
 
-A failed run is not repeated. Steps that were done stay done. Repair the automation, publish it, and start it again by changing the row. If it failed for many rows, use a bulk edit on a helper field to start it for all of them.
+A failed run is not repeated. Only a single step can be tried again within the run, see [If this step fails](actions.md#if-this-step-fails). In the history each try is a line of its own, and a try that was followed by another one says **retried**. Steps that were done stay done. Repair the automation, publish it, and start it again by changing the row. If it failed for many rows, use a bulk edit on a helper field to start it for all of them.
 
 After many failures in a row an automation can be switched off. It then shows Disabled.

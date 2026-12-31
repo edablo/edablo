@@ -18,7 +18,7 @@
 import { useState, useEffect } from 'react';
 import {
   X, History, Loader2, AlertCircle, ChevronRight, CircleCheck, CircleX,
-  CircleDot, Ban, Clock, FlaskConical,
+  CircleDot, Ban, Clock, FlaskConical, RotateCcw,
 } from 'lucide-react';
 import { ACCENT } from '../../constants';
 import { apiGet } from '../../api/client';
@@ -32,6 +32,7 @@ function StatusIcon({ status, size = 13 }) {
   const s = String(status || '').toLowerCase();
   const color = statusColor(status);
   if (s.includes('error') || s.includes('fail')) return <CircleX size={size} style={{ color }} />;
+  if (s.includes('retr')) return <RotateCcw size={size} style={{ color }} />;   // T2733
   if (s.includes('disab')) return <Ban size={size} style={{ color }} />;
   if (s.includes('start')) return <CircleDot size={size} style={{ color }} />;
   return <CircleCheck size={size} style={{ color }} />;

@@ -32,6 +32,7 @@ from __future__ import annotations
 import json
 import re
 
+from .automation_retry import shown
 from .copy_secrets import SECRET_NAME, clean_address, clean_formula, clean_text, fixed_texts, looks_like_key
 
 FORMAT = 1
@@ -171,6 +172,11 @@ def clean_version(nodes, graph):
             service.pop("url", None)
             service.pop("headers", None)
             gone = [MAIL_KEY] + [g for g in gone if not g.startswith(("header", "address"))]
+        retry = shown(node)
+        if retry and retry["times"]:   # T2733
+            if retry["answers"] == "custom":
+                gone = gone + ["retry"]
+            step["retry"] = {"times": retry["times"], "answers": "none" if retry["answers"] == "custom" else retry["answers"]}
         steps.append(step)
         left += [{"step": n, "kind": str(node.get("type"))[:60], "setting": g} for g in gone]
     return {"graph": graph if isinstance(graph, dict) else {}, "steps": steps}, left
@@ -178,7 +184,7 @@ def clean_version(nodes, graph):
 
 def _shape(version):
     """A version without its numbers of steps, to tell whether two are the same."""
-    text = json.dumps([[s["type"], s["label"], s["service"]] for s in version["steps"]], sort_keys=True)
+    text = json.dumps([[s["type"], s["label"], s["service"], s.get("retry")] for s in version["steps"]], sort_keys=True)
     for n, s in enumerate(version["steps"], 1):
         text = re.sub(r"(previous_node|current_iteration)\.%d\b" % s["id"], r"\1.#%d" % n, text)
     return re.sub(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}", "#", text)

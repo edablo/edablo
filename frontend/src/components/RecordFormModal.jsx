@@ -53,7 +53,7 @@ import useFormDraftKeep from '../hooks/useFormDraftKeep';   // T2056: unsaved in
 
 // T286: field types omitted from the synthesized default form (computed /
 // identity / not settable on create; Attachment is skipped by create anyway).
-const SYNTH_SKIP_UIDT = new Set(['Rollup', 'Lookup', 'Formula', 'AutoNumber', 'CreatedTime', 'LastModifiedTime', 'Count', 'UUID', 'Attachment']);
+const SYNTH_SKIP_UIDT = new Set(['Rollup', 'Lookup', 'Formula', 'AutoNumber', 'CreatedTime', 'LastModifiedTime', 'Count', 'UUID', 'Attachment', 'Button']);
 
 // T1306: `inline` renders the same form WITHOUT the overlay, filling its host
 // (the Wizard page widget); `wizard` shows one section per step with a step

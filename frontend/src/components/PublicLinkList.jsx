@@ -3,8 +3,8 @@
 // them (table/PublicLinkModal, StandingFormLinkModal). One list since T2638: it was
 // written twice, and the ceiling per day would have been a third thing to keep equal.
 import { useState } from 'react';
-import { Copy, Check, Ban } from 'lucide-react';
-import { revokePublicLink, setLinkMaxPerDay } from '../api/publicLinks';
+import { Copy, Check, Ban, Lock } from 'lucide-react';
+import { revokePublicLink, setLinkMaxPerDay, setLinkPassword } from '../api/publicLinks';
 import { DENSITY } from './fieldDensity';
 
 const _d = DENSITY.form;
@@ -51,6 +51,51 @@ function PerDay({ link, onChanged, onError }) {
   );
 }
 
+// T2733: a password on the link, for a link being made. Shown as typed: whoever makes the
+// link has to pass it on.
+export function PasswordInput({ value, onChange }) {
+  return (
+    <label className="text-xs text-fg-2" title="Visitors type it before they see the form. Send it to them separately from the link.">
+      Password
+      <input type="text" autoComplete="off" placeholder="none" maxLength={72} value={value}
+             onChange={e => onChange(e.target.value)} className={`${box} ml-2 w-36`} />
+    </label>
+  );
+}
+
+// ... and for one that exists. The panel knows only that there is one.
+function LinkPassword({ link, onChanged, onError }) {
+  const [open, setOpen] = useState(false);
+  const [v, setV] = useState('');
+  const save = async (password) => {
+    onError('');
+    try { await setLinkPassword(link.id, password); setOpen(false); setV(''); onChanged(); }
+    catch (err) { onError(err?.message || 'Could not change the link.'); }
+  };
+  const btn = 'inline-flex items-center gap-1 text-xs text-fg-2 hover:text-fg border border-line rounded-lg px-2 py-1 disabled:opacity-60';
+  if (!open) {
+    return (
+      <button type="button" className={btn} onClick={() => setOpen(true)}
+              title={link.hasPassword ? 'Change or remove the password' : 'Protect this link with a password'}>
+        <Lock size={12} /> {link.hasPassword ? 'Change password' : 'Set password'}
+      </button>
+    );
+  }
+  return (
+    <span className="flex flex-wrap items-center gap-1.5 basis-full">
+      <input type="text" autoFocus autoComplete="off" maxLength={72} placeholder="New password" aria-label="New password"
+             value={v} onChange={e => setV(e.target.value)} className={`${box} w-40`}
+             onKeyDown={e => {
+               if (e.key === 'Enter' && v.trim()) { e.preventDefault(); save(v); }
+               if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); e.nativeEvent.stopImmediatePropagation(); setOpen(false); setV(''); }
+             }} />
+      <button type="button" className={btn} disabled={!v.trim()} onClick={() => save(v)}>Save</button>
+      {link.hasPassword && <button type="button" className={btn} onClick={() => save('')}>Remove password</button>}
+      <button type="button" className={btn} onClick={() => { setOpen(false); setV(''); }}>Cancel</button>
+    </span>
+  );
+}
+
 export default function PublicLinkList({ title, links, nameOf, onChanged }) {
   const [error, setError] = useState('');
   const revoke = async (id) => {
@@ -69,12 +114,13 @@ export default function PublicLinkList({ title, links, nameOf, onChanged }) {
             <div className="min-w-0 flex-1 basis-40">
               <div className="text-xs text-fg truncate">{nameOf(l)}</div>
               <div className="text-2xs text-fg-faint">
-                {l.state}{l.singleUse ? ' · single use' : ''}{l.requireLogin ? ' · sign-in' : ''}{l.allowUpsert ? ' · matches' : ''}
+                {l.state}{l.singleUse ? ' · single use' : ''}{l.requireLogin ? ' · sign-in' : ''}{l.hasPassword ? ' · password' : ''}{l.allowUpsert ? ' · matches' : ''}
                 {l.maxUses != null ? ` · ${l.useCount}/${l.maxUses} used` : ` · used ${l.useCount}×`}
                 {' · exp '}{l.expiresAt ? new Date(l.expiresAt).toLocaleString() : ''}
               </div>
             </div>
             {l.state === 'active' && !l.singleUse && <PerDay link={l} onChanged={onChanged} onError={setError} />}
+            {l.state === 'active' && <LinkPassword link={l} onChanged={onChanged} onError={setError} />}
             {l.state === 'active' && l.url && <CopyBtn text={l.url} />}
             {l.state === 'active' && (
               <button type="button" title="Revoke" onClick={() => revoke(l.id)}

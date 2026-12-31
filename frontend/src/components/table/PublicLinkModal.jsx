@@ -13,7 +13,7 @@ import useEscapeKey from '../../hooks/useEscapeKey';
 import { createPublicLink, listPublicLinks, listPublicLinkFields } from '../../api/publicLinks';
 import { getRecordForms, getPublishedRecordForms } from '../../api/builder';
 import { DENSITY } from '../fieldDensity';
-import PublicLinkList, { CopyBtn, PerDayInput } from '../PublicLinkList';   // T2638: one list for both windows
+import PublicLinkList, { CopyBtn, PasswordInput, PerDayInput } from '../PublicLinkList';   // T2638: one list for both windows
 import { Select } from '../FieldPrimitives';   // T1170: searchable past SEARCH_MIN
 
 // Which fields can be editable / context / prefill comes from the SERVER
@@ -75,6 +75,7 @@ export default function PublicLinkModal({ tableId, rowId, row = null, defaultFor
   const [pfValue, setPfValue]   = useState('');
   const [maxUses, setMaxUses]   = useState('');    // '' = unlimited (create tab)
   const [perDay, setPerDay]     = useState('');    // '' = the default (T2638)
+  const [password, setPassword] = useState('');   // '' = none (T2733)
   const [ttl, setTtl]         = useState(24);
   const [singleUse, setSingleUse] = useState(true);
   const [requireLogin, setRequireLogin] = useState(false);   // T851: both modes
@@ -128,7 +129,7 @@ export default function PublicLinkModal({ tableId, rowId, row = null, defaultFor
     setEditable(new Set()); setContext(new Set());
     setPrefill([]); setPfField(''); setPfValue('');
     setMaxUses(''); setPerDay(''); setLabel(''); setCreated(null); setError('');
-    setRequireLogin(false);
+    setRequireLogin(false); setPassword('');
     setFormId(defaultFormId && forms.some(f => String(f.formId) === String(defaultFormId))
       && isPublished(defaultFormId) ? String(defaultFormId) : '');
   };
@@ -180,7 +181,7 @@ export default function PublicLinkModal({ tableId, rowId, row = null, defaultFor
         mode: isCreate ? 'create' : 'update',
         tableId,
         ttlHours: ttl, label: label.trim() || undefined,
-        requireLogin, maxPerDay: perDay,
+        requireLogin, maxPerDay: perDay, password: password.trim(),
       };
       if (useForm) {
         payload.formId = formId;   // T846: the designed form owns the field set
@@ -354,6 +355,7 @@ export default function PublicLinkModal({ tableId, rowId, row = null, defaultFor
                   </label>
                 )}
                 {(isCreate || !singleUse) && <PerDayInput value={perDay} onChange={setPerDay} />}
+                <PasswordInput value={password} onChange={setPassword} />
                 <label className="inline-flex items-center gap-1.5 text-xs text-fg-2 cursor-pointer">
                   <input type="checkbox" checked={requireLogin} onChange={e => setRequireLogin(e.target.checked)}
                          className="w-3.5 h-3.5 accent-accent" />

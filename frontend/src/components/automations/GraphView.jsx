@@ -246,7 +246,8 @@ function NodePanel({ node, meta, editor, run, tables, fieldsByTable, tableName, 
           <div className="space-y-2">
             <StepCardBody node={node} draft={draft} set={d => setDraft(node.id, d)} tables={tables} aiModels={editor.aiModels}
               fieldsByTable={fieldsByTable} vars={formulaVars} workflowId={editor.workflowId}
-              listSources={editor.listSourcesFor(node.id)} fileSources={editor.fileSourcesFor(node.id)} />
+              listSources={editor.listSourcesFor(node.id)} fileSources={editor.fileSourcesFor(node.id)}
+              busy={busy} onRetry={editor.saveRetry} />
             {kind === 'iter' && (
               <p className="text-2xs text-fg-faint">{iterKids.length} step{iterKids.length === 1 ? '' : 's'} inside the loop — on the canvas.</p>
             )}

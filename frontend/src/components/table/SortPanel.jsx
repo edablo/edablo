@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // components/table/SortPanel.jsx
 // Sort configuration popover for the Table widget. Extracted from TableGrid.jsx (Step 10).
+import { holdsData } from '../../utils/readOnlyFields';
 import { useState } from 'react';
 import SmartPortal from '../SmartPortal';
 import SortableRow from './SortableRow';
@@ -21,7 +22,8 @@ export default function SortPanel({ sorting, visibleCols, fieldTypes, handleSort
   // T195: when the view has a manual order bound, expose it as a first-class
   // sort option; picking it makes the grid follow the manual order and shows
   // the row drag handle.
-  const sortableCols = manualOrderAvailable ? [{ id: '__manual__', label: 'Manual order' }, ...visibleCols] : visibleCols; // list every visible column (sort is client-side; read-only/date/computed fields sort fine)
+  const dataCols = visibleCols.filter(holdsData);   // T2733
+  const sortableCols = manualOrderAvailable ? [{ id: '__manual__', label: 'Manual order' }, ...dataCols] : dataCols; // list every visible column that holds data (sort is client-side; read-only/date/computed fields sort fine)
   const getDir = s => {
     if (s.id === '__manual__') return 'drag order';
     // fieldTypes is TableGrid's runtime vocabulary (lowercase 'number',

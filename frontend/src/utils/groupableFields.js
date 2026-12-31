@@ -15,7 +15,8 @@
 // FormulaNumber / Count / AutoNumber / CreatedTime.
 //
 // So the rule is now: a field is ungroupable only when there is no value to group
-// BY. That is Password alone -- its content is never serialised to the client, so
+// BY: Password -- its content is never serialised to the client -- and Button
+// (T2733), a field without any value, so
 // every row would land in the same __empty__ bucket. Everything else is offered
 // and the user decides: grouping by ID or UUID yields one row per group, grouping
 // by an Attachment buckets rows by their joined file names. Useless-but-honest
@@ -28,7 +29,7 @@
 // type_incompatible tombstone the moment the config is re-validated.
 
 /** uidts with no groupable value at all. Keep this set as small as it is true. */
-export const UNGROUPABLE_UIDTS = new Set(['Password']);
+export const UNGROUPABLE_UIDTS = new Set(['Password', 'Button']);
 
 /**
  * @param {string} uidt field type as served by /api/baserow (NocoDB-compatible)

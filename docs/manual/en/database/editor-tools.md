@@ -107,7 +107,7 @@ Before you change or delete a field, look where it is used. Right-click the colu
 
 Each line has its type and place:
 
-- Field types appear with their names: **Single line text**, **Long text**, **URL**, **Email**, **Phone number**, **Number**, **Rating**, **Duration**, **Autonumber**, **Boolean**, **Date**, **Single select**, **Multiple select**, **File**, **Link to table**, **Formula**, **Lookup**, **Rollup**, **Count**, **UUID**, **Created on**, **Last modified**, **Created by**, **Last modified by**, **Collaborators** and **Password**.
+- Field types appear with their names: **Single line text**, **Long text**, **URL**, **Email**, **Phone number**, **Number**, **Rating**, **Duration**, **Autonumber**, **Boolean**, **Date**, **Single select**, **Multiple select**, **File**, **Link to table**, **Formula**, **Lookup**, **Rollup**, **Count**, **UUID**, **Created on**, **Last modified**, **Created by**, **Last modified by**, **Collaborators**, **Password** and **Button** (the [button field of Baserow](field-display.md#button-field-of-baserow)).
 - Places in the panel are **Page**, **Record layout**, **Record form**, **Miniature** (a small preview card of a record), **Raw view** (a saved view in this editor) and **Table setting** (for example a picker filter).
 - Places in automations are **Trigger**, **Condition**, **Action** and **Webhook**.
 

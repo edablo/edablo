@@ -22,7 +22,7 @@ import Attribution from './Attribution';
 import PublicFormBody from './PublicFormBody';
 import { apiFetch } from '../api/client';
 import { DENSITY } from './fieldDensity';
-import PublicLinkList, { CopyBtn, PerDayInput } from './PublicLinkList';   // T2638: one list for both windows
+import PublicLinkList, { CopyBtn, PasswordInput, PerDayInput } from './PublicLinkList';   // T2638: one list for both windows
 
 const TTL_PRESETS = [
   { h: 168,  label: '7 days' },
@@ -39,6 +39,7 @@ export default function StandingFormLinkModal({ tableId, formId, formName = '', 
   const [ttl, setTtl]         = useState(720);
   const [maxUses, setMaxUses] = useState('');     // '' = unlimited
   const [perDay, setPerDay]   = useState('');     // '' = the default (T2638)
+  const [password, setPassword] = useState('');   // '' = none (T2733)
   const [requireLogin, setRequireLogin] = useState(false);
   // T1165: upsert over a PUBLIC link is opt-in per link, never inherited from
   // the form's "Match on" -- sharing a URL must not silently turn a form that
@@ -65,7 +66,7 @@ export default function StandingFormLinkModal({ tableId, formId, formName = '', 
       const res = await createPublicLink({
         mode: 'create', tableId, formId,
         ttlHours: ttl, requireLogin, allowUpsert,
-        label: label.trim() || undefined, maxPerDay: perDay,
+        label: label.trim() || undefined, maxPerDay: perDay, password: password.trim(),
         ...(maxUses !== '' ? { maxUses: Number(maxUses) } : {}),
       });
       setCreated({ url: res.url, expiresAt: res.expiresAt });
@@ -192,6 +193,7 @@ export default function StandingFormLinkModal({ tableId, formId, formName = '', 
                          onChange={e => setMaxUses(e.target.value)} className={`${box} ml-2 w-20`} />
                 </label>
                 <PerDayInput value={perDay} onChange={setPerDay} />
+                <PasswordInput value={password} onChange={setPassword} />
                 <label className="inline-flex items-center gap-1.5 text-xs text-fg-2 cursor-pointer">
                   <input type="checkbox" checked={requireLogin} onChange={e => setRequireLogin(e.target.checked)}
                          className="w-3.5 h-3.5 accent-accent" />

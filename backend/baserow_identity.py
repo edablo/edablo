@@ -248,8 +248,9 @@ def _pub_base() -> str:
     return _br_internal_url().rstrip("/")
 
 
-def _pub(method, path, body=None, jwt=None, token=None):
-    """Raw HTTP to Baserow (internal URL, public Host). Returns (status, parsed|text)."""
+def _call(method, path, body=None, jwt=None, token=None, timeout=30):
+    """Raw HTTP to Baserow (internal URL, public Host). Returns (status, bytes); no answer
+    raises OSError."""
     from .baserow_net import br_host_headers
     h = br_host_headers(**{"Content-Type": "application/json"})
     if jwt:
@@ -259,11 +260,19 @@ def _pub(method, path, body=None, jwt=None, token=None):
     data = _json.dumps(body).encode("utf-8") if body is not None else None
     req = _ureq.Request(_pub_base() + path, data=data, headers=h, method=method)
     try:
-        with _ureq.urlopen(req, timeout=30) as r:
-            raw = r.read()
-            return r.status, (_json.loads(raw) if raw else {})
+        with _ureq.urlopen(req, timeout=timeout) as r:
+            return r.status, r.read()
     except _uerr.HTTPError as e:
-        return e.code, e.read()[:300].decode("utf-8", "replace")
+        return e.code, e.read()
+
+
+def _pub(method, path, body=None, jwt=None, token=None):
+    """The same with (status, parsed|text) and -1 when there was no answer."""
+    try:
+        code, raw = _call(method, path, body, jwt, token)
+        if code >= 300:
+            return code, raw[:300].decode("utf-8", "replace")
+        return code, (_json.loads(raw) if raw else {})
     except (OSError, ValueError) as e:  # T1300: URLError/socket/timeouts are OSError, a non-JSON body is ValueError
         # raw-error-ok: an internal result; no route sends it out (T2513)
         return -1, str(e)[:160]

@@ -66,7 +66,7 @@ These work so well in edablo because Baserow brings them:
 - the check for unique values in the database
 - live updates, when several people work in one table
 
-Baserow also has things of its own that edablo does not show, such as its application builder and the button field that came with version 2.4.
+Baserow also has things of its own that edablo does not show, such as its application builder. Its button field works in edablo, see [Button field of Baserow](field-display.md#button-field-of-baserow).
 
 ## Sources
 

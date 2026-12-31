@@ -777,16 +777,16 @@ export default function FieldWidget({ config = {}, record, schemaMap, editing = 
                 </>
               : <FieldValue field={displayField} value={displayVal} textCls={sizeCls} glyphPx={glyphPx} emptyDash={false} />}
           </div>
-        ) : field.uidt === 'FormulaButton' ? (
-          // A formula button has no editable "content" -- "editable" here means the
-          // button is CLICKABLE (parity with the table cell + FieldValue, T112).
-          // canEdit -> live/clickable button; not editable -> greyed, non-clickable.
+        ) : (field.uidt === 'FormulaButton' || field.uidt === 'Button') ? (
+          // Not editable = greyed, non-clickable (parity with the table cell + FieldValue, T112).
+          // A Baserow button (T2733) holds no value, so its "Editable" switch does not count.
           // NO white frame / fill box (the maintainer 2026-07-05): a button is its own
-          // affordance, so the wrapper stays transparent (unlike editable value
-          // fields). Bypasses the generic editable-box -> FieldEditor branch below
-          // (which would otherwise swap in a nonsensical text input for a formula).
+          // affordance, so the wrapper stays transparent. Bypasses the generic editable-box
+          // -> FieldEditor branch below (which would swap in a nonsensical text input).
           <div className="px-1 py-0.5 border border-transparent">
-            <FieldValue field={displayField} value={displayVal} textCls={sizeCls} glyphPx={glyphPx} valueAlign={valueAlign} emptyDash={false} buttonDisabled={!canEdit} rowRef={tableId != null ? { ...readCtx, tableId, rowId: rowId ?? record?.id } : null} />
+            <FieldValue field={displayField} value={displayVal} textCls={sizeCls} glyphPx={glyphPx} valueAlign={valueAlign} emptyDash={false}
+              buttonDisabled={field.uidt === 'Button' ? !(roleEditOk && (isDesigner || canSeeByPerms(config.editablePerms, user))) : !canEdit}
+              rowRef={tableId != null ? { ...readCtx, tableId, rowId: rowId ?? record?.id } : null} />
           </div>
         ) : field.uidt === 'Checkbox' ? (
           // Checkbox -- editable AND read-only both handled here so the two render

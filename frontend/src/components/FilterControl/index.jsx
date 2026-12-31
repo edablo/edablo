@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { DndContext, DragOverlay, pointerWithin, closestCenter } from '@dnd-kit/core';
 import useDndSensors from '../../hooks/useDndSensors';
 import { getBrFields } from '../../api/baserow';
+import { holdsData } from '../../utils/readOnlyFields';   // T2733
 import { Copy, Clipboard, Trash2, Sparkles, Loader2 } from 'lucide-react';
 import { apiPost } from '../../api/client';
 import { showToast } from '../../utils/toast';
@@ -19,7 +20,7 @@ function useFields(tableId) {
   useEffect(() => {
     if (!tableId) { setFields([]); return; }
     getBrFields(tableId)
-      .then(r => setFields(r ? r.fields || [] : []))
+      .then(r => setFields((r?.fields || []).filter(holdsData)))
       .catch(() => setFields([]));
   }, [tableId]);
   return fields;

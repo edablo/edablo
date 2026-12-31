@@ -32,7 +32,7 @@ const TARGET_UIDTS = new Set([
 // Context candidates for sourceKind='fields': anything with a readable column
 // value. m2m (link / multi-select) has no physical column -- the engine
 // resolves such placeholders to "" -- so keep them out of the picker.
-const CTX_EXCLUDE = new Set(['Attachment', 'LinkToAnotherRecord', 'MultiSelect', 'Password']);
+const CTX_EXCLUDE = new Set(['Attachment', 'LinkToAnotherRecord', 'MultiSelect', 'Password', 'Button']);
 
 export default function AiExtractTab({ c, ch, tableId }) {
   const [fields, setFields] = useState([]);

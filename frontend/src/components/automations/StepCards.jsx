@@ -28,7 +28,7 @@ const BODY_TYPES = [
 // We classify off the schema labels the panel emits (base_uidt keeps the family
 // even when uidt is narrowed to a result type, e.g. a numeric rollup).
 const RO_BASE = new Set(['Formula', 'Rollup', 'Lookup', 'Count']);
-const RO_UIDT = new Set(['AutoNumber', 'UUID', 'CreatedBy', 'LastModifiedBy', 'CreatedTime', 'LastModifiedTime']);
+const RO_UIDT = new Set(['AutoNumber', 'UUID', 'CreatedBy', 'LastModifiedBy', 'CreatedTime', 'LastModifiedTime', 'Button']);
 function isWritableField(f) {
   const b = String(f?.base_uidt || f?.uidt || '');
   if (RO_BASE.has(b) || b.startsWith('Formula')) return false;

@@ -124,7 +124,7 @@ class _Report:
         from .schema_lookup import field_catalog
         out = {}
         blocked = field_role_blocked_cols(tid, {role}, self.tenant)
-        hidden = [n for f, n, _m in field_catalog(cur, tid) if "field_%s" % f in blocked]
+        hidden = [n for f, n, _m in field_catalog(cur, tid, every=True) if "field_%s" % f in blocked]
         if hidden:
             out["hiddenFields"] = hidden
         rows = []

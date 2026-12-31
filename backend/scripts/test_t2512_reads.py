@@ -104,7 +104,7 @@ def tab_keys():
         setattr(RA, n, lambda *a, **k: None)
     RA._perm_is_widget_accessible = lambda *a, **k: True
     RA._pg = lambda: Conn([("SELECT", [(1,)])])
-    RA.field_catalog = lambda cur, tid: []
+    RA.field_catalog = lambda cur, tid, every=False: []
     RA._perm_field_blocked = RA._perm_hidden_cols = lambda *a, **k: set()
     RA.widget_config_filter_keys = lambda *a, **k: set()
     RA.scoped_where = lambda *a, **k: ("", [])
@@ -124,7 +124,7 @@ def changes():
     from backend import router_rawdata_usage as U
     now = dt.datetime(2026, 12, 22, tzinfo=dt.timezone.utc)
     U._require_schema_edit = U.require_table_in_tenant = lambda *a, **k: None
-    U.field_catalog = lambda cur, tid: [(1, "Name", "text"), (2, "Salary", "number")]
+    U.field_catalog = lambda cur, tid, every=False: [(1, "Name", "text"), (2, "Salary", "number")]
     U._values_entered = lambda *a, **k: 3
     U.pg_connect = lambda *a, **k: Conn([("now()", [(now,)]), ("FILTER", [(1, 1)]), ("COUNT", [(5,)])])
     blocked = {"field_2"}

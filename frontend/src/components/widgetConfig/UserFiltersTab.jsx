@@ -12,6 +12,7 @@ import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-
 import { ChevronRight, Eye, EyeOff, Filter, GripVertical, Plus, Trash2 } from 'lucide-react';
 import { RolePicker, SetupTile, InlineRename } from './PanelPrimitives';   // T1012/T1099: the canonical role picker
 import { getBrFields } from '../../api/baserow';
+import { holdsData } from '../../utils/readOnlyFields';   // T2733
 import { getFieldMeta } from '../../api/builder';
 import { applyFieldMeta, fieldLabel } from '../../utils/fieldMeta';   // T1347
 import { isResetPersistence, defaultPersistenceFor, PERSIST_REMEMBER, PERSIST_RESET } from '../../hooks/useActiveUserTab';
@@ -346,7 +347,7 @@ function UserFiltersTab({ c, ch, tableId, viewType = null, widgetId = null, fiel
     if (!cfgTableId) return;
     // T1347: merge field_meta so the picker shows the same label as the grid.
     Promise.all([getBrFields(cfgTableId), getFieldMeta(cfgTableId).catch(() => null)])
-      .then(([res, fm]) => { const meta = fm?.fields ?? {}; setBrFields((res?.fields ?? []).map(f => applyFieldMeta(f, meta[f.id] ?? {}))); })
+      .then(([res, fm]) => { const meta = fm?.fields ?? {}; setBrFields((res?.fields ?? []).filter(holdsData).map(f => applyFieldMeta(f, meta[f.id] ?? {}))); })
       .catch(() => {});
   }, [cfgTableId]);
 

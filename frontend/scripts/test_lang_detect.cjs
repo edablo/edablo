@@ -106,8 +106,9 @@ for (const l of SUPPORTED_LANGS) {
 for (const l of SUPPORTED_LANGS.filter(x => x.code !== 'en')) {
   const d = read(l.code);
   const same = enKeys.filter(k => d.publicForm[k] === en.publicForm[k]);
-  // "No" is legitimately identical in several of these languages.
-  const unexpected = same.filter(k => k !== 'no');
+  // "No" is legitimately identical in several of these languages, and "Password" is
+  // the Italian word (T2733).
+  const unexpected = same.filter(k => k !== 'no' && !(l.code === 'it' && k === 'passwordLabel'));
   eq(l.code + ': publicForm not copied from EN', unexpected, []);
 }
 

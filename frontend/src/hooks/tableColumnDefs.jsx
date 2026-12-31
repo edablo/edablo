@@ -25,6 +25,7 @@ import CodeCell from '../components/table/CodeCell';   // T1530
 import { renderCheckboxIcon, resolveRatingStyle, CB_FILLED_IDS } from '../components/table/checkboxStyles';
 import { resolveSelectChip } from '../utils/selectStyle';
 import ProgressBar from '../components/ProgressBar';
+import NativeButton from '../components/NativeButton';   // T2733
 import { canEditByRoles } from '../utils/roles';
 import { sortingFnForUidt } from '../utils/sortingFns';
 import { showToast } from '../utils/toast';
@@ -55,6 +56,10 @@ export function buildDynColumnDef(id, ctx) {
   const codeKind = codeKindOf(meta);
   if (codeKind) {
     cellFn = info => <CodeCell text={info.getValue()} kind={codeKind} />;
+  } else if (uidt === 'Button') {   // T2733: no value and no lock switch -- the field's "Who can edit" decides
+    const _off = !canEditByRoles(schema.editRoles, _authUser);
+    cellFn = info => <NativeButton field={{ ...schema, id }} disabled={_off}
+      rowRef={{ tableId: _tableId, rowId: info.row?.original?.id, pageId: _pageId, widgetId: _widgetId }} />;
   } else if (uidt === 'Password') {
     cellFn = info => info.getValue() ? '••••••••' : '';
   } else if (uidt === 'CreatedTime' || uidt === 'LastModifiedTime' || uidt === 'DateTime') {

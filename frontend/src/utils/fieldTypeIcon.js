@@ -15,7 +15,7 @@ import {
   Search, Clock, CheckSquare, Users, List, Lock,
   ChevronsUpDown, ListChecks, CalendarClock, TextQuote, Mail,
   Phone, SquareFunction, Sigma, Fingerprint, UserPlus, SquareCheck,
-  User, Calculator, ListOrdered,
+  User, Calculator, ListOrdered, MousePointerClick,
 } from 'lucide-react';
 
 // Map: lucide component name string → actual component (for FieldTypeIcon).
@@ -24,7 +24,7 @@ const ICON_COMPONENTS = {
   Search, Clock, CheckSquare, Users, List, Lock,
   ChevronsUpDown, ListChecks, CalendarClock, TextQuote, Mail,
   Phone, SquareFunction, Sigma, Fingerprint, UserPlus, SquareCheck,
-  User, Calculator, ListOrdered,
+  User, Calculator, ListOrdered, MousePointerClick,
 };
 
 // Map: Baserow uidt → lucide icon name string.
@@ -58,6 +58,8 @@ const TYPE_TO_NAME = {
   LastModifiedBy: 'User', MultipleCollaborators: 'Users',
   // Time
   Duration: 'Clock',
+  // Native button (T2733)
+  Button: 'MousePointerClick',
   // Security
   Password: 'Lock',
 };
@@ -99,7 +101,7 @@ const TYPE_TO_COLOR = {
   // Formula / computed — indigo → purple
   Formula: 'rgba(79,70,229,0.32)', FormulaNumber: 'rgba(79,70,229,0.32)',
   FormulaDate: 'rgba(79,70,229,0.32)', FormulaBoolean: 'rgba(79,70,229,0.32)',
-  FormulaButton: 'rgba(79,70,229,0.32)',
+  FormulaButton: 'rgba(79,70,229,0.32)', Button: 'rgba(79,70,229,0.32)',
   Rollup: 'rgba(109,40,217,0.36)', Lookup: 'rgba(147,51,234,0.32)',
   Count: 'rgba(99,102,241,0.32)',
   // Users — rose / pink
@@ -165,7 +167,7 @@ const BR_REST_TO_UIDT = {
   count: 'Count', rollup: 'Rollup', lookup: 'Lookup',
   file: 'Attachment', multiple_collaborators: 'MultipleCollaborators',
   created_by: 'CreatedBy', last_modified_by: 'LastModifiedBy',
-  uuid: 'UUID', formula: 'Formula',
+  uuid: 'UUID', formula: 'Formula', button: 'Button',
 };
 
 /**
@@ -190,6 +192,7 @@ export function brFieldTypeIcon(brType) {
 // icon the grid headers use. Formula result-type override (number/date/boolean)
 // is intentionally ignored — a formula field always shows the fx icon.
 const MODEL_TO_UIDT = {
+  buttonfield: 'Button',
   textfield: 'SingleLineText', longtextfield: 'LongText', numberfield: 'Decimal',
   booleanfield: 'Checkbox', datefield: 'Date', singleselectfield: 'SingleSelect',
   multipleselectfield: 'MultiSelect', linkrowfield: 'LinkToAnotherRecord',
@@ -219,6 +222,7 @@ export function modelTypeToUidt(model) {
 // every link_row / rating / duration / long_text row (T722). ONE bridge here,
 // so no caller has to hand-roll the translation again.
 const MODEL_TO_BR_TYPE = {
+  buttonfield: 'button',
   textfield: 'text', longtextfield: 'long_text', numberfield: 'number',
   booleanfield: 'boolean', datefield: 'date', singleselectfield: 'single_select',
   multipleselectfield: 'multiple_select', linkrowfield: 'link_row',

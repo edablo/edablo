@@ -98,6 +98,8 @@ EXEMPT = {
     ('backend/router_actions.py', 'POST /api/actions/run'):
         _VIA_READ + '; what the server writes itself for a button (T2700) asks reach and row rule for every record '
         'first, in button_press.seen; delete and the older set-values are run by the client over the row routes',
+    ('backend/native_button.py', 'POST /api/actions/press-field'):
+        _VIA_READ + ', then edit of the table and of the field for the role (_may_press); the actions run in Baserow (T2733)',
     ('backend/router_trash_api.py', 'POST /api/trash/restore'):
         'owner or designer, or the person whose OWN delete is undone within 24 h; the table reach, the delete '
         'right and the row rule are asked of the trashed row BEFORE the restore (deleted_rows.judge, T2412, T2462, T2629)',

@@ -2,6 +2,7 @@
 // components/FieldDisplay.jsx
 import { splitBySize, sizeNote } from '../utils/fileSizeLimits.js';   // T2705
 import { useState, useRef, useEffect } from 'react';
+import NativeButton from './NativeButton';   // T2733
 import { hasNoInlineEditor } from '../utils/readOnlyFields';   // T1364
 import { fieldLabel } from '../utils/fieldMeta';   // T1347
 import { ACCENT } from '../constants';
@@ -257,15 +258,16 @@ const SCALAR_LOOKUP_UIDTS = new Set([
 // while the same records outside card mode read "#14 #15 #16").
 //
 // It MIRRORS FieldValue's early return rather than being called by it, and that
-// is deliberate. Two branches run BEFORE that return -- a Location renders its own
+// is deliberate. Three branches run BEFORE that return -- a Location renders its own
 // chip with its own empty state, and a selectStyle field may resolve a configured
 // fallback chip precisely FOR the empty value (the comment there says so). Making
 // FieldValue defer to this helper would change what those two render; making the
 // helper ignore them would hand callers a wrong answer. So it answers for the
-// cases it can and says "not blank" for the two that own their empty state.
-// test_card_fallback.cjs pins the pair: a third early branch added above that
+// cases it can and says "not blank" for the three that own their empty state.
+// test_card_fallback.cjs pins the pair: a fourth early branch added above that
 // return must be reflected here, or the gate goes red.
 export function fieldRendersBlank(field, value) {
+  if (field?.uidt === 'Button') return false;               // T2733: a button has no value, and is drawn
   if (field?.location) return false;                        // LocationChip owns its empty state
   if (field?.selectStyle?.options?.length) return false;    // a fallback chip may exist for ''
   return value === null || value === undefined || value === '';
@@ -324,6 +326,7 @@ export function FieldValue({ field, value, checkboxStyle, ratingStyle, textCls =
     const _chip = resolveSelectChip(field.selectStyle, value);
     if (_chip) return <Badge label={_chip.label} color={_chip.color} textCls={textCls} />;
   }
+  if (field?.uidt === 'Button') return <NativeButton field={field} rowRef={rowRef} disabled={buttonDisabled} textCls={textCls} />;   // T2733: it has no value
   if (value === null || value === undefined || value === '') return emptyDash ? <span className={`text-fg-faint ${textCls}`}>—</span> : <span className={textCls} aria-hidden="true">{'\u00A0'}</span>;
   const { uidt, options = [] } = field;
   const optMap = Object.fromEntries(options.map(o => [o.title, o.color]));

@@ -61,6 +61,7 @@ const MODEL = {
   lastmodifiedbyfield:       { label: 'Last modified by', uidt: 'LastModifiedBy' },
   multiplecollaboratorsfield:{ label: 'Collaborators',    uidt: 'MultipleCollaborators' },
   passwordfield:             { label: 'Password',         uidt: 'Password' },
+  buttonfield:               { label: 'Button',           uidt: 'Button' },
 };
 export const modelLabel = (m) => MODEL[m]?.label || (m || 'Field');
 export const modelUidt  = (m) => MODEL[m]?.uidt || 'Text';

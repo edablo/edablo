@@ -158,7 +158,7 @@ def _live_fields(cur, tid):
     user built correctly came back as a type_incompatible tombstone. Both sides
     read the same two columns now; the operator UNION for lookups lives in
     _check_condition, because the has_* family stays valid for the same field."""
-    rows = field_catalog(cur, tid)   # T1347
+    rows = field_catalog(cur, tid, every=True)   # T1347; T2733: a button on a page is not a missing field
 
     formula_kind = {}
     formula_fids = [fid for fid, _name, model in rows
@@ -420,6 +420,7 @@ def validate_trees(cur, tid, trees):
 # backend/scripts/check_groupable_sync.py fails if this drifts from the JS set.
 _UNGROUPABLE_MODELS = {
     "passwordfield",
+    "buttonfield",
 }
 
 # Aggregation type-compatibility (T68 S3b). A numeric summary (sum / avg / min /

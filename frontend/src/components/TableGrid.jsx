@@ -495,7 +495,7 @@ export default function TableGrid({
     const _sm = schemaMapRef.current[id];
     if (_sm && ['FormulaNumber','Decimal','Number','Currency','Percent','Count','Rollup'].includes(_sm.uidt)) return 'right';
     if (_sm && ['Date','DateTime','CreatedTime','LastModifiedTime','FormulaDate'].includes(_sm.uidt)) return 'right';
-    if (_sm && (_sm.uidt === 'FormulaBoolean' || _sm.uidt === 'FormulaButton')) return 'center';
+    if (_sm && (_sm.uidt === 'FormulaBoolean' || _sm.uidt === 'FormulaButton' || _sm.uidt === 'Button')) return 'center';
     return 'left';
   };
   const getOptions = (colId, sc) => {

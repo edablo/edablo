@@ -13,8 +13,12 @@ import { Check, AlertTriangle, Clock, LogIn } from "lucide-react";
 import Attribution from "../components/Attribution";
 import BrandLogo from "../components/BrandLogo";
 import PublicFormBody from "../components/PublicFormBody";
+import PublicLinkPassword from "../components/PublicLinkPassword";   // T2733
 import { getPublicForm, getFormChallenge, submitPublicForm, uploadPublicFormFile } from "../api/publicLinks";
 import { createProofs } from "../utils/formProof";
+
+const phaseOf = (err) => (err?.passwordRequired ? "password"
+  : err?.loginRequired || err?.status === 401 ? "login" : "invalid");
 
 export default function PublicFormPage() {
   // T1596: this shell is the ONE panel surface a stranger reads, and until now
@@ -25,10 +29,11 @@ export default function PublicFormPage() {
   // values stay untouched: they are user CONTENT, not chrome (the E18 split).
   const { t } = useTranslation('common');
   const { token } = useParams();
-  const [phase, setPhase]   = useState("loading");   // loading | ready | login | invalid | full | done
+  const [phase, setPhase]   = useState("loading");   // loading | ready | login | password | invalid | full | done
   const [form, setForm]     = useState(null);
   const [canRepeat, setCanRepeat] = useState(false);  // T832: multi-use create link
   const [formKey, setFormKey] = useState(0);          // remount = pristine form
+  const [opened, setOpened] = useState(0);            // T2733: +1 when the password was right
   const withProof = useRef(null);                     // T2638: see utils/formProof
 
   useEffect(() => {
@@ -40,9 +45,9 @@ export default function PublicFormPage() {
         setForm(d);
         setPhase(d.full ? "full" : "ready");
       })
-      .catch((err) => { if (alive) setPhase(err?.loginRequired || err?.status === 401 ? "login" : "invalid"); });
+      .catch((err) => { if (alive) setPhase(phaseOf(err)); });
     return () => { alive = false; };
-  }, [token]);
+  }, [token, opened]);
 
   const shell = (children) => (
     <div className="min-h-screen bg-canvas flex flex-col items-center sm:justify-center px-4 py-8">
@@ -57,6 +62,10 @@ export default function PublicFormPage() {
 
   if (phase === "loading") {
     return shell(<div className="text-sm text-fg-2 text-center py-6">{t('publicForm.loading')}</div>);
+  }
+  if (phase === "password") {
+    return shell(<PublicLinkPassword token={token} onOpen={() => { setPhase("loading"); setOpened(n => n + 1); }}
+      onError={(err) => setPhase(phaseOf(err))} />);
   }
   if (phase === "login") {
     // T851: require-login link, no session -- send them through the panel login
@@ -115,6 +124,6 @@ export default function PublicFormPage() {
       onSubmit={(vals, info) => withProof.current(p => submitPublicForm(token, vals, info, p), true)}
       onUpload={(file, field) => withProof.current(p => uploadPublicFormFile(token, file, field, p), false)}
       onSubmitted={(res) => { setCanRepeat(!!res?.canRepeat); setPhase("done"); }}
-      onFatal={(err) => setPhase(err?.loginRequired || err?.status === 401 ? "login" : "invalid")} />
+      onFatal={(err) => setPhase(phaseOf(err))} />
   );
 }

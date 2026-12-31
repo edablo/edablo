@@ -44,7 +44,7 @@ class _Conn:
 
 pg.pg_connect = lambda *a, **k: _Conn()
 ar._tenant_table_names = lambda t: {7: "Tools", 8: "Repairs", 9: "Salaries", 10: "Loose"}
-schema_lookup.field_catalog = lambda cur, t: [(71, "Name", "textfield"), (72, "Price", "numberfield")]
+schema_lookup.field_catalog = lambda cur, t, every=False: [(71, "Name", "textfield"), (72, "Price", "numberfield")]
 pf._table_fields_and_links = lambda t: []
 pf._dependency_graph = lambda: ({}, {}, {})
 META = {}

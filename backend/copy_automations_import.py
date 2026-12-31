@@ -44,7 +44,7 @@ _STEP = re.compile(r"\b(previous_node|current_iteration)\.(\d+)\b")
 _OPTION = re.compile(r"(\s*(?:'\s*)?)(\d{1,18}(?:\s*,\s*\d{1,18})*)(\s*(?:'\s*)?)")
 _BY_FIELD = {"field_mappings": "field_id", "filters": "field", "sortings": "field"}
 _SETTING = (("header ", "header"), ("query ", "query"), ("form field ", "form"), ("address", "address"),
-            ("body", "body"), ("trigger address", "trigger_address"))
+            ("body", "body"), ("retry", "retry"), ("trigger address", "trigger_address"))
 
 
 def _name(text):
@@ -151,6 +151,11 @@ class _Steps:
                     self.edges = {k: v for k, v in self.edges.items() if k[0] != i}
             else:
                 self.edges = {k: v for k, v in self.edges.items() if k[0] != i}
+        if step.get("retry"):           # T2733
+            try:
+                ops.save_retry(self.wf, self.new[i], step["retry"])
+            except ops.Refused:         # Baserow 2, or a setting that is none
+                self.need(n, "retry")
         return self.new[i]
 
     # new numbers ------------------------------------------------------------

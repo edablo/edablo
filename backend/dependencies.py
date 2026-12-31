@@ -1110,7 +1110,7 @@ def table_dependencies(table_id: int, tenant_id):
     try:
         cur = conn.cursor()
         # all live fields of the table, display order
-        field_rows = field_catalog_with_primary(cur, table_id)   # T1347
+        field_rows = field_catalog_with_primary(cur, table_id, every=True)   # T1347
 
         # used_by counts for ALL fields at once, split same/cross table;
         # self-edges excluded (mirrors data_dependencies).

@@ -39,6 +39,10 @@ export const NO_INLINE_EDIT_UIDTS = new Set([
   ...COMPUTED_UIDTS, 'LinkToAnotherRecord', 'Links',
 ]);
 
+// T2733: a native Button has no value at all, so a filter or a sort on it is meaningless
+// and the server has no column to run it on. Pickers of fields leave it out.
+export const holdsData = (f) => f?.uidt !== 'Button';
+
 // The server never writes this column: no editable affordance may be offered,
 // and no "editable" flag may be pasted onto it.
 export const isComputedUidt = (uidt) => COMPUTED_UIDTS.has(uidt);
