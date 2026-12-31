@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# backend/file_size_limits.py -- T2705: the size limits of a file field
-# (field_meta maxFileMb / maxTotalMb, in MB; absent = no limit of its own).
+# backend/file_size_limits.py -- T2705, T2713: the limits of a file field
+# (field_meta maxFiles, and maxFileMb / maxTotalMb in MB; absent = no limit of its own).
 #
 # Judged when a write ADDS a file to a cell: a record already over a limit can
 # be opened and have files removed. The size is the stored file's own
@@ -15,9 +15,9 @@ _STORED = re.compile(r"^([A-Za-z0-9]+)_([0-9a-f]{64})\.")
 
 
 def limits_of(meta):
-    """{maxFileMb?, maxTotalMb?} of one field_meta entry; positive whole numbers only."""
+    """{maxFiles?, maxFileMb?, maxTotalMb?} of one field_meta entry; positive whole numbers only."""
     out = {}
-    for key in ("maxFileMb", "maxTotalMb"):
+    for key in ("maxFiles", "maxFileMb", "maxTotalMb"):
         v = (meta or {}).get(key)
         if isinstance(v, int) and not isinstance(v, bool) and v >= 1:
             out[key] = v
@@ -50,6 +50,9 @@ def judge(limits, value, added, sizes):
     ([{name, visible_name?}]) breaks a limit, else None."""
     if not limits or not added:
         return None
+    most = limits.get("maxFiles")
+    if most and len(value) > most:
+        return {"code": "too_many_files", "params": {"total": len(value), "limit": most}}
     one = limits.get("maxFileMb")
     for item in value:
         name = item["name"]

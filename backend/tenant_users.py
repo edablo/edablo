@@ -551,6 +551,10 @@ def list_tenant_users(tenant_id: str) -> list[dict]:
     ip_c     = fmap.get("last_ip")    or "NULL"
     des_c    = fmap.get("designer")   or "false"   # T63 capability columns (may be absent on legacy tables)
     dev_c    = fmap.get("developer")  or "false"
+    # T2713: invited and never signed in. A password reset sets must_reset too, but on an
+    # account that has signed in. Without both columns nobody can be told apart: false.
+    new_c = (f"({fmap['must_reset']} IS TRUE AND {fmap['last_login']} IS NULL)"
+             if fmap.get("must_reset") and fmap.get("last_login") else "false")
     where = "NOT trashed"
     args: list = []
     if "tenant" in fmap:                       # shared 850 -> scope to this tenant
@@ -560,10 +564,10 @@ def list_tenant_users(tenant_id: str) -> list[dict]:
     try:
         with _pg_cursor() as cur:
             cur.execute(
-                f"SELECT id, {e}, {name_c}, {role_c}, {active_c}, {av_c}, {ll_c}, {ip_c}, {des_c}, {dev_c} "
+                f"SELECT id, {e}, {name_c}, {role_c}, {active_c}, {av_c}, {ll_c}, {ip_c}, {des_c}, {dev_c}, {new_c} "
                 f"FROM database_table_{tid} WHERE {where} "
                 f"ORDER BY lower({e}) ASC", args)
-            for rid, em, name, role, active, av, last_login, last_ip, designer, developer in cur.fetchall():
+            for rid, em, name, role, active, av, last_login, last_ip, designer, developer, invited in cur.fetchall():
                 _roles = _parse_roles(role)
                 out.append({
                     "row_id":    int(rid),
@@ -577,6 +581,7 @@ def list_tenant_users(tenant_id: str) -> list[dict]:
                     "lastIp":    last_ip or None,
                     "designer":  bool(designer),          # T63 capability flags
                     "developer": bool(developer),
+                    "neverSignedIn": bool(invited),       # T2713
                 })
     except Exception:
         return []
@@ -586,7 +591,7 @@ def list_tenant_users(tenant_id: str) -> list[dict]:
 def get_user_record(email: str, tenant_id: str) -> dict | None:
     """Single user by email WITHIN a tenant (case-insensitive), ACTIVE OR
     INACTIVE, with the Baserow row id. Returns {row_id, email, tenant_id, role,
-    roles, active} -- NO hash -- or None. Management lookup (T13): resolves
+    roles, active, designer, developer} -- NO hash -- or None. Management lookup (T13): resolves
     deactivated users (so they can be reactivated) and carries the row id for a
     direct PATCH. T54-S3: reads the tenant's OWN users table (tenant_users_table);
     tenant_id is authoritative (the caller's tenant) because email is no longer
@@ -601,6 +606,8 @@ def get_user_record(email: str, tenant_id: str) -> dict | None:
     e = fmap["email"]
     role_c   = fmap.get("role")   or "NULL"
     active_c = fmap.get("active") or "true"
+    des_c    = fmap.get("designer")  or "false"
+    dev_c    = fmap.get("developer") or "false"
     where = f"NOT trashed AND lower({e}) = %s"
     args: list = [key]
     if "tenant" in fmap:                       # shared 850 -> scope to this tenant
@@ -609,14 +616,14 @@ def get_user_record(email: str, tenant_id: str) -> dict | None:
     try:
         with _pg_cursor() as cur:
             cur.execute(
-                f"SELECT id, {e}, {role_c}, {active_c} "
+                f"SELECT id, {e}, {role_c}, {active_c}, {des_c}, {dev_c} "
                 f"FROM database_table_{tid} WHERE {where} LIMIT 1", args)
             row = cur.fetchone()
     except Exception:
         return None
     if not row:
         return None
-    rid, em, role, active = row
+    rid, em, role, active, designer, developer = row
     _roles = _parse_roles(role)
     return {
         "row_id": int(rid),
@@ -625,6 +632,8 @@ def get_user_record(email: str, tenant_id: str) -> dict | None:
         "role": _primary_role(_roles),   # backward-compat single role
         "roles": _roles,                 # T56 composable role set (list)
         "active": bool(active),
+        "designer": bool(designer),      # T2713: such an account sees all data (identity_proof)
+        "developer": bool(developer),
     }
 
 

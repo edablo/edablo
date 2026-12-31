@@ -153,7 +153,9 @@
     "not_unique": "Der Wert muss eindeutig sein; dieser Wert wird bereits verwendet.",
     "file_not_allowed": "Diese Datei kann hier nicht angehängt werden. Laden Sie sie erneut hoch oder hängen Sie sie aus einem Datensatz an, den Sie öffnen können.",
     "file_too_large": "{{name}} ist {{size}} MB groß; dieses Feld nimmt bis zu {{limit}} MB pro Datei an.",
-    "files_total_too_large": "{{name}} passt nicht: Die Dateien wären {{size}} MB groß; dieses Feld nimmt insgesamt bis zu {{limit}} MB an.",
+    "files_total_too_large": "Die Dateien wären {{size}} MB groß; dieses Feld nimmt insgesamt bis zu {{limit}} MB an.",
+    "files_total_too_large_named": "{{name}} passt nicht: Die Dateien wären {{size}} MB groß; dieses Feld nimmt insgesamt bis zu {{limit}} MB an.",
+    "too_many_files": "Dieses Feld nimmt höchstens so viele Dateien an: {{limit}}. Es wären {{total}}.",
     "read_only": "Von edablo verwaltet — dieses Feld kann hier nicht bearbeitet werden.",
     "own_person": "Hier können Sie nur sich selbst eintragen.",
     "transition_not_allowed": "Der Wechsel von „{{from}}“ ist für Ihre Rolle nicht erlaubt. Von hier aus möglich: {{allowed}}.",
@@ -581,7 +583,12 @@
     "fieldLabel": "Feldbezeichnung",
     "fieldDescription": "Feldbeschreibung",
     "switchToThumbnails": "Zu Miniaturansichten wechseln",
-    "switchToList": "Zur Liste wechseln"
+    "switchToList": "Zur Liste wechseln",
+    "buttonEmpty": "Diese Schaltfläche hat noch keine Aktionen",
+    "buttonLocked": "Sie dürfen diese Schaltfläche nicht verwenden",
+    "buttonPopup": "Der Browser hat den neuen Tab blockiert. Erlauben Sie Pop-ups für diese Seite und klicken Sie erneut.",
+    "buttonRunning": "Die Schaltfläche arbeitet noch. Das Ergebnis erscheint von selbst.",
+    "buttonFailed": "Die Aktion konnte nicht abgeschlossen werden"
   },
   "checklist": {
     "notAList": "Dieser Text ist keine Checkliste",
@@ -648,7 +655,13 @@
     "step": "Schritt",
     "next": "Weiter",
     "back": "Zurück",
-    "fillRequired": "Bitte füllen Sie die Pflichtfelder aus."
+    "fillRequired": "Bitte füllen Sie die Pflichtfelder aus.",
+    "passwordHeading": "Passwort erforderlich",
+    "passwordBody": "Der Absender hat diesen Link mit einem Passwort geschützt.",
+    "passwordLabel": "Passwort",
+    "passwordOpen": "Öffnen",
+    "passwordWrong": "Falsches Passwort. Bitte versuchen Sie es erneut.",
+    "passwordWait": "Zu viele Versuche. Bitte warten Sie einige Minuten und versuchen Sie es erneut."
   },
   "palette": {
     "pages": "Seiten",

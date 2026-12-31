@@ -115,7 +115,7 @@ You get a message when:
 
 - Click a message to open its record (**Open the record**).
 - **Mark all as read** clears the number.
-- The gear (**Notification settings**) controls e-mail. **E-mail copies** switches all mails on or off. Below it you switch single kinds. All are on at first.
+- The gear (**Notification settings**) controls e-mail. **E-mail copies** switches all mails on or off. An invited person gets no such mails until the first sign-in, only the invitation. Below it you switch single kinds. All are on at first.
 
 These switches change only e-mail. The list under the bell always shows everything, the 30 newest. You never get a message about your own action.
 

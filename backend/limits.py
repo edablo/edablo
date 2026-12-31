@@ -228,6 +228,15 @@ class ByteBudget:
             self._used[key] = used
             return fits
 
+    def give_back(self, key, n):
+        """Undo the newest take(key, n)."""
+        with self._lock:
+            used = self._used.get(key, [])
+            for i in range(len(used) - 1, -1, -1):
+                if used[i][1] == n:
+                    del used[i]
+                    return
+
 
 # What one day may add to the file store all companies share. Far above ordinary work.
 _STORE_PERSON = ByteBudget(20 * 1024 ** 3, 86400)
@@ -236,8 +245,11 @@ _STORE_COMPANY = ByteBudget(50 * 1024 ** 3, 86400)
 
 def require_store_room(current, size):
     """429 when this person or company has added more files today than the day allows."""
-    size = max(int(size or 0), 0)
-    if not (_STORE_PERSON.take(caller_key(current), size)
-            and _STORE_COMPANY.take((current or {}).get("tenant_id"), size)):
+    size, person = max(int(size or 0), 0), caller_key(current)
+    fits = _STORE_PERSON.take(person, size)
+    if fits and not _STORE_COMPANY.take((current or {}).get("tenant_id"), size):
+        _STORE_PERSON.give_back(person, size)   # T2713: a refused file counts for nobody
+        fits = False
+    if not fits:
         raise HTTPException(429, "Very many files were added today. Try again tomorrow.",
                             headers={"Retry-After": "3600"})

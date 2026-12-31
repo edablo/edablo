@@ -61,6 +61,7 @@ except Exception:   # silent-ok: no tzdata on the box -> local time, still a tim
 BURST_FAILS = 10          # failed sign-ins ...
 BURST_WINDOW = 600        # ... within this many seconds, per address or per account
 THROTTLE_S = 3600         # at most one alert per (event type, key) per hour
+ACCOUNTS_PER_IP = 3       # T2713: account messages one address can cause per hour
 _MAX_KEYS = 5000          # bound on the burst map, like attempt_guard's
 
 _lock = threading.Lock()
@@ -104,9 +105,20 @@ def _now_str(ts=None):
     return d.strftime("%Y-%m-%d %H:%M")
 
 
-def _claim(keys, now=None):
-    """True when NONE of `keys` alerted within THROTTLE_S -- and then stamps ALL of
-    them, atomically across processes (flock on the state file). Several keys in
+def _stamps(state, now, keys, also, places):
+    """The keys this alert stamps, or None when it may not go out: one of `keys` alerted
+    within THROTTLE_S, or every one of `places` is taken. `also` is stamped, never asked."""
+    def held(k):
+        return now - float(state.get(k) or 0) < THROTTLE_S
+    free = [p for p in places if not held(p)][:1]
+    if any(held(k) for k in keys) or (places and not free):
+        return None
+    return [*keys, *also, *free]
+
+
+def _claim(keys, now=None, also=(), places=()):
+    """True when the alert may go out (_stamps) -- and then the stamps are written,
+    atomically across processes (flock on the state file). Several keys in
     one claim is what keeps one sign-in burst that trips both the address and the
     account counter from producing two messages."""
     now = now or time.time()
@@ -131,10 +143,11 @@ def _claim(keys, now=None):
                 state = {}
             if not isinstance(state, dict):
                 state = {}
-            if any(now - float(state.get(k) or 0) < THROTTLE_S for k in keys):
+            stamps = _stamps(state, now, keys, also, places)
+            if stamps is None:
                 return False
             state = {k: v for k, v in state.items() if now - float(v or 0) < THROTTLE_S}
-            for k in keys:
+            for k in stamps:
                 state[k] = now
             from .atomic_json import write_json_atomic
             write_json_atomic(path, state)
@@ -143,9 +156,10 @@ def _claim(keys, now=None):
         # No usable state file (read-only disk, a test box): fall back to this
         # process's memory. Weaker across restarts, never silent.
         with _lock:
-            if any(now - _mem_throttle.get(k, 0) < THROTTLE_S for k in keys):
+            stamps = _stamps(_mem_throttle, now, keys, also, places)
+            if stamps is None:
                 return False
-            for k in keys:
+            for k in stamps:
                 _mem_throttle[k] = now
             return True
 
@@ -183,17 +197,20 @@ def _deliver(text):
                      name="security-alert").start()
 
 
-def alert(kind, keys, title, lines, tenant=None, hint=None):
+def alert(kind, keys, title, lines, tenant=None, hint=None, also=(), places=()):
     """Raise one alert unless (kind, key) already alerted within the hour.
 
     keys   one key or a list; ALL are stamped when the alert goes out.
+    also   stamped with them, but do not hold this alert back.
+    places a fixed number of places per hour, one of which this alert takes.
     lines  body lines (already human, PL). tenant decides the [TEST] prefix."""
     try:
         if not _enabled():
             return False
         if isinstance(keys, str):
             keys = [keys]
-        if not _claim(["%s|%s" % (kind, k) for k in keys]):
+        if not _claim(["%s|%s" % (kind, k) for k in keys],
+                      also=["%s|%s" % (kind, k) for k in also], places=["%s|%s" % (kind, k) for k in places]):
             return False
         t = (tenant or "").strip().lower()
         head = ("[TEST] " if t in _test_tenants() else "") + _t("edablo bezpieczenstwo: ", "edablo security: ") + title
@@ -258,22 +275,26 @@ def sign_in_failed(tenant, login, ip, refused=False):
         login = "".join(c if c.isprintable() else " " for c in login)[:100].replace("://", "[://]")
         n_ip = _count(("ip", ip), now) if ip else 0
         n_acct = _count(("acct", "%s:%s" % (tenant, login)), now) if login else 0
-        keys, lines = [], []
+        keys, lines, also, places = [], [], [], []
         if n_acct >= BURST_FAILS:
             keys.append("acct:%s:%s" % (tenant, login))
             lines.append(_t("Konto: %s -- %d nieudanych prob w %d min", "Account: %s -- %d failed attempts in %d min") % (login, n_acct, BURST_WINDOW // 60))
         if n_ip >= BURST_FAILS:
-            keys.append("ip:%s:%s" % (tenant, ip))   # per tenant: one says nothing about another
+            # per tenant: one says nothing about another. T2713: an account under attack has
+            # its own message also when its address had one, at most ACCOUNTS_PER_IP an hour.
+            (also if keys else keys).append("ip:%s:%s" % (tenant, ip))
             lines.append(_t("Adres IP: %s -- %d nieudanych prob w %d min", "IP address: %s -- %d failed attempts in %d min") % (ip, n_ip, BURST_WINDOW // 60))
         if not keys:
             return False
+        if n_acct >= BURST_FAILS and ip:
+            places = ["ipacct:%s:%s:%d" % (tenant, ip, i) for i in range(ACCOUNTS_PER_IP)]
         if n_acct < BURST_FAILS and login:
             lines.append(_t("Ostatnie konto: %s", "Last account: %s") % login)
         if n_ip < BURST_FAILS and ip:
             lines.append(_t("Ostatni adres IP: %s", "Last IP address: %s") % ip)
         if refused:
             lines.append(_t("Blokada prob jest aktywna (kolejne proby sa odrzucane).", "Sign-in is blocked for now (further attempts are refused)."))
-        return alert("login_burst", keys, _t("seria nieudanych logowan", "many failed sign-ins"), lines, tenant=tenant,
+        return alert("login_burst", keys, _t("seria nieudanych logowan", "many failed sign-ins"), lines, tenant=tenant, also=also, places=places,
                      hint=_t("Workspace > Users (ostatnie logowanie, IP). Jesli to nie wlasciciel "
                              "konta: zmien haslo i uzyj 'Log out everywhere'.",
                              "Workspace > Users (last sign-in, IP). If it was not the account's "

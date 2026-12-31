@@ -9,7 +9,7 @@ What is nailed down:
   * a REFUSED attempt (429) counts -- attempt_guard locks an account after five
     failures, so without this a real run would never reach ten;
   * the throttle survives a process restart (state file), and a different
-    account alerts on its own;
+    account alerts on its own, also from the same address, at most 3 an hour (T2713);
   * the sandbox tenant is prefixed [TEST], a customer tenant is not;
   * a role alert names only what the write ADDED;
   * SECURITY_ALERTS=0 silences everything;
@@ -88,10 +88,21 @@ for _ in range(10):
 ok("customer tenant: alert without [TEST]", len(sent) == 1 and not sent[0].startswith("[TEST]"), sent)
 for _ in range(10):
     sa.sign_in_failed("acme", "b@example.org", "9.9.9.9")
-ok("second account from a throttled address is absorbed by the address stamp", len(sent) == 1, len(sent))
+ok("T2713: a second account attacked from the same address has its own message",
+   len(sent) == 2 and "b@example.org" in sent[1], sent)
+for _ in range(5):
+    sa.sign_in_failed("acme", "b@example.org", "9.9.9.9")
+ok("...once an hour", len(sent) == 2, len(sent))
 for _ in range(10):
     sa.sign_in_failed("acme", "c@example.org", "8.8.8.8")
-ok("another account from another address alerts on its own", len(sent) == 2, len(sent))
+ok("another account from another address alerts on its own", len(sent) == 3, len(sent))
+for who in ("d@example.org", "e@example.org", "f@example.org"):
+    for _ in range(10):
+        sa.sign_in_failed("acme", who, "9.9.9.9")
+ok("one address causes at most 3 account messages an hour", len(sent) == 4 and "d@example.org" in sent[3], sent)
+for _ in range(10):
+    sa.sign_in_failed("other", "a@example.org", "9.9.9.9")
+ok("...counted per company", "a@example.org" in sent[-1] and len(sent) == 6, sent[4:])   # the address, then the account
 
 # ── address-only (refused before the account is known) ───────────────────────
 reset()

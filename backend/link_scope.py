@@ -37,7 +37,8 @@ from .permissions import (blocked_cols_for_request as _perm_field_blocked,
 from .filters_sql import _build_where_from_br_filters
 from .row_scope import settle_me   # T1744, T2669
 from .link_dim_filter import link_target_filter_sql
-from .tenant_ids import require_field_in_table   # T2443
+from .link_reverse import reverse_clause   # T2713
+from .tenant_ids import request_int, require_field_in_table   # T2443
 from .router_baserow import _link_display_col
 
 # Same channel name the router logs under: this code used to BE the router, and a
@@ -182,7 +183,7 @@ def _refuse_foreign_ctx(current, table_id, values):
 def link_candidate_scope(cur, current, table_id, fid, *, pageId=None,
                          widgetId=None, layoutId=None, recordWidgetId=None,
                          dropId=None, draft=0, rowId=None, ctx=None,
-                         formId=None, scope_out=None, writing=False):
+                         formId=None, scope_out=None, writing=False, only=None):
     """Resolve one link field's picker candidate scope for the CURRENT user and
     widget context: (related_tid, label_fid, scope_sql, scope_params).
     scope_sql is '' or a chain of ' AND ...' fragments (link-limit view filters
@@ -197,7 +198,9 @@ def link_candidate_scope(cur, current, table_id, fid, *, pageId=None,
     of this function keeps unpacking the same 4-tuple.
     T2673: `writing=True` is a row write asking which ids it may add (link_targets).
     Its field gates have run and no label is handed out, so the two 403s below do not
-    apply; `ctx` is then a dict of the values being written, laid over the stored ones."""
+    apply; `ctx` is then a dict of the values being written, laid over the stored ones.
+    T2713: the filter of the link's OTHER side narrows too (link_reverse); `only` = the ids
+    a write asks about."""
     # T2443: the field must be a field OF THIS TABLE. `fid` comes from the URL, and
     # the table whose rows are listed is read from the FIELD, so a link field of
     # another workspace listed that workspace's records to any signed-in user.
@@ -301,6 +304,11 @@ def link_candidate_scope(cur, current, table_id, fid, *, pageId=None,
         if _frag:
             lf_sql = f' AND id IN (SELECT t.id FROM {tbl} t WHERE NOT t.trashed{_frag})'
             lf_params = _fparams
+    rv_sql, rv_params = "", []
+    if not dropId:   # a dropdown that filters a list links nothing
+        rv_sql, rv_params, _by_row = reverse_clause(cur, current, table_id, fid,
+                                                    request_int(rowId, "rowId") if rowId else None, only)
+        _row_scoped = _row_scoped or (_by_row and bool(rowId or not writing))
     if scope_out is not None:
         scope_out['row_scoped'] = _row_scoped
-    return related_tid, label_fid, view_sql + lf_sql, [*view_params, *lf_params]
+    return related_tid, label_fid, view_sql + lf_sql + rv_sql, [*view_params, *lf_params, *rv_params]

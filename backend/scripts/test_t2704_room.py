@@ -45,6 +45,17 @@ GB = 1024 ** 3
 who = {"tenant_id": "acme", "session": {"login": "ann"}}
 check("an ordinary day of files fits", refused(lambda: [L.require_store_room(who, 600 * 1024 ** 2) for _ in range(20)]), None)
 check("a person has a ceiling for one day", refused(lambda: [L.require_store_room(who, GB) for _ in range(20)]), 429)
+L._STORE_PERSON._used.clear(), L._STORE_COMPANY._used.clear()
+bob, full = {"tenant_id": "acme", "session": {"login": "bob"}}, L._STORE_COMPANY.limit
+L._STORE_COMPANY.limit = 3 * GB
+L.require_store_room(who, 2 * GB)
+check("the company's ceiling holds for everybody in it", refused(lambda: [L.require_store_room(bob, 2 * GB) for _ in range(9)]), 429)
+L._STORE_COMPANY.limit = full
+check("...and a refused file does not count for the person", sum(n for _t, n in L._STORE_PERSON._used.get(L.caller_key(bob), [])), 0)
+L._STORE_PERSON.limit, held = 5 * GB, L._STORE_PERSON.limit
+check("...who can still store up to the own limit", refused(lambda: [L.require_store_room(bob, GB) for _ in range(5)]), None)
+check("...and not more", refused(lambda: L.require_store_room(bob, GB)), 429)
+L._STORE_PERSON.limit = held
 check("another company is not affected", refused(lambda: L.require_store_room({"tenant_id": "other"}, GB)), None)
 
 copied = []

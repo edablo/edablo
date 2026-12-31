@@ -4,7 +4,7 @@
 // Entire container = drop zone. No separate upload bar.
 // Upload trigger exposed via ref.triggerUpload() so parent header can call it.
 // Hover strip (thumbnails) and row actions (list): Download + Trash (w/ confirm) + Rename.
-import { splitBySize, sizeNote } from '../utils/fileSizeLimits.js';   // T2705
+import { splitBySize, sizeNote, noRoom } from '../utils/fileSizeLimits.js';   // T2705
 import { useState, useRef, forwardRef, useImperativeHandle } from 'react';
 import { ACCENT } from '../constants';
 import portal from '../utils/portal';
@@ -226,6 +226,8 @@ const AttachmentEditorInline = forwardRef(function AttachmentEditorInline(
 
   // Add from URL: Baserow fetches the remote file server-side via our proxy route.
   async function doUploadFromUrl(url){
+    const full=noRoom(limits,files);   // T2713: said before the upload
+    if(full){setUploadErr(sizeNote([full]));return {ok:false};}
     setUploading(true);setUploadErr(null);
     let ok=false;
     try{

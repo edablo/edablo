@@ -153,7 +153,9 @@
     "not_unique": "El valor debe ser único; ya está en uso.",
     "file_not_allowed": "Este archivo no se puede adjuntar aquí. Súbalo de nuevo o adjúntelo desde un registro que pueda abrir.",
     "file_too_large": "{{name}} ocupa {{size}} MB; este campo admite hasta {{limit}} MB por archivo.",
-    "files_total_too_large": "{{name}} no cabe: los archivos ocuparían {{size}} MB; este campo admite hasta {{limit}} MB en total.",
+    "files_total_too_large": "Los archivos ocuparían {{size}} MB; este campo admite hasta {{limit}} MB en total.",
+    "files_total_too_large_named": "{{name}} no cabe: los archivos ocuparían {{size}} MB; este campo admite hasta {{limit}} MB en total.",
+    "too_many_files": "Este campo admite como máximo este número de archivos: {{limit}}. Habría {{total}}.",
     "read_only": "Gestionado por edablo: este campo no se puede editar aquí.",
     "own_person": "Aquí solo puede indicarse a sí mismo.",
     "transition_not_allowed": "Tu rol no puede pasar desde «{{from}}». Desde aquí se permite: {{allowed}}.",
@@ -581,7 +583,12 @@
     "fieldLabel": "Etiqueta del campo",
     "fieldDescription": "Descripción del campo",
     "switchToThumbnails": "Cambiar a miniaturas",
-    "switchToList": "Cambiar a lista"
+    "switchToList": "Cambiar a lista",
+    "buttonEmpty": "Este botón todavía no tiene acciones",
+    "buttonLocked": "No puedes usar este botón",
+    "buttonPopup": "El navegador ha bloqueado la pestaña nueva. Permite las ventanas emergentes en esta página y pulsa otra vez.",
+    "buttonRunning": "El botón sigue trabajando. El resultado aparecerá solo.",
+    "buttonFailed": "El botón no ha podido terminar"
   },
   "checklist": {
     "notAList": "Este texto no es una lista de tareas",
@@ -648,7 +655,13 @@
     "step": "Paso",
     "next": "Siguiente",
     "back": "Atrás",
-    "fillRequired": "Rellena los campos obligatorios."
+    "fillRequired": "Rellena los campos obligatorios.",
+    "passwordHeading": "Se requiere contraseña",
+    "passwordBody": "El remitente ha protegido este enlace con una contraseña.",
+    "passwordLabel": "Contraseña",
+    "passwordOpen": "Abrir",
+    "passwordWrong": "Contraseña incorrecta. Inténtalo de nuevo.",
+    "passwordWait": "Demasiados intentos. Espera unos minutos e inténtalo de nuevo."
   },
   "palette": {
     "pages": "Páginas",

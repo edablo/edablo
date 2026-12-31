@@ -149,7 +149,7 @@ export default function MyCopyPage() {
             )}
             {data.key && (
               <div className={CARD}>
-                <CopyDailyPanel tenant={user.tenant_id} daily={data.daily} computers={data.computers} busy={busy} act={act} when={when} />
+                <CopyDailyPanel tenant={user.tenant_id} daily={data.daily} computers={data.computers} busy={busy} act={act} when={when} needsCode={data.needs_code} />
               </div>
             )}
             <div className={CARD}><CopyOpenPanel /></div>

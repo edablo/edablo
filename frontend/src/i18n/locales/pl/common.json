@@ -161,7 +161,9 @@
     "not_unique": "Wartość musi być unikalna; ta wartość jest już używana.",
     "file_not_allowed": "Tego pliku nie można tu dołączyć. Prześlij go ponownie albo dołącz z rekordu, który możesz otworzyć.",
     "file_too_large": "{{name}} ma {{size}} MB; to pole przyjmuje do {{limit}} MB na plik.",
-    "files_total_too_large": "{{name}} się nie mieści: pliki zajęłyby {{size}} MB; to pole przyjmuje łącznie do {{limit}} MB.",
+    "files_total_too_large": "Pliki zajęłyby {{size}} MB; to pole przyjmuje łącznie do {{limit}} MB.",
+    "files_total_too_large_named": "{{name}} się nie mieści: pliki zajęłyby {{size}} MB; to pole przyjmuje łącznie do {{limit}} MB.",
+    "too_many_files": "To pole przyjmuje najwyżej tyle plików: {{limit}}. Byłoby ich {{total}}.",
     "read_only": "Zarządzane przez edablo — tego pola nie można tu edytować.",
     "own_person": "Tu można wpisać tylko siebie.",
     "transition_not_allowed": "Przejście z „{{from}}” nie jest dozwolone dla Twojej roli. Stąd można: {{allowed}}.",
@@ -609,7 +611,12 @@
     "fieldLabel": "Etykieta pola",
     "fieldDescription": "Opis pola",
     "switchToThumbnails": "Przełącz na miniatury",
-    "switchToList": "Przełącz na listę"
+    "switchToList": "Przełącz na listę",
+    "buttonEmpty": "Ten przycisk nie ma jeszcze żadnych akcji",
+    "buttonLocked": "Nie masz prawa użyć tego przycisku",
+    "buttonPopup": "Przeglądarka zablokowała nową kartę. Zezwól tej stronie na otwieranie okien i naciśnij jeszcze raz.",
+    "buttonRunning": "Przycisk jeszcze pracuje. Wynik pojawi się sam.",
+    "buttonFailed": "Przycisk nie dokończył pracy"
   },
   "checklist": {
     "notAList": "Ten tekst nie jest listą zadań",
@@ -676,7 +683,13 @@
     "step": "Krok",
     "next": "Dalej",
     "back": "Wstecz",
-    "fillRequired": "Uzupełnij wymagane pola."
+    "fillRequired": "Uzupełnij wymagane pola.",
+    "passwordHeading": "Wymagane hasło",
+    "passwordBody": "Nadawca zabezpieczył ten link hasłem.",
+    "passwordLabel": "Hasło",
+    "passwordOpen": "Otwórz",
+    "passwordWrong": "Błędne hasło. Spróbuj ponownie.",
+    "passwordWait": "Za dużo prób. Odczekaj kilka minut i spróbuj ponownie."
   },
   "palette": {
     "pages": "Strony",

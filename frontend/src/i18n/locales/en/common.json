@@ -153,7 +153,9 @@
     "not_unique": "Value must be unique; this value is already in use.",
     "file_not_allowed": "This file cannot be attached here. Upload it again, or attach it from a record you can open.",
     "file_too_large": "{{name}} is {{size}} MB; this field takes up to {{limit}} MB per file.",
-    "files_total_too_large": "{{name}} does not fit: the files would take {{size}} MB; this field takes up to {{limit}} MB in total.",
+    "files_total_too_large": "The files would take {{size}} MB; this field takes up to {{limit}} MB in total.",
+    "files_total_too_large_named": "{{name}} does not fit: the files would take {{size}} MB; this field takes up to {{limit}} MB in total.",
+    "too_many_files": "This field takes up to {{limit}} files; there would be {{total}}.",
     "read_only": "Managed by edablo — this field cannot be edited here.",
     "own_person": "Only your own name can be entered here.",
     "transition_not_allowed": "Moving from “{{from}}” is not allowed for your role. Allowed from here: {{allowed}}.",
@@ -581,7 +583,12 @@
     "fieldLabel": "Field label",
     "fieldDescription": "Field description",
     "switchToThumbnails": "Switch to thumbnails",
-    "switchToList": "Switch to list"
+    "switchToList": "Switch to list",
+    "buttonEmpty": "This button has no actions yet",
+    "buttonLocked": "You may not press this button",
+    "buttonPopup": "The browser blocked the new tab. Allow pop-ups for this page and press again.",
+    "buttonRunning": "The button is still working. The result will appear by itself.",
+    "buttonFailed": "The button could not finish"
   },
   "checklist": {
     "notAList": "This text is not a checklist",
@@ -648,7 +655,13 @@
     "step": "Step",
     "next": "Next",
     "back": "Back",
-    "fillRequired": "Please fill in the required fields."
+    "fillRequired": "Please fill in the required fields.",
+    "passwordHeading": "Password required",
+    "passwordBody": "The sender protected this link with a password.",
+    "passwordLabel": "Password",
+    "passwordOpen": "Open",
+    "passwordWrong": "Wrong password. Please try again.",
+    "passwordWait": "Too many attempts. Please wait a few minutes and try again."
   },
   "palette": {
     "pages": "Pages",

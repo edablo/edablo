@@ -60,8 +60,9 @@ def _active_members(tenant_id):
         return hit[1]
     from .tenant_users import list_tenant_users
     users = list_tenant_users(tid) or []
+    # T2713: an invited person who has never signed in gets the invitation, not our notices.
     members = frozenset((u.get("email") or "").strip().lower()
-                        for u in users if u.get("active") and u.get("email"))
+                        for u in users if u.get("active") and u.get("email") and not u.get("neverSignedIn"))
     if members:                # [] is also what a failed read looks like: do not cache it
         with _MEMBERS_LOCK:
             if len(_MEMBERS) > 2000:
@@ -71,7 +72,7 @@ def _active_members(tenant_id):
 
 
 def is_member(tenant_id, login):
-    """Active user of this tenant? False when it cannot be confirmed."""
+    """Active user of this tenant who has signed in? False when it cannot be confirmed."""
     rec = (login or "").strip().lower()
     return bool(rec) and rec in _active_members(tenant_id)
 
@@ -194,9 +195,9 @@ def set_prefs(tenant_id, login, email_enabled=None, muted_kinds=None):
 
 def wants_email(tenant_id, login, kind):
     """Should THIS notification also be mailed to THIS user? (default: yes, for
-    an active user of the tenant -- never for anybody else, T2437)."""
+    an active user of the tenant who has signed in -- never for anybody else, T2437, T2713)."""
     if not is_member(tenant_id, login):
-        print(f"[NOTIFY-MAIL] not a user of tenant {tenant_id!r}: mail dropped", flush=True)
+        print(f"[NOTIFY-MAIL] not a user of tenant {tenant_id!r}, or never signed in: mail dropped", flush=True)
         return False
     p = get_prefs(tenant_id, login)
     if not p["email_enabled"]:

@@ -8,10 +8,11 @@ import { apiPost, apiPut } from '../api/client';
 import { revokePersonalToken } from '../api/personalTokens';
 import { btnCls } from './fieldDensity';
 import ConfirmDialog from './ConfirmDialog';
+import useOwnerProof from './OwnerProofDialog';
 import { programText } from '../utils/copyProgram';
 import { saveBlob } from '../utils/saveBlob';
 
-export default function CopyDailyPanel({ tenant, daily, computers, busy, act, when }) {
+export default function CopyDailyPanel({ tenant, daily, computers, busy, act, when, needsCode }) {
   const { t } = useTranslation('copies');
   const [hour, setHour] = useState(daily.hour);
   const [made, setMade] = useState(false);
@@ -19,12 +20,12 @@ export default function CopyDailyPanel({ tenant, daily, computers, busy, act, wh
   const tz = daily.enabled ? daily.tz : Intl.DateTimeFormat().resolvedOptions().timeZone;
   const save = (enabled, h) => act(() => apiPut('/api/copies/daily', { enabled, hour: h, tz }));
 
-  const program = () => act(async () => {
-    const { token } = await apiPost('/api/copies/daily/token', {});
+  const [prove, proofDialog] = useOwnerProof(needsCode);
+  const program = () => prove(true, t('daily.program'), p => apiPost('/api/copies/daily/token', p)).then(({ token }) => {
     const text = programText({ server: window.location.origin, company: tenant, token, hour: daily.hour });
     saveBlob(new Blob([text], { type: 'application/octet-stream' }), `edablo-copy-${tenant}.cmd`);
     setMade(true);
-  });
+  }).catch(() => {});   // cancelled: the window has shown every other error
 
   return (
     <div className="space-y-3">
@@ -66,6 +67,7 @@ export default function CopyDailyPanel({ tenant, daily, computers, busy, act, wh
           ))}
         </ul>
       )}
+      {proofDialog}
       {removing && (
         <ConfirmDialog message={t('daily.removeAsk', { at: when(removing.created_at) })} confirmLabel={t('daily.remove')}
           onConfirm={() => { const { id } = removing; setRemoving(null); act(() => revokePersonalToken(id)); }}

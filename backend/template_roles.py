@@ -337,6 +337,35 @@ def gate_buttons(cfg, roles, slots, table_ids, field_ids, tk=None):
     return cfg
 
 
+def gate_tabs(cfg, roles, slots, field_ids):
+    """T2713: a filter tab whose condition names a field some roles do not see is offered to
+    the others only: the tab "Open balance" would say who owes money. In place."""
+    fields = {f'field_{i}': key for key, i in field_ids.items()}
+
+    def named(node):
+        if isinstance(node, dict):
+            return {node.get('field')} | {f for v in node.values() for f in named(v)}
+        return {f for v in node for f in named(v)} if isinstance(node, list) else set()
+
+    def walk(node):
+        if isinstance(node, dict):
+            for tab in node.get('userTabs') or []:
+                asked = [fields[f] for f in named(tab.get('filters')) if f in fields]
+                here = [r for r in roles if all(access(r, tk) for tk, _fk in asked)]
+
+                def sees_all(r):
+                    return all(fk not in access(r, tk)['hide'] for tk, fk in asked)
+                if not all(sees_all(r) for r in here):
+                    tab['visibleTo'] = _who(here, slots, sees_all)
+            for v in node.values():
+                walk(v)
+        elif isinstance(node, list):
+            for v in node:
+                walk(v)
+    walk(cfg)
+    return cfg
+
+
 class Install:
     """The roles of one apply. Without roles every method leaves things as they were."""
 
@@ -375,12 +404,14 @@ class Install:
             gate_page(cfg, self.roles, self.slots, table_ids)
             gate_rows(cfg, self.roles, self.slots, table_ids)
             gate_buttons(cfg, self.roles, self.slots, table_ids, field_ids)
+            gate_tabs(cfg, self.roles, self.slots, field_ids)
         return cfg
 
     def card(self, env, tk, table_ids, field_ids):
         if self.roles:
             gate_rows(env, self.roles, self.slots, table_ids)
             gate_buttons(env, self.roles, self.slots, table_ids, field_ids, tk)
+            gate_tabs(env, self.roles, self.slots, field_ids)
         return env
 
     def sees(self, pages):

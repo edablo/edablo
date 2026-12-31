@@ -147,11 +147,28 @@ calls = {
     "download": lambda c: rc.download(1, None, current=c),
     "delete_copy": lambda c: rc.delete_copy(1, current=c),
     "save_daily": lambda c: rc.save_daily(rc.DailyRequest(enabled=True, hour=20, tz="Europe/Warsaw"), current=c),
-    "make_token": lambda c: rc.make_token(current=c),
+    "make_token": lambda c: rc.make_token(rc.ComputerRequest(), current=c),
     "ready": lambda c: rc.ready(current=c),
     "attachments": lambda c: rc.attachments(1, current=c),
     "attachment": lambda c: rc.attachment(1, "a.pdf", current=c),
 }
+_proof, _made = rc.prove_identity, []
+rc._owner, _own = lambda c: ("acme", "a@b.c"), rc._owner
+_mint, pt.mint = pt.mint, lambda *a, **k: _made.append(a) or (1, "t")
+_info, rc.store.key_info = rc.store.key_info, lambda t: {"recipient": PUBLIC}
+
+
+def _refuse(current, password, code):
+    if password != "mine":
+        raise HTTPException(403, "no")
+
+
+rc.prove_identity = _refuse
+check("T2713: a new computer for the daily copies asks for the password",
+      status(lambda: rc.make_token(rc.ComputerRequest(), current=who("owner"))) == 403 and not _made)
+check("...and gets its token with it",
+      status(lambda: rc.make_token(rc.ComputerRequest(own_password="mine"), current=who("owner"))) == 200 and len(_made) == 1)
+rc.prove_identity, rc._owner, pt.mint, rc.store.key_info = _proof, _own, _mint, _info
 check("every route is in this test", {r.endpoint.__name__ for r in rc.router.routes} == set(calls))
 for name, fn in calls.items():
     check("%s: a designer gets 403" % name, status(lambda: fn(who("role1", True))) == 403)

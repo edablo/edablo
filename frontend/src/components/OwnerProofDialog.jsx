@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // components/OwnerProofDialog.jsx
-// T2674: actions on an owner's account ask for the caller's own password, and the
+// T2674, T2713: actions on the account of an owner, a designer or a developer, and a new
+// computer for daily copies, ask for the caller's own password, and the
 // two-factor code when the caller uses one. The server decides (identity_proof.py);
 // this window only collects the answer.
 import { useCallback, useState } from 'react';
@@ -39,7 +40,7 @@ function OwnerProofDialog({ title, needsCode, run, onDone, onCancel }) {
           <KeyRound size={18} className="text-fg-2" /> {title}
         </h2>
         <p className="text-xs text-fg-2">
-          This concerns access to an owner account. Confirm that it is you.
+          This concerns access to all of your company's data. Confirm that it is you.
         </p>
         <label className="block text-2xs text-fg-muted">Your own password
           <input type="password" autoFocus autoComplete="current-password" value={password}

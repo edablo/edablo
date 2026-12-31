@@ -153,7 +153,9 @@
     "not_unique": "Il valore deve essere unico; è già in uso.",
     "file_not_allowed": "Questo file non può essere allegato qui. Caricalo di nuovo o allegalo da un record che puoi aprire.",
     "file_too_large": "{{name}} è di {{size}} MB; questo campo accetta fino a {{limit}} MB per file.",
-    "files_total_too_large": "{{name}} non ci sta: i file occuperebbero {{size}} MB; questo campo accetta fino a {{limit}} MB in totale.",
+    "files_total_too_large": "I file occuperebbero {{size}} MB; questo campo accetta fino a {{limit}} MB in totale.",
+    "files_total_too_large_named": "{{name}} non ci sta: i file occuperebbero {{size}} MB; questo campo accetta fino a {{limit}} MB in totale.",
+    "too_many_files": "Questo campo accetta al massimo questo numero di file: {{limit}}. Sarebbero {{total}}.",
     "read_only": "Gestito da edablo: questo campo non può essere modificato qui.",
     "own_person": "Qui può inserire solo sé stesso.",
     "transition_not_allowed": "Il tuo ruolo non può passare da «{{from}}». Da qui è consentito: {{allowed}}.",
@@ -581,7 +583,12 @@
     "fieldLabel": "Etichetta del campo",
     "fieldDescription": "Descrizione del campo",
     "switchToThumbnails": "Passa alle miniature",
-    "switchToList": "Passa all'elenco"
+    "switchToList": "Passa all'elenco",
+    "buttonEmpty": "Questo pulsante non ha ancora azioni",
+    "buttonLocked": "Non puoi usare questo pulsante",
+    "buttonPopup": "Il browser ha bloccato la nuova scheda. Consenti i pop-up per questa pagina e premi di nuovo.",
+    "buttonRunning": "Il pulsante sta ancora lavorando. Il risultato apparirà da solo.",
+    "buttonFailed": "Il pulsante non è riuscito a terminare"
   },
   "checklist": {
     "notAList": "Questo testo non è una checklist",
@@ -648,7 +655,13 @@
     "step": "Passaggio",
     "next": "Avanti",
     "back": "Indietro",
-    "fillRequired": "Compila i campi obbligatori."
+    "fillRequired": "Compila i campi obbligatori.",
+    "passwordHeading": "Password richiesta",
+    "passwordBody": "Il mittente ha protetto questo link con una password.",
+    "passwordLabel": "Password",
+    "passwordOpen": "Apri",
+    "passwordWrong": "Password errata. Riprova.",
+    "passwordWait": "Troppi tentativi. Attendi qualche minuto e riprova."
   },
   "palette": {
     "pages": "Pagine",

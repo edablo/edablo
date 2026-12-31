@@ -76,6 +76,16 @@ G.trust_server_copy({"name": D})
 ok("a duplicated record keeps the files it copies", judge({"maxFileMb": 5}, [D]) is None)
 G._server_made.set(None)
 
+print("== how many files (T2713) ==")
+e = judge({"maxFiles": 2}, [A, B, C], cell=[A])
+ok("more files than the field takes are refused", e and e["code"] == "too_many_files" and e["params"] == {"total": 3, "limit": 2}, e)
+ok("a full cell goes in", judge({"maxFiles": 2}, [A, B], cell=[A]) is None)
+ok("a record already over the limit keeps its files", judge({"maxFiles": 1}, [A, B, C], cell=[A, B, C]) is None)
+ok("...loses files", judge({"maxFiles": 1}, [B, C], cell=[A, B, C]) is None)
+ok("...and takes no new one", judge({"maxFiles": 1}, [B, C, D], cell=[A, B, C]) is not None)
+ok("a new record is held to it too", judge({"maxFiles": 1}, [A, B]) is not None)
+ok("the setting reaches the judge", L.limits_of({"maxFiles": 3}) == {"maxFiles": 3})
+
 print("== through validate_write ==")
 
 

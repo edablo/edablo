@@ -107,6 +107,8 @@ def _size_reason(current, tid, field, will, now):
     if not err:
         return None
     p = err["params"]
+    if err["code"] == "too_many_files":
+        return "field '%s' takes at most %d file(s), this would make %d" % (field["title"], p["limit"], p["total"])
     if err["code"] == "file_too_large":
         return "file '%s' is %s MB; field '%s' takes up to %d MB per file" % (p["name"], p["size"], field["title"], p["limit"])
     return "field '%s' takes up to %d MB in total, this would make %s MB" % (field["title"], p["limit"], p["size"])

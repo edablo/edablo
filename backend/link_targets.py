@@ -8,7 +8,8 @@ its list, whichever route the write came through:
   * the record exists and is not in the trash;
   * the caller's row rule on the related table shows it (the picker's own marker, so a
     table the role has no page for still works as a target);
-  * the field's own limits offer it: the limit view and the link filter (link_scope).
+  * the field's own limits offer it: the limit view and the link filter, also the one of
+    the link's other side (link_scope, link_reverse).
 
 Only ids the write adds are asked about. What is linked already stays, so saving a
 record with an old link that no longer matches is never refused.
@@ -70,10 +71,10 @@ def check_added(current, tid, row_id, fid, new_ids, pageId, widgetId, recordTabl
     with closing(pg_connect()) as conn:
         cur = conn.cursor()
         related_tid, _lf, scope_sql, scope_params = _picker_scope(
-            cur, current, tid, fid, pageId=pageId, widgetId=widgetId, rowId=row_id)
+            cur, current, tid, fid, pageId=pageId, widgetId=widgetId, rowId=row_id, only=new_ids)
         related_tid, _lf, scope_sql, scope_params = _card_too(
             (related_tid, _lf, scope_sql, scope_params), cur, current, tid, fid, _on_card(tid, widgetId, recordTableId),
-            pageId=pageId, widgetId=widgetId, rowId=row_id)
+            pageId=pageId, widgetId=widgetId, rowId=row_id, only=new_ids)
         if len(_rows(cur, related_tid, new_ids)) != len(new_ids):
             raise HTTPException(status_code=422, detail="Linked record not found")
         if len(_rows(cur, related_tid, new_ids, *row_scope_id_clause(cur, related_tid, picker_current(current)))) != len(new_ids):
@@ -165,7 +166,7 @@ class LinkCheck:
             self._rule[related] = row_scope_id_clause(cur, related, picker_current(self.current))
         return self._rule[related]
 
-    def _picker(self, cur, fid, row_id, payload):
+    def _picker(self, cur, fid, row_id, payload, ids):
         """(sql, params, True when the answer holds for every record)"""
         if self.free:
             return "", [], True
@@ -173,7 +174,7 @@ class LinkCheck:
             return (*self._pick[fid], True)
         told = {}
         kw = dict(pageId=self.page_id, widgetId=self.widget_id, rowId=row_id,
-                  ctx=self._values(cur, payload), scope_out=told, writing=True)
+                  ctx=self._values(cur, payload), scope_out=told, writing=True, only=ids)
         scope = _picker_scope(
             cur, self.current, self.tid, fid, formId=self.form.get("formId"), draft=self.form.get("draft") or 0,
             recordWidgetId=(self.form.get("widgets") or {}).get(fid), **kw)
@@ -221,7 +222,7 @@ class LinkCheck:
                 if not fresh:
                     continue
                 rule, rule_params = self._row_rule(cur, related)
-                pick, pick_params, same = self._picker(cur, fid, row_id, payload)
+                pick, pick_params, same = self._picker(cur, fid, row_id, payload, fresh)
                 good = _rows(cur, related, fresh, rule + pick, [*rule_params, *pick_params])
                 if same:
                     self._good.setdefault(fid, set()).update(good)

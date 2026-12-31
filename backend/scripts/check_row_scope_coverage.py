@@ -179,6 +179,11 @@ REGISTER = {
         "returns a fragment; the boundary is applied by the two routers that "
         "run the query, outside the `keep` OR -- which is a placement this "
         "module cannot make.",
+    "backend/link_reverse.py":
+        "the link picker's SCOPE from the other side (T2713). It reads candidates "
+        "to compare them with the filter and returns a fragment that only NARROWS; "
+        "no value leaves it. The boundary is applied by the same two callers as "
+        "link_scope's.",
     "backend/link_dim_filter.py":
         "a chart/pivot LINK DIMENSION: it narrows the main table by a property "
         "of a linked row, and the main table is already scoped. Scoping the "
