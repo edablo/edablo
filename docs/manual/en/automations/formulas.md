@@ -24,7 +24,7 @@ The number of a step in **Variables** is the number shown on its card. The trigg
 
 A picked value looks like `get('previous_node.12.field_34')`, and a value of the trigger row like `get('previous_node.12.0.field_34')`. Do not change these numbers by hand.
 
-**A value of the trigger row is the value of the first row.** When many rows change at once, only the first one is read. To handle every row, use [Iterate on items](actions.md#iterate-on-items).
+**A value of the trigger row is the value of the first row.** When many rows change at once, for example by pasting, bulk edit or a button on many records, only the first one is read. To handle every row, use [Iterate on items](actions.md#iterate-on-items). This is also the safe choice for changes that come one after another: an automation starts at most 10 times in 5 seconds, unfinished runs count too, and what comes above that is not handled. After several such refusals in a row the automation is switched off.
 
 If an older automation has the trigger values without the `0`, they come out empty. Open it in the editor and publish it again: the editor adds the `0` by itself.
 

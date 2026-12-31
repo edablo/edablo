@@ -42,6 +42,10 @@ def write_many(ctx, targets, right):
 
 
 def _unique(table_id, titles, ctx):
+    return bool(unique_titles(table_id, titles, ctx))
+
+
+def unique_titles(table_id, titles, ctx):
     from .pg import pg_connect
     from .validate import _load_schema
     conn = pg_connect()
@@ -49,7 +53,7 @@ def _unique(table_id, titles, ctx):
         schema = _load_schema(conn.cursor(), table_id, ctx.get("tenant_id"))
     finally:
         conn.close()
-    return any((schema.get(t) or {}).get("unique") or (schema.get(t) or {}).get("unique_loose") for t in titles)
+    return {t for t in titles if (schema.get(t) or {}).get("unique") or (schema.get(t) or {}).get("unique_loose")}
 
 
 def _batch(W, ctx, tid, mine, right, done):

@@ -827,7 +827,7 @@ def _run_bulk_create(tid, rows, current, on_progress=None, should_stop=None, key
             if should_stop and should_stop():
                 stopped = True
                 break
-            prepared = []   # (caller_index, payload)
+            prepared, matched = [], []   # (caller_index, payload); T2728: (caller_index, row id, payload)
             for idx in range(start, min(start + _BR_BATCH_MAX, len(rows))):
                 raw = rows[idx] if isinstance(rows[idx], dict) else {}
                 payload = {}
@@ -857,13 +857,7 @@ def _run_bulk_create(tid, rows, current, on_progress=None, should_stop=None, key
                     if hit:
                         if fold and len(payload) > 1:
                             payload.pop(key_title, None)   # T2433: the record keeps its own spelling of the key
-                        try:
-                            update_row_core(tid, hit[0], payload, current, links=links)
-                            updated.append(hit[0])
-                        except HTTPException as he:
-                            failures.append({"index": idx, "msg": he.detail if isinstance(he.detail, str) else str(he.detail)})
-                        except Exception as e:
-                            failures.append({"index": idx, "msg": bulk_error_text(e, "router_baserow_write.bulk")})
+                        matched.append((idx, hit[0], payload))   # T2728: written together, below
                         continue
                 _apply_create_defaults(tid, current["tenant_id"], payload, _id_to_name)
                 _verr = validate_write(tid, payload, current["tenant_id"], roles=_perm_gate_roles(current), current=current) or links.errors(payload, only=raw)   # T1756
@@ -872,6 +866,9 @@ def _run_bulk_create(tid, rows, current, on_progress=None, should_stop=None, key
                     failures.append({"index": idx, "msg": msg})
                     continue
                 prepared.append((idx, payload))
+            if matched and _imp.write_matched(current, tid, matched, links, updated, failures):   # T2728: no answer, the run ends here
+                _bulk.not_sent(failures, [i for i, _p in prepared] + list(range(start + _BR_BATCH_MAX, len(rows))))
+                break
             if prepared:
                 refused, unknown = _bulk.send_new_rows(current, tid, prepared, _BR_WRITE_TIMEOUT, _on_created)
                 failures.extend(refused)
