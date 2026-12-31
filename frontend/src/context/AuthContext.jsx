@@ -2,7 +2,7 @@
 // context/AuthContext.jsx — globalny stan użytkownika
 // user: undefined=ładowanie | null=niezalogowany | {...}=zalogowany
 
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { getMe, logoutUser } from "../api/auth";
 import { syncInterfaceMode, clearInterfaceMode } from "../state/interfaceView";
 import { clearClipboardWidgets, claimSearchTexts } from "../utils/storage";
@@ -20,7 +20,10 @@ const AuthCtx = createContext(null);
 
 export function AuthProvider({ children }) {
   // undefined → trwa sprawdzanie sesji
-  const [user, setUser] = useState(undefined);
+  const [user, putUser] = useState(undefined);
+  // T2719: the one way a person enters this tab -- start, sign-in screen, invitation, refresh --
+  // so somebody else's remembered search texts never stay for them.
+  const setUser = useCallback((u) => { claimSearchTexts(u?.email); putUser(u); }, []);
 
   useEffect(() => {
     // T1651: on a route that has no identity to ask about, do not ask. The public
@@ -38,9 +41,9 @@ export function AuthProvider({ children }) {
     // for why neither a 200-with-nobody nor the T1651 route list is the fix.
     if (isLoginRoute(window.location.pathname) && !hadSession()) { setUser(null); return; }
     getMe()
-      .then(u  => { setRolesConfig(u?.roles_config); setPreviewsOff(u?.previews_off); syncInterfaceMode(u); claimSearchTexts(u?.email); setUser(u); })   // T58/T67: reconcile interface mode + read namespace before pages mount
+      .then(u  => { setRolesConfig(u?.roles_config); setPreviewsOff(u?.previews_off); syncInterfaceMode(u); setUser(u); })   // T58/T67: reconcile interface mode + read namespace before pages mount
       .catch(() => setUser(null));
-  }, []);
+  }, [setUser]);
 
   const logout = async () => {
     await logoutUser();                                // hits the current process (beta or live) where the session lives
@@ -57,7 +60,7 @@ export function AuthProvider({ children }) {
     window.location.href = "/panel/login";
   };
 
-  const applyUser = (u) => { setRolesConfig(u?.roles_config); setPreviewsOff(u?.previews_off); syncInterfaceMode(u); claimSearchTexts(u?.email); setUser(u); };
+  const applyUser = (u) => { setRolesConfig(u?.roles_config); setPreviewsOff(u?.previews_off); syncInterfaceMode(u); setUser(u); };
 
   /** Po zalogowaniu: odśwież dane użytkownika z API. */
   const refreshUser = () =>

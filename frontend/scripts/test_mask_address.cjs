@@ -33,5 +33,8 @@ const src = (f) => fs.readFileSync(path.join(__dirname, "..", "src", f), "utf8")
   check("the same person keeps the text", mem.has("edablo_search_1__w"));
   claimSearchTexts("two@example.com");
   check("another person does not get it", !mem.has("edablo_search_1__w") && mem.get("other") === "kept");
+  const auth = src("context/AuthContext.jsx");
+  check("every way of signing in goes through that check", /const setUser = useCallback\(\(u\) => \{ claimSearchTexts\(u\?\.email\); putUser\(u\); \}/.test(auth)
+    && (auth.match(/putUser\(/g) || []).length === 1);
   process.exit(failed ? 1 : 0);
 })();
