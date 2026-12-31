@@ -93,10 +93,11 @@ def filter_field_cols(filters, field_rows) -> set:
     A column this misses is a condition an evaluator still applies -- the gate
     would pass and the oracle would stay open -- so it reads every shape any of
     them reads (filter_leaves). A title that does not resolve is dropped by the
-    evaluators too: it filters nothing and leaks nothing."""
+    evaluators too: it filters nothing and leaks nothing. A title is read as sent
+    and stripped, for the two evaluators (field_col): when they differ, both count."""
     names = _names(field_rows)
-    return {c for c in (field_col(leaf.get("field"), names)
-                        for leaf in filter_leaves(_tree_of(filters))) if c}
+    said = [str(leaf.get("field") or "") for leaf in filter_leaves(_tree_of(filters))]
+    return {c for s in said for c in (field_col(s, names), field_col(s.strip(), names)) if c}
 
 
 def _norm_value(v):
