@@ -19,7 +19,12 @@
     "site": "Back to edablo.com",
     "title": "Try edablo on a ready example",
     "lead": "Pick a kind of business and click through it. Everything can be changed to fit your business: tables, pages, cards, roles.",
-    "note": "This is a demo, so your changes work only until you reload the page.",
-    "contains": "{{pages}} pages · {{tables}} tables"
+    "note": "The real app, not a video: click and change anything without an account. Your changes stay in this browser and are gone when you reload the page.",
+    "contains": "{{pages}} pages · {{tables}} tables",
+    "try": "Try it yourself",
+    "film": "Watch the film {{length}}",
+    "filmYouTube": "Watch on YouTube",
+    "filmClose": "Close",
+    "filmTry": "Try this demo yourself"
   }
 }

@@ -1566,6 +1566,63 @@ def _rows_now(tid, ids):
     return out
 
 
+def _said(code, detail):
+    """The refusal of one row of a batch, in the words of a refused single change."""
+    if isinstance(detail, dict):
+        detail = "; ".join(f"{k}: {v}" for k, v in detail.items())
+    msg = _STATUS_MSG.get(code, f"edablo {code}")
+    return f"{msg}: {detail}" if detail else msg
+
+
+def _write_many(tid, changes):
+    """T2728: the changes of many records in one write (13 records: 6 s instead of 44 s).
+    Returns (saved, refused, no answer). Each record is judged and answered on its own."""
+    ok, fails, unknown, left = [], [], [], list(changes)
+    while left and not unknown:
+        try:
+            res = _api("POST", f"/api/baserow/tables/{tid}/rows/patch-each", timeout=180,
+                       body={"rows": [{"id": c["id"], "values": c["_body"]} for c in left]})
+        except EbError as e:
+            # Refused as a whole or never sent, so nothing is saved: an edablo without this route.
+            # A 500 can come after a part was stored: not sent again.
+            if not e.outcome_unknown and (e.status or 0) < 500:
+                return _write_each(tid, left, ok, fails, unknown)
+            unknown = [{"id": c["id"], "error": str(e)} for c in left]
+            break
+        said = {r["id"]: r for r in res.get("rows") or []}
+        again = []
+        for c in left:
+            r = said.get(c["id"]) or {"status": "unknown", "code": None, "detail": "no answer for this record"}
+            if r["status"] == "ok":
+                ok.append(c)
+            elif r["status"] == "refused":
+                fails.append({"id": c["id"], "error": _said(r.get("code"), r.get("detail"))})
+            elif r["status"] == "skipped":
+                again.append(c)
+            else:
+                unknown.append({"id": c["id"], "error": _said(r.get("code"), r.get("detail"))})
+        if unknown or len(again) == len(left) or res.get("stopped") != "time":
+            fails += [{"id": c["id"], "error": "not attempted (an earlier write got no answer)" if unknown
+                       else "not attempted"} for c in again]
+            break
+        left = again   # the time of one request ran out; these were never sent
+    return ok, fails, unknown
+
+
+def _write_each(tid, changes, ok, fails, unknown):
+    """One request per record, for an edablo older than rows/patch-each."""
+    for c in changes:
+        if unknown:
+            fails.append({"id": c["id"], "error": "not attempted (an earlier write got no answer)"})
+            continue
+        try:
+            _api("PATCH", f"/api/baserow/tables/{tid}/data/{c['id']}", body=c["_body"])
+            ok.append(c)
+        except EbError as e:
+            (unknown if e.outcome_unknown else fails).append({"id": c["id"], "error": str(e)})
+    return ok, fails, unknown
+
+
 @_tool(MOD)
 def edablo_update_many(table: str, rows: list[dict], confirm: bool = False) -> dict:
     """Changes many records of ONE table (up to 200): rows = [{"id": record id, "values":
@@ -1620,16 +1677,8 @@ def edablo_update_many(table: str, rows: list[dict], confirm: bool = False) -> d
                 "next": _NO_PREVIEW if confirm else (
                     "Nothing was saved. Show the user the preview and the total. To save, repeat the "
                     "same call with confirm=true, only after a clear yes to THIS preview.")}
-    ok, fails, unknown = [], list(errors), []
-    for c in changes:
-        if unknown:
-            fails.append({"id": c["id"], "error": "not attempted (an earlier write got no answer)"})
-            continue
-        try:
-            _api("PATCH", f"/api/baserow/tables/{tid}/data/{c['id']}", body=c["_body"])
-            ok.append(c)
-        except EbError as e:
-            (unknown if e.outcome_unknown else fails).append({"id": c["id"], "error": str(e)})
+    ok, fails, unknown = _write_many(tid, changes)
+    fails = errors + fails
     _log("update_many", table=tid, saved=len(ok), failed=len(fails), unknown=len(unknown))
     res = {"table": title, "saved": bool(ok), "saved_rows": len(ok), "unchanged": same, "errors": fails,
            "changes": [{"id": c["id"], "record": c["record"], "change": c["change"]} for c in ok]}

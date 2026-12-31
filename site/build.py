@@ -300,6 +300,8 @@ def uses_section(ready=None):
         out.append(f'      <a class="tile" href="{DEMO}{demo}">{words}<span class="link">Try the demo</span></a>' if demo in ready
                    else f'      <article class="tile">{words}</article>')
     out += ["    </div>", '    <p class="more">Your business is not here? Bring your own tables, or start from a ready template and change it.</p>',
+            f'    <p class="more"><a href="{DEMO}">Try every example yourself</a>, without an account. '
+            f'Or first <a href="{DOCS}films.html">watch a short film</a>.</p>',
             "    <!-- uses:end -->"]
     return "\n".join(out)
 
@@ -591,6 +593,7 @@ def write_film(name):
         shutil.copyfile(os.path.join(films.PICTURES, f"{name}.webp"), os.path.join(SITE, "img", f"{name}.webp"))
     for part in ("films.css", "films.js"):
         shutil.copyfile(os.path.join(films.HERE, part), os.path.join(SITE, part))
+        shutil.copyfile(os.path.join(films.HERE, part), os.path.join(ROOT, "frontend/src/demo", part))   # T2746: the image is built from frontend/ alone
 
 
 def easy_button(provider):

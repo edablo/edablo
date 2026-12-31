@@ -110,7 +110,7 @@ When rows are selected, a bar appears with the number of rows and the actions:
 
 - the cross clears the selection,
 - **Edit cells** changes one field in all of them, see [Change many rows](#change-many-rows),
-- buttons of the designer run for all selected rows. The panel asks first. A button without a name of its own is called **Set values**. A button can have a limit, for example "Select at most 50 rows".
+- buttons of the designer run for all selected rows. The panel asks first. A button without a name of its own is called **Set values**. A button can have a limit, for example "Select at most 50 rows". When some rows cannot be saved, the panel names them and says why. When **Undo** cannot bring some of them back, the message says which. The others are saved, and Undo takes them back.
 
 ### Menu of a row
 

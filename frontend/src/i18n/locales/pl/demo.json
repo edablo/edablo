@@ -19,7 +19,12 @@
     "site": "Wróć na edablo.com",
     "title": "Wypróbuj edablo na gotowym przykładzie",
     "lead": "Wybierz rodzaj działalności i przeklikaj go. Wszystko można zmienić pod swoją firmę: tabele, strony, karty, role.",
-    "note": "To jest demo, więc Twoje zmiany działają tylko do odświeżenia strony.",
-    "contains": "Strony: {{pages}} · Tabele: {{tables}}"
+    "note": "To prawdziwa aplikacja, nie film: klikaj i zmieniaj wszystko bez zakładania konta. Twoje zmiany zostają w tej przeglądarce i znikają po odświeżeniu strony.",
+    "contains": "Strony: {{pages}} · Tabele: {{tables}}",
+    "try": "Wypróbuj sam",
+    "film": "Obejrzyj film {{length}}",
+    "filmYouTube": "Obejrzyj na YouTube",
+    "filmClose": "Zamknij",
+    "filmTry": "Wypróbuj to demo sam"
   }
 }

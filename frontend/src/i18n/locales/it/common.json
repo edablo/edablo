@@ -12,7 +12,7 @@
     "blockedUrl": "Bloccato: questo link non è un indirizzo http(s)",
     "defaultName": "Azione",
     "started": "{{name}} avviata",
-    "done": "{{name}} completata",
+    "done": "{{name}}: fatto",
     "doneGeneric": "Fatto",
     "linkedFailed": "Salvato, ma non è stato possibile modificare un record collegato.",
     "resultClose": "Chiudi",
@@ -21,7 +21,8 @@
     "unavailable": "Questo tipo di azione non è ancora disponibile",
     "notFound": "Azione non trovata",
     "pdfWorking": "Generazione PDF…",
-    "partly": "È stata salvata solo una parte. Controlla i record prima di premere di nuovo."
+    "partly": "È stata salvata solo una parte. Controlla i record prima di premere di nuovo.",
+    "noUndo": "Salvato, ma Annulla non comprende questi record: {{rows}}. Non è stato possibile leggere i loro valori precedenti."
   },
   "globalSearch": {
     "title": "Cerca (Ctrl+K)",

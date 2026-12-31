@@ -19,7 +19,12 @@
     "site": "Zurück zu edablo.com",
     "title": "edablo an einem fertigen Beispiel ausprobieren",
     "lead": "Wählen Sie eine Branche und klicken Sie sich durch. Alles lässt sich an Ihr Unternehmen anpassen: Tabellen, Seiten, Karten, Rollen.",
-    "note": "Dies ist eine Demo, daher gelten Ihre Änderungen nur, bis Sie die Seite neu laden.",
-    "contains": "Seiten: {{pages}} · Tabellen: {{tables}}"
+    "note": "Die echte Anwendung, kein Video: Klicken und ändern Sie alles, ohne Konto. Ihre Änderungen bleiben in diesem Browser und sind weg, wenn Sie die Seite neu laden.",
+    "contains": "Seiten: {{pages}} · Tabellen: {{tables}}",
+    "try": "Selbst ausprobieren",
+    "film": "Film ansehen {{length}}",
+    "filmYouTube": "Auf YouTube ansehen",
+    "filmClose": "Schließen",
+    "filmTry": "Diese Demo selbst ausprobieren"
   }
 }

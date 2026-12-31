@@ -17,7 +17,7 @@
 import { lazy, Suspense, useContext, useEffect, useMemo, useState } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, Link, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Play } from 'lucide-react';
 import { ThemeProvider } from '../context/ThemeContext';
 import i18next from '../i18n/core';
 import { writeSessionJSON } from '../utils/storage';
@@ -26,6 +26,8 @@ import { LangContext, PAGE_KEY, siteHref } from './demoContext';
 import { DemoBar, Waiting } from './DemoBar';
 import DemoDrawing from './drawings';
 import { loadRun } from './loadRun';
+import './films';            // the player of a[data-film]; a copy of docs_site/films.js (site/build.py)
+import './films.css';
 
 function DemoStart({ base }) {
   const { t } = useTranslation('demo');
@@ -40,28 +42,44 @@ function DemoStart({ base }) {
   return (
     <div className="flex min-h-dvh flex-col bg-canvas text-fg" data-demo-start="1">
       <DemoBar base={base} inDemo={false} />
-      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">
         <a href={siteHref(base)} data-demo-site="1" className="mb-5 inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface px-3 py-1.5 text-sm font-medium text-accent-strong hover:border-accent">
           <ArrowLeft size={16} /> {t('start.site')}
         </a>
         <h1 className="text-xl font-semibold text-fg">{t('start.title')}</h1>
-        <p className="mt-2 max-w-2xl text-sm text-fg-2">{t('start.lead')}</p>
-        <p className="mt-1 max-w-2xl text-sm text-fg-2">{t('start.note')}</p>
+        <p className="mt-2 max-w-2xl text-sm font-medium text-fg" data-demo-live-note="1">{t('start.note')}</p>
+        <p className="mt-1 max-w-2xl text-sm text-fg-2">{t('start.lead')}</p>
         {list === null && <Waiting />}
         {list === false && <Waiting failed />}
         {list && (
           <ul className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {/* The whole tile leads to the demo: its button is stretched over it. The film lies above
+                that: a second button of the same height, only outlined, so that one sees two choices and
+                nobody takes the film for the demo (T2746). No room for both: one under the other. */}
             {(list.demos || []).map(d => (
-              <li key={d.id}>
-                <Link to={`/${d.id}`} data-demo-tile={d.id}
-                  className="flex h-full flex-col gap-2 rounded-xl border border-line bg-surface p-5 hover:border-accent">
-                  <span className="flex items-center gap-3">
-                    <DemoDrawing name={d.drawing} />
-                    <span className="text-sm font-semibold text-fg">{tr(d.label)}</span>
-                  </span>
-                  <span className="flex-1 text-xs text-fg-2">{tr(d.description)}</span>
-                  <span className="text-2xs text-fg-faint">{t('start.contains', { pages: d.pages, tables: d.tables })}</span>
-                </Link>
+              <li key={d.id} data-demo-tile={d.id}
+                className="relative flex flex-col gap-2 rounded-xl border border-line bg-surface p-5 hover:border-accent">
+                <span className="flex items-center gap-3">
+                  <DemoDrawing name={d.drawing} />
+                  <span className="text-sm font-semibold text-fg">{tr(d.label)}</span>
+                </span>
+                <span className="flex-1 text-xs text-fg-2">{tr(d.description)}</span>
+                <span className="text-2xs text-fg-faint">{t('start.contains', { pages: d.pages, tables: d.tables })}</span>
+                <span className="mt-1 flex flex-wrap gap-2">
+                  <Link to={`/${d.id}`} data-demo-try={d.id} data-tap="1" aria-label={`${t('start.try')}: ${tr(d.label)}`}
+                    className={`${d.film ? 'flex-auto px-3' : 'px-4'} inline-flex min-h-10 items-center justify-center whitespace-nowrap rounded-lg bg-accent py-2 text-sm font-semibold text-accent-fg after:absolute after:inset-0 after:rounded-xl`}>
+                    {t('start.try')}
+                  </Link>
+                  {d.film && (
+                    <a href={`https://www.youtube.com/watch?v=${d.film.youtube}`} target="_blank" rel="noopener" title={d.film.title}
+                      data-film={d.film.youtube} data-watch={t('start.filmYouTube')} data-close={t('start.filmClose')}
+                      data-try={t('start.filmTry')} data-try-href={`${base}/${d.id}`} data-tap="1"
+                      aria-label={`${t('start.film', { length: d.film.length })}: ${tr(d.label)}`}
+                      className="relative z-10 inline-flex min-h-10 flex-auto items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-line bg-surface px-2 py-2 text-xs font-medium text-fg hover:border-accent">
+                      <Play size={14} /> {t('start.film', { length: d.film.length })}
+                    </a>
+                  )}
+                </span>
               </li>
             ))}
           </ul>

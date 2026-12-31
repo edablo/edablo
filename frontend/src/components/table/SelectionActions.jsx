@@ -5,14 +5,14 @@
 //
 // Press -> confirm with the count -> /api/actions/run with the selected row ids ->
 // the server resolves the values PER ROW (each row its own Friday) and refuses above
-// its cap -> each row is written through the ordinary row PATCH (field gates, audit,
-// SSE) -> ONE undo step restores every row. Nothing about WHICH fields or WHAT values
+// its cap -> the rows are written as ordinary row edits in one request (field gates and
+// audit per row, SSE) -> ONE undo step restores every row. Nothing about WHICH fields or WHAT values
 // comes from here: the button is read from the page config on the server.
 import { useContext, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PageIdContext } from '../../context/PageIdContext';
 import { apiPost } from '../../api/client';
-import { getBrRecord, patchBrRecord } from '../../api/baserow';
+import { writeRecords, undoGap } from '../../utils/alsoSet';
 import { undoStore } from '../../state/undoStore';
 import { pressWritten, PRESS_TIMEOUT_MS } from '../../utils/buttonPress';   // T2700
 import { showToast } from '../../utils/toast';
@@ -47,15 +47,19 @@ export default function SelectionActions({ buttons, tableId, widgetId, rowIds, o
         return;
       }
       const ids = { pageId: pageId ?? null, widgetId: widgetId ?? null, recordTableId: null };
-      const items = [];
-      for (const r of (res?.rows || [])) {
-        let before = null;
-        try { before = await getBrRecord(res.tableId, r.rowId, ids.pageId, ids.widgetId, { silent: true }); } catch { before = null; }
-        await patchBrRecord(res.tableId, r.rowId, r.values, ids.pageId, ids.widgetId, null);
-        if (before) Object.keys(r.values).forEach(ft => items.push({ tableId: res.tableId, rowId: r.rowId, ft, oldVal: before[ft] ?? null, newVal: r.values[ft] }));
-      }
+      const { items, errors, noUndo } = await writeRecords(res.tableId, res?.rows || [], ids);   // T2728: one request, each row with its own rights
       if (items.length) undoStore.record(items, b.label || t('actions.defaultName'), { ctx: ids, op: 'cell' });
-      showToast(b.label ? t('actions.done', { name: b.label }) : t('actions.doneGeneric'), 'success');
+      const gap = undoGap(t, noUndo);
+      if (errors.length) {   // what was saved stays, with its Undo; the rest is named
+        const saved = res.rows.length > errors.length;
+        const why = errors.find(e => !e.error?.notSent)?.error || errors[0].error;
+        const who = errors.slice(0, 10).map(e => `#${e.rowId}`).join(', ') + (errors.length > 10 ? ', …' : '');
+        showToast(`${saved ? t('actions.partly') : t('actions.failed')} ${who}: ${why?.status === 403 ? t('actions.forbidden') : why?.message || ''}${gap && ` ${gap}`}`, 'error');
+        if (saved && onDone) onDone();
+        return;
+      }
+      if (gap) showToast(gap);
+      else showToast(b.label ? t('actions.done', { name: b.label }) : t('actions.doneGeneric'), 'success');
       if (onDone) onDone();
     } catch (err) {
       const d = err?.detail || err?.data?.detail;

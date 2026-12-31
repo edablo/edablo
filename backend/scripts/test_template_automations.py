@@ -49,6 +49,33 @@ refused(lambda a: a[0].update(on={'table': 'requests', 'event': 'updated'}), 'it
 refused(lambda a: a[1]['if'][0].__setitem__(2, 'nope'), 'is not an option')
 refused(lambda a: a[0].update(name={'en': 'Only English'}), 'missing in a language')
 
+# T2742: a step can write the record a link of the starting row names
+RENTAL = json.load(open(os.path.join(_ROOT, 'app_templates', 'rental.json')))
+fb = FakeBaserow()
+ap.apply(T, 7, RENTAL, fb, lang='en', me={'name': 'A', 'email': 'a@example.com'}, actor='t', sample_rows=False)
+machine = next(s for a in fb.automations.values() if 'Serious damage' in a['name'] for s in a['steps'] if s['type'] == 'local_baserow_update_row')
+ok('serious damage takes the machine out of hire', '.0.id' in json.dumps(machine) and 'In service' in json.dumps(machine), machine)
+for change, words in ((lambda a: a['if'].remove(['equipment', 'filled']), 'needs the condition'),
+                      (lambda a: a['steps'][1].update(update='row.damage'), 'is not a link of')):
+    t = copy.deepcopy(RENTAL)
+    change(next(a for a in t['automations'] if 'Serious damage' in a['name']['en']))
+    ok(f'refused: {words}', any(words in p for p in at.validate_template(t)), at.validate_template(t))
+
+# T2728: a link can lead back to the table whose changes start the automation
+from backend import template_automations as ta   # noqa: E402
+INDEX = {k: {'state': {'type': 'text'}, 'note': {'type': 'text'}, 'next': {'type': 'link_row', 'to': 'jobs'},
+             'other': {'type': 'link_row', 'to': 'parts'}} for k in ('jobs', 'parts')}
+for on, step, words in (
+        ({'event': 'updated'}, ('next', 'note'), 'it changes the rows it waits for'),
+        ({'fields': ['state']}, ('next', 'state'), 'it writes a field that starts it'),
+        ({'fields': ['state']}, ('next', 'note'), None),
+        ({'event': 'updated'}, ('other', 'note'), None),
+        ({'fields': ['state']}, ('other', 'state'), None)):
+    found = ta.problems({'automations': [{'name': 'x', 'on': {'table': 'jobs', **on}, 'if': [[step[0], 'filled']],
+                                          'steps': [{'update': 'row.' + step[0], 'set': {step[1]: 'y'}}]}]}, INDEX, lambda n: isinstance(n, str))
+    ok(f'{on}: writes "{step[1]}" of the record in "{step[0]}": ' + (words or 'allowed'),
+       (len(found) == 1 and words in found[0]) if words else not found, found)
+
 for lang, done in (('en', 'Done'), ('pl', None)):
     fb = FakeBaserow()
     rec = ap.apply(T, 7, CLINIC, fb, lang=lang, me={'name': 'A', 'email': 'a@example.com'}, actor='t', sample_rows=False)

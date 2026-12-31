@@ -9,6 +9,7 @@
 #            ["invoices", "empty" | "filled"]        of the row that started it, all must hold
 #   STEP     {"create": table, "set": {field: V}}    a new row
 #            {"update": "row", "set": {...}}         the row that started it
+#            {"update": "row.field", "set": {...}}   the first record that link of it names; it must be "filled" (T2742)
 #            {"each": table, "where": [[f, "is", option] | [f, "before", "today"]], "set": {...}}
 #            "is" also reads a formula that answers with the name of an option (T2626)
 #   V        an option id for a select, a text or number, "@today", "@today+14", "@now",
@@ -146,6 +147,11 @@ class Builder:
             return _q(self.ids.label(tk, fk, v))
         return _q(self.ids.fill(v))
 
+    def updated(self, step):
+        """The table an "update" writes: its own, or the one its link leads to."""
+        via = str(step.get('update') or '')[4:]
+        return self._spec(self.table, via).get('to') if via else self.table
+
     def mappings(self, trigger, tk, values):
         return [{'field_id': self._fid(tk, fk), 'enabled': True, 'value': formula(self._value(trigger, tk, fk, v))}
                 for fk, v in values.items()]
@@ -206,9 +212,13 @@ def _step_problems(step, on, index):
         return ['a step is "create", "update" or "each", with "set"']
     has_row = bool(on.get('table')) and on.get('event') != 'deleted'
     if kinds[0] == 'update':
-        if step['update'] != 'row' or not has_row:
+        base, _, via = str(step['update']).partition('.')
+        if base != 'row' or not has_row:
             return ['"update" needs "row" and a trigger with a row']
-        return _set_problems(on['table'], step.get('set'), index, True)
+        link = index[on['table']].get(via) or {}
+        if via and link.get('type') != 'link_row':
+            return [f'"{via}" is not a link of "{on["table"]}"']
+        return _set_problems(link['to'] if via else on['table'], step.get('set'), index, True)
     tk = step[kinds[0]]
     out = _set_problems(tk, step.get('set'), index, has_row)
     if kinds[0] == 'each' and not step.get('where'):
@@ -223,15 +233,21 @@ def _step_problems(step, on, index):
     return out
 
 
-def _loops(spec):
+def _loops(spec, index):
     """An automation that starts itself: it writes a table whose changes start it."""
     on = spec['on']
     for s in spec['steps']:
-        if on.get('event') == 'updated' and (s.get('update') or s.get('each') == on['table']):
+        via = str(s.get('update') or '')[4:]
+        if via and [via, 'filled'] not in (spec.get('if') or []):      # an empty link would end the run with an error
+            return [f'"{s["update"]}" needs the condition ["{via}", "filled"]']
+        # a link can lead back to the table that starts it
+        changed = index[on['table']][via]['to'] if via else on['table'] if s.get('update') else s.get('each')
+        same = bool(changed) and changed == on.get('table')
+        if on.get('event') == 'updated' and same:
             return ['it changes the rows it waits for: name the "fields" that start it']
         if on.get('event') == 'created' and s.get('create') == on['table']:
             return ['it would start itself for ever']
-        if on.get('fields') and (s.get('update') or s.get('each') == on['table']) and set(on['fields']) & set(s['set']):
+        if on.get('fields') and same and set(on['fields']) & set(s['set']):
             return ['it writes a field that starts it']
     return []
 
@@ -257,7 +273,7 @@ def problems(tpl, index, is_text):
             for s in a.get('steps') or []:
                 mine += _step_problems(s, a['on'], index)
             mine += [] if a.get('steps') else ['it does nothing']
-            mine += _loops(a) if not mine else []
+            mine += _loops(a, index) if not mine else []
         out += [f'automation {n + 1}: {p}' for p in mine]
     return out
 
@@ -269,7 +285,7 @@ def check(tpl, ids):
         b.trigger()
         b.condition(1)
         for s in a['steps']:
-            b.mappings(1, s.get('create') or s.get('each') or b.table, s['set'])
+            b.mappings(1, s.get('create') or s.get('each') or b.updated(s), s['set'])
             b.where(s)
 
 
@@ -315,10 +331,11 @@ def _step(b, ops, tenant_id, wf, s, row, at, output):
             'table_id': b._table(tk), 'row_id': formula(f"get('current_iteration.{loop}.item.id')"),
             'field_mappings': b.mappings(row, tk, s['set'])}, loop, position='child')
         return loop
-    tk = s.get('create') or b.table
+    tk = s.get('create') or b.updated(s)
     service = {'table_id': b._table(tk), 'field_mappings': b.mappings(row, tk, s['set'])}
     if s.get('update'):
-        service['row_id'] = formula(f"get('previous_node.{row}.id')")
+        via = s['update'][4:]
+        service['row_id'] = formula(f"get('previous_node.{row}.{b.ids.field(b.table, via)}.0.id')" if via else f"get('previous_node.{row}.id')")
     return ops.add_step(tenant_id, wf, f'local_baserow_{"create" if s.get("create") else "update"}_row', service, at, output=output)
 
 

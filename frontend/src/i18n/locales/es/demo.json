@@ -19,7 +19,12 @@
     "site": "Volver a edablo.com",
     "title": "Pruebe edablo con un ejemplo listo",
     "lead": "Elija un tipo de negocio y recórralo. Todo se puede cambiar para adaptarlo a su negocio: tablas, páginas, fichas, roles.",
-    "note": "Esto es una demo, así que sus cambios solo funcionan hasta que recargue la página.",
-    "contains": "Páginas: {{pages}} · Tablas: {{tables}}"
+    "note": "La aplicación real, no un vídeo: haga clic y cambie lo que quiera, sin crear una cuenta. Sus cambios se quedan en este navegador y desaparecen al recargar la página.",
+    "contains": "Páginas: {{pages}} · Tablas: {{tables}}",
+    "try": "Pruébelo usted",
+    "film": "Ver el vídeo {{length}}",
+    "filmYouTube": "Ver en YouTube",
+    "filmClose": "Cerrar",
+    "filmTry": "Pruebe usted esta demo"
   }
 }

@@ -12,7 +12,7 @@
     "blockedUrl": "Blockiert: Dieser Link ist keine http(s)-Adresse",
     "defaultName": "Aktion",
     "started": "{{name}} gestartet",
-    "done": "{{name}} erledigt",
+    "done": "{{name}}: erledigt",
     "doneGeneric": "Erledigt",
     "linkedFailed": "Gespeichert, aber ein verknüpfter Datensatz konnte nicht geändert werden.",
     "resultClose": "Schließen",
@@ -21,7 +21,8 @@
     "unavailable": "Dieser Aktionstyp ist noch nicht verfügbar",
     "notFound": "Aktion nicht gefunden",
     "pdfWorking": "PDF wird erstellt…",
-    "partly": "Nur ein Teil wurde gespeichert. Sehen Sie sich die Datensätze an, bevor Sie erneut drücken."
+    "partly": "Nur ein Teil wurde gespeichert. Sehen Sie sich die Datensätze an, bevor Sie erneut drücken.",
+    "noUndo": "Gespeichert, aber „Rückgängig“ gilt nicht für diese Datensätze: {{rows}}. Ihre früheren Werte konnten nicht gelesen werden."
   },
   "globalSearch": {
     "title": "Suchen (Strg+K)",

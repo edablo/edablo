@@ -16,7 +16,7 @@ import { useTranslation } from 'react-i18next';
 import { apiPost } from '../api/client';
 import { getBrRecord, patchBrRecord } from '../api/baserow';   // T1528: setValues writes the ORDINARY way
 import { undoStore } from '../state/undoStore';
-import { writeLinked } from '../utils/alsoSet';   // T2602
+import { writeLinked, undoGap } from '../utils/alsoSet';   // T2602
 import { pressWritten, PRESS_TIMEOUT_MS } from '../utils/buttonPress';   // T2700
 import { showToast } from '../utils/toast';
 import { showActionResult } from '../utils/actionResult';   // T2328: result window
@@ -139,8 +139,7 @@ export default function useActions({ pageId, widgetId, recordLayout = null, pref
         // Read the current values FIRST, so the step can be undone. Best-effort:
         // if the read fails the write still runs, because refusing a write the
         // user asked for on account of undo bookkeeping would be the wrong trade
-        // -- but the step is then NOT recorded, and that is said out loud here
-        // rather than left to look like an undo that silently does nothing.
+        // -- but the step is then NOT recorded, and the message says so (undoGap).
         let before = null;
         // The read stays context-free on a record surface: the GET route resolves
         // only page widgets, and a record widget id there would refuse the read.
@@ -155,7 +154,8 @@ export default function useActions({ pageId, widgetId, recordLayout = null, pref
           })).concat(linked.items);
           if (items.length) undoStore.record(items, button.label || t('actions.defaultName'), { ctx: ids, op: 'cell' });
         }
-        if (!linked.ok) { showToast(t('actions.linkedFailed')); return res; }
+        const gap = undoGap(t, before ? linked.noUndo : [...new Set([res.rowId, ...linked.items.map(i => i.rowId), ...linked.noUndo])]);
+        if (!linked.ok || gap) { showToast([linked.ok ? '' : t('actions.linkedFailed'), gap].filter(Boolean).join(' ')); return res; }
         showToast(button.label ? t('actions.done', { name: button.label }) : t('actions.doneGeneric'), 'success');
       } else if (res && res.kind === 'n8n') {
         // Background webhook. queued = fire-and-forget; otherwise it awaited a result.

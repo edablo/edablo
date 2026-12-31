@@ -12,7 +12,7 @@
     "blockedUrl": "Zablokowano: ten link nie jest adresem http(s)",
     "defaultName": "Akcja",
     "started": "{{name}} rozpoczęto",
-    "done": "{{name}} gotowe",
+    "done": "{{name}}: gotowe",
     "doneGeneric": "Gotowe",
     "linkedFailed": "Zapisano, ale nie udało się zmienić powiązanego rekordu.",
     "resultClose": "Zamknij",
@@ -21,7 +21,8 @@
     "unavailable": "Ten typ akcji nie jest jeszcze dostępny",
     "notFound": "Nie znaleziono akcji",
     "pdfWorking": "Generowanie PDF…",
-    "partly": "Zapisano tylko część zmian. Sprawdź rekordy, zanim naciśniesz ponownie."
+    "partly": "Zapisano tylko część zmian. Sprawdź rekordy, zanim naciśniesz ponownie.",
+    "noUndo": "Zapisano, ale Cofnij nie obejmie tych rekordów: {{rows}}. Nie udało się odczytać ich wcześniejszych wartości."
   },
   "globalSearch": {
     "title": "Szukaj (Ctrl+K)",

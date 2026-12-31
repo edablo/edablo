@@ -12,7 +12,7 @@
     "blockedUrl": "Bloqueado: este enlace no es una dirección http(s)",
     "defaultName": "Acción",
     "started": "{{name}} iniciada",
-    "done": "{{name}} completada",
+    "done": "{{name}}: hecho",
     "doneGeneric": "Hecho",
     "linkedFailed": "Guardado, pero no se pudo cambiar un registro vinculado.",
     "resultClose": "Cerrar",
@@ -21,7 +21,8 @@
     "unavailable": "Este tipo de acción todavía no está disponible",
     "notFound": "Acción no encontrada",
     "pdfWorking": "Generando PDF…",
-    "partly": "Solo se guardó una parte. Revise los registros antes de volver a pulsar."
+    "partly": "Solo se guardó una parte. Revise los registros antes de volver a pulsar.",
+    "noUndo": "Guardado, pero Deshacer no incluye estos registros: {{rows}}. No se pudieron leer sus valores anteriores."
   },
   "globalSearch": {
     "title": "Buscar (Ctrl+K)",

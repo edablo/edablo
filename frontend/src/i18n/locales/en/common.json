@@ -12,7 +12,7 @@
     "blockedUrl": "Blocked: this link is not an http(s) address",
     "defaultName": "Action",
     "started": "{{name}} started",
-    "done": "{{name}} done",
+    "done": "{{name}}: done",
     "doneGeneric": "Done",
     "linkedFailed": "Saved, but a linked record could not be changed.",
     "resultClose": "Close",
@@ -21,7 +21,8 @@
     "unavailable": "This action type is not available yet",
     "notFound": "Action not found",
     "pdfWorking": "Generating PDF…",
-    "partly": "Only a part was saved. Look at the records before you press again."
+    "partly": "Only a part was saved. Look at the records before you press again.",
+    "noUndo": "Saved, but Undo does not cover these records: {{rows}}. Their earlier values could not be read."
   },
   "globalSearch": {
     "title": "Search (Ctrl+K)",

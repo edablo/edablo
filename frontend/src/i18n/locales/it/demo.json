@@ -19,7 +19,12 @@
     "site": "Torna a edablo.com",
     "title": "Provi edablo su un esempio pronto",
     "lead": "Scelga un tipo di attività e la esplori. Tutto si può modificare per adattarlo alla sua attività: tabelle, pagine, schede, ruoli.",
-    "note": "Questa è una demo, quindi le modifiche valgono solo finché non ricarica la pagina.",
-    "contains": "Pagine: {{pages}} · Tabelle: {{tables}}"
+    "note": "L'applicazione vera, non un video: clicchi e modifichi tutto, senza creare un account. Le modifiche restano in questo browser e spariscono quando ricarica la pagina.",
+    "contains": "Pagine: {{pages}} · Tabelle: {{tables}}",
+    "try": "Provi di persona",
+    "film": "Guarda il video {{length}}",
+    "filmYouTube": "Guarda su YouTube",
+    "filmClose": "Chiudi",
+    "filmTry": "Provi questa demo di persona"
   }
 }
